@@ -1,0 +1,37 @@
+{
+  "$id": "tekmerion.proof-tree-metrics/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion proof-tree metrics report (v1)",
+  "description": "Deterministic native proof-tree metrics derived from committed diagnostic/capture logs for T11.127.2: outer branches, branch completions, split nodes, maximum binary atoms per branch and elimination effectiveness. A rising tree is never reported as progress. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "logs",
+    "comparisons",
+    "metrics",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.proof-tree-metrics/1" },
+    "task": { "const": "T11.127.2" },
+    "authority": { "type": "string", "minLength": 1 },
+    "logs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "comparisons": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "metrics": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

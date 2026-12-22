@@ -1083,6 +1083,13 @@ and proving capabilities are discovered rather than human-supplied.
   verify metrics fall as elimination works and add check/tests; do not let a
   rising tree look like progress. *Acceptance:* tracked metrics/tests/receipt;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/proof_tree_metrics.rs` +
+  `t11_127 proof-tree-metrics` tracker/schema/tests derive actual committed
+  `t11_135_1` counters (33/32/40-41/34), fail closed on malformed/inconsistent
+  counters, and report rising trees as `tree_rising`; raw outputs and receipt
+  under `research/receipts/t11_127_measurements/`. `doctrine_progress` outputs
+  were left unchanged to keep existing fixtures green; box open pending
+  orchestrator verification/publication.
 
 - [ ] **T11.127.3 (P0) Declared construction-boundary decision record.**
   Write a decision record distinguishing allowed written-once knowledge
@@ -1096,6 +1103,13 @@ and proving capabilities are discovered rather than human-supplied.
   hand-written lines and telescoping advice as the wrong side of this line and
   plan removal of chain-specific code. *Acceptance:* decision + boundary
   schema/check/tests + receipt; pushed/mirrored.
+  Progress (native worktree): decision `0038`, declaration
+  `research/construction-boundary.json`, schema
+  `tekmerion.construction-boundary/1`, native checker and tests freeze 11
+  primitives, require discovery logs for discovered capabilities and refuse
+  undeclared/domain-specific primitives; forward-Montgomery bridge hand-written
+  lines/telescoping advice recorded wrong-side with removal plan; OCaml WIP not
+  edited. Box open pending orchestrator verification/publication.
 
 - [ ] **T11.127.4 (P0) Theory exploration and library learning.** Collect the
   system's own successful certificates across instances (chains of length
@@ -1107,6 +1121,12 @@ and proving capabilities are discovered rather than human-supplied.
   cited sources; keep sealed provenance and no human-proof leakage. *Acceptance:*
   prototype/library/schema/tests + measured lemma reuse or exact blocker;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/theory_exploration.rs` anti-unifies 16
+  self-generated width-2..9 certificates, checks the width-generic telescope
+  conjecture by exact symbolic base/step induction, files a discovery-logged
+  lemma and measures reuse (steps and certificate bytes reduced); literature
+  fetched from arXiv API and recorded honestly. Box open pending orchestrator
+  verification/publication.
 
 - [ ] **T11.127.5 (P0) System-generated corpus independent of human routines.**
   Generate programs from the instruction grammar (random adds/subs with
@@ -1115,6 +1135,11 @@ and proving capabilities are discovered rather than human-supplied.
   private corpora separate, and raise difficulty as capability improves.
   *Acceptance:* generator/corpus/provenance ledger/tests + measurements;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/instruction_corpus.rs` deterministic
+  SplitMix64 grammar generator with exact arithmetic oracle, generated/private
+  separation, capability-scaled difficulty and provenance ledger; sample report
+  emitted under `research/receipts/t11_127_measurements/`; protected paths not
+  opened. Box open pending orchestrator verification/publication.
 
 - [ ] **T11.127.6 (P0) Measurable-progress proof search.** Treat construction
   as search over primitives (simulate, linearise, eliminate, round, split,
@@ -1124,6 +1149,12 @@ and proving capabilities are discovered rather than human-supplied.
   discovered strategies/lemmas vs declared primitives), library growth/reuse,
   and transfer to sealed closures on unseen families. *Acceptance:* search
   prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
+  Progress (native worktree): `src/tools/progress_search.rs` search prototype
+  implements all seven primitives with guidance metrics, obstruction-to-subgoal
+  handling, discovered fraction, library growth/reuse and synthetic unseen
+  `sub_borrow_conservation` transfer; sealed-closure transfer recorded as an
+  exact blocker (protected targets not probed). Box open pending orchestrator
+  verification/publication.
 
 - [ ] **T11.127.7 (P0) Generic conditional-select and binary-product handling.**
   Prove once by induction on n a limb-wise select lemma (select by flag b over

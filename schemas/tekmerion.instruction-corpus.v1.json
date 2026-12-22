@@ -1,0 +1,43 @@
+{
+  "$id": "tekmerion.instruction-corpus/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion system-generated instruction corpus report (v1)",
+  "description": "Deterministic system-generated instruction-grammar corpus with exact arithmetic-oracle specifications, separate generated/private buckets, capability-scaled difficulty and a provenance ledger for T11.127.5. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "provenance_ledger",
+    "generated_corpus",
+    "private_corpus",
+    "separation",
+    "difficulty_scaling",
+    "oracle_measurements",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.instruction-corpus/1" },
+    "task": { "const": "T11.127.5" },
+    "authority": { "type": "string", "minLength": 1 },
+    "provenance_ledger": { "type": "object" },
+    "generated_corpus": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "private_corpus": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "separation": { "type": "object" },
+    "difficulty_scaling": { "type": "object" },
+    "oracle_measurements": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

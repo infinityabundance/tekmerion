@@ -1,0 +1,48 @@
+{
+  "$id": "tekmerion.progress-search/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion measurable-progress proof search report (v1)",
+  "description": "Native search prototype over explicit construction primitives guided by free binary atoms, rank deficiency, obstruction witnesses, residual degree and memory, with measured discovered fraction, library reuse and synthetic unseen-family transfer for T11.127.6. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "primitives",
+    "library",
+    "totals",
+    "transfer",
+    "scenarios",
+    "blockers",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.progress-search/1" },
+    "task": { "const": "T11.127.6" },
+    "authority": { "type": "string", "minLength": 1 },
+    "primitives": {
+      "type": "array",
+      "minItems": 7,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "library": { "type": "object" },
+    "totals": { "type": "object" },
+    "transfer": { "type": "object" },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "blockers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

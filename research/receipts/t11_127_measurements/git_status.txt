@@ -1,0 +1,23 @@
+ M TODO.md
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/construction-boundary.json
+?? research/decisions/0038-construction-boundary-and-discovered-level.md
+?? research/receipts/t11_127_measurements/
+?? research/receipts/t11_127_proof_tree_boundary_exploration_corpus_search.md
+?? schemas/tekmerion.construction-boundary.v1.json
+?? schemas/tekmerion.instruction-corpus.v1.json
+?? schemas/tekmerion.progress-search.v1.json
+?? schemas/tekmerion.proof-tree-metrics.v1.json
+?? schemas/tekmerion.theory-learning.v1.json
+?? src/bin/t11_127.rs
+?? src/tools/construction_boundary.rs
+?? src/tools/instruction_corpus.rs
+?? src/tools/progress_search.rs
+?? src/tools/proof_tree_metrics.rs
+?? src/tools/theory_exploration.rs
+?? tests/t11_127_construction_boundary.rs
+?? tests/t11_127_instruction_corpus.rs
+?? tests/t11_127_progress_search.rs
+?? tests/t11_127_proof_tree.rs
+?? tests/t11_127_theory_exploration.rs

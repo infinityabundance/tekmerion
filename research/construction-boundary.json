@@ -1,0 +1,111 @@
+{
+  "schema": "tekmerion.construction-boundary/1",
+  "task": "T11.127.3",
+  "title": "Declared construction boundary and discovered construction level",
+  "scope": "distinguishes written-once domain-free knowledge from disallowed human-supplied family strategies and proof-shaped operation lemmas; not on the verdict path",
+  "boundary_statement": "Allowed written-once knowledge: kernel, instruction semantics, primitive inference rules, and general algorithms with no domain content (exact linear algebra, LP, integer rounding, unification/anti-unification, induction schema, search). Disallowed human-supplied knowledge: family-specific strategies/templates and particular-operation lemmas shaped by a known proof.",
+  "allowed_written_once_categories": [
+    "kernel",
+    "instruction_semantics",
+    "primitive_inference_rule",
+    "general_algorithm"
+  ],
+  "disallowed_human_supplied_categories": [
+    "family_specific_strategy",
+    "operation_specific_lemma",
+    "proof_shaped_template",
+    "hand_written_telescoping_advice",
+    "chain_specific_code"
+  ],
+  "frozen_primitives": [
+    "kernel",
+    "instruction_semantics",
+    "primitive_inference_rules",
+    "exact_arithmetic",
+    "exact_linear_algebra",
+    "linear_programming",
+    "integer_rounding",
+    "unification",
+    "anti_unification",
+    "induction_schema",
+    "search"
+  ],
+  "primitives": [
+    {"id": "kernel", "category": "kernel", "written_once": true, "domain_content": false, "rationale": "the trusted proof kernel and its primitive rules of inference"},
+    {"id": "instruction_semantics", "category": "instruction_semantics", "written_once": true, "domain_content": false, "rationale": "written-once operational semantics of the instruction set, including exact simulation"},
+    {"id": "primitive_inference_rules", "category": "primitive_inference_rule", "written_once": true, "domain_content": false, "rationale": "primitive logical and arithmetic inference rules with no family content"},
+    {"id": "exact_arithmetic", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "arbitrary-precision exact integer and rational arithmetic"},
+    {"id": "exact_linear_algebra", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "exact rational elimination, rank, nullspace and linear-combination certificates"},
+    {"id": "linear_programming", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "general linear-programming feasibility and bounds with no domain content"},
+    {"id": "integer_rounding", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "general floor/ceiling/quotient/remainder integer rounding"},
+    {"id": "unification", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "general first-order unification"},
+    {"id": "anti_unification", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "general anti-unification / least general generalisation"},
+    {"id": "induction_schema", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "generic base-case/step-case induction schema"},
+    {"id": "search", "category": "general_algorithm", "written_once": true, "domain_content": false, "rationale": "general search with explicit primitive steps, budgets and obstruction handling"}
+  ],
+  "construction_levels": [
+    {
+      "level": "declared_primitive",
+      "definition": "written once from the frozen kernel, instruction semantics, primitive inference rules or general algorithm with no domain content"
+    },
+    {
+      "level": "discovered",
+      "definition": "constructed by a discovery log whose steps use only frozen primitives or earlier discovered capabilities; no human-supplied family strategy or proof-shaped operation lemma"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "weighted_carry_telescope",
+      "construction_level": "discovered",
+      "discovery_log": {
+        "log_id": "discovery-0001-weighted-carry-telescope",
+        "origin": "anti-unification of committed width-2..9 weighted-carry certificates followed by generic induction",
+        "source_certificates": [
+          "certificate:weighted_carry_telescope:width=2:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=3:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=4:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=5:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=6:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=7:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=8:base=10:coefficient=3",
+          "certificate:weighted_carry_telescope:width=9:base=10:coefficient=3"
+        ],
+        "anti_unification_pattern": "App(telescope,[App(weighted_sum,[c,A]),D,R,k0,App(pow,[B,n]),kn]) and App(row,[c*a_i,b_i,k_i,r_i,B*k_{i+1}])",
+        "conjecture": "For every width n>=1, base B>=2 and coefficient c, weighting local rows by B^i cancels intermediate carries k_1..k_{n-1} and yields c*A + D + k0 = R + B^n*kn",
+        "induction_base": "width n=1: the single local row c*a0+b0+k0-r0-B*k1 equals the aggregate target with A=a0,D=b0,R=r0",
+        "induction_step": "target(n+1) = target(n) + B^n * row(n) in the symbolic (B,c,n) linear algebra; the intermediate terminal carry k_n cancels exactly",
+        "checker": "src/tools/theory_exploration.rs::check_generic_induction_conjecture",
+        "evidence_receipt": "research/receipts/t11_127_proof_tree_boundary_exploration_corpus_search.md",
+        "human_proof_leakage": false,
+        "construction_steps": [
+          {"step": "anti-unify the committed concrete certificates into a shared row and target shape", "primitive": "anti_unification"},
+          {"step": "derive the exact linear-combination certificate for the general shape", "primitive": "exact_linear_algebra"},
+          {"step": "close the width-generic statement by base case and step case", "primitive": "induction_schema"},
+          {"step": "re-check every concrete width-2..9 instantiation with exact arithmetic", "primitive": "exact_arithmetic"}
+        ]
+      }
+    }
+  ],
+  "recorded_boundary_violations": [
+    {
+      "id": "forward_montgomery_bridge_hand_written_lines",
+      "path": "tools/bridge_fwd_mont.ml",
+      "kind": "hand_written_chain_specific_lines",
+      "status": "recorded_wrong_side_of_boundary",
+      "detail": "hand-written chain-specific lines and telescoping advice in the forward-Montgomery bridge are human-supplied family/operation knowledge; they are on the wrong side of this boundary",
+      "removal_plan": "remove chain-specific code (FWD_WC_TEL_2, FWD_WC_TEL_3 and related hand-written lines) under T11.127.1/T11.127.7 and re-derive the capability through the frozen primitives plus a discovery-logged general lemma; this task does not edit tools/bridge_fwd_mont.ml or the active OCaml WIP"
+    },
+    {
+      "id": "forward_montgomery_telescoping_advice",
+      "path": "tools/bridge_fwd_mont.ml",
+      "kind": "hand_written_telescoping_advice",
+      "status": "recorded_wrong_side_of_boundary",
+      "detail": "telescoping advice that encodes a particular carry-chain proof is disallowed human-supplied knowledge, not a written-once general algorithm",
+      "removal_plan": "replace the chain-specific advice with the discovered weighted-carry telescope lemma (discovery log discovery-0001-weighted-carry-telescope) once T11.127.1 wires branch-53 carry chains; tracked in TODO.md, no OCaml edit here"
+    }
+  ],
+  "limitations": [
+    "this checker validates declarations and discovery-log structure; it does not prove that a discovered capability is mathematically sound beyond its referenced certificate checker",
+    "no OCaml or HOL Light source was read or modified; the recorded forward-Montgomery bridge finding is a boundary declaration and planned removal only"
+  ]
+}
