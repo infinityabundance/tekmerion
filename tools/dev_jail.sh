@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # dev_jail.sh -- run a command with the human-proof trees hidden/empty.
 #
-# The default-deny lock in tools/proof_access.py relies on filesystem modes.
+# The default-deny lock in the native `proof_access` tool relies on filesystem
+# modes.
 # A development command that should not even see the human-proof paths can run
 # under this wrapper: each default-denied root
 #

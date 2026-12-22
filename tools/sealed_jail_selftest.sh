@@ -45,26 +45,8 @@ fi
 # Pull one arm target (object + query) and the two arch proof paths from the
 # sealed manifest itself, so the control is tied to what the harness actually
 # dispatches.
-mapfile -t info < <(python3 - "$repo" "$manifest" <<'PY'
-import json, os, sys
-
-repo, man = sys.argv[1], sys.argv[2]
-m = json.load(open(man))
-base = os.path.dirname(os.path.abspath(man))
-
-def real(p):
-    return os.path.realpath(os.path.join(base, p))
-
-arm = next(t for t in m["tasks"] if t["arch"] == "arm")
-x86 = next(t for t in m["tasks"] if t["arch"] == "x86")
-print(arm["task"])
-print(arm["arch"])
-print(real(arm["object_path"]))
-print(real(arm["statement_path"]))
-print(real(arm["validation_proof_path"]))
-print(real(x86["validation_proof_path"]))
-PY
-)
+mapfile -t info < <("$repo/tools/run_native.sh" "$repo" script_support \
+  sealed-jail-manifest-info --manifest "$manifest")
 
 if [ "${#info[@]}" -ne 6 ]; then
   echo "sealed_jail_selftest: could not derive a sealed target from $manifest" >&2
@@ -167,25 +149,9 @@ for e in "$repo/target/release/emit" "$repo/target/release/emit_x86"; do
 done
 
 # The population-2 guard manifest names its own freeze tag; use it verbatim.
-mapfile -t guard_info < <(python3 - "$repo" "$pop_manifest" "$guard_manifest" <<'PY'
-import json, os, sys
-
-repo, pop, guard = sys.argv[1], sys.argv[2], sys.argv[3]
-g = json.load(open(guard))
-p = json.load(open(pop))
-base = os.path.dirname(os.path.abspath(pop))
-
-def real(x):
-    return os.path.realpath(os.path.join(base, x))
-
-arm = next(t for t in p["tasks"] if t["arch"] == "arm")
-print(g["freeze_tag"])
-print(arm["task"])
-print(arm["arch"])
-print(real(arm["object_path"]))
-print(real(arm["statement_path"]))
-PY
-)
+mapfile -t guard_info < <("$repo/tools/run_native.sh" "$repo" script_support \
+  sealed-jail-guard-info --guard-manifest "$guard_manifest" \
+  --population-manifest "$pop_manifest")
 if [ "${#guard_info[@]}" -ne 5 ]; then
   echo "SEALED_GUARD_SELFTEST setup: cannot derive the guard target" >&2
   exit 2
@@ -220,61 +186,10 @@ if [ "$attest_rc" -ne 0 ]; then
   # refusal is still a setup failure.  On a clean tree the guard path is used.
   if printf '%s\n' "$attest_out" | grep -q "working tree is not clean under tools or src"; then
     echo "SEALED_GUARD_SELFTEST attestation=local-fallback reason=dirty-worktree"
-    python3 - "$repo" "$guard_manifest" "$pop_for_attest" "$freeze_tag" "$att" <<'PY'
-import hashlib, json, os, subprocess, sys
-
-repo, guard_path, pop_path, tag, out = sys.argv[1:6]
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for chunk in iter(lambda: fh.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-def git(*args):
-    return subprocess.check_output(
-        ["git", "--no-optional-locks", "-C", repo, *args], text=True
-    )
-
-guard = json.load(open(guard_path, encoding="utf-8"))
-freeze_commit = guard["freeze_commit"]
-resolved = git("rev-parse", "--verify", f"{tag}^{{commit}}").strip().lower()
-if resolved != freeze_commit:
-    raise SystemExit(f"tag {tag!r} resolves to {resolved}, not {freeze_commit}")
-
-entries = []
-for line in git("ls-tree", "-r", "--full-tree", freeze_commit, "--", "tools").splitlines():
-    meta, path = line.split("\t", 1)
-    kind, oid = meta.split()[1], meta.split()[2]
-    entries.append((path, oid if kind == "blob" else f"{kind}:{oid}"))
-entries.sort()
-h = hashlib.sha256()
-for path, oid in entries:
-    h.update(path.encode()); h.update(b"\0"); h.update(oid.encode()); h.update(b"\n")
-
-emitters = {}
-for spec in ("arm=target/release/emit", "x86=target/release/emit_x86"):
-    arch, rel = spec.split("=", 1)
-    emitters[arch] = {"path": rel, "sha256": sha256(os.path.join(repo, rel))}
-
-doc = {
-    "protocol": "tekmerion-freeze-attestation",
-    "version": 2,
-    "manifest_path": os.path.relpath(os.path.abspath(guard_path), repo),
-    "manifest_sha256": sha256(guard_path),
-    "freeze_tag": tag,
-    "freeze_commit": freeze_commit,
-    "source_commit": freeze_commit,
-    "tools_tree_digest": h.hexdigest(),
-    "population_manifest_path": os.path.relpath(os.path.abspath(pop_path), repo),
-    "population_manifest_sha256": sha256(pop_path),
-    "emitters": emitters,
-    "note": "selftest local fallback: tools/ is dirty and guard --attest needs a clean tree",
-}
-with open(out, "w", encoding="utf-8") as fh:
-    fh.write(json.dumps(doc, sort_keys=True, separators=(",", ":")) + "\n")
-PY
+    "$repo/tools/run_native.sh" "$repo" script_support sealed-jail-attest \
+      --repo "$repo" --guard-manifest "$guard_manifest" \
+      --population-manifest "$pop_for_attest" --freeze-tag "$freeze_tag" --out "$att" \
+      || echo "SEALED_GUARD_SELFTEST setup: local attestation fallback helper failed" >&2
     if [ ! -s "$att" ]; then
       echo "SEALED_GUARD_SELFTEST setup: local attestation fallback failed" >&2
       exit 2

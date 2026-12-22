@@ -36,7 +36,7 @@ Any other opcode raises `UnknownInstruction`. The interpreter **refuses rather
 than guesses**: an unsupported instruction is a hard error, never an assumed
 identity.
 
-The class-A model in `demo.py` follows the emitted order recorded in XCII.483
+The class-A model in the native port (`src/tools/dev_invariant_placement_placement.rs`; the retired Python prototype was `demo.py`, recorded in `research/rust-port-deletions.json`) follows the emitted order recorded in XCII.483
 §5.2:
 
 ```
@@ -117,7 +117,7 @@ cut. They are checks on the abstract model, not a proof:
 
 ## 6. What the demo shows
 
-`python3 dev/invariant_placement/demo.py` prints:
+`target/debug/dev_invariant_placement_demo` prints:
 
 * the class-A residual at the old cut (`a13b = a14b`, non-zero residual, 5
   monomials) and at the later cut (`a13b != a14b`, zero residual);
@@ -142,6 +142,6 @@ cut. They are checks on the abstract model, not a proof:
 * The obligations are structural checks. `termination` is not a termination
   proof, and `preservation` is evaluated at the selected cut rather than as a
   full fixpoint over arbitrary iteration counts.
-* Standard library only; no network, no cargo, no HOL.
+* Native Rust only; no network, HOL or Python runtime.
 
 Receipt: `research/receipts/xcii509-invariant-placement.md`.

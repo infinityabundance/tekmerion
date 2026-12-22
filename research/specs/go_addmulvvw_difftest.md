@@ -5,8 +5,8 @@ The harness is committed at `research/specs/godiff/` and was run against the pin
 Go source: **14344 cases, 0 mismatches**. See §5 for the verbatim output.
 
 Specification under test: `research/specs/go-addmulvvw.md` (§1.1–1.2, §1.6).
-Oracle: `research/specs/go_addmulvvw_oracle.py` (seed 20261208).
-Harness: `research/specs/godiff/{go.mod,main.go,compare.py}`.
+Oracle: retired Python `research/specs/go_addmulvvw_oracle.py` replaced by native `spec_go_addmulvvw_oracle` / `src/tools/go_addmulvvw_oracle.rs` (seed 20261208; ledger `research/rust-port-deletions.json`).
+Harness: `research/specs/godiff/{go.mod,main.go}` plus native `src/tools/godiff_compare.rs`.
 
 ---
 
@@ -113,11 +113,11 @@ source order.
 2. writes cases to a temporary `cases.jsonl` and **reads them back through `wireCase`** above
    (so the fixed decoder is actually exercised);
 3. runs the copied generic bodies and writes `results.jsonl`;
-4. invokes `python3 compare.py cases.jsonl results.jsonl`, which recomputes every case with
+4. invokes `target/debug/spec_godiff_compare cases.jsonl results.jsonl`, which recomputes every case with
    the oracle's `check_*` wrappers (so the spec's bound assertions also fire) and prints the
    verdict.
 
-`research/specs/godiff/compare.py` imports `research/specs/go_addmulvvw_oracle.py` by path;
+The native `spec_godiff_compare` uses `src/tools/godiff_compare.rs` and `src/tools/go_addmulvvw_oracle.rs` in-process (previously `research/specs/godiff/compare.py` imported the Python oracle);
 no shared RNG, no network, no module downloads.
 
 ## 5. Command and verbatim result (T11.57.4.4)

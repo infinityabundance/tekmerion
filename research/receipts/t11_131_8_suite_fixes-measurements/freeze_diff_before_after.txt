@@ -1,0 +1,14 @@
+--- research/sealed/frozen.json	2026-12-19 10:09:19.802049143 +0000
++++ /tmp/frozen_now.json	2026-12-22 10:00:47.328279482 +0000
+@@ -1,9 +1,9 @@
+ {
+   "cargo_lock": {
+-    "bytes": 2392,
++    "bytes": 2401,
+     "path": "Cargo.lock",
+     "present": true,
+-    "sha256": "781ef65a3df82b5a15f9ab612714d844a743b6d22474e208afc698923a5e8859"
++    "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
+   },
+   "dependency_closure": [
+     {

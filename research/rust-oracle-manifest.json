@@ -1,8 +1,8 @@
 {
   "schema": "tekmerion.rust-oracle-parity/1",
   "task": "T11.132.1",
-  "title": "Frozen Python reference oracles for assurance-boundary gates",
-  "retention_policy": "Every listed Python file is retained read-only as a frozen reference oracle (frozen-oracle-permanent). These oracles are never production verdict authority; they run only in parallel agreement checks, and any disagreement between the frozen Python oracle and the native Rust implementation fails closed. T11.131.8 must not delete any file listed here while it is retained.",
+  "title": "Frozen Python reference oracles and support modules for assurance-boundary gates",
+  "retention_policy": "Every listed Python file (frozen reference oracles and their frozen support modules) is retained read-only (frozen-oracle-permanent). These oracles are never production verdict authority; they run only in parallel agreement checks, and any disagreement between the frozen Python oracle and the native Rust implementation fails closed. Frozen support modules (support_module=true, real_repo_replay=false) are imported or invoked only by the frozen oracles and are not independent gate oracles. T11.131.8 and T11.131.9 must not delete any file listed here while it is retained.",
   "oracles": [
     {
       "path": "tools/select_sealed_targets.py",
@@ -159,6 +159,244 @@
       "retention": "frozen-oracle-permanent",
       "real_repo_replay": false,
       "notes": "Reads answer observations/answer.fed on the real repository; it is retained as a frozen oracle but the replay harness must not run it against the real repository."
+    },
+    {
+      "path": "tools/answer_version.py",
+      "sha256": "8067633853ea43ef8fea53f462cc82d316cdec16734111e220320691982f92e5",
+      "bytes": 15943,
+      "role": "frozen oracle support module: answer digest/version checker invoked by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/answer_version.rs",
+        "binary": "src/bin/answer_version.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/answer_version.rs + src/bin/answer_version.rs."
+    },
+    {
+      "path": "tools/acceleration_policy.py",
+      "sha256": "145e3da49b0210410a9d94c5e23e28a660ecd2cddef92da531922c817781ec07",
+      "bytes": 50648,
+      "role": "frozen oracle support module: sealed-safe acceleration policy validator imported by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/acceleration_policy.rs",
+        "binary": "src/bin/acceleration_policy.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/acceleration_policy.rs + src/bin/acceleration_policy.rs."
+    },
+    {
+      "path": "tools/attempt_budget.py",
+      "sha256": "7412c0afe5c536062df1e208566fa753a8fe652a5b90b4b7d36bbea6ae7d8ba1",
+      "bytes": 51030,
+      "role": "frozen oracle support module: per-target kernel attempt budget accounting imported by the sealed spend gate support module",
+      "native_counterpart": {
+        "module": "src/tools/attempt_budget.rs",
+        "binary": "src/bin/attempt_budget.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/attempt_budget.rs + src/bin/attempt_budget.rs."
+    },
+    {
+      "path": "tools/attempt_ledger.py",
+      "sha256": "1a4204392663da5452127448c5c82435a19078c435e74c122c943a3fa035829d",
+      "bytes": 49863,
+      "role": "frozen oracle support module: kernel attempt ledger imported by the redteam corpus and sealed-clean support modules",
+      "native_counterpart": {
+        "module": "src/tools/attempt_ledger.rs",
+        "binary": "src/bin/attempt_ledger.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/attempt_ledger.rs + src/bin/attempt_ledger.rs."
+    },
+    {
+      "path": "tools/claim_assessment.py",
+      "sha256": "95190ef591966a30c0304a23adca193bbe45eb6f3eafdc6d546f8f5d3a316009",
+      "bytes": 39884,
+      "role": "frozen oracle support module: typed claim assessment imported by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/claim_assessment.rs",
+        "binary": "src/bin/claim_assessment.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/claim_assessment.rs + src/bin/claim_assessment.rs."
+    },
+    {
+      "path": "tools/current_evidence.py",
+      "sha256": "1323d7d05ecd155993245ed0ad13ed944efc4bbf857e41f465d7ba95801190eb",
+      "bytes": 60841,
+      "role": "frozen oracle support module: canonical current-evidence resolver imported by evidence dimensions and the redteam corpus",
+      "native_counterpart": {
+        "module": "src/tools/current_evidence.rs",
+        "binary": "src/bin/current_evidence.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/current_evidence.rs + src/bin/current_evidence.rs."
+    },
+    {
+      "path": "tools/evidence_dimensions.py",
+      "sha256": "eede08c9ba2d585e71982b532dbc6541d5bc4440f21c33bf302bb92febb5b6b0",
+      "bytes": 407616,
+      "role": "frozen oracle support module: evidence-dimension and evidence validation core imported by the redteam reference oracles",
+      "native_counterpart": {
+        "module": "src/tools/evidence_dimensions.rs",
+        "binary": "src/bin/evidence_dimensions.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/evidence_dimensions.rs + src/bin/evidence_dimensions.rs."
+    },
+    {
+      "path": "tools/instruction_sim_cache.py",
+      "sha256": "da39ee3afbbd84d2f0814c2a2f428a351875cb7f796c7b75bf02fe78f136902f",
+      "bytes": 67946,
+      "role": "frozen oracle support module: instruction-effect simulation cache imported by the acceleration policy and redteam pipeline reference oracles",
+      "native_counterpart": {
+        "module": "src/tools/instruction_sim_cache.rs",
+        "binary": "src/bin/instruction_sim_cache.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/instruction_sim_cache.rs + src/bin/instruction_sim_cache.rs."
+    },
+    {
+      "path": "tools/lemma_cache.py",
+      "sha256": "118ee6cd51b86b75f766eb53ce69f64750da82ec19046296e1ac89677f945941",
+      "bytes": 60691,
+      "role": "frozen oracle support module: content-addressed lemma cache imported by the acceleration policy and redteam reference oracles",
+      "native_counterpart": {
+        "module": "src/tools/lemma_cache.rs",
+        "binary": "src/bin/lemma_cache.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/lemma_cache.rs + src/bin/lemma_cache.rs."
+    },
+    {
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230",
+      "bytes": 10711,
+      "role": "frozen oracle support module: default-deny image trust guard invoked by the redteam pipeline reference oracle and the sealed-clean image helper",
+      "native_counterpart": {
+        "module": "src/tools/library_trust_guard.rs",
+        "binary": "src/bin/library_trust_guard.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/library_trust_guard.rs + src/bin/library_trust_guard.rs."
+    },
+    {
+      "path": "tools/math_state_snapshot.py",
+      "sha256": "36671d1e880b139732d8e7754c66fac16f51f9cda2776796b6631e95278bd115",
+      "bytes": 113095,
+      "role": "frozen oracle support module: immutable mathematical-state snapshot imported by the redteam corpus reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/math_state_snapshot.rs",
+        "binary": "src/bin/math_state_snapshot.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/math_state_snapshot.rs + src/bin/math_state_snapshot.rs."
+    },
+    {
+      "path": "tools/preserve_binaries.py",
+      "sha256": "8f925f3d0a7ad4ecc4b815a066eba2cf2332c61c0f762d30b7ac64f1172750d4",
+      "bytes": 21196,
+      "role": "frozen oracle support module: constructor binary preservation helper imported by evidence dimensions",
+      "native_counterpart": {
+        "module": "src/tools/preserve_binaries.rs",
+        "binary": "src/bin/preserve_binaries.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/preserve_binaries.rs + src/bin/preserve_binaries.rs."
+    },
+    {
+      "path": "tools/sealed_clean_batch.py",
+      "sha256": "f9261ae42ade968b130d38a3bfa4a32445dbcb678668061db797873f02113d16",
+      "bytes": 30094,
+      "role": "frozen oracle support module: bounded sealed-clean batch driver imported by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/sealed_clean_batch.rs",
+        "binary": "src/bin/sealed_clean_batch.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/sealed_clean_batch.rs + src/bin/sealed_clean_batch.rs."
+    },
+    {
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff",
+      "bytes": 64815,
+      "role": "frozen oracle support module: sealed-clean capture driver imported by the redteam reference oracles and sealed-clean batch",
+      "native_counterpart": {
+        "module": "src/tools/sealed_clean_capture.rs",
+        "binary": "src/bin/sealed_clean_capture.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/sealed_clean_capture.rs + src/bin/sealed_clean_capture.rs."
+    },
+    {
+      "path": "tools/sealed_clean_image.py",
+      "sha256": "ddef092af91e64522f1158b9b748f1e6aad57fcbb8a1e3b793b7774f91c97742",
+      "bytes": 22371,
+      "role": "frozen oracle support module: sealed-clean image builder invoked by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/sealed_clean_image.rs",
+        "binary": "src/bin/sealed_clean_image.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/sealed_clean_image.rs + src/bin/sealed_clean_image.rs."
+    },
+    {
+      "path": "tools/sealed_preflight.py",
+      "sha256": "1a8eeb2b2b34aa4c19563e1ff0a9ef4c68e5e1e40c1eac3b74d684f7ca2dc9b5",
+      "bytes": 31840,
+      "role": "frozen oracle support module: sealed population preflight imported by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/sealed_preflight.rs",
+        "binary": "src/bin/sealed_preflight.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/sealed_preflight.rs + src/bin/sealed_preflight.rs."
+    },
+    {
+      "path": "tools/sealed_spend_gate.py",
+      "sha256": "98e5719b33ca35fa00539712067549d4b5b6a380367fa5754872dd29981ec6f9",
+      "bytes": 19948,
+      "role": "frozen oracle support module: reserve spend routing gate imported by the redteam pipeline reference oracle",
+      "native_counterpart": {
+        "module": "src/tools/sealed_spend_gate.rs",
+        "binary": "src/bin/sealed_spend_gate.rs"
+      },
+      "retention": "frozen-oracle-permanent",
+      "real_repo_replay": false,
+      "support_module": true,
+      "notes": "Retained read-only as a transitive support dependency of the frozen tools/redteam_corpus.py and tools/redteam_pipeline.py reference oracles; restored byte-identically from d8aa70e2^ in T11.131.9 to keep the 47-case frozen-oracle replay passing. No independent replay case; exercised only through the frozen oracle replay. Native production path: src/tools/sealed_spend_gate.rs + src/bin/sealed_spend_gate.rs."
     }
   ]
 }

@@ -40,6 +40,11 @@ use std::process::Command;
 use std::sync::{Mutex, MutexGuard};
 
 use sha2::{Digest, Sha256};
+use tekmerion::tools::json::{self, Json};
+use tekmerion::tools::py_json::{self, ParseOptions};
+
+#[path = "t11_131_8d_support/mod.rs"]
+mod support;
 
 static RUN_LOCK: Mutex<()> = Mutex::new(());
 
@@ -62,27 +67,25 @@ fn repo() -> PathBuf {
 }
 
 fn generator() -> PathBuf {
-    repo().join("tools/evidence_dimensions.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_evidence_dimensions"))
 }
 
 fn run(args: &[&str]) -> std::process::Output {
     let _lock = ProofAccessLock::acquire();
-    Command::new("python3")
-        .arg(generator())
+    Command::new(generator())
         .args(args)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {} {args:?}: {e}", generator().display()))
+        .unwrap_or_else(|e| panic!("running {} {args:?}: {e}", generator().display()))
 }
 
 fn proof_access() -> PathBuf {
-    repo().join("tools/proof_access.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_proof_access"))
 }
 
 fn assert_locked() {
     let _lock = ProofAccessLock::acquire();
-    let status = Command::new("python3")
-        .arg(proof_access())
+    let status = Command::new(proof_access())
         .arg("status")
         .current_dir(repo())
         .output()
@@ -95,28 +98,13 @@ fn assert_locked() {
     );
 }
 
-/// Build a small synthetic bound-observation fixture under `dir` using
-/// `tests/bound_observation_fixture.py`.  The fixture's semantics model and all
+/// Build a small synthetic bound-observation fixture under `dir` with the
+/// native Rust fixture builder.  The fixture's semantics model and all
 /// referenced artifacts live in the temp directory; the real proof tree is
 /// never read or unlocked.
 fn bound_observation_fixture(dir: &Path, task: &str) -> PathBuf {
     let root = dir.join("bound-fixture");
-    let out = Command::new("python3")
-        .arg(repo().join("tests/bound_observation_fixture.py"))
-        .arg("--root")
-        .arg(&root)
-        .arg("--task")
-        .arg(task)
-        .current_dir(repo())
-        .output()
-        .unwrap_or_else(|e| panic!("running bound_observation_fixture.py: {e}"));
-    assert!(
-        out.status.success(),
-        "bound observation fixture failed: {}\n{}",
-        String::from_utf8_lossy(&out.stdout),
-        String::from_utf8_lossy(&out.stderr)
-    );
-    root.join("observation.json")
+    support::build_bound_fixture(&repo(), &root, task, None, None).record_path
 }
 
 fn text(out: &std::process::Output) -> String {
@@ -126,22 +114,16 @@ fn text(out: &std::process::Output) -> String {
 }
 
 fn hand_choices_tool() -> PathBuf {
-    repo().join("tools/hand_choices.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_hand_choices"))
 }
 
 fn run_hand_choices(args: &[&str]) -> std::process::Output {
     let _lock = ProofAccessLock::acquire();
-    Command::new("python3")
-        .arg(hand_choices_tool())
+    Command::new(hand_choices_tool())
         .args(args)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| {
-            panic!(
-                "running python3 {} {args:?}: {e}",
-                hand_choices_tool().display()
-            )
-        })
+        .unwrap_or_else(|e| panic!("running {} {args:?}: {e}", hand_choices_tool().display()))
 }
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -238,16 +220,22 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the seven construction records (madd, cmadd, the two p384 demont \
          records and the three deamont reserve2 records) must select no; output:\n{generation_report}"
     );
-    // XCII.584 addendum: the census refresh at 82b10d1 (post-dating the
-    // p256k1 fold) regenerated research/axis-a/current-emission.csv at the
-    // certified constructor, so the recorded source identity now matches the
-    // tree and the previously stale cells resolve to `yes`, not `unknown`.
-    // 227 rows reproduce; the 46 `no` are the 44 transplanted rows plus the two
-    // generated madd rows with recorded supersession.
+    // T11.131.8 suite fix: the committed census records emitter source
+    // identity 877fc9b8... (research/axis-a/current-emission.csv), while the
+    // current identity over Cargo.toml, Cargo.lock and src/**/*.rs is
+    // b65ec11e... after the T11.130 libc Cargo.lock update and the T11.131
+    // Rust-source changes. The emission policy is fail-closed: a recorded row
+    // whose source identity differs from the current tree is `unknown`
+    // (`stale-emitter-source`), not `yes`, until re-emission refreshes the
+    // census. The honest current census is therefore yes=0 no=46 unknown=233;
+    // the 46 `no` are recorded SHA mismatches, and the 256th row stays a known
+    // negative. Do not rewrite the recorded census to claim reproducibility
+    // without re-emission. See
+    // research/receipts/t11_131_8_suite_fixes-measurements/emitter_source_identity.txt.
     assert!(
-        generation_report.contains("currently_reproducible: yes=233 no=46 unknown=0"),
-        "the reproducibility census must move with the 279-row population and \
-         the refreshed emitter source; output:\n{generation_report}"
+        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=233"),
+        "the reproducibility census must stay fail-closed while the recorded \
+         emitter source identity differs from the current tree; output:\n{generation_report}"
     );
     assert_eq!(
         read_cell(&out, TASK_256, "currently_reproducible"),
@@ -282,22 +270,19 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// Read one CSV column value for one task using a tiny Python helper (the
+/// Read one CSV column value for one task using the native CSV helper (the
 /// `assessments` cell is JSON, so splitting on commas in Rust is not safe).
 fn read_cell(path: &Path, task: &str, column: &str) -> String {
-    let script = "import csv,sys\n\
-         rows=list(csv.DictReader(open(sys.argv[1], newline='')))\n\
-         \n\
-         match=[r for r in rows if r['task']==sys.argv[2]]\n\
-         print(match[0][sys.argv[3]] if match else '')\n";
-    let out = Command::new("python3")
-        .arg("-c")
-        .arg(script)
+    let out = Command::new(env!("CARGO_BIN_EXE_script_support"))
+        .args(["csv-field"])
+        .arg("--csv")
         .arg(path)
+        .arg("--task")
         .arg(task)
+        .arg("--field")
         .arg(column)
         .output()
-        .unwrap_or_else(|e| panic!("python3 helper: {e}"));
+        .unwrap_or_else(|e| panic!("script_support csv-field helper: {e}"));
     assert!(
         out.status.success(),
         "reading {} from {}: {}",
@@ -309,31 +294,17 @@ fn read_cell(path: &Path, task: &str, column: &str) -> String {
 }
 
 fn assessment_verdicts(cell: &str) -> (String, String) {
-    let script = "import json,sys\n\
-         d=json.loads(sys.stdin.read())\n\
-         print(d['historical']['verdict'], d['strict']['verdict'])\n";
-    let mut child = Command::new("python3")
-        .arg("-c")
-        .arg(script)
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .spawn()
-        .unwrap_or_else(|e| panic!("python3 helper: {e}"));
-    use std::io::Write;
-    child
-        .stdin
-        .as_mut()
-        .expect("stdin")
-        .write_all(cell.as_bytes())
-        .expect("write cell");
-    let out = child.wait_with_output().expect("helper output");
-    assert!(out.status.success(), "parsing assessments: {out:?}");
-    let text = String::from_utf8_lossy(&out.stdout);
-    let mut parts = text.split_whitespace();
-    (
-        parts.next().unwrap_or_default().to_string(),
-        parts.next().unwrap_or_default().to_string(),
-    )
+    let document = py_json::parse(cell, ParseOptions::relaxed())
+        .unwrap_or_else(|error| panic!("parsing assessments: {error:?}"));
+    let field = |group: &str| -> String {
+        document
+            .get(group)
+            .and_then(|value| value.get("verdict"))
+            .and_then(py_json::J::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    (field("historical"), field("strict"))
 }
 
 #[test]
@@ -1595,63 +1566,84 @@ fn the_evidence_bundle_is_attached_and_a_tampered_file_is_refused() {
 /// status is hand-typed into this test: the schema file is the source.
 #[test]
 fn the_schema_refuses_admitted_without_an_admission_record() {
-    const SCHEMA_CHECK: &str = r#"
-import json, sys
-schema = json.load(open(sys.argv[1], encoding="utf-8"))
-record = json.load(open(sys.argv[2], encoding="utf-8"))
-jsonschema = None
-try:
-    import jsonschema as _jsonschema
-except Exception:
-    pass
-else:
-    jsonschema = _jsonschema
-
-if jsonschema is not None:
-    try:
-        jsonschema.validate(record, schema)
-    except jsonschema.ValidationError as exc:
-        print("schema: refused " + exc.message)
-        sys.exit(1)
-    except Exception as exc:
-        print("schema: jsonschema unusable (" + str(exc) + "); checking the declared conditional")
-    else:
-        print("schema: accepted")
-        sys.exit(0)
-
-sealed = schema["properties"]["sealed_verdict"]
-required = None
-for branch in sealed.get("allOf", []):
-    cond = branch.get("if", {}).get("properties", {}).get("status", {})
-    if cond.get("const") == "ADMITTED":
-        required = branch.get("then", {}).get("required", [])
-if required is None:
-    print("schema: no ADMITTED conditional declared")
-    sys.exit(3)
-verdict = record.get("sealed_verdict") or {}
-if verdict.get("status") == "ADMITTED":
-    missing = [name for name in required if name not in verdict]
-    if missing:
-        print("schema: refused ADMITTED without " + ", ".join(missing))
-        sys.exit(1)
-print("schema: accepted (declared conditional)")
-"#;
-
     let schema = repo().join("research/axis-a/construction-records/schema.json");
     let record = repo().join(concat!(
         "research/axis-a/construction-records/",
         "x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json"
     ));
+    let schema_bytes = fs::read(&schema).unwrap_or_else(|e| panic!("{}: {e}", schema.display()));
+    let schema_doc = json::parse_exact(&schema_bytes)
+        .unwrap_or_else(|e| panic!("parse {}: {e}", schema.display()));
+    let required: Vec<String> = schema_doc
+        .get("properties")
+        .and_then(|p| p.get("sealed_verdict"))
+        .and_then(|sealed| sealed.get("allOf"))
+        .and_then(Json::as_array)
+        .and_then(|branches| {
+            branches.iter().find_map(|branch| {
+                let cond = branch
+                    .get("if")
+                    .and_then(|v| v.get("properties"))
+                    .and_then(|v| v.get("status"))
+                    .and_then(|v| v.get("const"))
+                    .and_then(Json::as_str);
+                if cond == Some("ADMITTED") {
+                    branch
+                        .get("then")
+                        .and_then(|v| v.get("required"))
+                        .and_then(Json::as_array)
+                        .map(|items| {
+                            items
+                                .iter()
+                                .filter_map(|v| v.as_str().map(str::to_string))
+                                .collect::<Vec<_>>()
+                        })
+                } else {
+                    None
+                }
+            })
+        })
+        .unwrap_or_default();
     let check = |path: &Path| {
-        let out = Command::new("python3")
-            .args(["-c", SCHEMA_CHECK])
-            .arg(&schema)
-            .arg(path)
-            .current_dir(repo())
-            .output()
-            .unwrap_or_else(|e| panic!("running the schema check: {e}"));
-        let report = text(&out);
-        (out.status.success(), report)
+        if required.is_empty() {
+            return (
+                false,
+                "schema: no ADMITTED conditional declared\n".to_string(),
+            );
+        }
+        let record_bytes = match fs::read(path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                return (
+                    false,
+                    format!("schema: unreadable {}: {error}\n", path.display()),
+                )
+            }
+        };
+        let record_doc = match json::parse_exact(&record_bytes) {
+            Ok(doc) => doc,
+            Err(error) => return (false, format!("schema: invalid record: {error}\n")),
+        };
+        let verdict = record_doc
+            .get("sealed_verdict")
+            .filter(|value| !value.is_null());
+        if verdict.and_then(|v| v.get("status")).and_then(Json::as_str) == Some("ADMITTED") {
+            let missing: Vec<String> = required
+                .iter()
+                .filter(|name| verdict.and_then(|v| v.get(name.as_str())).is_none())
+                .cloned()
+                .collect();
+            if !missing.is_empty() {
+                return (
+                    false,
+                    format!("schema: refused ADMITTED without {}\n", missing.join(", ")),
+                );
+            }
+        }
+        (
+            true,
+            "schema: accepted (declared conditional)\n".to_string(),
+        )
     };
 
     let (ok, report) = check(&record);
@@ -1822,19 +1814,11 @@ fn the_check_bundle_refuses_each_role_binding_defect() {
         let dir = temp_dir("check-bundle-e");
         let bundle = dir.join("bundle");
         copy_committed_bundle(&bundle);
-        let script =
-            "import lzma,sys;open(sys.argv[1],'wb').write(lzma.compress(sys.argv[2].encode()))";
-        let status = Command::new("python3")
-            .arg("-c")
-            .arg(script)
-            .arg(bundle.join("sealed.transcript.xz"))
-            .arg("not the sealed transcript\n")
-            .status()
-            .unwrap_or_else(|e| panic!("compressing a fake transcript: {e}"));
-        assert!(
-            status.success(),
-            "python lzma must produce the fake transcript"
-        );
+        let compressed =
+            tekmerion::tools::redteam_common::xz_compress(b"not the sealed transcript\n")
+                .expect("xz must produce the fake transcript");
+        assert!(!compressed.is_empty(), "xz must produce a non-empty stream");
+        fs::write(bundle.join("sealed.transcript.xz"), compressed).expect("write fake transcript");
         write_bundle_manifest(&bundle, BUNDLE_ANSWER_SHA);
         let (ok, report) = run_check_bundle(&bundle);
         assert!(!ok, "(e) must be refused; output:\n{report}");

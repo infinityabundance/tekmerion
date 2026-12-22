@@ -278,6 +278,26 @@ pub struct SpendSummary {
 }
 
 pub fn reserve3_apply_spend(root: &Path, check_only: bool) -> Result<SpendSummary, SpendError> {
+    reserve3_apply_spend_with_gate(root, check_only, |prereg_path, gate_root| {
+        let frozen_json = gate_root.join("research/sealed/frozen.json");
+        require_preregistration_gate(prereg_path, gate_root, Some(&frozen_json), None, None, 120)
+            .map(|_| ())
+            .map_err(|error: PlanGateRefused| error.reason)
+    })
+}
+
+/// Test-only seam: run the reserve3 spend with an injected plan gate. The
+/// production `reserve3_apply_spend` always supplies the real preregistration
+/// gate above; this helper exists so tests can exercise refusal/approval
+/// without weakening the gate.
+pub fn reserve3_apply_spend_with_gate<F>(
+    root: &Path,
+    check_only: bool,
+    gate: F,
+) -> Result<SpendSummary, SpendError>
+where
+    F: FnOnce(&Path, &Path) -> Result<(), String>,
+{
     let axis = root.join("research/axis-a");
     let active_path = axis.join("sealed-reserve.json");
     let archive_v1 = axis.join("sealed-reserve-v1.json");
@@ -342,9 +362,7 @@ pub fn reserve3_apply_spend(root: &Path, check_only: bool) -> Result<SpendSummar
             gov_util::py_list_repr(&selected)
         )));
     }
-    let frozen_json = root.join("research/sealed/frozen.json");
-    require_preregistration_gate(&prereg_path, root, Some(&frozen_json), None, None, 120)
-        .map_err(|error: PlanGateRefused| SpendError::PlanGate(error.reason))?;
+    gate(&prereg_path, root).map_err(SpendError::PlanGate)?;
 
     let old_spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
     let tasks = active_tasks(&active);
@@ -525,6 +543,23 @@ pub const VOID_RECORD_REL: &str = "research/sealed/reserve3/void-attempt1.json";
 pub const VOID_OTS_REL: &str = "research/sealed/reserve3/void-attempt1.json.ots";
 
 pub fn attempt2_apply_spend(root: &Path, check_only: bool) -> Result<SpendSummary, SpendError> {
+    attempt2_apply_spend_with_gate(root, check_only, |prereg_path, gate_root| {
+        let frozen_json = gate_root.join("research/sealed/frozen.json");
+        require_preregistration_gate(prereg_path, gate_root, Some(&frozen_json), None, None, 120)
+            .map(|_| ())
+            .map_err(|error: PlanGateRefused| error.reason)
+    })
+}
+
+/// Test-only seam mirroring `reserve3_apply_spend_with_gate` for attempt 2.
+pub fn attempt2_apply_spend_with_gate<F>(
+    root: &Path,
+    check_only: bool,
+    gate: F,
+) -> Result<SpendSummary, SpendError>
+where
+    F: FnOnce(&Path, &Path) -> Result<(), String>,
+{
     let axis = root.join("research/axis-a");
     let active_path = axis.join("sealed-reserve.json");
     let archive_v5 = axis.join("sealed-reserve-v5.json");
@@ -627,9 +662,7 @@ pub fn attempt2_apply_spend(root: &Path, check_only: bool) -> Result<SpendSummar
             "v5 archive digest disagrees with the attempt-2 preregistration",
         ));
     }
-    let frozen_json = root.join("research/sealed/frozen.json");
-    require_preregistration_gate(&prereg_path, root, Some(&frozen_json), None, None, 120)
-        .map_err(|error| SpendError::PlanGate(error.reason))?;
+    gate(&prereg_path, root).map_err(SpendError::PlanGate)?;
 
     let old_spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
     let spent_doc_in = read_json_pv_ordered(&spent_path).map_err(SpendError::fail)?;
@@ -832,7 +865,18 @@ struct VoidInputs {
     spent: PValue,
 }
 
-fn void_paths(root: &Path) -> (PathBuf, PathBuf, PathBuf, PathBuf, PathBuf, PathBuf, PathBuf, PathBuf) {
+fn void_paths(
+    root: &Path,
+) -> (
+    PathBuf,
+    PathBuf,
+    PathBuf,
+    PathBuf,
+    PathBuf,
+    PathBuf,
+    PathBuf,
+    PathBuf,
+) {
     let axis = root.join("research/axis-a");
     let reserve3 = root.join("research/sealed/reserve3");
     (
@@ -848,8 +892,7 @@ fn void_paths(root: &Path) -> (PathBuf, PathBuf, PathBuf, PathBuf, PathBuf, Path
 }
 
 fn void_load_inputs(root: &Path) -> Result<VoidInputs, String> {
-    let (active_path, spent_path, _v4, _snap, _void, prereg, prereg_ots, result) =
-        void_paths(root);
+    let (active_path, spent_path, _v4, _snap, _void, prereg, prereg_ots, result) = void_paths(root);
     let active_raw = read_bytes_checked(&active_path).map_err(|e| format!("void_attempt1: {e}"))?;
     let spent_raw = read_bytes_checked(&spent_path).map_err(|e| format!("void_attempt1: {e}"))?;
     if sha256::hex(&active_raw) != VOID_EXPECTED_ACTIVE_SHA {
@@ -867,7 +910,9 @@ fn void_load_inputs(root: &Path) -> Result<VoidInputs, String> {
     if sha256_str(&prereg).map_err(|e| format!("void_attempt1: {e}"))? != VOID_EXPECTED_PREREG_SHA {
         return Err("void_attempt1: anchored preregistration bytes changed".to_string());
     }
-    if sha256_str(&prereg_ots).map_err(|e| format!("void_attempt1: {e}"))? != VOID_EXPECTED_PREREG_OTS_SHA {
+    if sha256_str(&prereg_ots).map_err(|e| format!("void_attempt1: {e}"))?
+        != VOID_EXPECTED_PREREG_OTS_SHA
+    {
         return Err("void_attempt1: anchored preregistration OTS bytes changed".to_string());
     }
     if sha256_str(&result).map_err(|e| format!("void_attempt1: {e}"))? != VOID_EXPECTED_RESULT_SHA {
@@ -915,7 +960,9 @@ pub fn void_attempt1_build_record(root: &Path) -> Result<PValue, String> {
     {
         return Err("void_attempt1: anchored run-result is not the attempt-1 refusal".to_string());
     }
-    if !refusal_text.contains("not a bignum") || !refusal_text.contains("BIGNUM_TOMONT_P384_CORRECT") {
+    if !refusal_text.contains("not a bignum")
+        || !refusal_text.contains("BIGNUM_TOMONT_P384_CORRECT")
+    {
         return Err("void_attempt1: refusal line is not the op_of/CLI routing refusal".to_string());
     }
     let fingerprints = result.get("fingerprints");
@@ -1012,15 +1059,19 @@ pub fn void_attempt1_write_record(root: &Path) -> Result<(), String> {
     let (_active_path, _spent_path, archive_v4, snapshot, void_record, _prereg, _ots, _result) =
         void_paths(root);
     if archive_v4.exists()
-        && read_bytes_checked(&archive_v4).map_err(|e| format!("void_attempt1: {e}"))? != inputs.active_raw
+        && read_bytes_checked(&archive_v4).map_err(|e| format!("void_attempt1: {e}"))?
+            != inputs.active_raw
     {
         return Err("void_attempt1: existing v4 archive disagrees with active reserve".to_string());
     }
     write_bytes(&archive_v4, &inputs.active_raw).map_err(|e| format!("void_attempt1: {e}"))?;
     if snapshot.exists()
-        && read_bytes_checked(&snapshot).map_err(|e| format!("void_attempt1: {e}"))? != inputs.spent_raw
+        && read_bytes_checked(&snapshot).map_err(|e| format!("void_attempt1: {e}"))?
+            != inputs.spent_raw
     {
-        return Err("void_attempt1: existing spent snapshot disagrees with spent record".to_string());
+        return Err(
+            "void_attempt1: existing spent snapshot disagrees with spent record".to_string(),
+        );
     }
     write_bytes(&snapshot, &inputs.spent_raw).map_err(|e| format!("void_attempt1: {e}"))?;
     let record = void_attempt1_build_record(root)?;
@@ -1040,7 +1091,10 @@ pub fn void_attempt1_write_record(root: &Path) -> Result<(), String> {
         "wrote {}",
         rel_to(root, &snapshot).unwrap_or_else(|_| snapshot.display().to_string())
     );
-    println!("archived_spent_snapshot_sha256 {}", sha256::hex(&inputs.spent_raw));
+    println!(
+        "archived_spent_snapshot_sha256 {}",
+        sha256::hex(&inputs.spent_raw)
+    );
     Ok(())
 }
 
@@ -1072,11 +1126,18 @@ pub fn void_attempt1_apply(
             archive_ots.display()
         ));
     }
-    if read_bytes_checked(&archive_v4).map_err(|e| format!("void_attempt1: {e}"))? != inputs.active_raw {
-        return Err("void_attempt1: v4 archive is not byte-identical to the active reserve".to_string());
+    if read_bytes_checked(&archive_v4).map_err(|e| format!("void_attempt1: {e}"))?
+        != inputs.active_raw
+    {
+        return Err(
+            "void_attempt1: v4 archive is not byte-identical to the active reserve".to_string(),
+        );
     }
-    if read_bytes_checked(&snapshot).map_err(|e| format!("void_attempt1: {e}"))? != inputs.spent_raw {
-        return Err("void_attempt1: spent snapshot is not byte-identical to the spent record".to_string());
+    if read_bytes_checked(&snapshot).map_err(|e| format!("void_attempt1: {e}"))? != inputs.spent_raw
+    {
+        return Err(
+            "void_attempt1: spent snapshot is not byte-identical to the spent record".to_string(),
+        );
     }
     let mut tasks = active_tasks(&inputs.active);
     tasks.push(RESERVE3_TARGET.to_string());
@@ -1123,13 +1184,25 @@ pub fn void_attempt1_apply(
         ("target", PValue::str(RESERVE3_TARGET)),
         ("attempt", PValue::int(1)),
         ("status", PValue::str("voided")),
-        ("preregistration", PValue::str("research/sealed/reserve3/preregistration.json")),
+        (
+            "preregistration",
+            PValue::str("research/sealed/reserve3/preregistration.json"),
+        ),
         ("preregistration_sha256", prereg_sha),
-        ("run_result", PValue::str("research/sealed/reserve3/run-result.json")),
+        (
+            "run_result",
+            PValue::str("research/sealed/reserve3/run-result.json"),
+        ),
         ("run_result_sha256", result_sha),
-        ("void_record", PValue::str("research/sealed/reserve3/void-attempt1.json")),
+        (
+            "void_record",
+            PValue::str("research/sealed/reserve3/void-attempt1.json"),
+        ),
         ("void_record_sha256", PValue::str(void_sha.clone())),
-        ("void_record_ots", PValue::str("research/sealed/reserve3/void-attempt1.json.ots")),
+        (
+            "void_record_ots",
+            PValue::str("research/sealed/reserve3/void-attempt1.json.ots"),
+        ),
         ("void_record_ots_sha256", PValue::str(void_ots_sha.clone())),
         ("reason", reason.clone()),
         ("returned_to_active_reserve", PValue::Bool(true)),
@@ -1144,8 +1217,7 @@ pub fn void_attempt1_apply(
         .map(|items| items.to_vec())
         .unwrap_or_default();
     let void_exists = voids.iter().any(|entry| {
-        entry.get_i64("attempt") == Some(1)
-            && entry.get_str("target") == Some(RESERVE3_TARGET)
+        entry.get_i64("attempt") == Some(1) && entry.get_str("target") == Some(RESERVE3_TARGET)
     });
     if !void_exists {
         voids.push(void_entry);
@@ -1157,15 +1229,17 @@ pub fn void_attempt1_apply(
         .map(|items| items.to_vec())
         .unwrap_or_default();
     let attempt_exists = attempts.iter().any(|entry| {
-        entry.get_i64("attempt") == Some(1)
-            && entry.get_str("target") == Some(RESERVE3_TARGET)
+        entry.get_i64("attempt") == Some(1) && entry.get_str("target") == Some(RESERVE3_TARGET)
     });
     if !attempt_exists {
         attempts.push(PValue::obj(vec![
             ("attempt", PValue::int(1)),
             ("target", PValue::str(RESERVE3_TARGET)),
             ("status", PValue::str("voided")),
-            ("void_record", PValue::str("research/sealed/reserve3/void-attempt1.json")),
+            (
+                "void_record",
+                PValue::str("research/sealed/reserve3/void-attempt1.json"),
+            ),
             ("void_record_sha256", PValue::str(void_sha.clone())),
             ("void_record_ots_sha256", PValue::str(void_ots_sha.clone())),
             ("reason", reason),
@@ -1187,8 +1261,14 @@ pub fn void_attempt1_apply(
     );
     spent_doc.set("active_size", PValue::int(tasks.len() as i64));
     spent_doc.set("active_file_sha256", PValue::str(new_active_sha.clone()));
-    spent_doc.set("active_task_list_sha256", PValue::str(reserve_digest(&tasks)));
-    spent_doc.set("archived_v4", PValue::str("research/axis-a/sealed-reserve-v4.json"));
+    spent_doc.set(
+        "active_task_list_sha256",
+        PValue::str(reserve_digest(&tasks)),
+    );
+    spent_doc.set(
+        "archived_v4",
+        PValue::str("research/axis-a/sealed-reserve-v4.json"),
+    );
     spent_doc.set(
         "archived_v4_sha256",
         PValue::str(sha256::hex(&inputs.active_raw)),
@@ -1347,7 +1427,11 @@ pub fn attempt2_apply_spend_run_cli(argv: &[String]) -> i32 {
             );
             println!(
                 "plan_gate_ok {}",
-                if summary.plan_gate_ok { "true" } else { "false" }
+                if summary.plan_gate_ok {
+                    "true"
+                } else {
+                    "false"
+                }
             );
             println!("wrote {}", if summary.wrote { "true" } else { "false" });
             0

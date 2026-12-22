@@ -65,6 +65,7 @@ pub const RESERVE2_SELECTION_RULE: &str = "Among active reserve ids classified i
 
 pub fn reserve2_build_preregistration_doc(root: &Path) -> Result<PValue, String> {
     let here = root.join("research/sealed/reserve2");
+    let root_str = root.to_string_lossy();
     let reserve_path = root.join("research/axis-a/sealed-reserve.json");
     let classification_path = root.join("research/experiments/xcii678/reserve-classification.json");
     let problems_path = root.join(".bench/problems.json");
@@ -432,9 +433,9 @@ pub fn reserve2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
             PValue::obj(vec![
                 (
                     "repro_command",
-                    PValue::str(
-                        "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl REPRO_WORKDIR=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/repro-build tools/repro_build.sh",
-                    ),
+                    PValue::str(format!(
+                        "TEKMERION_CAP_LEDGER={root_str}/.bench/xcii678/sessions.jsonl REPRO_WORKDIR={root_str}/.bench/xcii678/repro-build tools/repro_build.sh"
+                    )),
                 ),
                 (
                     "repro_result",
@@ -444,16 +445,16 @@ pub fn reserve2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
                 ),
                 (
                     "guard_build",
-                    PValue::str(
-                        "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 1800 8G -- cargo build --locked --offline --release --bin guard",
-                    ),
+                    PValue::str(format!(
+                        "TEKMERION_CAP_LEDGER={root_str}/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 1800 8G -- cargo build --locked --offline --release --bin guard"
+                    )),
                 ),
                 ("emitters", emitters),
                 (
                     "frozen_json_command",
-                    PValue::str(
-                        "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 300 8G -- python3 tools/freeze_sealed_engine.py --out research/sealed/reserve2/frozen.json",
-                    ),
+                    PValue::str(format!(
+                        "TEKMERION_CAP_LEDGER={root_str}/.bench/xcii678/sessions.jsonl tools/cap.sh --timeout 300 8G -- python3 tools/freeze_sealed_engine.py --out research/sealed/reserve2/frozen.json"
+                    )),
                 ),
             ]),
         ),
@@ -558,6 +559,7 @@ pub const RESERVE3_TASK_CONST: &str = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384
 
 pub fn reserve3_build_preregistration_doc(root: &Path) -> Result<PValue, String> {
     let here = root.join("research/sealed/reserve3");
+    let root_str = root.to_string_lossy();
     let task = RESERVE3_TASK_CONST;
     let targets = read_json_pv(&here.join("targets.json"))?;
     let _queries = read_json_pv(&here.join("queries.json"))?;
@@ -648,13 +650,13 @@ pub fn reserve3_build_preregistration_doc(root: &Path) -> Result<PValue, String>
         .and_then(|rows| rows.iter().find(|row| row.get_str("task") == Some(task)))
         .ok_or_else(|| "reserve3: target missing from v4 eligibility".to_string())?;
     let preflight_command = format!(
-        "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 600 8G -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/preregistration.json --manifest research/sealed/reserve3/harness-manifest-jail.json --guards research/sealed/reserve3/guard-manifest.json --freeze research/sealed/reserve3/frozen.json --receipts-at {freeze_commit} --stamp research/sealed/reserve3/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json"
+        "TEKMERION_CAP_LEDGER={root_str}/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 600 8G -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/preregistration.json --manifest research/sealed/reserve3/harness-manifest-jail.json --guards research/sealed/reserve3/guard-manifest.json --freeze research/sealed/reserve3/frozen.json --receipts-at {freeze_commit} --stamp research/sealed/reserve3/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json"
     );
     let emission_command = format!(
-        "mkdir -p .bench/t1111715/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh {task} arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/queries/{task}.txt .bench/t1111715/emission/answer.txt .bench/t1111715/emission"
+        "mkdir -p .bench/t1111715/emission && TEKMERION_CAP_LEDGER={root_str}/.bench/t1111715/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST={root_str}/research/sealed/reserve3/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION={root_str}/research/sealed/reserve3/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh {task} arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/queries/{task}.txt .bench/t1111715/emission/answer.txt .bench/t1111715/emission"
     );
     let cold_capture_command = format!(
-        "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 1200 16G -- python3 tools/sealed_clean_capture.py --mode cold --task {task} --arch arm --statement research/sealed/reserve3/queries/{task}.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111715/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/harness-manifest-jail.json --workdir .bench/t1111715/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --cap 16G --timeout 900"
+        "TEKMERION_CAP_LEDGER={root_str}/.bench/t1111715/sessions.jsonl tools/cap.sh --timeout 1200 16G -- python3 tools/sealed_clean_capture.py --mode cold --task {task} --arch arm --statement research/sealed/reserve3/queries/{task}.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111715/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/harness-manifest-jail.json --workdir .bench/t1111715/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --cap 16G --timeout 900"
     );
     let attestation_sha = sha256_str(&here.join("freeze-attestation.json"))?;
     let emitters = emitters_simple(&attestation)?;
@@ -852,16 +854,16 @@ pub fn reserve3_build_preregistration_doc(root: &Path) -> Result<PValue, String>
                 ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_cold_main.ml"))?)),
             ])),
             ("capture_driver", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_clean_capture.py")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_capture.py"))?)),
+                ("path", PValue::str("src/tools/sealed_clean_capture.rs")),
+                ("sha256", PValue::str(sha256_str(&root.join("src/tools/sealed_clean_capture.rs"))?)),
             ])),
             ("verdict_producer", PValue::obj(vec![
                 ("path", PValue::str("tools/w1_hol_capture.ml")),
                 ("sha256", PValue::str(sha256_str(&root.join("tools/w1_hol_capture.ml"))?)),
             ])),
             ("library_trust_guard", PValue::obj(vec![
-                ("path", PValue::str("tools/library_trust_guard.py")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/library_trust_guard.py"))?)),
+                ("path", PValue::str("src/tools/library_trust_guard.rs")),
+                ("sha256", PValue::str(sha256_str(&root.join("src/tools/library_trust_guard.rs"))?)),
             ])),
             ("jail_wrapper", PValue::obj(vec![
                 ("path", PValue::str("tools/sealed_jail.sh")),
@@ -962,6 +964,7 @@ fn arr_contains_str(value: Option<&PValue>, needle: &str) -> bool {
 pub fn attempt2_build_preregistration_doc(root: &Path) -> Result<PValue, String> {
     let here = root.join("research/sealed/reserve3/attempt2");
     let reserve3 = root.join("research/sealed/reserve3");
+    let root_str = root.to_string_lossy();
     let task = RESERVE3_TASK_CONST;
     let query_rel = format!("research/sealed/reserve3/attempt2/queries/{task}.txt");
     let image_manifest = root.join("research/sealed/sealed-clean/manifest.arm.json");
@@ -1106,13 +1109,13 @@ pub fn attempt2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
     if spent_has_task || spent_len != 7 {
         return Err("reserve3 attempt2: spent record is not the post-void 7-id state".to_string());
     }
-    let cap_ledger = "/mnt/1tb_kingston/Tekmerion/.bench/t1111185/sessions.jsonl";
+    let cap_ledger = format!("{root_str}/.bench/t1111185/sessions.jsonl");
     let preflight_command = format!(
         "TEKMERION_CAP_LEDGER={cap_ledger} tools/cap.sh --timeout 600 {cap} -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/attempt2/preregistration.json --manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --guards research/sealed/reserve3/attempt2/guard-manifest.json --freeze research/sealed/frozen.json --receipts-at {freeze_commit} --cap {cap} --stamp research/sealed/reserve3/attempt2/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json",
         cap = ATTEMPT2_MEMORY_CAP
     );
     let emission_command = format!(
-        "mkdir -p .bench/t1111185/emission && TEKMERION_CAP_LEDGER={cap_ledger} TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/freeze-attestation.json tools/cap.sh --timeout 900 {cap} -- tools/sealed_jail.sh {task} arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o {query_rel} .bench/t1111185/emission/answer.txt .bench/t1111185/emission",
+        "mkdir -p .bench/t1111185/emission && TEKMERION_CAP_LEDGER={cap_ledger} TEKMERION_JAIL_SEALED_MANIFEST={root_str}/research/sealed/reserve3/attempt2/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION={root_str}/research/sealed/reserve3/attempt2/freeze-attestation.json tools/cap.sh --timeout 900 {cap} -- tools/sealed_jail.sh {task} arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o {query_rel} .bench/t1111185/emission/answer.txt .bench/t1111185/emission",
         cap = ATTEMPT2_MEMORY_CAP
     );
     let cold_capture_command = format!(
@@ -1351,16 +1354,16 @@ pub fn attempt2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
                 ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_cold_main.ml"))?)),
             ])),
             ("capture_driver", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_clean_capture.py")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_capture.py"))?)),
+                ("path", PValue::str("src/tools/sealed_clean_capture.rs")),
+                ("sha256", PValue::str(sha256_str(&root.join("src/tools/sealed_clean_capture.rs"))?)),
             ])),
             ("verdict_producer", PValue::obj(vec![
                 ("path", PValue::str("tools/w1_hol_capture.ml")),
                 ("sha256", PValue::str(sha256_str(&root.join("tools/w1_hol_capture.ml"))?)),
             ])),
             ("library_trust_guard", PValue::obj(vec![
-                ("path", PValue::str("tools/library_trust_guard.py")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/library_trust_guard.py"))?)),
+                ("path", PValue::str("src/tools/library_trust_guard.rs")),
+                ("sha256", PValue::str(sha256_str(&root.join("src/tools/library_trust_guard.rs"))?)),
             ])),
             ("jail_wrapper", PValue::obj(vec![
                 ("path", PValue::str("tools/sealed_jail.sh")),

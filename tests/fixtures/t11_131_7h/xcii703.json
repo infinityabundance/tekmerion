@@ -1,7 +1,7 @@
 {
   "freeze_state": {
     "frozen_json": "research/sealed/frozen.json",
-    "frozen_json_sha256": "cdaae2868bc7f0cc3ca9afa08e746340ce501bb635379022595b6127bf8d1db6",
+    "frozen_json_sha256": "ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0",
     "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
     "checks": [
       {
@@ -25,14 +25,14 @@
       {
         "label": "Cargo.lock",
         "path": "Cargo.lock",
-        "expected_sha256": "781ef65a3df82b5a15f9ab612714d844a743b6d22474e208afc698923a5e8859",
+        "expected_sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0",
         "live_sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0",
-        "expected_bytes": 2392,
+        "expected_bytes": 2401,
         "live_bytes": 2401,
-        "match": false
+        "match": true
       }
     ],
-    "match": false
+    "match": true
   },
   "classify_refusal": [
     {

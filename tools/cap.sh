@@ -29,7 +29,8 @@
 #   swap off, no competing process at/above the heavy threshold (1 GiB PSS or
 #   RSS fallback; declare an interactive baseline with `--baseline-pid`), and
 #   MemAvailable >= cap + explicit margin (default = reserve). Unknown state is
-#   refused. See tools/mem_policy.py and decision 0027.
+#   refused. See the native `mem_policy` tool (`src/bin/mem_policy.rs`) and
+#   decision 0027.
 #
 # CAP_GUARD_OVERRIDE=1 is a documented TEST-ONLY override of the legacy 3x
 # preflight only; it is refused in the validated/exclusive modes.
@@ -80,7 +81,8 @@
 #   A single summary line is printed on stderr:
 #     cap.sh: group=<pgid> rc=<rc> sampled_group_peak_rss_kb=<n> max_process_vmhwm_kb=<n> elapsed_s=<s>
 #   The prefix through `max_process_vmhwm_kb=<n>` is unchanged, so existing
-#   parsers (for example tools/re_adjudicate.py) still match it. `elapsed_s` is
+#   parsers (for example the native `re_adjudicate` binary) still match it.
+#   `elapsed_s` is
 #   the wall time of this invocation from wrapper start to child completion,
 #   formatted to three decimal places.
 #   `sampled_group_peak_rss_kb` is the maximum, over samples (0.5 s), of the sum
@@ -100,7 +102,8 @@
 #   for this invocation (parent directories are created):
 #     {"elapsed_s":<s>,"epoch_s":<s>,"group":<pgid|null>,"max_process_vmhwm_kb":<n>,"rc":<rc>,"sampled_group_peak_rss_kb":<n>}
 #   The path is caller-supplied and no command text or environment is recorded.
-#   tools/session_budget.py reads such a ledger and emits the session count and
+#   the native `session_budget` binary reads such a ledger and emits the session
+#   count and
 #   elapsed total for a receipt.
 #
 # SINGLE HEAVY-SESSION LOCK

@@ -205,13 +205,13 @@
         },
         {
           "field": "attempt.attempt_budget",
-          "line": 171,
-          "path": "research/sealed/reserve3/attempt2/build_preregistration.py"
+          "line": 3,
+          "path": "research/sealed/reserve3/attempt2/preregistration.json"
         },
         {
           "field": "attempt_budget.max_attempts",
-          "line": 274,
-          "path": "research/sealed/reserve3/attempt2/build_preregistration.py"
+          "line": 20,
+          "path": "research/sealed/reserve3/attempt2/preregistration.json"
         },
         {
           "field": "recorded outcome / attempt budget exhausted",

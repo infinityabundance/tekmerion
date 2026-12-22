@@ -91,6 +91,7 @@
           "additionalProperties": { "type": "integer", "minimum": 0 }
         },
         "ported": { "type": "integer", "minimum": 0 },
+        "retired": { "type": "integer", "minimum": 0 },
         "pending": { "type": "integer", "minimum": 0 },
         "acceptance_rows": { "type": "integer", "minimum": 0 },
         "frozen_oracles": { "type": "integer", "minimum": 0 },
@@ -103,6 +104,7 @@
           "properties": {
             "all": { "$comment": "criterion counts", "type": "object" },
             "ported": { "type": "object" },
+            "retired": { "type": "object" },
             "pending": { "type": "object" }
           }
         },
@@ -130,6 +132,7 @@
           "phase": { "type": "string" },
           "files": { "type": "integer", "minimum": 0 },
           "ported": { "type": "integer", "minimum": 0 },
+          "retired": { "type": "integer", "minimum": 0 },
           "pending": { "type": "integer", "minimum": 0 },
           "ready_for_retirement": { "type": "integer", "minimum": 0 },
           "frozen_oracles": { "type": "integer", "minimum": 0 },
@@ -320,6 +323,7 @@
             "enum": [
               "ready-for-retirement-after-acceptance",
               "frozen-oracle-retained",
+              "retired-in-deletion-ledger",
               "blocked-pending-python-test",
               "blocked-pending-python-tests",
               "blocked-pending-acceptance"

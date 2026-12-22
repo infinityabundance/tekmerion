@@ -7,7 +7,7 @@ This document is the contract for the next blind population. It records the
 selection rule, the exclusion set, the exact commands, the freeze/digest rule and
 the ordering that keeps the population blind. The machine-readable twin is
 `research/sealed/population3-plan.json`; `tools/sealed_report.py` exposes
-`validate_population3_plan()` and the tests in `tests/test_sealed_report.py` pin
+`validate_population3_plan()` and the native tests in `tests/t11_131_8c_batch/sealed_report.rs` pin
 the exclusions and the overlap refusal.
 
 It exists because the 47 evaluated targets in populations 1 and 2 are now
@@ -144,9 +144,9 @@ Freeze digest, then queries and harness manifest (all before the run):
 sha256sum research/sealed/population3/targets.json \
     > research/sealed/population3/targets.sha256
 
-tools/cap.sh 8G -- python3 research/sealed/population2/build_artifacts.py \
+tools/cap.sh 8G -- target/debug/sealed_population2_build_artifacts \
     --dir research/sealed/population3 extract
-tools/cap.sh 8G -- python3 research/sealed/population2/build_artifacts.py \
+tools/cap.sh 8G -- target/debug/sealed_population2_build_artifacts \
     --dir research/sealed/population3 manifest
 sha256sum research/sealed/population3/targets.json \
     research/sealed/population3/queries.json \
@@ -157,10 +157,10 @@ Harness run and refusal census (this is the only step that evaluates targets):
 
 ```sh
 tools/cap.sh --timeout 300 8G -- tools/sealed_jail_selftest.sh
-tools/cap.sh --timeout 1800 8G -- python3 tools/sealed_bench.py \
+tools/cap.sh --timeout 1800 8G -- target/debug/sealed_bench \
     --manifest research/sealed/population3/harness-manifest.json --jail \
     --out research/axis-a/sealed-results-population3.csv --cap 8G --timeout 900
-tools/cap.sh --timeout 1800 8G -- python3 tools/sealed_refusal_census.py \
+tools/cap.sh --timeout 1800 8G -- target/debug/sealed_refusal_census \
     --manifest research/sealed/population3/harness-manifest.json \
     --out-json research/sealed/population3/sealed-refusals.json \
     --out-md research/sealed/population3/sealed-refusals.md \
@@ -175,7 +175,7 @@ population to `POPULATIONS` and `SOURCES` in `tools/sealed_report.py` and run
 
 The freeze point is the SHA-256 of
 `research/sealed/population3/harness-manifest.json` exactly as written by
-`tools/make_sealed_manifest.py`. It is recorded before the run, together with the
+`native make_sealed_manifest`. It is recorded before the run, together with the
 digests of `targets.json` and `queries.json`, under `research/sealed/`. A second
 generation must reproduce the bytes; a difference is a new freeze and a new run,
 never an edit to the recorded one. (Population 2's rule is the same; see

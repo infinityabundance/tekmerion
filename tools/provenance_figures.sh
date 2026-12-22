@@ -10,42 +10,8 @@
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 JSON="$ROOT/research/receipts/xcii22-provenance-audit.json"
-exec python3 - "$JSON" "${1:-}" <<'PY'
-import json, sys
-
-path, want = sys.argv[1], sys.argv[2]
-with open(path) as f:
-    audit = json.load(f)
-
-profiles = {}
-for p in audit.get("inference_profiles", {}).get("tasks", []):
-    profiles[p["task"]] = p
-
-tasks = audit.get("tasks", [])
-if want:
-    tasks = [t for t in tasks if t.get("task") == want]
-    if not tasks:
-        syls = [t.get("task") for t in audit.get("tasks", [])]
-        sys.exit(f"no such task {want!r} (audit has {len(syls)} tasks)")
-
-for t in tasks:
-    task = t.get("task")
-    print(task)
-    print(f"  provenance:       {t.get('provenance')}")
-    print(f"  own_upstream:     {t.get('own_upstream')}")
-    print(f"  own_run:          {t.get('own_run')}")
-    print(f"  other_file:       {t.get('other_file')}")
-    print(f"  other_run:        {t.get('other_run')}")
-    print(f"  nontrivial_lines: {t.get('nontrivial_lines')}")
-    print(f"  answer_sha256:    {t.get('answer_sha256')}")
-    p = profiles.get(task)
-    if p:
-        h, g = p["human_body"], p["generated_body"]
-        print(f"  human_body:       {h}")
-        print(f"  generated_body:   {g}")
-        print(f"  abs_diff:         {g - h:+d}")
-        print(f"  ratio:            {g / h:.6f}")
-        print(f"  classification:   {p.get('classification')}")
-        print(f"  solver:           {p.get('solver')}")
-    print()
-PY
+if [ -n "${1:-}" ]; then
+  exec "$ROOT/tools/run_native.sh" "$ROOT" script_support provenance-figures --json "$JSON" --task "$1"
+else
+  exec "$ROOT/tools/run_native.sh" "$ROOT" script_support provenance-figures --json "$JSON"
+fi

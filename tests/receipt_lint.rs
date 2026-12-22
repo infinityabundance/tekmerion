@@ -35,19 +35,16 @@ fn repo() -> PathBuf {
 }
 
 fn lint_script() -> PathBuf {
-    repo().join("tools/receipt_lint.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_receipt_lint"))
 }
 
 fn run_on(dir: &Path, extra: &[&str]) -> Output {
-    let mut command = Command::new("python3");
-    command.arg(lint_script()).arg(dir).args(extra);
-    command.current_dir(repo()).output().unwrap_or_else(|e| {
-        panic!(
-            "running python3 {} {}: {e}",
-            lint_script().display(),
-            dir.display()
-        )
-    })
+    let mut command = Command::new(lint_script());
+    command.arg(dir).args(extra);
+    command
+        .current_dir(repo())
+        .output()
+        .unwrap_or_else(|e| panic!("running {} {}: {e}", lint_script().display(), dir.display()))
 }
 
 fn combined(out: &Output) -> String {
@@ -77,12 +74,11 @@ fn write(dir: &Path, name: &str, body: &str) -> PathBuf {
 
 #[test]
 fn self_test_passes() {
-    let out = Command::new("python3")
-        .arg(lint_script())
+    let out = Command::new(lint_script())
         .arg("--self-test")
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", lint_script().display()));
+        .unwrap_or_else(|e| panic!("running {}: {e}", lint_script().display()));
     let text = combined(&out);
     assert!(out.status.success(), "self-test failed:\n{text}");
     assert!(

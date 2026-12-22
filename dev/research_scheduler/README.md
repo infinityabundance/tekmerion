@@ -1,21 +1,23 @@
 # Research scheduler (development tool)
 
-`dev/research_scheduler/schedule.py` implements T11.81.9 / T11.86.3.3–.5: a
+`research_scheduler` (native `src/bin/research_scheduler.rs`, port of the retired
+`dev/research_scheduler/schedule.py`, recorded in
+`research/rust-port-deletions.json`) implements T11.81.9 / T11.86.3.3–.5: a
 deterministic, provenance-carrying scheduler over every `status=unsupported`
-tasks in `research/axis-a/coverage.csv`.
+task in `research/axis-a/coverage.csv`.
 
 It is **advisory only**. It does not change coverage, does not admit a proof,
 does not touch `src/**`, `Cargo.toml`, `TODO.md`, `README.md`, `CLAIMS.md`, or
 any evidence/frozen file, and it infers **zero** impossibilities.
 
-Python 3 standard library only. No network, cargo or HOL.
+Native Rust binary only. No network, HOL or Python runtime.
 
 ## Run
 
 From the repository root:
 
 ```sh
-python3 dev/research_scheduler/schedule.py
+target/debug/research_scheduler
 ```
 
 Default outputs (both generated; neither is hand-edited):
@@ -30,9 +32,9 @@ command is recorded inside `xcii472-schedule.json` and the generated Markdown.
 Useful options:
 
 ```sh
-python3 dev/research_scheduler/schedule.py --shortlist 30 --quota 0.25
-python3 dev/research_scheduler/schedule.py --capabilities dev/research_scheduler/capabilities.json
-python3 dev/research_scheduler/schedule.py --help
+target/debug/research_scheduler --shortlist 30 --quota 0.25
+target/debug/research_scheduler --capabilities dev/research_scheduler/capabilities.json
+target/debug/research_scheduler --help
 ```
 
 ## Measured inputs
@@ -166,8 +168,7 @@ hash does not match its file name.
 ## Tests
 
 ```sh
-python3 -m py_compile dev/research_scheduler/schedule.py
-python3 -m unittest dev/test_research_scheduler.py -v
+cargo test --offline --test t11_131_8e_python_test_batch research_scheduler
 ```
 
 The tests cover the measured counts and summary agreement, determinism across

@@ -132,34 +132,18 @@ fn rss_sampler_summarize_parity() {
         );
         assert_eq!(out.status.code(), Some(0), "stderr: {}", stderr_str(&out));
         let actual = stdout_str(&out);
-        let mut expected = text(&expected_path);
-        let old_prefix = "/mnt/1tb_kingston/Tekmerion";
-        let new_prefix = repo_root().to_string_lossy().into_owned();
-        if old_prefix != new_prefix {
-            expected = expected.replace(old_prefix, &new_prefix);
-        }
-        if stem == "sample" {
-            // expected was recorded with the absolute fixture path; normalize
-            // both sides to the current fixture path.
-            let exp = read_json_str_py(&expected).unwrap();
-            let act = read_json_str_py(&actual).unwrap();
-            assert_eq!(act.get_str("input").map(PathBuf::from), Some(input.clone()));
-            assert!(exp.get("input").is_some());
-            let mut act_norm = act.clone();
-            act_norm.set("input", PValue::str("NORMALIZED"));
-            let mut exp_norm = exp.clone();
-            exp_norm.set("input", PValue::str("NORMALIZED"));
-            assert_eq!(act_norm, exp_norm, "summary mismatch for {stem}");
-        } else {
-            // same normalization for path field
-            let exp = read_json_str_py(&expected).unwrap();
-            let act = read_json_str_py(&actual).unwrap();
-            let mut act_norm = act;
-            act_norm.set("input", PValue::str("NORMALIZED"));
-            let mut exp_norm = exp;
-            exp_norm.set("input", PValue::str("NORMALIZED"));
-            assert_eq!(act_norm, exp_norm, "summary mismatch for {stem}");
-        }
+        let expected = text(&expected_path);
+        // The fixture records an absolute fixture path; assert the actual input
+        // path and normalize that one field on both sides before comparing.
+        let exp = read_json_str_py(&expected).unwrap();
+        let act = read_json_str_py(&actual).unwrap();
+        assert_eq!(act.get_str("input").map(PathBuf::from), Some(input.clone()));
+        assert!(exp.get("input").is_some());
+        let mut act_norm = act;
+        act_norm.set("input", PValue::str("NORMALIZED"));
+        let mut exp_norm = exp;
+        exp_norm.set("input", PValue::str("NORMALIZED"));
+        assert_eq!(act_norm, exp_norm, "summary mismatch for {stem}");
     }
 }
 
@@ -266,8 +250,24 @@ fn tomont_memory_diagnosis_parse_parity() {
     let fx = fixtures().join("tomont");
     let tmp = TempDir::new("tomont");
     let workdir = fx.join("workdir");
-    let old_workdir = "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir";
     let new_workdir = workdir.to_string_lossy().into_owned();
+    // Derive the recorded workdir from the fixture stdout (the fixture was
+    // recorded on another checkout path) instead of hardcoding a machine path.
+    let recorded_stdout = text(&fx.join("expected_stdout.txt"));
+    let out_marker = "out=";
+    let out_start = recorded_stdout
+        .find(out_marker)
+        .map(|i| i + out_marker.len())
+        .expect("recorded stdout out= path");
+    let out_end = recorded_stdout[out_start..]
+        .find('\n')
+        .map(|i| out_start + i)
+        .unwrap_or(recorded_stdout.len());
+    let recorded_out = recorded_stdout[out_start..out_end].to_string();
+    let recorded_workdir = recorded_out
+        .strip_suffix("/out.json")
+        .expect("recorded stdout is the diagnosis out path")
+        .to_string();
     let out_path = tmp.path().join("out.json");
     let out_arg = out_path.to_string_lossy().into_owned();
     let args = vec![
@@ -299,11 +299,12 @@ fn tomont_memory_diagnosis_parse_parity() {
         &repo_root(),
     );
     assert_eq!(out.status.code(), Some(0), "stderr: {}", stderr_str(&out));
-    let expected_report = read_json_str_py(&text(&fx.join("expected_report.json"))).unwrap();
+    let expected_report_text =
+        text(&fx.join("expected_report.json")).replace(&recorded_workdir, &new_workdir);
+    let expected_report = read_json_str_py(&expected_report_text).unwrap();
     let actual_report = read_json_str_py(&text(&out_path)).unwrap();
     assert_eq!(actual_report, expected_report);
-    let old_out = format!("{old_workdir}/out.json");
-    let expected_stdout = text(&fx.join("expected_stdout.txt")).replace(&old_out, &out_arg);
+    let expected_stdout = recorded_stdout.replace(&recorded_out, &out_arg);
     assert_eq!(stdout_str(&out), expected_stdout);
     assert_eq!(stderr_str(&out), "");
 }

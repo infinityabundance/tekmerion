@@ -549,10 +549,30 @@ fn bounded_parallel_bench_stub_parity_and_refusals() {
     // Host fields are live host-dependent values but structurally typed.
     assert!(actual.contains("\"available_memory_mb\": "));
     assert!(actual.contains("\"cpu_count\": "));
-    assert_eq!(
-        stdout(&output),
-        expected_stdout_with_out("bounded_parallel_bench/expected_stdout.txt", &out_str)
-    );
+    // The first line reports the serialized report byte count. The report
+    // contains live host fields (available_memory_mb/cpu_count), so that
+    // count changes with the host's digit width while the rest of the report
+    // is identical modulo those host fields (host_normalized above). Check
+    // the printed count equals the actual report size, then compare the rest
+    // of stdout byte-for-byte against the recorded fixture.
+    let actual_report_len = fs::metadata(&out_path).unwrap().len();
+    let expected_stdout =
+        expected_stdout_with_out("bounded_parallel_bench/expected_stdout.txt", &out_str);
+    let (expected_first, expected_rest) = expected_stdout
+        .split_once('\n')
+        .unwrap_or((&expected_stdout, ""));
+    let expected_prefix = expected_first
+        .split_once(" bytes=")
+        .map(|(prefix, _)| prefix)
+        .unwrap_or("wrote ");
+    let expected_body = format!("wrote {out_str} bytes={actual_report_len}");
+    let actual_stdout = stdout(&output);
+    let (actual_first, actual_rest) = actual_stdout
+        .split_once('\n')
+        .unwrap_or((&actual_stdout, ""));
+    assert_eq!(actual_first, expected_body, "printed report byte count");
+    assert_eq!(actual_first.starts_with(expected_prefix), true);
+    assert_eq!(actual_rest, expected_rest);
     assert_eq!(stderr(&output), "");
 
     let empty = temp.join("empty");

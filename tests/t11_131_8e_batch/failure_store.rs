@@ -89,10 +89,7 @@ fn event_body(outcome_value: &Json, attempt: &str) -> Json {
             jobj(vec![
                 ("category", s(derived.category)),
                 ("logical_invalidity", Json::Bool(derived.logical_invalidity)),
-                (
-                    "note",
-                    s("synthetic test record; not a theorem or verdict"),
-                ),
+                ("note", s("synthetic test record; not a theorem or verdict")),
             ]),
         ),
     ])
@@ -183,7 +180,10 @@ fn record_file_name_is_the_content_address() {
     let path = store.path_for("event", &record_id).unwrap();
     let raw = fs::read(&path).unwrap();
     assert_eq!(tekmerion::tools::sha256::hex(&raw), record_id);
-    assert_eq!(path.file_stem().and_then(|v| v.to_str()), Some(record_id.as_str()));
+    assert_eq!(
+        path.file_stem().and_then(|v| v.to_str()),
+        Some(record_id.as_str())
+    );
     let parsed = tekmerion::tools::json::parse_exact(&raw).unwrap();
     assert_eq!(failure_store::canonical_bytes(&parsed), raw);
     let loaded = store.events().unwrap();
@@ -294,6 +294,52 @@ fn changed_source_is_drift_missing_source_is_hard() {
 }
 
 #[test]
+fn retired_source_accepted_only_with_matching_deletion_ledger_digest() {
+    let tmp = TempDir::new("fs-retired");
+    let repo = tmp.path().join("repo");
+    fs::create_dir_all(repo.join("research")).unwrap();
+    let recorded = "1111111111111111111111111111111111111111111111111111111111111111";
+    let store = FailureStore::new(tmp.path().join("retired-store"), Some(repo.clone()));
+    let mut body = event_body(
+        &outcome("residual", vec![("residual", s("r"))]),
+        "test/attempt",
+    );
+    body.as_obj_mut().unwrap().insert(
+        "provenance".into(),
+        jarr(vec![jobj(vec![
+            ("role", s("test")),
+            ("path", s("tools/retired.py")),
+            ("sha256", s(recorded)),
+        ])]),
+    );
+    store.add_event(&body).unwrap();
+    let missing = store.verify();
+    assert!(
+        missing
+            .iter()
+            .any(|problem| problem.contains("provenance source missing: tools/retired.py")),
+        "{missing:?}"
+    );
+
+    let ledger_match = format!(
+        "{{\"deletions\":[{{\"path\":\"tools/retired.py\",\"sha256\":\"{recorded}\",\"status\":\"retired\"}}]}}"
+    );
+    fs::write(repo.join("research/rust-port-deletions.json"), ledger_match).unwrap();
+    assert!(store.verify().is_empty());
+
+    let ledger_mismatch = "{\"deletions\":[{\"path\":\"tools/retired.py\",\"sha256\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"status\":\"retired\"}]}";
+    fs::write(
+        repo.join("research/rust-port-deletions.json"),
+        ledger_mismatch,
+    )
+    .unwrap();
+    assert!(store
+        .verify()
+        .iter()
+        .any(|problem| problem.contains("provenance source missing: tools/retired.py")));
+}
+
+#[test]
 fn all_eight_outcomes_classify_conservatively() {
     let tmp = TempDir::new("fs-outcomes");
     let store = FailureStore::new(tmp.path().join("store"), None);
@@ -381,10 +427,7 @@ fn all_eight_outcomes_classify_conservatively() {
         vec![
             ("proposition", s("P")),
             ("witness", s("w")),
-            (
-                "validation",
-                jobj(vec![("status", s("unvalidated"))]),
-            ),
+            ("validation", jobj(vec![("status", s("unvalidated"))])),
         ],
     );
     let derived = failure_store::classify(&unvalidated).unwrap();
@@ -432,7 +475,10 @@ fn a_resource_limit_or_policy_gate_is_never_a_false_theorem() {
             "backend",
             outcome("backend_exception", vec![("diagnostic", s("boom"))]),
         ),
-        ("policy", outcome("policy_refusal", vec![("violation", s("v"))])),
+        (
+            "policy",
+            outcome("policy_refusal", vec![("violation", s("v"))]),
+        ),
         (
             "unsupported",
             outcome("unsupported_semantics", vec![("operation", s("op"))]),
@@ -482,7 +528,10 @@ fn unknown_outcome_is_refused() {
         ("backend", s("backend")),
         ("before", jobj(vec![("state", s("before"))])),
         ("outcome", outcome_value),
-        ("operation", jobj(vec![("name", s("op")), ("detail", s(""))])),
+        (
+            "operation",
+            jobj(vec![("name", s("op")), ("detail", s(""))]),
+        ),
         ("dependencies", jarr(Vec::new())),
         (
             "cost",
@@ -549,7 +598,10 @@ fn all_edge_kinds_and_status_discipline() {
             ("to", s(&second)),
             ("kind", s(kind)),
             ("status", s("hypothesis")),
-            ("evidence", jarr(vec![evidence("test", &format!("synthetic {kind}"))])),
+            (
+                "evidence",
+                jarr(vec![evidence("test", &format!("synthetic {kind}"))]),
+            ),
         ]);
         let (record_id, added) = store.add_link(&link).unwrap();
         assert!(added, "{kind}");
@@ -690,7 +742,10 @@ fn empirical_failure_only_schedules() {
         ("statement", s("the strategy did not work")),
         ("domain", s("test-domain")),
         ("authority", s("empirical_strategy_failure")),
-        ("evidence", jarr(vec![evidence("test", "one failed attempt")])),
+        (
+            "evidence",
+            jarr(vec![evidence("test", "one failed attempt")]),
+        ),
         ("attempts", Json::Int(1)),
         ("events", jarr(vec![s(&event_id)])),
         ("scheduling_weight", Json::Int(1)),
@@ -796,10 +851,7 @@ fn only_event<F: Fn(&Json) -> bool>(store: &FailureStore, predicate: F) -> Json 
 }
 
 fn get_array<'a>(value: &'a Json, key: &str) -> &'a [Json] {
-    value
-        .get(key)
-        .and_then(Json::as_array)
-        .unwrap_or(&[])
+    value.get(key).and_then(Json::as_array).unwrap_or(&[])
 }
 
 #[test]
@@ -834,8 +886,7 @@ fn real_records_are_reproducible_and_content_addressed() {
         "9faf404b6d7c1ca318432ab50160e0362cb66e1463feffe7bb94d4ca5a679f43";
     const XCII455_CURRENT_REFINED_ID: &str =
         "78bff674fbe4bf07c87a6c68eac050c57cdb72bad621e47cda2072746281c99a";
-    const XCII455_COARSE_ATTEMPT: &str =
-        "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close";
+    const XCII455_COARSE_ATTEMPT: &str = "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close";
     const XCII455_REFINED_ATTEMPT: &str =
         "x86.bignum_madd_n25519.BIGNUM_MADD_N25519_CORRECT/close-refined";
     let committed_store =
@@ -867,16 +918,27 @@ fn real_records_are_reproducible_and_content_addressed() {
             .keys()
             .collect::<std::collections::BTreeSet<_>>()
     );
-    let current_xcii455 = failure_store::sha256_file(
-        &repo_root().join("research/receipts/xcii455-modular-close.md"),
-    )
-    .unwrap();
+    let current_xcii455 =
+        failure_store::sha256_file(&repo_root().join("research/receipts/xcii455-modular-close.md"))
+            .unwrap();
     assert_eq!(current_xcii455, XCII455_CURRENT_SHA256);
 
-    assert_eq!(committed_attempts[XCII455_COARSE_ATTEMPT], XCII455_ORIGINAL_COARSE_ID);
-    assert_eq!(committed_attempts[XCII455_REFINED_ATTEMPT], XCII455_ORIGINAL_REFINED_ID);
-    assert_eq!(generated_attempts[XCII455_COARSE_ATTEMPT], XCII455_CURRENT_COARSE_ID);
-    assert_eq!(generated_attempts[XCII455_REFINED_ATTEMPT], XCII455_CURRENT_REFINED_ID);
+    assert_eq!(
+        committed_attempts[XCII455_COARSE_ATTEMPT],
+        XCII455_ORIGINAL_COARSE_ID
+    );
+    assert_eq!(
+        committed_attempts[XCII455_REFINED_ATTEMPT],
+        XCII455_ORIGINAL_REFINED_ID
+    );
+    assert_eq!(
+        generated_attempts[XCII455_COARSE_ATTEMPT],
+        XCII455_CURRENT_COARSE_ID
+    );
+    assert_eq!(
+        generated_attempts[XCII455_REFINED_ATTEMPT],
+        XCII455_CURRENT_REFINED_ID
+    );
     let committed_refined = &committed_events[XCII455_ORIGINAL_REFINED_ID];
     assert_eq!(
         committed_refined.get_str("parent"),
@@ -888,7 +950,10 @@ fn real_records_are_reproducible_and_content_addressed() {
         Some(XCII455_CURRENT_COARSE_ID)
     );
     let committed_coarse = &committed_events[XCII455_ORIGINAL_COARSE_ID];
-    assert!(matches!(committed_coarse.get("parent"), None | Some(Json::Null)));
+    assert!(matches!(
+        committed_coarse.get("parent"),
+        None | Some(Json::Null)
+    ));
     for (event, expected) in [
         (committed_coarse, XCII455_ORIGINAL_SHA256),
         (committed_refined, XCII455_ORIGINAL_SHA256),
@@ -902,8 +967,14 @@ fn real_records_are_reproducible_and_content_addressed() {
         assert_eq!(sha, Some(expected));
     }
     for (event, expected) in [
-        (&generated_events[XCII455_CURRENT_COARSE_ID], current_xcii455.as_str()),
-        (&generated_events[XCII455_CURRENT_REFINED_ID], current_xcii455.as_str()),
+        (
+            &generated_events[XCII455_CURRENT_COARSE_ID],
+            current_xcii455.as_str(),
+        ),
+        (
+            &generated_events[XCII455_CURRENT_REFINED_ID],
+            current_xcii455.as_str(),
+        ),
     ] {
         let sha = get_array(event, "provenance")
             .iter()
@@ -913,10 +984,9 @@ fn real_records_are_reproducible_and_content_addressed() {
             .and_then(|source| source.get_str("sha256"));
         assert_eq!(sha, Some(expected));
     }
-    let erratum = fs::read_to_string(
-        repo_root().join("research/receipts/xcii455-provenance-erratum.md"),
-    )
-    .expect("xcii455 erratum receipt");
+    let erratum =
+        fs::read_to_string(repo_root().join("research/receipts/xcii455-provenance-erratum.md"))
+            .expect("xcii455 erratum receipt");
     for token in [
         XCII455_ORIGINAL_SHA256,
         XCII455_CURRENT_SHA256,
@@ -958,25 +1028,32 @@ fn real_records_are_reproducible_and_content_addressed() {
                 for source in provenance.iter_mut() {
                     if source.get_str("path") == Some("research/receipts/xcii455-modular-close.md")
                     {
-                        source
-                            .as_obj_mut()
-                            .unwrap()
-                            .insert("sha256".into(), Json::Str("<documented-receipt-digest>".into()));
+                        source.as_obj_mut().unwrap().insert(
+                            "sha256".into(),
+                            Json::Str("<documented-receipt-digest>".into()),
+                        );
                     }
                 }
             }
             copy
         };
         assert_eq!(
-            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(generated_event)),
-            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(committed_event)),
+            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(
+                generated_event
+            )),
+            tekmerion::tools::json::encode_canonical(&strip_documented_receipt_diff(
+                committed_event
+            )),
             "event parity outside documented receipt provenance for {attempt}"
         );
     }
     differing_attempts.sort();
     assert_eq!(
         differing_attempts,
-        vec![XCII455_COARSE_ATTEMPT.to_string(), XCII455_REFINED_ATTEMPT.to_string()]
+        vec![
+            XCII455_COARSE_ATTEMPT.to_string(),
+            XCII455_REFINED_ATTEMPT.to_string()
+        ]
     );
 
     for entry in fs::read_dir(store.directory("event").unwrap()).unwrap() {
@@ -991,6 +1068,23 @@ fn real_records_are_reproducible_and_content_addressed() {
         assert_eq!(failure_store::canonical_bytes(&parsed), raw);
     }
 
+    let ledger = tekmerion::tools::json::parse_exact(
+        &fs::read(repo_root().join("research/rust-port-deletions.json")).unwrap(),
+    )
+    .unwrap();
+    let retired: BTreeMap<String, String> = ledger
+        .get("deletions")
+        .and_then(Json::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|entry| entry.get_str("status") == Some("retired"))
+        .filter_map(|entry| {
+            Some((
+                entry.get_str("path")?.to_string(),
+                entry.get_str("sha256")?.to_string(),
+            ))
+        })
+        .collect();
     let drift: BTreeMap<(String, String), Json> = store
         .provenance_drift()
         .into_iter()
@@ -1008,7 +1102,14 @@ fn real_records_are_reproducible_and_content_addressed() {
         for source in get_array(&event, "provenance") {
             let path_text = source.get_str("path").unwrap_or("");
             let path = repo_root().join(path_text);
-            assert!(path.is_file(), "{path_text}");
+            if !path.is_file() {
+                assert_eq!(
+                    retired.get(path_text).map(String::as_str),
+                    source.get_str("sha256"),
+                    "missing provenance source must match a retired deletion-ledger digest: {path_text}"
+                );
+                continue;
+            }
             let actual = failure_store::sha256_file(&path).unwrap();
             let key = (event_id.clone(), path_text.to_string());
             match drift.get(&key) {
@@ -1108,27 +1209,20 @@ fn the_five_real_failure_stories() {
         e.get("outcome").and_then(|o| o.get_str("type")) == Some("policy_refusal")
     });
     assert_eq!(
-        refusal
-            .get("outcome")
-            .and_then(|o| o.get_str("violation")),
+        refusal.get("outcome").and_then(|o| o.get_str("violation")),
         Some("no-audited-answer-identity")
     );
     assert_eq!(
-        refusal
-            .get("observation")
-            .and_then(|o| o.get_str("status")),
+        refusal.get("observation").and_then(|o| o.get_str("status")),
         Some("refused")
     );
     assert_eq!(
-        refusal
-            .get("epistemic")
-            .and_then(|e| e.get_str("category")),
+        refusal.get("epistemic").and_then(|e| e.get_str("category")),
         Some("policy-refusal")
     );
 
     let coarse = only_event(&store, |e| {
-        e.get("outcome")
-            .and_then(|o| o.get_str("residual"))
+        e.get("outcome").and_then(|o| o.get_str("residual"))
             == Some("modular-reduction-of-product-plus-addend")
     });
     let refined = only_event(&store, |e| {
@@ -1222,15 +1316,17 @@ fn the_five_real_failure_stories() {
     let target = &diagnoses[superseding[0].get_str("supersedes").unwrap()];
     assert_eq!(target.get_str("of"), Some(tactic_id));
     assert_eq!(target.get_str("kind"), Some("implementation_defect"));
-    assert_eq!(superseding[0].get_str("kind"), Some("representation_mismatch"));
+    assert_eq!(
+        superseding[0].get_str("kind"),
+        Some("representation_mismatch")
+    );
 
-    let control_path =
-        repo_root().join("research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json");
+    let control_path = repo_root().join(
+        "research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
+    );
     let control = parse_json_file(&control_path);
     assert_eq!(
-        control
-            .get("observation")
-            .and_then(|o| o.get_str("status")),
+        control.get("observation").and_then(|o| o.get_str("status")),
         Some("checked")
     );
     assert_eq!(

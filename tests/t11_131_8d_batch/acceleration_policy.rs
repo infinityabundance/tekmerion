@@ -497,10 +497,11 @@ fn inherited_file_descriptor_attack_refused() {
     );
     let fake = tmp.path().join("fake_root");
     fs::create_dir_all(fake.join("tools")).unwrap();
+    fs::create_dir_all(fake.join("src/tools")).unwrap();
     for rel in [
         "tools/sealed_clean_fork_server.ml",
-        "tools/sealed_clean_capture.py",
-        "tools/library_trust_guard.py",
+        "src/tools/sealed_clean_capture.rs",
+        "src/tools/library_trust_guard.rs",
     ] {
         fs::copy(repo_root().join(rel), fake.join(rel)).unwrap();
     }

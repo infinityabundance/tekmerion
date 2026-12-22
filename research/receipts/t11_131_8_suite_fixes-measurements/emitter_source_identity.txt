@@ -1,0 +1,10 @@
+command: target/debug/evidence_dimensions --check-emission research/axis-a/current-emission.csv
+recorded emitter_source_sha256 values (column emitter_source_sha256, 279 data rows):
+    279 877fc9b869d2150c9ac3c7345fe33a4891e90617997dfff2bf52003e052a7dde
+current emitter_source_sha256:
+emitter_source_sha256 b65ec11ed14189e0433eecc7248c92dde28739dfccaa0beea2ead46d23156e19
+census (from regenerated dimensions stdout):
+currently_reproducible: yes=0 no=46 unknown=233
+check-emission reason summary:
+     46 no current-emission-sha256-mismatch
+    233 unknown stale-emitter-source

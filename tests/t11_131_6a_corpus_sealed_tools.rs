@@ -711,7 +711,7 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 740e1a2ee85c9d26fe7884d346ccc2fee1a284e2108a38838edd7e2ede7e4513\n"
+        "preregistration_sha256 f796714af26fb148df386e36c9f22dc5c1ec1a009436edb4f2700334d4421943\n"
     );
 
     let tmp = temp_dir("prereg-missing");
@@ -733,21 +733,20 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
 
 #[test]
 fn attempt2_build_preregistration_fixture_parity_and_real_refusal() {
-    // The two Python tool sources are stored as non-.py payloads in the fixture
-    // (no Python file is added to the repository) and materialised under the
-    // temporary root only as digest inputs; they are never executed.
+    // The native tool sources are copied under the temporary root only as
+    // digest inputs; no Python file is added and nothing is executed.
     let tmp = temp_dir("attempt2-prereg");
     let fixture_root = tmp.join("root");
     copy_dir(
         &fixtures().join("sealed/attempt2_prereg/root"),
         &fixture_root,
     );
-    fs::create_dir_all(fixture_root.join("tools")).unwrap();
-    for name in ["library_trust_guard.py", "sealed_clean_capture.py"] {
-        let payload = fixtures()
-            .join("sealed/attempt2_prereg/tool_payloads")
-            .join(format!("{name}.dat"));
-        fs::copy(payload, fixture_root.join("tools").join(name)).unwrap();
+    fs::create_dir_all(fixture_root.join("src/tools")).unwrap();
+    for rel in [
+        "src/tools/library_trust_guard.rs",
+        "src/tools/sealed_clean_capture.rs",
+    ] {
+        fs::copy(repo_root().join(rel), fixture_root.join(rel)).unwrap();
     }
     let output = run_bin(
         env!("CARGO_BIN_EXE_sealed_reserve3_attempt2_build_preregistration"),
@@ -755,15 +754,27 @@ fn attempt2_build_preregistration_fixture_parity_and_real_refusal() {
         Some(&fixture_root),
     );
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    // The document records the absolute harness_repo_root; the fixture expected
-    // document was recorded from Python on the committed fixture path, so
-    // re-root that one field before byte-comparing the temp-root write.
-    let original_root = fixtures()
-        .join("sealed/attempt2_prereg/root")
-        .to_string_lossy()
-        .into_owned();
-    let expected_text = fixture_text("sealed/attempt2_prereg/expected.json")
-        .replace(&original_root, &fixture_root.to_string_lossy());
+    // The document records the absolute harness_repo_root and rooted command
+    // strings; the fixture expected document was recorded from Python on the
+    // committed fixture path, so re-root the recorded workspace and root
+    // before byte-comparing the temp-root write.
+    let raw_expected = fixture_text("sealed/attempt2_prereg/expected.json");
+    let root_marker = "\"harness_repo_root\": \"";
+    let recorded_root_start = raw_expected
+        .find(root_marker)
+        .map(|i| i + root_marker.len())
+        .expect("expected.json has harness_repo_root");
+    let recorded_root_end = recorded_root_start
+        + raw_expected[recorded_root_start..]
+            .find('"')
+            .expect("harness_repo_root value is closed");
+    let recorded_root = &raw_expected[recorded_root_start..recorded_root_end];
+    let recorded_workspace = recorded_root
+        .strip_suffix("/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root")
+        .expect("recorded harness_repo_root points at the fixture root");
+    let expected_text = raw_expected
+        .replace(recorded_root, &fixture_root.to_string_lossy())
+        .replace(recorded_workspace, &fixture_root.to_string_lossy());
     let generated_path =
         fixture_root.join("research/sealed/reserve3/attempt2/preregistration.json");
     let generated = fs::read_to_string(&generated_path).unwrap();

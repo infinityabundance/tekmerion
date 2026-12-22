@@ -8858,7 +8858,7 @@
   },
   "caveats": [
     "Planning/diagnostic artefact only: no coverage, reserve, admission, kernel or soundness claim.",
-    "Missing-capability classification is declared from public ledger op/family metadata through tools/coverage_lattice.py plus committed public refusal classifications; it is not a causal model and does not guarantee closability.",
+    "Missing-capability classification is declared from public ledger op/family metadata through the native coverage_lattice tool (src/tools/coverage_lattice.rs) plus committed public refusal classifications; it is not a causal model and does not guarantee closability.",
     "Leverage scores use authored heuristic parameters (uniform w_t=1.0, equal-share DeltaP_t(c)=1/|missing_capabilities(t)|, relative cost units). None is measured, calibrated or a probability guarantee.",
     "Protected targets / indirect hints: reserve and protected-population metadata is reported only in aggregate; protected membership and shape class are not used to set capability weights, costs or ranking priority, and no protected target identity is emitted in the leverage ranking.",
     "Refusal classifications come only from committed public census/result files; no human proof file (.bench/s2n-bignum/*/proofs, .bench/ml_files, .bench/toplevel-thms/*.ml) was opened or read; the proof exposure log remains 0 lines.",
@@ -10998,7 +10998,7 @@
         "prerequisites": []
       }
     },
-    "legacy_capability_map_label": "declared_mapping_from_tools_coverage_lattice_py",
+    "legacy_capability_map_label": "declared_mapping_from_native_coverage_lattice",
     "legacy_lattice_capability_map": {
       "abi-region": "semantic_decoding",
       "carry-conservation": "relationship_discovery",
@@ -11044,7 +11044,7 @@
         "value": 1.0
       }
     },
-    "missing_capability_rule": "Base set = legacy lattice capabilities derived from coverage.csv op/family via tools/coverage_lattice.py, mapped through legacy_lattice_capability_map; committed per-task refusal classifications (if any) union additional stage-specific capabilities; every unsupported row receives a non-empty set. Level 2 adds refined_parent_capabilities and bound_derivation primitives without changing the baseline missing_capabilities used by existing consumers.",
+    "missing_capability_rule": "Base set = legacy lattice capabilities derived from coverage.csv op/family via the native coverage_lattice tool (src/tools/coverage_lattice.rs), mapped through legacy_lattice_capability_map; committed per-task refusal classifications (if any) union additional stage-specific capabilities; every unsupported row receives a non-empty set. Level 2 adds refined_parent_capabilities and bound_derivation primitives without changing the baseline missing_capabilities used by existing consumers.",
     "primitive_capabilities": {
       "affine_inequality_closure": {
         "description": "Close affine/linear inequalities, comparison/canonicality and conditional-select bounds.",
@@ -11218,8 +11218,8 @@
         "sha256": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887"
       },
       "research/axis-a/kernel-attempt-budget-table.json": {
-        "bytes": 34330,
-        "sha256": "273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb"
+        "bytes": 34319,
+        "sha256": "939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916"
       },
       "research/axis-a/marginal-cost.json": {
         "bytes": 510802,
@@ -11721,12 +11721,12 @@
         "bytes": 4936,
         "sha256": "31299e0af2f92deea71c2e2b8bd2565ca68ad6a8002c3df421886a805d1c861d"
       },
-      "tools/coverage_lattice.py": {
-        "bytes": 30724,
-        "sha256": "e7b093789b5890c7a456fe6abefee5c796c77cbb70f39042b110b12c20138171"
+      "src/tools/coverage_lattice.rs": {
+        "bytes": 36624,
+        "sha256": "9c41ff08950df0c5dd332daa32f5a2d61249e0506537499ed0adbf02863982f9"
       }
     },
-    "lattice_tool_sha256": "e7b093789b5890c7a456fe6abefee5c796c77cbb70f39042b110b12c20138171"
+    "lattice_tool_sha256": "9c41ff08950df0c5dd332daa32f5a2d61249e0506537499ed0adbf02863982f9"
   },
   "label": "public_metadata_capability_frontier",
   "level2_diagnostic_refinement": {
@@ -13111,7 +13111,7 @@
         },
         "path": "research/axis-a/kernel-attempt-budget-table.json",
         "rows": 20,
-        "sha256": "273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb"
+        "sha256": "939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916"
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",

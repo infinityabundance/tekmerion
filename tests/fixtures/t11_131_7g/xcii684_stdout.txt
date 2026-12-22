@@ -10,4 +10,4 @@ in_scope_ids_sorted arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86.bignum
 selected_ids arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
 spend_permitted true
 spend_statement 4 in-scope reserve id(s) may be selected by research/sealed/reserve3/select_reserve3.py up to cap 4
-recheck_sha256 2d9761cf8bc7cb56aa3ee69a8ee683248aaacef0205ba7e655afac0adab226f5
+recheck_sha256 eee4edf014f2103f07ef6b90ea71a077b2804296f5a0106d8c3422184f519228

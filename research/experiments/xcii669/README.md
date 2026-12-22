@@ -23,21 +23,20 @@ becomes development-exposed after this run.
 
 ## Files
 
-- `generate_madd_variants.py` — adapted copy of the committed XCII.464
-  generator machinery, importing `research/experiments/xcii464/asm_mutations.py`
-  and `generate_variants.py` read-only. It preprocesses the original source,
+- `experiment_xcii669_generate_madd_variants` (native; Python prototypes
+  `generate_madd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+  `research/rust-port-deletions.json`) — adapted copy of the committed XCII.464
+  generator machinery. It preprocesses the original source,
   runs conservative independence-checked `generate_reorders` (window 3),
   assembles, checks labels/branch targets/source control instructions and
   decoded control flow, derives layout, generates the variant query (changing
   only the two layout numerals), verifies the baseline, and emits each selected
   variant once through `tools/cap.sh --timeout 300 12G` with an absolute
   `TEKMERION_CAP_LEDGER`.
-- `run_sweep.py` — Part A preparation (`--prepare-part-a`: verify the XCII.542
+- `experiment_xcii669_run_sweep` — Part A preparation (`--prepare-part-a`: verify the XCII.542
   set, stage objects, emit once per row) and the sequential sealed-kernel sweep
   over both parts (resumable via `.bench/xcii669/results.jsonl`; supports
   `--max N` chunks). No two HOL/kernel sessions run concurrently.
-- `test_generator.py` — unit tests for layout/query derivation, fresh seeds,
-  prior-manifest dedupe loading and the capped emitter command.
 - `generator-manifest.json` — fresh population, seed/provenance, source diffs,
   dedupe record, layout, object/query/answer digests and emitter statuses.
 - `variant-manifest.json` — Part A and Part B per-variant kernel verdicts,
@@ -108,13 +107,13 @@ verdict table and exact transcripts.
 
 ## Re-running
 
-```
-python3 research/experiments/xcii669/test_generator.py
-python3 research/experiments/xcii669/generate_madd_variants.py
+```sh
+cargo test --offline --test t11_131_7f_experiments_batch
+target/debug/experiment_xcii669_generate_madd_variants
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii669/sessions.jsonl \
-  python3 research/experiments/xcii669/run_sweep.py --prepare-part-a
+  target/debug/experiment_xcii669_run_sweep --prepare-part-a
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii669/sessions.jsonl \
-  python3 research/experiments/xcii669/run_sweep.py --part all
+  target/debug/experiment_xcii669_run_sweep --part all
 ```
 
 ## Boundary

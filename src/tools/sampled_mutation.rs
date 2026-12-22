@@ -175,7 +175,7 @@ fn parse_json_text(text: &str) -> Result<J, String> {
     py_json::parse(text, py_json::ParseOptions::relaxed()).map_err(|error| json_error_text(&error))
 }
 
-fn read_json_allowed(path: &Path) -> Result<J, Refusal> {
+pub fn read_json_allowed(path: &Path) -> Result<J, Refusal> {
     let text = mh::read_text_allowed(path).map_err(Refusal::from)?;
     parse_json_text(&text).map_err(|exc| {
         Refusal::new(
@@ -736,7 +736,7 @@ fn limbs_to_bigint(values: &[u64]) -> BigInt {
     total
 }
 
-fn modulus_value(name: &str) -> Option<BigInt> {
+pub fn modulus_value(name: &str) -> Option<BigInt> {
     let one = BigInt::one();
     Some(match name {
         "p_25519" => big_pow2(255).sub(&BigInt::from_i64(19)),

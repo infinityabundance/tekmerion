@@ -118,18 +118,17 @@ fn combined(out: &std::process::Output) -> String {
 #[test]
 fn the_freeze_is_deterministic() {
     let dir = temp_dir("determinism");
-    let script = repo().join("tools/freeze_sealed_engine.py");
+    let binary = env!("CARGO_BIN_EXE_freeze_sealed_engine");
     let first = dir.join("first.json");
     let second = dir.join("second.json");
 
     for out in [&first, &second] {
-        let output = Command::new("python3")
-            .arg(&script)
+        let output = Command::new(binary)
             .arg("--out")
             .arg(out)
             .current_dir(repo())
             .output()
-            .unwrap_or_else(|e| panic!("run {}: {e}", script.display()));
+            .unwrap_or_else(|e| panic!("run {binary}: {e}"));
         assert!(
             output.status.success(),
             "freeze failed: {}\n{}",
@@ -375,15 +374,14 @@ fn the_frozen_artifacts_are_preserved_by_content_id() {
     // research/sealed/artifacts/ keeps them runnable across a rebuild. The check
     // is offline: it reads frozen.json and the store, decompresses each expected
     // artifact and compares the result with the descriptor's digest.
-    let script = repo().join("tools/frozen_artifact.py");
-    let output = Command::new("python3")
-        .arg(&script)
+    let binary = env!("CARGO_BIN_EXE_frozen_artifact");
+    let output = Command::new(binary)
         .arg("verify")
         .arg("--manifest")
         .arg("research/sealed/frozen.json")
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("run {}: {e}", script.display()));
+        .unwrap_or_else(|e| panic!("run {binary}: {e}"));
     let text = combined(&output);
     assert!(
         output.status.success(),

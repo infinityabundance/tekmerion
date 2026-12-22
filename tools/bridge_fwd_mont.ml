@@ -2086,16 +2086,20 @@ let fwd_word_op_shape w =
 (* combinations of the current rows that vanish on the residual binary      *)
 (* columns, added back to the row system, change the unit-elimination        *)
 (* representative and drop the residual binary bitval count to zero.  This   *)
-(* step computes those combinations over exact rationals (Num), scales each  *)
+(* step computes those combinations over exact rationals (Num), scales each    *)
 (* to a primitive integer row, replays the integer multipliers through       *)
 (* kernel equations, and returns the derived rows.  No target, modulus,      *)
 (* literal or atom name is inspected; every dimension is capped and any      *)
 (* cap or verification failure refuses by returning no rows.                 *)
+(* The deterministic basis is scanned in order with proportional/duplicate   *)
+(* filtering before admission, so a raw basis larger than the remaining      *)
+(* bounded budget yields the genuinely new primitive rows up to that budget  *)
+(* (or cap_added with no rows when the budget admits none).                  *)
 (* ------------------------------------------------------------------------- *)
 
 let fwd_elim_max_columns = 24;;
 let fwd_elim_max_rows = 128;;
-let fwd_elim_max_added = 32;;
+let fwd_elim_max_added = 64;;
 let fwd_elim_max_total_rows = 4096;;
 let fwd_elim_max_rounds = 6;;
 
@@ -2331,14 +2335,16 @@ let fwd_eliminate_binary_rows ?(max_columns = fwd_elim_max_columns)
       let basis = List.filter (fun v ->
           List.exists (fun k -> not (Num.eq_num k fwd_zero)) v) basis in
       if basis = [] then ("none", [])
-      else if List.length basis > max_added then ("cap_added", [])
       else begin
         let existing_forms = List.map snd rows in
         let existing_keys = ref [] in
         let added = ref [] in
         let failure = ref None in
+        let truncated = ref false in
         List.iter (fun vec ->
-            if !failure = None then begin
+            if !failure = None && not !truncated then begin
+              if List.length !added >= max_added then truncated := true
+              else begin
               try
                 let weights = List.filter (fun (_,k) ->
                     not (Num.eq_num k fwd_zero))
@@ -2364,16 +2370,19 @@ let fwd_eliminate_binary_rows ?(max_columns = fwd_elim_max_columns)
                                (existing_forms @ !existing_keys) in
                            if not dup then begin
                              existing_keys := norm_form :: !existing_keys;
-                             added := !added @ [(norm_th, norm_form)]
+                             added := !added @ [(norm_th, norm_form)];
+                             if List.length !added >= max_added then
+                               truncated := true
                            end)
               with Failure _ -> failure := Some "kernel_replay"
                  | _ -> failure := Some "kernel_replay"
+              end
             end) basis;
         match !failure with
         | Some why -> ("refused_" ^ why, [])
         | None ->
-            if !added = [] then ("none", [])
-            else if List.length !added > max_added then ("cap_added", []) 
+            if !added = [] then
+              (if !truncated then ("cap_added", []) else ("none", []))
             else ("added", !added)
       end
     end

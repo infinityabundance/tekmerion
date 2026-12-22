@@ -195,7 +195,12 @@ fn parse_int_json(map: &[(String, String)], key: &str) -> Result<J, String> {
     if let Ok(value) = text.parse::<u64>() {
         return Ok(J::uint(value));
     }
-    if !text.is_empty() && text.bytes().enumerate().all(|(i, b)| b.is_ascii_digit() || (i == 0 && b == b'-')) {
+    if !text.is_empty()
+        && text
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| b.is_ascii_digit() || (i == 0 && b == b'-'))
+    {
         let trimmed = text.trim_start_matches('0');
         let canonical = if trimmed.is_empty() || trimmed == "-" {
             "0".to_string()
@@ -549,7 +554,7 @@ pub fn build_report(root: &Path) -> Result<J, String> {
         }
     }
     let boundary = J::obj(vec![
-        ("source", J::str("tools/arith_boundary.py")),
+        ("source", J::str("src/bin/arith_boundary.rs")),
         ("baseline_source", J::str(rel(root, &baseline_path))),
         (
             "check",
@@ -621,7 +626,9 @@ pub fn render_md(report: &J) -> String {
         "Task **{}**, receipt **XCII.708**. Deterministic output of",
         get_str(report, "task").unwrap_or("")
     ));
-    lines.push("`research/experiments/xcii708/report.py`. No coverage, synthesis,".to_string());
+    lines.push(
+        "the native Rust `experiment_xcii708_report` tool. No coverage, synthesis,".to_string(),
+    );
     lines.push("kernel-proof or RSA-memory claim is made.".to_string());
     lines.push(String::new());
     lines.push("## Measured scaling (XCII.695, widths 4..9)".to_string());
@@ -773,7 +780,7 @@ pub fn render_md(report: &J) -> String {
     }
     lines.push(String::new());
     let boundary = report.get("arith_boundary").cloned().unwrap_or(J::Null);
-    lines.push("## Arithmetic boundary audit (`tools/arith_boundary.py`)".to_string());
+    lines.push("## Arithmetic boundary audit (`src/bin/arith_boundary.rs`)".to_string());
     lines.push(String::new());
     lines.push(format!(
         "Check: `{}`; refusals: `{}`.",
@@ -852,12 +859,12 @@ pub fn run_cli(argv: &[String]) -> i32 {
     for arg in argv {
         match arg.as_str() {
             "-h" | "--help" => {
-                println!("usage: report.py [-h] [--check]");
+                println!("usage: experiment_xcii708_report [-h] [--check]");
                 return 0;
             }
             "--check" => check = true,
             other => {
-                eprintln!("report.py: error: unrecognized arguments: {other}");
+                eprintln!("experiment_xcii708_report: error: unrecognized arguments: {other}");
                 return 2;
             }
         }

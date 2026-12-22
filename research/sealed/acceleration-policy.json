@@ -247,8 +247,9 @@
         "--allow-preloaded-image-dev-corpus"
       ],
       "required_markers": [
-        "library_trust_guard.py",
-        "ALLOWED_EXTRA_MODULES = {\"x25_bignum_defs\"}",
+        "library_trust_guard",
+        "ALLOWED_EXTRA_MODULES",
+        "x25_bignum_defs",
         "meta_pin_check",
         "library trust guard rejected"
       ]
@@ -297,7 +298,7 @@
       ]
     },
     "library_guard": {
-      "path": "tools/library_trust_guard.py",
+      "path": "src/tools/library_trust_guard.rs",
       "required_markers": [
         "preloaded-image-forbidden",
         "Marshal.from_string",

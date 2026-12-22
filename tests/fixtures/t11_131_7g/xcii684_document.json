@@ -25,8 +25,8 @@
   ],
   "inputs": {
     "classifier": {
-      "file_sha256": "8c43c1d455d1053c3c8c1ff91b1f86ae7d663d22ce97934e7790bc5735792266",
-      "path": "research/experiments/xcii678/classify_reserve.py"
+      "file_sha256": "54d3c4a2395e2f14663bf60ec3f1a630fceae3506ff4a85e769e838ff9a05fdf",
+      "path": "src/tools/classify_reserve.rs"
     },
     "reserve": {
       "file_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",

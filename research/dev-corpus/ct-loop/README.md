@@ -1,12 +1,12 @@
 # Private loop + secret-select development-corpus routine (`n = 4`)
 
-`gen_loop_select.py` deterministically generates
+`dev_corpus_ct_loop_gen_loop_select` (native; retired Python prototype `gen_loop_select.py` in `research/rust-port-deletions.json`) deterministically generates
 `bignum_loop_select_dev_n4.S`, its query, and with `--assemble` the object and
 normalized decoded listing:
 
 ```sh
-python3 research/dev-corpus/ct-loop/gen_loop_select.py --assemble
-python3 research/dev-corpus/ct-loop/gen_loop_select.py --check
+target/debug/dev_corpus_ct_loop_gen_loop_select --assemble
+target/debug/dev_corpus_ct_loop_gen_loop_select --check
 ```
 
 The routine computes `z[i] = min_unsigned(x[2i], x[2i+1])` for four limbs with

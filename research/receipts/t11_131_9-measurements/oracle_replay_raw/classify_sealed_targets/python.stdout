@@ -1,0 +1,14 @@
+wrote /tmp/tek-replay-official/classify_sealed_targets/strata.json
+stratum counts: S1=0, S2=3, S3=7, S4=2
+  S3 Residual arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT (nested_loop, n=77, loops=5, nested=1, calls=0)
+  S2 Residual arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT (single_loop, n=47, loops=1, nested=0, calls=0)
+  S2 Residual arm.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT (single_loop, n=19, loops=1, nested=0, calls=0)
+  S4 Refuse   arm.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT (call_heavy, n=541, loops=0, nested=0, calls=3)
+  S3 Residual arm.bignum_montifier.BIGNUM_MONTIFIER_CORRECT (nested_loop, n=243, loops=20, nested=4, calls=0)
+  S2 Residual arm.bignum_muladd10.BIGNUM_MULADD10_CORRECT (single_loop, n=16, loops=1, nested=0, calls=0)
+  S3 Residual x86.bignum_cdiv.BIGNUM_CDIV_CORRECT (multiple_loops, n=178, loops=2, nested=0, calls=0)
+  S3 Residual x86.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT (multiple_loops, n=48, loops=2, nested=0, calls=0)
+  S3 Residual x86.bignum_cmod.BIGNUM_CMOD_CORRECT (single_loop, n=107, loops=1, nested=0, calls=0)
+  S3 Residual x86.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT (straight_line, n=936, loops=0, nested=0, calls=0)
+  S4 Refuse   x86.bignum_modexp.BIGNUM_MODEXP_CORRECT (call_heavy, n=524, loops=28, nested=6, calls=8)
+  S3 Residual x86.bignum_montredc.BIGNUM_MONTREDC_CORRECT (nested_loop, n=121, loops=6, nested=1, calls=0)

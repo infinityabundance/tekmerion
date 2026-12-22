@@ -33,7 +33,7 @@ fn test_python_runtime_gate_real_repository_is_clean() {
         "{}",
         run.combined()
     );
-    assert!(run.stdout.contains("exceptions=16"), "{}", run.stdout);
+    assert!(run.stdout.contains("exceptions=0"), "{}", run.stdout);
 
     let inv = run_bin(
         "port_inventory",
@@ -61,6 +61,68 @@ fn test_python_runtime_gate_refuses_native_available_invocation() {
     assert_eq!(run.code, 1, "{}", run.combined());
     assert!(run.stderr.contains("python-invocation-native-available"));
     assert!(run.stderr.contains("tools/run.sh:2"));
+    assert!(run.stderr.contains("python-file-unexpected"));
+}
+
+#[test]
+fn test_python_runtime_gate_refuses_unlisted_python_file_but_allows_frozen_oracle() {
+    let tmp = TempDir::new("gate-py-file");
+    let root = tmp.path();
+    write_script(root, "tools/new_tool.py", "print('new')\n");
+    let run = run_bin(
+        "python_runtime_gate",
+        &["--root".to_string(), root.to_string_lossy().into_owned()],
+    );
+    assert_eq!(run.code, 1, "{}", run.combined());
+    assert!(
+        run.stderr
+            .contains("python-file-unexpected tools/new_tool.py:1"),
+        "{}",
+        run.stderr
+    );
+
+    write_script(
+        root,
+        "research/rust-oracle-manifest.json",
+        "{\"oracles\":[{\"path\":\"tools/new_tool.py\"}]}\n",
+    );
+    let frozen = run_bin(
+        "python_runtime_gate",
+        &["--root".to_string(), root.to_string_lossy().into_owned()],
+    );
+    assert_eq!(frozen.code, 0, "{}", frozen.combined());
+    assert!(frozen.stdout.contains("exceptions=0"), "{}", frozen.stdout);
+
+    fs::remove_file(root.join("research/rust-oracle-manifest.json")).unwrap();
+    write_script(
+        root,
+        "research/rust-port-inventory.json",
+        "{\"files\":[{\"path\":\"tools/new_tool.py\",\"status\":\"ported\"}]}\n",
+    );
+    let inventoried = run_bin(
+        "python_runtime_gate",
+        &["--root".to_string(), root.to_string_lossy().into_owned()],
+    );
+    assert_eq!(inventoried.code, 0, "{}", inventoried.combined());
+
+    // A retired/deleted inventoried Python path must be refused if re-added.
+    write_script(
+        root,
+        "research/rust-port-inventory.json",
+        "{\"files\":[{\"path\":\"tools/new_tool.py\",\"status\":\"retired\"}]}\n",
+    );
+    let retired = run_bin(
+        "python_runtime_gate",
+        &["--root".to_string(), root.to_string_lossy().into_owned()],
+    );
+    assert_eq!(retired.code, 1, "{}", retired.combined());
+    assert!(
+        retired
+            .stderr
+            .contains("python-file-unexpected tools/new_tool.py:1"),
+        "{}",
+        retired.stderr
+    );
 }
 
 #[test]
@@ -269,6 +331,23 @@ fn test_script_support_barrier_log_round_trip() {
     assert_eq!(set_exit.code, 0, "{}", set_exit.combined());
     let updated = parse_j_file(&log);
     assert_eq!(updated.get("exit_status").and_then(|v| v.as_i64()), Some(7));
+    let inspect = run_bin(
+        "script_support",
+        &[
+            "barrier-log".into(),
+            "inspect".into(),
+            "--log".into(),
+            log.to_string_lossy().into_owned(),
+            "--keys".into(),
+        ],
+    );
+    assert_eq!(inspect.code, 0, "{}", inspect.combined());
+    assert!(
+        inspect.stdout.contains("exit_status = 7"),
+        "{}",
+        inspect.stdout
+    );
+    assert!(inspect.stdout.contains("keys = ["), "{}", inspect.stdout);
     fs::write(&log, "{broken").unwrap();
     let bad = run_bin(
         "script_support",
@@ -350,4 +429,114 @@ fn test_active_hooks_and_migrated_scripts_use_native_binaries() {
     assert!(cap_rss.contains("rss_sampler"));
     let mem_guard = fs::read_to_string(repo_root().join("tools/mem_guard.sh")).unwrap();
     assert!(!mem_guard.contains("python3"));
+}
+
+#[test]
+fn test_script_support_residual_prefix_and_remove_linenum_dirs() {
+    let tmp = TempDir::new("script-support-residual");
+    let root = tmp.path();
+    let proof = root.join("proof.ml");
+    fs::write(
+        &proof,
+        "needs \"arm/proofs/base.ml\" ;;\nlet p_25519 = new_definition `x`;;\nlet first = 1;;\nlet TARGET = time prove (`x = x`, REWRITE_TAC[]);;\n",
+    )
+    .unwrap();
+    let out = root.join("prefix.ml");
+    let run = run_bin(
+        "script_support",
+        &[
+            "residual-prefix".into(),
+            "--proof".into(),
+            proof.to_string_lossy().into_owned(),
+            "--theorem".into(),
+            "TARGET".into(),
+            "--out".into(),
+            out.to_string_lossy().into_owned(),
+        ],
+    );
+    assert_eq!(run.code, 0, "{}", run.combined());
+    assert_eq!(fs::read_to_string(&out).unwrap(), "let first = 1;;\n");
+
+    let input = root.join("inlined.ml");
+    fs::write(
+        &input,
+        "#1 a.ml\nlet x = 1;;\n#2 b.ml\nlet y = 2;;\n# nope\n",
+    )
+    .unwrap();
+    let output = root.join("out.ml");
+    let run = run_bin(
+        "script_support",
+        &[
+            "remove-linenum-dirs".into(),
+            "--input".into(),
+            input.to_string_lossy().into_owned(),
+            "--output".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    );
+    assert_eq!(run.code, 0, "{}", run.combined());
+    assert_eq!(
+        fs::read_to_string(&output).unwrap(),
+        "\nlet x = 1;;\n\nlet y = 2;;\n# nope\n"
+    );
+}
+
+#[test]
+fn test_script_support_kernel_compare_and_generation_check() {
+    let tmp = TempDir::new("script-support-kernel");
+    let root = tmp.path();
+    let json = root.join("lemmas.json");
+    fs::write(
+        &json,
+        "{\"lemmas\":[{\"id\":\"FOO\",\"hyps\":0,\"axiom_mask\":[1,2,3],\"statement_sha256\":\"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\"}]}\n",
+    )
+    .unwrap();
+    let log = root.join("telescope.log");
+    fs::write(
+        &log,
+        "# FOO hyps=0 mask=[1,2,3] sha256=abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789\n===TELESCOPE_OK===\n",
+    )
+    .unwrap();
+    let run = run_bin(
+        "script_support",
+        &[
+            "kernel-compare".into(),
+            "--json".into(),
+            json.to_string_lossy().into_owned(),
+            "--log".into(),
+            log.to_string_lossy().into_owned(),
+            "--section".into(),
+            String::new(),
+            "--ok-marker".into(),
+            "===TELESCOPE_OK===".into(),
+        ],
+    );
+    assert_eq!(run.code, 0, "{}", run.combined());
+    assert!(
+        run.stdout.contains("OK    FOO: hyps=0 mask=[1, 2, 3]"),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        run.stdout.contains("1 expected, 1 printed"),
+        "{}",
+        run.stdout
+    );
+
+    let generation = run_bin(
+        "script_support",
+        &[
+            "kernel-generation-check".into(),
+            "--root".into(),
+            repo_root().to_string_lossy().into_owned(),
+        ],
+    );
+    assert_eq!(generation.code, 0, "{}", generation.combined());
+    assert!(
+        generation
+            .stdout
+            .contains("roots=26 selected=44 core=30 prelude=14 bytes=34999"),
+        "{}",
+        generation.stdout
+    );
 }

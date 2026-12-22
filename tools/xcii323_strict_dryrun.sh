@@ -11,7 +11,7 @@
 #      (`tools/sealed_capture.sh`, which runs `target/debug/adjudicate`);
 #   4. feed the capture transcript and the adjudicator log to
 #      `capture_outcome classify --ledger-in ... --observed-out ...`;
-#   5. count the observed ledgers with `tools/strict_endpoint.py`.
+#   5. count the observed ledgers with the native `strict_endpoint` binary.
 #
 # The target is the development-exposed analogue only.  No sealed target is
 # constructed, read or probed.

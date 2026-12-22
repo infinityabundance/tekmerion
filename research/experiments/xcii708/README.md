@@ -12,11 +12,13 @@ coverage, synthesis, HOL Light kernel-proof or RSA memory claim is made.
   widths 4..9; structural certificate data at widths 10..16; refusal
   demonstrations).  This is a structural/prototype check, not a kernel proof and
   not a measured memory prediction.
-- `report.py` — deterministic report generator/checker.
+- `experiment_xcii708_report` (`src/bin/experiment_xcii708_report.rs`) — deterministic
+  native Rust report generator/checker. The retired Python prototype is recorded in
+  `research/rust-port-deletions.json`.
 - `report.json`, `report.md` — measured XCII.695 scaling table and rising local
   exponent, the XCII.706 preloaded-image wall-time-only record, explicitly
   hypothetical/unmeasured extrapolation ratios (no RSA memory claim), prototype
-  counts and the `tools/arith_boundary.py` audit metrics.
+  counts and the native `arith_boundary` (`src/bin/arith_boundary.rs`) audit metrics.
 
 ## Reproduce
 
@@ -25,9 +27,9 @@ tools/cap_cargo.sh --timeout 900 6G -- cargo run --offline \
   --example xcii708_compact_certificate \
   > research/experiments/xcii708/prototype-report.txt
 
-python3 tools/arith_boundary.py --check
-python3 research/experiments/xcii708/report.py --check
-python3 -m unittest tests.test_arith_boundary tests.test_xcii708_report -v
+cargo run --offline --quiet --bin arith_boundary -- --check
+cargo run --offline --quiet --bin experiment_xcii708_report -- --check
+cargo test --offline --test t11_131_7h_experiments_batch3 xcii708_report
 ```
 
 ## Scope and limits

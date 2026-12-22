@@ -199,7 +199,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 ## Caveats
 
 - Planning/diagnostic artefact only: no coverage, reserve, admission, kernel or soundness claim.
-- Missing-capability classification is declared from public ledger op/family metadata through tools/coverage_lattice.py plus committed public refusal classifications; it is not a causal model and does not guarantee closability.
+- Missing-capability classification is declared from public ledger op/family metadata through the native coverage_lattice tool (src/tools/coverage_lattice.rs) plus committed public refusal classifications; it is not a causal model and does not guarantee closability.
 - Leverage scores use authored heuristic parameters (uniform w_t=1.0, equal-share DeltaP_t(c)=1/|missing_capabilities(t)|, relative cost units). None is measured, calibrated or a probability guarantee.
 - Protected targets / indirect hints: reserve and protected-population metadata is reported only in aggregate; protected membership and shape class are not used to set capability weights, costs or ranking priority, and no protected target identity is emitted in the leverage ranking.
 - Refusal classifications come only from committed public census/result files; no human proof file (.bench/s2n-bignum/*/proofs, .bench/ml_files, .bench/toplevel-thms/*.ml) was opened or read; the proof exposure log remains 0 lines.
@@ -231,7 +231,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/disclosed-development-allowlist.json` | `0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc` | 18223 |
 | `research/axis-a/evidence-record-completeness.json` | `23a96749ab8b8541c0c95e323c3a5895b1c9cd55ba2e37f10f21e10ee9bebf46` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
-| `research/axis-a/kernel-attempt-budget-table.json` | `273fccf1df5983c47ae509064c9af845c9cbea3c8d5af0ed3d610921744125cb` | 34330 |
+| `research/axis-a/kernel-attempt-budget-table.json` | `939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916` | 34319 |
 | `research/axis-a/marginal-cost.json` | `a65cf9de11d84f1f06820e51d78a8fc8d995d6ed2aa66ce3efe3bc49abf99f54` | 510802 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
@@ -357,4 +357,4 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/sealed/reserve1/sealed-results.csv` | `44ad6c8e3030d3176ab76a63386dfa671d979f9c9a0cd09163048a47640996ca` | 1665 |
 | `research/sealed/reserve2/sealed-results.csv` | `11373215041b6d4a374790476ab0abc0bfc43563f618a3f8fca3077492aadd7a` | 1254 |
 | `research/sealed/reserve3/run-result.json` | `31299e0af2f92deea71c2e2b8bd2565ca68ad6a8002c3df421886a805d1c861d` | 4936 |
-| `tools/coverage_lattice.py` | `e7b093789b5890c7a456fe6abefee5c796c77cbb70f39042b110b12c20138171` | 30724 |
+| `src/tools/coverage_lattice.rs` | `9c41ff08950df0c5dd332daa32f5a2d61249e0506537499ed0adbf02863982f9` | 36624 |

@@ -60,7 +60,7 @@ fn temp_dir(tag: &str) -> PathBuf {
 }
 
 fn script() -> PathBuf {
-    repo().join("tools/select_sealed_targets.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_select_sealed_targets"))
 }
 
 fn exposure_log_text() -> String {
@@ -68,8 +68,7 @@ fn exposure_log_text() -> String {
 }
 
 fn assert_locked() {
-    let status = Command::new("python3")
-        .arg(repo().join("tools/proof_access.py"))
+    let status = Command::new(env!("CARGO_BIN_EXE_proof_access"))
         .arg("status")
         .current_dir(repo())
         .output()
@@ -85,8 +84,7 @@ fn assert_locked() {
 /// Run generation directly (no proof-access unlock).  When the live specs are
 /// locked/unavailable the selector uses the committed digest snapshot.
 fn generate(out: &Path) -> std::process::Output {
-    Command::new("python3")
-        .arg(script())
+    Command::new(script())
         .arg("--out")
         .arg(out)
         .current_dir(repo())
@@ -118,8 +116,7 @@ fn a_later_receipt_does_not_change_the_selection() {
 
     let before = manifest_bytes();
 
-    let output = Command::new("python3")
-        .arg(script())
+    let output = Command::new(script())
         .arg("--recheck")
         .arg("--receipts")
         .arg(&dir)
@@ -160,8 +157,7 @@ fn a_later_receipt_does_not_change_the_selection() {
 
 #[test]
 fn recheck_passes_and_generation_reproduces_the_frozen_manifest() {
-    let check = Command::new("python3")
-        .arg(script())
+    let check = Command::new(script())
         .arg("--recheck")
         .current_dir(repo())
         .output()

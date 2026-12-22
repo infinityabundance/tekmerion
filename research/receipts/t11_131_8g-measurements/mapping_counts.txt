@@ -1,0 +1,12 @@
+python_file                                                                py_def_test  rust_module                          rust_test
+tests/test_sealed_preflight.py                                             18           sealed_preflight.rs                 18
+tests/test_sealed_spend_gate.py                                            7            sealed_spend_gate.rs                7
+tests/test_sparse_linear_cert.py                                           12           sparse_linear_cert.rs               12
+tests/test_t11_118_5_void_attempt2.py                                      6            t11_118_5_void_attempt2.rs          6
+tests/test_t11_118_7_attempt_ledger.py                                     6            attempt_ledger.rs                   6
+tests/test_tekmerion_api_extensions.py                                     29           tekmerion_api_extensions.rs         29
+tests/test_template_provenance.py                                          7            template_provenance.rs              7
+tests/test_tiered_exact_arith.py                                           10           tiered_exact_arith.rs               10
+tools/test_research_dashboard.py                                           13           research_dashboard.rs               13
+tools/test_variant_target_manifest.py                                      24           variant_target_manifest.rs          24
+TOTAL                                                                      132                                              132

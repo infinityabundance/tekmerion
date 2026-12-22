@@ -257,8 +257,8 @@
     "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
     "arch": "arm",
     "capture_driver": {
-      "path": "tools/sealed_clean_capture.py",
-      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff"
+      "path": "src/tools/sealed_clean_capture.rs",
+      "sha256": "51589b71366a835c5e263b2d3cf1eb3f9e3a093af8f1dc79e569043e8bd07af9"
     },
     "cold_loader_source": {
       "path": "tools/sealed_clean_cold_main.ml",
@@ -321,8 +321,8 @@
       "sha256": "0aba10c58954b19b0f340245c7242ac460c9399e595c84a82f5411be73b022d5"
     },
     "library_trust_guard": {
-      "path": "tools/library_trust_guard.py",
-      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230"
+      "path": "src/tools/library_trust_guard.rs",
+      "sha256": "44d3da631279436c87c963b94ba2f45295edef19ea58ca3e12cc43ef45be93ec"
     },
     "manifest_path": "research/sealed/sealed-clean/manifest.arm.json",
     "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",

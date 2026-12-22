@@ -9,7 +9,7 @@
     "lemma_node": "kernel-INT_TELESCOPE_STEP"
   },
   "context": {
-    "algorithm_digest": "118ee6cd51b86b75f766eb53ce69f64750da82ec19046296e1ac89677f945941",
+    "algorithm_digest": "fefc15ee4d48a25d4fba86dcb76be86f6fc8a5bcdee634e1316afacb69e64eef",
     "algorithm_version": "lemma-cache-incremental-v1",
     "axiom_policy": [
       "ETA_AX",
@@ -23,14 +23,14 @@
     "type_context_digest": "de543bcba912542091c6833ea1903b2a996c2f42c225b2aec264500276f49bef"
   },
   "context_sources": {
-    "algorithm_digest": "tools/lemma_cache.py",
+    "algorithm_digest": "src/tools/lemma_cache.rs",
     "axiom_policy": "research/axis-a/kernel-lemmas.json",
     "checker_digest": "src/tools/verdict.rs",
     "definition_context_digest": "research/sealed/sealed-clean/allowlist.json",
     "semantics_digest": "src/tools/derive.rs",
     "type_context_digest": "src/obligations.rs"
   },
-  "deterministic_digest": "eb6abc36aee2264738094725000989d194f9efcb641f08f22664ecd97ac8c83d",
+  "deterministic_digest": "67646bda13e2124e6d60b2b30a123d2665a8e502bd1a13a7a3a325e068cef598",
   "graph": {
     "artifacts": 259,
     "cached_obligations_and_lemmas": 291,
@@ -72,8 +72,8 @@
         "reused": 0,
         "revalidated": 291
       },
-      "elapsed_s": 0.020976904983399436,
-      "report_digest": "214098cf13cedb70f390f9a294cdc396ada007ff37b7e094d937adfe5991fba2",
+      "elapsed_s": 0.054249834,
+      "report_digest": "d4e3bfcd5ac5c600603904b083d2389cdf2ac8be823a5f138970d4e64093c789",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 279
     },
@@ -99,8 +99,8 @@
         "reused": 288,
         "revalidated": 3
       },
-      "elapsed_s": 0.016058178996900097,
-      "report_digest": "5fcd23242db614205367660aacb3ca58a104ff0b6971978fc5aea29e99f7b97e",
+      "elapsed_s": 0.050871234,
+      "report_digest": "2e3d1836fb6515832557fe45b7fba3a3b1f837299814a5fa559046a303e2a377",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 276
     },
@@ -125,8 +125,8 @@
         "reused": 289,
         "revalidated": 2
       },
-      "elapsed_s": 0.017077647004043683,
-      "report_digest": "26b8f4dbbda33e1fc6cd9da33118970678d878d4a6be2ecc24c4697bfbe7487f",
+      "elapsed_s": 0.053544561,
+      "report_digest": "370db7df46facbbb8b4159059a30b03582188e4bbf913fdbba70b9110e8ebcc6",
       "unaffected_lemmas": 10,
       "unaffected_obligations": 279
     },
@@ -146,8 +146,8 @@
         "reused": 291,
         "revalidated": 0
       },
-      "elapsed_s": 0.0165677479817532,
-      "report_digest": "29f9ec35760cdc8e78f00bf90a59ba48e8b1fa6f184d5a7423df40a39a98bf07",
+      "elapsed_s": 0.051293616,
+      "report_digest": "da07da8b25dec1b1bcc5e4a52f42d6a08d6aec78bd45e5ba364a09e46480699b",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 279
     }

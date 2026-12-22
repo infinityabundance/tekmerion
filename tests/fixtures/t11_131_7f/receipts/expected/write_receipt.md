@@ -17,11 +17,11 @@ count, free-variable count, axiom mask, conclusion digest and the verbatim
 ## 0. Resource record
 
 ```
-$ free -g; df -h /mnt/1tb_kingston   # before the sweep
+$ free -g; df -h .   # before the sweep
 total used free
 Mem: 125 1 124
 
-$ free -g; df -h /mnt/1tb_kingston   # after the sweep
+$ free -g; df -h .   # after the sweep
 total used free
 Mem: 125 2 123
 ```

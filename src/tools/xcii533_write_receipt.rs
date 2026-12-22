@@ -176,14 +176,14 @@ pub fn main_run(root: &Path) -> Result<(), String> {
     add("## 0. Resource record");
     add("");
     add("```");
-    add("$ free -g; df -h /mnt/1tb_kingston   # before the sweep");
+    add("$ free -g; df -h .   # before the sweep");
     add(if resource_before.is_empty() {
         "(not captured)"
     } else {
         &resource_before
     });
     add("");
-    add("$ free -g; df -h /mnt/1tb_kingston   # after the sweep");
+    add("$ free -g; df -h .   # after the sweep");
     add(&resource_after);
     add("```");
     add("");

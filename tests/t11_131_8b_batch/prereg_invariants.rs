@@ -395,21 +395,32 @@ fn test_t111121_continuation_preregistration_frozen_fields() {
         );
     }
 
-    // All tool pins must exist and every non-drifted pin must match its hash.
-    // Three historical pins changed after this OTS-anchored preregistration
-    // (cap.sh and cap_rss.sh in T11.131.8a; rss_sampler.py in T11.124.2-3); the
-    // prereg itself is anchored and unchanged, so the drift is recorded
-    // honestly rather than hidden or asserted as current parity.
+    // All tool pins must exist or be recorded as retired in the deletion
+    // ledger, and every live non-drifted pin must match its hash. Three
+    // historical pins changed after this OTS-anchored preregistration
+    // (cap.sh and cap_rss.sh in T11.131.8a; rss_sampler.py in T11.124.2-3), and
+    // the Python prototypes retired in T11.131.8 are recorded in
+    // research/rust-port-deletions.json; the prereg itself is anchored and
+    // unchanged, so the drift/retirement is recorded honestly rather than
+    // hidden or asserted as current parity.
     let known_drifted: BTreeSet<&str> =
         ["tools/cap.sh", "tools/cap_rss.sh", "tools/rss_sampler.py"]
             .into_iter()
             .collect();
+    let ledger = parse_j_file(&repo_root().join("research/rust-port-deletions.json"));
+    let retired_paths: BTreeSet<String> = ledger
+        .get("deletions")
+        .and_then(J::as_arr)
+        .into_iter()
+        .flat_map(|rows| rows.iter())
+        .filter(|row| row.get("status").and_then(J::as_str) == Some("retired"))
+        .filter_map(|row| row.get("path").and_then(J::as_str))
+        .map(|path| path.to_string())
+        .collect();
     let tool_pins = j_path(&p, &["tool_pins"])
         .as_obj()
         .expect("tool_pins object");
     for (rel, pin) in tool_pins {
-        let path = repo_root().join(rel);
-        assert!(path.is_file(), "missing tool pin {rel}");
         let recorded = pin
             .get("sha256")
             .and_then(J::as_str)
@@ -418,6 +429,14 @@ fn test_t111121_continuation_preregistration_frozen_fields() {
             recorded.len() == 64 && recorded.bytes().all(|b| b.is_ascii_hexdigit()),
             "tool pin {rel} malformed sha256"
         );
+        let path = repo_root().join(rel);
+        if !path.is_file() {
+            assert!(
+                retired_paths.contains(rel.as_str()),
+                "missing tool pin {rel}"
+            );
+            continue;
+        }
         let actual = sha256_file(&path);
         if recorded != actual {
             assert!(

@@ -61,9 +61,33 @@ fn opt_str(value: Option<&str>) -> Json {
     }
 }
 
+fn retired_digest(repo_root: &Path, relative: &str) -> Option<String> {
+    let bytes = fs::read(repo_root.join("research/rust-port-deletions.json")).ok()?;
+    let doc = json::parse(&bytes).ok()?;
+    let deletions = doc.get("deletions").and_then(Json::as_array)?;
+    for entry in deletions {
+        if entry.get_str("status") != Some("retired") {
+            continue;
+        }
+        if entry.get_str("path") == Some(relative) {
+            return entry.get_str("sha256").map(str::to_string);
+        }
+    }
+    None
+}
+
+fn source_digest(repo_root: &Path, relative: &str) -> Result<String, StoreError> {
+    match sha256::hex_file(&repo_root.join(relative)) {
+        Ok(digest) => Ok(digest),
+        Err(error) => match retired_digest(repo_root, relative) {
+            Some(digest) => Ok(digest),
+            None => Err(StoreError(format!("cannot hash {relative}: {error}"))),
+        },
+    }
+}
+
 fn source(repo_root: &Path, relative: &str, role: &str) -> Result<Json, StoreError> {
-    let digest = sha256::hex_file(&repo_root.join(relative))
-        .map_err(|error| StoreError(format!("cannot hash {relative}: {error}")))?;
+    let digest = source_digest(repo_root, relative)?;
     Ok(obj(vec![
         ("role", s(role)),
         ("path", s(relative)),
@@ -542,8 +566,7 @@ pub fn seed_real(store: &FailureStore, repo_root: &Path) -> Result<(i64, i64), S
     let event_n25519_coarse = put(store, "event", &body_n25519_coarse, &mut counts)?;
 
     // 3. REDUCE_STEP_ARITH: the smaller named residual introduced by xcii455.
-    let replay_455_sha = sha256::hex_file(&repo_root.join(REPLAY_455))
-        .map_err(|error| StoreError(format!("cannot hash {REPLAY_455}: {error}")))?;
+    let replay_455_sha = source_digest(repo_root, REPLAY_455)?;
     let mut provenance_reduce = provenance_455.clone();
     provenance_reduce.push(source(repo_root, REPLAY_455, "replay-script")?);
     let body_reduce_step = event(EventArgs {
@@ -1147,7 +1170,11 @@ pub fn seed_real(store: &FailureStore, repo_root: &Path) -> Result<(i64, i64), S
             ("status", s("command-recorded-not-run")),
             (
                 "command",
-                s("tools/cap.sh --timeout 2400 3G -- tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 --statement .bench/xcii464/query/schedule_reordering_000.query --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/generic/bignum_madd_xcii464_schedule_reordering_000.o --answer .bench/xcii464/answer/schedule_reordering_000.generated.answer --exec-ctor X86_MK_CORE_EXEC_RULE --cap 3G --timeout 2400 --workdir /mnt/1tb_kingston/Tekmerion/.bench/xcii482/sealed_000c"),
+                s(concat!(
+                    "tools/cap.sh --timeout 2400 3G -- tools/sealed_capture.sh --task x86.bignum_madd.BIGNUM_MADD_CORRECT --arch x86 --statement .bench/xcii464/query/schedule_reordering_000.query --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/generic/bignum_madd_xcii464_schedule_reordering_000.o --answer .bench/xcii464/answer/schedule_reordering_000.generated.answer --exec-ctor X86_MK_CORE_EXEC_RULE --cap 3G --timeout 2400 --workdir ",
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/.bench/xcii482/sealed_000c"
+                )),
             ),
         ]),
         observation: obj(vec![

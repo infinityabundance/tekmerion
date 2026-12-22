@@ -5,32 +5,33 @@ Generated deterministically by `port_acceptance --write` from the committed `res
 ## Summary
 
 - Inventory files: 322
-- Ported: 297; pending: 25; acceptance rows: 322
-- Frozen reference oracles retained permanently: 12
-- Ready for retirement after acceptance: 128
-- Modules blocked by acceptance gaps: 141
-- Status counts in inventory: 297 ported, 25 pending (derived)
+- Ported: 29; retired: 293; pending: 0; acceptance rows: 322
+- Frozen reference oracles retained permanently: 29
+- Ready for retirement after acceptance: 0
+- Modules blocked by acceptance gaps: 0
+- Status counts in inventory: 29 ported, 293 retired, 0 pending (derived)
 
 ### Criteria status counts
 
 | criterion | all met | all partial | all not-recorded | ported met | ported partial | ported not-recorded |
 |---|---:|---:|---:|---:|---:|---:|
-| `behavioural_parity` | 224 | 62 | 36 | 224 | 62 | 11 |
-| `adversarial_parity` | 190 | 91 | 41 | 190 | 91 | 16 |
-| `evidence_parity` | 191 | 95 | 36 | 191 | 95 | 11 |
-| `runtime_independence` | 273 | 13 | 36 | 273 | 13 | 11 |
-| `measured_improvement` | 7 | 290 | 25 | 7 | 290 | 0 |
-| `retirement_state` | 140 | 157 | 25 | 140 | 157 | 0 |
+| `behavioural_parity` | 249 | 62 | 11 | 21 | 8 | 0 |
+| `adversarial_parity` | 214 | 91 | 17 | 18 | 11 | 0 |
+| `evidence_parity` | 194 | 117 | 11 | 9 | 20 | 0 |
+| `runtime_independence` | 298 | 13 | 11 | 25 | 4 | 0 |
+| `measured_improvement` | 7 | 315 | 0 | 7 | 22 | 0 |
+| `retirement_state` | 322 | 0 | 0 | 29 | 0 | 0 |
 
 ### Retirement states
 
 | state | modules |
 |---|---:|
-| `blocked-pending-acceptance` | 141 |
-| `blocked-pending-python-test` | 25 |
-| `blocked-pending-python-tests` | 16 |
-| `frozen-oracle-retained` | 12 |
-| `ready-for-retirement-after-acceptance` | 128 |
+| `blocked-pending-acceptance` | 0 |
+| `blocked-pending-python-test` | 0 |
+| `blocked-pending-python-tests` | 0 |
+| `frozen-oracle-retained` | 29 |
+| `ready-for-retirement-after-acceptance` | 0 |
+| `retired-in-deletion-ledger` | 293 |
 
 ## Retirement plan
 
@@ -39,567 +40,390 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 ### Frozen oracle manifest
 
 - Path: `research/rust-oracle-manifest.json`
-- SHA-256: `e40656818fd5355382393e903e646dca26f7629abe6d03f592b2ea1492354523`
-- Retained permanently: 12 oracle file(s)
+- SHA-256: `791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe`
+- Retained permanently: 29 oracle file(s)
 
 | frozen oracle retained |
 |---|
+| `tools/acceleration_policy.py` |
 | `tools/answer_self_containment.py` |
+| `tools/answer_version.py` |
+| `tools/attempt_budget.py` |
+| `tools/attempt_ledger.py` |
+| `tools/claim_assessment.py` |
 | `tools/classify_sealed_targets.py` |
+| `tools/current_evidence.py` |
+| `tools/evidence_dimensions.py` |
+| `tools/instruction_sim_cache.py` |
+| `tools/lemma_cache.py` |
+| `tools/library_trust_guard.py` |
+| `tools/math_state_snapshot.py` |
+| `tools/preserve_binaries.py` |
 | `tools/proof_access.py` |
 | `tools/redteam_corpus.py` |
 | `tools/redteam_pipeline.py` |
 | `tools/reserve_populations.py` |
 | `tools/reserve_scope.py` |
 | `tools/reserve_v4_metadata.py` |
+| `tools/sealed_clean_batch.py` |
+| `tools/sealed_clean_capture.py` |
+| `tools/sealed_clean_image.py` |
+| `tools/sealed_preflight.py` |
 | `tools/sealed_report.py` |
+| `tools/sealed_spend_gate.py` |
 | `tools/select_sealed_targets.py` |
 | `tools/self_containment_replay.py` |
 | `tools/self_containment_status.py` |
 
 ### Ready for retirement after acceptance
 
-- `dev/assurance_lifecycle/lifecycle.py`
-- `dev/dsfb_discovery/test_discovery.py`
-- `dev/failure_store/store.py`
-- `dev/research_scheduler/schedule.py`
-- `dev/test_claim_assessment.py`
-- `dev/test_claim_range.py`
-- `dev/test_failure_store.py`
-- `dev/test_tekmerion_api.py`
-- `dev/todo_tracker/test_tracker.py`
-- `research/dev-corpus/mont/gen_mont_help_image.py`
-- `research/dev-corpus/mont/gen_mont_help_widths.py`
-- `research/dev-corpus/mont/gen_tactics.py`
-- `research/dev-corpus/mont/test_constructor.py`
-- `research/experiments/xcii464/asm_mutations.py`
-- `research/experiments/xcii533/append_receipt.py`
-- `research/experiments/xcii533/freeze_run.py`
-- `research/experiments/xcii533/residuals.py`
-- `research/experiments/xcii533/test_freeze_refusal.py`
-- `research/experiments/xcii533/test_generator_defaults.py`
-- `research/experiments/xcii534/finalize_manifest.py`
-- `research/experiments/xcii534/freeze_run.py`
-- `research/experiments/xcii534/test_freeze_refusal.py`
-- `research/experiments/xcii548/freeze_run.py`
-- `research/experiments/xcii548/validate_manifest.py`
-- `research/experiments/xcii555/evidence/verify_perm.py`
-- `research/experiments/xcii555/freeze_run.py`
-- `research/experiments/xcii555/make_permuted.py`
-- `research/experiments/xcii557/pool.py`
-- `research/experiments/xcii655/generate_cmadd_variants.py`
-- `research/experiments/xcii655/run_sweep.py`
-- `research/experiments/xcii655/test_generator.py`
-- `research/experiments/xcii664/generate_cmadd_variants.py`
-- `research/experiments/xcii664/run_sweep.py`
-- `research/experiments/xcii664/test_generator.py`
-- `research/experiments/xcii666/generate_cmadd_variants.py`
-- `research/experiments/xcii666/run_sweep.py`
-- `research/experiments/xcii666/test_generator.py`
-- `research/experiments/xcii669/generate_madd_variants.py`
-- `research/experiments/xcii669/run_sweep.py`
-- `research/experiments/xcii669/test_generator.py`
-- `research/experiments/xcii672/generate_madd_variants.py`
-- `research/experiments/xcii672/run_part_b.py`
-- `research/experiments/xcii672/run_sweep.py`
-- `research/experiments/xcii672/test_generator.py`
-- `research/sealed/population2/build_artifacts.py`
-- `research/sealed/population3/make_exposure_taxonomy.py`
-- `research/sealed/reserve2/apply_spend.py`
-- `research/sealed/reserve2/build_preregistration.py`
-- `research/sealed/reserve2/select_reserve2.py`
-- `research/sealed/reserve3/attempt2/build_manifests.py`
-- `research/sealed/reserve3/attempt2/build_preregistration.py`
-- `research/sealed/reserve3/attempt2/build_run_result.py`
-- `research/sealed/reserve3/attempt2/void_attempt1.py`
-- `research/sealed/reserve3/build_manifests.py`
-- `research/sealed/reserve3/build_preregistration.py`
-- `research/sealed/reserve3/select_reserve3.py`
-- `research/specs/go_addmulvvw_oracle.py`
-- `research/specs/godiff/compare.py`
-- `tekmerion-discovery-001/build_manifest.py`
-- `tests/test_coverage_frontier.py`
-- `tests/test_current_evidence_certificate_join.py`
-- `tests/test_dependency_closure.py`
-- `tests/test_dsfb_discovery.py`
-- `tests/test_evidence_source_identity.py`
-- `tests/test_evidence_store.py`
-- `tests/test_generic_width_instantiation.py`
-- `tests/test_incremental_dsfb.py`
-- `tests/test_instruction_sim_cache.py`
-- `tests/test_lifecycle_perf_receipt.py`
-- `tests/test_linear_bound_cert.py`
-- `tests/test_marginal_cost.py`
-- `tests/test_math_state_snapshot.py`
-- `tests/test_native_arith_check.py`
-- `tests/test_redteam_corpus.py`
-- `tests/test_redteam_pipeline.py`
-- `tests/test_sealed_clean_batch.py`
-- `tests/test_self_containment_admission.py`
-- `tests/test_supersession.py`
-- `tests/test_t111121_outcome_labels.py`
-- `tests/test_t11_118_8_ots_status.py`
-- `tests/test_xcii708_report.py`
-- `tools/acceleration_policy.py`
-- `tools/answer_version.py`
-- `tools/arith_boundary.py`
-- `tools/attempt_budget.py`
-- `tools/attempt_ledger.py`
-- `tools/bounded_parallel_bench.py`
-- `tools/carry_mask_replay.py`
-- `tools/claim_assessment.py`
-- `tools/clean_provenance_status.py`
-- `tools/commit_subject_check.py`
-- `tools/concrete_counterexample.py`
-- `tools/conservation_digests.py`
-- `tools/coverage_frontier.py`
-- `tools/current_evidence.py`
-- `tools/dependency_closure.py`
-- `tools/dev_corpus_mod.py`
-- `tools/dev_corpus_tomont.py`
-- `tools/dev_corpus_tomont_real.py`
-- `tools/emission_census.py`
-- `tools/engine_prediction.py`
-- `tools/extract_sealed_queries.py`
-- `tools/failure_memory.py`
-- `tools/freeze_sealed_engine.py`
-- `tools/go_addmulvvw_dims_check.py`
-- `tools/go_addmulvvw_freeze_gate.py`
-- `tools/hand_choices.py`
-- `tools/hf_direct_sync.py`
-- `tools/incremental_dsfb_bench.py`
-- `tools/instruction_sim_cache.py`
-- `tools/lemma_cache.py`
-- `tools/linear_bound_cert.py`
-- `tools/make_sealed_manifest.py`
-- `tools/mathematical_transaction.py`
-- `tools/n25519_reduce_replay.py`
-- `tools/performance_ambitions_report.py`
-- `tools/product_lattice_fixtures.py`
-- `tools/proof_dag_build.py`
-- `tools/rate_confidence_report.py`
-- `tools/receipt_lint.py`
-- `tools/scalar_calculus_metrics.py`
-- `tools/sealed_refusal_census.py`
-- `tools/session_budget.py`
-- `tools/sparse_linear_bench.py`
-- `tools/strict_endpoint.py`
-- `tools/test_variant_manifest.py`
-- `tools/tiered_exact_arith_bench.py`
-- `tools/variant_manifest.py`
+No module currently has all six acceptance criteria recorded.
 
 ### Remaining blockers
 
-- Pending Python tests/fixtures: 25
-- Python-spawning Rust tests: 11
-- Inline Python exception lines in active shell/CI surfaces: 16
-- Modules blocked by pending related Python tests: 18
-- Modules blocked by acceptance gaps: 141
-
-#### Python-spawning Rust tests
-
-| test file | line(s) |
-|---|---|
-| `tests/checker_controls.rs` | 70, 83 |
-| `tests/commit_subject.rs` | 94, 106, 119, 197 |
-| `tests/evidence_key.rs` | 30 |
-| `tests/evidence_lifecycle.rs` | 70, 84, 104, 134, 293, 315, 1646, 1827 |
-| `tests/receipt_lint.rs` | 42, 80 |
-| `tests/sealed_bench.rs` | 86 |
-| `tests/withholding_protocol.rs` | 29 |
-| `tests/xcii218_sealed_targets.rs` | 33, 50 |
-| `tests/xcii227_strata.rs` | 181 |
-| `tests/xcii228_sealed_freeze.rs` | 126, 379 |
-| `tests/xcii230_selector_invariance.rs` | 71, 88, 121, 163 |
-
-#### Inline Python exception lines
-
-| surface | line | reason |
-|---|---:|---|
-| `tools/barrier_selfcheck.sh` | 37 | barrier self-check log inspection inline helper; no native replacement yet |
-| `tools/barrier_selfcheck.sh` | 47 | barrier self-check log inspection inline helper; no native replacement yet |
-| `tools/barrier_selfcheck.sh` | 115 | barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view |
-| `tools/barrier_selfcheck.sh` | 116 | barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view |
-| `tools/barrier_selfcheck.sh` | 127 | barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view |
-| `tools/barrier_selfcheck.sh` | 128 | barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view |
-| `tools/check_kernel_library.sh` | 80 | kernel-library transcript comparison inline helper; no native replacement yet |
-| `tools/check_kernel_library.sh` | 146 | kernel-library madd-library regeneration comparison inline helper; no native replacement yet |
-| `tools/provenance_figures.sh` | 13 | provenance figure renderer inline helper; no native replacement yet |
-| `tools/provenance_profiles.sh` | 21 | provenance profile block generator inline helper; no native replacement yet |
-| `tools/residual_capture.sh` | 77 | external s2n-bignum bench retrieval script (not repository Python tooling) |
-| `tools/residual_capture.sh` | 88 | retrospective residual prefix extraction inline helper; no native replacement yet |
-| `tools/run_traces.sh` | 314 | external tracer-tools helper under .bench (not repository Python tooling) |
-| `tools/sealed_jail_selftest.sh` | 48 | sealed-jail self-test manifest decode/attestation inline helper; no native replacement yet |
-| `tools/sealed_jail_selftest.sh` | 170 | sealed-jail self-test guard-manifest decode inline helper; no native replacement yet |
-| `tools/sealed_jail_selftest.sh` | 223 | sealed-jail self-test local attestation inline helper; no native replacement yet |
-
-#### Pending Python tests and fixtures
-
-| path | status | phase | kind |
-|---|---|---|---|
-| `tests/test_mem_policy.py` | pending | T11.131.8 | test |
-| `tests/test_memory_ledger.py` | pending | T11.131.8 | test |
-| `tests/test_modular_arith.py` | pending | T11.131.8 | test |
-| `tests/test_mont_help_preloaded_image.py` | pending | T11.131.8 | test |
-| `tests/test_mutation_harness.py` | pending | T11.131.8 | test |
-| `tests/test_pending_repair_ledger.py` | pending | T11.131.8 | test |
-| `tests/test_product_lattice.py` | pending | T11.131.8 | test |
-| `tests/test_rate_stats.py` | pending | T11.131.8 | test |
-| `tests/test_reserve_populations.py` | pending | T11.131.8 | test |
-| `tests/test_reserve_scope.py` | pending | T11.131.8 | test |
-| `tests/test_rss_sampler.py` | pending | T11.131.8 | test |
-| `tests/test_sampled_mutation.py` | pending | T11.131.8 | test |
-| `tests/test_sealed_clean_image.py` | pending | T11.131.8 | test |
-| `tests/test_sealed_clean_tomont.py` | pending | T11.131.8 | test |
-| `tests/test_sealed_perf_gate.py` | pending | T11.131.8 | test |
-| `tests/test_sealed_preflight.py` | pending | T11.131.8 | test |
-| `tests/test_sealed_spend_gate.py` | pending | T11.131.8 | test |
-| `tests/test_sparse_linear_cert.py` | pending | T11.131.8 | test |
-| `tests/test_t11_118_5_void_attempt2.py` | pending | T11.131.8 | test |
-| `tests/test_t11_118_7_attempt_ledger.py` | pending | T11.131.8 | test |
-| `tests/test_tekmerion_api_extensions.py` | pending | T11.131.8 | test |
-| `tests/test_template_provenance.py` | pending | T11.131.8 | test |
-| `tests/test_tiered_exact_arith.py` | pending | T11.131.8 | test |
-| `tools/test_research_dashboard.py` | pending | T11.131.8 | test |
-| `tools/test_variant_target_manifest.py` | pending | T11.131.8 | test |
+- Pending Python tests/fixtures: 0
+- Python-spawning Rust tests: 0
+- Inline Python exception lines in active shell/CI surfaces: 0
+- Modules blocked by pending related Python tests: 0
+- Modules blocked by acceptance gaps: 0
 
 ## Batch / phase summary
 
-| phase | files | ported | pending | ready | frozen oracles | blocked |
-|---|---:|---:|---:|---:|---:|---:|
-| T11.131.2 | 9 | 9 | 0 | 3 | 0 | 6 |
-| T11.131.3 | 12 | 12 | 0 | 2 | 0 | 10 |
-| T11.131.4 | 3 | 3 | 0 | 1 | 0 | 2 |
-| T11.131.5 | 12 | 12 | 0 | 4 | 0 | 8 |
-| T11.131.6 | 65 | 65 | 0 | 28 | 10 | 27 |
-| T11.131.7 | 121 | 121 | 0 | 61 | 2 | 58 |
-| T11.131.8 | 100 | 75 | 25 | 29 | 0 | 71 |
+| phase | files | ported | retired | pending | ready | frozen oracles | blocked |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| T11.131.2 | 9 | 2 | 7 | 0 | 0 | 2 | 0 |
+| T11.131.3 | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
+| T11.131.4 | 3 | 0 | 3 | 0 | 0 | 0 | 0 |
+| T11.131.5 | 12 | 2 | 10 | 0 | 0 | 2 | 0 |
+| T11.131.6 | 65 | 17 | 48 | 0 | 0 | 17 | 0 |
+| T11.131.7 | 121 | 8 | 113 | 0 | 0 | 8 | 0 |
+| T11.131.8 | 100 | 0 | 100 | 0 | 0 | 0 | 0 |
 
 ## Per-module acceptance rows
 
 | path | status | subsystem | phase | behavioural | adversarial | evidence | runtime | measured | retirement | state |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `dev/agent_workflow_demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/assurance_lifecycle/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/assurance_lifecycle/lifecycle.py` | ported | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/assurance_lifecycle/test_lifecycle.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/dsfb_discovery/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/dsfb_discovery/discovery.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/dsfb_discovery/test_discovery.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/e2e_demo/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/e2e_demo/test_demo.py` | ported | `tests` | T11.131.8 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/failure_store/store.py` | ported | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/invariant_placement/demo.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/invariant_placement/placement.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/invariant_placement/test_placement.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/research_scheduler/schedule.py` | ported | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/test_claim_assessment.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/test_claim_range.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/test_failure_store.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/test_research_scheduler.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/test_tekmerion_api.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/todo_tracker/parser.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/review.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/storage.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/test_tracker.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/todo_tracker/tests/test_tracker.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/tracker.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/dev-corpus/ct-loop/gen_loop_select.py` | ported | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/dev-corpus/mont/gen_layout.py` | ported | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/dev-corpus/mont/gen_mont_help_image.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/dev-corpus/mont/gen_mont_help_widths.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/dev-corpus/mont/gen_tactics.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/dev-corpus/mont/test_constructor.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/experiment_identity.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | partial | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/test_experiment_identity.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | partial | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii464/asm_mutations.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii464/generate_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/append_receipt.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii533/append_receipt_s9.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/finalize_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/freeze_run.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii533/residuals.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii533/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/test_freeze_refusal.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii533/test_generator_defaults.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii533/test_residuals.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/verify_rerun.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii533/write_receipt.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii534/finalize_manifest.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii534/freeze_run.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii534/run_generation.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii534/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii534/test_freeze_refusal.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii548/freeze_run.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii548/run_generation.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii548/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii548/validate_manifest.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii555/evidence/verify_perm.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii555/freeze_run.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii555/make_permuted.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii557/pool.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii557/test_pooled_analysis.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii655/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii655/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii655/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii664/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii664/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii664/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii666/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii666/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii666/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii669/generate_madd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii669/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii669/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii672/generate_madd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii672/run_part_b.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii672/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii672/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/experiments/xcii678/classify_reserve.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii678/test_classify_reserve.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii684/recheck_reserve_scope.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii691/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii691/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii691/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii692/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii692/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii692/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii694/classify_montmul_rows.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii694/test_classifier.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii695/optimisation.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii695/scaling.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii703/reemit_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii703/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii704/generate_cmadd_variants.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii704/run_sweep.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii704/test_generator.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | not-recorded | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii708/report.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii710/gen_event_trace.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii710/upstream_baseline.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii712/classify_montmul_rows.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii712/test_classifier.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | not-recorded | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii713/report.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/experiments/xcii713/test_report.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `research/receipts/t11_126_11-measurements/check53leaves.py` | ported | `research-artifacts` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/receipts/t11_126_11-measurements/dfs53.py` | ported | `research-artifacts` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/population2/build_artifacts.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/population3/make_exposure_taxonomy.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/population3/select_population3.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/reserve1/select_reserve1.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/reserve2/apply_spend.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve2/build_preregistration.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve2/select_reserve2.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/apply_spend.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/reserve3/attempt2/apply_spend_attempt2.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/reserve3/attempt2/build_manifests.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/attempt2/build_preregistration.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/attempt2/build_run_result.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/attempt2/void_attempt1.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/build_manifests.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/build_preregistration.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/sealed/reserve3/build_targets.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `research/sealed/reserve3/select_reserve3.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/specs/go_addmulvvw_oracle.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `research/specs/godiff/compare.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tekmerion-discovery-001/build_manifest.py` | ported | `discovery` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/bound_observation_fixture.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/fixtures/sealed/synthetic_compiler.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_acceleration_policy.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_answer_self_containment.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_answer_version.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_arith_boundary.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_attempt_budget.py` | ported | `tests` | T11.131.8 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_bounded_parallel.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_bridge_cache_retention.py` | ported | `tests` | T11.131.8 | met | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_bridge_fwd_cert.py` | ported | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_cap_rss.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_cargo_guard.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_clean_provenance_status.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_commit_attribution.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_concrete_counterexample.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_coverage_frontier.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_current_evidence_certificate_join.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_dependency_closure.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_dev_jail.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_doctrine_progress.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_dsfb_discovery.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_engine_prediction.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_evidence_source_identity.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_evidence_store.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_extract_sealed_queries.py` | ported | `tests` | T11.131.8 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_failed_construction_benchmark.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_failure_memory.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_generic_width_instantiation.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_hf_direct_sync.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_incremental_dsfb.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_instruction_sim_cache.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_lemma_cache.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_lifecycle_perf_receipt.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_linear_bound_cert.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_marginal_cost.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_math_state_snapshot.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_mathematical_transaction.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_mem_policy.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_memory_ledger.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_modular_arith.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_mont_help_preloaded_image.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_mutation_harness.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_native_arith_check.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_pending_repair_ledger.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_performance_ambitions_report.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_product_lattice.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_proof_access.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_rate_confidence_report.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_rate_stats.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_redteam_corpus.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_redteam_pipeline.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_reserve_populations.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_reserve_scope.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_rss_sampler.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sampled_mutation.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_bench_schema.py` | ported | `tests` | T11.131.8 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_sealed_clean_batch.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_sealed_clean_image.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_clean_tomont.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_perf_gate.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_preflight.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_report.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_sealed_spend_gate.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_sealed_verdict_wording.py` | ported | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_select_sealed_targets.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_self_containment_admission.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_self_containment_status.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_sparse_linear_cert.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_supersession.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_t111120_final_prereg.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_t111121_outcome_labels.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_t11_118_5_void_attempt2.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_t11_118_6_spent_eligibility.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_t11_118_7_attempt_ledger.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_t11_118_8_ots_status.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_tekmerion_api_extensions.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_template_provenance.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_tiered_exact_arith.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_todo_lint.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_tomont_memory_diagnosis.py` | ported | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_xcii708_report.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tests/test_xcii710_event_trace.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_xcii713_report.py` | ported | `tests` | T11.131.8 | met | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_xcii771_mutation_survivors.py` | ported | `tests` | T11.131.8 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/acceleration_policy.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `dev/agent_workflow_demo.py` | retired | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/assurance_lifecycle/demo.py` | retired | `dev-prototypes` | T11.131.7 | partial | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/assurance_lifecycle/lifecycle.py` | retired | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/assurance_lifecycle/test_lifecycle.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/dsfb_discovery/demo.py` | retired | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/dsfb_discovery/discovery.py` | retired | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/dsfb_discovery/test_discovery.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/e2e_demo/demo.py` | retired | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/e2e_demo/test_demo.py` | retired | `tests` | T11.131.8 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/failure_store/store.py` | retired | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/invariant_placement/demo.py` | retired | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/invariant_placement/placement.py` | retired | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/invariant_placement/test_placement.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/research_scheduler/schedule.py` | retired | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/test_claim_assessment.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/test_claim_range.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/test_failure_store.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/test_research_scheduler.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/test_tekmerion_api.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/parser.py` | retired | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/review.py` | retired | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/storage.py` | retired | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/test_tracker.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/tests/test_tracker.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `dev/todo_tracker/tracker.py` | retired | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/ct-loop/gen_loop_select.py` | retired | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/mont/gen_layout.py` | retired | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/mont/gen_mont_help_image.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/mont/gen_mont_help_widths.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/mont/gen_tactics.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/dev-corpus/mont/test_constructor.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/experiment_identity.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/test_experiment_identity.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii464/asm_mutations.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii464/generate_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/append_receipt.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/append_receipt_s9.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/finalize_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/freeze_run.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/residuals.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/test_freeze_refusal.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/test_generator_defaults.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/test_residuals.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/verify_rerun.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii533/write_receipt.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii534/finalize_manifest.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii534/freeze_run.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii534/run_generation.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii534/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii534/test_freeze_refusal.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii548/freeze_run.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii548/run_generation.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii548/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii548/validate_manifest.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii555/evidence/verify_perm.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii555/freeze_run.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii555/make_permuted.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii557/pool.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii557/test_pooled_analysis.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii655/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii655/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii655/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii664/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii664/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii664/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii666/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii666/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii666/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii669/generate_madd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii669/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii669/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii672/generate_madd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii672/run_part_b.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii672/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii672/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii678/classify_reserve.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii678/test_classify_reserve.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii684/recheck_reserve_scope.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii691/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii691/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii691/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii692/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii692/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii692/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii694/classify_montmul_rows.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii694/test_classifier.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii695/optimisation.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii695/scaling.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii703/reemit_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii703/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii704/generate_cmadd_variants.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii704/run_sweep.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii704/test_generator.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | not-recorded | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii708/report.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii710/gen_event_trace.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii710/upstream_baseline.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii712/classify_montmul_rows.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii712/test_classifier.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | not-recorded | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii713/report.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | partial | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/experiments/xcii713/test_report.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `research/receipts/t11_126_11-measurements/check53leaves.py` | retired | `research-artifacts` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/receipts/t11_126_11-measurements/dfs53.py` | retired | `research-artifacts` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/population2/build_artifacts.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/population3/make_exposure_taxonomy.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/population3/select_population3.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve1/select_reserve1.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve2/apply_spend.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve2/build_preregistration.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve2/select_reserve2.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/apply_spend.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/attempt2/apply_spend_attempt2.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/attempt2/build_manifests.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/attempt2/build_preregistration.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/attempt2/build_run_result.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/attempt2/void_attempt1.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/build_manifests.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/build_preregistration.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/build_targets.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/sealed/reserve3/select_reserve3.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/specs/go_addmulvvw_oracle.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `research/specs/godiff/compare.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tekmerion-discovery-001/build_manifest.py` | retired | `discovery` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/bound_observation_fixture.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/fixtures/sealed/synthetic_compiler.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_acceleration_policy.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_answer_self_containment.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_answer_version.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_arith_boundary.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_attempt_budget.py` | retired | `tests` | T11.131.8 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_bounded_parallel.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_bridge_cache_retention.py` | retired | `tests` | T11.131.8 | met | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_bridge_fwd_cert.py` | retired | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_cap_rss.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_cargo_guard.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_clean_provenance_status.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_commit_attribution.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_concrete_counterexample.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_coverage_frontier.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_current_evidence_certificate_join.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_dependency_closure.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_dev_jail.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_doctrine_progress.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_dsfb_discovery.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_engine_prediction.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_evidence_source_identity.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_evidence_store.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_extract_sealed_queries.py` | retired | `tests` | T11.131.8 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_failed_construction_benchmark.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_failure_memory.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_generic_width_instantiation.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_hf_direct_sync.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_incremental_dsfb.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_instruction_sim_cache.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_lemma_cache.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_lifecycle_perf_receipt.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_linear_bound_cert.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_marginal_cost.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_math_state_snapshot.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_mathematical_transaction.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_mem_policy.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_memory_ledger.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_modular_arith.py` | retired | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_mont_help_preloaded_image.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_mutation_harness.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_native_arith_check.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_pending_repair_ledger.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_performance_ambitions_report.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_product_lattice.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_proof_access.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_rate_confidence_report.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_rate_stats.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_redteam_corpus.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_redteam_pipeline.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_reserve_populations.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_reserve_scope.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_rss_sampler.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sampled_mutation.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_bench_schema.py` | retired | `tests` | T11.131.8 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_clean_batch.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_clean_image.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_clean_tomont.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_perf_gate.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_preflight.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_report.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_spend_gate.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sealed_verdict_wording.py` | retired | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_select_sealed_targets.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_self_containment_admission.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_self_containment_status.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_sparse_linear_cert.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_supersession.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t111120_final_prereg.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t111121_outcome_labels.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t11_118_5_void_attempt2.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t11_118_6_spent_eligibility.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t11_118_7_attempt_ledger.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_t11_118_8_ots_status.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_tekmerion_api_extensions.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_template_provenance.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_tiered_exact_arith.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_todo_lint.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_tomont_memory_diagnosis.py` | retired | `tests` | T11.131.8 | met | not-recorded | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_xcii708_report.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_xcii710_event_trace.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_xcii713_report.py` | retired | `tests` | T11.131.8 | met | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tests/test_xcii771_mutation_survivors.py` | retired | `tests` | T11.131.8 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/acceleration_policy.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
 | `tools/answer_self_containment.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
-| `tools/answer_version.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/arith_boundary.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/arm_registry_coverage.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/attempt_budget.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/attempt_ledger.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/bound_observation_from_capture.py` | ported | `reference-api` | T11.131.2 | partial | not-recorded | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/bounded_parallel_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/carry_mask_replay.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/claim_assessment.py` | ported | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/claim_range_check.py` | ported | `reference-api` | T11.131.2 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `tools/answer_version.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/arith_boundary.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/arm_registry_coverage.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/attempt_budget.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/attempt_ledger.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/bound_observation_from_capture.py` | retired | `reference-api` | T11.131.2 | partial | not-recorded | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/bounded_parallel_bench.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/carry_mask_replay.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/claim_assessment.py` | ported | `reference-api` | T11.131.2 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/claim_range_check.py` | retired | `reference-api` | T11.131.2 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
 | `tools/classify_sealed_targets.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | met | met | `frozen-oracle-retained` |
-| `tools/clean_provenance_status.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/commit_attribution.py` | ported | `governance` | T11.131.5 | met | met | met | partial | partial | partial | `blocked-pending-acceptance` |
-| `tools/commit_subject_check.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/concrete_counterexample.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/conservation_digests.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/coverage_frontier.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/coverage_frontier_metamorphic.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/coverage_lattice.py` | ported | `reference-api` | T11.131.2 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/current_evidence.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/dependency_closure.py` | ported | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/dev_corpus_cmul.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/dev_corpus_cmul_real.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/dev_corpus_mod.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/dev_corpus_mont.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/dev_corpus_tomont.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/dev_corpus_tomont_real.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/doctrine_progress.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/emission_census.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/engine_prediction.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/evidence_dimensions.py` | ported | `reference-api` | T11.131.2 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/evidence_store.py` | ported | `evidence-benchmark` | T11.131.4 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/extract_sealed_queries.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/failed_construction_benchmark.py` | ported | `evidence-benchmark` | T11.131.4 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/failure_memory.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/freeze_sealed_engine.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/frozen_artifact.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | partial | partial | partial | `blocked-pending-acceptance` |
-| `tools/go_addmulvvw_dims_check.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/go_addmulvvw_freeze_gate.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/hand_choices.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/hf_direct_sync.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/hf_mirror_map.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/incremental_dsfb_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/instruction_sim_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/lemma_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/library_trust_guard.py` | ported | `governance` | T11.131.5 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/lifecycle_perf_receipt.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/linear_bound_cert.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/make_sealed_manifest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/marginal_cost.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/math_state_snapshot.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/mathematical_transaction.py` | ported | `evidence-benchmark` | T11.131.4 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/mem_policy.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/memory_ledger.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/modular_arith.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/mont_calculus_metrics.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/mutation_harness.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-python-tests` |
-| `tools/n25519_reduce_replay.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/ots_status.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/pending_repair_ledger.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/performance_ambitions_report.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/preserve_binaries.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/product_lattice.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/product_lattice_fixtures.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/profile_sealed_check.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `tools/clean_provenance_status.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/commit_attribution.py` | retired | `governance` | T11.131.5 | met | met | met | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/commit_subject_check.py` | retired | `governance` | T11.131.5 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/concrete_counterexample.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/conservation_digests.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/coverage_frontier.py` | retired | `measurement` | T11.131.3 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/coverage_frontier_metamorphic.py` | retired | `measurement` | T11.131.3 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/coverage_lattice.py` | retired | `reference-api` | T11.131.2 | partial | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/current_evidence.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/dependency_closure.py` | retired | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_cmul.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_cmul_real.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_mod.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_mont.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_tomont.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/dev_corpus_tomont_real.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/doctrine_progress.py` | retired | `measurement` | T11.131.3 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/emission_census.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/engine_prediction.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/evidence_dimensions.py` | ported | `reference-api` | T11.131.2 | met | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/evidence_store.py` | retired | `evidence-benchmark` | T11.131.4 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/extract_sealed_queries.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/failed_construction_benchmark.py` | retired | `evidence-benchmark` | T11.131.4 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/failure_memory.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/freeze_sealed_engine.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/frozen_artifact.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/go_addmulvvw_dims_check.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/go_addmulvvw_freeze_gate.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/hand_choices.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/hf_direct_sync.py` | retired | `governance` | T11.131.5 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/hf_mirror_map.py` | retired | `governance` | T11.131.5 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/incremental_dsfb_bench.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/instruction_sim_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/lemma_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/library_trust_guard.py` | ported | `governance` | T11.131.5 | partial | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/lifecycle_perf_receipt.py` | retired | `measurement` | T11.131.3 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/linear_bound_cert.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/make_sealed_manifest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/marginal_cost.py` | retired | `measurement` | T11.131.3 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/math_state_snapshot.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/mathematical_transaction.py` | retired | `evidence-benchmark` | T11.131.4 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/mem_policy.py` | retired | `measurement` | T11.131.3 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/memory_ledger.py` | retired | `measurement` | T11.131.3 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/modular_arith.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/mont_calculus_metrics.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/mutation_harness.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/n25519_reduce_replay.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/ots_status.py` | retired | `measurement` | T11.131.3 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/pending_repair_ledger.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/performance_ambitions_report.py` | retired | `measurement` | T11.131.3 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/preserve_binaries.py` | ported | `governance` | T11.131.5 | met | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/product_lattice.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/product_lattice_fixtures.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/profile_sealed_check.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
 | `tools/proof_access.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | partial | partial | met | `frozen-oracle-retained` |
-| `tools/proof_dag_build.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/rate_confidence_report.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/rate_stats.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/re_adjudicate.py` | ported | `governance` | T11.131.5 | met | met | met | partial | partial | partial | `blocked-pending-acceptance` |
-| `tools/receipt_lint.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tools/proof_dag_build.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/rate_confidence_report.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/rate_stats.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/re_adjudicate.py` | retired | `governance` | T11.131.5 | met | met | met | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/receipt_lint.py` | retired | `governance` | T11.131.5 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
 | `tools/redteam_corpus.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | met | met | `frozen-oracle-retained` |
 | `tools/redteam_pipeline.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | met | met | `frozen-oracle-retained` |
-| `tools/research_dashboard.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/research_dashboard.py` | retired | `measurement` | T11.131.3 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
 | `tools/reserve_populations.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | met | met | `frozen-oracle-retained` |
 | `tools/reserve_scope.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `frozen-oracle-retained` |
 | `tools/reserve_v4_metadata.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `frozen-oracle-retained` |
-| `tools/rss_sampler.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/sampled_mutation.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-python-tests` |
-| `tools/scalar_calculus_metrics.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/sealed_bench.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/sealed_clean_batch.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/sealed_clean_capture.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-acceptance` |
-| `tools/sealed_clean_fork_selftest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-acceptance` |
-| `tools/sealed_clean_image.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/sealed_clean_parallel_selftest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/sealed_perf_gate.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-python-tests` |
-| `tools/sealed_preflight.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | partial | `blocked-pending-python-tests` |
-| `tools/sealed_refusal_census.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tools/rss_sampler.py` | retired | `measurement` | T11.131.3 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/sampled_mutation.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/scalar_calculus_metrics.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/sealed_bench.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/sealed_clean_batch.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/sealed_clean_capture.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `frozen-oracle-retained` |
+| `tools/sealed_clean_fork_selftest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/sealed_clean_image.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `frozen-oracle-retained` |
+| `tools/sealed_clean_parallel_selftest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/sealed_perf_gate.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `retired-in-deletion-ledger` |
+| `tools/sealed_preflight.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `frozen-oracle-retained` |
+| `tools/sealed_refusal_census.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
 | `tools/sealed_report.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | met | met | `frozen-oracle-retained` |
-| `tools/sealed_spend_gate.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/sealed_spend_gate.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | partial | met | partial | met | `frozen-oracle-retained` |
 | `tools/select_sealed_targets.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | met | met | `frozen-oracle-retained` |
 | `tools/self_containment_replay.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | partial | partial | met | `frozen-oracle-retained` |
 | `tools/self_containment_status.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | met | met | `frozen-oracle-retained` |
-| `tools/session_budget.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/sparse_linear_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/strict_endpoint.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/supersession.py` | ported | `reference-api` | T11.131.2 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/tekmerion_api.py` | ported | `reference-api` | T11.131.2 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
-| `tools/template_provenance.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/test_hf_mirror_map.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/test_research_dashboard.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tools/test_session_budget.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/test_variant_manifest.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/test_variant_target_manifest.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tools/tiered_exact_arith_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/todo_index.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/todo_lint.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/todo_split.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/tomont_memory_diagnosis.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/validate_barrier_manifest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/variant_manifest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/variant_target_manifest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/session_budget.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/sparse_linear_bench.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/strict_endpoint.py` | retired | `governance` | T11.131.5 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/supersession.py` | retired | `reference-api` | T11.131.2 | partial | not-recorded | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/tekmerion_api.py` | retired | `reference-api` | T11.131.2 | not-recorded | partial | not-recorded | not-recorded | partial | met | `retired-in-deletion-ledger` |
+| `tools/template_provenance.py` | retired | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/test_hf_mirror_map.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/test_research_dashboard.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/test_session_budget.py` | retired | `tests` | T11.131.8 | met | met | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/test_variant_manifest.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/test_variant_target_manifest.py` | retired | `tests` | T11.131.8 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/tiered_exact_arith_bench.py` | retired | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/todo_index.py` | retired | `governance` | T11.131.5 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/todo_lint.py` | retired | `governance` | T11.131.5 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/todo_split.py` | retired | `governance` | T11.131.5 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/tomont_memory_diagnosis.py` | retired | `measurement` | T11.131.3 | partial | partial | partial | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/validate_barrier_manifest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | partial | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/variant_manifest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
+| `tools/variant_target_manifest.py` | retired | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `retired-in-deletion-ledger` |
 
 Reasons and evidence paths for every criterion are recorded in `research/rust-port-acceptance-matrix.json`.

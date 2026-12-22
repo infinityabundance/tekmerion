@@ -19,10 +19,16 @@ use crate::tools::sha256;
 
 pub const INVENTORY_SCHEMA: &str = "tekmerion.rust-port-inventory/1";
 pub const OVERRIDES_SCHEMA: &str = "tekmerion.rust-port-overrides/1";
+pub const DELETIONS_SCHEMA: &str = "tekmerion.rust-port-deletions/1";
+pub const ORACLE_MANIFEST_SCHEMA: &str = "tekmerion.rust-oracle-parity/1";
 pub const RULES_VERSION: u64 = 1;
 pub const INVENTORY_JSON_PATH: &str = "research/rust-port-inventory.json";
 pub const INVENTORY_MD_PATH: &str = "research/rust-port-inventory.md";
 pub const OVERRIDES_PATH: &str = "research/rust-port-inventory.overrides.json";
+pub const DELETIONS_JSON_PATH: &str = "research/rust-port-deletions.json";
+pub const DELETIONS_MD_PATH: &str = "research/rust-port-deletions.md";
+pub const ORACLE_MANIFEST_PATH: &str = "research/rust-oracle-manifest.json";
+pub const RETIRED_REASON_DEFAULT: &str = "retired-after-native-port";
 pub const MAX_EVIDENCE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_CALLER_SCAN_BYTES: u64 = 2 * 1024 * 1024;
 pub const MAX_CALLERS_LISTED: usize = 20;
@@ -247,6 +253,9 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     INVENTORY_JSON_PATH,
     INVENTORY_MD_PATH,
     OVERRIDES_PATH,
+    DELETIONS_JSON_PATH,
+    DELETIONS_MD_PATH,
+    ORACLE_MANIFEST_PATH,
     "research/receipts/t11_131_0_1-rust-port-inventory-foundation.md",
     "research/receipts/t11_131_0_1-measurements/",
     "research/receipts/t11_131_2a-reference-api-core.md",
@@ -334,6 +343,10 @@ const CALLER_SCAN_EXCLUDES: &[&str] = &[
     "tests/t11_131_8a_python_runtime_gate.rs",
     "tests/t11_131_8a_support/",
     "tests/t11_131_8a_batch/",
+    "research/receipts/t11_131_8_python_runtime_removal.md",
+    "research/receipts/t11_131_8_python_runtime_removal-measurements/",
+    "research/receipts/t11_131_8_python_retirement.md",
+    "research/receipts/t11_131_8_python_retirement-measurements/",
     "research/receipts/t11_131_6d-rust-dev-corpus-generators.md",
     "research/receipts/t11_131_6d-measurements/",
     "tests/t11_131_6d_dev_corpus_generators.rs",
@@ -398,6 +411,83 @@ pub struct Overrides {
     pub rules_version: Option<u64>,
     pub no_new_python: Option<bool>,
     pub files: BTreeMap<String, FileOverride>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LedgerContext {
+    pub task: String,
+    pub phase: String,
+    pub branch: String,
+    pub base_commit: String,
+    pub receipt: String,
+    pub reason: String,
+    pub policy: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RetainedOracle {
+    pub path: String,
+    pub sha256: String,
+    pub bytes: u64,
+    pub retention: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OracleRetention {
+    pub path: String,
+    pub schema: String,
+    pub retention_policy: String,
+    pub oracle_count: usize,
+    pub retained: Vec<RetainedOracle>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LedgerCounts {
+    pub retired_files: u64,
+    pub retired_bytes: u64,
+    pub retired_lines: u64,
+    pub frozen_oracles_retained: u64,
+    pub by_subsystem: BTreeMap<String, u64>,
+    pub by_phase: BTreeMap<String, u64>,
+    pub by_category: BTreeMap<String, u64>,
+    pub by_priority: BTreeMap<String, u64>,
+    pub by_reason: BTreeMap<String, u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeletionEntry {
+    pub path: String,
+    pub bytes: u64,
+    pub lines: u64,
+    pub sha256: String,
+    pub status: String,
+    pub subsystem: String,
+    pub category: String,
+    pub phase: String,
+    pub priority: String,
+    pub target_owner: String,
+    pub receipt: String,
+    pub notes: String,
+    pub interface: String,
+    pub related_tests: Vec<String>,
+    pub callers: Vec<String>,
+    pub callers_total: usize,
+    pub callers_truncated: bool,
+    pub reason: String,
+    pub retired_task: String,
+    pub retired_base_commit: String,
+    pub retired_receipt: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct DeletionLedger {
+    pub task: String,
+    pub title: String,
+    pub retirement: LedgerContext,
+    pub oracle_retention: OracleRetention,
+    pub counts: LedgerCounts,
+    pub content_digest: String,
+    pub entries: Vec<DeletionEntry>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -844,6 +934,1098 @@ fn parse_file_override(path: &str, raw: &Json) -> Result<FileOverride, Vec<Inven
     }
     if problems.is_empty() {
         Ok(out)
+    } else {
+        Err(problems)
+    }
+}
+
+fn is_lower_hex64(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn is_valid_rel_py_path(path: &str) -> bool {
+    !path.is_empty()
+        && path.ends_with(".py")
+        && !path.starts_with('/')
+        && !path
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+}
+
+fn parse_required_string(
+    obj: &BTreeMap<String, Json>,
+    key: &str,
+    path: Option<&str>,
+    code: &'static str,
+    problems: &mut Vec<InventoryProblem>,
+) -> Option<String> {
+    match obj.get(key).and_then(Json::as_str) {
+        Some(text) if !text.trim().is_empty() => Some(text.to_string()),
+        _ => {
+            problems.push(InventoryProblem::new(
+                code,
+                path.map(str::to_string),
+                format!("{key} must be a non-empty string"),
+            ));
+            None
+        }
+    }
+}
+
+fn parse_string_u64_map(
+    value: Option<&Json>,
+    label: &str,
+    problems: &mut Vec<InventoryProblem>,
+) -> BTreeMap<String, u64> {
+    let mut out = BTreeMap::new();
+    let Some(obj) = value.and_then(Json::as_obj) else {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-counts",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            format!("{label} must be an object of non-negative integers"),
+        ));
+        return out;
+    };
+    for (key, item) in obj {
+        match item.as_u64() {
+            Some(count) => {
+                out.insert(key.clone(), count);
+            }
+            None => problems.push(InventoryProblem::new(
+                "deletion-ledger-counts",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                format!("{label}.{key} must be a non-negative integer"),
+            )),
+        }
+    }
+    out
+}
+
+fn parse_string_array(
+    value: Option<&Json>,
+    label: &str,
+    path: Option<&str>,
+    problems: &mut Vec<InventoryProblem>,
+) -> Vec<String> {
+    let Some(items) = value.and_then(Json::as_array) else {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-invalid-entry",
+            path.map(str::to_string),
+            format!("{label} must be an array of strings"),
+        ));
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for item in items {
+        match item.as_str() {
+            Some(text) => out.push(text.to_string()),
+            None => problems.push(InventoryProblem::new(
+                "deletion-ledger-invalid-entry",
+                path.map(str::to_string),
+                format!("{label} must contain only strings"),
+            )),
+        }
+    }
+    out
+}
+
+fn deletion_content_digest(entries: &[DeletionEntry]) -> String {
+    let mut canonical = String::new();
+    for entry in entries {
+        canonical.push_str(&format!(
+            "{}\t{}\t{}\t{}\n",
+            entry.path, entry.sha256, entry.bytes, entry.lines
+        ));
+    }
+    sha256::hex(canonical.as_bytes())
+}
+
+/// Load and validate the optional content-addressed deletion ledger under `root`.
+pub fn load_deletion_ledger(root: &Path) -> Result<Option<DeletionLedger>, Vec<InventoryProblem>> {
+    let path = root.join(DELETIONS_JSON_PATH);
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = fs::read(&path).map_err(|error| {
+        vec![InventoryProblem::new(
+            "deletion-ledger-unreadable",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            error.to_string(),
+        )]
+    })?;
+    let value = json::parse(&bytes).map_err(|error| {
+        vec![InventoryProblem::new(
+            "deletion-ledger-invalid-json",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            error,
+        )]
+    })?;
+    parse_deletion_ledger(&value).map(Some)
+}
+
+pub fn parse_deletion_ledger(value: &Json) -> Result<DeletionLedger, Vec<InventoryProblem>> {
+    let mut problems = Vec::new();
+    let Some(root) = value.as_obj() else {
+        return Err(vec![InventoryProblem::new(
+            "deletion-ledger-invalid",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            "deletion ledger document must be a JSON object",
+        )]);
+    };
+    for key in root.keys() {
+        if !matches!(
+            key.as_str(),
+            "schema"
+                | "task"
+                | "title"
+                | "generated_from"
+                | "retirement"
+                | "oracle_retention"
+                | "counts"
+                | "content_digest"
+                | "deletions"
+        ) {
+            problems.push(InventoryProblem::new(
+                "deletion-ledger-unknown-key",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                format!("unknown top-level key {key:?}"),
+            ));
+        }
+    }
+    if root.get("schema").and_then(Json::as_str) != Some(DELETIONS_SCHEMA) {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-schema",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            format!("expected schema {DELETIONS_SCHEMA:?}"),
+        ));
+    }
+    let task = parse_required_string(
+        root,
+        "task",
+        Some(DELETIONS_JSON_PATH),
+        "deletion-ledger-task",
+        &mut problems,
+    )
+    .unwrap_or_default();
+    let title = parse_required_string(
+        root,
+        "title",
+        Some(DELETIONS_JSON_PATH),
+        "deletion-ledger-title",
+        &mut problems,
+    )
+    .unwrap_or_default();
+
+    if let Some(generated) = root.get("generated_from") {
+        match generated.as_obj() {
+            None => problems.push(InventoryProblem::new(
+                "deletion-ledger-generated-from",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                "generated_from must be an object",
+            )),
+            Some(obj) => {
+                for key in obj.keys() {
+                    if !matches!(
+                        key.as_str(),
+                        "inventory_path"
+                            | "inventory_schema"
+                            | "overrides_path"
+                            | "overrides_schema"
+                            | "oracle_manifest_path"
+                            | "oracle_manifest_schema"
+                            | "base_commit"
+                    ) {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-generated-from",
+                            Some(DELETIONS_JSON_PATH.to_string()),
+                            format!("unknown generated_from key {key:?}"),
+                        ));
+                    }
+                }
+                let expected = [
+                    ("inventory_path", INVENTORY_JSON_PATH),
+                    ("inventory_schema", INVENTORY_SCHEMA),
+                    ("overrides_path", OVERRIDES_PATH),
+                    ("overrides_schema", OVERRIDES_SCHEMA),
+                    ("oracle_manifest_path", ORACLE_MANIFEST_PATH),
+                    ("oracle_manifest_schema", ORACLE_MANIFEST_SCHEMA),
+                ];
+                for (key, want) in expected {
+                    if obj.get(key).and_then(Json::as_str) != Some(want) {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-generated-from",
+                            Some(DELETIONS_JSON_PATH.to_string()),
+                            format!("generated_from.{key} must be {want:?}"),
+                        ));
+                    }
+                }
+                parse_required_string(
+                    obj,
+                    "base_commit",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-generated-from",
+                    &mut problems,
+                );
+            }
+        }
+    } else {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-generated-from",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            "generated_from is required",
+        ));
+    }
+
+    let retirement = match root.get("retirement").and_then(Json::as_obj) {
+        None => {
+            problems.push(InventoryProblem::new(
+                "deletion-ledger-retirement",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                "retirement must be an object",
+            ));
+            LedgerContext {
+                task: String::new(),
+                phase: String::new(),
+                branch: String::new(),
+                base_commit: String::new(),
+                receipt: String::new(),
+                reason: String::new(),
+                policy: String::new(),
+            }
+        }
+        Some(obj) => {
+            for key in obj.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "task" | "phase" | "branch" | "base_commit" | "receipt" | "reason" | "policy"
+                ) {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-retirement",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        format!("unknown retirement key {key:?}"),
+                    ));
+                }
+            }
+            LedgerContext {
+                task: parse_required_string(
+                    obj,
+                    "task",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                phase: parse_required_string(
+                    obj,
+                    "phase",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                branch: parse_required_string(
+                    obj,
+                    "branch",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                base_commit: parse_required_string(
+                    obj,
+                    "base_commit",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                receipt: parse_required_string(
+                    obj,
+                    "receipt",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                reason: parse_required_string(
+                    obj,
+                    "reason",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+                policy: parse_required_string(
+                    obj,
+                    "policy",
+                    Some(DELETIONS_JSON_PATH),
+                    "deletion-ledger-retirement",
+                    &mut problems,
+                )
+                .unwrap_or_default(),
+            }
+        }
+    };
+
+    let oracle_retention = match root.get("oracle_retention").and_then(Json::as_obj) {
+        None => {
+            problems.push(InventoryProblem::new(
+                "deletion-ledger-oracle-retention",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                "oracle_retention must be an object",
+            ));
+            OracleRetention {
+                path: String::new(),
+                schema: String::new(),
+                retention_policy: String::new(),
+                oracle_count: 0,
+                retained: Vec::new(),
+            }
+        }
+        Some(obj) => {
+            for key in obj.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "path" | "schema" | "retention_policy" | "oracle_count" | "retained"
+                ) {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-oracle-retention",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        format!("unknown oracle_retention key {key:?}"),
+                    ));
+                }
+            }
+            let path = parse_required_string(
+                obj,
+                "path",
+                Some(DELETIONS_JSON_PATH),
+                "deletion-ledger-oracle-retention",
+                &mut problems,
+            )
+            .unwrap_or_default();
+            let schema = parse_required_string(
+                obj,
+                "schema",
+                Some(DELETIONS_JSON_PATH),
+                "deletion-ledger-oracle-retention",
+                &mut problems,
+            )
+            .unwrap_or_default();
+            let retention_policy = parse_required_string(
+                obj,
+                "retention_policy",
+                Some(DELETIONS_JSON_PATH),
+                "deletion-ledger-oracle-retention",
+                &mut problems,
+            )
+            .unwrap_or_default();
+            let oracle_count = match obj.get("oracle_count").and_then(Json::as_u64) {
+                Some(value) => value as usize,
+                None => {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-oracle-retention",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        "oracle_count must be a non-negative integer",
+                    ));
+                    0
+                }
+            };
+            let mut retained = Vec::new();
+            let mut seen = BTreeSet::new();
+            if let Some(items) = obj.get("retained").and_then(Json::as_array) {
+                for (index, item) in items.iter().enumerate() {
+                    let Some(entry) = item.as_obj() else {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-oracle-retention",
+                            Some(DELETIONS_JSON_PATH.to_string()),
+                            format!("oracle_retention.retained[{index}] must be an object"),
+                        ));
+                        continue;
+                    };
+                    for key in entry.keys() {
+                        if !matches!(key.as_str(), "path" | "sha256" | "bytes" | "retention") {
+                            problems.push(InventoryProblem::new(
+                                "deletion-ledger-oracle-retention",
+                                Some(DELETIONS_JSON_PATH.to_string()),
+                                format!("unknown retained oracle key {key:?}"),
+                            ));
+                        }
+                    }
+                    let oracle_path = parse_required_string(
+                        entry,
+                        "path",
+                        Some(DELETIONS_JSON_PATH),
+                        "deletion-ledger-oracle-retention",
+                        &mut problems,
+                    )
+                    .unwrap_or_default();
+                    let oracle_sha = parse_required_string(
+                        entry,
+                        "sha256",
+                        Some(DELETIONS_JSON_PATH),
+                        "deletion-ledger-oracle-retention",
+                        &mut problems,
+                    )
+                    .unwrap_or_default();
+                    if !is_lower_hex64(&oracle_sha) {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-oracle-retention",
+                            Some(DELETIONS_JSON_PATH.to_string()),
+                            format!(
+                                "retained oracle {oracle_path:?} sha256 must be 64 lowercase hex"
+                            ),
+                        ));
+                    }
+                    let bytes = match entry.get("bytes").and_then(Json::as_u64) {
+                        Some(value) => value,
+                        None => {
+                            problems.push(InventoryProblem::new(
+                                "deletion-ledger-oracle-retention",
+                                Some(DELETIONS_JSON_PATH.to_string()),
+                                format!("retained oracle {oracle_path:?} bytes must be a non-negative integer"),
+                            ));
+                            0
+                        }
+                    };
+                    let retention = parse_required_string(
+                        entry,
+                        "retention",
+                        Some(DELETIONS_JSON_PATH),
+                        "deletion-ledger-oracle-retention",
+                        &mut problems,
+                    )
+                    .unwrap_or_default();
+                    if !oracle_path.is_empty() && !seen.insert(oracle_path.clone()) {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-duplicate-path",
+                            Some(oracle_path.clone()),
+                            "duplicate retained oracle path",
+                        ));
+                    }
+                    if is_valid_rel_py_path(&oracle_path) {
+                        retained.push(RetainedOracle {
+                            path: oracle_path,
+                            sha256: oracle_sha,
+                            bytes,
+                            retention,
+                        });
+                    } else {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-oracle-retention",
+                            Some(DELETIONS_JSON_PATH.to_string()),
+                            format!(
+                                "retained oracle path {oracle_path:?} must be a relative .py path"
+                            ),
+                        ));
+                    }
+                }
+            } else {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-oracle-retention",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    "oracle_retention.retained must be an array",
+                ));
+            }
+            retained.sort_by(|left, right| left.path.cmp(&right.path));
+            if oracle_count != retained.len() {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-oracle-retention",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    format!(
+                        "oracle_count {oracle_count} disagrees with retained length {}",
+                        retained.len()
+                    ),
+                ));
+            }
+            OracleRetention {
+                path,
+                schema,
+                retention_policy,
+                oracle_count,
+                retained,
+            }
+        }
+    };
+
+    let mut entries = Vec::new();
+    let mut paths_seen = BTreeSet::new();
+    if let Some(items) = root.get("deletions").and_then(Json::as_array) {
+        for (index, item) in items.iter().enumerate() {
+            let Some(obj) = item.as_obj() else {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-invalid-entry",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    format!("deletions[{index}] must be an object"),
+                ));
+                continue;
+            };
+            let path = match obj.get("path").and_then(Json::as_str) {
+                Some(value) if is_valid_rel_py_path(value) => value.to_string(),
+                Some(value) => {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-invalid-path",
+                        Some(value.to_string()),
+                        "deletion entry path must be a relative .py path",
+                    ));
+                    continue;
+                }
+                None => {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-invalid-entry",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        format!("deletions[{index}] is missing path"),
+                    ));
+                    continue;
+                }
+            };
+            let mut entry_problems = Vec::new();
+            for key in obj.keys() {
+                if !matches!(
+                    key.as_str(),
+                    "path"
+                        | "bytes"
+                        | "lines"
+                        | "sha256"
+                        | "status"
+                        | "subsystem"
+                        | "category"
+                        | "phase"
+                        | "priority"
+                        | "target_rust_owner"
+                        | "receipt"
+                        | "notes"
+                        | "interface"
+                        | "related_tests"
+                        | "callers"
+                        | "callers_total"
+                        | "callers_truncated"
+                        | "reason"
+                        | "retired_in"
+                ) {
+                    entry_problems.push(InventoryProblem::new(
+                        "deletion-ledger-unknown-key",
+                        Some(path.clone()),
+                        format!("unknown deletion entry key {key:?}"),
+                    ));
+                }
+            }
+            let status = parse_required_string(
+                obj,
+                "status",
+                Some(&path),
+                "deletion-ledger-invalid-status",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            if status != STATUS_RETIRED {
+                entry_problems.push(InventoryProblem::new(
+                    "deletion-ledger-invalid-status",
+                    Some(path.clone()),
+                    format!("deletion ledger status must be {STATUS_RETIRED:?} (found {status:?})"),
+                ));
+            }
+            let bytes = match obj.get("bytes").and_then(Json::as_u64) {
+                Some(value) => value,
+                None => {
+                    entry_problems.push(InventoryProblem::new(
+                        "deletion-ledger-invalid-field",
+                        Some(path.clone()),
+                        "bytes must be a non-negative integer",
+                    ));
+                    0
+                }
+            };
+            let lines = match obj.get("lines").and_then(Json::as_u64) {
+                Some(value) => value,
+                None => {
+                    entry_problems.push(InventoryProblem::new(
+                        "deletion-ledger-invalid-field",
+                        Some(path.clone()),
+                        "lines must be a non-negative integer",
+                    ));
+                    0
+                }
+            };
+            let sha256_value = parse_required_string(
+                obj,
+                "sha256",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            if !is_lower_hex64(&sha256_value) {
+                entry_problems.push(InventoryProblem::new(
+                    "deletion-ledger-invalid-field",
+                    Some(path.clone()),
+                    "sha256 must be 64 lowercase hex characters",
+                ));
+            }
+            let subsystem = parse_required_string(
+                obj,
+                "subsystem",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let category = parse_required_string(
+                obj,
+                "category",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let phase = parse_required_string(
+                obj,
+                "phase",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let priority = parse_required_string(
+                obj,
+                "priority",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            if !priority.is_empty() && !VALID_PRIORITIES.contains(&priority.as_str()) {
+                entry_problems.push(InventoryProblem::new(
+                    "deletion-ledger-invalid-field",
+                    Some(path.clone()),
+                    format!("priority {priority:?} is not one of P0/P1/P2"),
+                ));
+            }
+            let target_owner = parse_required_string(
+                obj,
+                "target_rust_owner",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let receipt = parse_required_string(
+                obj,
+                "receipt",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let notes = parse_required_string(
+                obj,
+                "notes",
+                Some(&path),
+                "deletion-ledger-invalid-field",
+                &mut entry_problems,
+            )
+            .unwrap_or_default();
+            let interface = obj
+                .get("interface")
+                .map(|value| match value.as_str() {
+                    Some(text) if !text.trim().is_empty() => text.to_string(),
+                    _ => {
+                        entry_problems.push(InventoryProblem::new(
+                            "deletion-ledger-invalid-field",
+                            Some(path.clone()),
+                            "interface must be a non-empty string",
+                        ));
+                        String::new()
+                    }
+                })
+                .unwrap_or_else(|| "unknown".to_string());
+            let related_tests = match obj.get("related_tests") {
+                Some(value) => parse_string_array(
+                    Some(value),
+                    "related_tests",
+                    Some(&path),
+                    &mut entry_problems,
+                ),
+                None => Vec::new(),
+            };
+            let callers = match obj.get("callers") {
+                Some(value) => {
+                    parse_string_array(Some(value), "callers", Some(&path), &mut entry_problems)
+                }
+                None => Vec::new(),
+            };
+            let callers_total = match obj.get("callers_total") {
+                Some(value) => match value.as_u64() {
+                    Some(total) => total as usize,
+                    None => {
+                        entry_problems.push(InventoryProblem::new(
+                            "deletion-ledger-invalid-field",
+                            Some(path.clone()),
+                            "callers_total must be a non-negative integer",
+                        ));
+                        callers.len()
+                    }
+                },
+                None => callers.len(),
+            };
+            let callers_truncated = match obj.get("callers_truncated") {
+                Some(value) => match value.as_bool() {
+                    Some(flag) => flag,
+                    None => {
+                        entry_problems.push(InventoryProblem::new(
+                            "deletion-ledger-invalid-field",
+                            Some(path.clone()),
+                            "callers_truncated must be a boolean",
+                        ));
+                        false
+                    }
+                },
+                None => false,
+            };
+            let reason = match obj.get("reason") {
+                Some(value) => match value.as_str() {
+                    Some(text) if !text.trim().is_empty() => text.to_string(),
+                    _ => {
+                        entry_problems.push(InventoryProblem::new(
+                            "deletion-ledger-invalid-field",
+                            Some(path.clone()),
+                            "reason must be a non-empty string",
+                        ));
+                        RETIRED_REASON_DEFAULT.to_string()
+                    }
+                },
+                None => RETIRED_REASON_DEFAULT.to_string(),
+            };
+            let mut retired_task = String::new();
+            let mut retired_base_commit = String::new();
+            let mut retired_receipt = String::new();
+            match obj.get("retired_in").and_then(Json::as_obj) {
+                None => entry_problems.push(InventoryProblem::new(
+                    "deletion-ledger-invalid-entry",
+                    Some(path.clone()),
+                    "retired_in must be an object",
+                )),
+                Some(retired) => {
+                    for key in retired.keys() {
+                        if !matches!(key.as_str(), "task" | "base_commit" | "receipt") {
+                            entry_problems.push(InventoryProblem::new(
+                                "deletion-ledger-unknown-key",
+                                Some(path.clone()),
+                                format!("unknown retired_in key {key:?}"),
+                            ));
+                        }
+                    }
+                    retired_task = parse_required_string(
+                        retired,
+                        "task",
+                        Some(&path),
+                        "deletion-ledger-invalid-field",
+                        &mut entry_problems,
+                    )
+                    .unwrap_or_default();
+                    retired_base_commit = parse_required_string(
+                        retired,
+                        "base_commit",
+                        Some(&path),
+                        "deletion-ledger-invalid-field",
+                        &mut entry_problems,
+                    )
+                    .unwrap_or_default();
+                    retired_receipt = parse_required_string(
+                        retired,
+                        "receipt",
+                        Some(&path),
+                        "deletion-ledger-invalid-field",
+                        &mut entry_problems,
+                    )
+                    .unwrap_or_default();
+                }
+            }
+            if !paths_seen.insert(path.clone()) {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-duplicate-path",
+                    Some(path.clone()),
+                    "duplicate deletion ledger path",
+                ));
+            }
+            problems.extend(entry_problems);
+            entries.push(DeletionEntry {
+                path,
+                bytes,
+                lines,
+                sha256: sha256_value,
+                status,
+                subsystem,
+                category,
+                phase,
+                priority,
+                target_owner,
+                receipt,
+                notes,
+                interface,
+                related_tests,
+                callers,
+                callers_total,
+                callers_truncated,
+                reason,
+                retired_task,
+                retired_base_commit,
+                retired_receipt,
+            });
+        }
+    } else {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-invalid",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            "deletions must be an array",
+        ));
+    }
+    entries.sort_by(|left, right| left.path.cmp(&right.path));
+
+    let counts_value = root.get("counts");
+    let counts_obj = counts_value.and_then(Json::as_obj);
+    if counts_obj.is_none() {
+        problems.push(InventoryProblem::new(
+            "deletion-ledger-counts",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            "counts must be an object",
+        ));
+    }
+    let declared_counts = LedgerCounts {
+        retired_files: counts_obj
+            .and_then(|obj| obj.get("retired_files"))
+            .and_then(Json::as_u64)
+            .unwrap_or_else(|| {
+                if counts_obj.is_some() {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-counts",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        "counts.retired_files must be a non-negative integer",
+                    ));
+                }
+                0
+            }),
+        retired_bytes: counts_obj
+            .and_then(|obj| obj.get("retired_bytes"))
+            .and_then(Json::as_u64)
+            .unwrap_or_else(|| {
+                if counts_obj.is_some() {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-counts",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        "counts.retired_bytes must be a non-negative integer",
+                    ));
+                }
+                0
+            }),
+        retired_lines: counts_obj
+            .and_then(|obj| obj.get("retired_lines"))
+            .and_then(Json::as_u64)
+            .unwrap_or_else(|| {
+                if counts_obj.is_some() {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-counts",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        "counts.retired_lines must be a non-negative integer",
+                    ));
+                }
+                0
+            }),
+        frozen_oracles_retained: counts_obj
+            .and_then(|obj| obj.get("frozen_oracles_retained"))
+            .and_then(Json::as_u64)
+            .unwrap_or_else(|| {
+                if counts_obj.is_some() {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-counts",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        "counts.frozen_oracles_retained must be a non-negative integer",
+                    ));
+                }
+                0
+            }),
+        by_subsystem: parse_string_u64_map(
+            counts_obj.and_then(|obj| obj.get("by_subsystem")),
+            "counts.by_subsystem",
+            &mut problems,
+        ),
+        by_phase: parse_string_u64_map(
+            counts_obj.and_then(|obj| obj.get("by_phase")),
+            "counts.by_phase",
+            &mut problems,
+        ),
+        by_category: parse_string_u64_map(
+            counts_obj.and_then(|obj| obj.get("by_category")),
+            "counts.by_category",
+            &mut problems,
+        ),
+        by_priority: parse_string_u64_map(
+            counts_obj.and_then(|obj| obj.get("by_priority")),
+            "counts.by_priority",
+            &mut problems,
+        ),
+        by_reason: parse_string_u64_map(
+            counts_obj.and_then(|obj| obj.get("by_reason")),
+            "counts.by_reason",
+            &mut problems,
+        ),
+    };
+    let mut computed = LedgerCounts {
+        retired_files: entries.len() as u64,
+        retired_bytes: 0,
+        retired_lines: 0,
+        frozen_oracles_retained: oracle_retention.retained.len() as u64,
+        ..LedgerCounts::default()
+    };
+    for entry in &entries {
+        computed.retired_bytes = computed.retired_bytes.saturating_add(entry.bytes);
+        computed.retired_lines = computed.retired_lines.saturating_add(entry.lines);
+        *computed
+            .by_subsystem
+            .entry(entry.subsystem.clone())
+            .or_insert(0) += 1;
+        *computed.by_phase.entry(entry.phase.clone()).or_insert(0) += 1;
+        *computed
+            .by_category
+            .entry(entry.category.clone())
+            .or_insert(0) += 1;
+        *computed
+            .by_priority
+            .entry(entry.priority.clone())
+            .or_insert(0) += 1;
+        *computed.by_reason.entry(entry.reason.clone()).or_insert(0) += 1;
+    }
+    let mut compare_count = |label: &str, declared: u64, actual: u64| {
+        if declared != actual {
+            problems.push(InventoryProblem::new(
+                "deletion-ledger-counts-mismatch",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                format!("{label} declared {declared} but computed {actual}"),
+            ));
+        }
+    };
+    if counts_obj.is_some() {
+        compare_count(
+            "counts.retired_files",
+            declared_counts.retired_files,
+            computed.retired_files,
+        );
+        compare_count(
+            "counts.retired_bytes",
+            declared_counts.retired_bytes,
+            computed.retired_bytes,
+        );
+        compare_count(
+            "counts.retired_lines",
+            declared_counts.retired_lines,
+            computed.retired_lines,
+        );
+        compare_count(
+            "counts.frozen_oracles_retained",
+            declared_counts.frozen_oracles_retained,
+            computed.frozen_oracles_retained,
+        );
+        for (label, declared, actual) in [
+            (
+                "counts.by_subsystem",
+                &declared_counts.by_subsystem,
+                &computed.by_subsystem,
+            ),
+            (
+                "counts.by_phase",
+                &declared_counts.by_phase,
+                &computed.by_phase,
+            ),
+            (
+                "counts.by_category",
+                &declared_counts.by_category,
+                &computed.by_category,
+            ),
+            (
+                "counts.by_priority",
+                &declared_counts.by_priority,
+                &computed.by_priority,
+            ),
+            (
+                "counts.by_reason",
+                &declared_counts.by_reason,
+                &computed.by_reason,
+            ),
+        ] {
+            if declared != actual {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-counts-mismatch",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    format!("{label} disagrees with the deletion entries"),
+                ));
+            }
+        }
+    }
+
+    let mut content_digest = String::new();
+    match root.get("content_digest").and_then(Json::as_obj) {
+        None => problems.push(InventoryProblem::new(
+            "deletion-ledger-content-digest",
+            Some(DELETIONS_JSON_PATH.to_string()),
+            "content_digest must be an object",
+        )),
+        Some(obj) => {
+            for key in obj.keys() {
+                if !matches!(key.as_str(), "algorithm" | "description" | "value") {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-content-digest",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        format!("unknown content_digest key {key:?}"),
+                    ));
+                }
+            }
+            if obj.get("algorithm").and_then(Json::as_str) != Some("sha256") {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-content-digest",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    "content_digest.algorithm must be \"sha256\"",
+                ));
+            }
+            if obj
+                .get("description")
+                .and_then(Json::as_str)
+                .map(|text| text.trim().is_empty())
+                .unwrap_or(true)
+            {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-content-digest",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    "content_digest.description must be a non-empty string",
+                ));
+            }
+            content_digest = obj
+                .get("value")
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string();
+            let actual = deletion_content_digest(&entries);
+            if content_digest != actual {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-digest-mismatch",
+                    Some(DELETIONS_JSON_PATH.to_string()),
+                    format!("content_digest.value does not match the canonical deletion entries (expected {actual})"),
+                ));
+            }
+        }
+    }
+
+    if problems.is_empty() {
+        Ok(DeletionLedger {
+            task,
+            title,
+            retirement,
+            oracle_retention,
+            counts: declared_counts,
+            content_digest,
+            entries,
+        })
     } else {
         Err(problems)
     }
@@ -1430,9 +2612,83 @@ fn classify_file(path: &str, overrides: &Overrides) -> Option<Classification> {
     Some(result)
 }
 
+fn load_oracle_manifest(
+    root: &Path,
+) -> Result<Option<BTreeMap<String, (String, u64)>>, Vec<InventoryProblem>> {
+    let path = root.join(ORACLE_MANIFEST_PATH);
+    if !path.exists() {
+        return Ok(None);
+    }
+    let bytes = fs::read(&path).map_err(|error| {
+        vec![InventoryProblem::new(
+            "oracle-manifest-unreadable",
+            Some(ORACLE_MANIFEST_PATH.to_string()),
+            error.to_string(),
+        )]
+    })?;
+    let value = json::parse(&bytes).map_err(|error| {
+        vec![InventoryProblem::new(
+            "oracle-manifest-invalid-json",
+            Some(ORACLE_MANIFEST_PATH.to_string()),
+            error,
+        )]
+    })?;
+    if value.get("schema").and_then(Json::as_str) != Some(ORACLE_MANIFEST_SCHEMA) {
+        return Err(vec![InventoryProblem::new(
+            "oracle-manifest-schema",
+            Some(ORACLE_MANIFEST_PATH.to_string()),
+            format!("expected schema {ORACLE_MANIFEST_SCHEMA:?}"),
+        )]);
+    }
+    let Some(items) = value.get("oracles").and_then(Json::as_array) else {
+        return Err(vec![InventoryProblem::new(
+            "oracle-manifest-invalid",
+            Some(ORACLE_MANIFEST_PATH.to_string()),
+            "oracles must be an array",
+        )]);
+    };
+    let mut out = BTreeMap::new();
+    let mut problems = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        let Some(path) = item.get("path").and_then(Json::as_str) else {
+            problems.push(InventoryProblem::new(
+                "oracle-manifest-invalid",
+                Some(ORACLE_MANIFEST_PATH.to_string()),
+                format!("oracles[{index}] is missing path"),
+            ));
+            continue;
+        };
+        let Some(sha256_value) = item.get("sha256").and_then(Json::as_str) else {
+            problems.push(InventoryProblem::new(
+                "oracle-manifest-invalid",
+                Some(path.to_string()),
+                "frozen oracle is missing sha256",
+            ));
+            continue;
+        };
+        let bytes_value = item.get("bytes").and_then(Json::as_u64).unwrap_or(0);
+        if out
+            .insert(path.to_string(), (sha256_value.to_string(), bytes_value))
+            .is_some()
+        {
+            problems.push(InventoryProblem::new(
+                "oracle-manifest-duplicate-path",
+                Some(path.to_string()),
+                "duplicate frozen oracle path",
+            ));
+        }
+    }
+    if problems.is_empty() {
+        Ok(Some(out))
+    } else {
+        Err(problems)
+    }
+}
+
 /// Analyze the repository tree and return the complete inventory or every
 /// fail-closed problem found.
 pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<InventoryProblem>> {
+    let ledger = load_deletion_ledger(root)?;
     let files = scan_python(root).map_err(|error| {
         vec![InventoryProblem::new(
             "scan-failed",
@@ -1442,13 +2698,214 @@ pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<Inve
     })?;
     let all_paths: BTreeSet<String> = files.iter().map(|file| file.path.clone()).collect();
     let mut problems = Vec::new();
-    for override_path in overrides.files.keys() {
-        if !all_paths.contains(override_path) {
+    let oracle_manifest = load_oracle_manifest(root)?;
+    let mut oracle_paths: BTreeSet<String> = BTreeSet::new();
+    if let Some(oracles) = &oracle_manifest {
+        oracle_paths.extend(oracles.keys().cloned());
+    }
+    let ledger_by_path: BTreeMap<&str, &DeletionEntry> = ledger
+        .as_ref()
+        .map(|value| {
+            value
+                .entries
+                .iter()
+                .map(|entry| (entry.path.as_str(), entry))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    if let Some(ledger) = &ledger {
+        if ledger.oracle_retention.path != ORACLE_MANIFEST_PATH
+            || ledger.oracle_retention.schema != ORACLE_MANIFEST_SCHEMA
+        {
             problems.push(InventoryProblem::new(
-                "unknown-override",
-                Some(override_path.clone()),
-                "override names a path that is not a scanned Python file",
+                "deletion-ledger-oracle-retention",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                "oracle_retention must name the frozen oracle manifest and schema",
             ));
+        }
+        if ledger.oracle_retention.retention_policy != "frozen-oracle-permanent" {
+            problems.push(InventoryProblem::new(
+                "deletion-ledger-oracle-retention",
+                Some(DELETIONS_JSON_PATH.to_string()),
+                "oracle_retention.retention_policy must be frozen-oracle-permanent",
+            ));
+        }
+        match &oracle_manifest {
+            None => problems.push(InventoryProblem::new(
+                "deletion-ledger-oracle-manifest-missing",
+                Some(ORACLE_MANIFEST_PATH.to_string()),
+                "deletion ledger records retained frozen oracles but the manifest is missing",
+            )),
+            Some(oracles) => {
+                if ledger.oracle_retention.retained.len() != oracles.len()
+                    || ledger.counts.frozen_oracles_retained != oracles.len() as u64
+                {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-oracle-mismatch",
+                        Some(DELETIONS_JSON_PATH.to_string()),
+                        format!(
+                            "retained frozen oracle count {} disagrees with manifest count {}",
+                            ledger.oracle_retention.retained.len(),
+                            oracles.len()
+                        ),
+                    ));
+                }
+                for retained in &ledger.oracle_retention.retained {
+                    match oracles.get(&retained.path) {
+                        None => problems.push(InventoryProblem::new(
+                            "deletion-ledger-oracle-mismatch",
+                            Some(retained.path.clone()),
+                            "retained oracle is missing from the frozen oracle manifest",
+                        )),
+                        Some((sha256_value, bytes_value)) => {
+                            if retained.sha256 != *sha256_value || retained.bytes != *bytes_value {
+                                problems.push(InventoryProblem::new(
+                                    "deletion-ledger-oracle-mismatch",
+                                    Some(retained.path.clone()),
+                                    "retained oracle digest/size disagrees with the frozen oracle manifest",
+                                ));
+                            }
+                            let path = root.join(&retained.path);
+                            match fs::read(&path) {
+                                Ok(bytes) => {
+                                    let actual_sha = sha256::hex(&bytes);
+                                    if actual_sha != retained.sha256
+                                        || bytes.len() as u64 != retained.bytes
+                                    {
+                                        problems.push(InventoryProblem::new(
+                                            "deletion-ledger-frozen-oracle-digest",
+                                            Some(retained.path.clone()),
+                                            "frozen oracle on disk changed or is missing",
+                                        ));
+                                    }
+                                }
+                                Err(error) => problems.push(InventoryProblem::new(
+                                    "deletion-ledger-frozen-oracle-missing",
+                                    Some(retained.path.clone()),
+                                    error.to_string(),
+                                )),
+                            }
+                        }
+                    }
+                }
+                for path in oracles.keys() {
+                    if !ledger
+                        .oracle_retention
+                        .retained
+                        .iter()
+                        .any(|retained| &retained.path == path)
+                    {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-oracle-mismatch",
+                            Some(path.clone()),
+                            "frozen oracle manifest entry is absent from the deletion ledger retention list",
+                        ));
+                    }
+                }
+            }
+        }
+        for entry in &ledger.entries {
+            if oracle_paths.contains(&entry.path) {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-frozen-oracle",
+                    Some(entry.path.clone()),
+                    "deletion ledger must not list a frozen oracle as deleted",
+                ));
+            }
+        }
+    }
+
+    for (override_path, over) in &overrides.files {
+        let on_disk = all_paths.contains(override_path);
+        let in_ledger = ledger_by_path.contains_key(override_path.as_str());
+        if !on_disk && !in_ledger {
+            if over.status.as_deref() == Some(STATUS_RETIRED) {
+                problems.push(InventoryProblem::new(
+                    "retired-not-in-deletion-ledger",
+                    Some(override_path.clone()),
+                    "override marks a missing path retired but the deletion ledger does not record it",
+                ));
+            } else {
+                problems.push(InventoryProblem::new(
+                    "unknown-override",
+                    Some(override_path.clone()),
+                    "override names a path that is not a scanned Python file or deletion ledger entry",
+                ));
+            }
+        }
+        if on_disk && over.status.as_deref() == Some(STATUS_RETIRED) {
+            problems.push(InventoryProblem::new(
+                "retired-path-exists",
+                Some(override_path.clone()),
+                "override marks an on-disk Python file retired",
+            ));
+        }
+        if let Some(entry) = ledger_by_path.get(override_path.as_str()) {
+            match over.status.as_deref() {
+                Some(STATUS_RETIRED) => {}
+                Some(other) => problems.push(InventoryProblem::new(
+                    "deletion-ledger-status-conflict",
+                    Some(override_path.clone()),
+                    format!(
+                        "override status {other:?} conflicts with deletion ledger status retired"
+                    ),
+                )),
+                None => problems.push(InventoryProblem::new(
+                    "deletion-ledger-status-conflict",
+                    Some(override_path.clone()),
+                    "deletion ledger entry requires override status retired",
+                )),
+            }
+            let mut conflict = |label: &str,
+                                override_value: Option<&String>,
+                                ledger_value: &str| {
+                if let Some(value) = override_value {
+                    if value != ledger_value {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-conflicting-override",
+                            Some(override_path.clone()),
+                            format!("override {label} conflicts with the deletion ledger entry"),
+                        ));
+                    }
+                }
+            };
+            conflict("receipt", over.receipt.as_ref(), &entry.receipt);
+            conflict("notes", over.notes.as_ref(), &entry.notes);
+            conflict(
+                "target_owner",
+                over.target_owner.as_ref(),
+                &entry.target_owner,
+            );
+            conflict("subsystem", over.subsystem.as_ref(), &entry.subsystem);
+            conflict("category", over.category.as_ref(), &entry.category);
+            conflict("phase", over.phase.as_ref(), &entry.phase);
+            conflict("priority", over.priority.as_ref(), &entry.priority);
+        }
+    }
+    if let Some(ledger) = &ledger {
+        for entry in &ledger.entries {
+            if all_paths.contains(&entry.path) {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-path-exists",
+                    Some(entry.path.clone()),
+                    "deletion ledger marks a path deleted but it exists on disk",
+                ));
+            }
+            if !overrides.files.contains_key(&entry.path) {
+                problems.push(InventoryProblem::new(
+                    "deletion-ledger-unknown-path",
+                    Some(entry.path.clone()),
+                    "deletion ledger entry has no matching override classification row",
+                ));
+            }
+        }
+    }
+
+    let mut historical_paths = all_paths.clone();
+    if let Some(ledger) = &ledger {
+        for entry in &ledger.entries {
+            historical_paths.insert(entry.path.clone());
         }
     }
     let mut classified = Vec::with_capacity(files.len());
@@ -1462,7 +2919,7 @@ pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<Inve
                     .file_stem()
                     .and_then(|value| value.to_str())
                     .unwrap_or("");
-                let related_tests = build_related_tests(&file.path, stem, &all_paths);
+                let related_tests = build_related_tests(&file.path, stem, &historical_paths);
                 let mut notes = classification.notes.clone();
                 if classification.status == STATUS_BLOCKING && notes.is_empty() {
                     notes = BLOCKING_NOTE.to_string();
@@ -1527,6 +2984,29 @@ pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<Inve
             receipt: classification.receipt,
         });
     }
+    if let Some(ledger) = &ledger {
+        for entry in &ledger.entries {
+            entries.push(InventoryEntry {
+                path: entry.path.clone(),
+                bytes: entry.bytes,
+                lines: entry.lines,
+                sha256: entry.sha256.clone(),
+                subsystem: entry.subsystem.clone(),
+                category: entry.category.clone(),
+                target_owner: entry.target_owner.clone(),
+                phase: entry.phase.clone(),
+                priority: entry.priority.clone(),
+                status: STATUS_RETIRED.to_string(),
+                interface: entry.interface.clone(),
+                callers_total: entry.callers_total,
+                callers: entry.callers.clone(),
+                callers_truncated: entry.callers_truncated,
+                related_tests: entry.related_tests.clone(),
+                notes: entry.notes.clone(),
+                receipt: Some(entry.receipt.clone()),
+            });
+        }
+    }
     entries.sort_by(|left, right| left.path.cmp(&right.path));
     let mut status_counts = BTreeMap::new();
     let mut subsystem_counts = BTreeMap::new();
@@ -1556,6 +3036,105 @@ pub fn analyze(root: &Path, overrides: &Overrides) -> Result<Inventory, Vec<Inve
     })
 }
 
+pub fn render_deletions_markdown(ledger: &DeletionLedger) -> String {
+    let mut out = String::new();
+    out.push_str("# Rust port deletion ledger (T11.131.8)\n\n");
+    out.push_str("Generated deterministically by `port_inventory --write` from `research/rust-port-deletions.json`. ");
+    out.push_str("Do not edit by hand: `port_inventory --check` fails when this ledger or this summary is stale, ");
+    out.push_str("when a deleted path exists on disk, or when a frozen oracle digest disagrees with the manifest.\n\n");
+    out.push_str("## Policy\n\n");
+    out.push_str(&ledger.retirement.policy);
+    out.push_str("\n\n");
+    out.push_str(&format!("- Task: `{}`\n", ledger.task));
+    out.push_str(&format!("- Title: {}\n", ledger.title));
+    out.push_str(&format!(
+        "- Retirement task: `{}`\n",
+        ledger.retirement.task
+    ));
+    out.push_str(&format!(
+        "- Retirement phase: `{}`\n",
+        ledger.retirement.phase
+    ));
+    out.push_str(&format!("- Branch: `{}`\n", ledger.retirement.branch));
+    out.push_str(&format!(
+        "- Base commit: `{}`\n",
+        ledger.retirement.base_commit
+    ));
+    out.push_str(&format!("- Receipt: `{}`\n", ledger.retirement.receipt));
+    out.push_str(&format!("- Reason: `{}`\n", ledger.retirement.reason));
+    out.push_str(&format!(
+        "- Content digest (`sha256` over sorted `<path>\\t<sha256>\\t<bytes>\\t<lines>\\n` rows): `{}`\n\n",
+        ledger.content_digest
+    ));
+    out.push_str("## Summary\n\n");
+    out.push_str(&format!("- Schema: `{DELETIONS_SCHEMA}`\n"));
+    out.push_str(&format!(
+        "- Retired files: {}\n",
+        ledger.counts.retired_files
+    ));
+    out.push_str(&format!(
+        "- Retired bytes: {}\n",
+        ledger.counts.retired_bytes
+    ));
+    out.push_str(&format!(
+        "- Retired lines: {}\n",
+        ledger.counts.retired_lines
+    ));
+    out.push_str(&format!(
+        "- Frozen reference oracles retained permanently (not deleted): {}\n",
+        ledger.counts.frozen_oracles_retained
+    ));
+    let map_table = |title: &str, map: &BTreeMap<String, u64>, out: &mut String| {
+        out.push_str(&format!(
+            "\n### {title}\n\n| key | retired files |\n|---|---:|\n"
+        ));
+        for (key, count) in map {
+            out.push_str(&format!("| `{key}` | {count} |\n"));
+        }
+    };
+    map_table("Counts by subsystem", &ledger.counts.by_subsystem, &mut out);
+    map_table("Counts by phase", &ledger.counts.by_phase, &mut out);
+    map_table("Counts by category", &ledger.counts.by_category, &mut out);
+    map_table("Counts by priority", &ledger.counts.by_priority, &mut out);
+    map_table("Counts by reason", &ledger.counts.by_reason, &mut out);
+
+    out.push_str("\n## Frozen reference oracles retained permanently (not deleted)\n\n");
+    out.push_str(&format!(
+        "Manifest: `{}` (schema `{}`), retention policy `{}`. `port_inventory --check` validates every listed digest against the manifest and the on-disk oracle bytes.\n\n",
+        ledger.oracle_retention.path,
+        ledger.oracle_retention.schema,
+        ledger.oracle_retention.retention_policy
+    ));
+    out.push_str("| frozen oracle path | bytes | sha256 | retention |\n|---|---:|---|---|\n");
+    for oracle in &ledger.oracle_retention.retained {
+        out.push_str(&format!(
+            "| `{}` | {} | `{}` | {} |\n",
+            oracle.path, oracle.bytes, oracle.sha256, oracle.retention
+        ));
+    }
+    out.push_str("\n## Retired Python files (exact list)\n\n");
+    out.push_str("| path | bytes | lines | sha256 | subsystem | category | phase | priority | target Rust owner | receipt | reason |\n");
+    out.push_str("|---|---:|---:|---|---|---|---|---|---|---|---|\n");
+    for entry in &ledger.entries {
+        out.push_str(&format!(
+            "| `{}` | {} | {} | `{}` | `{}` | `{}` | {} | {} | `{}` | `{}` | {} |\n",
+            entry.path,
+            entry.bytes,
+            entry.lines,
+            entry.sha256,
+            entry.subsystem,
+            entry.category,
+            entry.phase,
+            entry.priority,
+            entry.target_owner,
+            entry.receipt,
+            entry.reason
+        ));
+    }
+    out.push_str("\nEvery retired row is content-addressed by its pre-deletion sha256. Frozen reference oracles are never listed as deletions.\n");
+    out
+}
+
 #[derive(Debug, Clone)]
 pub struct WriteOutcome {
     pub total_files: usize,
@@ -1570,6 +3149,7 @@ pub struct WriteOutcome {
 pub fn write_inventory(root: &Path) -> Result<WriteOutcome, Vec<InventoryProblem>> {
     let overrides = load_overrides(root)?;
     let inventory = analyze(root, &overrides)?;
+    let deletion_ledger = load_deletion_ledger(root)?;
     let json_text = inventory.render_json();
     let md_text = inventory.render_markdown();
     if json_text.len() > MAX_EVIDENCE_BYTES {
@@ -1594,6 +3174,20 @@ pub fn write_inventory(root: &Path) -> Result<WriteOutcome, Vec<InventoryProblem
             ),
         )]);
     }
+    let deletions_md = deletion_ledger.as_ref().map(render_deletions_markdown);
+    if let Some(text) = &deletions_md {
+        if text.len() > MAX_EVIDENCE_BYTES {
+            return Err(vec![InventoryProblem::new(
+                "deletion-ledger-too-large",
+                Some(DELETIONS_MD_PATH.to_string()),
+                format!(
+                    "{} bytes exceeds {} byte evidence limit",
+                    text.len(),
+                    MAX_EVIDENCE_BYTES
+                ),
+            )]);
+        }
+    }
     let json_path = root.join(INVENTORY_JSON_PATH);
     let md_path = root.join(INVENTORY_MD_PATH);
     if let Err(error) = fsutil::write_string_atomic(&json_path, &json_text) {
@@ -1609,6 +3203,15 @@ pub fn write_inventory(root: &Path) -> Result<WriteOutcome, Vec<InventoryProblem
             Some(INVENTORY_MD_PATH.to_string()),
             error,
         )]);
+    }
+    if let Some(text) = &deletions_md {
+        if let Err(error) = fsutil::write_string_atomic(&root.join(DELETIONS_MD_PATH), text) {
+            return Err(vec![InventoryProblem::new(
+                "deletion-ledger-write-failed",
+                Some(DELETIONS_MD_PATH.to_string()),
+                error,
+            )]);
+        }
     }
     Ok(WriteOutcome {
         total_files: inventory.total_files(),
@@ -1810,6 +3413,57 @@ pub fn check_inventory(root: &Path) -> CheckResult {
                 Some(INVENTORY_MD_PATH.to_string()),
                 error.to_string(),
             )),
+        }
+        match load_deletion_ledger(root) {
+            Ok(Some(ledger)) => {
+                let expected_deletions = render_deletions_markdown(&ledger);
+                if expected_deletions.len() > MAX_EVIDENCE_BYTES {
+                    problems.push(InventoryProblem::new(
+                        "deletion-ledger-too-large",
+                        Some(DELETIONS_MD_PATH.to_string()),
+                        format!(
+                            "{} bytes exceeds {MAX_EVIDENCE_BYTES} byte evidence limit",
+                            expected_deletions.len()
+                        ),
+                    ));
+                }
+                let path = root.join(DELETIONS_MD_PATH);
+                match fs::read(&path) {
+                    Ok(on_disk) => {
+                        if on_disk.len() > MAX_EVIDENCE_BYTES {
+                            problems.push(InventoryProblem::new(
+                                "deletion-ledger-too-large",
+                                Some(DELETIONS_MD_PATH.to_string()),
+                                format!(
+                                    "{} bytes on disk exceeds {MAX_EVIDENCE_BYTES} byte evidence limit",
+                                    on_disk.len()
+                                ),
+                            ));
+                        }
+                        if on_disk != expected_deletions.as_bytes() {
+                            problems.push(InventoryProblem::new(
+                                "deletion-ledger-md-stale",
+                                Some(DELETIONS_MD_PATH.to_string()),
+                                "deletion ledger Markdown summary differs from the generated output",
+                            ));
+                        }
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        problems.push(InventoryProblem::new(
+                            "deletion-ledger-md-missing",
+                            Some(DELETIONS_MD_PATH.to_string()),
+                            "run `port_inventory --write` to generate the deletion ledger summary",
+                        ));
+                    }
+                    Err(error) => problems.push(InventoryProblem::new(
+                        "deletion-ledger-md-unreadable",
+                        Some(DELETIONS_MD_PATH.to_string()),
+                        error.to_string(),
+                    )),
+                }
+            }
+            Ok(None) => {}
+            Err(mut issues) => problems.append(&mut issues),
         }
     }
     CheckResult {
@@ -2073,12 +3727,193 @@ mod tests {
         let problems = analyze(&root, &overrides).unwrap_err();
         assert!(problems
             .iter()
-            .any(|problem| problem.code == "unknown-override"));
+            .any(|problem| problem.code == "retired-not-in-deletion-ledger"));
         let _ = fs::remove_dir_all(&root);
     }
 
+    fn retired_todo_lint_entry(bytes: u64, lines: u64, sha: &str) -> DeletionEntry {
+        DeletionEntry {
+            path: "tools/todo_lint.py".to_string(),
+            bytes,
+            lines,
+            sha256: sha.to_string(),
+            status: STATUS_RETIRED.to_string(),
+            subsystem: "governance".to_string(),
+            category: "governance".to_string(),
+            phase: "T11.131.5".to_string(),
+            priority: "P0".to_string(),
+            target_owner: "src/bin/todo_lint.rs".to_string(),
+            receipt: "research/receipts/example.md".to_string(),
+            notes: "retired test fixture".to_string(),
+            interface: "cli".to_string(),
+            related_tests: vec!["tests/test_todo_lint.py".to_string()],
+            callers: vec!["tools/run_lint.sh".to_string()],
+            callers_total: 1,
+            callers_truncated: false,
+            reason: RETIRED_REASON_DEFAULT.to_string(),
+            retired_task: "T11.131.8".to_string(),
+            retired_base_commit: "test-commit".to_string(),
+            retired_receipt: "research/receipts/example.md".to_string(),
+        }
+    }
+
+    fn count_map_json(map: &BTreeMap<String, u64>) -> Json {
+        counts_to_json(map)
+    }
+
+    fn write_deletion_ledger_fixture(root: &Path, entries: &[DeletionEntry]) {
+        let mut sorted = entries.to_vec();
+        sorted.sort_by(|left, right| left.path.cmp(&right.path));
+        let mut by_subsystem = BTreeMap::new();
+        let mut by_phase = BTreeMap::new();
+        let mut by_category = BTreeMap::new();
+        let mut by_priority = BTreeMap::new();
+        let mut by_reason = BTreeMap::new();
+        let mut retired_bytes = 0u64;
+        let mut retired_lines = 0u64;
+        for entry in &sorted {
+            retired_bytes += entry.bytes;
+            retired_lines += entry.lines;
+            *by_subsystem.entry(entry.subsystem.clone()).or_insert(0) += 1;
+            *by_phase.entry(entry.phase.clone()).or_insert(0) += 1;
+            *by_category.entry(entry.category.clone()).or_insert(0) += 1;
+            *by_priority.entry(entry.priority.clone()).or_insert(0) += 1;
+            *by_reason.entry(entry.reason.clone()).or_insert(0) += 1;
+        }
+        let digest = deletion_content_digest(&sorted);
+        let deletions: Vec<Json> = sorted
+            .iter()
+            .map(|entry| {
+                Json::object([
+                    ("path", Json::Str(entry.path.clone())),
+                    ("bytes", Json::UInt(entry.bytes)),
+                    ("lines", Json::UInt(entry.lines)),
+                    ("sha256", Json::Str(entry.sha256.clone())),
+                    ("status", Json::Str(entry.status.clone())),
+                    ("subsystem", Json::Str(entry.subsystem.clone())),
+                    ("category", Json::Str(entry.category.clone())),
+                    ("phase", Json::Str(entry.phase.clone())),
+                    ("priority", Json::Str(entry.priority.clone())),
+                    ("target_rust_owner", Json::Str(entry.target_owner.clone())),
+                    ("receipt", Json::Str(entry.receipt.clone())),
+                    ("notes", Json::Str(entry.notes.clone())),
+                    ("interface", Json::Str(entry.interface.clone())),
+                    (
+                        "related_tests",
+                        Json::array(
+                            entry
+                                .related_tests
+                                .iter()
+                                .map(|item| Json::Str(item.clone())),
+                        ),
+                    ),
+                    (
+                        "callers",
+                        Json::array(entry.callers.iter().map(|item| Json::Str(item.clone()))),
+                    ),
+                    ("callers_total", Json::UInt(entry.callers_total as u64)),
+                    ("callers_truncated", Json::Bool(entry.callers_truncated)),
+                    ("reason", Json::Str(entry.reason.clone())),
+                    (
+                        "retired_in",
+                        Json::object([
+                            ("task", Json::Str(entry.retired_task.clone())),
+                            ("base_commit", Json::Str(entry.retired_base_commit.clone())),
+                            ("receipt", Json::Str(entry.retired_receipt.clone())),
+                        ]),
+                    ),
+                ])
+            })
+            .collect();
+        let document = Json::object([
+            ("schema", Json::Str(DELETIONS_SCHEMA.to_string())),
+            ("task", Json::Str("T11.131.8".to_string())),
+            ("title", Json::Str("test deletion ledger".to_string())),
+            (
+                "generated_from",
+                Json::object([
+                    ("inventory_path", Json::Str(INVENTORY_JSON_PATH.to_string())),
+                    ("inventory_schema", Json::Str(INVENTORY_SCHEMA.to_string())),
+                    ("overrides_path", Json::Str(OVERRIDES_PATH.to_string())),
+                    ("overrides_schema", Json::Str(OVERRIDES_SCHEMA.to_string())),
+                    (
+                        "oracle_manifest_path",
+                        Json::Str(ORACLE_MANIFEST_PATH.to_string()),
+                    ),
+                    (
+                        "oracle_manifest_schema",
+                        Json::Str(ORACLE_MANIFEST_SCHEMA.to_string()),
+                    ),
+                    ("base_commit", Json::Str("test-commit".to_string())),
+                ]),
+            ),
+            (
+                "retirement",
+                Json::object([
+                    ("task", Json::Str("T11.131.8".to_string())),
+                    ("phase", Json::Str("test".to_string())),
+                    ("branch", Json::Str("staging".to_string())),
+                    ("base_commit", Json::Str("test-commit".to_string())),
+                    (
+                        "receipt",
+                        Json::Str("research/receipts/t11_131_8_python_retirement.md".to_string()),
+                    ),
+                    ("reason", Json::Str(RETIRED_REASON_DEFAULT.to_string())),
+                    ("policy", Json::Str("test policy".to_string())),
+                ]),
+            ),
+            (
+                "oracle_retention",
+                Json::object([
+                    ("path", Json::Str(ORACLE_MANIFEST_PATH.to_string())),
+                    ("schema", Json::Str(ORACLE_MANIFEST_SCHEMA.to_string())),
+                    (
+                        "retention_policy",
+                        Json::Str("frozen-oracle-permanent".to_string()),
+                    ),
+                    ("oracle_count", Json::UInt(0)),
+                    ("retained", Json::array(Vec::new())),
+                ]),
+            ),
+            (
+                "counts",
+                Json::object([
+                    ("retired_files", Json::UInt(sorted.len() as u64)),
+                    ("retired_bytes", Json::UInt(retired_bytes)),
+                    ("retired_lines", Json::UInt(retired_lines)),
+                    ("frozen_oracles_retained", Json::UInt(0)),
+                    ("by_subsystem", count_map_json(&by_subsystem)),
+                    ("by_phase", count_map_json(&by_phase)),
+                    ("by_category", count_map_json(&by_category)),
+                    ("by_priority", count_map_json(&by_priority)),
+                    ("by_reason", count_map_json(&by_reason)),
+                ]),
+            ),
+            (
+                "content_digest",
+                Json::object([
+                    ("algorithm", Json::Str("sha256".to_string())),
+                    ("description", Json::Str("test digest".to_string())),
+                    ("value", Json::Str(digest)),
+                ]),
+            ),
+            ("deletions", Json::Arr(deletions)),
+        ]);
+        let path = root.join(DELETIONS_JSON_PATH);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, format!("{}\n", json::encode_pretty(&document, 2))).unwrap();
+    }
+
+    fn write_empty_oracle_manifest(root: &Path) {
+        write_file(
+            root,
+            ORACLE_MANIFEST_PATH,
+            "{\"schema\":\"tekmerion.rust-oracle-parity/1\",\"oracles\":[]}\n",
+        );
+    }
+
     #[test]
-    fn retired_status_is_accepted_and_invalid_status_priority_are_refused() {
+    fn retired_status_requires_deletion_ledger_and_invalid_status_priority_are_refused() {
         let root = sample_repo("statuses");
         let overrides_path = root.join(OVERRIDES_PATH);
         fs::create_dir_all(overrides_path.parent().unwrap()).unwrap();
@@ -2088,14 +3923,10 @@ mod tests {
         )
         .unwrap();
         let overrides = load_overrides(&root).unwrap();
-        let inventory = analyze(&root, &overrides).unwrap();
-        let lint = inventory
-            .entries
+        let problems = analyze(&root, &overrides).unwrap_err();
+        assert!(problems
             .iter()
-            .find(|entry| entry.path == "tools/todo_lint.py")
-            .unwrap();
-        assert_eq!(lint.status, STATUS_RETIRED);
-        assert_eq!(lint.priority, "P2");
+            .any(|problem| problem.code == "retired-path-exists"));
         fs::write(
             &overrides_path,
             br#"{"schema":"tekmerion.rust-port-overrides/1","files":{"tools/todo_lint.py":{"status":"done","priority":"PX"}}}"#,
@@ -2108,6 +3939,128 @@ mod tests {
         assert!(problems
             .iter()
             .any(|problem| problem.code == "overrides-invalid-priority"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn retired_with_deletion_ledger_is_accepted_and_reconstruction_is_refused() {
+        let root = sample_repo("retired-ledger");
+        let content = "def lint():\n    return 1\n";
+        write_file(&root, "tools/todo_lint.py", content);
+        let bytes = content.len() as u64;
+        let lines = content.lines().count() as u64;
+        let sha = sha256::hex(content.as_bytes());
+        let entry = retired_todo_lint_entry(bytes, lines, &sha);
+        fs::create_dir_all(root.join(OVERRIDES_PATH).parent().unwrap()).unwrap();
+        fs::write(
+            root.join(OVERRIDES_PATH),
+            br#"{"schema":"tekmerion.rust-port-overrides/1","no_new_python":true,"rules_version":1,"files":{"tools/todo_lint.py":{"status":"retired","receipt":"research/receipts/example.md","notes":"retired test fixture"}}}"#,
+        )
+        .unwrap();
+        write_empty_oracle_manifest(&root);
+        write_deletion_ledger_fixture(&root, &[entry.clone()]);
+        fs::remove_file(root.join("tools/todo_lint.py")).unwrap();
+
+        let outcome = write_inventory(&root).unwrap();
+        assert_eq!(outcome.total_files, 5);
+        let check = check_inventory(&root);
+        assert!(check.ok, "{:?}", check.problems);
+        let inventory = json::parse(&fs::read(root.join(INVENTORY_JSON_PATH)).unwrap()).unwrap();
+        let files = inventory.get_array("files").unwrap();
+        let lint = files
+            .iter()
+            .find(|file| file.get_str("path") == Some("tools/todo_lint.py"))
+            .unwrap();
+        assert_eq!(lint.get_str("status"), Some(STATUS_RETIRED));
+        assert_eq!(lint.get_u64("bytes"), Some(bytes));
+        assert_eq!(lint.get_u64("lines"), Some(lines));
+        assert_eq!(lint.get_str("sha256"), Some(sha.as_str()));
+        assert_eq!(
+            lint.get_str("target_rust_owner"),
+            Some("src/bin/todo_lint.rs")
+        );
+        assert_eq!(
+            lint.get_str("receipt"),
+            Some("research/receipts/example.md")
+        );
+        assert_eq!(lint.get_str("notes"), Some("retired test fixture"));
+        assert_eq!(inventory.get_u64("total_files"), Some(files.len() as u64));
+
+        // Re-creating a deleted path is refused.
+        write_file(&root, "tools/todo_lint.py", content);
+        let recreated = check_inventory(&root);
+        assert!(!recreated.ok);
+        assert!(recreated
+            .problems
+            .iter()
+            .any(|problem| problem.code == "deletion-ledger-path-exists"));
+        fs::remove_file(root.join("tools/todo_lint.py")).unwrap();
+        assert!(check_inventory(&root).ok);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn deletion_ledger_rejects_duplicate_conflicting_and_unknown_entries() {
+        let root = sample_repo("retired-conflicts");
+        let content = "def lint():\n    return 1\n";
+        let bytes = content.len() as u64;
+        let lines = content.lines().count() as u64;
+        let sha = sha256::hex(content.as_bytes());
+        let entry = retired_todo_lint_entry(bytes, lines, &sha);
+        let overrides_path = root.join(OVERRIDES_PATH);
+        fs::create_dir_all(overrides_path.parent().unwrap()).unwrap();
+        write_empty_oracle_manifest(&root);
+        fs::remove_file(root.join("tools/todo_lint.py")).unwrap();
+
+        // Duplicate paths in the ledger are refused.
+        write_deletion_ledger_fixture(&root, &[entry.clone(), entry.clone()]);
+        fs::write(
+            &overrides_path,
+            br#"{"schema":"tekmerion.rust-port-overrides/1","files":{"tools/todo_lint.py":{"status":"retired","receipt":"research/receipts/example.md","notes":"retired test fixture"}}}"#,
+        )
+        .unwrap();
+        let overrides = load_overrides(&root).unwrap();
+        let problems = analyze(&root, &overrides).unwrap_err();
+        assert!(problems
+            .iter()
+            .any(|problem| problem.code == "deletion-ledger-duplicate-path"));
+
+        // A conflicting override status is refused.
+        write_deletion_ledger_fixture(&root, &[entry.clone()]);
+        fs::write(
+            &overrides_path,
+            br#"{"schema":"tekmerion.rust-port-overrides/1","files":{"tools/todo_lint.py":{"status":"ported","receipt":"research/receipts/example.md","notes":"retired test fixture"}}}"#,
+        )
+        .unwrap();
+        let overrides = load_overrides(&root).unwrap();
+        let problems = analyze(&root, &overrides).unwrap_err();
+        assert!(problems
+            .iter()
+            .any(|problem| problem.code == "deletion-ledger-status-conflict"));
+
+        // A conflicting override note is refused.
+        fs::write(
+            &overrides_path,
+            br#"{"schema":"tekmerion.rust-port-overrides/1","files":{"tools/todo_lint.py":{"status":"retired","receipt":"research/receipts/example.md","notes":"different notes"}}}"#,
+        )
+        .unwrap();
+        let overrides = load_overrides(&root).unwrap();
+        let problems = analyze(&root, &overrides).unwrap_err();
+        assert!(problems
+            .iter()
+            .any(|problem| problem.code == "deletion-ledger-conflicting-override"));
+
+        // A ledger entry with no override classification row is refused.
+        fs::write(
+            &overrides_path,
+            br#"{"schema":"tekmerion.rust-port-overrides/1","files":{}}"#,
+        )
+        .unwrap();
+        let overrides = load_overrides(&root).unwrap();
+        let problems = analyze(&root, &overrides).unwrap_err();
+        assert!(problems
+            .iter()
+            .any(|problem| problem.code == "deletion-ledger-unknown-path"));
         let _ = fs::remove_dir_all(&root);
     }
 }

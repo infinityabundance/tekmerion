@@ -5,7 +5,7 @@
 # so the target's human proof and the benchmark proof/``.ml`` corpus are
 # unreachable from the engine.
 #
-# T11.89.10.  The companion ``tools/sealed_bench.py --jail`` enforces this
+# T11.89.10.  The companion native ``sealed_bench --jail`` enforces this
 # wrapper; it is not advisory.  The negative control is
 # ``tools/sealed_jail_selftest.sh``.
 #

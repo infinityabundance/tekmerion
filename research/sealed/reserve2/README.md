@@ -29,5 +29,5 @@ d2c33c86be24d32d7bd5264b27f23cb26fcdd49ab7e1ab1ce7202a0fb1e1e6b3  sealed-results
 ```
 
 `emitted` is an emitter answer, not a proof. A kernel status belongs only in
-`kernel_verdict` (default `not-run` for a `tools/sealed_bench.py` run that did
+`kernel_verdict` (default `not-run` for a `native sealed_bench` run that did
 not execute a kernel). See `research/receipts/xcii683-sealed-results-schema.md`.

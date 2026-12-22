@@ -245,13 +245,13 @@ The store is additive: the semantics of `frozen.json` are unchanged.
 
 ```
 # check every stored artifact against the descriptor (offline)
-python3 tools/frozen_artifact.py verify --manifest research/sealed/frozen.json
+target/debug/frozen_artifact verify --manifest research/sealed/frozen.json
 
 # list what the descriptor names and what the store holds
-python3 tools/frozen_artifact.py list --manifest research/sealed/frozen.json
+target/debug/frozen_artifact list --manifest research/sealed/frozen.json
 
 # materialise the exact frozen bytes and verify the digest
-python3 tools/frozen_artifact.py restore \
+target/debug/frozen_artifact restore \
     --manifest research/sealed/frozen.json --name emit_x86 --to /tmp/emit_x86
 ```
 

@@ -11,8 +11,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::port_acceptance::{
     analyze, check_acceptance, write_acceptance, MATRIX_JSON_PATH, MATRIX_MD_PATH, RETIRE_FROZEN,
-    RETIRE_PENDING_RELATED, RETIRE_PENDING_TEST, RETIRE_READY, STATUS_MET, STATUS_NOT_RECORDED,
-    STATUS_PARTIAL,
+    RETIRE_PENDING_RELATED, RETIRE_PENDING_TEST, RETIRE_READY, RETIRE_RETIRED, STATUS_MET,
+    STATUS_NOT_RECORDED, STATUS_PARTIAL,
 };
 use tekmerion::tools::schema_validate;
 use tekmerion::tools::sha256;
@@ -340,7 +340,11 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
         .iter()
         .filter(|f| f.get("status").and_then(Json::as_str) == Some("ported"))
         .count() as u64;
-    let actual_pending = files.len() as u64 - actual_ported;
+    let actual_retired = files
+        .iter()
+        .filter(|f| f.get("status").and_then(Json::as_str) == Some("retired"))
+        .count() as u64;
+    let actual_pending = files.len() as u64 - actual_ported - actual_retired;
     let counts = doc.get("counts").unwrap();
     assert_eq!(
         counts.get("inventory_files").and_then(Json::as_u64),
@@ -351,6 +355,10 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
         Some(actual_ported)
     );
     assert_eq!(
+        counts.get("retired").and_then(Json::as_u64),
+        Some(actual_retired)
+    );
+    assert_eq!(
         counts.get("pending").and_then(Json::as_u64),
         Some(actual_pending)
     );
@@ -358,8 +366,12 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
         counts.get("acceptance_rows").and_then(Json::as_u64),
         Some(files.len() as u64)
     );
-    assert_eq!(actual_ported, 297, "current inventory ported count");
-    assert_eq!(actual_pending, 25, "current inventory pending count");
+    assert_eq!(
+        actual_ported, 29,
+        "current inventory frozen-oracle/frozen-support ported count"
+    );
+    assert_eq!(actual_retired, 293, "current inventory retired count");
+    assert_eq!(actual_pending, 0, "current inventory pending count");
 
     let rows = doc.get("rows").and_then(Json::as_array).unwrap();
     assert_eq!(rows.len(), files.len());
@@ -383,10 +395,10 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
     }
 
     // Pending rows are honestly not-recorded for all six criteria, with reasons.
-    for row in rows
-        .iter()
-        .filter(|row| row.get("status").and_then(Json::as_str) != Some("ported"))
-    {
+    for row in rows.iter().filter(|row| {
+        let status = row.get("status").and_then(Json::as_str);
+        status != Some("ported") && status != Some("retired")
+    }) {
         for id in [
             "behavioural_parity",
             "adversarial_parity",
@@ -402,6 +414,21 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
             row.get("retirement_state").and_then(Json::as_str),
             Some(RETIRE_PENDING_TEST)
         );
+    }
+
+    // Retired rows are completed, non-pending and carry the deletion-ledger state.
+    let retired_rows: Vec<&Json> = rows
+        .iter()
+        .filter(|row| row.get("status").and_then(Json::as_str) == Some("retired"))
+        .collect();
+    assert_eq!(retired_rows.len() as u64, actual_retired);
+    for row in &retired_rows {
+        assert_eq!(
+            row.get("retirement_state").and_then(Json::as_str),
+            Some(RETIRE_RETIRED)
+        );
+        assert_eq!(criterion_status(row, "retirement_state"), STATUS_MET);
+        assert!(criterion_reason(row, "retirement_state").contains("deletion ledger"));
     }
 
     // Frozen oracle retention protection on the real repository.
@@ -460,21 +487,27 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
         .and_then(Json::as_array)
         .unwrap();
     assert!(
-        py_tests
-            .iter()
-            .any(|t| t.get("path").and_then(Json::as_str) == Some("tests/receipt_lint.rs")),
-        "expected tests/receipt_lint.rs as a Python-spawning Rust test blocker"
+        py_tests.is_empty(),
+        "expected no Python-spawning Rust test blockers, got {py_tests:?}"
     );
     let inline = blockers
         .get("inline_python_exceptions")
         .and_then(Json::as_array)
         .unwrap();
-    assert!(!inline.is_empty());
+    assert!(
+        inline.is_empty(),
+        "expected no inline Python exception lines, got {inline:?}"
+    );
     let gate = doc
         .get("retirement_plan")
         .and_then(|p| p.get("python_runtime_gate"))
         .unwrap();
     assert_eq!(gate.get("ok").and_then(Json::as_bool), Some(true));
+    assert_eq!(
+        gate.get("exception_lines").and_then(Json::as_u64),
+        Some(0),
+        "repository python_runtime_gate exceptions must be zero"
+    );
 }
 
 #[test]

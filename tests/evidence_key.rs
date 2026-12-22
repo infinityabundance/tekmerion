@@ -23,17 +23,16 @@ fn repo() -> PathBuf {
 }
 
 fn generator() -> PathBuf {
-    repo().join("tools/evidence_dimensions.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_evidence_dimensions"))
 }
 
 fn run_check(mode: &str, path: &Path) -> std::process::Output {
-    Command::new("python3")
-        .arg(generator())
+    Command::new(generator())
         .arg(mode)
         .arg(path)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {} {mode}: {e}", generator().display()))
+        .unwrap_or_else(|e| panic!("running {} {mode}: {e}", generator().display()))
 }
 
 fn fixture(name: &str, body: &str) -> PathBuf {

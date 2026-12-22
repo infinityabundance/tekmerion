@@ -284,7 +284,9 @@ fn native_production_paths_run_without_python_on_path() {
         freeze_out.contains("ORACLE_PARITY_FREEZE_OK"),
         "{freeze_out}"
     );
-    assert!(freeze_out.contains("oracles=12"), "{freeze_out}");
+    // 12 frozen reference oracles + 17 frozen support modules restored in
+    // T11.131.9 as their minimal transitive import/invocation closure.
+    assert!(freeze_out.contains("oracles=29"), "{freeze_out}");
 
     // no-new-Python gate itself runs without Python and remains green
     let gate = env.run(
@@ -342,18 +344,19 @@ fn python_runtime_gate_refuses_new_python_callers_and_keeps_exceptions() {
     );
     assert!(stderr.contains("python-test-invocation"), "{stderr}");
     assert!(stderr.contains("python-runtime-invocation"), "{stderr}");
+    assert!(stderr.contains("python-file-unexpected"), "{stderr}");
     assert!(stderr.contains("PYTHON_RUNTIME_GATE_FAIL"), "{stderr}");
+    assert!(
+        stderr.contains("exceptions=0"),
+        "repository allowlist must be empty: {stderr}"
+    );
+    assert!(
+        stderr.contains("sealed_jail_selftest.sh"),
+        "a previously allowlisted script is now refused: {stderr}"
+    );
     let stdout = text(&output.stdout);
     assert!(
-        stdout.contains("PYTHON_RUNTIME_GATE_EXCEPTION"),
-        "documented legacy exception should still be reported: {stdout}"
-    );
-    assert!(
-        stdout.contains("sealed_jail_selftest.sh"),
-        "expected documented exception path in stdout: {stdout}"
-    );
-    assert!(
-        !stderr.contains("sealed_jail_selftest.sh"),
-        "documented exception must not be reported as a problem: {stderr}"
+        !stdout.contains("PYTHON_RUNTIME_GATE_EXCEPTION"),
+        "no repository legacy exception should be reported: {stdout}"
     );
 }

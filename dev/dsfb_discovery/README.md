@@ -41,15 +41,15 @@ modify production code, the failure store, the manifest, the evidence tables,
 
 | file | purpose |
 | --- | --- |
-| `discovery.py` | loader, R0–R4 classifier, certificate registry, rule library, deterministic selector, coverage evaluation, `discover()` trace |
-| `demo.py` | runnable trace; exits non-zero on an invariant violation |
-| `test_discovery.py` | 24 standard-library tests |
+| native `src/tools/dev_dsfb_discovery_discovery.rs` | loader, R0–R4 classifier, certificate registry, rule library, deterministic selector, coverage evaluation, `discover()` trace (Python prototype `discovery.py` retired in `research/rust-port-deletions.json`) |
+| native `src/bin/dev_dsfb_discovery_demo.rs` / `src/tools/dev_dsfb_discovery_demo.rs` | runnable trace; exits non-zero on an invariant violation (prototype `demo.py` retired) |
+| native Rust test suite (`tests/t11_131_8e_batch/dsfb_discovery.rs`) | ported tests |
 | `README.md` | this document |
 
 ## Inputs
 
 - `research/failures/` — 10 events, 11 diagnoses, 7 links, 3 negative-knowledge
-  entries, read through `dev/failure_store/store.py`'s validated API.
+  entries, read through the native failure-store API (`src/tools/failure_store.rs`).
 - `research/experiments/xcii464/variant-manifest.json` — 150 variants (50
   register-permutation, 50 schedule-reordering, 50 instruction-substitution).
 - `research/receipts/xcii482/483/489/490/491/492/495` (and `xcii460`,
@@ -184,7 +184,7 @@ prerequisite `flag_preserving_scan`.
 - a deterministic content-addressed `trace_id` (SHA-256 of canonical JSON; no
   wall-clock, no hash seed, no index-specific input).
 
-`demo.py` prints all of it and exits non-zero if any invariant fails: a rule is
+`dev_dsfb_discovery_demo` prints all of it and exits non-zero if any invariant fails: a rule is
 selected, the addressing rule is the two-operand build, the uncertified control
 is refused and not selected, development and held-out coverage are full, every
 selected certificate resolves, the leakage control fires, and a second run
@@ -205,9 +205,8 @@ later R4/verdict residual is outside this prototype's claim.
 ## How to run
 
 ```sh
-python3 -m unittest discover -s dev/dsfb_discovery -p 'test_*.py'
-python3 dev/dsfb_discovery/demo.py
-python3 -m py_compile dev/dsfb_discovery/*.py
+cargo test --offline --test t11_131_8e_python_test_batch dsfb_discovery
+target/debug/dev_dsfb_discovery_demo
 ```
 
 ## Receipt

@@ -11,9 +11,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::oracle_parity::{
-    canonical_decision_record, compare_redteam_documents, verify_freeze, Manifest, DECISION_FIELDS,
-    MANIFEST_REL, MANIFEST_SCHEMA, REQUIRED_ORACLES, RETENTION_PERMANENT,
+    canonical_decision_record, compare_redteam_documents, parse_manifest_text, verify_freeze,
+    Manifest, DECISION_FIELDS, MANIFEST_REL, MANIFEST_SCHEMA, REQUIRED_ORACLES,
+    RETENTION_PERMANENT,
 };
 use tekmerion::tools::py_json::J;
 use tekmerion::tools::sha256;
@@ -421,6 +423,114 @@ fn freeze_guard_refuses_malformed_manifest_shapes() {
     assert!(
         tekmerion::tools::oracle_parity::parse_manifest_text(&manifest_text(vec![bad_path]))
             .is_err()
+    );
+}
+
+/// T11.131.9: the frozen support modules restored as the minimal transitive
+/// import/invocation closure of the frozen redteam oracles must stay retained,
+/// hash-verified, absent from the deletion ledger, ported in the inventory,
+/// marked frozen-oracle-retained in the acceptance matrix, and allowlisted by
+/// the no-new-Python gate.
+#[test]
+fn frozen_support_modules_are_retained_verified_and_not_deleted() {
+    let root = repo_root();
+    let text = fs::read_to_string(root.join(MANIFEST_REL)).expect("manifest exists");
+    let manifest: Manifest =
+        parse_manifest_text(&text).unwrap_or_else(|errs| panic!("manifest parse failed: {errs:?}"));
+    let support: Vec<_> = manifest
+        .oracles
+        .iter()
+        .filter(|entry| entry.support_module)
+        .collect();
+    assert!(
+        !support.is_empty(),
+        "expected restored frozen support modules in the manifest"
+    );
+    for entry in &support {
+        assert!(!entry.real_repo_replay, "{}", entry.path);
+        assert_eq!(entry.retention, RETENTION_PERMANENT, "{}", entry.path);
+        let bytes =
+            fs::read(root.join(&entry.path)).unwrap_or_else(|e| panic!("{}: {e}", entry.path));
+        assert_eq!(sha256::hex(&bytes), entry.sha256, "{}", entry.path);
+        assert_eq!(bytes.len() as u64, entry.bytes, "{}", entry.path);
+        assert!(root.join(&entry.native_module).is_file(), "{}", entry.path);
+        assert!(root.join(&entry.native_binary).is_file(), "{}", entry.path);
+    }
+    let report = verify_freeze(&root, Path::new(MANIFEST_REL));
+    assert!(
+        report.ok(),
+        "real repository freeze failed: {:?}",
+        report.problems
+    );
+
+    let deletions_doc =
+        json::parse(&fs::read(root.join("research/rust-port-deletions.json")).unwrap())
+            .expect("parse deletion ledger");
+    let deletion_paths: BTreeSet<String> = deletions_doc
+        .get("deletions")
+        .and_then(Json::as_array)
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry.get("path").and_then(Json::as_str))
+        .map(str::to_string)
+        .collect();
+    for entry in &manifest.oracles {
+        assert!(
+            !deletion_paths.contains(&entry.path),
+            "frozen manifest entry is listed as deleted: {}",
+            entry.path
+        );
+    }
+
+    let inventory = json::parse(&fs::read(root.join("research/rust-port-inventory.json")).unwrap())
+        .expect("parse inventory");
+    let inv_rows = inventory.get("files").and_then(Json::as_array).unwrap();
+    let acceptance =
+        json::parse(&fs::read(root.join("research/rust-port-acceptance-matrix.json")).unwrap())
+            .expect("parse acceptance matrix");
+    let acc_rows = acceptance.get("rows").and_then(Json::as_array).unwrap();
+    for entry in &support {
+        let row = inv_rows
+            .iter()
+            .find(|row| row.get("path").and_then(Json::as_str) == Some(entry.path.as_str()))
+            .unwrap_or_else(|| panic!("missing inventory row for {}", entry.path));
+        assert_eq!(row.get("status").and_then(Json::as_str), Some("ported"));
+        let acc_row = acc_rows
+            .iter()
+            .find(|row| row.get("path").and_then(Json::as_str) == Some(entry.path.as_str()))
+            .unwrap_or_else(|| panic!("missing acceptance row for {}", entry.path));
+        assert_eq!(
+            acc_row.get("frozen_oracle").and_then(Json::as_bool),
+            Some(true),
+            "{}",
+            entry.path
+        );
+        assert_eq!(
+            acc_row.get("retirement_state").and_then(Json::as_str),
+            Some("frozen-oracle-retained"),
+            "{}",
+            entry.path
+        );
+    }
+
+    let gate = Command::new(env!("CARGO_BIN_EXE_python_runtime_gate"))
+        .args(["--root", root.to_str().unwrap(), "--list-exceptions"])
+        .output()
+        .expect("run python_runtime_gate");
+    assert!(
+        gate.status.success(),
+        "python_runtime_gate failed: {}",
+        String::from_utf8_lossy(&gate.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&gate.stdout).contains("PYTHON_RUNTIME_GATE_OK"),
+        "{}",
+        String::from_utf8_lossy(&gate.stdout)
+    );
+    assert!(
+        String::from_utf8_lossy(&gate.stdout).contains("exceptions=0"),
+        "{}",
+        String::from_utf8_lossy(&gate.stdout)
     );
 }
 

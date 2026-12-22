@@ -1257,7 +1257,7 @@ struct Args {
 const HELP: &str = "usage: sealed_bench.py [-h] --manifest MANIFEST [--compiler COMPILER]\n\
                      [--jail] [--out OUT] [--workdir WORKDIR]\n\
                      [--load-path LOAD_PATH] [--timeout TIMEOUT]\n\
-                     [--preflight PREFLIGHT] [--require-preflight] [--cap CAP]\n\
+                     [--preflight PREFLIGHT] [--require-preflight] [--cap CAP] (e.g. 16G)\n\
                      [--kernel-verdicts KERNEL_VERDICTS]\n\
 \n\
 Tekmerion-Sealed benchmark harness (T11.23.10).";

@@ -1,0 +1,21 @@
+Cap notes for T11.131.8g
+
+Environment free -g at start of the batch (recorded from the initial `free -g`):
+              total        used        free      shared  buff/cache   available
+Mem:            125          25          97           0           3         100
+Swap:           125          27          97
+
+All build/test runs used:
+  tools/cap.sh --timeout 900 8G -- env CARGO_INCREMENTAL=0 \
+    CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 \
+    CARGO_PROFILE_TEST_OPT_LEVEL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+    CARGO_PROFILE_DEV_CODEGEN_UNITS=16 cargo test --offline -j1 --test <target>
+
+8G was permitted on this host (available 97-103 GB; 3x requirement 24 GB).
+Example preflight line:
+  cap.sh: preflight memory available_gb=103 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+
+No cap fired; no OOM. One gate invocation was launched in parallel by mistake and
+refused by the single heavy-session lock with rc=75:
+  cap.sh: heavy-session lock busy: /mnt/1tb_kingston/Tekmerion/.bench/.heavy.lock is held by another capped run; refusing to launch (one heavy session at a time)
+It was rerun sequentially and passed.

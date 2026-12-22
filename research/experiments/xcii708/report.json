@@ -1,9 +1,9 @@
 {
   "arith_boundary": {
     "arith_derive_all": {
-      "bytes": 3332624,
+      "bytes": 3338769,
       "files": 61,
-      "lines": 84405,
+      "lines": 84601,
       "proof_string_blocks": 8,
       "proof_string_bytes": 29005
     },
@@ -95,7 +95,7 @@
       "raw_string_bytes": 447199
     },
     "refusals": [],
-    "source": "tools/arith_boundary.py"
+    "source": "src/bin/arith_boundary.rs"
   },
   "compact_certificate_prototype": {
     "classification": "structural/prototype certificate-data check; not a HOL Light kernel proof and not a measured RSA memory prediction",
@@ -563,11 +563,11 @@
   "scope": "Honest scaling record, sparse per-limb compact-certificate prototype/interface record, and arithmetic-boundary audit. No coverage, synthesis, kernel-proof or RSA-memory claim is made.",
   "sources": [
     {
-      "bytes": 30306,
+      "bytes": 30297,
       "path": "research/experiments/xcii695/scaling.json",
       "present": true,
       "role": "XCII.695 measured scaling",
-      "sha256": "842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a"
+      "sha256": "e7b2321bd4f87702d7f85538b9b82993e062bcd268234afc7c65bb8485b361da"
     },
     {
       "bytes": 25101,

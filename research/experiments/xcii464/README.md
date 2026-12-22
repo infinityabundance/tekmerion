@@ -395,9 +395,7 @@ shape/route refusals, not arithmetic failures.
 
 ## Files
 
-- `generate_variants.py` — deterministic three-operator generator/runner.
-- `asm_mutations.py` — conservative parser, independence checker, dead-flag
-  scan, and the seeded reordering/substitution generators.
+- `experiment_xcii464_generate_variants` (native; `src/bin/experiment_xcii464_generate_variants.rs`, `src/tools/generate_variants.rs`) — deterministic three-operator generator/runner. The Python prototypes `generate_variants.py` and `asm_mutations.py` are retired in `research/rust-port-deletions.json`.
 - `manifest.json` — `operators.{register_permutation,schedule_reordering,
   instruction_substitution}`; each has its own generated metadata, `variants`
   (role map / operation list / substitution site list, object and query
@@ -410,7 +408,7 @@ shape/route refusals, not arithmetic failures.
 From the repository root:
 
 ```sh
-python3 research/experiments/xcii464/generate_variants.py
+target/debug/experiment_xcii464_generate_variants
 ```
 
 This rebuilds everything under `.bench/xcii464/` and
@@ -423,15 +421,7 @@ manifest byte-for-byte (verified).
 Inspect the operators:
 
 ```sh
-python3 - <<'PY'
-import json
-m = json.load(open('research/experiments/xcii464/manifest.json'))
-for name in m['operators_order']:
-    b = m['operators'][name]
-    for arm in ('frozen_query', 'generated_query'):
-        a = b['arms'][arm]
-        print(name, arm, a['emitted'], a['refused'], a['refusal_class_counts'])
-PY
+jq -r '.operators_order[] as $name | ["frozen_query","generated_query"][] as $arm | .operators[$name].arms[$arm] as $a | "\($name) \($arm) \($a.emitted) \($a.refused) \($a.refusal_class_counts)"' research/experiments/xcii464/manifest.json
 ```
 
 The verbatim run transcript, harness outputs, hashes and `git status` are in

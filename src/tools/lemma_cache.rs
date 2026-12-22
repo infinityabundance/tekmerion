@@ -325,7 +325,7 @@ pub fn default_context(root: &Path) -> Result<J, String> {
             "research/sealed/sealed-clean/allowlist.json",
         ),
         ("checker_digest", "src/tools/verdict.rs"),
-        ("algorithm_digest", "tools/lemma_cache.py"),
+        ("algorithm_digest", "src/tools/lemma_cache.rs"),
     ];
     let mut digests: BTreeMap<&str, String> = BTreeMap::new();
     for (key, rel) in sources {

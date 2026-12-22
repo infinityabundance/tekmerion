@@ -156,7 +156,7 @@ const TAXONOMY_PRINCIPLES: [&str; 6] = [
     "Runtime-stage cgroup memory is a separate sampled metric (maximum memory.current after the capture build/link boundary), is never inferred from the whole-run cgroup peak, and is compared only through the explicit supplemental runtime-stage gate scope; missing or stale stage attribution fails closed as not_comparable.",
 ];
 
-const TAXONOMY_FIELD_ORDER: [&str; 10] = [
+pub const TAXONOMY_FIELD_ORDER: [&str; 10] = [
     "peak_rss_kb",
     "peak_pss_kb",
     "cgroup_memory_peak_bytes",
@@ -334,7 +334,7 @@ fn spec_for(name: &str) -> &'static TaxSpec {
         .expect("taxonomy field spec")
 }
 
-fn taxonomy_fields_pv() -> PValue {
+pub fn taxonomy_fields_pv() -> PValue {
     let mut members: Vec<(String, PValue)> = Vec::new();
     for spec in tax_specs() {
         let entry = PValue::obj(vec![
@@ -343,7 +343,10 @@ fn taxonomy_fields_pv() -> PValue {
             ("semantics", PValue::str(spec.semantics)),
             ("source_kind", PValue::str(spec.source_kind)),
             ("source_detail", PValue::str(spec.source_detail)),
-            ("comparable_across_runs", PValue::Bool(spec.comparable_across_runs)),
+            (
+                "comparable_across_runs",
+                PValue::Bool(spec.comparable_across_runs),
+            ),
             (
                 "comparability_requirements",
                 PValue::str(spec.comparability_requirements),
@@ -561,7 +564,7 @@ fn truthy(value: &PValue) -> bool {
     }
 }
 
-fn sha256_file(path: &Path) -> Result<String, String> {
+pub fn sha256_file(path: &Path) -> Result<String, String> {
     let data = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     Ok(sha256_bytes(&data))
 }
@@ -576,21 +579,21 @@ fn rel_or_str(path: &Path, root: &Path) -> String {
 }
 
 #[derive(Debug)]
-enum LedgerError {
+pub enum LedgerError {
     Pinned(String),
     ComparisonRefusal(String),
     Other(String),
 }
 
 impl LedgerError {
-    fn message(&self) -> &str {
+    pub fn message(&self) -> &str {
         match self {
             LedgerError::Pinned(m) | LedgerError::ComparisonRefusal(m) | LedgerError::Other(m) => m,
         }
     }
 }
 
-fn pinned_baseline(workload: Option<&str>) -> Option<PValue> {
+pub fn pinned_baseline(workload: Option<&str>) -> Option<PValue> {
     let workload = workload?;
     if workload.is_empty() || workload != PINNED_WORKLOAD {
         return None;
@@ -614,7 +617,7 @@ fn pinned_baseline(workload: Option<&str>) -> Option<PValue> {
     ]))
 }
 
-fn pinned_baseline_path(entry: &PValue, root: &Path) -> PathBuf {
+pub fn pinned_baseline_path(entry: &PValue, root: &Path) -> PathBuf {
     let path = entry.get_str("path").unwrap_or("");
     let p = PathBuf::from(path);
     if p.is_absolute() {
@@ -677,7 +680,7 @@ fn measurement_meta(doc: &PValue) -> PValue {
         .unwrap_or_else(|| PValue::obj(vec![]))
 }
 
-fn verify_pinned_baseline(
+pub fn verify_pinned_baseline(
     workload: Option<&str>,
     baseline_path: &Path,
     root: &Path,
@@ -747,12 +750,17 @@ fn verify_pinned_baseline(
         }
     }
     if let Some(expected_metrics) = entry.get("expected_metrics").and_then(PValue::as_obj) {
-        let mut pairs: Vec<(&String, &PValue)> = expected_metrics.iter().map(|(k, v)| (k, v)).collect();
+        let mut pairs: Vec<(&String, &PValue)> =
+            expected_metrics.iter().map(|(k, v)| (k, v)).collect();
         pairs.sort_by(|a, b| a.0.cmp(b.0));
         for (metric, expected) in pairs {
             let actual = baseline_metric_value(analysis_ref, metric);
             if !num_pv_equal(&actual, expected) {
-                problems.push(format!("{metric}={} != pinned {}", py_str(&actual), py_str(expected)));
+                problems.push(format!(
+                    "{metric}={} != pinned {}",
+                    py_str(&actual),
+                    py_str(expected)
+                ));
             }
         }
     }
@@ -799,7 +807,12 @@ fn runtime_stage_attribution_info(doc: &PValue, analysis: Option<&PValue>) -> PV
         if schema.as_str() != Some(RUNTIME_STAGE_ATTRIBUTION_SCHEMA) {
             reasons.push(format!(
                 "rss_stage_attribution schema {} != {}",
-                py_repr_string(&schema.as_str().map(str::to_string).unwrap_or_else(|| py_str(&schema))),
+                py_repr_string(
+                    &schema
+                        .as_str()
+                        .map(str::to_string)
+                        .unwrap_or_else(|| py_str(&schema))
+                ),
                 py_repr_string(RUNTIME_STAGE_ATTRIBUTION_SCHEMA)
             ));
         }
@@ -893,8 +906,9 @@ fn runtime_stage_attribution_info(doc: &PValue, analysis: Option<&PValue>) -> PV
                         overall
                     ));
                 }
-            } else if let Some(PValue::Float(overall)) =
-                a.get("bytes_accounting").and_then(|b| b.get("cgroup_peak_bytes"))
+            } else if let Some(PValue::Float(overall)) = a
+                .get("bytes_accounting")
+                .and_then(|b| b.get("cgroup_peak_bytes"))
             {
                 if value_ok && value_int.unwrap_or(0) > (*overall as i64) {
                     reasons.push(format!(
@@ -918,9 +932,18 @@ fn runtime_stage_attribution_info(doc: &PValue, analysis: Option<&PValue>) -> PV
         ("source_field", PValue::str(RUNTIME_STAGE_SOURCE_FIELD)),
         ("boundary_epoch_s", stage_field("boundary_epoch_s")),
         ("boundary_source", stage_field("boundary_source")),
-        ("compile_stage_samples", stage_field("compile_stage_samples")),
-        ("runtime_stage_samples", stage_field("runtime_stage_samples")),
-        ("compile_stage_peak_bytes", stage_field("compile_stage_peak_bytes")),
+        (
+            "compile_stage_samples",
+            stage_field("compile_stage_samples"),
+        ),
+        (
+            "runtime_stage_samples",
+            stage_field("runtime_stage_samples"),
+        ),
+        (
+            "compile_stage_peak_bytes",
+            stage_field("compile_stage_peak_bytes"),
+        ),
         (
             "compile_stage_max_current_bytes",
             stage_field("compile_stage_max_current_bytes"),
@@ -1145,7 +1168,13 @@ fn normalize_signature_options(options: &PValue) -> PValue {
         let v = pick(key, PValue::Int(default));
         match &v {
             PValue::Null => default,
-            PValue::Bool(b) => if *b { 1 } else { 0 },
+            PValue::Bool(b) => {
+                if *b {
+                    1
+                } else {
+                    0
+                }
+            }
             PValue::Int(i) => *i,
             PValue::UInt(u) => *u as i64,
             PValue::Float(f) => *f as i64,
@@ -1158,15 +1187,24 @@ fn normalize_signature_options(options: &PValue) -> PValue {
         }
     };
     PValue::obj(vec![
-        ("full_gc", PValue::Str(py_str(&pick("full_gc", PValue::str("auto"))))),
+        (
+            "full_gc",
+            PValue::Str(py_str(&pick("full_gc", PValue::str("auto")))),
+        ),
         ("objects", PValue::Int(as_int("objects", 0))),
         ("trace", PValue::Bool(as_bool("trace", false))),
         ("skip_decoded", PValue::Bool(as_bool("skip_decoded", false))),
         ("step_stride", PValue::Int(as_int("step_stride", 1))),
         ("memprof", PValue::Bool(as_bool("memprof", false))),
-        ("memprof_sites", PValue::Bool(as_bool("memprof_sites", false))),
+        (
+            "memprof_sites",
+            PValue::Bool(as_bool("memprof_sites", false)),
+        ),
         ("force_gc", PValue::Bool(as_bool("force_gc", false))),
-        ("policy", PValue::Str(py_str(&pick("policy", PValue::str("legacy"))))),
+        (
+            "policy",
+            PValue::Str(py_str(&pick("policy", PValue::str("legacy")))),
+        ),
         ("cap", pick("cap", PValue::Null)),
     ])
 }
@@ -1192,7 +1230,13 @@ fn patch_profile(meta: &PValue) -> PValue {
                 Some(PValue::UInt(u)) => *u as i64,
                 Some(PValue::Float(f)) => *f as i64,
                 Some(PValue::Str(s)) => s.trim().parse::<i64>().unwrap_or(0),
-                Some(PValue::Bool(b)) => if *b { 1 } else { 0 },
+                Some(PValue::Bool(b)) => {
+                    if *b {
+                        1
+                    } else {
+                        0
+                    }
+                }
                 _ => 0,
             };
             profile.push((what.to_string(), count));
@@ -1232,15 +1276,9 @@ fn compile_memory_policy_signature(meta: &PValue) -> Option<PValue> {
                 ("malformed", PValue::Bool(true)),
             ]));
         };
-        return Some(PValue::obj(vec![(
-            "ocamlparam",
-            PValue::Str(py_str(val)),
-        )]));
+        return Some(PValue::obj(vec![("ocamlparam", PValue::Str(py_str(val)))]));
     }
-    Some(PValue::obj(vec![(
-        "ocamlparam",
-        PValue::Str(py_str(raw)),
-    )]))
+    Some(PValue::obj(vec![("ocamlparam", PValue::Str(py_str(raw)))]))
 }
 
 fn compile_memory_policy_info(meta: &PValue) -> PValue {
@@ -1249,7 +1287,10 @@ fn compile_memory_policy_info(meta: &PValue) -> PValue {
             ("recorded", PValue::Bool(false)),
             ("ocamlparam", PValue::Null),
             ("normalized", PValue::Null),
-            ("interpretation", PValue::str("unrecorded_legacy_default_flags")),
+            (
+                "interpretation",
+                PValue::str("unrecorded_legacy_default_flags"),
+            ),
         ])
     };
     if meta.as_obj().is_none() || !has_key(meta, "compile_memory_policy") {
@@ -1374,9 +1415,18 @@ fn normalize_objects(objects: &[PValue]) -> Vec<PValue> {
         c.set("unique_bytes", PValue::Int(unique_bytes));
         c.set("depth", PValue::Int(depth));
         c.set("dep_edges", PValue::Int(dep_edges));
-        c.set("label", PValue::Str(c.get("label").map(py_str).unwrap_or_default()));
-        c.set("role", PValue::Str(c.get("role").map(py_str).unwrap_or_default()));
-        c.set("hash", PValue::Str(c.get("hash").map(py_str).unwrap_or_default()));
+        c.set(
+            "label",
+            PValue::Str(c.get("label").map(py_str).unwrap_or_default()),
+        );
+        c.set(
+            "role",
+            PValue::Str(c.get("role").map(py_str).unwrap_or_default()),
+        );
+        c.set(
+            "hash",
+            PValue::Str(c.get("hash").map(py_str).unwrap_or_default()),
+        );
         out.push(c);
     }
     out.sort_by(|a, b| {
@@ -1422,7 +1472,10 @@ fn marker_simple_ref(rec: Option<&PValue>) -> PValue {
         None => PValue::Null,
         Some(r) => PValue::obj(vec![
             ("seq", PValue::Int(get_num(r, "seq").as_i64())),
-            ("label", r.get("label").cloned().unwrap_or_else(|| PValue::str(""))),
+            (
+                "label",
+                r.get("label").cloned().unwrap_or_else(|| PValue::str("")),
+            ),
         ]),
     }
 }
@@ -1474,9 +1527,12 @@ fn max_num_of<'a>(iter: impl Iterator<Item = Num>) -> Option<Num> {
     best
 }
 
-fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue, LedgerError> {
+pub fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue, LedgerError> {
     let meta = {
-        let m = doc.get("meta").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let m = doc
+            .get("meta")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         if m.as_obj().is_some() {
             m
         } else {
@@ -1484,7 +1540,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         }
     };
     let parsed = {
-        let p = doc.get("parsed").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let p = doc
+            .get("parsed")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         if p.as_obj().is_some() {
             p
         } else {
@@ -1560,10 +1619,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         }
         let empty: Vec<&PValue> = Vec::new();
         let seq_objs = obj_by_seq.get(&seq).unwrap_or(&empty);
-        rec.set(
-            "tracked_object_count",
-            PValue::Int(seq_objs.len() as i64),
-        );
+        rec.set("tracked_object_count", PValue::Int(seq_objs.len() as i64));
         let unique_bytes_sum: i64 = seq_objs
             .iter()
             .map(|o| num(o.get("unique_bytes")).as_i64())
@@ -1633,15 +1689,14 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                     PValue::Null
                 },
             );
-            let share_delta = if has_key(&rec, "sharing_ratio")
-                && has_key(prev_rec, "sharing_ratio")
-            {
-                let cur = num(rec.get("sharing_ratio")).as_f64();
-                let old = num(prev_rec.get("sharing_ratio")).as_f64();
-                PValue::Float(py_round(cur - old, 6))
-            } else {
-                PValue::Null
-            };
+            let share_delta =
+                if has_key(&rec, "sharing_ratio") && has_key(prev_rec, "sharing_ratio") {
+                    let cur = num(rec.get("sharing_ratio")).as_f64();
+                    let old = num(prev_rec.get("sharing_ratio")).as_f64();
+                    PValue::Float(py_round(cur - old, 6))
+                } else {
+                    PValue::Null
+                };
             rec.set("sharing_ratio_delta", share_delta);
         }
         accounting.push(rec.clone());
@@ -1713,14 +1768,12 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         let alloc_delta = num(last.get("gc_alloc_bytes")).sub(num(first.get("gc_alloc_bytes")));
         let start_live = num(first.get("gc_live_bytes"));
         let end_live = num(last.get("gc_live_bytes"));
-        let peak_live = max_num_of(recs.iter().map(|r| num(r.get("gc_live_bytes"))))
-            .unwrap_or(Num::Int(0));
+        let peak_live =
+            max_num_of(recs.iter().map(|r| num(r.get("gc_live_bytes")))).unwrap_or(Num::Int(0));
         let peak_full = max_num_of(full_vals.iter().copied());
-        let peak_rss = max_num_of(recs.iter().map(|r| num(r.get("rss_kb"))))
-            .unwrap_or(Num::Int(0));
+        let peak_rss = max_num_of(recs.iter().map(|r| num(r.get("rss_kb")))).unwrap_or(Num::Int(0));
         let peak_cg =
-            max_num_of(recs.iter().map(|r| num(r.get("cg_current_bytes"))))
-                .unwrap_or(Num::Int(0));
+            max_num_of(recs.iter().map(|r| num(r.get("cg_current_bytes")))).unwrap_or(Num::Int(0));
         phases.push(PValue::obj(vec![
             ("phase", PValue::Str(phase)),
             ("marker_count", PValue::Int(recs.len() as i64)),
@@ -1728,11 +1781,16 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
             ("last_seq", PValue::Int(get_num(last, "seq").as_i64())),
             (
                 "first_label",
-                first.get("label").cloned().unwrap_or_else(|| PValue::str("")),
+                first
+                    .get("label")
+                    .cloned()
+                    .unwrap_or_else(|| PValue::str("")),
             ),
             (
                 "last_label",
-                last.get("label").cloned().unwrap_or_else(|| PValue::str("")),
+                last.get("label")
+                    .cloned()
+                    .unwrap_or_else(|| PValue::str("")),
             ),
             ("start_wall_s", num(first.get("wall_s")).to_pv()),
             ("end_wall_s", num(last.get("wall_s")).to_pv()),
@@ -1760,10 +1818,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 "peak_full_live_bytes",
                 peak_full.map(|v| v.to_pv()).unwrap_or(PValue::Null),
             ),
-            (
-                "peak_full_live_marker",
-                peak_marker("gc_full_live_bytes"),
-            ),
+            ("peak_full_live_marker", peak_marker("gc_full_live_bytes")),
             (
                 "live_state_amplification",
                 if start_live.as_f64() > 0.0 {
@@ -1780,24 +1835,15 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 "max_unique_node_bytes",
                 max_field("unique_node_bytes").to_pv(),
             ),
-            (
-                "max_tree_node_bytes",
-                max_field("tree_node_bytes").to_pv(),
-            ),
-            (
-                "max_sharing_ratio",
-                max_field("sharing_ratio").to_pv(),
-            ),
+            ("max_tree_node_bytes", max_field("tree_node_bytes").to_pv()),
+            ("max_sharing_ratio", max_field("sharing_ratio").to_pv()),
             (
                 "max_byte_sharing_ratio",
                 max_field("byte_sharing_ratio").to_pv(),
             ),
             ("max_term_depth", max_field("max_term_depth").to_pv()),
             ("max_asl_count", max_field("asl_count").to_pv()),
-            (
-                "max_goal_tree_bytes",
-                max_field("goal_tree_bytes").to_pv(),
-            ),
+            ("max_goal_tree_bytes", max_field("goal_tree_bytes").to_pv()),
             (
                 "max_asl_total_tree_bytes",
                 max_field("asl_total_tree_bytes").to_pv(),
@@ -1832,12 +1878,16 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         .map(|r| num_with_default(r.get("gc_full_live_bytes"), -1))
         .filter(|v| v.as_f64() >= 0.0)
         .collect();
-    let peak_live_val = max_num_of(accounting.iter().map(|r| num(r.get("gc_live_bytes"))))
-        .unwrap_or(Num::Int(0));
+    let peak_live_val =
+        max_num_of(accounting.iter().map(|r| num(r.get("gc_live_bytes")))).unwrap_or(Num::Int(0));
     let peak_full_val = max_num_of(full_live_vals.iter().copied());
     let peak_live_effective = peak_full_val.unwrap_or(peak_live_val);
-    let alloc_start = first.map(|f| num(f.get("gc_alloc_bytes"))).unwrap_or(Num::Int(0));
-    let alloc_end = last.map(|l| num(l.get("gc_alloc_bytes"))).unwrap_or(Num::Int(0));
+    let alloc_start = first
+        .map(|f| num(f.get("gc_alloc_bytes")))
+        .unwrap_or(Num::Int(0));
+    let alloc_end = last
+        .map(|l| num(l.get("gc_alloc_bytes")))
+        .unwrap_or(Num::Int(0));
     let retained_growth = accounting
         .iter()
         .map(|r| num(r.get("retained_growth_bytes")).as_f64())
@@ -1868,7 +1918,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     for r in &accounting {
         if let Some(prev_r) = prev_rec {
             let amp = get_num(r, "representation_amplification");
-            let amp_f = if truthy(r.get("representation_amplification").unwrap_or(&PValue::Null)) {
+            let amp_f = if truthy(
+                r.get("representation_amplification")
+                    .unwrap_or(&PValue::Null),
+            ) {
                 amp.as_f64()
             } else {
                 0.0
@@ -1877,10 +1930,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 let tree_before = num(prev_r.get("tree_node_bytes"));
                 let tree_after = num(r.get("tree_node_bytes"));
                 boundaries.push(PValue::obj(vec![
-                    (
-                        "from_seq",
-                        PValue::Int(get_num(prev_r, "seq").as_i64()),
-                    ),
+                    ("from_seq", PValue::Int(get_num(prev_r, "seq").as_i64())),
                     (
                         "from_label",
                         prev_r
@@ -1908,7 +1958,9 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                     ("alloc_delta_bytes", num(r.get("alloc_delta_bytes")).to_pv()),
                     (
                         "sharing_ratio_delta",
-                        r.get("sharing_ratio_delta").cloned().unwrap_or(PValue::Null),
+                        r.get("sharing_ratio_delta")
+                            .cloned()
+                            .unwrap_or(PValue::Null),
                     ),
                     ("tree_bytes_before", tree_before.to_pv()),
                     ("tree_bytes_after", tree_after.to_pv()),
@@ -1927,7 +1979,11 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     }
     let mut top_amp: Vec<&PValue> = boundaries
         .iter()
-        .filter(|b| b.get("representation_amplification").map(|v| !v.is_null()).unwrap_or(false))
+        .filter(|b| {
+            b.get("representation_amplification")
+                .map(|v| !v.is_null())
+                .unwrap_or(false)
+        })
         .collect();
     top_amp.sort_by(|a, b| {
         let ka = (
@@ -1950,7 +2006,11 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     let top_alloc: Vec<PValue> = top_alloc.into_iter().take(8).cloned().collect();
     let mut top_share: Vec<&PValue> = boundaries
         .iter()
-        .filter(|b| b.get("sharing_ratio_delta").map(|v| !v.is_null()).unwrap_or(false))
+        .filter(|b| {
+            b.get("sharing_ratio_delta")
+                .map(|v| !v.is_null())
+                .unwrap_or(false)
+        })
         .collect();
     top_share.sort_by(|a, b| {
         let ka = get_num(a, "sharing_ratio_delta").as_f64().abs();
@@ -1978,10 +2038,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         let dep_edges = get_num(rec, "dep_edges").as_i64();
         let entry = obj_life.entry(key.clone()).or_insert_with(|| {
             PValue::obj(vec![
-                (
-                    "object_id",
-                    PValue::Str(format!("{role}:{idx}:{hash}")),
-                ),
+                ("object_id", PValue::Str(format!("{role}:{idx}:{hash}"))),
                 ("role", PValue::Str(role.clone())),
                 ("idx", PValue::Int(idx)),
                 ("hash", PValue::Str(hash.clone())),
@@ -2142,15 +2199,11 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
             ),
             (
                 "term_unique_bytes_per_assumption",
-                PValue::Int(
-                    (num(r.get("unique_node_bytes")).as_f64() / asl as f64) as i64,
-                ),
+                PValue::Int((num(r.get("unique_node_bytes")).as_f64() / asl as f64) as i64),
             ),
             (
                 "asl_tree_bytes_per_assumption",
-                PValue::Int(
-                    (num(r.get("asl_total_tree_bytes")).as_f64() / asl as f64) as i64,
-                ),
+                PValue::Int((num(r.get("asl_total_tree_bytes")).as_f64() / asl as f64) as i64),
             ),
             (
                 "tracked_unique_bytes_per_object",
@@ -2220,7 +2273,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     let max_jump_full: Option<&PValue> = {
         let mut best: Option<&PValue> = None;
         for r in &accounting {
-            if r.get("full_live_delta_bytes").map(|v| v.is_null()).unwrap_or(true) {
+            if r.get("full_live_delta_bytes")
+                .map(|v| v.is_null())
+                .unwrap_or(true)
+            {
                 continue;
             }
             let v = get_num(r, "full_live_delta_bytes").as_f64();
@@ -2235,7 +2291,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     let max_share_jump: Option<&PValue> = {
         let mut best: Option<&PValue> = None;
         for r in &accounting {
-            if r.get("sharing_ratio_delta").map(|v| v.is_null()).unwrap_or(true) {
+            if r.get("sharing_ratio_delta")
+                .map(|v| v.is_null())
+                .unwrap_or(true)
+            {
                 continue;
             }
             let v = get_num(r, "sharing_ratio_delta").as_f64().abs();
@@ -2250,7 +2309,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     let max_share_increase: Option<&PValue> = {
         let mut best: Option<&PValue> = None;
         for r in &accounting {
-            if r.get("sharing_ratio_delta").map(|v| v.is_null()).unwrap_or(true) {
+            if r.get("sharing_ratio_delta")
+                .map(|v| v.is_null())
+                .unwrap_or(true)
+            {
                 continue;
             }
             let v = get_num(r, "sharing_ratio_delta").as_f64();
@@ -2270,7 +2332,9 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         .as_ref()
         .and_then(|s| s.get("max_peak_bytes").cloned())
         .unwrap_or(PValue::Null);
-    let last_marker_cg = last.map(|l| num(l.get("cg_current_bytes"))).unwrap_or(Num::Int(0));
+    let last_marker_cg = last
+        .map(|l| num(l.get("cg_current_bytes")))
+        .unwrap_or(Num::Int(0));
     let last_marker_rss_kb = last.map(|l| num(l.get("rss_kb"))).unwrap_or(Num::Int(0));
     let mut cgroup_peak: Option<i64> = None;
     match &rss_max_peak_bytes {
@@ -2413,24 +2477,34 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 .unwrap_or_else(|| PValue::str("unavailable-not-probed")),
         ),
     ]);
-    let phase_bytes_truthy = truthy(rust_boundary.get("phase_answer_bytes").unwrap_or(&PValue::Null));
+    let phase_bytes_truthy = truthy(
+        rust_boundary
+            .get("phase_answer_bytes")
+            .unwrap_or(&PValue::Null),
+    );
     let object_bytes_truthy = truthy(rust_boundary.get("object_bytes").unwrap_or(&PValue::Null));
     let query_bytes_truthy = truthy(rust_boundary.get("query_bytes").unwrap_or(&PValue::Null));
     if phase_bytes_truthy && object_bytes_truthy {
-        let a = rust_boundary.get("phase_answer_bytes").cloned().unwrap_or(PValue::Null);
-        let b = rust_boundary.get("object_bytes").cloned().unwrap_or(PValue::Null);
-        rust_boundary.set(
-            "phase_answer_to_object_ratio",
-            ratio_pv(Some(&a), Some(&b)),
-        );
+        let a = rust_boundary
+            .get("phase_answer_bytes")
+            .cloned()
+            .unwrap_or(PValue::Null);
+        let b = rust_boundary
+            .get("object_bytes")
+            .cloned()
+            .unwrap_or(PValue::Null);
+        rust_boundary.set("phase_answer_to_object_ratio", ratio_pv(Some(&a), Some(&b)));
     }
     if phase_bytes_truthy && query_bytes_truthy {
-        let a = rust_boundary.get("phase_answer_bytes").cloned().unwrap_or(PValue::Null);
-        let b = rust_boundary.get("query_bytes").cloned().unwrap_or(PValue::Null);
-        rust_boundary.set(
-            "phase_answer_to_query_ratio",
-            ratio_pv(Some(&a), Some(&b)),
-        );
+        let a = rust_boundary
+            .get("phase_answer_bytes")
+            .cloned()
+            .unwrap_or(PValue::Null);
+        let b = rust_boundary
+            .get("query_bytes")
+            .cloned()
+            .unwrap_or(PValue::Null);
+        rust_boundary.set("phase_answer_to_query_ratio", ratio_pv(Some(&a), Some(&b)));
     }
 
     // Scaling hooks.
@@ -2555,10 +2629,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         match m {
             None => PValue::Null,
             Some(r) => PValue::obj(vec![
-                (
-                    "seq",
-                    PValue::Int(get_num(r, "seq").as_i64()),
-                ),
+                ("seq", PValue::Int(get_num(r, "seq").as_i64())),
                 (
                     "label",
                     r.get("label").cloned().unwrap_or_else(|| PValue::str("")),
@@ -2569,10 +2640,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     };
     let last_marker_obj = marker_simple_ref(last);
     let bytes_accounting = PValue::obj(vec![
-        (
-            "cumulative_alloc_bytes_start",
-            alloc_start.to_pv(),
-        ),
+        ("cumulative_alloc_bytes_start", alloc_start.to_pv()),
         ("cumulative_alloc_bytes_end", alloc_end.to_pv()),
         ("allocated_in_run_bytes", allocated_in_run),
         ("retained_growth_bytes_sum", retained_growth_num.to_pv()),
@@ -2592,7 +2660,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 .unwrap_or(PValue::Int(0)),
         ),
         ("peak_rss_marker", marker_simple_ref(peak_rss_marker)),
-        ("peak_pss_kb", max_accounting_num("pss_kb", Num::Int(0)).to_pv()),
+        (
+            "peak_pss_kb",
+            max_accounting_num("pss_kb", Num::Int(0)).to_pv(),
+        ),
         (
             "peak_vmsize_kb",
             max_accounting_num("vmsize_kb", Num::Int(0)).to_pv(),
@@ -2624,10 +2695,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
             "post_last_marker_unmeasured_growth_bytes",
             PValue::Int(after_last_growth),
         ),
-        (
-            "post_last_marker_unmeasured_growth_ratio",
-            post_ratio,
-        ),
+        ("post_last_marker_unmeasured_growth_ratio", post_ratio),
         (
             "non_root_retained_live_bytes_peak",
             max_accounting_num("unaccounted_live_bytes", Num::Int(0)).to_pv(),
@@ -2681,7 +2749,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
         ),
         (
             "cgroup_events_oom",
-            cap_summary.get("memory.events.oom").cloned().unwrap_or(PValue::Null),
+            cap_summary
+                .get("memory.events.oom")
+                .cloned()
+                .unwrap_or(PValue::Null),
         ),
         (
             "cgroup_events_oom_kill",
@@ -2715,10 +2786,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     ]);
 
     let amplification = PValue::obj(vec![
-        (
-            "top_live_amplification_boundaries",
-            PValue::Arr(top_amp),
-        ),
+        ("top_live_amplification_boundaries", PValue::Arr(top_amp)),
         ("top_allocation_boundaries", PValue::Arr(top_alloc)),
         ("top_sharing_ratio_boundaries", PValue::Arr(top_share)),
         (
@@ -2837,9 +2905,7 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
     let workload = PValue::obj(vec![
         (
             "source",
-            source_path
-                .map(PValue::str)
-                .unwrap_or(PValue::Null),
+            source_path.map(PValue::str).unwrap_or(PValue::Null),
         ),
         (
             "workload",
@@ -2854,18 +2920,10 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
             meta.get("schema").cloned().unwrap_or(PValue::Null),
         ),
         ("marker_count", PValue::Int(accounting.len() as i64)),
-        (
-            "object_record_count",
-            PValue::Int(objects.len() as i64),
-        ),
+        ("object_record_count", PValue::Int(objects.len() as i64)),
         (
             "checked",
-            PValue::Bool(
-                parsed
-                    .get("checked")
-                    .map(truthy)
-                    .unwrap_or(false),
-            ),
+            PValue::Bool(parsed.get("checked").map(truthy).unwrap_or(false)),
         ),
         (
             "verdict_line",
@@ -2907,16 +2965,15 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 ),
                 (
                     "statement_sha256",
-                    meta.get("statement_sha256").cloned().unwrap_or(PValue::Null),
+                    meta.get("statement_sha256")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "manifest_sha256",
                     meta.get("manifest_sha256").cloned().unwrap_or(PValue::Null),
                 ),
-                (
-                    "pinned_answer",
-                    pinned.cloned().unwrap_or(PValue::Null),
-                ),
+                ("pinned_answer", pinned.cloned().unwrap_or(PValue::Null)),
                 ("phase_answer", phase_answer_prov),
                 (
                     "probe_source_sha256",
@@ -2928,15 +2985,15 @@ fn analyze_measurement(doc: &PValue, source_path: Option<&str>) -> Result<PValue
                 ("patch_profile", patch_profile(&meta)),
             ]),
         ),
-        ("instrumentation_signature", instrumentation_signature(&meta)),
+        (
+            "instrumentation_signature",
+            instrumentation_signature(&meta),
+        ),
         ("bytes_accounting", bytes_accounting),
         ("phase_accounting", PValue::Arr(phases)),
         ("hotspot", hotspot),
         ("amplification", amplification),
-        (
-            "memory_per_relationship",
-            memory_per_relationship_out,
-        ),
+        ("memory_per_relationship", memory_per_relationship_out),
         ("object_ledger", object_ledger),
         ("accounting", PValue::Arr(accounting)),
         ("scaling_hooks", scaling),
@@ -2974,10 +3031,7 @@ fn tax_entry(
         ),
         ("source", PValue::Str(source)),
         ("phase", phase),
-        (
-            "provenance",
-            provenance,
-        ),
+        ("provenance", provenance),
         (
             "comparable_across_runs",
             PValue::Bool(spec.comparable_across_runs),
@@ -3032,18 +3086,32 @@ fn int_or_null(v: Option<&PValue>) -> PValue {
     }
 }
 
-fn extract_measurement_taxonomy(
+pub fn extract_measurement_taxonomy(
     doc: &PValue,
     analysis: Option<&PValue>,
     source_path: Option<&str>,
 ) -> Result<PValue, LedgerError> {
     let meta = {
-        let m = doc.get("meta").cloned().unwrap_or_else(|| PValue::obj(vec![]));
-        if m.as_obj().is_some() { m } else { PValue::obj(vec![]) }
+        let m = doc
+            .get("meta")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
+        if m.as_obj().is_some() {
+            m
+        } else {
+            PValue::obj(vec![])
+        }
     };
     let parsed = {
-        let p = doc.get("parsed").cloned().unwrap_or_else(|| PValue::obj(vec![]));
-        if p.as_obj().is_some() { p } else { PValue::obj(vec![]) }
+        let p = doc
+            .get("parsed")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
+        if p.as_obj().is_some() {
+            p
+        } else {
+            PValue::obj(vec![])
+        }
     };
     let analysis_owned;
     let analysis_ref: &PValue = if let Some(a) = analysis {
@@ -3178,7 +3246,10 @@ fn extract_measurement_taxonomy(
         .filter(|v| v.as_obj().is_some())
         .cloned()
         .unwrap_or_else(|| PValue::obj(vec![]));
-    let cg_numeric = matches!(cg_val, Some(PValue::Int(_)) | Some(PValue::UInt(_)) | Some(PValue::Float(_)));
+    let cg_numeric = matches!(
+        cg_val,
+        Some(PValue::Int(_)) | Some(PValue::UInt(_)) | Some(PValue::Float(_))
+    );
     let cg_entry = if cg_numeric {
         let cg_int = num(cg_val).as_i64();
         let rss_log_path = rss_summary_tax
@@ -3198,15 +3269,24 @@ fn extract_measurement_taxonomy(
                 ("rss_log_path", rss_log_path),
                 (
                     "rss_log_sha256",
-                    rss_summary_tax.get("sha256").cloned().unwrap_or(PValue::Null),
+                    rss_summary_tax
+                        .get("sha256")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "rss_samples",
-                    rss_summary_tax.get("n_samples").cloned().unwrap_or(PValue::Null),
+                    rss_summary_tax
+                        .get("n_samples")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "cgroup_cap_source",
-                    cap_summary_tax.get("source").cloned().unwrap_or(PValue::Null),
+                    cap_summary_tax
+                        .get("source")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "cgroup_cap_line",
@@ -3217,23 +3297,38 @@ fn extract_measurement_taxonomy(
             Some(PValue::obj(vec![
                 (
                     "rss_summary_max_peak_bytes",
-                    rss_summary_tax.get("max_peak_bytes").cloned().unwrap_or(PValue::Null),
+                    rss_summary_tax
+                        .get("max_peak_bytes")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "rss_summary_max_current_bytes",
-                    rss_summary_tax.get("max_bytes").cloned().unwrap_or(PValue::Null),
+                    rss_summary_tax
+                        .get("max_bytes")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "cap_memory_peak_bytes",
-                    cap_summary_tax.get("memory.peak_bytes").cloned().unwrap_or(PValue::Null),
+                    cap_summary_tax
+                        .get("memory.peak_bytes")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "cap_memory_max_bytes",
-                    cap_summary_tax.get("memory.max").cloned().unwrap_or(PValue::Null),
+                    cap_summary_tax
+                        .get("memory.max")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 (
                     "cap_decision",
-                    cap_summary_tax.get("decision").cloned().unwrap_or(PValue::Null),
+                    cap_summary_tax
+                        .get("decision")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
                 ("includes_page_cache", PValue::Bool(true)),
                 ("includes_compile_stage", PValue::Bool(true)),
@@ -3311,9 +3406,13 @@ fn extract_measurement_taxonomy(
             PValue::Null,
             false,
             "unavailable",
-            "parsed.rss_stage_attribution.runtime_stage_max_current_bytes not available".to_string(),
+            "parsed.rss_stage_attribution.runtime_stage_max_current_bytes not available"
+                .to_string(),
             PValue::str("runtime_stage_after_compile_boundary"),
-            stage_info.get("provenance").cloned().unwrap_or_else(|| PValue::obj(vec![])),
+            stage_info
+                .get("provenance")
+                .cloned()
+                .unwrap_or_else(|| PValue::obj(vec![])),
             Some(&reason),
             None,
             None,
@@ -3321,13 +3420,23 @@ fn extract_measurement_taxonomy(
     };
     fields_set(&mut fields, "runtime_stage_cgroup_peak_bytes", stage_entry);
 
-    let quick_live = ba.get("peak_live_bytes_quick").cloned().unwrap_or(PValue::Null);
-    let full_live = ba.get("peak_live_bytes_full_gc").cloned().unwrap_or(PValue::Null);
+    let quick_live = ba
+        .get("peak_live_bytes_quick")
+        .cloned()
+        .unwrap_or(PValue::Null);
+    let full_live = ba
+        .get("peak_live_bytes_full_gc")
+        .cloned()
+        .unwrap_or(PValue::Null);
     let effective_live = ba.get("peak_live_bytes").cloned().unwrap_or(PValue::Null);
-    let has_live = accounting.iter().any(|r| has_key(r, "gc_live_bytes") || has_key(r, "gc_full_live_bytes"));
+    let has_live = accounting
+        .iter()
+        .any(|r| has_key(r, "gc_live_bytes") || has_key(r, "gc_full_live_bytes"));
     let live_entry = if has_live && !effective_live.is_null() {
-        let full_numeric = matches!(full_live, PValue::Int(_) | PValue::UInt(_) | PValue::Float(_))
-            && num(Some(&full_live)).as_f64() >= 0.0;
+        let full_numeric = matches!(
+            full_live,
+            PValue::Int(_) | PValue::UInt(_) | PValue::Float(_)
+        ) && num(Some(&full_live)).as_f64() >= 0.0;
         let preferred = if full_numeric { "full_gc" } else { "quick_gc" };
         let ref_raw = if preferred == "full_gc" {
             ba.get("peak_full_gc_marker")
@@ -3410,7 +3519,9 @@ fn extract_measurement_taxonomy(
     let reserved_entry = match reserved_marker {
         Some(m) => {
             let top_words = if has_key(m, "gc_top_heap_words")
-                && m.get("gc_top_heap_words").map(|v| !v.is_null()).unwrap_or(false)
+                && m.get("gc_top_heap_words")
+                    .map(|v| !v.is_null())
+                    .unwrap_or(false)
             {
                 Some(num(m.get("gc_top_heap_words")).as_f64())
             } else {
@@ -3475,10 +3586,7 @@ fn extract_measurement_taxonomy(
             "last-first marker gc_alloc_bytes delta (cumulative GC allocation counter)".to_string(),
             PValue::str("span_first_to_last_marker"),
             PValue::obj(vec![
-                (
-                    "first_marker",
-                    marker_ref(accounting.first()),
-                ),
+                ("first_marker", marker_ref(accounting.first())),
                 ("last_marker", marker_ref(accounting.last())),
             ]),
             None,
@@ -3493,7 +3601,9 @@ fn extract_measurement_taxonomy(
                 ),
                 (
                     "scope",
-                    PValue::str("marker-span delta; includes transient garbage; not live heap or OS memory"),
+                    PValue::str(
+                        "marker-span delta; includes transient garbage; not live heap or OS memory",
+                    ),
                 ),
             ])),
             None,
@@ -3704,7 +3814,9 @@ fn extract_measurement_taxonomy(
                 ),
                 (
                     "byte_sharing_ratio",
-                    best.get("byte_sharing_ratio").cloned().unwrap_or(PValue::Null),
+                    best.get("byte_sharing_ratio")
+                        .cloned()
+                        .unwrap_or(PValue::Null),
                 ),
             ]),
             true,
@@ -3718,10 +3830,7 @@ fn extract_measurement_taxonomy(
                     "max_sharing_ratio_across_markers",
                     max_sharing.map(|v| v.to_pv()).unwrap_or(PValue::Null),
                 ),
-                (
-                    "max_total_nodes_across_markers",
-                    max_total_nodes.to_pv(),
-                ),
+                ("max_total_nodes_across_markers", max_total_nodes.to_pv()),
                 ("not_inferred_from_rss", PValue::Bool(true)),
             ])),
             None,
@@ -3744,10 +3853,7 @@ fn extract_measurement_taxonomy(
 
     let source_value = match source_path {
         Some(s) if !s.is_empty() => PValue::str(s),
-        _ => analysis_ref
-            .get("source")
-            .cloned()
-            .unwrap_or(PValue::Null),
+        _ => analysis_ref.get("source").cloned().unwrap_or(PValue::Null),
     };
     let existing_sig = analysis_ref.get("instrumentation_signature");
     let sig_value = match existing_sig {
@@ -3833,7 +3939,10 @@ fn validate_taxonomy_workload(entry: &PValue) -> Vec<String> {
         }
         let status = f.get("status").cloned().unwrap_or(PValue::Null);
         let status_str = status.as_str().map(str::to_string);
-        if !matches!(status_str.as_deref(), Some("measured") | Some("unavailable")) {
+        if !matches!(
+            status_str.as_deref(),
+            Some("measured") | Some("unavailable")
+        ) {
             problems.push(format!(
                 "{name}: invalid status {}",
                 repr_msg(Some(&status))
@@ -3860,7 +3969,9 @@ fn validate_taxonomy_workload(entry: &PValue) -> Vec<String> {
             }
         } else {
             if status_str.as_deref() != Some("unavailable") {
-                problems.push(format!("{name}: unavailable field must have status=unavailable"));
+                problems.push(format!(
+                    "{name}: unavailable field must have status=unavailable"
+                ));
             }
             if !f.get("value").map(|v| v.is_null()).unwrap_or(true) {
                 problems.push(format!("{name}: unavailable field has non-null value"));
@@ -3964,7 +4075,8 @@ fn summarize_failure_probe(path: &Path, root: &Path) -> Result<PValue, LedgerErr
             ("derived_bytes_approx", derived),
         ]));
     }
-    let full = fs::read(path).map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
+    let full =
+        fs::read(path).map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
     Ok(PValue::obj(vec![
         ("schema", PValue::str("tekmerion.failure-probe-summary/v1")),
         ("path", PValue::Str(rel_or_str(path, root))),
@@ -3992,8 +4104,8 @@ fn build_taxonomy_report(
     let mut workloads: Vec<PValue> = Vec::new();
     for (_key, path) in sorted_paths {
         let (document, rel) = load_measurement(&path, root)?;
-        let raw = fs::read(&path)
-            .map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
+        let raw =
+            fs::read(&path).map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
         let sha = sha256_bytes(&raw);
         let bytes = raw.len() as i64;
         let analysis = analyze_measurement(&document, Some(&rel))?;
@@ -4059,7 +4171,7 @@ fn build_taxonomy_report(
     ]))
 }
 
-fn validate_taxonomy_report(doc: &PValue) -> Vec<String> {
+pub fn validate_taxonomy_report(doc: &PValue) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if doc.as_obj().is_none() {
         return vec!["taxonomy report is not an object".to_string()];
@@ -4199,12 +4311,7 @@ fn taxonomy_comparability(baseline_tax: &PValue, candidate_tax: &PValue) -> PVal
         PValue::Arr(
             TAXONOMY_FIELD_ORDER
                 .iter()
-                .filter(|n| {
-                    fields_obj
-                        .get(n)
-                        .map(pred)
-                        .unwrap_or(false)
-                })
+                .filter(|n| fields_obj.get(n).map(pred).unwrap_or(false))
                 .map(|n| PValue::str(*n))
                 .collect(),
         )
@@ -4257,7 +4364,11 @@ fn lifecycle_reference(root: &Path, path: Option<&Path>) -> Result<PValue, Ledge
             }
         }
         Some(p) => {
-            let resolved = if p.is_absolute() { p.to_path_buf() } else { root.join(p) };
+            let resolved = if p.is_absolute() {
+                p.to_path_buf()
+            } else {
+                root.join(p)
+            };
             Some(resolved)
         }
     };
@@ -4313,8 +4424,14 @@ fn build_default_gates(workloads: &[PValue]) -> PValue {
             None => w.get("task").map(py_str).unwrap_or_else(|| "None".into()),
         };
         let empty = PValue::obj(vec![]);
-        let ba = w.get("bytes_accounting").filter(|v| v.as_obj().is_some()).unwrap_or(&empty);
-        let sh = w.get("scaling_hooks").filter(|v| v.as_obj().is_some()).unwrap_or(&empty);
+        let ba = w
+            .get("bytes_accounting")
+            .filter(|v| v.as_obj().is_some())
+            .unwrap_or(&empty);
+        let sh = w
+            .get("scaling_hooks")
+            .filter(|v| v.as_obj().is_some())
+            .unwrap_or(&empty);
         let threshold_le = "candidate <= 1.10 * baseline (matched workload required)";
         let threshold_ge = "candidate >= 0.90 * baseline (matched workload required)";
         gates.push(PValue::obj(vec![
@@ -4342,7 +4459,9 @@ fn build_default_gates(workloads: &[PValue]) -> PValue {
             ("metric", PValue::str("allocated_in_run_bytes")),
             (
                 "current",
-                ba.get("allocated_in_run_bytes").cloned().unwrap_or(PValue::Null),
+                ba.get("allocated_in_run_bytes")
+                    .cloned()
+                    .unwrap_or(PValue::Null),
             ),
             ("status", PValue::str("baseline_recorded")),
             ("threshold", PValue::str(threshold_le)),
@@ -4352,7 +4471,9 @@ fn build_default_gates(workloads: &[PValue]) -> PValue {
             ("metric", PValue::str("peak_sharing_ratio")),
             (
                 "current",
-                sh.get("peak_sharing_ratio").cloned().unwrap_or(PValue::Null),
+                sh.get("peak_sharing_ratio")
+                    .cloned()
+                    .unwrap_or(PValue::Null),
             ),
             ("status", PValue::str("baseline_recorded")),
             ("threshold", PValue::str(threshold_ge)),
@@ -4399,7 +4520,8 @@ fn build_ledger(
     sorted_paths.sort_by(|a, b| a.0.cmp(&b.0));
     for (_key, path) in sorted_paths {
         let (document, rel) = load_measurement(&path, root)?;
-        let raw = fs::read(&path).map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
+        let raw =
+            fs::read(&path).map_err(|e| LedgerError::Other(format!("{}: {e}", path.display())))?;
         let sha = sha256_bytes(&raw);
         let bytes = raw.len() as i64;
         inputs.push(PValue::obj(vec![
@@ -4426,7 +4548,10 @@ fn build_ledger(
 
     let mut scaling_groups: BTreeMap<String, PValue> = BTreeMap::new();
     for w in &workloads {
-        let sh = w.get("scaling_hooks").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let sh = w
+            .get("scaling_hooks")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         let meta_key = PValue::Arr(vec![
             w.get("task").cloned().unwrap_or(PValue::Null),
             w.get("arch").cloned().unwrap_or(PValue::Null),
@@ -4445,7 +4570,10 @@ fn build_ledger(
                             ("task", w.get("task").cloned().unwrap_or(PValue::Null)),
                             ("arch", w.get("arch").cloned().unwrap_or(PValue::Null)),
                             ("op", w.get("op").cloned().unwrap_or(PValue::Null)),
-                            ("limb_width", sh.get("limb_width").cloned().unwrap_or(PValue::Null)),
+                            (
+                                "limb_width",
+                                sh.get("limb_width").cloned().unwrap_or(PValue::Null),
+                            ),
                             (
                                 "instruction_count",
                                 sh.get("instruction_count").cloned().unwrap_or(PValue::Null),
@@ -4461,12 +4589,20 @@ fn build_ledger(
             Some(v) if truthy(v) => v.clone(),
             _ => instrumentation_signature(&PValue::obj(vec![(
                 "options",
-                w.get("options").cloned().unwrap_or_else(|| PValue::obj(vec![])),
+                w.get("options")
+                    .cloned()
+                    .unwrap_or_else(|| PValue::obj(vec![])),
             )])),
         };
-        let ba = w.get("bytes_accounting").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let ba = w
+            .get("bytes_accounting")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         let run = PValue::obj(vec![
-            ("workload", w.get("workload").cloned().unwrap_or(PValue::Null)),
+            (
+                "workload",
+                w.get("workload").cloned().unwrap_or(PValue::Null),
+            ),
             ("source", w.get("source").cloned().unwrap_or(PValue::Null)),
             ("instrumentation_signature", sig),
             (
@@ -4491,11 +4627,15 @@ fn build_ledger(
             ),
             (
                 "peak_sharing_ratio",
-                sh.get("peak_sharing_ratio").cloned().unwrap_or(PValue::Null),
+                sh.get("peak_sharing_ratio")
+                    .cloned()
+                    .unwrap_or(PValue::Null),
             ),
             (
                 "allocated_in_run_bytes",
-                ba.get("allocated_in_run_bytes").cloned().unwrap_or(PValue::Null),
+                ba.get("allocated_in_run_bytes")
+                    .cloned()
+                    .unwrap_or(PValue::Null),
             ),
         ]);
         let group = scaling_groups.get_mut(&key).unwrap();
@@ -4530,12 +4670,13 @@ fn build_ledger(
             })
             .unwrap_or_default();
         let matched_instr = sigs.len() == 1;
-        let run_count = grp.get("runs").and_then(PValue::as_arr).map(|r| r.len()).unwrap_or(0);
+        let run_count = grp
+            .get("runs")
+            .and_then(PValue::as_arr)
+            .map(|r| r.len())
+            .unwrap_or(0);
         grp.set("matched_instrumentation", PValue::Bool(matched_instr));
-        grp.set(
-            "comparable",
-            PValue::Bool(run_count > 1 && matched_instr),
-        );
+        grp.set("comparable", PValue::Bool(run_count > 1 && matched_instr));
     }
 
     let lifecycle = lifecycle_reference(root, lifecycle_receipt)?;
@@ -4746,7 +4887,10 @@ fn gate_measurements(
     root: &Path,
     opts: &GateOptions,
 ) -> Result<PValue, LedgerError> {
-    if !matches!(opts.comparison_mode.as_str(), "permanent_pin" | "matched_policy_pair") {
+    if !matches!(
+        opts.comparison_mode.as_str(),
+        "permanent_pin" | "matched_policy_pair"
+    ) {
         return Err(LedgerError::ComparisonRefusal(format!(
             "unknown comparison_mode {}",
             py_repr_string(&opts.comparison_mode)
@@ -4801,7 +4945,10 @@ fn gate_measurements(
     }
 
     let compare_key = |w: &PValue| -> Vec<PValue> {
-        let sh = w.get("scaling_hooks").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let sh = w
+            .get("scaling_hooks")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         vec![
             w.get("task").cloned().unwrap_or(PValue::Null),
             w.get("arch").cloned().unwrap_or(PValue::Null),
@@ -4815,22 +4962,33 @@ fn gate_measurements(
         Some(v) if truthy(v) => v.clone(),
         _ => instrumentation_signature(&PValue::obj(vec![(
             "options",
-            baseline.get("options").cloned().unwrap_or_else(|| PValue::obj(vec![])),
+            baseline
+                .get("options")
+                .cloned()
+                .unwrap_or_else(|| PValue::obj(vec![])),
         )])),
     };
     let sig_c = match candidate.get("instrumentation_signature") {
         Some(v) if truthy(v) => v.clone(),
         _ => instrumentation_signature(&PValue::obj(vec![(
             "options",
-            candidate.get("options").cloned().unwrap_or_else(|| PValue::obj(vec![])),
+            candidate
+                .get("options")
+                .cloned()
+                .unwrap_or_else(|| PValue::obj(vec![])),
         )])),
     };
     let matched_instrumentation = sig_b == sig_c;
-    let compile_policy_matched = sig_b.get("compile_memory_policy") == sig_c.get("compile_memory_policy");
+    let compile_policy_matched =
+        sig_b.get("compile_memory_policy") == sig_c.get("compile_memory_policy");
     let b_recorded = policy_b.get_bool("recorded").unwrap_or(false);
     let c_recorded = policy_c.get_bool("recorded").unwrap_or(false);
     let compile_policy_classification = if b_recorded && c_recorded {
-        if compile_policy_matched { "matched" } else { "mismatch" }
+        if compile_policy_matched {
+            "matched"
+        } else {
+            "mismatch"
+        }
     } else if !b_recorded && !c_recorded {
         "both_unrecorded_legacy_default_assumed"
     } else {
@@ -4838,7 +4996,8 @@ fn gate_measurements(
     };
 
     let tax_b = extract_measurement_taxonomy(&baseline_doc, Some(&baseline), Some(&baseline_rel))?;
-    let tax_c = extract_measurement_taxonomy(&candidate_doc, Some(&candidate), Some(&candidate_rel))?;
+    let tax_c =
+        extract_measurement_taxonomy(&candidate_doc, Some(&candidate), Some(&candidate_rel))?;
     let methodology = taxonomy_comparability(&tax_b, &tax_c);
     let taxonomy_ok = methodology.get_bool("schema_ok").unwrap_or(false);
     let stage_b = runtime_stage_attribution_info(&baseline_doc, Some(&baseline));
@@ -4884,7 +5043,11 @@ fn gate_measurements(
                         .join("; ")
                 })
                 .unwrap_or_default();
-            if joined.is_empty() { "unavailable".to_string() } else { joined }
+            if joined.is_empty() {
+                "unavailable".to_string()
+            } else {
+                joined
+            }
         };
         if !stage_b_avail {
             comparability_reasons.push(format!(
@@ -4901,7 +5064,11 @@ fn gate_measurements(
     }
     let base_comparable = matched && matched_instrumentation && taxonomy_ok;
     let comparable = (base_comparable || (opts.allow_cross_workload && taxonomy_ok))
-        && (if opts.gate_scope == "runtime_stage" { stage_ok } else { true });
+        && (if opts.gate_scope == "runtime_stage" {
+            stage_ok
+        } else {
+            true
+        });
     if opts.comparison_mode == "matched_policy_pair" && !base_comparable {
         let detail = if comparability_reasons.is_empty() {
             "not matched".to_string()
@@ -4913,47 +5080,63 @@ fn gate_measurements(
         )));
     }
 
-    let metric_pair = |name: &str, bval: PValue, cval: PValue, direction: &str, threshold: String| -> PValue {
-        let mut ok: Option<bool> = None;
-        let status;
-        if bval.is_null() || cval.is_null() || value_is_zero(&bval) {
-            status = "not_applicable_missing_metric";
-        } else {
-            let bv = value_num_opt(&bval).unwrap_or(0.0);
-            let cv = value_num_opt(&cval).unwrap_or(0.0);
-            if direction == "le" {
-                let factor = if name == "peak_rss_kb" {
-                    opts.peak_rss_factor
-                } else if name == "peak_live_bytes" {
-                    opts.peak_live_factor
-                } else if name == "allocated_in_run_bytes" {
-                    opts.alloc_factor
-                } else {
-                    opts.peak_cgroup_factor
-                };
-                ok = Some(cv <= bv * factor);
+    let metric_pair =
+        |name: &str, bval: PValue, cval: PValue, direction: &str, threshold: String| -> PValue {
+            let mut ok: Option<bool> = None;
+            let status;
+            if bval.is_null() || cval.is_null() || value_is_zero(&bval) {
+                status = "not_applicable_missing_metric";
             } else {
-                ok = Some(cv >= bv * opts.min_sharing_factor);
+                let bv = value_num_opt(&bval).unwrap_or(0.0);
+                let cv = value_num_opt(&cval).unwrap_or(0.0);
+                if direction == "le" {
+                    let factor = if name == "peak_rss_kb" {
+                        opts.peak_rss_factor
+                    } else if name == "peak_live_bytes" {
+                        opts.peak_live_factor
+                    } else if name == "allocated_in_run_bytes" {
+                        opts.alloc_factor
+                    } else {
+                        opts.peak_cgroup_factor
+                    };
+                    ok = Some(cv <= bv * factor);
+                } else {
+                    ok = Some(cv >= bv * opts.min_sharing_factor);
+                }
+                status = if ok.unwrap_or(false) { "pass" } else { "fail" };
             }
-            status = if ok.unwrap_or(false) { "pass" } else { "fail" };
-        }
-        PValue::obj(vec![
-            ("metric", PValue::str(name)),
-            ("baseline", bval),
-            ("candidate", cval),
-            ("direction", PValue::str(direction)),
-            ("threshold", PValue::Str(threshold)),
-            ("status", PValue::str(status)),
-            ("pass", match ok {
-                Some(b) => PValue::Bool(b),
-                None => PValue::Null,
-            }),
-        ])
-    };
-    let ba_b = baseline.get("bytes_accounting").cloned().unwrap_or_else(|| PValue::obj(vec![]));
-    let ba_c = candidate.get("bytes_accounting").cloned().unwrap_or_else(|| PValue::obj(vec![]));
-    let sh_b = baseline.get("scaling_hooks").cloned().unwrap_or_else(|| PValue::obj(vec![]));
-    let sh_c = candidate.get("scaling_hooks").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+            PValue::obj(vec![
+                ("metric", PValue::str(name)),
+                ("baseline", bval),
+                ("candidate", cval),
+                ("direction", PValue::str(direction)),
+                ("threshold", PValue::Str(threshold)),
+                ("status", PValue::str(status)),
+                (
+                    "pass",
+                    match ok {
+                        Some(b) => PValue::Bool(b),
+                        None => PValue::Null,
+                    },
+                ),
+            ])
+        };
+    let ba_b = baseline
+        .get("bytes_accounting")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
+    let ba_c = candidate
+        .get("bytes_accounting")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
+    let sh_b = baseline
+        .get("scaling_hooks")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
+    let sh_c = candidate
+        .get("scaling_hooks")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
     let get_ba = |obj: &PValue, key: &str| obj.get(key).cloned().unwrap_or(PValue::Null);
     let get_sh = |obj: &PValue, key: &str| obj.get(key).cloned().unwrap_or(PValue::Null);
 
@@ -4996,10 +5179,7 @@ fn gate_measurements(
             stage_c.get("status").cloned().unwrap_or(PValue::Null),
         );
         if stage_b_avail && stage_c_avail {
-            cgroup_metric.set(
-                "ratio",
-                ratio_pv(Some(&stage_c_val), Some(&stage_b_val)),
-            );
+            cgroup_metric.set("ratio", ratio_pv(Some(&stage_c_val), Some(&stage_b_val)));
         } else {
             cgroup_metric.set("status", PValue::str("not_comparable"));
             cgroup_metric.set("pass", PValue::Null);
@@ -5081,10 +5261,7 @@ fn gate_measurements(
     }
     let overall = if !comparable {
         "not_comparable"
-    } else if metrics
-        .iter()
-        .all(|m| m.get_bool("pass").unwrap_or(false))
-    {
+    } else if metrics.iter().all(|m| m.get_bool("pass").unwrap_or(false)) {
         "pass"
     } else {
         "fail"
@@ -5098,7 +5275,10 @@ fn gate_measurements(
             ("baseline", ob.clone()),
             ("candidate", oc.clone()),
             ("ratio", ratio_pv(Some(&oc), Some(&ob))),
-            ("scope", PValue::str("whole_capture_including_compile_stage")),
+            (
+                "scope",
+                PValue::str("whole_capture_including_compile_stage"),
+            ),
             (
                 "status",
                 PValue::str("informational_excluded_from_runtime_stage_scope"),
@@ -5107,7 +5287,9 @@ fn gate_measurements(
             ("gating", PValue::Bool(false)),
             (
                 "threshold",
-                PValue::str("not applied in runtime_stage scope; overall gate scope remains authoritative"),
+                PValue::str(
+                    "not applied in runtime_stage scope; overall gate scope remains authoritative",
+                ),
             ),
         ]));
     }
@@ -5300,7 +5482,7 @@ fn gate_measurements(
     ]))
 }
 
-fn validate_ledger(doc: &PValue) -> Vec<String> {
+pub fn validate_ledger(doc: &PValue) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if doc.as_obj().is_none() {
         return vec!["ledger is not an object".to_string()];
@@ -5429,7 +5611,10 @@ fn validate_ledger(doc: &PValue) -> Vec<String> {
             }
         }
         let empty = PValue::obj(vec![]);
-        let obj_ledger = w.get("object_ledger").filter(|v| v.as_obj().is_some()).unwrap_or(&empty);
+        let obj_ledger = w
+            .get("object_ledger")
+            .filter(|v| v.as_obj().is_some())
+            .unwrap_or(&empty);
         let objects = obj_ledger
             .get("objects")
             .and_then(PValue::as_arr)
@@ -5443,7 +5628,13 @@ fn validate_ledger(doc: &PValue) -> Vec<String> {
             problems.push(format!("workload {idx} object count mismatch"));
         }
         for o in &objects {
-            for key in ["object_id", "role", "creation_seq", "last_seen_seq", "retention"] {
+            for key in [
+                "object_id",
+                "role",
+                "creation_seq",
+                "last_seen_seq",
+                "retention",
+            ] {
                 if !has_key(o, key) {
                     problems.push(format!("workload {idx} object missing {key}"));
                     break;
@@ -5482,7 +5673,10 @@ pub fn render_markdown(doc: &PValue) -> String {
     let mut lines: Vec<String> = Vec::new();
     lines.push("# Mathematical memory ledger (T11.123.2)".to_string());
     lines.push(String::new());
-    lines.push(format!("- schema: `{}`", doc.get_str("schema").unwrap_or("")));
+    lines.push(format!(
+        "- schema: `{}`",
+        doc.get_str("schema").unwrap_or("")
+    ));
     lines.push(format!(
         "- generated_by: `{}`",
         doc.get_str("generated_by").unwrap_or("")
@@ -5494,7 +5688,10 @@ pub fn render_markdown(doc: &PValue) -> String {
     lines.push(String::new());
     lines.push("| path | sha256 | bytes | role |".to_string());
     lines.push("|---|---|---:|---|".to_string());
-    let prov = doc.get("provenance").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+    let prov = doc
+        .get("provenance")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
     if let Some(inputs) = prov.get("inputs").and_then(PValue::as_arr) {
         for inp in inputs {
             lines.push(format!(
@@ -5506,7 +5703,10 @@ pub fn render_markdown(doc: &PValue) -> String {
             ));
         }
     }
-    let lpr = prov.get("lifecycle_perf_receipt").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+    let lpr = prov
+        .get("lifecycle_perf_receipt")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
     lines.push(String::new());
     if lpr.get_bool("present").unwrap_or(false) {
         lines.push(format!(
@@ -5526,12 +5726,22 @@ pub fn render_markdown(doc: &PValue) -> String {
     let workloads = doc.get("workloads").and_then(PValue::as_arr).unwrap_or(&[]);
     for w in workloads {
         let empty = PValue::obj(vec![]);
-        let ba = w.get("bytes_accounting").filter(|v| v.as_obj().is_some()).unwrap_or(&empty);
-        let sh = w.get("scaling_hooks").filter(|v| v.as_obj().is_some()).unwrap_or(&empty);
+        let ba = w
+            .get("bytes_accounting")
+            .filter(|v| v.as_obj().is_some())
+            .unwrap_or(&empty);
+        let sh = w
+            .get("scaling_hooks")
+            .filter(|v| v.as_obj().is_some())
+            .unwrap_or(&empty);
         let peak_rss = match ba.get("peak_rss_kb") {
             None | Some(PValue::Null) => "-".to_string(),
             Some(v) => {
-                let val = if truthy(v) { num(Some(v)).as_f64() * 1024.0 } else { 0.0 };
+                let val = if truthy(v) {
+                    num(Some(v)).as_f64() * 1024.0
+                } else {
+                    0.0
+                };
                 fmt3(val / (1024.0 * 1024.0))
             }
         };
@@ -5603,7 +5813,10 @@ pub fn render_markdown(doc: &PValue) -> String {
     lines.push("## Hotspot and mechanism".to_string());
     lines.push(String::new());
     for w in workloads {
-        let h = w.get("hotspot").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let h = w
+            .get("hotspot")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         lines.push(format!(
             "### {}",
             py_str_md(w.get("workload").unwrap_or(&PValue::Null))
@@ -5639,7 +5852,10 @@ pub fn render_markdown(doc: &PValue) -> String {
         ));
         lines.push(format!(
             "- has force-atom prove marker: `{}`",
-            py_str_md(h.get("has_force_atom_prove_marker").unwrap_or(&PValue::Null))
+            py_str_md(
+                h.get("has_force_atom_prove_marker")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(format!(
             "- RSS max bytes: `{}`; cgroup peak bytes: `{}`; oom_kill: `{}`",
@@ -5664,7 +5880,10 @@ pub fn render_markdown(doc: &PValue) -> String {
     lines.push("## Object lifecycle summary".to_string());
     lines.push(String::new());
     for w in workloads {
-        let ol = w.get("object_ledger").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let ol = w
+            .get("object_ledger")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         lines.push(format!(
             "### {}",
             py_str_md(w.get("workload").unwrap_or(&PValue::Null))
@@ -5674,7 +5893,10 @@ pub fn render_markdown(doc: &PValue) -> String {
             "- tracked objects: {}; retained at end: {}; reclaimed before end: {}",
             py_str_md(ol.get("tracked_object_count").unwrap_or(&PValue::Null)),
             py_str_md(ol.get("retained_at_end_count").unwrap_or(&PValue::Null)),
-            py_str_md(ol.get("reclaimed_before_end_count").unwrap_or(&PValue::Null))
+            py_str_md(
+                ol.get("reclaimed_before_end_count")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(format!(
             "- note: {}",
@@ -5712,7 +5934,10 @@ pub fn render_markdown(doc: &PValue) -> String {
     lines.push("## Amplification and memory per relationship".to_string());
     lines.push(String::new());
     for w in workloads {
-        let amp = w.get("amplification").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let amp = w
+            .get("amplification")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         let mpr = w
             .get("memory_per_relationship")
             .cloned()
@@ -5724,11 +5949,17 @@ pub fn render_markdown(doc: &PValue) -> String {
         lines.push(String::new());
         lines.push(format!(
             "- allocation to peak live ratio: `{}`",
-            py_str_md(amp.get("allocation_to_peak_unique_ratio").unwrap_or(&PValue::Null))
+            py_str_md(
+                amp.get("allocation_to_peak_unique_ratio")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(format!(
             "- peak live to startup live ratio: `{}`",
-            py_str_md(amp.get("peak_live_to_startup_live_ratio").unwrap_or(&PValue::Null))
+            py_str_md(
+                amp.get("peak_live_to_startup_live_ratio")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(format!(
             "- peak unique term bytes: `{}`; peak tree bytes: `{}`",
@@ -5737,7 +5968,10 @@ pub fn render_markdown(doc: &PValue) -> String {
         ));
         lines.push(format!(
             "- least sharing item: `{}`",
-            py_str_md(amp.get("least_sharing_ratio_at_high_depth").unwrap_or(&PValue::Null))
+            py_str_md(
+                amp.get("least_sharing_ratio_at_high_depth")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(format!(
             "- peak relationship marker: `{}`",
@@ -5745,12 +5979,18 @@ pub fn render_markdown(doc: &PValue) -> String {
         ));
         lines.push(format!(
             "- max assumption-term unique bytes: `{}`; max theorem unique bytes: `{}`",
-            py_str_md(mpr.get("max_largest_asl_term_unique_bytes").unwrap_or(&PValue::Null)),
+            py_str_md(
+                mpr.get("max_largest_asl_term_unique_bytes")
+                    .unwrap_or(&PValue::Null)
+            ),
             py_str_md(mpr.get("max_thm_max_unique_bytes").unwrap_or(&PValue::Null))
         ));
         lines.push(format!(
             "- top live amplification boundaries: `{}`",
-            py_str_md(amp.get("top_live_amplification_boundaries").unwrap_or(&PValue::Null))
+            py_str_md(
+                amp.get("top_live_amplification_boundaries")
+                    .unwrap_or(&PValue::Null)
+            )
         ));
         lines.push(String::new());
     }
@@ -5788,7 +6028,10 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
     let mut lines: Vec<String> = Vec::new();
     lines.push("# Measurement taxonomy and matched methodology (T11.126.5)".to_string());
     lines.push(String::new());
-    lines.push(format!("- schema: `{}`", doc.get_str("schema").unwrap_or("")));
+    lines.push(format!(
+        "- schema: `{}`",
+        doc.get_str("schema").unwrap_or("")
+    ));
     lines.push(format!(
         "- generated_by: `{}`",
         doc.get_str("generated_by").unwrap_or("")
@@ -5798,17 +6041,30 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
     lines.push(String::new());
     lines.push("## Principles".to_string());
     lines.push(String::new());
-    for p in doc.get("principles").and_then(PValue::as_arr).unwrap_or(&[]) {
+    for p in doc
+        .get("principles")
+        .and_then(PValue::as_arr)
+        .unwrap_or(&[])
+    {
         lines.push(format!("- {}", py_str_md(p)));
     }
     lines.push(String::new());
     lines.push("## Field definitions".to_string());
     lines.push(String::new());
-    lines.push("| field | unit | source kind | definition | semantics | comparable across runs |".to_string());
+    lines.push(
+        "| field | unit | source kind | definition | semantics | comparable across runs |"
+            .to_string(),
+    );
     lines.push("|---|---|---|---|---|---|".to_string());
-    let defs = doc.get("definitions").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+    let defs = doc
+        .get("definitions")
+        .cloned()
+        .unwrap_or_else(|| PValue::obj(vec![]));
     for name in TAXONOMY_FIELD_ORDER {
-        let spec = defs.get(name).cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let spec = defs
+            .get(name)
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         lines.push(format!(
             "| `{name}` | {} | {} | {} | {} | {} |",
             py_str_md(spec.get("unit").unwrap_or(&PValue::Null)),
@@ -5838,14 +6094,20 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
                 ));
             }
         }
-        let pol = w.get("compile_memory_policy").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let pol = w
+            .get("compile_memory_policy")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         lines.push(format!(
             "- compile_memory_policy: recorded={} ocamlparam=`{}` interpretation=`{}`",
             py_str_md(pol.get("recorded").unwrap_or(&PValue::Null)),
             py_str_md(pol.get("ocamlparam").unwrap_or(&PValue::Null)),
             py_str_md(pol.get("interpretation").unwrap_or(&PValue::Null))
         ));
-        let val = w.get("validation").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+        let val = w
+            .get("validation")
+            .cloned()
+            .unwrap_or_else(|| PValue::obj(vec![]));
         lines.push(format!(
             "- taxonomy validation: ok={} problems={}",
             py_str_md(val.get("ok").unwrap_or(&PValue::Null)),
@@ -5874,11 +6136,8 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
             }
             let prov = f.get("provenance").cloned().unwrap_or(PValue::Null);
             let details = f.get("details").cloned().unwrap_or(PValue::Null);
-            let note = PValue::obj(vec![
-                ("provenance", prov),
-                ("details", details),
-            ])
-            .dumps_compact(true, true);
+            let note = PValue::obj(vec![("provenance", prov), ("details", details)])
+                .dumps_compact(true, true);
             lines.push(format!(
                 "| `{name}` | {} | {} | {} | {} | {} | {} | `{}` |",
                 value_text,
@@ -5891,7 +6150,10 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
             ));
         }
     }
-    if let Some(aux) = doc.get("auxiliary_failure_probe").filter(|v| v.as_obj().is_some()) {
+    if let Some(aux) = doc
+        .get("auxiliary_failure_probe")
+        .filter(|v| v.as_obj().is_some())
+    {
         lines.push(String::new());
         lines.push("## Auxiliary failure-probe evidence".to_string());
         lines.push(String::new());
@@ -5909,7 +6171,10 @@ pub fn render_taxonomy_markdown(doc: &PValue) -> String {
         lines.push("| case | raw fields | derived bytes (approx) |".to_string());
         lines.push("|---|---|---|".to_string());
         for case in aux.get("cases").and_then(PValue::as_arr).unwrap_or(&[]) {
-            let raw = case.get("raw").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+            let raw = case
+                .get("raw")
+                .cloned()
+                .unwrap_or_else(|| PValue::obj(vec![]));
             let tag = match raw.get("tag").filter(|v| !v.is_null()) {
                 Some(t) => py_str_md(t),
                 None => format!(
@@ -5975,11 +6240,7 @@ fn write_text_parent(path: &Path, text: &str) -> Result<(), String> {
     write_bytes_parent(path, text.as_bytes())
 }
 
-fn parse_value_arg(
-    argv: &[String],
-    i: &mut usize,
-    name: &str,
-) -> Result<String, i32> {
+fn parse_value_arg(argv: &[String], i: &mut usize, name: &str) -> Result<String, i32> {
     if *i + 1 >= argv.len() {
         eprintln!("memory_ledger.py: error: argument {name}: expected one argument");
         return Err(2);
@@ -6128,16 +6389,18 @@ pub fn run(argv: &[String]) -> i32 {
                 },
                 Err(rc) => return rc,
             },
-            "--gate-scope" => match take_value(&mut i) {
-                Ok(v) => {
-                    if !matches!(v.as_str(), "overall" | "runtime_stage") {
-                        eprintln!("memory_ledger.py: error: argument --gate-scope: invalid choice: '{v}'");
-                        return 2;
+            "--gate-scope" => {
+                match take_value(&mut i) {
+                    Ok(v) => {
+                        if !matches!(v.as_str(), "overall" | "runtime_stage") {
+                            eprintln!("memory_ledger.py: error: argument --gate-scope: invalid choice: '{v}'");
+                            return 2;
+                        }
+                        gate_scope = v;
                     }
-                    gate_scope = v;
+                    Err(rc) => return rc,
                 }
-                Err(rc) => return rc,
-            },
+            }
             "--allow-cross-workload" => {
                 allow_cross_workload = true;
                 i += 1;
@@ -6162,7 +6425,9 @@ pub fn run(argv: &[String]) -> i32 {
                 return rc;
             }
             let Some(out_json) = out_json else {
-                eprintln!("memory_ledger.py: error: the following arguments are required: --out-json");
+                eprintln!(
+                    "memory_ledger.py: error: the following arguments are required: --out-json"
+                );
                 return 2;
             };
             let doc = match build_ledger(&measurements, &root, lifecycle_receipt.as_deref()) {
@@ -6183,7 +6448,11 @@ pub fn run(argv: &[String]) -> i32 {
                     return print_refused(&e);
                 }
             }
-            let wls = doc.get("workloads").and_then(PValue::as_arr).map(|a| a.len()).unwrap_or(0);
+            let wls = doc
+                .get("workloads")
+                .and_then(PValue::as_arr)
+                .map(|a| a.len())
+                .unwrap_or(0);
             let inputs = doc
                 .get("provenance")
                 .and_then(|p| p.get("inputs"))
@@ -6204,7 +6473,9 @@ pub fn run(argv: &[String]) -> i32 {
                 return rc;
             }
             let Some(out_json) = out_json else {
-                eprintln!("memory_ledger.py: error: the following arguments are required: --out-json");
+                eprintln!(
+                    "memory_ledger.py: error: the following arguments are required: --out-json"
+                );
                 return 2;
             };
             let doc = match build_taxonomy_report(&measurements, &root, failure_probe.as_deref()) {
@@ -6225,7 +6496,11 @@ pub fn run(argv: &[String]) -> i32 {
                     return print_refused(&e);
                 }
             }
-            let wls = doc.get("workloads").and_then(PValue::as_arr).map(|a| a.len()).unwrap_or(0);
+            let wls = doc
+                .get("workloads")
+                .and_then(PValue::as_arr)
+                .map(|a| a.len())
+                .unwrap_or(0);
             println!(
                 "memory_ledger: taxonomy=ok workloads={} fields={} bytes={} sha256={}",
                 wls,
@@ -6237,7 +6512,9 @@ pub fn run(argv: &[String]) -> i32 {
         }
         "validate" => {
             let Some(ledger) = ledger else {
-                eprintln!("memory_ledger.py: error: the following arguments are required: --ledger");
+                eprintln!(
+                    "memory_ledger.py: error: the following arguments are required: --ledger"
+                );
                 return 2;
             };
             let text = match fs::read_to_string(&ledger) {
@@ -6253,7 +6530,11 @@ pub fn run(argv: &[String]) -> i32 {
                 eprintln!("memory_ledger: validate=FAIL {}", problems.join("; "));
                 return 1;
             }
-            let wls = doc.get("workloads").and_then(PValue::as_arr).map(|a| a.len()).unwrap_or(0);
+            let wls = doc
+                .get("workloads")
+                .and_then(PValue::as_arr)
+                .map(|a| a.len())
+                .unwrap_or(0);
             println!(
                 "memory_ledger: validate=ok schema={} workloads={}",
                 doc.get_str("schema").unwrap_or(""),
@@ -6266,7 +6547,9 @@ pub fn run(argv: &[String]) -> i32 {
                 return rc;
             }
             let Some(ledger) = ledger else {
-                eprintln!("memory_ledger.py: error: the following arguments are required: --ledger");
+                eprintln!(
+                    "memory_ledger.py: error: the following arguments are required: --ledger"
+                );
                 return 2;
             };
             let fresh = match build_ledger(&measurements, &root, lifecycle_receipt.as_deref()) {
@@ -6281,7 +6564,10 @@ pub fn run(argv: &[String]) -> i32 {
             let problems = if stored.is_empty() {
                 vec!["empty ledger".to_string()]
             } else {
-                match std::str::from_utf8(&stored).ok().and_then(|t| read_json_str_py_loose(t).ok()) {
+                match std::str::from_utf8(&stored)
+                    .ok()
+                    .and_then(|t| read_json_str_py_loose(t).ok())
+                {
                     Some(doc) => validate_ledger(&doc),
                     None => vec!["invalid ledger JSON".to_string()],
                 }
@@ -6362,7 +6648,11 @@ pub fn run(argv: &[String]) -> i32 {
                     eprintln!("memory_ledger: adjudicate=FAIL {}", problems.join("; "));
                     return 1;
                 }
-                let wls = fresh.get("workloads").and_then(PValue::as_arr).map(|a| a.len()).unwrap_or(0);
+                let wls = fresh
+                    .get("workloads")
+                    .and_then(PValue::as_arr)
+                    .map(|a| a.len())
+                    .unwrap_or(0);
                 println!(
                     "memory_ledger: adjudicate=ok ledger_sha256={} workloads={}",
                     sha256_bytes(&stored_bytes),
@@ -6383,7 +6673,10 @@ pub fn run(argv: &[String]) -> i32 {
                     eprintln!("memory_ledger: adjudicate=FAIL wrong gate schema");
                     return 1;
                 }
-                let inputs = gate_doc.get("inputs").cloned().unwrap_or_else(|| PValue::obj(vec![]));
+                let inputs = gate_doc
+                    .get("inputs")
+                    .cloned()
+                    .unwrap_or_else(|| PValue::obj(vec![]));
                 let braw = inputs
                     .get("baseline")
                     .and_then(|b| b.get("path"))
@@ -6396,8 +6689,16 @@ pub fn run(argv: &[String]) -> i32 {
                     .unwrap_or("");
                 let bpath_raw = PathBuf::from(braw);
                 let cpath_raw = PathBuf::from(craw);
-                let bpath = if bpath_raw.is_absolute() { bpath_raw } else { root.join(&bpath_raw) };
-                let cpath = if cpath_raw.is_absolute() { cpath_raw } else { root.join(&cpath_raw) };
+                let bpath = if bpath_raw.is_absolute() {
+                    bpath_raw
+                } else {
+                    root.join(&bpath_raw)
+                };
+                let cpath = if cpath_raw.is_absolute() {
+                    cpath_raw
+                } else {
+                    root.join(&cpath_raw)
+                };
                 if !bpath.is_file() || !cpath.is_file() {
                     eprintln!("memory_ledger: adjudicate=FAIL missing gate input measurement");
                     return 1;
@@ -6419,7 +6720,9 @@ pub fn run(argv: &[String]) -> i32 {
                     alloc_factor: fth("alloc_factor", 1.10),
                     min_sharing_factor: fth("min_sharing_factor", 0.90),
                     peak_cgroup_factor: fth("peak_cgroup_factor", 1.10),
-                    allow_cross_workload: gate_doc.get_bool("allow_cross_workload").unwrap_or(false),
+                    allow_cross_workload: gate_doc
+                        .get_bool("allow_cross_workload")
+                        .unwrap_or(false),
                     comparison_mode: gate_doc
                         .get_str("comparison_mode")
                         .unwrap_or("permanent_pin")
@@ -6471,7 +6774,9 @@ pub fn run(argv: &[String]) -> i32 {
                 return 2;
             };
             let Some(out_json) = out_json.as_ref() else {
-                eprintln!("memory_ledger.py: error: the following arguments are required: --out-json");
+                eprintln!(
+                    "memory_ledger.py: error: the following arguments are required: --out-json"
+                );
                 return 2;
             };
             let comparison_mode = if matched_policy_comparison {
@@ -6529,9 +6834,7 @@ pub fn run(argv: &[String]) -> i32 {
                             2
                         }
                         LedgerError::ComparisonRefusal(m) => {
-                            eprintln!(
-                                "memory_ledger: REFUSED matched policy comparison: {m}"
-                            );
+                            eprintln!("memory_ledger: REFUSED matched policy comparison: {m}");
                             2
                         }
                         LedgerError::Other(m) => {

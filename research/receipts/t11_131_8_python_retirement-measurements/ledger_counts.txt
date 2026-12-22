@@ -1,0 +1,1 @@
+retired_files=310 retired_bytes=8593974 retired_lines=208714 frozen_oracles_retained=12

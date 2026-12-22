@@ -1,7 +1,7 @@
 # XCII.695 — Montgomery proof-construction scaling curve
 
 Task **T11.109.8**, receipt **XCII.695**.  Deterministic output of
-`research/experiments/xcii695/scaling.py` from committed receipts,
+the native `experiment_xcii695_scaling` tool from committed receipts,
 stored run logs and the tracked constructor.  No coverage, synthesis or
 official-evaluator claim is made.
 
@@ -68,7 +68,7 @@ Sizes above are deterministic.  Wall-clock generation timing is measured
 separately because it is host-dependent:
 
 ```sh
-python3 research/experiments/xcii695/scaling.py --timing
+cargo run --offline --quiet --bin experiment_xcii695_scaling -- --timing
 ```
 
 The measured result is written to `constructor-timing.json`.
@@ -79,13 +79,13 @@ The measured result is written to `constructor-timing.json`.
 |---|---|---:|---|
 | `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |
 | `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |
-| `research/dev-corpus/mont/gen_tactics.py` | constructor input | 39120 | `44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d` |
-| `research/dev-corpus/mont/gen_layout.py` | constructor input | 2328 | `2b20aea9ba57eb624e73d63e50e6f7d8cf3f1901f8414ffa6ed3c5aea6d89773` |
+| `src/bin/dev_corpus_mont_gen_tactics.rs` | constructor input | 333 | `a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93` |
+| `src/tools/dev_corpus_generators.rs` | constructor input | 42667 | `1fc03b929df668386b58d858de2bff64835edc4532b8ca2a493f32f90e4e183b` |
 | `research/dev-corpus/mont/montmul_n4_base.tactic` | constructor input | 54416 | `47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef` |
-| `research/dev-corpus/mont/gen_mont_help_widths.py` | constructor input | 11982 | `44435e2e04e2583c988fe0951e568d5911b82434ca6fe2a21b01be0d8381f362` |
-| `research/dev-corpus/mont/mont_help_widths.ml` | constructor input | 99860 | `1b63589b051f94da9ecf21aa05d55a216a1d85f4f9e40fbb906ef3f1c2443259` |
-| `research/dev-corpus/mont/mont_help_extra.ml` | constructor input | 21922 | `267f63a6e2b184b0e58a2f7dbb6538def78a1df3f64f2775e785a285db100e49` |
-| `tools/dev_corpus_mont.py` | constructor input | 75533 | `ffe9ded808b5aa5b69101a942d18d60094f1fddc802cb42b18b9fe91c54bda07` |
+| `src/bin/dev_corpus_mont_gen_mont_help_widths.rs` | constructor input | 390 | `902a548d35c4254249817b5320dc67476b5efc1202427dea98cbc644c4c44254` |
+| `research/dev-corpus/mont/mont_help_widths.ml` | constructor input | 70996 | `71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff` |
+| `research/dev-corpus/mont/mont_help_extra.ml` | constructor input | 24788 | `14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff` |
+| `src/bin/dev_corpus_mont.rs` | constructor input | 292 | `1c77851350fa212dcb879c586d015caaa0a4970b9f7936692d3576c80db6c1ea` |
 | `.bench/xcii637/recur_n4_full.run.out` | stored run log n=4 | 802865 | `558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700` |
 | `.bench/xcii637/recur_n5_full.run.out` | stored run log n=5 | 809653 | `1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513` |
 | `.bench/xcii637/recur_n6_full.run.out` | stored run log n=6 | 816840 | `4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30` |

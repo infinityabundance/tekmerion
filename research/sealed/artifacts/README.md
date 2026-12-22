@@ -34,9 +34,9 @@ See `../SELECTION.md` §7 for the construction-freeze / trusted-base separation.
 ## Commands
 
 ```
-python3 tools/frozen_artifact.py verify  --manifest research/sealed/frozen.json
-python3 tools/frozen_artifact.py list    --manifest research/sealed/frozen.json
-python3 tools/frozen_artifact.py restore --manifest research/sealed/frozen.json \
+target/debug/frozen_artifact verify  --manifest research/sealed/frozen.json
+target/debug/frozen_artifact list    --manifest research/sealed/frozen.json
+target/debug/frozen_artifact restore --manifest research/sealed/frozen.json \
                                          --name emit_x86 --to /tmp/emit_x86
 ```
 

@@ -196,11 +196,11 @@ application and carries `"scope": "conv"`.
 | File | Purpose |
 |---|---|
 | `trace/exptrace_failure.ml` | `tac_failure` record with `scope = "tactic"`, `conv_failure` record with `scope = "conv"`, `exptrace_guard`, `exptrace_guard_conv`, and optional `exptrace_failures_dump : string -> unit`. `exptrace_guard` writes one JSON object per line to `<dir>/<tacname>.failures.jsonl` at record time; `exptrace_guard_conv` writes to `<dir>/<convname>.conv.failures.jsonl`. Both close the file and then re-raise unchanged. Only per-name counters are held in memory. The dump only consolidates journals into arrays. Loaded inside HOL Light after `exportTrace.ml`; dependency-free (no Yojson and no `ExportTrace` use); uses the standard library plus HOL Light's `goal`/`pp_print_goal`/`term`/`string_of_term`. The recording directory is `exptrace_failures_set_dir`, else `TEKMERION_FAILURE_DIR`, else `./tekmerion-failures`. |
-| `tools/patch_wrapper.py` | Rewrites only the application lines of the generated wrappers: tactics become `exptrace_guard "<tacname>" trace_goal_before (fun () -> <application> (trace_asl,trace_g))`, and conversions become `exptrace_guard_conv "<convname>" <input-term> (fun () -> <application>)`. Leaves the `exptrace_add_tac` and `exptrace_add_conv` emissions byte-for-byte intact. Idempotent; fails closed if a wrapper shape or a conversion input term is not found. |
-| `tools/test_write_through.py` | Compiles the real module against stubs for `goal`, `pp_print_goal`, `term`, and `string_of_term`; records one tactic failure and one conversion failure; calls no dump; asserts `<tacname>.failures.jsonl` and `<conv>.conv.failures.jsonl` already contain one valid JSON object each, with the expected fields and scopes. Also exercises consolidation, its overwrite refusal, and both directory fallbacks (`TEKMERION_FAILURE_DIR`, `./tekmerion-failures`). |
+| `patch_wrapper` (`src/bin/patch_wrapper.rs`) | Rewrites only the application lines of the generated wrappers: tactics become `exptrace_guard "<tacname>" trace_goal_before (fun () -> <application> (trace_asl,trace_g))`, and conversions become `exptrace_guard_conv "<convname>" <input-term> (fun () -> <application>)`. Leaves the `exptrace_add_tac` and `exptrace_add_conv` emissions byte-for-byte intact. Idempotent; fails closed if a wrapper shape or a conversion input term is not found. |
+| `tests/write_through.rs` | Compiles the real module against stubs for `goal`, `pp_print_goal`, `term`, and `string_of_term`; records one tactic failure and one conversion failure; calls no dump; asserts `<tacname>.failures.jsonl` and `<conv>.conv.failures.jsonl` already contain one valid JSON object each, with the expected fields and scopes. Also exercises consolidation, its overwrite refusal, and both directory fallbacks (`TEKMERION_FAILURE_DIR`, `./tekmerion-failures`). |
 | `tools/run_traces.sh` | Builds or reuses one instrumented proof binary and **executes** it. Removes or creates the success and failure directories immediately before the run, so `exptrace_dump`'s `Sys.mkdir` sees a non-existent success leaf; runs the binary from the s2n-bignum root, where the proof's ELF paths resolve. `--stock` uses the unpatched wrapper, `--inject` inserts a probe at the start of the first proof, `--reuse` is keyed on the proof, injection, mode, wrapper, and success directory. |
-| `tools/run_traces_inject.py` | Narrow text helper for `run_traces.sh --inject`: inserts `<TACTIC> THEN` at the first non-empty tactic line after the first proof goal, or exits non-zero if the file does not look like a `prove` script. |
-| `tools/trace_conformance.py` | Aligns stock and patched success records by `(tactic, ordinal within file)` and asserts equality on `tactic`, `definition_line_number`, `user_line_number`, `goal_before`, `goals_after`, `num_subgoals`, `arg_names`, `arg_types`, `arg_values`, `arg_exprs`. Normalises JSON key order and whitespace only; values are compared exactly. Prints a per-field diff and exits non-zero on any difference. Skips conversion success traces; conversion failure journals are a separate channel. |
+| `run_traces_inject` (`src/bin/run_traces_inject.rs`) | Narrow text helper for `run_traces.sh --inject`: inserts `<TACTIC> THEN` at the first non-empty tactic line after the first proof goal, or exits non-zero if the file does not look like a `prove` script. |
+| `trace_conformance` (`src/bin/trace_conformance.rs`) | Aligns stock and patched success records by `(tactic, ordinal within file)` and asserts equality on `tactic`, `definition_line_number`, `user_line_number`, `goal_before`, `goals_after`, `num_subgoals`, `arg_names`, `arg_types`, `arg_values`, `arg_exprs`. Normalises JSON key order and whitespace only; values are compared exactly. Prints a per-field diff and exits non-zero on any difference. Skips conversion success traces; conversion failure journals are a separate channel. |
 | `trace/fixtures/kernel_wrapper_before.ml` | Faithful generated wrapper excerpt: two tactic wrappers (zero-arg and one-arg) plus one conversion wrapper. |
 | `trace/fixtures/kernel_wrapper_after.ml` | Expected patched output: both tactic applications are guarded and the conversion application is guarded with `exptrace_guard_conv`. |
 | `trace/fixtures/conformance/stock/REWRITE_TAC.json` | Stock success records used by the conformance self-test. |
@@ -220,7 +220,7 @@ application and carries `"scope": "conv"`.
    `exptrace_add_conv` blocks are not touched:
 
    ```sh
-   python3 tools/patch_wrapper.py kernel_wrapper.ml kernel_wrapper.patched.ml
+   target/debug/patch_wrapper kernel_wrapper.ml kernel_wrapper.patched.ml
    ```
 
    The patched form of each tactic application is:
@@ -303,7 +303,7 @@ application and carries `"scope": "conv"`.
    file:
 
    ```sh
-   python3 tools/trace_conformance.py stock_dir patched_dir
+   target/debug/trace_conformance stock_dir patched_dir
    ```
 
 9. Run the offline scaffold checks:
@@ -322,7 +322,7 @@ application and carries `"scope": "conv"`.
     tools/run_traces.sh --stock --success-dir baseline-001 word_max
     tools/run_traces.sh --success-dir probe-001 --failure-dir probe-failures-001 \
       --inject 'TRY (FAIL_TAC "probe")' word_max
-    python3 tools/trace_conformance.py baseline-001 run-001
+    target/debug/trace_conformance baseline-001 run-001
     ```
 
     The first command is the patched run, the second the unpatched baseline for conformance,
@@ -332,13 +332,13 @@ application and carries `"scope": "conv"`.
 
 ### Limitations of this scaffold
 
-- **Conversions are guarded on the failure side only.** `patch_wrapper.py` wraps each
+- **Conversions are guarded on the failure side only.** `patch_wrapper` wraps each
   generated conversion application with `exptrace_guard_conv`, which writes
   `<convname>.conv.failures.jsonl` and re-raises unchanged. The `exptrace_add_conv` success
-  records are byte-for-byte unchanged, and `trace_conformance.py` still skips conversion
+  records are byte-for-byte unchanged, and `trace_conformance` still skips conversion
   success traces (it does not compare them).
 - **The offline harness uses stubs; the module is also load-checked against HOL Light.**
-  `tools/test_write_through.py` proves the write-through and JSONL shape with `type goal =
+  `tests/write_through.rs` proves the write-through and JSONL shape with `type goal =
   string`, `type term = string`, and stub `pp_print_goal`/`string_of_term`. Separately, the
   tracked module has been loaded in the prepared HOL Light session after `exportTrace.ml`
   and exercised with `exptrace_guard`, `exptrace_guard_conv`, and `exptrace_failures_dump`.

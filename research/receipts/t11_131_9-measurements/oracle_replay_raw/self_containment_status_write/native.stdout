@@ -1,0 +1,1 @@
+self_containment_status: wrote /tmp/tek-replay-official/self_containment_status_write/status.json (165427 bytes), /tmp/tek-replay-official/self_containment_status_write/status.md (54684 bytes); official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 strict_headline='246 self-contained accepted + 33 pending repair'

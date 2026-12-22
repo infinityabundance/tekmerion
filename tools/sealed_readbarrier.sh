@@ -30,7 +30,7 @@
 # The allow / allow-rw / deny sets come from one authoritative source:
 #   * ad hoc, with --allow / --allow-rw / --deny; or
 #   * a JSON manifest passed with --manifest, validated fail-closed by
-#     tools/validate_barrier_manifest.py (schema, absolute paths, two-way
+#     the native `validate_barrier_manifest` binary (schema, absolute paths, two-way
 #     overlap, non-empty allow set). Mixing --manifest with --allow/
 #     --allow-rw/--deny is refused (exit 2) so there is only one source.
 #   A manifest run records the resolved manifest path and its SHA-256 in the log.

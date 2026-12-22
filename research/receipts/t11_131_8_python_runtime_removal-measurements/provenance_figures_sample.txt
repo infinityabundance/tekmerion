@@ -1,0 +1,15 @@
+arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT
+  provenance:       structural
+  own_upstream:     arm/bignum_mul_4_8.ml
+  own_run:          9
+  other_file:       arm/bignum_invsqrt_p25519.ml
+  other_run:        9
+  nontrivial_lines: 279
+  answer_sha256:    b6b40f58cb969e0b13ea9510f01165c3cff1f1a6412e89f0b7202fc9be8aaa3c
+  human_body:       9019424
+  generated_body:   8535257
+  abs_diff:         -484167
+  ratio:            0.946320
+  classification:   structural
+  solver:           none
+

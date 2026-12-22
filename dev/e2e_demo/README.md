@@ -6,9 +6,12 @@ This directory is **exploration-plane tooling**. It is not production code.
   adjudicator or any public API. Nothing under `src/**` references it.
 - It adds **nothing** to `Cargo.toml`, the crate include list, or any build
   input. It is not compiled by `cargo` and is not part of a release.
-- It uses **only the Python 3 standard library** by default. The optional kernel
-  re-check (`--with-kernel`) invokes the existing `tools/sealed_capture.sh`
-  under `tools/cap.sh`; it is off by default and gated in the tests.
+- Its Python prototype (`demo.py`, `test_demo.py`) is retired in
+  `research/rust-port-deletions.json`; the native Rust port is the
+  `dev_e2e_demo` binary (`src/bin/dev_e2e_demo.rs`, `src/tools/dev_e2e_demo_demo.rs`)
+  and invokes native tools only. The optional kernel re-check (`--with-kernel`)
+  invokes the existing `tools/sealed_capture.sh` under `tools/cap.sh`; it is off
+  by default and gated in the tests.
 - It does **not** construct a proof, run a solver, or change any coverage.
 
 ## The boundary (explicit)
@@ -38,9 +41,9 @@ code. It writes only inside a temporary workspace, plus a `demo-log.json` there.
 | component | how it is used |
 |---|---|
 | `research/evidence/x86.bignum_madd/` | the real bundle (`answer.answer`, `verdict.txt`, `object.o`, `statement.query.txt`, `sealed.transcript.xz`, `MANIFEST.json`); copied into the workspace, never edited in place |
-| `tools/evidence_dimensions.py --check-bundle` | re-hashes every file against `MANIFEST.json` and binds artifact roles to their anchors |
-| `tools/evidence_dimensions.py --admit-observation` | recomputes every component of the real `bound-observation/v1` record from the bytes it names and admits it |
-| `dev/failure_store/store.py` | content-addressed `FailureEvent` with typed outcome, classification, provenance, and `verify()` |
+| native `evidence_dimensions --check-bundle` (`src/bin/evidence_dimensions.rs`) | re-hashes every file against `MANIFEST.json` and binds artifact roles to their anchors |
+| native `evidence_dimensions --admit-observation` (`src/bin/evidence_dimensions.rs`) | recomputes every component of the real `bound-observation/v1` record from the bytes it names and admits it |
+| native `failure_store` (`src/tools/failure_store.rs`, `src/bin/failure_store.rs`) | content-addressed `FailureEvent` with typed outcome, classification, provenance, and `verify()` |
 | `tools/sealed_capture.sh` + `tools/cap.sh` | optional real kernel re-check of the modified object under a `3G` address-space cap |
 
 ## The 16-step sequence
@@ -124,18 +127,18 @@ Consequently two runs produce an identical `demo-log.json` apart from the single
 
 ```sh
 # Fast path (no kernel). Exits 0; writes demo-log.json into a temp workspace.
-python3 dev/e2e_demo/demo.py
+target/debug/dev_e2e_demo
 
 # Keep the workspace and/or choose where to write the log.
-python3 dev/e2e_demo/demo.py --workspace /tmp/my-e2e --log /tmp/my-log.json
+target/debug/dev_e2e_demo --workspace /tmp/my-e2e --log /tmp/my-log.json
 
 # Optional real kernel re-check, bounded by the mandatory 3G cap.
 # Run the whole demo under cap.sh when requested:
-tools/cap.sh --timeout 2400 3G -- python3 dev/e2e_demo/demo.py --with-kernel
+tools/cap.sh --timeout 2400 3G -- target/debug/dev_e2e_demo --with-kernel
 
 # Tests (fast path; the kernel test is skipped unless enabled).
-python3 -m unittest discover -s dev/e2e_demo -p 'test_*.py' -v
-TEKMERION_E2E_KERNEL=1 python3 -m unittest discover -s dev/e2e_demo -p 'test_*.py' -v
+cargo test --offline --test t11_131_8c_python_test_batch e2e_demo
+TEKMERION_E2E_KERNEL=1 cargo test --offline --test t11_131_8c_python_test_batch e2e_demo
 ```
 
 ## Resources

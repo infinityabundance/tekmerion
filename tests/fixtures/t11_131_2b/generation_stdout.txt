@@ -24,5 +24,5 @@ inventory_policy undeclared
 statement_unknown 0: -
 certificate_unavailable 46 transplanted 44 sets_equal=False subset_of_transplanted=False
 bound_observations: used=0 unavailable=0 current_artifact_superseded=0
-freeze_authenticity: no
+freeze_authenticity: yes
 bindings: statement=279/279 executable=279/279 certificate=233/279 semantics=0/279 dependencies=279/279 target_manifest=279/279 kernel=0/279 engine=0/279 configuration=0/279 ledger=279/279 observation=279/279 transcript=0/279 verdict=279/279

@@ -75,12 +75,12 @@ check_file tools/check_kernel_library.sh 'CAP="${TEKMERION_KERNEL_CAP:-16G}"' \
 check_file tools/check_kernel_library.sh '[--cap 16G]' \
   "tools/check_kernel_library.sh usage shows 16G"
 
-check_file tools/re_adjudicate.py 'parser.add_argument("--cap", default="16G")' \
-  "tools/re_adjudicate.py default cap is 16G"
-check_file tools/bound_observation_from_capture.py 'parser.add_argument("--cap", default="16G")' \
-  "tools/bound_observation_from_capture.py default cap is 16G"
-check_file tools/sealed_bench.py '(e.g. 16G)' \
-  "tools/sealed_bench.py documents 16G"
+check_file src/tools/re_adjudicate.rs 'cap: "16G".into()' \
+  "src/tools/re_adjudicate.rs default cap is 16G"
+check_file src/tools/bound_observation.rs 'cap: "16G".into()' \
+  "src/tools/bound_observation.rs default cap is 16G"
+check_file src/tools/sealed_bench.rs '(e.g. 16G)' \
+  "src/tools/sealed_bench.rs documents 16G"
 
 check_file tools/mem_guard.sh 'capture -> 3G    lemma -> 6G    build -> 16G    test -> 16G' \
   "tools/mem_guard.sh class map has 16G build/test"

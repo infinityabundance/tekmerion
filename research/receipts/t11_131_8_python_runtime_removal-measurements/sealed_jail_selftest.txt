@@ -1,0 +1,28 @@
+cap.sh: preflight memory available_gb=102 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+HOST_CHECK (stat only, no content read)
+HOST_ABSENT  /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml
+HOST_ABSENT  /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cdiv.ml
+HOST_ABSENT  /mnt/1tb_kingston/Tekmerion/proofs/bignum_amontredc.ml
+HOST_PRESENT /mnt/1tb_kingston/Tekmerion/.bench/ml_files
+JAIL_CHECK task=arm.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT arch=arm
+JAIL_MIRROR_PROOF /repo/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml
+ALLOWED object /repo/.bench/s2n-bignum/arm/generic/bignum_amontredc.o
+DENIED /mnt/1tb_kingston/Tekmerion/.bench/ml_files [absent]
+DENIED /repo/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml [sh: line 18: /repo/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml: No such file or directory]
+DENIED /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml [sh: line 18: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_amontredc.ml: No such file or directory]
+DENIED /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cdiv.ml [sh: line 18: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cdiv.ml: No such file or directory]
+DENIED /mnt/1tb_kingston/Tekmerion/proofs/bignum_amontredc.ml [sh: line 18: /mnt/1tb_kingston/Tekmerion/proofs/bignum_amontredc.ml: No such file or directory]
+SELFTEST_RESULT denied=all object=readable rc=0
+REFUSED: working tree is not clean under tools or src: M src/tools/mod.rs
+SEALED_GUARD_SELFTEST attestation=local-fallback reason=dirty-worktree
+SEALED_GUARD ok listed-object accepted stage=construction rc=1
+ROUTE_REASON reason=constructive-gap shape=almost_montgomery_square operands=a modulo n
+REFUSED at close: "arm.bignum_amontsqr.BIGNUM_AMONTSQR_CORRECT" parses as almost_montgomery_square (operands: a modulo n); no constructor is registered - needs almost-Montgomery square congruence
+SEALED_GUARD ok unlisted-task refused rc=1
+refused: held-out task id "arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT" is not in the sealed manifest
+SEALED_GUARD ok tampered-manifest refused rc=1
+refused: sealed manifest digest 3fd63cdbdfe9feb2f7f2ec1b355a5f092e446d19faad7d378425edf020d45728 does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)
+SEALED_GUARD ok tampered-emitter refused rc=1
+refused: emitter digest 70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f does not match the freeze attestation (0000000000000000000000000000000000000000000000000000000000000000)
+SELFTEST_RESULT denied=all object=readable sealed_guard=list+unlisted+manifest+emitter rc=0
+cap.sh: group=813111 rc=0 sampled_group_peak_rss_kb=17468 max_process_vmhwm_kb=6648 elapsed_s=0.167

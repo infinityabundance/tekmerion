@@ -683,6 +683,73 @@ let () =
     (fwd_elim_max_columns > 0 && fwd_elim_max_rows > 0 &&
      fwd_elim_max_added > 0 && fwd_elim_max_total_rows > 0 &&
      fwd_elim_max_rounds > 0);
+  check "elim: added row cap raised to bounded 64"
+    (fwd_elim_max_added = 64);
+
+  (* T11.135.1 continuation: a raw nullspace basis larger than the remaining
+     budget must be filtered by proportional/duplicate row checks and admit
+     only genuinely new primitive rows up to the budget (never discarding the
+     whole call, never exceeding the cap).  Target t, rows: duplicate of row 1,
+     a 2x multiple of row 1, and two genuinely new rows.  Nullspace dimension
+     4 with 2 new rows. *)
+  let et = var "et_t" and ex1 = var "et_x1"
+  and ex2 = var "et_x2" and ex3 = var "et_x3" in
+  let et_form f = row_of_form f in
+  let et_rows_triples = [
+    et_form ([(et, one); (ex1, one)], fwd_zero);
+    et_form ([(et, one); (ex1, one)], fwd_zero);
+    et_form ([(et, i 2); (ex1, i 2)], fwd_zero);
+    et_form ([(et, one); (ex2, one)], fwd_zero);
+    et_form ([(et, one); (ex3, one)], fwd_zero);
+  ] in
+  let et_rows = List.map (fun (r,form,_) -> (r, form)) et_rows_triples in
+  let et_hyps = List.map (fun (_,_,tm) -> tm) et_rows_triples in
+  let et_check_admitted rows expected =
+    List.length rows = expected &&
+    List.for_all (fun (th, form) ->
+        Num.eq_num (bridge_lf_coeff et (fst form)) fwd_zero &&
+        (match fwd_elim_row_form th with
+         | Some f -> fwd_elim_form_eq f form
+         | None -> false) &&
+        List.for_all (fun h -> List.exists (aconv h) et_hyps) (hyp th) &&
+        (let g = List.fold_left (fun acc (_,k) ->
+             if Num.eq_num k fwd_zero then acc
+             else let ak = Num.abs_num k in
+               if Num.eq_num acc fwd_zero then ak else gcd_num acc ak)
+             fwd_zero (fst form) in
+         let g = if Num.eq_num g fwd_zero then Num.abs_num (snd form) else g in
+         Num.eq_num g fwd_one)) rows in
+  let (st_ef1, out_ef1) =
+    fwd_eliminate_binary_rows ~max_added:1 et_rows [et] in
+  check "elim: raw basis over budget filters to one new row"
+    (st_ef1 = "added" && et_check_admitted out_ef1 1);
+  let (st_ef2, out_ef2) =
+    fwd_eliminate_binary_rows ~max_added:2 et_rows [et] in
+  check "elim: raw basis over budget admits up to budget"
+    (st_ef2 = "added" && et_check_admitted out_ef2 2);
+  let (st_efall, out_efall) =
+    fwd_eliminate_binary_rows et_rows [et] in
+  check "elim: duplicate and proportional rows skipped"
+    (st_efall = "added" && et_check_admitted out_efall 2);
+  check "elim: deterministic admitted order prefix"
+    ((match out_ef1, out_efall with
+      | [(_, f1)], (_, f2) :: _ -> fwd_elim_form_eq f1 f2
+      | _ -> false) &&
+     (match out_ef2, out_efall with
+      | [f1; f2], [g1; g2] ->
+          fwd_elim_form_eq (snd f1) (snd g1) &&
+          fwd_elim_form_eq (snd f2) (snd g2)
+      | _ -> false));
+  let (st_ef0, out_ef0) =
+    fwd_eliminate_binary_rows ~max_added:0 et_rows [et] in
+  check "elim: zero added budget refuses without rows"
+    (st_ef0 = "cap_added" && out_ef0 = []);
+  check "elim: admitted rows are distinct new forms"
+    (match out_efall with
+     | [(_, f1); (_, f2)] ->
+         not (fwd_elim_form_eq f1 f2) &&
+         not (fwd_elim_forms_proportional f1 f2)
+     | _ -> false);
 
   let (st_scaled, out_scaled) =
     let (rows_triples, targets, _) = make_chain "sub" 3 true in

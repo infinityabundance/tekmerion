@@ -1938,11 +1938,12 @@ fn native_contamination_checks(root: &Path) -> Vec<(&'static str, bool)> {
             );
         let fake = tmp.join("fake-root");
         let fake_tools = fake.join("tools");
-        if fs::create_dir_all(&fake_tools).is_ok() {
+        let fake_src_tools = fake.join("src/tools");
+        if fs::create_dir_all(&fake_tools).is_ok() && fs::create_dir_all(&fake_src_tools).is_ok() {
             for rel in [
                 "tools/sealed_clean_fork_server.ml",
-                "tools/sealed_clean_capture.py",
-                "tools/library_trust_guard.py",
+                "src/tools/sealed_clean_capture.rs",
+                "src/tools/library_trust_guard.rs",
             ] {
                 let _ = fs::copy(root.join(rel), fake.join(rel));
             }

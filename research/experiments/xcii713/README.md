@@ -11,10 +11,13 @@ carry-bound instance and the canonical relational emission pre-flight prototype.
   the lifted `bignum_demont_dev_n4` borrow recurrence, the obstruction witness,
   the certified carry bound and its refusals, and the canonical transition /
   relation / emission fingerprints.
-- `report.py` — deterministic generator; validates the captured report digest
-  and the input fixture digests and writes `report.json` and `report.md`.
+- `experiment_xcii713_report` (`src/bin/experiment_xcii713_report.rs`) — deterministic
+  native Rust generator; validates the captured report digest and the input fixture
+  digests and writes `report.json` and `report.md`. The retired Python prototype is
+  recorded in `research/rust-port-deletions.json`.
 - `report.json`, `report.md` — deterministic report and human view.
-- `test_report.py` — determinism, digest binding, input digest and tamper tests.
+- `tests/xcii713_carry_bound_canonical.rs` — determinism, digest binding, input
+  digest and tamper tests (native Rust).
 
 ## Concrete instance
 
@@ -45,8 +48,8 @@ ARM carry recurrences via `CanonicalRelationSet`, `CanonicalTransitionForm` and
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii713/sessions.jsonl \
   tools/cap_cargo.sh --timeout 1200 6G -- cargo test --offline \
   --test xcii713_carry_bound_canonical deterministic_carry_bound_report_and_digest -- --nocapture
-python3 research/experiments/xcii713/report.py --check
-python3 research/experiments/xcii713/test_report.py -v
+cargo run --offline --quiet --bin experiment_xcii713_report -- --check
+cargo test --offline --test xcii713_carry_bound_canonical
 ```
 
 ## Limits

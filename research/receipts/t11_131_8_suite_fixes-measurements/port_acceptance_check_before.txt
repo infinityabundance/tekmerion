@@ -1,0 +1,1 @@
+cap.sh: heavy-session lock busy: /mnt/1tb_kingston/Tekmerion/.bench/.heavy.lock is held by another capped run; refusing to launch (one heavy session at a time)

@@ -1,0 +1,35 @@
+{
+  "content_read": false,
+  "counts": {
+    "dirs": null,
+    "files": null
+  },
+  "exposure_log": "research/axis-a/proof-consultations.jsonl",
+  "locked": true,
+  "repo": "/tmp/tek-replay-official/proof_access_status_locked/repo",
+  "roots": [
+    {
+      "counts_source": "unknown-locked",
+      "dirs": null,
+      "entries_all_locked": null,
+      "exists": true,
+      "files": null,
+      "locked": true,
+      "mode": "0000",
+      "path": ".bench/s2n-bignum/arm/proofs"
+    },
+    {
+      "counts_source": "unknown-locked",
+      "dirs": null,
+      "entries_all_locked": null,
+      "exists": true,
+      "files": null,
+      "locked": true,
+      "mode": "0000",
+      "path": ".bench/ml_files"
+    }
+  ],
+  "schema": "tekmerion.proof-access-status/v1",
+  "state_file": ".bench/proof-access-state.json",
+  "state_manifest_used_for_locked": false
+}

@@ -1,6 +1,6 @@
 # XCII.695 — Montgomery constructor memory optimisation
 
-Deterministic report from `research/experiments/xcii695/optimisation.py`.
+Deterministic report from the native `experiment_xcii695_optimisation` tool.
 The tracked generator variant `--variant opt` applies generic phase-local
 proof-state pruning; the committed base answers remain unchanged.
 
@@ -94,7 +94,7 @@ sealed: CHECKED: kernel rc=0, adjudicator rc=0
 |---|---|---:|---|
 | `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |
 | `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |
-| `research/dev-corpus/mont/gen_tactics.py` | tracked constructor (opt/profile variants) | 39120 | `44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d` |
+| `src/bin/dev_corpus_mont_gen_tactics.rs` | tracked native constructor (opt/profile variants) | 333 | `a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93` |
 | `.bench/xcii695/opt/montmul_n4.tactic` | stored opt answer n=4 | 54762 | `d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce` |
 | `.bench/xcii695/opt/montmul_n5.tactic` | stored opt answer n=5 | 56964 | `c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f` |
 | `.bench/xcii695/opt/montmul_n6.tactic` | stored opt answer n=6 | 59095 | `ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af` |

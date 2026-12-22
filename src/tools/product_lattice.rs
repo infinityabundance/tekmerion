@@ -37,7 +37,7 @@ impl Refusal {
     }
 }
 
-type R<T> = Result<T, Refusal>;
+pub type R<T> = Result<T, Refusal>;
 
 fn ref_js(code: &str, detail: J) -> Refusal {
     Refusal {
@@ -148,7 +148,7 @@ impl Op {
 }
 
 #[derive(Debug, Clone)]
-struct DecodedProgram {
+pub struct DecodedProgram {
     source: String,
     arch: String,
     instructions: usize,
@@ -747,7 +747,7 @@ fn decode_x86_line(line: &str, index: usize, raw: &str) -> R<Vec<Op>> {
     ))
 }
 
-fn decode_text(text: &str, source: &str) -> R<DecodedProgram> {
+pub fn decode_text(text: &str, source: &str) -> R<DecodedProgram> {
     let arch = detect_arch(text);
     let mut ops: Vec<Op> = Vec::new();
     let mut decoded_lines = 0usize;
@@ -1636,7 +1636,7 @@ fn canonical_signature(
     ])
 }
 
-fn recognize_program(program: &DecodedProgram) -> J {
+pub fn recognize_program(program: &DecodedProgram) -> J {
     match recognize_program_inner(program) {
         Ok(mut result) => {
             result.insert("status", J::str("recognized"));
@@ -2322,7 +2322,7 @@ fn recognize_program_inner(program: &DecodedProgram) -> R<J> {
 
 // ---------- Karatsuba ----------
 
-fn certify_karatsuba(width_bits: i64, n: i64, split: i64, trials: usize, seed: u64) -> R<J> {
+pub fn certify_karatsuba(width_bits: i64, n: i64, split: i64, trials: usize, seed: u64) -> R<J> {
     if width_bits <= 0 || width_bits > 64 {
         return Err(ref_js(
             "InvalidWidth",
@@ -2498,7 +2498,7 @@ fn fixture_paths(root: &Path, fixture_root: &Path) -> Vec<PathBuf> {
     paths
 }
 
-fn recognize_file(path: &Path) -> J {
+pub fn recognize_file(path: &Path) -> J {
     let mut entry = obj(vec![("path", J::Null)]);
     if guard_path(path).is_err() {
         let exc = guard_path(path).err().unwrap();

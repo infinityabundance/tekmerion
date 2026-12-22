@@ -1,0 +1,45 @@
+README.md:130:**Proof access, sealed-results schema and OTS status.** Human-proof roots (`.bench/s2n-bignum/arm/proofs`, `.bench/s2n-bignum/x86/proofs`, `.bench/ml_files`) are default-deny locked (mode 000; 1,393 files / 7 directories) by the native `proof_access` binary (the frozen retain oracle `tools/proof_access.py` is kept read-only for parity only); any `unlock` or `unlock-run` requires a non-empty reason and operator and first appends a mandatory JSONL exposure record to `research/axis-a/proof-consultations.jsonl`, and `unlock-run` re-locks in a `finally` block (XCII.684; decision `0002` dated addendum). The real tree is locked and the exposure log is empty (0 records). `sealed_bench` (native `src/bin/sealed_bench.rs`) records the emitter-only outcome as `emitted` (never `proved`) and carries a separate `kernel_verdict` column (`not-run`/`checked`/`residual`/`refused`); the reserve2 companion CSV is normalized and the historical sealed-results CSVs remain immutable (XCII.683). OTS status is tracked durably in `research/ots-status.json`: **23 anchors, 2 originally Bitcoin-block attested, 14 gained upgraded Bitcoin-block attestations under `research/ots-upgrades/`, and 7 remain calendar-only pending** (`sealed-reserve-v4.json.ots`, `sealed-reserve-v5.json.ots`, `research/sealed/reserve3/attempt2/preregistration.json.ots`, `research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots`,
+README.md:309:  `sealed_report` (native `src/bin/sealed_report.rs`; frozen retain oracle `tools/sealed_report.py` read-only for parity) reads legacy `proved` through an alias while new output is `emitted`;
+README.md:319:  refuses unwitnessed selection. The native `proof_access` binary (`tools/proof_access.py` retained read-only as a frozen oracle) locked **1,393 files / 7 directories**
+dev/assurance_lifecycle/README.md:9:- Its Python prototypes (`demo.py`, `lifecycle.py`, `test_lifecycle.py`) are
+dev/assurance_lifecycle/README.md:28:  prototype `tools/evidence_dimensions.py` is recorded in
+dev/dsfb_discovery/README.md:44:| native `src/tools/dev_dsfb_discovery_discovery.rs` | loader, R0–R4 classifier, certificate registry, rule library, deterministic selector, coverage evaluation, `discover()` trace (Python prototype `discovery.py` retired in `research/rust-port-deletions.json`) |
+dev/dsfb_discovery/README.md:45:| native `src/bin/dev_dsfb_discovery_demo.rs` / `src/tools/dev_dsfb_discovery_demo.rs` | runnable trace; exits non-zero on an invariant violation (prototype `demo.py` retired) |
+dev/e2e_demo/README.md:9:- Its Python prototype (`demo.py`, `test_demo.py`) is retired in
+dev/failure_store/README.md:12:- The Python prototype `store.py` is retired in
+dev/invariant_placement/README.md:39:The class-A model in the native port (`src/tools/dev_invariant_placement_placement.rs`; the retired Python prototype was `demo.py`, recorded in `research/rust-port-deletions.json`) follows the emitted order recorded in XCII.483
+dev/research_scheduler/README.md:4:`dev/research_scheduler/schedule.py`, recorded in
+dev/todo_tracker/README.md:12:- The Python prototype modules (`tracker.py`, `parser.py`, `review.py`,
+dev/todo_tracker/README.md:13:  `storage.py`) are retired in `research/rust-port-deletions.json`; the native
+research/dev-corpus/ct-loop/README.md:3:`dev_corpus_ct_loop_gen_loop_select` (native; retired Python prototype `gen_loop_select.py` in `research/rust-port-deletions.json`) deterministically generates
+research/dev-corpus/mont/README.md:12:| `dev_corpus_mont_gen_mont_help_widths` (native; retired prototype `gen_mont_help_widths.py` in `research/rust-port-deletions.json`) | deterministic generator for `mont_help_widths.ml`; emits instantiations of the committed width-generic lemmas for widths 5–9 (no n = 4 proof-body copying). |
+research/dev-corpus/mont/README.md:17:| `src/tools/dev_corpus_generators.rs` (native layout helper; retired `gen_layout.py`) | deterministic instruction layout helper derived from committed native `dev_corpus_mont` (`src/tools/dev_corpus_generators.rs`) (no scratch imports). |
+research/dev-corpus/mont/README.md:18:| `dev_corpus_mont_gen_tactics` (native; retired `gen_tactics.py`) | deterministic width-general montmul tactic constructor for widths 4..9; width 4 is the committed base template and widths 5..9 reproduce the kernel-checked answers (`sha256 29f9cefe…` .. `801fb26c…`).  Variants: `--variant base` (default, kernel-checked answers), `--variant profile` (RSS/heap probes), `--variant opt` (phase-local proof-state pruning; kernel-checked at widths 4–6 in XCII.695), `--variant opt_profile`. |
+research/dev-corpus/mont/README.md:19:| `tests/dev_corpus_mont_test_constructor.rs` (native; retired `test_constructor.py`) | deterministic constructor tests: base/template bytes, widths 4..9 answer sha256s, repeatability, variants, CLI and no-scratch/no-proof guard. |
+research/dev-corpus/mont/README.md:20:| `dev_corpus_mont_gen_mont_help_image` (native; retired `gen_mont_help_image.py`) | deterministic emitter for the preloaded-image generator, loader module and semantic checker (reads committed helper sources + `tools/w1_hol_capture.ml` helpers only). |
+research/experiments/xcii464/README.md:398:- `experiment_xcii464_generate_variants` (native; `src/bin/experiment_xcii464_generate_variants.rs`, `src/tools/generate_variants.rs`) — deterministic three-operator generator/runner. The Python prototypes `generate_variants.py` and `asm_mutations.py` are retired in `research/rust-port-deletions.json`.
+research/experiments/xcii655/README.md:9:  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` are
+research/experiments/xcii664/README.md:13:  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+research/experiments/xcii666/README.md:14:  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+research/experiments/xcii669/README.md:27:  `generate_madd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+research/experiments/xcii672/README.md:30:  `generate_madd_variants.py`, `run_sweep.py`, `run_part_b.py` and
+research/experiments/xcii672/README.md:31:  `test_generator.py` retired in `research/rust-port-deletions.json`) — adapted
+research/experiments/xcii678/README.md:25:the Python prototype `research/experiments/xcii678/classify_reserve.py` is
+research/experiments/xcii678/README.md:45:- retired prototype `research/experiments/xcii678/classify_reserve.py` sha256
+research/experiments/xcii684/README.md:5:mechanical kernel-witness rule in `tools/reserve_scope.py` against
+research/experiments/xcii684/README.md:25:  Python prototype `recheck_reserve_scope.py` retired in
+research/experiments/xcii684/README.md:30:- `tools/reserve_scope.py` — retained frozen oracle for fail-closed witness
+research/experiments/xcii684/README.md:33:  Python prototype `research/sealed/reserve3/select_reserve3.py` retired) —
+research/experiments/xcii694/README.md:10:  Python prototypes `classify_montmul_rows.py` and `test_classifier.py` retired
+research/experiments/xcii695/README.md:10:- `experiment_xcii695_scaling` (native; Python prototype `scaling.py` retired in
+research/experiments/xcii695/README.md:20:- `experiment_xcii695_optimisation` (native; Python prototype `optimisation.py`
+research/experiments/xcii695/README.md:52:`research/dev-corpus/mont/gen_tactics.py` is retired in
+research/experiments/xcii710/README.md:11:  `upstream_baseline.py` retired in `research/rust-port-deletions.json`) /
+research/experiments/xcii710/README.md:18:  `gen_event_trace.py` retired in `research/rust-port-deletions.json`) —
+research/experiments/xcii712/README.md:12:  Python prototypes `classify_montmul_rows.py` and `test_classifier.py` retired
+research/experiments/xcii746/README.md:53:python3 combine-answer-and-setup.py work-t11_114_5-<short> 1
+research/experiments/xcii771/README.md:53:(`attempt_ledger.py validate` rc=0, `attempt_budget.py check-ledger --budget 1
+research/experiments/xcii771/README.md:66:- `tooling-incident-M011.json` — an initial M011 invocation failed before kernel launch (rc=127, doubled relative workdir path); fixed in `tools/mutation_harness.py`; a fresh preregistered budget-1 run at the normal workdir is the recorded outcome.
+research/sealed/population2/README.md:23:- `sealed_population2_build_artifacts` (native; retired `build_artifacts.py`) — a thin path adapter that runs the unchanged
+research/sealed/reserve3/README.md:4:`src/tools/sealed_reserve3_select.rs`; the Python prototype `select_reserve3.py`
+research/sealed/reserve3/README.md:7:through the retained frozen oracle `tools/reserve_scope.py`.**

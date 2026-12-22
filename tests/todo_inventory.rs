@@ -120,26 +120,67 @@ fn anonymous_collisions_are_disambiguated_deterministically() {
 
 #[test]
 fn real_todo_inventory_is_self_consistent() {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("TODO.md");
-    let text = std::fs::read_to_string(&path).expect("read the repository TODO.md");
-    let inventory = inventory(&text);
-
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    // The active root TODO.md after the T11.125.7 split.
+    let active_path = root.join("TODO.md");
+    let active_text = std::fs::read_to_string(&active_path).expect("read the repository TODO.md");
+    let active = inventory(&active_text);
     assert_eq!(
-        inventory.total,
-        inventory.items.len(),
+        active.total,
+        active.items.len(),
         "total must equal the item count"
     );
     assert!(
-        inventory.total > 1000,
-        "the historical TODO.md has well over 1000 boxes, got {}",
-        inventory.total
+        active.total > 0,
+        "the active TODO.md must contain checklist boxes"
     );
     assert!(
-        count(&inventory, "PARTIAL") >= 1,
+        count(&active, "PARTIAL") >= 1,
+        "the active TODO.md must expose its partial boxes"
+    );
+    assert!(
+        active
+            .items
+            .iter()
+            .all(|item| item.disposition != "SATISFIED"),
+        "no item may be reported SATISFIED"
+    );
+    // The historical >1000-box queue now lives in the split legacy file; the
+    // original large-file assertions apply there.
+    let legacy_path = root.join("research/todo-open/legacy-pre-t11.md");
+    let legacy_text =
+        std::fs::read_to_string(&legacy_path).expect("read the historical legacy TODO queue");
+    let legacy = inventory(&legacy_text);
+    assert_eq!(
+        legacy.total,
+        legacy.items.len(),
+        "total must equal the item count"
+    );
+    assert!(
+        legacy.total > 1000,
+        "the historical legacy TODO queue has well over 1000 boxes, got {}",
+        legacy.total
+    );
+    assert!(
+        count(&legacy, "PARTIAL") >= 1,
         "the historical [~] items (ALE.01/ALE.04) must be seen"
     );
     assert!(
-        inventory
+        legacy
+            .items
+            .iter()
+            .any(|item| item.id.starts_with("ALE.01")),
+        "the historical [~] ALE.01 item must be seen"
+    );
+    assert!(
+        legacy
+            .items
+            .iter()
+            .any(|item| item.id.starts_with("ALE.04")),
+        "the historical [~] ALE.04 item must be seen"
+    );
+    assert!(
+        legacy
             .items
             .iter()
             .all(|item| item.disposition != "SATISFIED"),

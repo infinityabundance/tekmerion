@@ -35,34 +35,47 @@ pub const UNSET: &str = "unset";
 /// Variables the **Rust binary** reads. Asserted against `src/` by
 /// `declared_binary_vars_match_the_source`.
 pub const ENV_VARS: &[&str] = &[
+    "TEKMERION_ADJUDICATOR",
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_ASCII",
+    "TEKMERION_BIN",
+    "TEKMERION_BIN_DIR",
     "TEKMERION_BREAK_ACC",
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
     "TEKMERION_CANCEL_GRACE_MS",
+    "TEKMERION_CAP_LEDGER",
     "TEKMERION_CERT_TRACE",
     "TEKMERION_CONFIG",
     "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DEPENDENCY_NONEMPTY",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
+    "TEKMERION_EXPERIMENT",
     "TEKMERION_FAULT",
+    "TEKMERION_JOURNAL_MAX_BYTES",
     "TEKMERION_LOOP_CONJUNCTS",
     "TEKMERION_MADD_PROLOGUE_UNGUARDED",
+    "TEKMERION_MANIFEST",
     "TEKMERION_MULADD_ANSWER",
+    "TEKMERION_OUT_ROOT",
     "TEKMERION_PARTIAL",
     "TEKMERION_PARTIAL_TERMS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_PROFILE",
     "TEKMERION_REDUCED_MOTION",
+    "TEKMERION_REPO_ROOT",
+    "TEKMERION_RESULT_MAX_BYTES",
+    "TEKMERION_RUN_RETENTION",
+    "TEKMERION_RUN_RETENTION_BYTES",
     "TEKMERION_SIM_BACKEND",
     "TEKMERION_STATE_DIR",
     "TEKMERION_STRICT_ACC",
     "TEKMERION_STRICT_CERT",
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
+    "TEKMERION_TAG",
     "TEKMERION_TEST_PHASE_DELAY_MS",
     "TEKMERION_THEME",
     "TEKMERION_WATCH_ITERATIONS",
@@ -85,30 +98,42 @@ pub const EMITTED_ENV_VARS: &[&str] = &["TEKMERION_LIVENESS"];
 /// Every declared variable, sorted. This is the set the freeze binds and
 /// verifies; nothing outside this list is read by Tekmerion's own code.
 pub const ALL_ENV_VARS: &[&str] = &[
+    "TEKMERION_ADJUDICATOR",
     "TEKMERION_ALG_CLOSE",
     "TEKMERION_ASCII",
+    "TEKMERION_BIN",
+    "TEKMERION_BIN_DIR",
     "TEKMERION_BREAK_ACC",
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",
     "TEKMERION_BREAK_ZT",
     "TEKMERION_CANCEL_GRACE_MS",
+    "TEKMERION_CAP_LEDGER",
     "TEKMERION_CERT_TRACE",
     "TEKMERION_CONFIG",
     "TEKMERION_DEPENDENCY_ASSEMBLY",
     "TEKMERION_DEPENDENCY_NONEMPTY",
     "TEKMERION_DSFB_BASELINE",
     "TEKMERION_EMPTY_LEMMA_INDEX",
+    "TEKMERION_EXPERIMENT",
     "TEKMERION_FAULT",
+    "TEKMERION_JOURNAL_MAX_BYTES",
     "TEKMERION_LIVENESS",
     "TEKMERION_LOOP_CONJUNCTS",
     "TEKMERION_MADD_PROLOGUE_UNGUARDED",
+    "TEKMERION_MANIFEST",
     "TEKMERION_MULADD_ANSWER",
+    "TEKMERION_OUT_ROOT",
     "TEKMERION_PARTIAL",
     "TEKMERION_PARTIAL_TERMS",
     "TEKMERION_PROBLEMS",
     "TEKMERION_PROFILE",
     "TEKMERION_RECORD_ANSWERS",
     "TEKMERION_REDUCED_MOTION",
+    "TEKMERION_REPO_ROOT",
+    "TEKMERION_RESULT_MAX_BYTES",
+    "TEKMERION_RUN_RETENTION",
+    "TEKMERION_RUN_RETENTION_BYTES",
     "TEKMERION_SIM_BACKEND",
     "TEKMERION_SLICE_CONTROL",
     "TEKMERION_SLICE_DEBUG",
@@ -117,6 +142,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_STRICT_CERT",
     "TEKMERION_STRICT_P3",
     "TEKMERION_STRICT_ZT",
+    "TEKMERION_TAG",
     "TEKMERION_TEST_PHASE_DELAY_MS",
     "TEKMERION_THEME",
     "TEKMERION_WATCH_ITERATIONS",
@@ -533,37 +559,15 @@ mod tests {
             force: Some(stm_exec),
             slice: false,
         };
-        let mut env = BTreeMap::new();
-        env.insert("TEKMERION_ALG_CLOSE".to_string(), None);
-        env.insert("TEKMERION_BREAK_ACC".to_string(), None);
-        env.insert("TEKMERION_BREAK_CERT".to_string(), None);
-        env.insert("TEKMERION_BREAK_P3".to_string(), None);
-        env.insert("TEKMERION_BREAK_ZT".to_string(), None);
-        env.insert("TEKMERION_CERT_TRACE".to_string(), None);
-        env.insert("TEKMERION_DEPENDENCY_ASSEMBLY".to_string(), None);
-        env.insert("TEKMERION_DEPENDENCY_NONEMPTY".to_string(), None);
-        env.insert("TEKMERION_DSFB_BASELINE".to_string(), None);
-        env.insert("TEKMERION_EMPTY_LEMMA_INDEX".to_string(), None);
+        let mut env: BTreeMap<String, Option<String>> = ALL_ENV_VARS
+            .iter()
+            .map(|name| ((*name).to_string(), None))
+            .collect();
         env.insert("TEKMERION_FAULT".to_string(), Some("L01".to_string()));
-        env.insert("TEKMERION_LIVENESS".to_string(), None);
-        env.insert("TEKMERION_LOOP_CONJUNCTS".to_string(), None);
-        env.insert("TEKMERION_MADD_PROLOGUE_UNGUARDED".to_string(), None);
-        env.insert("TEKMERION_MULADD_ANSWER".to_string(), None);
-        env.insert("TEKMERION_PARTIAL".to_string(), None);
-        env.insert("TEKMERION_PARTIAL_TERMS".to_string(), None);
-        env.insert("TEKMERION_PROBLEMS".to_string(), None);
-        env.insert("TEKMERION_RECORD_ANSWERS".to_string(), None);
-        env.insert("TEKMERION_SIM_BACKEND".to_string(), None);
         env.insert(
             "TEKMERION_SLICE_CONTROL".to_string(),
             Some("drop-largest".to_string()),
         );
-        env.insert("TEKMERION_SLICE_DEBUG".to_string(), None);
-        env.insert("TEKMERION_STRICT_ACC".to_string(), None);
-        env.insert("TEKMERION_STRICT_CERT".to_string(), None);
-        env.insert("TEKMERION_STRICT_P3".to_string(), None);
-        env.insert("TEKMERION_STRICT_ZT".to_string(), None);
-        env.insert("TEKMERION_THEME".to_string(), None);
         EffectiveConfig::from_entries(env, mint(true, false)).expect("sample config")
     }
 
@@ -612,7 +616,9 @@ mod tests {
         let err = EffectiveConfig::from_entries(env, RunFlags::producer(false, false))
             .unwrap_err()
             .to_string();
-        assert!(err.contains("missing TEKMERION_BREAK_ACC"), "{err}");
+        // ALL_ENV_VARS is sorted; TEKMERION_ADJUDICATOR is the first declared
+        // variable after the inserted TEKMERION_ALG_CLOSE.
+        assert!(err.contains("missing TEKMERION_ADJUDICATOR"), "{err}");
 
         let mut over = BTreeMap::new();
         for name in ALL_ENV_VARS {

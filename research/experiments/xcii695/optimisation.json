@@ -340,11 +340,11 @@
       "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
     },
     {
-      "bytes": 39120,
-      "path": "research/dev-corpus/mont/gen_tactics.py",
+      "bytes": 333,
+      "path": "src/bin/dev_corpus_mont_gen_tactics.rs",
       "present": true,
-      "role": "tracked constructor (opt/profile variants)",
-      "sha256": "44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d"
+      "role": "tracked native constructor (opt/profile variants)",
+      "sha256": "a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93"
     },
     {
       "bytes": 54762,

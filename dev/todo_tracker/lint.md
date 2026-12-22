@@ -1,6 +1,6 @@
 # Tick lint
 
-`python3 dev/todo_tracker/tracker.py lint` mechanically checks that a `[x]`
+`target/debug/todo_tracker lint` (native port of the retired `dev/todo_tracker/tracker.py`) mechanically checks that a `[x]`
 tick does not contradict the item's own text. It exists because review passes
 kept finding ticks whose notes said otherwise (`T11.87.2` was ticked while the
 tracker still held it `historically_complete_unverified`; `T11.88.6` was ticked
@@ -78,7 +78,7 @@ the correct state unambiguous.
 
 ## Negative control
 
-`dev/todo_tracker/test_tracker.py::LintTest` includes the required control:
+The native lint tests in `tests/t11_131_8e_batch/todo_tracker.rs` (ported from the retired `test_tracker.py::LintTest`) include the required control:
 
 - a `[x]` item whose note begins `**Partial**` is reported as
   `ticked-partial`;

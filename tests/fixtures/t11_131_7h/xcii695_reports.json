@@ -1,727 +1,86 @@
 {
   "optimisation": {
     "report": {
-      "experiment": "XCII.695",
-      "task": "T11.109.8",
-      "optimisation": "phase-local proof-state pruning + lazy boundary scan + early split_ths/count-only checklist + POP_ASSUM_LIST + Gc.full_major at phase boundaries",
-      "variants": {
-        "4": {
-          "n": 4,
-          "opt_bytes": 54762,
-          "opt_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
-          "opt_profile_bytes": 56901,
-          "opt_profile_sha256": "9dfe0f01075a5c8a41ff7e6829dd3befdabe2c45f8723e12ececdf0ee9bdf49e",
-          "matches_generator": true
-        },
-        "5": {
-          "n": 5,
-          "opt_bytes": 56964,
-          "opt_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
-          "opt_profile_bytes": 59103,
-          "opt_profile_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
-          "matches_generator": true
-        },
-        "6": {
-          "n": 6,
-          "opt_bytes": 59095,
-          "opt_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
-          "opt_profile_bytes": 61234,
-          "opt_profile_sha256": "6582c09f80c5f79ddf6100829591a942a740d12d61e642753b024fe850a03509",
-          "matches_generator": true
-        }
-      },
-      "runs": {
-        "base_profile_n4": {
-          "present": true,
-          "path": ".bench/xcii695/profile_n4.run.out",
-          "bytes": 824617,
-          "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242",
-          "cap_line": "cap.sh: group=4008387 rc=0 sampled_group_peak_rss_kb=361844 max_process_vmhwm_kb=361844 elapsed_s=646.254",
-          "cap_fields": {
-            "group": 4008387,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 361844,
-            "max_process_vmhwm_kb": 361844,
-            "elapsed_s": 646.254
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT",
-            "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
-            "answer_sha256": "bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8 object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 32,
-            "PINS": 4,
-            "LOWS": 8,
-            "BNDS": 7,
-            "COMPS": 4,
-            "WVBS": 1,
-            "TOP_ZEROS": 11,
-            "DERIVED_TOTAL": 67,
-            "FINAL_HYPS": 15
-          },
-          "n": 4,
-          "variant": "profile",
-          "kind": "fresh_committed_lib_profile"
-        },
-        "base_profile_n5": {
-          "present": true,
-          "path": ".bench/xcii695/profile_n5.run.out",
-          "bytes": 836493,
-          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf",
-          "cap_line": "cap.sh: group=4020775 rc=0 sampled_group_peak_rss_kb=509376 max_process_vmhwm_kb=509376 elapsed_s=654.759",
-          "cap_fields": {
-            "group": 4020775,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 509376,
-            "max_process_vmhwm_kb": 509376,
-            "elapsed_s": 654.759
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
-            "answer_sha256": "4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 50,
-            "PINS": 5,
-            "LOWS": 10,
-            "BNDS": 9,
-            "COMPS": 5,
-            "WVBS": 1,
-            "TOP_ZEROS": 14,
-            "DERIVED_TOTAL": 94,
-            "FINAL_HYPS": 18
-          },
-          "n": 5,
-          "variant": "profile",
-          "kind": "fresh_committed_lib_profile"
-        },
-        "opt_profile_n5": {
-          "present": true,
-          "path": ".bench/xcii695/opt_profile_n5.run.out",
-          "bytes": 836725,
-          "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5",
-          "cap_line": "cap.sh: group=4046629 rc=0 sampled_group_peak_rss_kb=464172 max_process_vmhwm_kb=464172 elapsed_s=655.727",
-          "cap_fields": {
-            "group": 4046629,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 464172,
-            "max_process_vmhwm_kb": 464172,
-            "elapsed_s": 655.727
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
-            "answer_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 50,
-            "PINS": 5,
-            "LOWS": 10,
-            "BNDS": 9,
-            "COMPS": 5,
-            "WVBS": 1,
-            "TOP_ZEROS": 14,
-            "DERIVED_TOTAL": 94,
-            "FINAL_HYPS": 18
-          },
-          "n": 5,
-          "variant": "opt_profile",
-          "kind": "opt_profile"
-        },
-        "opt_n4": {
-          "present": true,
-          "path": ".bench/xcii695/opt_n4.run.out",
-          "bytes": 803628,
-          "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448",
-          "cap_line": "cap.sh: group=4072132 rc=0 sampled_group_peak_rss_kb=350876 max_process_vmhwm_kb=350876 elapsed_s=649.701",
-          "cap_fields": {
-            "group": 4072132,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 350876,
-            "max_process_vmhwm_kb": 350876,
-            "elapsed_s": 649.701
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT",
-            "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
-            "answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 32,
-            "PINS": 4,
-            "LOWS": 8,
-            "BNDS": 7,
-            "COMPS": 4,
-            "WVBS": 1,
-            "TOP_ZEROS": 11,
-            "DERIVED_TOTAL": 67,
-            "FINAL_HYPS": 15
-          },
-          "n": 4,
-          "variant": "opt",
-          "kind": "opt_unprofiled"
-        },
-        "opt_n5": {
-          "present": true,
-          "path": ".bench/xcii695/opt_n5.run.out",
-          "bytes": 809750,
-          "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf",
-          "cap_line": "cap.sh: group=4084442 rc=0 sampled_group_peak_rss_kb=465024 max_process_vmhwm_kb=465024 elapsed_s=660.293",
-          "cap_fields": {
-            "group": 4084442,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 465024,
-            "max_process_vmhwm_kb": 465024,
-            "elapsed_s": 660.293
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
-            "answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 50,
-            "PINS": 5,
-            "LOWS": 10,
-            "BNDS": 9,
-            "COMPS": 5,
-            "WVBS": 1,
-            "TOP_ZEROS": 14,
-            "DERIVED_TOTAL": 94,
-            "FINAL_HYPS": 18
-          },
-          "n": 5,
-          "variant": "opt",
-          "kind": "opt_unprofiled"
-        },
-        "opt_n6": {
-          "present": true,
-          "path": ".bench/xcii695/opt_n6.run.out",
-          "bytes": 816903,
-          "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3",
-          "cap_line": "cap.sh: group=4059036 rc=0 sampled_group_peak_rss_kb=706480 max_process_vmhwm_kb=706480 elapsed_s=694.705",
-          "cap_fields": {
-            "group": 4059036,
-            "rc": 0,
-            "sampled_group_peak_rss_kb": 706480,
-            "max_process_vmhwm_kb": 706480,
-            "elapsed_s": 694.705
-          },
-          "verdict": {
-            "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT",
-            "conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
-            "answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
-            "hyp": "0",
-            "frees": "0",
-            "mask": "[1,",
-            "source": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
-            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT"
-          },
-          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
-          "markers": {
-            "CELL_DERIVED": 72,
-            "PINS": 6,
-            "LOWS": 12,
-            "BNDS": 11,
-            "COMPS": 6,
-            "WVBS": 1,
-            "TOP_ZEROS": 17,
-            "DERIVED_TOTAL": 125,
-            "FINAL_HYPS": 21
-          },
-          "n": 6,
-          "variant": "opt",
-          "kind": "opt_unprofiled"
-        }
-      },
-      "historical_baseline": {
-        "4": {
-          "n": 4,
-          "peak_rss_kb": 330388,
-          "cap": "3G",
-          "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
-          "source": "research/receipts/xcii638-montmul-width9.md"
-        },
-        "5": {
-          "n": 5,
-          "peak_rss_kb": 513564,
-          "cap": "3G",
-          "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
-          "source": "research/receipts/xcii638-montmul-width9.md"
-        },
-        "6": {
-          "n": 6,
-          "peak_rss_kb": 832748,
-          "cap": "3G",
-          "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
-          "source": "research/receipts/xcii638-montmul-width9.md"
-        }
-      },
       "comparisons": [
         {
-          "n": 4,
-          "historical_baseline_peak_rss_kb": 330388,
-          "historical_baseline_cap": "3G",
-          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
-          "opt_peak_rss_kb": 350876,
-          "opt_rc": 0,
-          "opt_elapsed_s": 649.701,
-          "opt_answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
-          "opt_conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
-          "opt_hyp": "0",
-          "opt_frees": "0",
-          "historical_delta_kb": 20488,
-          "historical_delta_pct": 6.2,
           "fresh_committed_lib_baseline_peak_rss_kb": 361844,
           "fresh_delta_kb": -10968,
-          "fresh_delta_pct": -3.03
+          "fresh_delta_pct": -3.03,
+          "historical_baseline_cap": "3G",
+          "historical_baseline_peak_rss_kb": 330388,
+          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+          "historical_delta_kb": 20488,
+          "historical_delta_pct": 6.2,
+          "n": 4,
+          "opt_answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
+          "opt_conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+          "opt_elapsed_s": 649.701,
+          "opt_frees": "0",
+          "opt_hyp": "0",
+          "opt_peak_rss_kb": 350876,
+          "opt_rc": 0
         },
         {
-          "n": 5,
-          "historical_baseline_peak_rss_kb": 513564,
-          "historical_baseline_cap": "3G",
-          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
-          "opt_peak_rss_kb": 465024,
-          "opt_rc": 0,
-          "opt_elapsed_s": 660.293,
-          "opt_answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
-          "opt_conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
-          "opt_hyp": "0",
-          "opt_frees": "0",
-          "historical_delta_kb": -48540,
-          "historical_delta_pct": -9.45,
           "fresh_committed_lib_baseline_peak_rss_kb": 509376,
           "fresh_delta_kb": -44352,
-          "fresh_delta_pct": -8.71
+          "fresh_delta_pct": -8.71,
+          "historical_baseline_cap": "3G",
+          "historical_baseline_peak_rss_kb": 513564,
+          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+          "historical_delta_kb": -48540,
+          "historical_delta_pct": -9.45,
+          "n": 5,
+          "opt_answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
+          "opt_conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+          "opt_elapsed_s": 660.293,
+          "opt_frees": "0",
+          "opt_hyp": "0",
+          "opt_peak_rss_kb": 465024,
+          "opt_rc": 0
         },
         {
-          "n": 6,
-          "historical_baseline_peak_rss_kb": 832748,
-          "historical_baseline_cap": "3G",
-          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
-          "opt_peak_rss_kb": 706480,
-          "opt_rc": 0,
-          "opt_elapsed_s": 694.705,
-          "opt_answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
-          "opt_conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
-          "opt_hyp": "0",
-          "opt_frees": "0",
-          "historical_delta_kb": -126268,
-          "historical_delta_pct": -15.16,
           "fresh_committed_lib_baseline_peak_rss_kb": null,
           "fresh_delta_kb": null,
-          "fresh_delta_pct": null
+          "fresh_delta_pct": null,
+          "historical_baseline_cap": "3G",
+          "historical_baseline_peak_rss_kb": 832748,
+          "historical_baseline_source": "research/receipts/xcii638-montmul-width9.md",
+          "historical_delta_kb": -126268,
+          "historical_delta_pct": -15.16,
+          "n": 6,
+          "opt_answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
+          "opt_conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
+          "opt_elapsed_s": 694.705,
+          "opt_frees": "0",
+          "opt_hyp": "0",
+          "opt_peak_rss_kb": 706480,
+          "opt_rc": 0
         }
       ],
-      "width5_phase_profile": {
-        "summary": {
-          "base_profile_peak_rss_kb": 509376,
-          "opt_profile_peak_rss_kb": 464172,
-          "base_top_heap_words": 63385083,
-          "opt_top_heap_words": 57638395,
-          "delta_kb": -45204,
-          "delta_pct": -8.87
+      "experiment": "XCII.695",
+      "historical_baseline": {
+        "4": {
+          "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+          "cap": "3G",
+          "n": 4,
+          "peak_rss_kb": 330388,
+          "source": "research/receipts/xcii638-montmul-width9.md"
         },
-        "phases": [
-          {
-            "tag": "tactic_entry",
-            "base": null,
-            "opt": {
-              "vmhwm_kb": 360588,
-              "live_words": 26887040,
-              "heap_words": 29499479,
-              "top_heap_words": 44387835
-            }
-          },
-          {
-            "tag": "derive_start",
-            "base": {
-              "vmhwm_kb": 458112,
-              "live_words": 52831083,
-              "heap_words": 54427603,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 51669729,
-              "heap_words": 54071251,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -1161354,
-            "delta_vmhwm_kb": 6060
-          },
-          {
-            "tag": "after_nths",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 52846304,
-              "heap_words": 54439891,
-              "top_heap_words": 56868347
-            },
-            "opt": null
-          },
-          {
-            "tag": "after_splits",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 53241583,
-              "heap_words": 54558675,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 52064206,
-              "heap_words": 54169555,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -1177377,
-            "delta_vmhwm_kb": 5996
-          },
-          {
-            "tag": "after_cells",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 53367852,
-              "heap_words": 54611923,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 52174741,
-              "heap_words": 54214611,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -1193111,
-            "delta_vmhwm_kb": 5996
-          },
-          {
-            "tag": "after_pins",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 53494221,
-              "heap_words": 54673363,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 52288302,
-              "heap_words": 54267859,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -1205919,
-            "delta_vmhwm_kb": 5996
-          },
-          {
-            "tag": "after_lows",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 53519467,
-              "heap_words": 54681555,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 52313819,
-              "heap_words": 54276051,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -1205648,
-            "delta_vmhwm_kb": 5996
-          },
-          {
-            "tag": "after_bnds",
-            "base": {
-              "vmhwm_kb": 458176,
-              "live_words": 53630959,
-              "heap_words": 54788051,
-              "top_heap_words": 56868347
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 24711077,
-              "heap_words": 41983955,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -28919882,
-            "delta_vmhwm_kb": 5996
-          },
-          {
-            "tag": "before_rounds",
-            "base": {
-              "vmhwm_kb": 465504,
-              "live_words": 54811023,
-              "heap_words": 55807955,
-              "top_heap_words": 57806331
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 25876090,
-              "heap_words": 42004435,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -28934933,
-            "delta_vmhwm_kb": -1332
-          },
-          {
-            "tag": "after_round_data",
-            "base": {
-              "vmhwm_kb": 465504,
-              "live_words": 54811023,
-              "heap_words": 55807955,
-              "top_heap_words": 57806331
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 25876090,
-              "heap_words": 42004435,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -28934933,
-            "delta_vmhwm_kb": -1332
-          },
-          {
-            "tag": "after_rounds",
-            "base": {
-              "vmhwm_kb": 508192,
-              "live_words": 58718673,
-              "heap_words": 61272019,
-              "top_heap_words": 63270395
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 24731528,
-              "heap_words": 41975763,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -33987145,
-            "delta_vmhwm_kb": -44020
-          },
-          {
-            "tag": "after_pcells",
-            "base": {
-              "vmhwm_kb": 509088,
-              "live_words": 58437131,
-              "heap_words": 61308883,
-              "top_heap_words": 63385083
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 25108108,
-              "heap_words": 41975763,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -33329023,
-            "delta_vmhwm_kb": -44916
-          },
-          {
-            "tag": "after_rows",
-            "base": {
-              "vmhwm_kb": 509088,
-              "live_words": 57203908,
-              "heap_words": 60497875,
-              "top_heap_words": 63385083
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 25731260,
-              "heap_words": 41975763,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -31472648,
-            "delta_vmhwm_kb": -44916
-          },
-          {
-            "tag": "after_prod",
-            "base": {
-              "vmhwm_kb": 509088,
-              "live_words": 58289155,
-              "heap_words": 60698579,
-              "top_heap_words": 63385083
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 27321943,
-              "heap_words": 41975763,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -30967212,
-            "delta_vmhwm_kb": -44916
-          },
-          {
-            "tag": "after_final_prove",
-            "base": {
-              "vmhwm_kb": 509088,
-              "live_words": 56451181,
-              "heap_words": 58556371,
-              "top_heap_words": 63385083
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 28626700,
-              "heap_words": 42049491,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -27824481,
-            "delta_vmhwm_kb": -44916
-          },
-          {
-            "tag": "correction_done",
-            "base": {
-              "vmhwm_kb": 509088,
-              "live_words": 55507746,
-              "heap_words": 58556371,
-              "top_heap_words": 63385083
-            },
-            "opt": {
-              "vmhwm_kb": 464172,
-              "live_words": 29148845,
-              "heap_words": 42233811,
-              "top_heap_words": 57638395
-            },
-            "delta_live_words": -26358901,
-            "delta_vmhwm_kb": -44916
-          }
-        ]
+        "5": {
+          "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+          "cap": "3G",
+          "n": 5,
+          "peak_rss_kb": 513564,
+          "source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        "6": {
+          "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+          "cap": "3G",
+          "n": 6,
+          "peak_rss_kb": 832748,
+          "source": "research/receipts/xcii638-montmul-width9.md"
+        }
       },
-      "sources": [
-        {
-          "path": "research/receipts/xcii637-montmul-top-carry.md",
-          "role": "committed receipt xcii637",
-          "present": true,
-          "bytes": 24527,
-          "sha256": "1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757"
-        },
-        {
-          "path": "research/receipts/xcii638-montmul-width9.md",
-          "role": "committed receipt xcii638",
-          "present": true,
-          "bytes": 11529,
-          "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
-        },
-        {
-          "path": "research/dev-corpus/mont/gen_tactics.py",
-          "role": "tracked constructor (opt/profile variants)",
-          "present": true,
-          "bytes": 39120,
-          "sha256": "44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d"
-        },
-        {
-          "path": ".bench/xcii695/opt/montmul_n4.tactic",
-          "role": "stored opt answer n=4",
-          "present": true,
-          "bytes": 54762,
-          "sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce"
-        },
-        {
-          "path": ".bench/xcii695/opt/montmul_n5.tactic",
-          "role": "stored opt answer n=5",
-          "present": true,
-          "bytes": 56964,
-          "sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f"
-        },
-        {
-          "path": ".bench/xcii695/opt/montmul_n6.tactic",
-          "role": "stored opt answer n=6",
-          "present": true,
-          "bytes": 59095,
-          "sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af"
-        },
-        {
-          "path": ".bench/xcii695/profile_n4.run.out",
-          "role": "base_profile_n4 run log",
-          "present": true,
-          "bytes": 824617,
-          "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242"
-        },
-        {
-          "path": ".bench/xcii695/profile_n5.run.out",
-          "role": "base_profile_n5 run log",
-          "present": true,
-          "bytes": 836493,
-          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
-        },
-        {
-          "path": ".bench/xcii695/opt_profile_n5.run.out",
-          "role": "opt_profile_n5 run log",
-          "present": true,
-          "bytes": 836725,
-          "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5"
-        },
-        {
-          "path": ".bench/xcii695/opt_n4.run.out",
-          "role": "opt_n4 run log",
-          "present": true,
-          "bytes": 803628,
-          "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448"
-        },
-        {
-          "path": ".bench/xcii695/opt_n5.run.out",
-          "role": "opt_n5 run log",
-          "present": true,
-          "bytes": 809750,
-          "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf"
-        },
-        {
-          "path": ".bench/xcii695/opt_n6.run.out",
-          "role": "opt_n6 run log",
-          "present": true,
-          "bytes": 816903,
-          "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3"
-        },
-        {
-          "path": ".bench/xcii695/profile_n5.run.out",
-          "role": "profile_n5 diagnostic log",
-          "present": true,
-          "bytes": 836493,
-          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
-        },
-        {
-          "path": ".bench/xcii695/diag_n5.run.out",
-          "role": "diag_n5 diagnostic log",
-          "present": true,
-          "bytes": 836774,
-          "sha256": "f1c3f8c06c35e72b4eb28930fc941c09b08b01b176efe8731dfbd1dee085c814"
-        },
-        {
-          "path": ".bench/xcii695/build_mont_help.out",
-          "role": "committed helper build/load-test log",
-          "present": true,
-          "bytes": 786075,
-          "sha256": "eaa9fc8b969814353bb868c6af59a55e520438688e1b274efbb7e81be061bdb3"
-        }
-      ],
       "limits": [
         "Kernel checks were run for the opt variant at widths 4, 5 and 6 only; widths 7, 8 and 9 were not run (no memory/time budget), so the width-9 3.27 GB point is not yet shown improved.",
         "Historical baseline peaks for widths 4..6 come from committed receipts XCII.637/XCII.638 (scratch helper build); the fresh committed-library baseline profile logs exist only for widths 4 and 5. Width 4 is near the ~350-362 MB helper-module load floor, so its delta is small and the historical 330,388 kB figure used an earlier scratch helper build.",
@@ -729,825 +88,780 @@
         "Each sealed capture spends ~623 s just evaluating the committed mont_help module (load-test peak 362,000 kB); the actual proof phase is ~25-70 s of the ~650-695 s elapsed time. Peak RSS still includes the helper-load major-heap high-water in both baseline and opt.",
         "The diagnostic at width 5 measured only 26,092 term nodes across the 397 hypothesis theorems, while live words jumped from 27.1M at tactic_entry to 51.4M at derive_start; the dominant retained proof state is therefore the outer symbolic-execution proof state/continuation and its goal/heap high-water, not the hypothesis equation terms themselves. The opt variant prunes what it can inside derive_tac and forces major collection at phase boundaries.",
         "The opt variant is a deterministic generator variant behind `--variant opt`; the committed base answers (widths 4..9, including the n=4 template) are unchanged and their sha256 tests still pass."
-      ]
-    },
-    "md": "# XCII.695 \u2014 Montgomery constructor memory optimisation\n\nDeterministic report from `research/experiments/xcii695/optimisation.py`.\nThe tracked generator variant `--variant opt` applies generic phase-local\nproof-state pruning; the committed base answers remain unchanged.\n\n## Optimisation applied (`--variant opt`)\n\n- lazy boundary/complement/word-bitval scan for every width (previously n=9 only);\n- compute `split_ths` immediately after round construction so heavy round records die after the top-carry loop;\n- keep only integer counts for `cell_derived`, `pins`, `bnds`, `comps`, `wvbs`, `top_zeros` instead of retaining theorem lists for the unused `base_derived`;\n- use `POP_ASSUM_LIST` instead of `ASSUM_LIST` so the goal assumption list is emptied before `derive_tac`;\n- force `Gc.full_major ()` after the dead-list phase and after the top-carry loop.\n\n## Before / after kernel checks\n\n| n | historical baseline kB | opt kB | \u0394 vs historical | fresh committed-lib baseline kB | \u0394 vs fresh | opt verdict | answer sha256 (12) |\n|---:|---:|---:|---:|---:|---:|---|---|\n| 4 | 330,388 | 350,876 | +20,488 kB (+6.20%) | 361,844 | -10,968 kB (-3.03%) | CheckedVerdict (hyp=0, frees=0) | `d4cebb083ed4` |\n| 5 | 513,564 | 465,024 | -48,540 kB (-9.45%) | 509,376 | -44,352 kB (-8.71%) | CheckedVerdict (hyp=0, frees=0) | `c74f2027d737` |\n| 6 | 832,748 | 706,480 | -126,268 kB (-15.16%) | \u2014 | \u2014 | CheckedVerdict (hyp=0, frees=0) | `ebb98a6d6754` |\n\nWidth-5 instrumented profile comparison (both fresh, committed helper library):\n\n- peak RSS: 509,376 kB -> 464,172 kB (-45,204 kB, -8.87%)\n- top_heap_words: 63,385,083 -> 57,638,395 words\n\nSelected width-5 phase probes (`live_words`):\n\n| phase | base live | opt live | \u0394 live | base VmHWM kB | opt VmHWM kB |\n|---|---:|---:|---:|---:|---:|\n| tactic_entry | \u2014 | 26,887,040 | \u2014 | \u2014 | 360,588 |\n| derive_start | 52,831,083 | 51,669,729 | -1,161,354 | 458,112 | 464,172 |\n| after_nths | 52,846,304 | \u2014 | \u2014 | 458,176 | \u2014 |\n| after_splits | 53,241,583 | 52,064,206 | -1,177,377 | 458,176 | 464,172 |\n| after_cells | 53,367,852 | 52,174,741 | -1,193,111 | 458,176 | 464,172 |\n| after_pins | 53,494,221 | 52,288,302 | -1,205,919 | 458,176 | 464,172 |\n| after_lows | 53,519,467 | 52,313,819 | -1,205,648 | 458,176 | 464,172 |\n| after_bnds | 53,630,959 | 24,711,077 | -28,919,882 | 458,176 | 464,172 |\n| before_rounds | 54,811,023 | 25,876,090 | -28,934,933 | 465,504 | 464,172 |\n| after_round_data | 54,811,023 | 25,876,090 | -28,934,933 | 465,504 | 464,172 |\n| after_rounds | 58,718,673 | 24,731,528 | -33,987,145 | 508,192 | 464,172 |\n| after_pcells | 58,437,131 | 25,108,108 | -33,329,023 | 509,088 | 464,172 |\n| after_rows | 57,203,908 | 25,731,260 | -31,472,648 | 509,088 | 464,172 |\n| after_prod | 58,289,155 | 27,321,943 | -30,967,212 | 509,088 | 464,172 |\n| after_final_prove | 56,451,181 | 28,626,700 | -27,824,481 | 509,088 | 464,172 |\n| correction_done | 55,507,746 | 29,148,845 | -26,358,901 | 509,088 | 464,172 |\n\n## Variant answer bytes (tracked generator, deterministic)\n\n| n | opt bytes | opt sha256 | opt_profile sha256 |\n|---:|---:|---|---|\n| 4 | 54762 | `d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce` | `9dfe0f01075a5c8a41ff7e6829dd3befdabe2c45f8723e12ececdf0ee9bdf49e` |\n| 5 | 56964 | `c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f` | `a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b` |\n| 6 | 59095 | `ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af` | `6582c09f80c5f79ddf6100829591a942a740d12d61e642753b024fe850a03509` |\n\n## Verdict lines (verbatim)\n\n- `opt_n4` (`.bench/xcii695/opt_n4.run.out`):\n\n```text\ncap.sh: group=4072132 rc=0 sampled_group_peak_rss_kb=350876 max_process_vmhwm_kb=350876 elapsed_s=649.701\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_n5` (`.bench/xcii695/opt_n5.run.out`):\n\n```text\ncap.sh: group=4084442 rc=0 sampled_group_peak_rss_kb=465024 max_process_vmhwm_kb=465024 elapsed_s=660.293\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_n6` (`.bench/xcii695/opt_n6.run.out`):\n\n```text\ncap.sh: group=4059036 rc=0 sampled_group_peak_rss_kb=706480 max_process_vmhwm_kb=706480 elapsed_s=694.705\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_profile_n5` (`.bench/xcii695/opt_profile_n5.run.out`):\n\n```text\ncap.sh: group=4046629 rc=0 sampled_group_peak_rss_kb=464172 max_process_vmhwm_kb=464172 elapsed_s=655.727\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n## Sources and digests\n\n| path | role | bytes | sha256 |\n|---|---|---:|---|\n| `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |\n| `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |\n| `research/dev-corpus/mont/gen_tactics.py` | tracked constructor (opt/profile variants) | 39120 | `44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d` |\n| `.bench/xcii695/opt/montmul_n4.tactic` | stored opt answer n=4 | 54762 | `d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce` |\n| `.bench/xcii695/opt/montmul_n5.tactic` | stored opt answer n=5 | 56964 | `c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f` |\n| `.bench/xcii695/opt/montmul_n6.tactic` | stored opt answer n=6 | 59095 | `ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af` |\n| `.bench/xcii695/profile_n4.run.out` | base_profile_n4 run log | 824617 | `63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242` |\n| `.bench/xcii695/profile_n5.run.out` | base_profile_n5 run log | 836493 | `df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf` |\n| `.bench/xcii695/opt_profile_n5.run.out` | opt_profile_n5 run log | 836725 | `a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5` |\n| `.bench/xcii695/opt_n4.run.out` | opt_n4 run log | 803628 | `df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448` |\n| `.bench/xcii695/opt_n5.run.out` | opt_n5 run log | 809750 | `600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf` |\n| `.bench/xcii695/opt_n6.run.out` | opt_n6 run log | 816903 | `7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3` |\n| `.bench/xcii695/profile_n5.run.out` | profile_n5 diagnostic log | 836493 | `df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf` |\n| `.bench/xcii695/diag_n5.run.out` | diag_n5 diagnostic log | 836774 | `f1c3f8c06c35e72b4eb28930fc941c09b08b01b176efe8731dfbd1dee085c814` |\n| `.bench/xcii695/build_mont_help.out` | committed helper build/load-test log | 786075 | `eaa9fc8b969814353bb868c6af59a55e520438688e1b274efbb7e81be061bdb3` |\n\n## Limits\n\n- Kernel checks were run for the opt variant at widths 4, 5 and 6 only; widths 7, 8 and 9 were not run (no memory/time budget), so the width-9 3.27 GB point is not yet shown improved.\n- Historical baseline peaks for widths 4..6 come from committed receipts XCII.637/XCII.638 (scratch helper build); the fresh committed-library baseline profile logs exist only for widths 4 and 5. Width 4 is near the ~350-362 MB helper-module load floor, so its delta is small and the historical 330,388 kB figure used an earlier scratch helper build.\n- Instrumented `profile`/`opt_profile` logs add /proc polling and heap probes; peak differences between instrumented and unprofiled runs are a few MB (width 4: fresh base profile 361,844 kB vs unprofiled opt 350,876 kB).\n- Each sealed capture spends ~623 s just evaluating the committed mont_help module (load-test peak 362,000 kB); the actual proof phase is ~25-70 s of the ~650-695 s elapsed time. Peak RSS still includes the helper-load major-heap high-water in both baseline and opt.\n- The diagnostic at width 5 measured only 26,092 term nodes across the 397 hypothesis theorems, while live words jumped from 27.1M at tactic_entry to 51.4M at derive_start; the dominant retained proof state is therefore the outer symbolic-execution proof state/continuation and its goal/heap high-water, not the hypothesis equation terms themselves. The opt variant prunes what it can inside derive_tac and forces major collection at phase boundaries.\n- The opt variant is a deterministic generator variant behind `--variant opt`; the committed base answers (widths 4..9, including the n=4 template) are unchanged and their sha256 tests still pass.\n"
-  },
-  "scaling": {
-    "report": {
-      "experiment": "XCII.695",
-      "task": "T11.109.8",
-      "scope": "Development-corpus Montgomery multiplication constructor widths 4..9 (no coverage or synthesis claim).",
+      ],
+      "optimisation": "phase-local proof-state pruning + lazy boundary scan + early split_ths/count-only checklist + POP_ASSUM_LIST + Gc.full_major at phase boundaries",
+      "runs": {
+        "base_profile_n4": {
+          "bytes": 824617,
+          "cap_fields": {
+            "elapsed_s": 646.254,
+            "group": 4008387,
+            "max_process_vmhwm_kb": 361844,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 361844
+          },
+          "cap_line": "cap.sh: group=4008387 rc=0 sampled_group_peak_rss_kb=361844 max_process_vmhwm_kb=361844 elapsed_s=646.254",
+          "kind": "fresh_committed_lib_profile",
+          "markers": {
+            "BNDS": 7,
+            "CELL_DERIVED": 32,
+            "COMPS": 4,
+            "DERIVED_TOTAL": 67,
+            "FINAL_HYPS": 15,
+            "LOWS": 8,
+            "PINS": 4,
+            "TOP_ZEROS": 11,
+            "WVBS": 1
+          },
+          "n": 4,
+          "path": ".bench/xcii695/profile_n4.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242",
+          "variant": "profile",
+          "verdict": {
+            "answer_sha256": "bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8",
+            "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=bcc0e10feb308c77c4e9e41785c642ec7f6c44c4bc95492006e8d1f9a2f1ebf8 object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+          }
+        },
+        "base_profile_n5": {
+          "bytes": 836493,
+          "cap_fields": {
+            "elapsed_s": 654.759,
+            "group": 4020775,
+            "max_process_vmhwm_kb": 509376,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 509376
+          },
+          "cap_line": "cap.sh: group=4020775 rc=0 sampled_group_peak_rss_kb=509376 max_process_vmhwm_kb=509376 elapsed_s=654.759",
+          "kind": "fresh_committed_lib_profile",
+          "markers": {
+            "BNDS": 9,
+            "CELL_DERIVED": 50,
+            "COMPS": 5,
+            "DERIVED_TOTAL": 94,
+            "FINAL_HYPS": 18,
+            "LOWS": 10,
+            "PINS": 5,
+            "TOP_ZEROS": 14,
+            "WVBS": 1
+          },
+          "n": 5,
+          "path": ".bench/xcii695/profile_n5.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf",
+          "variant": "profile",
+          "verdict": {
+            "answer_sha256": "4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb",
+            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=4d79be273d8917c500f4feef4bba2d59bb4ab8a51143ef9a86acdf49e4202deb object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+          }
+        },
+        "opt_n4": {
+          "bytes": 803628,
+          "cap_fields": {
+            "elapsed_s": 649.701,
+            "group": 4072132,
+            "max_process_vmhwm_kb": 350876,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 350876
+          },
+          "cap_line": "cap.sh: group=4072132 rc=0 sampled_group_peak_rss_kb=350876 max_process_vmhwm_kb=350876 elapsed_s=649.701",
+          "kind": "opt_unprofiled",
+          "markers": {
+            "BNDS": 7,
+            "CELL_DERIVED": 32,
+            "COMPS": 4,
+            "DERIVED_TOTAL": 67,
+            "FINAL_HYPS": 15,
+            "LOWS": 8,
+            "PINS": 4,
+            "TOP_ZEROS": 11,
+            "WVBS": 1
+          },
+          "n": 4,
+          "path": ".bench/xcii695/opt_n4.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448",
+          "variant": "opt",
+          "verdict": {
+            "answer_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce",
+            "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+          }
+        },
+        "opt_n5": {
+          "bytes": 809750,
+          "cap_fields": {
+            "elapsed_s": 660.293,
+            "group": 4084442,
+            "max_process_vmhwm_kb": 465024,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 465024
+          },
+          "cap_line": "cap.sh: group=4084442 rc=0 sampled_group_peak_rss_kb=465024 max_process_vmhwm_kb=465024 elapsed_s=660.293",
+          "kind": "opt_unprofiled",
+          "markers": {
+            "BNDS": 9,
+            "CELL_DERIVED": 50,
+            "COMPS": 5,
+            "DERIVED_TOTAL": 94,
+            "FINAL_HYPS": 18,
+            "LOWS": 10,
+            "PINS": 5,
+            "TOP_ZEROS": 14,
+            "WVBS": 1
+          },
+          "n": 5,
+          "path": ".bench/xcii695/opt_n5.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf",
+          "variant": "opt",
+          "verdict": {
+            "answer_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f",
+            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+          }
+        },
+        "opt_n6": {
+          "bytes": 816903,
+          "cap_fields": {
+            "elapsed_s": 694.705,
+            "group": 4059036,
+            "max_process_vmhwm_kb": 706480,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 706480
+          },
+          "cap_line": "cap.sh: group=4059036 rc=0 sampled_group_peak_rss_kb=706480 max_process_vmhwm_kb=706480 elapsed_s=694.705",
+          "kind": "opt_unprofiled",
+          "markers": {
+            "BNDS": 11,
+            "CELL_DERIVED": 72,
+            "COMPS": 6,
+            "DERIVED_TOTAL": 125,
+            "FINAL_HYPS": 21,
+            "LOWS": 12,
+            "PINS": 6,
+            "TOP_ZEROS": 17,
+            "WVBS": 1
+          },
+          "n": 6,
+          "path": ".bench/xcii695/opt_n6.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3",
+          "variant": "opt",
+          "verdict": {
+            "answer_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af",
+            "conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT"
+          }
+        },
+        "opt_profile_n5": {
+          "bytes": 836725,
+          "cap_fields": {
+            "elapsed_s": 655.727,
+            "group": 4046629,
+            "max_process_vmhwm_kb": 464172,
+            "rc": 0,
+            "sampled_group_peak_rss_kb": 464172
+          },
+          "cap_line": "cap.sh: group=4046629 rc=0 sampled_group_peak_rss_kb=464172 max_process_vmhwm_kb=464172 elapsed_s=655.727",
+          "kind": "opt_profile",
+          "markers": {
+            "BNDS": 9,
+            "CELL_DERIVED": 50,
+            "COMPS": 5,
+            "DERIVED_TOTAL": 94,
+            "FINAL_HYPS": 18,
+            "LOWS": 10,
+            "PINS": 5,
+            "TOP_ZEROS": 14,
+            "WVBS": 1
+          },
+          "n": 5,
+          "path": ".bench/xcii695/opt_profile_n5.run.out",
+          "present": true,
+          "sealed_line": "sealed: CHECKED: kernel rc=0, adjudicator rc=0",
+          "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5",
+          "variant": "opt_profile",
+          "verdict": {
+            "answer_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
+            "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+            "frees": "0",
+            "hyp": "0",
+            "line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "mask": "[1,",
+            "source": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+            "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+          }
+        }
+      },
       "sources": [
         {
-          "path": "research/receipts/xcii637-montmul-top-carry.md",
-          "role": "committed receipt xcii637",
-          "present": true,
           "bytes": 24527,
+          "path": "research/receipts/xcii637-montmul-top-carry.md",
+          "present": true,
+          "role": "committed receipt xcii637",
           "sha256": "1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757"
         },
         {
-          "path": "research/receipts/xcii638-montmul-width9.md",
-          "role": "committed receipt xcii638",
-          "present": true,
           "bytes": 11529,
+          "path": "research/receipts/xcii638-montmul-width9.md",
+          "present": true,
+          "role": "committed receipt xcii638",
           "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
         },
         {
-          "path": "research/dev-corpus/mont/gen_tactics.py",
-          "role": "constructor input",
+          "bytes": 333,
+          "path": "src/bin/dev_corpus_mont_gen_tactics.rs",
           "present": true,
-          "bytes": 39120,
-          "sha256": "44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d"
+          "role": "tracked native constructor (opt/profile variants)",
+          "sha256": "a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93"
         },
         {
-          "path": "research/dev-corpus/mont/gen_layout.py",
-          "role": "constructor input",
+          "bytes": 54762,
+          "path": ".bench/xcii695/opt/montmul_n4.tactic",
           "present": true,
-          "bytes": 2328,
-          "sha256": "2b20aea9ba57eb624e73d63e50e6f7d8cf3f1901f8414ffa6ed3c5aea6d89773"
+          "role": "stored opt answer n=4",
+          "sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce"
         },
         {
-          "path": "research/dev-corpus/mont/montmul_n4_base.tactic",
-          "role": "constructor input",
+          "bytes": 56964,
+          "path": ".bench/xcii695/opt/montmul_n5.tactic",
           "present": true,
-          "bytes": 54416,
-          "sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef"
+          "role": "stored opt answer n=5",
+          "sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f"
         },
         {
-          "path": "research/dev-corpus/mont/gen_mont_help_widths.py",
-          "role": "constructor input",
+          "bytes": 59095,
+          "path": ".bench/xcii695/opt/montmul_n6.tactic",
           "present": true,
-          "bytes": 9222,
-          "sha256": "3baa1f4e0ef97cd77ee88ba9c3cdfa31b32ea01751af33e65475e8c7cc65dfb3"
+          "role": "stored opt answer n=6",
+          "sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af"
         },
         {
-          "path": "research/dev-corpus/mont/mont_help_widths.ml",
-          "role": "constructor input",
+          "bytes": 824617,
+          "path": ".bench/xcii695/profile_n4.run.out",
           "present": true,
-          "bytes": 70996,
-          "sha256": "71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff"
+          "role": "base_profile_n4 run log",
+          "sha256": "63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242"
         },
         {
-          "path": "research/dev-corpus/mont/mont_help_extra.ml",
-          "role": "constructor input",
+          "bytes": 836493,
+          "path": ".bench/xcii695/profile_n5.run.out",
           "present": true,
-          "bytes": 24788,
-          "sha256": "14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff"
+          "role": "base_profile_n5 run log",
+          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
         },
         {
-          "path": "tools/dev_corpus_mont.py",
-          "role": "constructor input",
+          "bytes": 836725,
+          "path": ".bench/xcii695/opt_profile_n5.run.out",
           "present": true,
-          "bytes": 75533,
-          "sha256": "ffe9ded808b5aa5b69101a942d18d60094f1fddc802cb42b18b9fe91c54bda07"
+          "role": "opt_profile_n5 run log",
+          "sha256": "a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5"
         },
         {
-          "path": ".bench/xcii637/recur_n4_full.run.out",
-          "role": "stored run log n=4",
+          "bytes": 803628,
+          "path": ".bench/xcii695/opt_n4.run.out",
           "present": true,
-          "bytes": 802865,
-          "sha256": "558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700"
+          "role": "opt_n4 run log",
+          "sha256": "df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448"
         },
         {
-          "path": ".bench/xcii637/recur_n5_full.run.out",
-          "role": "stored run log n=5",
+          "bytes": 809750,
+          "path": ".bench/xcii695/opt_n5.run.out",
           "present": true,
-          "bytes": 809653,
-          "sha256": "1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513"
+          "role": "opt_n5 run log",
+          "sha256": "600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf"
         },
         {
-          "path": ".bench/xcii637/recur_n6_full.run.out",
-          "role": "stored run log n=6",
+          "bytes": 816903,
+          "path": ".bench/xcii695/opt_n6.run.out",
           "present": true,
-          "bytes": 816840,
-          "sha256": "4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30"
+          "role": "opt_n6 run log",
+          "sha256": "7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3"
         },
         {
-          "path": ".bench/xcii637/recur_n7_full.run.out",
-          "role": "stored run log n=7",
+          "bytes": 836493,
+          "path": ".bench/xcii695/profile_n5.run.out",
           "present": true,
-          "bytes": 824977,
-          "sha256": "289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f"
+          "role": "profile_n5 diagnostic log",
+          "sha256": "df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf"
         },
         {
-          "path": ".bench/xcii637/recur_n8_full.run.out",
-          "role": "stored run log n=8",
+          "bytes": 836774,
+          "path": ".bench/xcii695/diag_n5.run.out",
           "present": true,
-          "bytes": 834133,
-          "sha256": "9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659"
+          "role": "diag_n5 diagnostic log",
+          "sha256": "f1c3f8c06c35e72b4eb28930fc941c09b08b01b176efe8731dfbd1dee085c814"
         },
         {
-          "path": ".bench/xcii638/recur_n9_full.run.out",
-          "role": "stored run log n=9",
+          "bytes": 786075,
+          "path": ".bench/xcii695/build_mont_help.out",
           "present": true,
-          "bytes": 844792,
-          "sha256": "ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a"
-        },
-        {
-          "path": ".bench/xcii637/recur_n9_full.run.out",
-          "role": "xcii637 lazy-scan variant capped",
-          "present": true,
-          "bytes": 844148,
-          "sha256": "cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1"
-        },
-        {
-          "path": ".bench/xcii637/recur_n9_full.capped.run.out",
-          "role": "xcii637 original variant capped",
-          "present": true,
-          "bytes": 843834,
-          "sha256": "3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691"
+          "role": "committed helper build/load-test log",
+          "sha256": "eaa9fc8b969814353bb868c6af59a55e520438688e1b274efbb7e81be061bdb3"
         }
       ],
-      "widths": [
-        {
+      "task": "T11.109.8",
+      "variants": {
+        "4": {
+          "matches_generator": true,
           "n": 4,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 11,
-          "top_zeros_expected": 11,
-          "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
-          "peak_rss_kb": 330388,
-          "cap": "3G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 54416,
-            "lines": 1081,
-            "sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
-            "blocks": {
-              "power_block": {
-                "bytes": 820,
-                "lines": 8,
-                "sha256": "5326c13c7c06800c0de8697783ac43567179320dd87fc52ab11fe0deb023e342"
-              },
-              "digit_block": {
-                "bytes": 591,
-                "lines": 11,
-                "sha256": "3250dc64bc05d723d535705e674e5180d397dc52413348743a06de2e138236b1"
-              },
-              "prod_block": {
-                "bytes": 1299,
-                "lines": 19,
-                "sha256": "15669396816ac20036ac8f76450755822f085f4fc6d8b323e937bc7e2d52b9ea"
-              },
-              "power_equations": 4,
-              "digit_terms": 4,
-              "prod_columns": 7,
-              "prod_monomials": 16
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 256,
-            "last_top_instruction": 170,
-            "product_cells": 16,
-            "rounds": 4,
-            "pin_terms": 4,
-            "pin_specs": 4,
-            "low_specs": 4,
-            "low_terms": 8,
-            "cell_derived_terms": 32,
-            "top_carry_terms": 11,
-            "top_zeros_expected": 11,
-            "derived_total_expected": 67
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii637/recur_n4_full.run.out",
-            "bytes": 802865,
-            "sha256": "558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700",
-            "cap_line": "cap.sh: group=3550730 rc=0 sampled_group_peak_rss_kb=330388 max_process_vmhwm_kb=330388",
-            "cap_fields": {
-              "group": 3550730,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 330388,
-              "max_process_vmhwm_kb": 330388
-            },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT",
-              "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
-              "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT"
-            },
-            "answer_line_sha": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
-            "round_derived_count": 4,
-            "markers": {
-              "SPLITS": 16,
-              "POS": 97,
-              "CELL_DERIVED": 32,
-              "PINS": 4,
-              "LOWS": 8,
-              "BNDS": 7,
-              "COMPS": 4,
-              "WVBS": 1,
-              "TOP_SPLITS": 4,
-              "FIRST": 4,
-              "MID": 26,
-              "TOPSUB": 4,
-              "ADDFIRST": 28,
-              "ADDNEXT": 52,
-              "COMB": 4,
-              "TOP_ZEROS": 11,
-              "DERIVED_TOTAL": 67,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 15
-            }
-          }
+          "opt_bytes": 54762,
+          "opt_profile_bytes": 56901,
+          "opt_profile_sha256": "9dfe0f01075a5c8a41ff7e6829dd3befdabe2c45f8723e12ececdf0ee9bdf49e",
+          "opt_sha256": "d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce"
         },
-        {
+        "5": {
+          "matches_generator": true,
           "n": 5,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 14,
-          "top_zeros_expected": 14,
-          "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
-          "peak_rss_kb": 513564,
-          "cap": "3G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 56618,
-            "lines": 1093,
-            "sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
-            "blocks": {
-              "power_block": {
-                "bytes": 1122,
-                "lines": 10,
-                "sha256": "ab5a5b8046b109ee1cae965a45def4da6fc829ba1433ff1f9332f99fed0c92db"
-              },
-              "digit_block": {
-                "bytes": 706,
-                "lines": 11,
-                "sha256": "e8403b26d96a4ad176e2dc9e574b17bcf315af4215a634b35f08f037594b1d52"
-              },
-              "prod_block": {
-                "bytes": 1869,
-                "lines": 21,
-                "sha256": "556d12bd04e4e8df2d7fd18f0883ce8ad4998dc464b549eaefcb73c3be1830dc"
-              },
-              "power_equations": 5,
-              "digit_terms": 5,
-              "prod_columns": 9,
-              "prod_monomials": 25
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 373,
-            "last_top_instruction": 256,
-            "product_cells": 25,
-            "rounds": 5,
-            "pin_terms": 5,
-            "pin_specs": 5,
-            "low_specs": 5,
-            "low_terms": 10,
-            "cell_derived_terms": 50,
-            "top_carry_terms": 14,
-            "top_zeros_expected": 14,
-            "derived_total_expected": 94
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii637/recur_n5_full.run.out",
-            "bytes": 809653,
-            "sha256": "1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513",
-            "cap_line": "cap.sh: group=3693993 rc=0 sampled_group_peak_rss_kb=513564 max_process_vmhwm_kb=513564",
-            "cap_fields": {
-              "group": 3693993,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 513564,
-              "max_process_vmhwm_kb": 513564
-            },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT",
-              "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
-              "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211 object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT"
-            },
-            "answer_line_sha": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
-            "round_derived_count": 5,
-            "markers": {
-              "SPLITS": 25,
-              "POS": 149,
-              "CELL_DERIVED": 50,
-              "PINS": 5,
-              "LOWS": 10,
-              "BNDS": 9,
-              "COMPS": 5,
-              "WVBS": 1,
-              "TOP_SPLITS": 5,
-              "FIRST": 5,
-              "MID": 40,
-              "TOPSUB": 5,
-              "ADDFIRST": 45,
-              "ADDNEXT": 83,
-              "COMB": 5,
-              "TOP_ZEROS": 14,
-              "DERIVED_TOTAL": 94,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 18
-            }
-          }
+          "opt_bytes": 56964,
+          "opt_profile_bytes": 59103,
+          "opt_profile_sha256": "a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b",
+          "opt_sha256": "c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f"
         },
-        {
+        "6": {
+          "matches_generator": true,
           "n": 6,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 17,
-          "top_zeros_expected": 17,
-          "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
-          "peak_rss_kb": 832748,
-          "cap": "3G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 58749,
-            "lines": 1104,
-            "sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
-            "blocks": {
-              "power_block": {
-                "bytes": 1462,
-                "lines": 12,
-                "sha256": "3e9c4504c121e17966424a441c9c0772441e0ded2436e64783185214c6a8481e"
-              },
-              "digit_block": {
-                "bytes": 840,
-                "lines": 11,
-                "sha256": "12458dc2311900071b582e1deceb170884cfdc9383a97ba9a731a3af0013375d"
-              },
-              "prod_block": {
-                "bytes": 2570,
-                "lines": 23,
-                "sha256": "be935dbf823910ff268a0d896d38040c373e4646987e6fd7b8a2c3f0194ddd92"
-              },
-              "power_equations": 6,
-              "digit_terms": 6,
-              "prod_columns": 11,
-              "prod_monomials": 36
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 511,
-            "last_top_instruction": 360,
-            "product_cells": 36,
-            "rounds": 6,
-            "pin_terms": 6,
-            "pin_specs": 6,
-            "low_specs": 6,
-            "low_terms": 12,
-            "cell_derived_terms": 72,
-            "top_carry_terms": 17,
-            "top_zeros_expected": 17,
-            "derived_total_expected": 125
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii637/recur_n6_full.run.out",
-            "bytes": 816840,
-            "sha256": "4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30",
-            "cap_line": "cap.sh: group=3709328 rc=0 sampled_group_peak_rss_kb=832748 max_process_vmhwm_kb=832748",
-            "cap_fields": {
-              "group": 3709328,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 832748,
-              "max_process_vmhwm_kb": 832748
+          "opt_bytes": 59095,
+          "opt_profile_bytes": 61234,
+          "opt_profile_sha256": "6582c09f80c5f79ddf6100829591a942a740d12d61e642753b024fe850a03509",
+          "opt_sha256": "ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af"
+        }
+      },
+      "width5_phase_profile": {
+        "phases": [
+          {
+            "base": null,
+            "opt": {
+              "heap_words": 29499479,
+              "live_words": 26887040,
+              "top_heap_words": 44387835,
+              "vmhwm_kb": 360588
             },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT",
-              "conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
-              "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4 object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT"
+            "tag": "tactic_entry"
+          },
+          {
+            "base": {
+              "heap_words": 54427603,
+              "live_words": 52831083,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458112
             },
-            "answer_line_sha": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
-            "round_derived_count": 6,
-            "markers": {
-              "SPLITS": 36,
-              "POS": 212,
-              "CELL_DERIVED": 72,
-              "PINS": 6,
-              "LOWS": 12,
-              "BNDS": 11,
-              "COMPS": 6,
-              "WVBS": 1,
-              "TOP_SPLITS": 6,
-              "FIRST": 6,
-              "MID": 57,
-              "TOPSUB": 6,
-              "ADDFIRST": 66,
-              "ADDNEXT": 121,
-              "COMB": 6,
-              "TOP_ZEROS": 17,
-              "DERIVED_TOTAL": 125,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 21
-            }
+            "delta_live_words": -1161354,
+            "delta_vmhwm_kb": 6060,
+            "opt": {
+              "heap_words": 54071251,
+              "live_words": 51669729,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "derive_start"
+          },
+          {
+            "base": {
+              "heap_words": 54439891,
+              "live_words": 52846304,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "opt": null,
+            "tag": "after_nths"
+          },
+          {
+            "base": {
+              "heap_words": 54558675,
+              "live_words": 53241583,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "delta_live_words": -1177377,
+            "delta_vmhwm_kb": 5996,
+            "opt": {
+              "heap_words": 54169555,
+              "live_words": 52064206,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_splits"
+          },
+          {
+            "base": {
+              "heap_words": 54611923,
+              "live_words": 53367852,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "delta_live_words": -1193111,
+            "delta_vmhwm_kb": 5996,
+            "opt": {
+              "heap_words": 54214611,
+              "live_words": 52174741,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_cells"
+          },
+          {
+            "base": {
+              "heap_words": 54673363,
+              "live_words": 53494221,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "delta_live_words": -1205919,
+            "delta_vmhwm_kb": 5996,
+            "opt": {
+              "heap_words": 54267859,
+              "live_words": 52288302,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_pins"
+          },
+          {
+            "base": {
+              "heap_words": 54681555,
+              "live_words": 53519467,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "delta_live_words": -1205648,
+            "delta_vmhwm_kb": 5996,
+            "opt": {
+              "heap_words": 54276051,
+              "live_words": 52313819,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_lows"
+          },
+          {
+            "base": {
+              "heap_words": 54788051,
+              "live_words": 53630959,
+              "top_heap_words": 56868347,
+              "vmhwm_kb": 458176
+            },
+            "delta_live_words": -28919882,
+            "delta_vmhwm_kb": 5996,
+            "opt": {
+              "heap_words": 41983955,
+              "live_words": 24711077,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_bnds"
+          },
+          {
+            "base": {
+              "heap_words": 55807955,
+              "live_words": 54811023,
+              "top_heap_words": 57806331,
+              "vmhwm_kb": 465504
+            },
+            "delta_live_words": -28934933,
+            "delta_vmhwm_kb": -1332,
+            "opt": {
+              "heap_words": 42004435,
+              "live_words": 25876090,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "before_rounds"
+          },
+          {
+            "base": {
+              "heap_words": 55807955,
+              "live_words": 54811023,
+              "top_heap_words": 57806331,
+              "vmhwm_kb": 465504
+            },
+            "delta_live_words": -28934933,
+            "delta_vmhwm_kb": -1332,
+            "opt": {
+              "heap_words": 42004435,
+              "live_words": 25876090,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_round_data"
+          },
+          {
+            "base": {
+              "heap_words": 61272019,
+              "live_words": 58718673,
+              "top_heap_words": 63270395,
+              "vmhwm_kb": 508192
+            },
+            "delta_live_words": -33987145,
+            "delta_vmhwm_kb": -44020,
+            "opt": {
+              "heap_words": 41975763,
+              "live_words": 24731528,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_rounds"
+          },
+          {
+            "base": {
+              "heap_words": 61308883,
+              "live_words": 58437131,
+              "top_heap_words": 63385083,
+              "vmhwm_kb": 509088
+            },
+            "delta_live_words": -33329023,
+            "delta_vmhwm_kb": -44916,
+            "opt": {
+              "heap_words": 41975763,
+              "live_words": 25108108,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_pcells"
+          },
+          {
+            "base": {
+              "heap_words": 60497875,
+              "live_words": 57203908,
+              "top_heap_words": 63385083,
+              "vmhwm_kb": 509088
+            },
+            "delta_live_words": -31472648,
+            "delta_vmhwm_kb": -44916,
+            "opt": {
+              "heap_words": 41975763,
+              "live_words": 25731260,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_rows"
+          },
+          {
+            "base": {
+              "heap_words": 60698579,
+              "live_words": 58289155,
+              "top_heap_words": 63385083,
+              "vmhwm_kb": 509088
+            },
+            "delta_live_words": -30967212,
+            "delta_vmhwm_kb": -44916,
+            "opt": {
+              "heap_words": 41975763,
+              "live_words": 27321943,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_prod"
+          },
+          {
+            "base": {
+              "heap_words": 58556371,
+              "live_words": 56451181,
+              "top_heap_words": 63385083,
+              "vmhwm_kb": 509088
+            },
+            "delta_live_words": -27824481,
+            "delta_vmhwm_kb": -44916,
+            "opt": {
+              "heap_words": 42049491,
+              "live_words": 28626700,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "after_final_prove"
+          },
+          {
+            "base": {
+              "heap_words": 58556371,
+              "live_words": 55507746,
+              "top_heap_words": 63385083,
+              "vmhwm_kb": 509088
+            },
+            "delta_live_words": -26358901,
+            "delta_vmhwm_kb": -44916,
+            "opt": {
+              "heap_words": 42233811,
+              "live_words": 29148845,
+              "top_heap_words": 57638395,
+              "vmhwm_kb": 464172
+            },
+            "tag": "correction_done"
           }
+        ],
+        "summary": {
+          "base_profile_peak_rss_kb": 509376,
+          "base_top_heap_words": 63385083,
+          "delta_kb": -45204,
+          "delta_pct": -8.87,
+          "opt_profile_peak_rss_kb": 464172,
+          "opt_top_heap_words": 57638395
+        }
+      }
+    },
+    "md": "# XCII.695 — Montgomery constructor memory optimisation\n\nDeterministic report from the native `experiment_xcii695_optimisation` tool.\nThe tracked generator variant `--variant opt` applies generic phase-local\nproof-state pruning; the committed base answers remain unchanged.\n\n## Optimisation applied (`--variant opt`)\n\n- lazy boundary/complement/word-bitval scan for every width (previously n=9 only);\n- compute `split_ths` immediately after round construction so heavy round records die after the top-carry loop;\n- keep only integer counts for `cell_derived`, `pins`, `bnds`, `comps`, `wvbs`, `top_zeros` instead of retaining theorem lists for the unused `base_derived`;\n- use `POP_ASSUM_LIST` instead of `ASSUM_LIST` so the goal assumption list is emptied before `derive_tac`;\n- force `Gc.full_major ()` after the dead-list phase and after the top-carry loop.\n\n## Before / after kernel checks\n\n| n | historical baseline kB | opt kB | Δ vs historical | fresh committed-lib baseline kB | Δ vs fresh | opt verdict | answer sha256 (12) |\n|---:|---:|---:|---:|---:|---:|---|---|\n| 4 | 330,388 | 350,876 | +20,488 kB (+6.20%) | 361,844 | -10,968 kB (-3.03%) | CheckedVerdict (hyp=0, frees=0) | `d4cebb083ed4` |\n| 5 | 513,564 | 465,024 | -48,540 kB (-9.45%) | 509,376 | -44,352 kB (-8.71%) | CheckedVerdict (hyp=0, frees=0) | `c74f2027d737` |\n| 6 | 832,748 | 706,480 | -126,268 kB (-15.16%) | — | — | CheckedVerdict (hyp=0, frees=0) | `ebb98a6d6754` |\n\nWidth-5 instrumented profile comparison (both fresh, committed helper library):\n\n- peak RSS: 509,376 kB -> 464,172 kB (-45,204 kB, -8.87%)\n- top_heap_words: 63,385,083 -> 57,638,395 words\n\nSelected width-5 phase probes (`live_words`):\n\n| phase | base live | opt live | Δ live | base VmHWM kB | opt VmHWM kB |\n|---|---:|---:|---:|---:|---:|\n| tactic_entry | — | 26,887,040 | — | — | 360,588 |\n| derive_start | 52,831,083 | 51,669,729 | -1,161,354 | 458,112 | 464,172 |\n| after_nths | 52,846,304 | — | — | 458,176 | — |\n| after_splits | 53,241,583 | 52,064,206 | -1,177,377 | 458,176 | 464,172 |\n| after_cells | 53,367,852 | 52,174,741 | -1,193,111 | 458,176 | 464,172 |\n| after_pins | 53,494,221 | 52,288,302 | -1,205,919 | 458,176 | 464,172 |\n| after_lows | 53,519,467 | 52,313,819 | -1,205,648 | 458,176 | 464,172 |\n| after_bnds | 53,630,959 | 24,711,077 | -28,919,882 | 458,176 | 464,172 |\n| before_rounds | 54,811,023 | 25,876,090 | -28,934,933 | 465,504 | 464,172 |\n| after_round_data | 54,811,023 | 25,876,090 | -28,934,933 | 465,504 | 464,172 |\n| after_rounds | 58,718,673 | 24,731,528 | -33,987,145 | 508,192 | 464,172 |\n| after_pcells | 58,437,131 | 25,108,108 | -33,329,023 | 509,088 | 464,172 |\n| after_rows | 57,203,908 | 25,731,260 | -31,472,648 | 509,088 | 464,172 |\n| after_prod | 58,289,155 | 27,321,943 | -30,967,212 | 509,088 | 464,172 |\n| after_final_prove | 56,451,181 | 28,626,700 | -27,824,481 | 509,088 | 464,172 |\n| correction_done | 55,507,746 | 29,148,845 | -26,358,901 | 509,088 | 464,172 |\n\n## Variant answer bytes (tracked generator, deterministic)\n\n| n | opt bytes | opt sha256 | opt_profile sha256 |\n|---:|---:|---|---|\n| 4 | 54762 | `d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce` | `9dfe0f01075a5c8a41ff7e6829dd3befdabe2c45f8723e12ececdf0ee9bdf49e` |\n| 5 | 56964 | `c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f` | `a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b` |\n| 6 | 59095 | `ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af` | `6582c09f80c5f79ddf6100829591a942a740d12d61e642753b024fe850a03509` |\n\n## Verdict lines (verbatim)\n\n- `opt_n4` (`.bench/xcii695/opt_n4.run.out`):\n\n```text\ncap.sh: group=4072132 rc=0 sampled_group_peak_rss_kb=350876 max_process_vmhwm_kb=350876 elapsed_s=649.701\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_n5` (`.bench/xcii695/opt_n5.run.out`):\n\n```text\ncap.sh: group=4084442 rc=0 sampled_group_peak_rss_kb=465024 max_process_vmhwm_kb=465024 elapsed_s=660.293\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_n6` (`.bench/xcii695/opt_n6.run.out`):\n\n```text\ncap.sh: group=4059036 rc=0 sampled_group_peak_rss_kb=706480 max_process_vmhwm_kb=706480 elapsed_s=694.705\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n- `opt_profile_n5` (`.bench/xcii695/opt_profile_n5.run.out`):\n\n```text\ncap.sh: group=4046629 rc=0 sampled_group_peak_rss_kb=464172 max_process_vmhwm_kb=464172 elapsed_s=655.727\nCheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=a671592be94be4df3200dcfccf6350892aa6647a75e7ac128c5861afd4d5947b object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\nsealed: CHECKED: kernel rc=0, adjudicator rc=0\n```\n\n## Sources and digests\n\n| path | role | bytes | sha256 |\n|---|---|---:|---|\n| `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |\n| `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |\n| `src/bin/dev_corpus_mont_gen_tactics.rs` | tracked native constructor (opt/profile variants) | 333 | `a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93` |\n| `.bench/xcii695/opt/montmul_n4.tactic` | stored opt answer n=4 | 54762 | `d4cebb083ed461ad92a4ac3a6f8db3e0299ce4a33e57f1811dbaf184739927ce` |\n| `.bench/xcii695/opt/montmul_n5.tactic` | stored opt answer n=5 | 56964 | `c74f2027d73743989513207c8dfc1d28617637416b387d44fbbe49030aa3021f` |\n| `.bench/xcii695/opt/montmul_n6.tactic` | stored opt answer n=6 | 59095 | `ebb98a6d67543286abc875f810d2e8e2442bb4bd9fd6c95c595667ab70d0d2af` |\n| `.bench/xcii695/profile_n4.run.out` | base_profile_n4 run log | 824617 | `63c0643bd9de4804d96450689455ba84daeb1ad0d5802be636d4943d9d5c2242` |\n| `.bench/xcii695/profile_n5.run.out` | base_profile_n5 run log | 836493 | `df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf` |\n| `.bench/xcii695/opt_profile_n5.run.out` | opt_profile_n5 run log | 836725 | `a757b1368e6504fa367eaf9d5c23213a92c6a0152c7b10322169f5459a2eb7c5` |\n| `.bench/xcii695/opt_n4.run.out` | opt_n4 run log | 803628 | `df9baff75806cac97c4a405647abcc218818222a20767aa62bfc75005db07448` |\n| `.bench/xcii695/opt_n5.run.out` | opt_n5 run log | 809750 | `600461639be8da306aefcc7f365038bdd220dccb8e90a9100113f7869cf430cf` |\n| `.bench/xcii695/opt_n6.run.out` | opt_n6 run log | 816903 | `7199eb8daffbadc272d57f394431743e94cd62e199ac6d29babab96bc15582a3` |\n| `.bench/xcii695/profile_n5.run.out` | profile_n5 diagnostic log | 836493 | `df994dc32d979c790ca45c0f42cb48a0d06e4813b9a35b3dd7de376af1e399bf` |\n| `.bench/xcii695/diag_n5.run.out` | diag_n5 diagnostic log | 836774 | `f1c3f8c06c35e72b4eb28930fc941c09b08b01b176efe8731dfbd1dee085c814` |\n| `.bench/xcii695/build_mont_help.out` | committed helper build/load-test log | 786075 | `eaa9fc8b969814353bb868c6af59a55e520438688e1b274efbb7e81be061bdb3` |\n\n## Limits\n\n- Kernel checks were run for the opt variant at widths 4, 5 and 6 only; widths 7, 8 and 9 were not run (no memory/time budget), so the width-9 3.27 GB point is not yet shown improved.\n- Historical baseline peaks for widths 4..6 come from committed receipts XCII.637/XCII.638 (scratch helper build); the fresh committed-library baseline profile logs exist only for widths 4 and 5. Width 4 is near the ~350-362 MB helper-module load floor, so its delta is small and the historical 330,388 kB figure used an earlier scratch helper build.\n- Instrumented `profile`/`opt_profile` logs add /proc polling and heap probes; peak differences between instrumented and unprofiled runs are a few MB (width 4: fresh base profile 361,844 kB vs unprofiled opt 350,876 kB).\n- Each sealed capture spends ~623 s just evaluating the committed mont_help module (load-test peak 362,000 kB); the actual proof phase is ~25-70 s of the ~650-695 s elapsed time. Peak RSS still includes the helper-load major-heap high-water in both baseline and opt.\n- The diagnostic at width 5 measured only 26,092 term nodes across the 397 hypothesis theorems, while live words jumped from 27.1M at tactic_entry to 51.4M at derive_start; the dominant retained proof state is therefore the outer symbolic-execution proof state/continuation and its goal/heap high-water, not the hypothesis equation terms themselves. The opt variant prunes what it can inside derive_tac and forces major collection at phase boundaries.\n- The opt variant is a deterministic generator variant behind `--variant opt`; the committed base answers (widths 4..9, including the n=4 template) are unchanged and their sha256 tests still pass.\n"
+  },
+  "scaling": {
+    "report": {
+      "consecutive_ratios": [
+        {
+          "bytes_ratio": 1.040466,
+          "from": 4,
+          "local_exponent": 1.976785,
+          "rss_ratio": 1.554427,
+          "to": 5
         },
         {
-          "n": 7,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 20,
-          "top_zeros_expected": 20,
-          "answer_sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
-          "peak_rss_kb": 1325380,
-          "cap": "3G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 61130,
-            "lines": 1115,
-            "sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
-            "blocks": {
-              "power_block": {
-                "bytes": 1840,
-                "lines": 14,
-                "sha256": "bc5ccb653a0f9de4e31c66c09c4848a6c3a71492322ecad6419ee5a84b72a94a"
-              },
-              "digit_block": {
-                "bytes": 993,
-                "lines": 11,
-                "sha256": "453391977426e5c0cb02d62e3d87d8f07ac9760fabc319eb643307b6d5097626"
-              },
-              "prod_block": {
-                "bytes": 3402,
-                "lines": 25,
-                "sha256": "642ee777957d77b9213ba47eb0b0678162b7ac78220295de54e1125512d1f743"
-              },
-              "power_equations": 7,
-              "digit_terms": 7,
-              "prod_columns": 13,
-              "prod_monomials": 49
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 672,
-            "last_top_instruction": 482,
-            "product_cells": 49,
-            "rounds": 7,
-            "pin_terms": 7,
-            "pin_specs": 7,
-            "low_specs": 7,
-            "low_terms": 14,
-            "cell_derived_terms": 98,
-            "top_carry_terms": 20,
-            "top_zeros_expected": 20,
-            "derived_total_expected": 160
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii637/recur_n7_full.run.out",
-            "bytes": 824977,
-            "sha256": "289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f",
-            "cap_line": "cap.sh: group=3729579 rc=0 sampled_group_peak_rss_kb=1325380 max_process_vmhwm_kb=1325380",
-            "cap_fields": {
-              "group": 3729579,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 1325380,
-              "max_process_vmhwm_kb": 1325380
-            },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N7_CORRECT",
-              "conclusion_sha256": "2a5d84591e3447808ac1d84fd83b918f9a66124493282f71480332ce56446993",
-              "answer_sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N7_CORRECT conclusion_sha256=2a5d84591e3447808ac1d84fd83b918f9a66124493282f71480332ce56446993 answer_sha256=82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09 object_sha256=aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT"
-            },
-            "answer_line_sha": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
-            "round_derived_count": 7,
-            "markers": {
-              "SPLITS": 49,
-              "POS": 286,
-              "CELL_DERIVED": 98,
-              "PINS": 7,
-              "LOWS": 14,
-              "BNDS": 13,
-              "COMPS": 7,
-              "WVBS": 1,
-              "TOP_SPLITS": 7,
-              "FIRST": 7,
-              "MID": 77,
-              "TOPSUB": 7,
-              "ADDFIRST": 91,
-              "ADDNEXT": 166,
-              "COMB": 7,
-              "TOP_ZEROS": 20,
-              "DERIVED_TOTAL": 160,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 24
-            }
-          }
+          "bytes_ratio": 1.037638,
+          "from": 5,
+          "local_exponent": 2.651121,
+          "rss_ratio": 1.621508,
+          "to": 6
         },
         {
-          "n": 8,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 23,
-          "top_zeros_expected": 23,
-          "answer_sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
-          "peak_rss_kb": 2067204,
-          "cap": "3G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 63761,
-            "lines": 1126,
-            "sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
-            "blocks": {
-              "power_block": {
-                "bytes": 2258,
-                "lines": 16,
-                "sha256": "3efb2f7611cde8cf6297cab4e44bbb2b86025940cbae15c609ab67454b403687"
-              },
-              "digit_block": {
-                "bytes": 1165,
-                "lines": 11,
-                "sha256": "9011e3b393b27800465fb0a1c28c524e6b96b2824e95d8285048945d3e72fe6a"
-              },
-              "prod_block": {
-                "bytes": 4365,
-                "lines": 27,
-                "sha256": "5efe0792e918ad9bd00f2714d468bbd8da816c737f6a0fdd5fcd2d207a94f0ff"
-              },
-              "power_equations": 8,
-              "digit_terms": 8,
-              "prod_columns": 15,
-              "prod_monomials": 64
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 854,
-            "last_top_instruction": 622,
-            "product_cells": 64,
-            "rounds": 8,
-            "pin_terms": 8,
-            "pin_specs": 8,
-            "low_specs": 8,
-            "low_terms": 16,
-            "cell_derived_terms": 128,
-            "top_carry_terms": 23,
-            "top_zeros_expected": 23,
-            "derived_total_expected": 199
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii637/recur_n8_full.run.out",
-            "bytes": 834133,
-            "sha256": "9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659",
-            "cap_line": "cap.sh: group=3749068 rc=0 sampled_group_peak_rss_kb=2067204 max_process_vmhwm_kb=2067204",
-            "cap_fields": {
-              "group": 3749068,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 2067204,
-              "max_process_vmhwm_kb": 2067204
-            },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N8_CORRECT",
-              "conclusion_sha256": "a88c46579a4cccecb012769b7e2a4113688f42080cfa185757deeb343c455132",
-              "answer_sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N8_CORRECT conclusion_sha256=a88c46579a4cccecb012769b7e2a4113688f42080cfa185757deeb343c455132 answer_sha256=4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517 object_sha256=f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT"
-            },
-            "answer_line_sha": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
-            "round_derived_count": 8,
-            "markers": {
-              "SPLITS": 64,
-              "POS": 371,
-              "CELL_DERIVED": 128,
-              "PINS": 8,
-              "LOWS": 16,
-              "BNDS": 15,
-              "COMPS": 8,
-              "WVBS": 1,
-              "TOP_SPLITS": 8,
-              "FIRST": 8,
-              "MID": 100,
-              "TOPSUB": 8,
-              "ADDFIRST": 120,
-              "ADDNEXT": 218,
-              "COMB": 8,
-              "TOP_ZEROS": 23,
-              "DERIVED_TOTAL": 199,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 27
-            }
-          }
+          "bytes_ratio": 1.040528,
+          "from": 6,
+          "local_exponent": 3.014735,
+          "rss_ratio": 1.591574,
+          "to": 7
         },
         {
-          "n": 9,
-          "verdict": "CheckedVerdict",
-          "top_zeros": 26,
-          "top_zeros_expected": 26,
-          "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
-          "peak_rss_kb": 3274308,
-          "cap": "6G",
-          "verdict_source": "research/receipts/xcii638-montmul-width9.md",
-          "verdict_cross_checked_by": [],
-          "tactic": {
-            "bytes": 66809,
-            "lines": 1140,
-            "sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
-            "blocks": {
-              "power_block": {
-                "bytes": 2714,
-                "lines": 18,
-                "sha256": "292c83f39f8f8ee8e1c5cb703d88961196108766574cb6564a4a0c128ede2e42"
-              },
-              "digit_block": {
-                "bytes": 1357,
-                "lines": 11,
-                "sha256": "ebbb2bae2c8b00e9f0a16d28d13e8019213b72d13617c7a9bd385ee1f815cce0"
-              },
-              "prod_block": {
-                "bytes": 5461,
-                "lines": 29,
-                "sha256": "bf00fb709ea982006ce0043fe85d82b28bffbec566c42394f0dc53100ae90a4d"
-              },
-              "power_equations": 9,
-              "digit_terms": 9,
-              "prod_columns": 17,
-              "prod_monomials": 81
-            }
-          },
-          "constructor_counts": {
-            "instructions_executed": 1059,
-            "last_top_instruction": 780,
-            "product_cells": 81,
-            "rounds": 9,
-            "pin_terms": 9,
-            "pin_specs": 9,
-            "low_specs": 9,
-            "low_terms": 18,
-            "cell_derived_terms": 162,
-            "top_carry_terms": 26,
-            "top_zeros_expected": 26,
-            "derived_total_expected": 242
-          },
-          "log": {
-            "present": true,
-            "path": ".bench/xcii638/recur_n9_full.run.out",
-            "bytes": 844792,
-            "sha256": "ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a",
-            "cap_line": "cap.sh: group=3816184 rc=0 sampled_group_peak_rss_kb=3274308 max_process_vmhwm_kb=3274308",
-            "cap_fields": {
-              "group": 3816184,
-              "rc": 0,
-              "sampled_group_peak_rss_kb": 3274308,
-              "max_process_vmhwm_kb": 3274308
-            },
-            "verdict": {
-              "theorem": "BIGNUM_MONTMUL_DEV_N9_CORRECT",
-              "conclusion_sha256": "6400dc21b1124e4b5585ca67eb14771d52a806c076da9e0775317162e2785586",
-              "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
-              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N9_CORRECT conclusion_sha256=6400dc21b1124e4b5585ca67eb14771d52a806c076da9e0775317162e2785586 answer_sha256=801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200 object_sha256=393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT"
-            },
-            "answer_line_sha": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
-            "round_derived_count": 9,
-            "markers": {
-              "SPLITS": 81,
-              "POS": 467,
-              "CELL_DERIVED": 162,
-              "PINS": 9,
-              "LOWS": 18,
-              "BNDS": 17,
-              "COMPS": 9,
-              "WVBS": 1,
-              "TOP_SPLITS": 9,
-              "FIRST": 9,
-              "MID": 126,
-              "TOPSUB": 9,
-              "ADDFIRST": 153,
-              "ADDNEXT": 277,
-              "COMB": 9,
-              "TOP_ZEROS": 26,
-              "DERIVED_TOTAL": 242,
-              "PROD_STATE_MATCH": "yes",
-              "FINAL_HYPS": 30
-            }
-          }
+          "bytes_ratio": 1.043039,
+          "from": 7,
+          "local_exponent": 3.328788,
+          "rss_ratio": 1.559707,
+          "to": 8
+        },
+        {
+          "bytes_ratio": 1.047804,
+          "from": 8,
+          "local_exponent": 3.904718,
+          "rss_ratio": 1.583931,
+          "to": 9
         }
       ],
-      "failed_runs": [
-        {
-          "n": 9,
-          "cap": "3G",
-          "label": "xcii637 lazy-scan variant capped",
-          "path": ".bench/xcii637/recur_n9_full.run.out",
-          "present": true,
-          "bytes": 844148,
-          "sha256": "cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1",
-          "cap_line": "cap.sh: group=3789816 rc=134 sampled_group_peak_rss_kb=2879128 max_process_vmhwm_kb=2879128",
-          "cap_fields": {
-            "group": 3789816,
-            "rc": 134,
-            "sampled_group_peak_rss_kb": 2879128,
-            "max_process_vmhwm_kb": 2879128
-          },
-          "answer_line_sha": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
-          "markers": {
-            "SPLITS": 81,
-            "POS": 467,
-            "CELL_DERIVED": 162,
-            "PINS": 9,
-            "LOWS": 18
-          }
-        },
-        {
-          "n": 9,
-          "cap": "3G",
-          "label": "xcii637 original variant capped",
-          "path": ".bench/xcii637/recur_n9_full.capped.run.out",
-          "present": true,
-          "bytes": 843834,
-          "sha256": "3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691",
-          "cap_line": "cap.sh: group=3770974 rc=134 sampled_group_peak_rss_kb=2879060 max_process_vmhwm_kb=2879060",
-          "cap_fields": {
-            "group": 3770974,
-            "rc": 134,
-            "sampled_group_peak_rss_kb": 2879060,
-            "max_process_vmhwm_kb": 2879060
-          },
-          "answer_line_sha": "fd63b2509d0de5adee08aa36717d5ebb826f04efdcfa38793928de3dde547ccb",
-          "markers": {
-            "SPLITS": 81,
-            "POS": 467,
-            "CELL_DERIVED": 162,
-            "PINS": 9,
-            "LOWS": 18
-          }
-        }
-      ],
+      "experiment": "XCII.695",
       "failed_receipt_row": [
         {
-          "n": 9,
-          "cap": "3G",
-          "verdict": "capped",
           "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+          "cap": "3G",
+          "n": 9,
           "peak_rss_kb": 2879128,
           "rc": 134,
           "source": "research/receipts/xcii637-montmul-top-carry.md",
           "top_zeros": 0,
-          "top_zeros_expected": 26
+          "top_zeros_expected": 26,
+          "verdict": "capped"
+        }
+      ],
+      "failed_runs": [
+        {
+          "answer_line_sha": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+          "bytes": 844148,
+          "cap": "3G",
+          "cap_fields": {
+            "group": 3789816,
+            "max_process_vmhwm_kb": 2879128,
+            "rc": 134,
+            "sampled_group_peak_rss_kb": 2879128
+          },
+          "cap_line": "cap.sh: group=3789816 rc=134 sampled_group_peak_rss_kb=2879128 max_process_vmhwm_kb=2879128",
+          "label": "xcii637 lazy-scan variant capped",
+          "markers": {
+            "CELL_DERIVED": 162,
+            "LOWS": 18,
+            "PINS": 9,
+            "POS": 467,
+            "SPLITS": 81
+          },
+          "n": 9,
+          "path": ".bench/xcii637/recur_n9_full.run.out",
+          "present": true,
+          "sha256": "cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1"
+        },
+        {
+          "answer_line_sha": "fd63b2509d0de5adee08aa36717d5ebb826f04efdcfa38793928de3dde547ccb",
+          "bytes": 843834,
+          "cap": "3G",
+          "cap_fields": {
+            "group": 3770974,
+            "max_process_vmhwm_kb": 2879060,
+            "rc": 134,
+            "sampled_group_peak_rss_kb": 2879060
+          },
+          "cap_line": "cap.sh: group=3770974 rc=134 sampled_group_peak_rss_kb=2879060 max_process_vmhwm_kb=2879060",
+          "label": "xcii637 original variant capped",
+          "markers": {
+            "CELL_DERIVED": 162,
+            "LOWS": 18,
+            "PINS": 9,
+            "POS": 467,
+            "SPLITS": 81
+          },
+          "n": 9,
+          "path": ".bench/xcii637/recur_n9_full.capped.run.out",
+          "present": true,
+          "sha256": "3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691"
         }
       ],
       "fits": {
-        "rss_vs_n_widths_4_9": {
-          "slope": 2.828396,
-          "intercept": 8.66489,
-          "r2": 0.986621,
-          "points": 6,
-          "x_range": [
-            4,
-            9
-          ]
-        },
-        "rss_vs_n_widths_4_8": {
-          "slope": 2.651428,
-          "intercept": 8.952387,
-          "r2": 0.989521,
-          "points": 5,
-          "x_range": [
-            4,
-            8
-          ]
-        },
-        "rss_vs_n_widths_5_9": {
-          "slope": 3.133269,
-          "intercept": 8.053656,
-          "r2": 0.994526,
-          "points": 5,
-          "x_range": [
-            5,
-            9
-          ]
-        },
         "answer_bytes_vs_n_widths_4_9": {
-          "slope": 0.248604,
           "intercept": 10.547605,
+          "points": 6,
           "r2": 0.976878,
-          "points": 6,
-          "x_range": [
-            4,
-            9
-          ]
-        },
-        "tactic_lines_vs_n_widths_4_9": {
-          "slope": 0.063959,
-          "intercept": 6.894441,
-          "r2": 0.982565,
-          "points": 6,
+          "slope": 0.248604,
           "x_range": [
             4,
             9
           ]
         },
         "derived_terms_vs_n_widths_4_9": {
-          "slope": 1.584022,
           "intercept": 1.998921,
-          "r2": 0.999714,
           "points": 6,
+          "r2": 0.999714,
+          "slope": 1.584022,
           "x_range": [
             4,
             9
           ]
         },
         "product_cells_vs_n_widths_4_9": {
-          "slope": 2.0,
           "intercept": 0.0,
-          "r2": 1.0,
           "points": 6,
+          "r2": 1.0,
+          "slope": 2.0,
           "x_range": [
             4,
             9
@@ -1560,45 +874,48 @@
           "7": 8283.625,
           "8": 10387.959799,
           "9": 13530.198347
+        },
+        "rss_vs_n_widths_4_8": {
+          "intercept": 8.952387,
+          "points": 5,
+          "r2": 0.989521,
+          "slope": 2.651428,
+          "x_range": [
+            4,
+            8
+          ]
+        },
+        "rss_vs_n_widths_4_9": {
+          "intercept": 8.66489,
+          "points": 6,
+          "r2": 0.986621,
+          "slope": 2.828396,
+          "x_range": [
+            4,
+            9
+          ]
+        },
+        "rss_vs_n_widths_5_9": {
+          "intercept": 8.053656,
+          "points": 5,
+          "r2": 0.994526,
+          "slope": 3.133269,
+          "x_range": [
+            5,
+            9
+          ]
+        },
+        "tactic_lines_vs_n_widths_4_9": {
+          "intercept": 6.894441,
+          "points": 6,
+          "r2": 0.982565,
+          "slope": 0.063959,
+          "x_range": [
+            4,
+            9
+          ]
         }
       },
-      "consecutive_ratios": [
-        {
-          "from": 4,
-          "to": 5,
-          "rss_ratio": 1.554427,
-          "local_exponent": 1.976785,
-          "bytes_ratio": 1.040466
-        },
-        {
-          "from": 5,
-          "to": 6,
-          "rss_ratio": 1.621508,
-          "local_exponent": 2.651121,
-          "bytes_ratio": 1.037638
-        },
-        {
-          "from": 6,
-          "to": 7,
-          "rss_ratio": 1.591574,
-          "local_exponent": 3.014735,
-          "bytes_ratio": 1.040528
-        },
-        {
-          "from": 7,
-          "to": 8,
-          "rss_ratio": 1.559707,
-          "local_exponent": 3.328788,
-          "bytes_ratio": 1.043039
-        },
-        {
-          "from": 8,
-          "to": 9,
-          "rss_ratio": 1.583931,
-          "local_exponent": 3.904718,
-          "bytes_ratio": 1.047804
-        }
-      ],
       "missing_data_limits": [
         "Only six widths (n=4..9) exist and each width has a single historical closed run; no repeats, variance, or confidence interval is available.",
         "Peak RSS is cap.sh sampled_group_peak_rss_kb (0.5 s sample) and equals max_process_vmhwm_kb in every stored log; the sample can miss a shorter peak.",
@@ -1607,8 +924,691 @@
         "Width-9 capped runs printed CELL_DERIVED, PINS, LOWS and then aborted before BNDS/TOP_SPLITS/ROUND_DERIVED/TOP_ZEROS/DERIVED_TOTAL/FINAL_HYPS; those fields are absent in the failed-run records.",
         "Historical logs contain no wall-clock timing and no phase-resolved memory profile; constructor generation timing is measured separately (constructor-timing.json) and is host-dependent.",
         "The fitted exponent is empirical over the synthetic constant family C = 2^32 + (2n+1) and widths 4..9 only; it is not a prediction for other widths, moduli, or assembly shapes."
+      ],
+      "scope": "Development-corpus Montgomery multiplication constructor widths 4..9 (no coverage or synthesis claim).",
+      "sources": [
+        {
+          "bytes": 24527,
+          "path": "research/receipts/xcii637-montmul-top-carry.md",
+          "present": true,
+          "role": "committed receipt xcii637",
+          "sha256": "1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757"
+        },
+        {
+          "bytes": 11529,
+          "path": "research/receipts/xcii638-montmul-width9.md",
+          "present": true,
+          "role": "committed receipt xcii638",
+          "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
+        },
+        {
+          "bytes": 333,
+          "path": "src/bin/dev_corpus_mont_gen_tactics.rs",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93"
+        },
+        {
+          "bytes": 42667,
+          "path": "src/tools/dev_corpus_generators.rs",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "1fc03b929df668386b58d858de2bff64835edc4532b8ca2a493f32f90e4e183b"
+        },
+        {
+          "bytes": 54416,
+          "path": "research/dev-corpus/mont/montmul_n4_base.tactic",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef"
+        },
+        {
+          "bytes": 390,
+          "path": "src/bin/dev_corpus_mont_gen_mont_help_widths.rs",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "902a548d35c4254249817b5320dc67476b5efc1202427dea98cbc644c4c44254"
+        },
+        {
+          "bytes": 70996,
+          "path": "research/dev-corpus/mont/mont_help_widths.ml",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff"
+        },
+        {
+          "bytes": 24788,
+          "path": "research/dev-corpus/mont/mont_help_extra.ml",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff"
+        },
+        {
+          "bytes": 292,
+          "path": "src/bin/dev_corpus_mont.rs",
+          "present": true,
+          "role": "constructor input",
+          "sha256": "1c77851350fa212dcb879c586d015caaa0a4970b9f7936692d3576c80db6c1ea"
+        },
+        {
+          "bytes": 802865,
+          "path": ".bench/xcii637/recur_n4_full.run.out",
+          "present": true,
+          "role": "stored run log n=4",
+          "sha256": "558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700"
+        },
+        {
+          "bytes": 809653,
+          "path": ".bench/xcii637/recur_n5_full.run.out",
+          "present": true,
+          "role": "stored run log n=5",
+          "sha256": "1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513"
+        },
+        {
+          "bytes": 816840,
+          "path": ".bench/xcii637/recur_n6_full.run.out",
+          "present": true,
+          "role": "stored run log n=6",
+          "sha256": "4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30"
+        },
+        {
+          "bytes": 824977,
+          "path": ".bench/xcii637/recur_n7_full.run.out",
+          "present": true,
+          "role": "stored run log n=7",
+          "sha256": "289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f"
+        },
+        {
+          "bytes": 834133,
+          "path": ".bench/xcii637/recur_n8_full.run.out",
+          "present": true,
+          "role": "stored run log n=8",
+          "sha256": "9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659"
+        },
+        {
+          "bytes": 844792,
+          "path": ".bench/xcii638/recur_n9_full.run.out",
+          "present": true,
+          "role": "stored run log n=9",
+          "sha256": "ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a"
+        },
+        {
+          "bytes": 844148,
+          "path": ".bench/xcii637/recur_n9_full.run.out",
+          "present": true,
+          "role": "xcii637 lazy-scan variant capped",
+          "sha256": "cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1"
+        },
+        {
+          "bytes": 843834,
+          "path": ".bench/xcii637/recur_n9_full.capped.run.out",
+          "present": true,
+          "role": "xcii637 original variant capped",
+          "sha256": "3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691"
+        }
+      ],
+      "task": "T11.109.8",
+      "widths": [
+        {
+          "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+          "cap": "3G",
+          "constructor_counts": {
+            "cell_derived_terms": 32,
+            "derived_total_expected": 67,
+            "instructions_executed": 256,
+            "last_top_instruction": 170,
+            "low_specs": 4,
+            "low_terms": 8,
+            "pin_specs": 4,
+            "pin_terms": 4,
+            "product_cells": 16,
+            "rounds": 4,
+            "top_carry_terms": 11,
+            "top_zeros_expected": 11
+          },
+          "log": {
+            "answer_line_sha": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+            "bytes": 802865,
+            "cap_fields": {
+              "group": 3550730,
+              "max_process_vmhwm_kb": 330388,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 330388
+            },
+            "cap_line": "cap.sh: group=3550730 rc=0 sampled_group_peak_rss_kb=330388 max_process_vmhwm_kb=330388",
+            "markers": {
+              "ADDFIRST": 28,
+              "ADDNEXT": 52,
+              "BNDS": 7,
+              "CELL_DERIVED": 32,
+              "COMB": 4,
+              "COMPS": 4,
+              "DERIVED_TOTAL": 67,
+              "FINAL_HYPS": 15,
+              "FIRST": 4,
+              "LOWS": 8,
+              "MID": 26,
+              "PINS": 4,
+              "POS": 97,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 16,
+              "TOPSUB": 4,
+              "TOP_SPLITS": 4,
+              "TOP_ZEROS": 11,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii637/recur_n4_full.run.out",
+            "present": true,
+            "round_derived_count": 4,
+            "sha256": "558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700",
+            "verdict": {
+              "answer_sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef",
+              "conclusion_sha256": "30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N4_CORRECT conclusion_sha256=30d770e6c7dc0e1646738e2c182ff1633286a0a28963a94c53ac0b5fc1cf06bb answer_sha256=47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef object_sha256=81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+            }
+          },
+          "n": 4,
+          "peak_rss_kb": 330388,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 591,
+                "lines": 11,
+                "sha256": "3250dc64bc05d723d535705e674e5180d397dc52413348743a06de2e138236b1"
+              },
+              "digit_terms": 4,
+              "power_block": {
+                "bytes": 820,
+                "lines": 8,
+                "sha256": "5326c13c7c06800c0de8697783ac43567179320dd87fc52ab11fe0deb023e342"
+              },
+              "power_equations": 4,
+              "prod_block": {
+                "bytes": 1299,
+                "lines": 19,
+                "sha256": "15669396816ac20036ac8f76450755822f085f4fc6d8b323e937bc7e2d52b9ea"
+              },
+              "prod_columns": 7,
+              "prod_monomials": 16
+            },
+            "bytes": 54416,
+            "lines": 1081,
+            "sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef"
+          },
+          "top_zeros": 11,
+          "top_zeros_expected": 11,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        {
+          "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+          "cap": "3G",
+          "constructor_counts": {
+            "cell_derived_terms": 50,
+            "derived_total_expected": 94,
+            "instructions_executed": 373,
+            "last_top_instruction": 256,
+            "low_specs": 5,
+            "low_terms": 10,
+            "pin_specs": 5,
+            "pin_terms": 5,
+            "product_cells": 25,
+            "rounds": 5,
+            "top_carry_terms": 14,
+            "top_zeros_expected": 14
+          },
+          "log": {
+            "answer_line_sha": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+            "bytes": 809653,
+            "cap_fields": {
+              "group": 3693993,
+              "max_process_vmhwm_kb": 513564,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 513564
+            },
+            "cap_line": "cap.sh: group=3693993 rc=0 sampled_group_peak_rss_kb=513564 max_process_vmhwm_kb=513564",
+            "markers": {
+              "ADDFIRST": 45,
+              "ADDNEXT": 83,
+              "BNDS": 9,
+              "CELL_DERIVED": 50,
+              "COMB": 5,
+              "COMPS": 5,
+              "DERIVED_TOTAL": 94,
+              "FINAL_HYPS": 18,
+              "FIRST": 5,
+              "LOWS": 10,
+              "MID": 40,
+              "PINS": 5,
+              "POS": 149,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 25,
+              "TOPSUB": 5,
+              "TOP_SPLITS": 5,
+              "TOP_ZEROS": 14,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii637/recur_n5_full.run.out",
+            "present": true,
+            "round_derived_count": 5,
+            "sha256": "1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513",
+            "verdict": {
+              "answer_sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211",
+              "conclusion_sha256": "86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N5_CORRECT conclusion_sha256=86ad5159cb0a62f1d6b3c0253715eb34cec88eb469f5e27dbd0d573ce9c9bd58 answer_sha256=29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211 object_sha256=5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+            }
+          },
+          "n": 5,
+          "peak_rss_kb": 513564,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 706,
+                "lines": 11,
+                "sha256": "e8403b26d96a4ad176e2dc9e574b17bcf315af4215a634b35f08f037594b1d52"
+              },
+              "digit_terms": 5,
+              "power_block": {
+                "bytes": 1122,
+                "lines": 10,
+                "sha256": "ab5a5b8046b109ee1cae965a45def4da6fc829ba1433ff1f9332f99fed0c92db"
+              },
+              "power_equations": 5,
+              "prod_block": {
+                "bytes": 1869,
+                "lines": 21,
+                "sha256": "556d12bd04e4e8df2d7fd18f0883ce8ad4998dc464b549eaefcb73c3be1830dc"
+              },
+              "prod_columns": 9,
+              "prod_monomials": 25
+            },
+            "bytes": 56618,
+            "lines": 1093,
+            "sha256": "29f9cefe0ef3f7494a3b62765334c8e6eeeaa2250eb3b4af81cbcabdd2704211"
+          },
+          "top_zeros": 14,
+          "top_zeros_expected": 14,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        {
+          "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+          "cap": "3G",
+          "constructor_counts": {
+            "cell_derived_terms": 72,
+            "derived_total_expected": 125,
+            "instructions_executed": 511,
+            "last_top_instruction": 360,
+            "low_specs": 6,
+            "low_terms": 12,
+            "pin_specs": 6,
+            "pin_terms": 6,
+            "product_cells": 36,
+            "rounds": 6,
+            "top_carry_terms": 17,
+            "top_zeros_expected": 17
+          },
+          "log": {
+            "answer_line_sha": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+            "bytes": 816840,
+            "cap_fields": {
+              "group": 3709328,
+              "max_process_vmhwm_kb": 832748,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 832748
+            },
+            "cap_line": "cap.sh: group=3709328 rc=0 sampled_group_peak_rss_kb=832748 max_process_vmhwm_kb=832748",
+            "markers": {
+              "ADDFIRST": 66,
+              "ADDNEXT": 121,
+              "BNDS": 11,
+              "CELL_DERIVED": 72,
+              "COMB": 6,
+              "COMPS": 6,
+              "DERIVED_TOTAL": 125,
+              "FINAL_HYPS": 21,
+              "FIRST": 6,
+              "LOWS": 12,
+              "MID": 57,
+              "PINS": 6,
+              "POS": 212,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 36,
+              "TOPSUB": 6,
+              "TOP_SPLITS": 6,
+              "TOP_ZEROS": 17,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii637/recur_n6_full.run.out",
+            "present": true,
+            "round_derived_count": 6,
+            "sha256": "4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30",
+            "verdict": {
+              "answer_sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4",
+              "conclusion_sha256": "dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N6_CORRECT conclusion_sha256=dd4f99797e2fe3f3dc9de84c7da6850232291755c9a2992710cca3cb1d2a8e6e answer_sha256=a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4 object_sha256=4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT"
+            }
+          },
+          "n": 6,
+          "peak_rss_kb": 832748,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 840,
+                "lines": 11,
+                "sha256": "12458dc2311900071b582e1deceb170884cfdc9383a97ba9a731a3af0013375d"
+              },
+              "digit_terms": 6,
+              "power_block": {
+                "bytes": 1462,
+                "lines": 12,
+                "sha256": "3e9c4504c121e17966424a441c9c0772441e0ded2436e64783185214c6a8481e"
+              },
+              "power_equations": 6,
+              "prod_block": {
+                "bytes": 2570,
+                "lines": 23,
+                "sha256": "be935dbf823910ff268a0d896d38040c373e4646987e6fd7b8a2c3f0194ddd92"
+              },
+              "prod_columns": 11,
+              "prod_monomials": 36
+            },
+            "bytes": 58749,
+            "lines": 1104,
+            "sha256": "a3952b4b15f83e20dd285a156b984e62a452cb5da48c0c215f7f30f249bac9d4"
+          },
+          "top_zeros": 17,
+          "top_zeros_expected": 17,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        {
+          "answer_sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
+          "cap": "3G",
+          "constructor_counts": {
+            "cell_derived_terms": 98,
+            "derived_total_expected": 160,
+            "instructions_executed": 672,
+            "last_top_instruction": 482,
+            "low_specs": 7,
+            "low_terms": 14,
+            "pin_specs": 7,
+            "pin_terms": 7,
+            "product_cells": 49,
+            "rounds": 7,
+            "top_carry_terms": 20,
+            "top_zeros_expected": 20
+          },
+          "log": {
+            "answer_line_sha": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
+            "bytes": 824977,
+            "cap_fields": {
+              "group": 3729579,
+              "max_process_vmhwm_kb": 1325380,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 1325380
+            },
+            "cap_line": "cap.sh: group=3729579 rc=0 sampled_group_peak_rss_kb=1325380 max_process_vmhwm_kb=1325380",
+            "markers": {
+              "ADDFIRST": 91,
+              "ADDNEXT": 166,
+              "BNDS": 13,
+              "CELL_DERIVED": 98,
+              "COMB": 7,
+              "COMPS": 7,
+              "DERIVED_TOTAL": 160,
+              "FINAL_HYPS": 24,
+              "FIRST": 7,
+              "LOWS": 14,
+              "MID": 77,
+              "PINS": 7,
+              "POS": 286,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 49,
+              "TOPSUB": 7,
+              "TOP_SPLITS": 7,
+              "TOP_ZEROS": 20,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii637/recur_n7_full.run.out",
+            "present": true,
+            "round_derived_count": 7,
+            "sha256": "289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f",
+            "verdict": {
+              "answer_sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09",
+              "conclusion_sha256": "2a5d84591e3447808ac1d84fd83b918f9a66124493282f71480332ce56446993",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N7_CORRECT conclusion_sha256=2a5d84591e3447808ac1d84fd83b918f9a66124493282f71480332ce56446993 answer_sha256=82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09 object_sha256=aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N7_CORRECT"
+            }
+          },
+          "n": 7,
+          "peak_rss_kb": 1325380,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 993,
+                "lines": 11,
+                "sha256": "453391977426e5c0cb02d62e3d87d8f07ac9760fabc319eb643307b6d5097626"
+              },
+              "digit_terms": 7,
+              "power_block": {
+                "bytes": 1840,
+                "lines": 14,
+                "sha256": "bc5ccb653a0f9de4e31c66c09c4848a6c3a71492322ecad6419ee5a84b72a94a"
+              },
+              "power_equations": 7,
+              "prod_block": {
+                "bytes": 3402,
+                "lines": 25,
+                "sha256": "642ee777957d77b9213ba47eb0b0678162b7ac78220295de54e1125512d1f743"
+              },
+              "prod_columns": 13,
+              "prod_monomials": 49
+            },
+            "bytes": 61130,
+            "lines": 1115,
+            "sha256": "82e00d007e6472ba0daf106ff83573e041cd59f7e7917a28a177a36d0739cb09"
+          },
+          "top_zeros": 20,
+          "top_zeros_expected": 20,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        {
+          "answer_sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
+          "cap": "3G",
+          "constructor_counts": {
+            "cell_derived_terms": 128,
+            "derived_total_expected": 199,
+            "instructions_executed": 854,
+            "last_top_instruction": 622,
+            "low_specs": 8,
+            "low_terms": 16,
+            "pin_specs": 8,
+            "pin_terms": 8,
+            "product_cells": 64,
+            "rounds": 8,
+            "top_carry_terms": 23,
+            "top_zeros_expected": 23
+          },
+          "log": {
+            "answer_line_sha": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
+            "bytes": 834133,
+            "cap_fields": {
+              "group": 3749068,
+              "max_process_vmhwm_kb": 2067204,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 2067204
+            },
+            "cap_line": "cap.sh: group=3749068 rc=0 sampled_group_peak_rss_kb=2067204 max_process_vmhwm_kb=2067204",
+            "markers": {
+              "ADDFIRST": 120,
+              "ADDNEXT": 218,
+              "BNDS": 15,
+              "CELL_DERIVED": 128,
+              "COMB": 8,
+              "COMPS": 8,
+              "DERIVED_TOTAL": 199,
+              "FINAL_HYPS": 27,
+              "FIRST": 8,
+              "LOWS": 16,
+              "MID": 100,
+              "PINS": 8,
+              "POS": 371,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 64,
+              "TOPSUB": 8,
+              "TOP_SPLITS": 8,
+              "TOP_ZEROS": 23,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii637/recur_n8_full.run.out",
+            "present": true,
+            "round_derived_count": 8,
+            "sha256": "9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659",
+            "verdict": {
+              "answer_sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517",
+              "conclusion_sha256": "a88c46579a4cccecb012769b7e2a4113688f42080cfa185757deeb343c455132",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N8_CORRECT conclusion_sha256=a88c46579a4cccecb012769b7e2a4113688f42080cfa185757deeb343c455132 answer_sha256=4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517 object_sha256=f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N8_CORRECT"
+            }
+          },
+          "n": 8,
+          "peak_rss_kb": 2067204,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 1165,
+                "lines": 11,
+                "sha256": "9011e3b393b27800465fb0a1c28c524e6b96b2824e95d8285048945d3e72fe6a"
+              },
+              "digit_terms": 8,
+              "power_block": {
+                "bytes": 2258,
+                "lines": 16,
+                "sha256": "3efb2f7611cde8cf6297cab4e44bbb2b86025940cbae15c609ab67454b403687"
+              },
+              "power_equations": 8,
+              "prod_block": {
+                "bytes": 4365,
+                "lines": 27,
+                "sha256": "5efe0792e918ad9bd00f2714d468bbd8da816c737f6a0fdd5fcd2d207a94f0ff"
+              },
+              "prod_columns": 15,
+              "prod_monomials": 64
+            },
+            "bytes": 63761,
+            "lines": 1126,
+            "sha256": "4fb57ed21f673312517a5cdb4d332baa50202e7d2e6d412bd8152a3000e79517"
+          },
+          "top_zeros": 23,
+          "top_zeros_expected": 23,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        },
+        {
+          "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+          "cap": "6G",
+          "constructor_counts": {
+            "cell_derived_terms": 162,
+            "derived_total_expected": 242,
+            "instructions_executed": 1059,
+            "last_top_instruction": 780,
+            "low_specs": 9,
+            "low_terms": 18,
+            "pin_specs": 9,
+            "pin_terms": 9,
+            "product_cells": 81,
+            "rounds": 9,
+            "top_carry_terms": 26,
+            "top_zeros_expected": 26
+          },
+          "log": {
+            "answer_line_sha": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+            "bytes": 844792,
+            "cap_fields": {
+              "group": 3816184,
+              "max_process_vmhwm_kb": 3274308,
+              "rc": 0,
+              "sampled_group_peak_rss_kb": 3274308
+            },
+            "cap_line": "cap.sh: group=3816184 rc=0 sampled_group_peak_rss_kb=3274308 max_process_vmhwm_kb=3274308",
+            "markers": {
+              "ADDFIRST": 153,
+              "ADDNEXT": 277,
+              "BNDS": 17,
+              "CELL_DERIVED": 162,
+              "COMB": 9,
+              "COMPS": 9,
+              "DERIVED_TOTAL": 242,
+              "FINAL_HYPS": 30,
+              "FIRST": 9,
+              "LOWS": 18,
+              "MID": 126,
+              "PINS": 9,
+              "POS": 467,
+              "PROD_STATE_MATCH": "yes",
+              "SPLITS": 81,
+              "TOPSUB": 9,
+              "TOP_SPLITS": 9,
+              "TOP_ZEROS": 26,
+              "WVBS": 1
+            },
+            "path": ".bench/xcii638/recur_n9_full.run.out",
+            "present": true,
+            "round_derived_count": 9,
+            "sha256": "ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a",
+            "verdict": {
+              "answer_sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200",
+              "conclusion_sha256": "6400dc21b1124e4b5585ca67eb14771d52a806c076da9e0775317162e2785586",
+              "source_line": "CheckedVerdict theorem=BIGNUM_MONTMUL_DEV_N9_CORRECT conclusion_sha256=6400dc21b1124e4b5585ca67eb14771d52a806c076da9e0775317162e2785586 answer_sha256=801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200 object_sha256=393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+              "theorem": "BIGNUM_MONTMUL_DEV_N9_CORRECT"
+            }
+          },
+          "n": 9,
+          "peak_rss_kb": 3274308,
+          "tactic": {
+            "blocks": {
+              "digit_block": {
+                "bytes": 1357,
+                "lines": 11,
+                "sha256": "ebbb2bae2c8b00e9f0a16d28d13e8019213b72d13617c7a9bd385ee1f815cce0"
+              },
+              "digit_terms": 9,
+              "power_block": {
+                "bytes": 2714,
+                "lines": 18,
+                "sha256": "292c83f39f8f8ee8e1c5cb703d88961196108766574cb6564a4a0c128ede2e42"
+              },
+              "power_equations": 9,
+              "prod_block": {
+                "bytes": 5461,
+                "lines": 29,
+                "sha256": "bf00fb709ea982006ce0043fe85d82b28bffbec566c42394f0dc53100ae90a4d"
+              },
+              "prod_columns": 17,
+              "prod_monomials": 81
+            },
+            "bytes": 66809,
+            "lines": 1140,
+            "sha256": "801fb26c31feb5942ddd5baa562379cb5e83e60a619c21feaa4c46bf19cf9200"
+          },
+          "top_zeros": 26,
+          "top_zeros_expected": 26,
+          "verdict": "CheckedVerdict",
+          "verdict_cross_checked_by": [],
+          "verdict_source": "research/receipts/xcii638-montmul-width9.md"
+        }
       ]
     },
-    "md": "# XCII.695 \u2014 Montgomery proof-construction scaling curve\n\nTask **T11.109.8**, receipt **XCII.695**.  Deterministic output of\n`research/experiments/xcii695/scaling.py` from committed receipts,\nstored run logs and the tracked constructor.  No coverage, synthesis or\nofficial-evaluator claim is made.\n\n## Per-width measurements and constructor sizes\n\n| n | verdict | cap | peak RSS (kB) | answer sha256 (12) | answer bytes | tactic lines | p block B | digit B | prod B | pins | rounds | cells | derived terms |\n|---:|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n| 4 | CheckedVerdict | 3G | 330,388 | `47158978e8d4` | 54416 | 1081 | 820 | 591 | 1299 | 4 | 4 | 16 | 67 |\n| 5 | CheckedVerdict | 3G | 513,564 | `29f9cefe0ef3` | 56618 | 1093 | 1122 | 706 | 1869 | 5 | 5 | 25 | 94 |\n| 6 | CheckedVerdict | 3G | 832,748 | `a3952b4b15f8` | 58749 | 1104 | 1462 | 840 | 2570 | 6 | 6 | 36 | 125 |\n| 7 | CheckedVerdict | 3G | 1,325,380 | `82e00d007e64` | 61130 | 1115 | 1840 | 993 | 3402 | 7 | 7 | 49 | 160 |\n| 8 | CheckedVerdict | 3G | 2,067,204 | `4fb57ed21f67` | 63761 | 1126 | 2258 | 1165 | 4365 | 8 | 8 | 64 | 199 |\n| 9 | CheckedVerdict | 6G | 3,274,308 | `801fb26c31fe` | 66809 | 1140 | 2714 | 1357 | 5461 | 9 | 9 | 81 | 242 |\n\nBlock sizes are the UTF-8 byte lengths of the constructor's generated\n`power_block(n)`, `digit_block(n)` and `prod_block(n)` strings; the\nline-count and sha256 details are in `scaling.json`.  `pins` = number\nof `pin_specs` terms (= n), `rounds` = number of Montgomery reduction\nrounds (= n), `cells` = n^2 product cells, `derived terms` =\n2n^2 + 9n - 1 (matches the stored `DERIVED_TOTAL` marker at every\nclosed width).\n\n## Empirical scaling fits (log-log least squares)\n\n| series | width range | points | slope (exponent) | R^2 |\n|---|---|---:|---:|---:|\n| `rss_vs_n_widths_4_9` | 4..9 | 6 | 2.828396 | 0.986621 |\n| `rss_vs_n_widths_4_8` | 4..8 | 5 | 2.651428 | 0.989521 |\n| `rss_vs_n_widths_5_9` | 5..9 | 5 | 3.133269 | 0.994526 |\n| `answer_bytes_vs_n_widths_4_9` | 4..9 | 6 | 0.248604 | 0.976878 |\n| `tactic_lines_vs_n_widths_4_9` | 4..9 | 6 | 0.063959 | 0.982565 |\n| `derived_terms_vs_n_widths_4_9` | 4..9 | 6 | 1.584022 | 0.999714 |\n| `product_cells_vs_n_widths_4_9` | 4..9 | 6 | 2.000000 | 1.000000 |\n\nConsecutive-width ratios and local exponents:\n\n| step | RSS ratio | local exponent | answer bytes ratio |\n|---|---:|---:|---:|\n| 4 -> 5 | 1.554427 | 1.976785 | 1.040466 |\n| 5 -> 6 | 1.621508 | 2.651121 | 1.037638 |\n| 6 -> 7 | 1.591574 | 3.014735 | 1.040528 |\n| 7 -> 8 | 1.559707 | 3.328788 | 1.043039 |\n| 8 -> 9 | 1.583931 | 3.904718 | 1.047804 |\n\nPeak RSS per derived term (kB/term):\n\n| n | RSS kB / derived term |\n|---:|---:|\n| 4 | 4931.164179 |\n| 5 | 5463.446809 |\n| 6 | 6661.984000 |\n| 7 | 8283.625000 |\n| 8 | 10387.959799 |\n| 9 | 13530.198347 |\n\n## Failed width-9 3G runs\n\n- xcii637 lazy-scan variant capped: `.bench/xcii637/recur_n9_full.run.out` (sha256 `cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1`, 844148 B), cap line `cap.sh: group=3789816 rc=134 sampled_group_peak_rss_kb=2879128 max_process_vmhwm_kb=2879128`, markers `{\"CELL_DERIVED\": 162, \"LOWS\": 18, \"PINS\": 9, \"POS\": 467, \"SPLITS\": 81}`\n- xcii637 original variant capped: `.bench/xcii637/recur_n9_full.capped.run.out` (sha256 `3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691`, 843834 B), cap line `cap.sh: group=3770974 rc=134 sampled_group_peak_rss_kb=2879060 max_process_vmhwm_kb=2879060`, markers `{\"CELL_DERIVED\": 162, \"LOWS\": 18, \"PINS\": 9, \"POS\": 467, \"SPLITS\": 81}`\n\n## Constructor generation time\n\nSizes above are deterministic.  Wall-clock generation timing is measured\nseparately because it is host-dependent:\n\n```sh\npython3 research/experiments/xcii695/scaling.py --timing\n```\n\nThe measured result is written to `constructor-timing.json`.\n\n## Sources and digests\n\n| path | role | bytes | sha256 |\n|---|---|---:|---|\n| `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |\n| `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |\n| `research/dev-corpus/mont/gen_tactics.py` | constructor input | 39120 | `44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d` |\n| `research/dev-corpus/mont/gen_layout.py` | constructor input | 2328 | `2b20aea9ba57eb624e73d63e50e6f7d8cf3f1901f8414ffa6ed3c5aea6d89773` |\n| `research/dev-corpus/mont/montmul_n4_base.tactic` | constructor input | 54416 | `47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef` |\n| `research/dev-corpus/mont/gen_mont_help_widths.py` | constructor input | 9222 | `3baa1f4e0ef97cd77ee88ba9c3cdfa31b32ea01751af33e65475e8c7cc65dfb3` |\n| `research/dev-corpus/mont/mont_help_widths.ml` | constructor input | 70996 | `71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff` |\n| `research/dev-corpus/mont/mont_help_extra.ml` | constructor input | 24788 | `14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff` |\n| `tools/dev_corpus_mont.py` | constructor input | 75533 | `ffe9ded808b5aa5b69101a942d18d60094f1fddc802cb42b18b9fe91c54bda07` |\n| `.bench/xcii637/recur_n4_full.run.out` | stored run log n=4 | 802865 | `558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700` |\n| `.bench/xcii637/recur_n5_full.run.out` | stored run log n=5 | 809653 | `1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513` |\n| `.bench/xcii637/recur_n6_full.run.out` | stored run log n=6 | 816840 | `4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30` |\n| `.bench/xcii637/recur_n7_full.run.out` | stored run log n=7 | 824977 | `289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f` |\n| `.bench/xcii637/recur_n8_full.run.out` | stored run log n=8 | 834133 | `9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659` |\n| `.bench/xcii638/recur_n9_full.run.out` | stored run log n=9 | 844792 | `ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a` |\n| `.bench/xcii637/recur_n9_full.run.out` | xcii637 lazy-scan variant capped | 844148 | `cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1` |\n| `.bench/xcii637/recur_n9_full.capped.run.out` | xcii637 original variant capped | 843834 | `3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691` |\n\n## Missing-data limits\n\n- Only six widths (n=4..9) exist and each width has a single historical closed run; no repeats, variance, or confidence interval is available.\n- Peak RSS is cap.sh sampled_group_peak_rss_kb (0.5 s sample) and equals max_process_vmhwm_kb in every stored log; the sample can miss a shorter peak.\n- Widths 4..8 closed under the recorded 3G cap; width 9 closed only under the recorded 6G cap (its 3G run capped at rc=134, peak 2,879,128 kB), so the width-9 peak is measured under a different cap.\n- Stored .bench run logs are git-ignored scratch; their paths and digests are recorded, and committed receipts XCII.637/XCII.638 supply the table values and cross-checks.\n- Width-9 capped runs printed CELL_DERIVED, PINS, LOWS and then aborted before BNDS/TOP_SPLITS/ROUND_DERIVED/TOP_ZEROS/DERIVED_TOTAL/FINAL_HYPS; those fields are absent in the failed-run records.\n- Historical logs contain no wall-clock timing and no phase-resolved memory profile; constructor generation timing is measured separately (constructor-timing.json) and is host-dependent.\n- The fitted exponent is empirical over the synthetic constant family C = 2^32 + (2n+1) and widths 4..9 only; it is not a prediction for other widths, moduli, or assembly shapes.\n"
+    "md": "# XCII.695 — Montgomery proof-construction scaling curve\n\nTask **T11.109.8**, receipt **XCII.695**.  Deterministic output of\nthe native `experiment_xcii695_scaling` tool from committed receipts,\nstored run logs and the tracked constructor.  No coverage, synthesis or\nofficial-evaluator claim is made.\n\n## Per-width measurements and constructor sizes\n\n| n | verdict | cap | peak RSS (kB) | answer sha256 (12) | answer bytes | tactic lines | p block B | digit B | prod B | pins | rounds | cells | derived terms |\n|---:|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n| 4 | CheckedVerdict | 3G | 330,388 | `47158978e8d4` | 54416 | 1081 | 820 | 591 | 1299 | 4 | 4 | 16 | 67 |\n| 5 | CheckedVerdict | 3G | 513,564 | `29f9cefe0ef3` | 56618 | 1093 | 1122 | 706 | 1869 | 5 | 5 | 25 | 94 |\n| 6 | CheckedVerdict | 3G | 832,748 | `a3952b4b15f8` | 58749 | 1104 | 1462 | 840 | 2570 | 6 | 6 | 36 | 125 |\n| 7 | CheckedVerdict | 3G | 1,325,380 | `82e00d007e64` | 61130 | 1115 | 1840 | 993 | 3402 | 7 | 7 | 49 | 160 |\n| 8 | CheckedVerdict | 3G | 2,067,204 | `4fb57ed21f67` | 63761 | 1126 | 2258 | 1165 | 4365 | 8 | 8 | 64 | 199 |\n| 9 | CheckedVerdict | 6G | 3,274,308 | `801fb26c31fe` | 66809 | 1140 | 2714 | 1357 | 5461 | 9 | 9 | 81 | 242 |\n\nBlock sizes are the UTF-8 byte lengths of the constructor's generated\n`power_block(n)`, `digit_block(n)` and `prod_block(n)` strings; the\nline-count and sha256 details are in `scaling.json`.  `pins` = number\nof `pin_specs` terms (= n), `rounds` = number of Montgomery reduction\nrounds (= n), `cells` = n^2 product cells, `derived terms` =\n2n^2 + 9n - 1 (matches the stored `DERIVED_TOTAL` marker at every\nclosed width).\n\n## Empirical scaling fits (log-log least squares)\n\n| series | width range | points | slope (exponent) | R^2 |\n|---|---|---:|---:|---:|\n| `rss_vs_n_widths_4_9` | 4..9 | 6 | 2.828396 | 0.986621 |\n| `rss_vs_n_widths_4_8` | 4..8 | 5 | 2.651428 | 0.989521 |\n| `rss_vs_n_widths_5_9` | 5..9 | 5 | 3.133269 | 0.994526 |\n| `answer_bytes_vs_n_widths_4_9` | 4..9 | 6 | 0.248604 | 0.976878 |\n| `tactic_lines_vs_n_widths_4_9` | 4..9 | 6 | 0.063959 | 0.982565 |\n| `derived_terms_vs_n_widths_4_9` | 4..9 | 6 | 1.584022 | 0.999714 |\n| `product_cells_vs_n_widths_4_9` | 4..9 | 6 | 2.000000 | 1.000000 |\n\nConsecutive-width ratios and local exponents:\n\n| step | RSS ratio | local exponent | answer bytes ratio |\n|---|---:|---:|---:|\n| 4 -> 5 | 1.554427 | 1.976785 | 1.040466 |\n| 5 -> 6 | 1.621508 | 2.651121 | 1.037638 |\n| 6 -> 7 | 1.591574 | 3.014735 | 1.040528 |\n| 7 -> 8 | 1.559707 | 3.328788 | 1.043039 |\n| 8 -> 9 | 1.583931 | 3.904718 | 1.047804 |\n\nPeak RSS per derived term (kB/term):\n\n| n | RSS kB / derived term |\n|---:|---:|\n| 4 | 4931.164179 |\n| 5 | 5463.446809 |\n| 6 | 6661.984000 |\n| 7 | 8283.625000 |\n| 8 | 10387.959799 |\n| 9 | 13530.198347 |\n\n## Failed width-9 3G runs\n\n- xcii637 lazy-scan variant capped: `.bench/xcii637/recur_n9_full.run.out` (sha256 `cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1`, 844148 B), cap line `cap.sh: group=3789816 rc=134 sampled_group_peak_rss_kb=2879128 max_process_vmhwm_kb=2879128`, markers `{\"CELL_DERIVED\": 162, \"LOWS\": 18, \"PINS\": 9, \"POS\": 467, \"SPLITS\": 81}`\n- xcii637 original variant capped: `.bench/xcii637/recur_n9_full.capped.run.out` (sha256 `3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691`, 843834 B), cap line `cap.sh: group=3770974 rc=134 sampled_group_peak_rss_kb=2879060 max_process_vmhwm_kb=2879060`, markers `{\"CELL_DERIVED\": 162, \"LOWS\": 18, \"PINS\": 9, \"POS\": 467, \"SPLITS\": 81}`\n\n## Constructor generation time\n\nSizes above are deterministic.  Wall-clock generation timing is measured\nseparately because it is host-dependent:\n\n```sh\ncargo run --offline --quiet --bin experiment_xcii695_scaling -- --timing\n```\n\nThe measured result is written to `constructor-timing.json`.\n\n## Sources and digests\n\n| path | role | bytes | sha256 |\n|---|---|---:|---|\n| `research/receipts/xcii637-montmul-top-carry.md` | committed receipt xcii637 | 24527 | `1149904706b4d740fdca27b6d8fc540a30dfc3aa8f141f85418185f48e380757` |\n| `research/receipts/xcii638-montmul-width9.md` | committed receipt xcii638 | 11529 | `8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf` |\n| `src/bin/dev_corpus_mont_gen_tactics.rs` | constructor input | 333 | `a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93` |\n| `src/tools/dev_corpus_generators.rs` | constructor input | 42667 | `1fc03b929df668386b58d858de2bff64835edc4532b8ca2a493f32f90e4e183b` |\n| `research/dev-corpus/mont/montmul_n4_base.tactic` | constructor input | 54416 | `47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef` |\n| `src/bin/dev_corpus_mont_gen_mont_help_widths.rs` | constructor input | 390 | `902a548d35c4254249817b5320dc67476b5efc1202427dea98cbc644c4c44254` |\n| `research/dev-corpus/mont/mont_help_widths.ml` | constructor input | 70996 | `71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff` |\n| `research/dev-corpus/mont/mont_help_extra.ml` | constructor input | 24788 | `14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff` |\n| `src/bin/dev_corpus_mont.rs` | constructor input | 292 | `1c77851350fa212dcb879c586d015caaa0a4970b9f7936692d3576c80db6c1ea` |\n| `.bench/xcii637/recur_n4_full.run.out` | stored run log n=4 | 802865 | `558d66b451674ee51fbba435a424c0fdb12c8ffbcb418eb4d7bbb30a0e1ef700` |\n| `.bench/xcii637/recur_n5_full.run.out` | stored run log n=5 | 809653 | `1b07c042c8546e7f5741ac14f8c2e94e6bf26af692ead87fc8f7993e73839513` |\n| `.bench/xcii637/recur_n6_full.run.out` | stored run log n=6 | 816840 | `4bdfba970a2d67d9c53e594785b8a58a82296d4b320ecc6b85c7f09552987b30` |\n| `.bench/xcii637/recur_n7_full.run.out` | stored run log n=7 | 824977 | `289b597309dcddad717e52c625dac970ffac9bc19731ba7151e1ea5b3369a15f` |\n| `.bench/xcii637/recur_n8_full.run.out` | stored run log n=8 | 834133 | `9813442a12aebce92382946a5c3398d51aa9d30bde02473f53b6ee1e9e9d2659` |\n| `.bench/xcii638/recur_n9_full.run.out` | stored run log n=9 | 844792 | `ec34a636d7095fc8fa37b70a906101da1c5ad5c57570317dede68ff97e89519a` |\n| `.bench/xcii637/recur_n9_full.run.out` | xcii637 lazy-scan variant capped | 844148 | `cb8ec5573ba64f88e48f180a812d31197e45a0a33ad5e2d89a5f344d9743cad1` |\n| `.bench/xcii637/recur_n9_full.capped.run.out` | xcii637 original variant capped | 843834 | `3686b9c817b86ded6bb458777ddad4369d5f9b42f516fc8b503b4b5e461e1691` |\n\n## Missing-data limits\n\n- Only six widths (n=4..9) exist and each width has a single historical closed run; no repeats, variance, or confidence interval is available.\n- Peak RSS is cap.sh sampled_group_peak_rss_kb (0.5 s sample) and equals max_process_vmhwm_kb in every stored log; the sample can miss a shorter peak.\n- Widths 4..8 closed under the recorded 3G cap; width 9 closed only under the recorded 6G cap (its 3G run capped at rc=134, peak 2,879,128 kB), so the width-9 peak is measured under a different cap.\n- Stored .bench run logs are git-ignored scratch; their paths and digests are recorded, and committed receipts XCII.637/XCII.638 supply the table values and cross-checks.\n- Width-9 capped runs printed CELL_DERIVED, PINS, LOWS and then aborted before BNDS/TOP_SPLITS/ROUND_DERIVED/TOP_ZEROS/DERIVED_TOTAL/FINAL_HYPS; those fields are absent in the failed-run records.\n- Historical logs contain no wall-clock timing and no phase-resolved memory profile; constructor generation timing is measured separately (constructor-timing.json) and is host-dependent.\n- The fitted exponent is empirical over the synthetic constant family C = 2^32 + (2n+1) and widths 4..9 only; it is not a prediction for other widths, moduli, or assembly shapes.\n"
   }
 }

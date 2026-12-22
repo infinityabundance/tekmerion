@@ -1,0 +1,2 @@
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=610087 markdown_bytes=51277
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md

@@ -29,7 +29,7 @@ const DEFAULT_SOURCES: &[(&str, &str)] = &[
         "environment_digest",
         "research/sealed/sealed-clean/allowlist.json",
     ),
-    ("algorithm_digest", "tools/instruction_sim_cache.py"),
+    ("algorithm_digest", "src/tools/instruction_sim_cache.rs"),
 ];
 
 #[derive(Debug, Clone)]

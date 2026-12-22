@@ -1155,12 +1155,12 @@ fn assess_claim_file(repo: &Path, claim_path: &Path) -> Result<(i32, Json), ApiE
 }
 
 fn load_failure_store(repo: &Path) -> Result<FailureStore, ApiError> {
-    let module_path = repo.join("dev").join("failure_store").join("store.py");
+    let module_path = repo.join("src").join("tools").join("failure_store.rs");
     if !module_path.is_file() {
         return Err(
-            ApiError::new("not-found", "failure store module is absent").with_detail(Json::object(
-                [("path", Json::Str(relative_to(repo, &module_path)))],
-            )),
+            ApiError::new("not-found", "failure store native module is absent").with_detail(
+                Json::object([("path", Json::Str(relative_to(repo, &module_path)))]),
+            ),
         );
     }
     let root = repo.join("research").join("failures");

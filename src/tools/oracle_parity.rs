@@ -85,6 +85,7 @@ pub struct OracleEntry {
     pub native_binary: String,
     pub retention: String,
     pub real_repo_replay: bool,
+    pub support_module: bool,
     pub notes: String,
 }
 
@@ -258,6 +259,7 @@ pub fn parse_manifest_text(text: &str) -> Result<Manifest, Vec<String>> {
                         "native_counterpart",
                         "retention",
                         "real_repo_replay",
+                        "support_module",
                         "notes",
                     ],
                     &context,
@@ -384,6 +386,25 @@ pub fn parse_manifest_text(text: &str) -> Result<Manifest, Vec<String>> {
                     }
                     None => true,
                 };
+                let support_module = match entry_members
+                    .iter()
+                    .find(|(key, _)| key == "support_module")
+                    .map(|(_, value)| value)
+                {
+                    Some(J::Bool(value)) => *value,
+                    Some(_) => {
+                        errors.push(format!(
+                            "manifest-support-module: {context}: support_module must be boolean"
+                        ));
+                        false
+                    }
+                    None => false,
+                };
+                if support_module && real_repo_replay {
+                    errors.push(format!(
+                        "manifest-support-module: {context}: support_module entries must set real_repo_replay=false"
+                    ));
+                }
                 let notes = match entry_members
                     .iter()
                     .find(|(key, _)| key == "notes")
@@ -405,6 +426,7 @@ pub fn parse_manifest_text(text: &str) -> Result<Manifest, Vec<String>> {
                     native_binary,
                     retention,
                     real_repo_replay,
+                    support_module,
                     notes,
                 });
             }

@@ -6,6 +6,7 @@
 # Usage: bash tools/barrier_selfcheck.sh
 set -u
 cd "$(dirname "$0")/.." || exit 1
+ROOT="$PWD"
 RB="tools/sealed_readbarrier.sh"
 SHA="$(sha256sum /usr/bin/bwrap | cut -d' ' -f1)"
 
@@ -34,7 +35,7 @@ rc=$?
 echo "rc=$rc"
 echo "--- /tmp/rb1.log ---"
 cat /tmp/rb1.log
-python3 -c 'import json; d=json.load(open("/tmp/rb1.log")); print("exit_status =", d["exit_status"]); print("keys =", sorted(d))'
+"$ROOT/tools/run_native.sh" "$ROOT" script_support barrier-log inspect --log /tmp/rb1.log --keys
 
 echo
 echo "=== 3. denied read refused -> expect non-zero recorded ==="
@@ -44,7 +45,7 @@ rc=$?
 echo "rc=$rc"
 echo "--- /tmp/rb2.log ---"
 cat /tmp/rb2.log
-python3 -c 'import json; d=json.load(open("/tmp/rb2.log")); print("exit_status =", d["exit_status"])'
+"$ROOT/tools/run_native.sh" "$ROOT" script_support barrier-log inspect --log /tmp/rb2.log
 
 echo
 echo "=== 4. allow inside deny -> expect 2 ==="
@@ -112,8 +113,23 @@ esac
 
 echo
 echo "=== C1. outbound connect is blocked inside the barrier -> expect non-zero ==="
-echo "\$ $RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c \"import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))\""
-$RB --allow /etc/hostname --log /tmp/rbC1.log -- python3 -c "import socket; s=socket.socket(); s.settimeout(3); s.connect(('1.1.1.1',53))"
+PROBE=""
+for candidate in "$ROOT/target/release/script_support" "$ROOT/target/debug/script_support"; do
+  if [ -x "$candidate" ]; then PROBE="$candidate"; break; fi
+done
+if [ -z "$PROBE" ]; then
+  echo "barrier_selfcheck: native script_support binary not built (cargo build --offline --bin script_support)" >&2
+  exit 1
+fi
+PROBE_HOST=/tmp/tekmerion-rb-net-probe
+rm -f "$PROBE_HOST"
+cp "$PROBE" "$PROBE_HOST" && chmod +x "$PROBE_HOST" || {
+  echo "barrier_selfcheck: cannot stage the native network probe" >&2
+  exit 1
+}
+trap 'rm -f /tmp/tekmerion-rb-net-probe' EXIT
+echo "\$ $RB --allow /etc/hostname --allow $PROBE_HOST --log /tmp/rbC1.log -- $PROBE_HOST net-probe connect --host 1.1.1.1 --port 53 --timeout 3"
+$RB --allow /etc/hostname --allow "$PROBE_HOST" --log /tmp/rbC1.log -- "$PROBE_HOST" net-probe connect --host 1.1.1.1 --port 53 --timeout 3
 rc=$?
 echo "rc=$rc"
 if [ "$rc" -eq 0 ]; then
@@ -124,8 +140,8 @@ fi
 
 echo
 echo "=== C2. DNS resolution is blocked inside the barrier -> expect non-zero ==="
-echo "\$ $RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c \"import socket; print(socket.gethostbyname('example.com'))\""
-$RB --allow /etc/hostname --log /tmp/rbC2.log -- python3 -c "import socket; print(socket.gethostbyname('example.com'))"
+echo "\$ $RB --allow /etc/hostname --allow $PROBE_HOST --log /tmp/rbC2.log -- $PROBE_HOST net-probe dns --host example.com"
+$RB --allow /etc/hostname --allow "$PROBE_HOST" --log /tmp/rbC2.log -- "$PROBE_HOST" net-probe dns --host example.com
 rc=$?
 echo "rc=$rc"
 if [ "$rc" -eq 0 ]; then

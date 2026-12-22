@@ -5,18 +5,18 @@ This directory holds the cmadd analogue of the XCII.464 / XCII.533 / XCII.534
 
 ## Files
 
-- `generate_cmadd_variants.py` — deterministic generator. Reuses
-  `research/experiments/xcii464/asm_mutations.py` (conservative
-  register/flag/memory model, `generate_reorders`, `generate_substitutions`) and
-  the generic helpers from `research/experiments/xcii464/generate_variants.py`
-  (`assemble`, `decode_layout`, `classify_refusal`, `labels_and_targets`). It
-  adds cmadd-specific role rewriting, layout derivation
-  (`span = ret_stripped + 1`, `exit = ret_stripped - 1`), generated-query
-  rewriting (only `(word pc,span)` and `pc + exit` change; entry
-  `pc + 0x1` stays fixed), and cmadd emitter invocation.
-- `run_sweep.py` — sequential sealed-kernel sweep, one variant at a time,
+- `experiment_xcii655_generate_cmadd_variants` (native; the Python prototypes
+  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` are
+  retired in `research/rust-port-deletions.json`) — deterministic generator.
+  Reuses the native ports of the XCII.464 generator machinery (conservative
+  register/flag/memory model, `generate_reorders`, `generate_substitutions`)
+  and the generic helpers (`assemble`, `decode_layout`, `classify_refusal`,
+  `labels_and_targets`). It adds cmadd-specific role rewriting, layout
+  derivation (`span = ret_stripped + 1`, `exit = ret_stripped - 1`),
+  generated-query rewriting (only `(word pc,span)` and `pc + exit` change;
+  entry `pc + 0x1` stays fixed), and cmadd emitter invocation.
+- `experiment_xcii655_run_sweep` — sequential sealed-kernel sweep, one variant at a time,
   through `tools/cap.sh --timeout 900 12G -- tools/sealed_capture.sh ...`.
-- `test_generator.py` — unit tests for the generator helpers.
 - `generator-manifest.json` — population, mutation metadata, source diffs,
   object/query/answer digests, emitter statuses.
 - `variant-manifest.json` — per-variant kernel status, verdict fields, verdict
@@ -94,10 +94,10 @@ objects are copied to `.bench/s2n-bignum/x86/generic/bignum_cmadd_xcii655_*.o`
 
 ## Re-running
 
-```
-python3 research/experiments/xcii655/test_generator.py
-python3 research/experiments/xcii655/generate_cmadd_variants.py
-python3 research/experiments/xcii655/run_sweep.py
+```sh
+cargo test --offline --test t11_131_7f_experiments_batch
+target/debug/experiment_xcii655_generate_cmadd_variants
+target/debug/experiment_xcii655_run_sweep
 ```
 
 The generator refuses missing inputs and dies if the live frozen engine/lock

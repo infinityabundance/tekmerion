@@ -22,7 +22,8 @@
 #   The legacy 3x availability preflight remains the default. Passing
 #   `--policy reserve` (or CAP_GUARD_POLICY=reserve) selects the validated
 #   reserve model, and `--exclusive-host` selects fail-closed exclusive-host
-#   checking (decision 0027; see tools/mem_policy.py). In both opt-in modes
+#   checking (decision 0027; see the native `mem_policy` tool,
+#   `src/bin/mem_policy.rs`). In both opt-in modes
 #   the cgroup v2 memory.max/memory.swap.max=0 verification below remains the
 #   enforcement boundary; no system-wide memory claim is made.
 #
@@ -47,7 +48,8 @@
 #               (T11.121.2 / decision 0026).
 #   --decision  Authorization decision record for a cap above 16G.
 #   --rss-log   If set, sample the verified scope cgroup's `memory.current`
-#               once per second via tools/rss_sampler.py to this JSONL path
+#               once per second via the native `rss_sampler` binary to this
+#               JSONL path
 #               while the command runs.  Sampling is inside the scope and does
 #               not alter the measured command; the sampler is stopped before
 #               `memory.peak`/`memory.events` are read.  Fail-closed if the

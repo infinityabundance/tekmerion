@@ -33,6 +33,7 @@ pub const MATRIX_JSON_PATH: &str = "research/rust-port-acceptance-matrix.json";
 pub const MATRIX_MD_PATH: &str = "research/rust-port-acceptance-matrix.md";
 pub const INVENTORY_PATH: &str = "research/rust-port-inventory.json";
 pub const OVERRIDES_PATH: &str = "research/rust-port-inventory.overrides.json";
+pub const DELETIONS_PATH: &str = "research/rust-port-deletions.json";
 pub const BENCHMARK_REPORT_PATH: &str = "research/receipts/t11_132_7-consolidated-benchmark.json";
 
 pub const STATUS_MET: &str = "met";
@@ -41,6 +42,7 @@ pub const STATUS_NOT_RECORDED: &str = "not-recorded";
 
 pub const RETIRE_READY: &str = "ready-for-retirement-after-acceptance";
 pub const RETIRE_FROZEN: &str = "frozen-oracle-retained";
+pub const RETIRE_RETIRED: &str = "retired-in-deletion-ledger";
 pub const RETIRE_PENDING_TEST: &str = "blocked-pending-python-test";
 pub const RETIRE_PENDING_RELATED: &str = "blocked-pending-python-tests";
 pub const RETIRE_ACCEPTANCE_GAP: &str = "blocked-pending-acceptance";
@@ -191,6 +193,7 @@ struct OverrideRow {
 struct OracleRow {
     role: String,
     real_repo_replay: bool,
+    support_module: bool,
 }
 
 struct TestSource {
@@ -616,7 +619,9 @@ fn build_row_result(
 ) -> Result<RowResult, String> {
     let frozen = oracles.get(&row.path).cloned();
     let is_ported = row.status == "ported";
-    let pending = !is_ported;
+    let is_retired = row.status == "retired";
+    let is_completed = is_ported || is_retired;
+    let pending = !is_completed;
     let owner_path = if row.target_owner.is_empty() {
         None
     } else {
@@ -629,7 +634,7 @@ fn build_row_result(
         .and_then(|path| receipts.get(path))
         .map(|s| s.to_string());
     let receipt_exists = receipt_text.is_some();
-    let relevant_lines = match (&receipt_text, is_ported) {
+    let relevant_lines = match (&receipt_text, is_completed) {
         (Some(text), true) => receipt_mentions(text, row),
         _ => Vec::new(),
     };
@@ -781,7 +786,17 @@ fn build_row_result(
             Vec::new(),
         )
     } else if let Some(oracle) = &frozen {
-        if oracle.real_repo_replay {
+        if oracle.support_module {
+            evidence_parity_evidence.push(MANIFEST_REL.to_string());
+            CriterionResult::new(
+                STATUS_PARTIAL,
+                format!(
+                    "frozen oracle support module retained read-only as a frozen-oracle-permanent dependency (role: {}); no independent differential replay case; exercised transitively by the frozen redteam reference oracles",
+                    oracle.role
+                ),
+                evidence_parity_evidence,
+            )
+        } else if oracle.real_repo_replay {
             evidence_parity_evidence.push(MANIFEST_REL.to_string());
             evidence_parity_evidence
                 .push("research/receipts/t11_132_1_oracle_parity.md".to_string());
@@ -999,13 +1014,13 @@ fn build_row_result(
     };
 
     // 6. Retirement state.
-    let pending_related: Vec<String> = if is_ported {
+    let pending_related: Vec<String> = if is_completed {
         row.related_tests
             .iter()
             .filter(|test| {
                 inventory_by_path
                     .get(*test)
-                    .map(|related| related.status != "ported")
+                    .map(|related| related.status != "ported" && related.status != "retired")
                     .unwrap_or(false)
             })
             .cloned()
@@ -1037,6 +1052,8 @@ fn build_row_result(
 
     let retirement_state = if frozen.is_some() {
         RETIRE_FROZEN
+    } else if is_retired {
+        RETIRE_RETIRED
     } else if pending {
         RETIRE_PENDING_TEST
     } else if !pending_related.is_empty() {
@@ -1054,6 +1071,17 @@ fn build_row_result(
             CriterionResult::new(
                 STATUS_MET,
                 "frozen-oracle-permanent: retained read-only as a reference oracle by T11.132.1/T11.132.3; not eligible for deletion while retained",
+                retirement_evidence,
+            )
+        }
+        RETIRE_RETIRED => {
+            retirement_evidence.push(DELETIONS_PATH.to_string());
+            if let Some(receipt) = &row.receipt {
+                retirement_evidence.push(receipt.clone());
+            }
+            CriterionResult::new(
+                STATUS_MET,
+                "retired: the non-frozen Python source was deleted after its native port and is recorded in the content-addressed deletion ledger research/rust-port-deletions.json",
                 retirement_evidence,
             )
         }
@@ -1220,6 +1248,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
             OracleRow {
                 role: oracle.role.clone(),
                 real_repo_replay: oracle.real_repo_replay,
+                support_module: oracle.support_module,
             },
         );
     }
@@ -1251,18 +1280,23 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
         *status_counts.entry(row.status.clone()).or_insert(0) += 1;
     }
     let ported_count = status_counts.get("ported").copied().unwrap_or(0);
-    let pending_count = rows.len() as u64 - ported_count;
+    let retired_count = status_counts.get("retired").copied().unwrap_or(0);
+    let pending_count = rows.len() as u64 - ported_count - retired_count;
 
-    // Criteria counts: all, ported, pending.
+    // Criteria counts: all, ported, retired, pending (pending excludes completed retired rows).
     let criteria_all = criterion_counts(&results, |_| true);
     let criteria_ported = criterion_counts(&results, |row| row.row.status == "ported");
-    let criteria_pending = criterion_counts(&results, |row| row.row.status != "ported");
+    let criteria_retired = criterion_counts(&results, |row| row.row.status == "retired");
+    let criteria_pending = criterion_counts(&results, |row| {
+        row.row.status != "ported" && row.row.status != "retired"
+    });
 
     // Retirement state counts.
     let mut retirement_counts: BTreeMap<&str, u64> = BTreeMap::new();
     for state in [
         RETIRE_READY,
         RETIRE_FROZEN,
+        RETIRE_RETIRED,
         RETIRE_PENDING_TEST,
         RETIRE_PENDING_RELATED,
         RETIRE_ACCEPTANCE_GAP,
@@ -1289,7 +1323,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
     // Pending Python tests/fixtures.
     let pending_blockers: Vec<Json> = results
         .iter()
-        .filter(|row| row.row.status != "ported")
+        .filter(|row| row.row.status != "ported" && row.row.status != "retired")
         .map(|row| {
             let mut obj = Json::object([
                 ("path", Json::Str(row.row.path.clone())),
@@ -1358,7 +1392,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
             .filter(|test| {
                 inventory_by_path
                     .get(*test)
-                    .map(|related| related.status != "ported")
+                    .map(|related| related.status != "ported" && related.status != "retired")
                     .unwrap_or(false)
             })
             .cloned()
@@ -1421,7 +1455,8 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
         .iter()
         .map(|(phase, rows)| {
             let ported = rows.iter().filter(|r| r.row.status == "ported").count() as u64;
-            let pending = rows.len() as u64 - ported;
+            let retired = rows.iter().filter(|r| r.row.status == "retired").count() as u64;
+            let pending = rows.len() as u64 - ported - retired;
             let ready = rows
                 .iter()
                 .filter(|r| r.retirement_state == RETIRE_READY)
@@ -1440,6 +1475,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
                 ("phase", Json::Str(phase.clone())),
                 ("files", Json::UInt(rows.len() as u64)),
                 ("ported", Json::UInt(ported)),
+                ("retired", Json::UInt(retired)),
                 ("pending", Json::UInt(pending)),
                 ("ready_for_retirement", Json::UInt(ready)),
                 ("frozen_oracles", Json::UInt(frozen)),
@@ -1523,6 +1559,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
         ("inventory_files", Json::UInt(rows.len() as u64)),
         ("inventory_status", status_counts_json),
         ("ported", Json::UInt(ported_count)),
+        ("retired", Json::UInt(retired_count)),
         ("pending", Json::UInt(pending_count)),
         ("acceptance_rows", Json::UInt(results.len() as u64)),
         ("frozen_oracles", Json::UInt(frozen_retained.len() as u64)),
@@ -1534,6 +1571,7 @@ pub fn analyze(root: &Path) -> Result<Json, String> {
                 [
                     ("all", criteria_all),
                     ("ported", criteria_ported),
+                    ("retired", criteria_retired),
                     ("pending", criteria_pending),
                 ]
                 .into_iter()
@@ -1690,8 +1728,9 @@ pub fn render_markdown(doc: &Json) -> String {
         top_num("inventory_files")
     ));
     out.push_str(&format!(
-        "- Ported: {}; pending: {}; acceptance rows: {}\n",
+        "- Ported: {}; retired: {}; pending: {}; acceptance rows: {}\n",
         top_num("ported"),
+        top_num("retired"),
         top_num("pending"),
         top_num("acceptance_rows")
     ));
@@ -1708,8 +1747,9 @@ pub fn render_markdown(doc: &Json) -> String {
         top_num("acceptance_gap_modules")
     ));
     out.push_str(&format!(
-        "- Status counts in inventory: {} ported, {} pending (derived)\n\n",
+        "- Status counts in inventory: {} ported, {} retired, {} pending (derived)\n\n",
         num("inventory_status", "ported"),
+        num("inventory_status", "retired"),
         num("inventory_status", "pending")
     ));
 
@@ -1886,14 +1926,15 @@ pub fn render_markdown(doc: &Json) -> String {
     }
 
     if let Some(phases) = doc.get("phase_summary").and_then(Json::as_array) {
-        out.push_str("## Batch / phase summary\n\n| phase | files | ported | pending | ready | frozen oracles | blocked |\n|---|---:|---:|---:|---:|---:|---:|\n");
+        out.push_str("## Batch / phase summary\n\n| phase | files | ported | retired | pending | ready | frozen oracles | blocked |\n|---|---:|---:|---:|---:|---:|---:|---:|\n");
         for phase in phases {
             let g = |key: &str| phase.get(key).and_then(Json::as_u64).unwrap_or(0);
             out.push_str(&format!(
-                "| {} | {} | {} | {} | {} | {} | {} |\n",
+                "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
                 phase.get("phase").and_then(Json::as_str).unwrap_or(""),
                 g("files"),
                 g("ported"),
+                g("retired"),
                 g("pending"),
                 g("ready_for_retirement"),
                 g("frozen_oracles"),
@@ -1944,12 +1985,13 @@ pub fn render_markdown(doc: &Json) -> String {
 pub struct WriteOutcome {
     pub rows: u64,
     pub ported: u64,
+    pub retired: u64,
     pub pending: u64,
     pub json_bytes: u64,
     pub markdown_bytes: u64,
 }
 
-fn counts_of(doc: &Json) -> (u64, u64, u64) {
+fn counts_of(doc: &Json) -> (u64, u64, u64, u64) {
     let counts = doc.get("counts");
     let get = |key: &str| {
         counts
@@ -1957,7 +1999,12 @@ fn counts_of(doc: &Json) -> (u64, u64, u64) {
             .and_then(Json::as_u64)
             .unwrap_or(0)
     };
-    (get("acceptance_rows"), get("ported"), get("pending"))
+    (
+        get("acceptance_rows"),
+        get("ported"),
+        get("retired"),
+        get("pending"),
+    )
 }
 
 pub fn write_acceptance(root: &Path) -> Result<WriteOutcome, Vec<String>> {
@@ -1976,10 +2023,11 @@ pub fn write_acceptance(root: &Path) -> Result<WriteOutcome, Vec<String>> {
         .map_err(|err| vec![format!("{}: {err}", json_path.display())])?;
     fs::write(&md_path, md_text.as_bytes())
         .map_err(|err| vec![format!("{}: {err}", md_path.display())])?;
-    let (rows, ported, pending) = counts_of(&doc);
+    let (rows, ported, retired, pending) = counts_of(&doc);
     Ok(WriteOutcome {
         rows,
         ported,
+        retired,
         pending,
         json_bytes: json_text.len() as u64,
         markdown_bytes: md_text.len() as u64,
@@ -1990,6 +2038,7 @@ pub struct CheckResult {
     pub ok: bool,
     pub rows: u64,
     pub ported: u64,
+    pub retired: u64,
     pub pending: u64,
     pub json_bytes: u64,
     pub markdown_bytes: u64,
@@ -2000,14 +2049,20 @@ impl CheckResult {
     pub fn summary(&self) -> String {
         if self.ok {
             format!(
-                "PORT_ACCEPTANCE_CHECK_OK rows={} ported={} pending={} json_bytes={} markdown_bytes={}",
-                self.rows, self.ported, self.pending, self.json_bytes, self.markdown_bytes
+                "PORT_ACCEPTANCE_CHECK_OK rows={} ported={} retired={} pending={} json_bytes={} markdown_bytes={}",
+                self.rows,
+                self.ported,
+                self.retired,
+                self.pending,
+                self.json_bytes,
+                self.markdown_bytes
             )
         } else {
             format!(
-                "PORT_ACCEPTANCE_CHECK_FAIL rows={} ported={} pending={} problems={} json_bytes={} markdown_bytes={}",
+                "PORT_ACCEPTANCE_CHECK_FAIL rows={} ported={} retired={} pending={} problems={} json_bytes={} markdown_bytes={}",
                 self.rows,
                 self.ported,
+                self.retired,
                 self.pending,
                 self.problems.len(),
                 self.json_bytes,
@@ -2026,6 +2081,7 @@ pub fn check_acceptance(root: &Path) -> CheckResult {
                 ok: false,
                 rows: 0,
                 ported: 0,
+                retired: 0,
                 pending: 0,
                 json_bytes: 0,
                 markdown_bytes: 0,
@@ -2056,11 +2112,12 @@ pub fn check_acceptance(root: &Path) -> CheckResult {
     if let Err(err) = json::parse(json_text.as_bytes()) {
         problems.push(format!("generated JSON failed round-trip: {err}"));
     }
-    let (rows, ported, pending) = counts_of(&doc);
+    let (rows, ported, retired, pending) = counts_of(&doc);
     CheckResult {
         ok: problems.is_empty(),
         rows,
         ported,
+        retired,
         pending,
         json_bytes: json_text.len() as u64,
         markdown_bytes: md_text.len() as u64,
@@ -2128,9 +2185,10 @@ pub fn run_cli(args: &[String]) -> i32 {
         "write" => match write_acceptance(&root) {
             Ok(outcome) => {
                 println!(
-                    "PORT_ACCEPTANCE_WRITE_OK rows={} ported={} pending={} json_bytes={} markdown_bytes={}",
+                    "PORT_ACCEPTANCE_WRITE_OK rows={} ported={} retired={} pending={} json_bytes={} markdown_bytes={}",
                     outcome.rows,
                     outcome.ported,
+                    outcome.retired,
                     outcome.pending,
                     outcome.json_bytes,
                     outcome.markdown_bytes

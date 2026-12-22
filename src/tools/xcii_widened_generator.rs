@@ -229,7 +229,10 @@ pub struct PriorDigests {
 }
 
 fn digits64(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn collect_digests(node: &J, found: &mut BTreeSet<String>) {
@@ -267,9 +270,7 @@ fn walk_json(dir: &Path, out: &mut Vec<PathBuf>) {
     for path in paths {
         if path.is_dir() {
             walk_json(&path, out);
-        } else if path.is_file()
-            && path.extension().and_then(|e| e.to_str()) == Some("json")
-        {
+        } else if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("json") {
             out.push(path);
         }
     }
@@ -507,10 +508,7 @@ fn disassemble_object(obj_path: &Path) -> WResult<Vec<(u64, String)>> {
     Ok(instructions)
 }
 
-pub fn decode_layout_exact(
-    obj_path: &Path,
-    require_adapted: bool,
-) -> WResult<ExactLayout> {
+pub fn decode_layout_exact(obj_path: &Path, require_adapted: bool) -> WResult<ExactLayout> {
     let instructions = disassemble_object(obj_path)?;
     let (first_addr, first_mnem) = &instructions[0];
     if first_mnem != "endbr64" || *first_addr != 0 {
@@ -666,11 +664,7 @@ pub fn parse_maychange_register_list(text: &str) -> WResult<(String, Vec<String>
     Ok(matches.remove(0))
 }
 
-pub fn generate_query_plain(
-    frozen_text: &str,
-    span: u64,
-    exit_label: u64,
-) -> WResult<String> {
+pub fn generate_query_plain(frozen_text: &str, span: u64, exit_label: u64) -> WResult<String> {
     let (old_span, old_exit) = parse_frozen_layout_plain(frozen_text)?;
     let span_token = format!("(word pc,0x{old_span:x})");
     let exit_token = format!("pc + 0x{old_exit:x}");
@@ -978,11 +972,7 @@ fn permutations_of3<T: Clone>(items: &[T]) -> Vec<[T; 3]> {
                 if k == i || k == j {
                     continue;
                 }
-                out.push([
-                    items[i].clone(),
-                    items[j].clone(),
-                    items[k].clone(),
-                ]);
+                out.push([items[i].clone(), items[j].clone(), items[k].clone()]);
             }
         }
     }
@@ -990,19 +980,15 @@ fn permutations_of3<T: Clone>(items: &[T]) -> Vec<[T; 3]> {
 }
 
 pub fn decode_register_pool(source_text: &str, obj_path: &Path) -> WResult<PoolInfo> {
-    let fixed_define_re = crate::tools::measurement_regex::Regex::new(
-        r"^\s*#define\s+([a-z][a-z0-9]*)\s+(\S+)\s*$",
-    )
-    .map_err(WError::Runtime)?;
+    let fixed_define_re =
+        crate::tools::measurement_regex::Regex::new(r"^\s*#define\s+([a-z][a-z0-9]*)\s+(\S+)\s*$")
+            .map_err(WError::Runtime)?;
     let mut source_fixed: Vec<(String, String)> = Vec::new();
     for line in source_text.lines() {
         if let Some(m) = fixed_define_re.match_anchored(line) {
             let name = m.group(line, 1).unwrap_or("");
             if FIXED_ROLES.contains(&name) {
-                source_fixed.push((
-                    name.to_string(),
-                    m.group(line, 2).unwrap_or("").to_string(),
-                ));
+                source_fixed.push((name.to_string(), m.group(line, 2).unwrap_or("").to_string()));
             }
         }
     }
@@ -1065,7 +1051,10 @@ pub fn decode_register_pool(source_text: &str, obj_path: &Path) -> WResult<PoolI
             "object has no prologue push save slot".to_string(),
         ));
     }
-    if pushed_regs.iter().any(|r| !CALLEE_SAVED.contains(&r.as_str())) {
+    if pushed_regs
+        .iter()
+        .any(|r| !CALLEE_SAVED.contains(&r.as_str()))
+    {
         return Err(WError::Runtime(format!(
             "unexpected non-callee-saved push slots: {}",
             py_list_str(&pushed_regs)
@@ -1138,12 +1127,7 @@ pub fn decode_register_pool(source_text: &str, obj_path: &Path) -> WResult<PoolI
     let fixed_registers: Vec<String> = fixed.into_iter().collect();
     let alias_map: Vec<(String, String)> = allocatable
         .iter()
-        .map(|r| {
-            (
-                r.clone(),
-                alias32(r).unwrap_or("").to_string(),
-            )
-        })
+        .map(|r| (r.clone(), alias32(r).unwrap_or("").to_string()))
         .collect();
     let mut sorted_slots: Vec<String> = slots_set.into_iter().collect();
     sorted_slots.sort();
@@ -1185,9 +1169,7 @@ fn value_for_define(name: &str, assignment: &RoleMap) -> WResult<String> {
         "i" | "h" | "r" => Ok(assignment.get(name).unwrap_or("").to_string()),
         "hshort" => alias32(&assignment.h).map(|s| s.to_string()),
         "ishort" => alias32(&assignment.i).map(|s| s.to_string()),
-        _ => Err(WError::Runtime(format!(
-            "unexpected mutable define {name}"
-        ))),
+        _ => Err(WError::Runtime(format!("unexpected mutable define {name}"))),
     }
 }
 
@@ -1253,18 +1235,15 @@ pub fn rewrite_cmadd_register_source(
         r"^(\s*#define\s+)([a-z][a-z0-9]*)(\s+)(\S+)(\s*)$",
     )
     .map_err(WError::Runtime)?;
-    let push_re = crate::tools::measurement_regex::Regex::new(
-        r"^(\s*CFI_PUSH\()([a-z][a-z0-9]*)(\)\s*)$",
-    )
-    .map_err(WError::Runtime)?;
-    let pop_re = crate::tools::measurement_regex::Regex::new(
-        r"^(\s*CFI_POP\()([a-z][a-z0-9]*)(\)\s*)$",
-    )
-    .map_err(WError::Runtime)?;
-    let fixed_re = crate::tools::measurement_regex::Regex::new(
-        r"^\s*#define\s+([a-z][a-z0-9]*)\s+(\S+)\s*$",
-    )
-    .map_err(WError::Runtime)?;
+    let push_re =
+        crate::tools::measurement_regex::Regex::new(r"^(\s*CFI_PUSH\()([a-z][a-z0-9]*)(\)\s*)$")
+            .map_err(WError::Runtime)?;
+    let pop_re =
+        crate::tools::measurement_regex::Regex::new(r"^(\s*CFI_POP\()([a-z][a-z0-9]*)(\)\s*)$")
+            .map_err(WError::Runtime)?;
+    let fixed_re =
+        crate::tools::measurement_regex::Regex::new(r"^\s*#define\s+([a-z][a-z0-9]*)\s+(\S+)\s*$")
+            .map_err(WError::Runtime)?;
     let lines: Vec<&str> = gov_util::splitlines_keepends_py(text);
     let mut new_lines: Vec<String> = lines.iter().map(|l| (*l).to_string()).collect();
     let mut seen_defines: BTreeMap<String, i64> = BTreeMap::new();
@@ -1291,16 +1270,10 @@ pub fn rewrite_cmadd_register_source(
                 if new_line != *line {
                     changed.push(J::obj(vec![
                         ("line".to_string(), J::int((i + 1) as i64)),
-                        (
-                            "field".to_string(),
-                            J::str(format!("define:{name}")),
-                        ),
+                        ("field".to_string(), J::str(format!("define:{name}"))),
                         ("old".to_string(), J::str(old_value)),
                         ("new".to_string(), J::str(new_value)),
-                        (
-                            "text".to_string(),
-                            J::str(new_line.trim_end_matches('\n')),
-                        ),
+                        ("text".to_string(), J::str(new_line.trim_end_matches('\n'))),
                     ]));
                 }
             }
@@ -1448,21 +1421,22 @@ pub fn register_permutation_specs(
     am::PyRandom::new(seed).shuffle(&mut fresh);
     let mut out = Vec::new();
     for (candidate_index, item) in fresh.iter().enumerate() {
-        let rewritten = rewrite_cmadd_register_source(
-            original_text,
-            &item.role_map,
-            Some(&item.save_slot),
-        )?;
+        let rewritten =
+            rewrite_cmadd_register_source(original_text, &item.role_map, Some(&item.save_slot))?;
         let tofile = format!(
             "bignum_cmadd_reg_{}_{}_{}.S",
             item.role_map.i, item.role_map.h, item.role_map.r
         );
-        let diff = py_diff::unified_diff(original_text, &rewritten.source, "bignum_cmadd.S", &tofile);
+        let diff =
+            py_diff::unified_diff(original_text, &rewritten.source, "bignum_cmadd.S", &tofile);
         let alias_h = alias32(&item.role_map.h)?.to_string();
         let alias_i = alias32(&item.role_map.i)?.to_string();
         let meta = J::obj(vec![
             ("operator".to_string(), J::str("register_permutation")),
-            ("candidate_index".to_string(), J::int(candidate_index as i64)),
+            (
+                "candidate_index".to_string(),
+                J::int(candidate_index as i64),
+            ),
             ("role_map".to_string(), item.role_map.to_json()),
             ("save_slot".to_string(), J::str(&item.save_slot)),
             ("callee_saved_used".to_string(), J::str(&item.save_slot)),
@@ -1482,7 +1456,10 @@ pub fn register_permutation_specs(
                     ("ishort".to_string(), J::str(alias_i)),
                 ]),
             ),
-            ("changed_lines".to_string(), J::Arr(rewritten.changed.clone())),
+            (
+                "changed_lines".to_string(),
+                J::Arr(rewritten.changed.clone()),
+            ),
             (
                 "changed_line_count".to_string(),
                 J::int(rewritten.changed.len() as i64),
@@ -1594,10 +1571,7 @@ impl Candidate {
             members.push((k.clone(), v.clone()));
         }
         if include_sound {
-            members.push((
-                "sound".to_string(),
-                J::bool(self.sound.unwrap_or(false)),
-            ));
+            members.push(("sound".to_string(), J::bool(self.sound.unwrap_or(false))));
             members.push((
                 "soundness_reason".to_string(),
                 J::str(self.soundness_reason.clone().unwrap_or_default()),
@@ -1900,9 +1874,7 @@ fn liveness(items: &[Instruction]) -> WResult<LivenessResult> {
         .map(|(i, _)| i)
         .collect();
     if instr_idx.is_empty() {
-        return Err(WError::Runtime(
-            "no instructions to analyse".to_string(),
-        ));
+        return Err(WError::Runtime("no instructions to analyse".to_string()));
     }
     let mut label_target: BTreeMap<String, usize> = BTreeMap::new();
     for (pos, it) in items.iter().enumerate() {
@@ -1921,10 +1893,7 @@ fn liveness(items: &[Instruction]) -> WResult<LivenessResult> {
     }
     let mut next_instr: BTreeMap<usize, Option<usize>> = BTreeMap::new();
     for (pos, i) in instr_idx.iter().enumerate() {
-        next_instr.insert(
-            *i,
-            instr_idx.get(pos + 1).copied(),
-        );
+        next_instr.insert(*i, instr_idx.get(pos + 1).copied());
     }
     let mut successors: BTreeMap<usize, Vec<Option<usize>>> = BTreeMap::new();
     let mut unknown = false;
@@ -2049,10 +2018,7 @@ pub fn verify_substitution_candidate(
     let mutated = apply_substitution_candidate(items, candidate);
     let live = liveness(&mutated)?;
     if live.unknown {
-        return Ok((
-            false,
-            "liveness-unknown-instruction-or-target".to_string(),
-        ));
+        return Ok((false, "liveness-unknown-instruction-or-target".to_string()));
     }
     let tagged: Vec<usize> = mutated
         .iter()
@@ -2077,10 +2043,7 @@ pub fn verify_substitution_candidate(
         })
         .unwrap_or_default();
     if !live_flags.is_empty() {
-        return Ok((
-            false,
-            format!("live-flags:{}", live_flags.join(",")),
-        ));
+        return Ok((false, format!("live-flags:{}", live_flags.join(","))));
     }
     let clobbered: BTreeSet<String> = candidate.clobbered_regs.iter().cloned().collect();
     let live_regs: Vec<String> = live
@@ -2134,7 +2097,9 @@ pub fn substitution_catalogue(plain_text: &str) -> WResult<Catalogue> {
         if !forms_order.contains(&cand.form) {
             forms_order.push(cand.form.clone());
         }
-        let entry = forms_data.entry(cand.form.clone()).or_insert((0, 0, 0, Vec::new()));
+        let entry = forms_data
+            .entry(cand.form.clone())
+            .or_insert((0, 0, 0, Vec::new()));
         entry.0 += 1;
     }
     for cand in &sound {
@@ -2157,7 +2122,8 @@ pub fn substitution_catalogue(plain_text: &str) -> WResult<Catalogue> {
         forms_order
             .iter()
             .map(|name| {
-                let (candidates, sound_n, refused_n, reasons) = forms_data.get(name).cloned().unwrap_or_default();
+                let (candidates, sound_n, refused_n, reasons) =
+                    forms_data.get(name).cloned().unwrap_or_default();
                 (
                     name.clone(),
                     J::obj(vec![
@@ -2206,10 +2172,7 @@ pub fn substitution_catalogue(plain_text: &str) -> WResult<Catalogue> {
     })
 }
 
-pub fn instruction_substitution_specs(
-    plain_text: &str,
-    seed: i64,
-) -> WResult<Vec<Spec>> {
+pub fn instruction_substitution_specs(plain_text: &str, seed: i64) -> WResult<Vec<Spec>> {
     let catalogue = substitution_catalogue(plain_text)?;
     let items = &catalogue.items;
     let mut by_site: BTreeMap<usize, Vec<Candidate>> = BTreeMap::new();
@@ -2252,10 +2215,7 @@ pub fn instruction_substitution_specs(
                 .collect::<Vec<_>>()
                 .join("\n")
         );
-        let tofile = format!(
-            "bignum_cmadd_subst_{}_{}.S",
-            cand.kind, cand.index
-        );
+        let tofile = format!("bignum_cmadd_subst_{}_{}.S", cand.kind, cand.index);
         let diff = py_diff::unified_diff(plain_text, &source, "bignum_cmadd.clean.S", &tofile);
         let mut members: Vec<(String, J)> = vec![
             ("operator".into(), J::str("instruction_substitution")),
@@ -2414,9 +2374,7 @@ fn rendered_command(repo: &Path, cmd: &[String]) -> J {
     for (index, arg) in cmd.iter().enumerate() {
         if index == 0 {
             out.push(J::str(
-                resolve_path(Path::new(arg))
-                    .to_string_lossy()
-                    .into_owned(),
+                resolve_path(Path::new(arg)).to_string_lossy().into_owned(),
             ));
         } else if Path::new(arg).exists() {
             out.push(J::str(rel(repo, Path::new(arg))));
@@ -2511,7 +2469,12 @@ pub struct Paths {
 }
 
 impl Paths {
-    pub fn new(config: &WidenedConfig, repo: &Path, out_root: Option<&str>, manifest: Option<&str>) -> Self {
+    pub fn new(
+        config: &WidenedConfig,
+        repo: &Path,
+        out_root: Option<&str>,
+        manifest: Option<&str>,
+    ) -> Self {
         let repo = resolve_path(repo);
         let default_out_root = repo.join(config.default_out_rel);
         let out_root = match out_root {
@@ -2578,10 +2541,7 @@ fn clean_stale(paths: &Paths, tag: &str) -> WResult<()> {
     if let Ok(entries) = fs::read_dir(&paths.s2n_obj_dir) {
         for entry in entries.flatten() {
             let path = entry.path();
-            let name = path
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("");
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
             let prefix = format!("bignum_cmadd_{tag}_");
             if name.starts_with(&prefix) && name.ends_with(".o") && path.is_file() {
                 let _ = fs::remove_file(path);
@@ -2603,10 +2563,7 @@ fn clean_stale(paths: &Paths, tag: &str) -> WResult<()> {
                 if !path.is_file() {
                     continue;
                 }
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("");
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
                 let matches = if suffix.is_empty() {
                     true
                 } else {
@@ -2711,7 +2668,11 @@ fn process_operator(
         let obj_sha = sha256_file(&obj_path)?;
         if global_seen.contains(&obj_sha) {
             duplicates.push(duplicate_entry(
-                cand_index, &obj_sha, &base_obj_sha, prior, &meta,
+                cand_index,
+                &obj_sha,
+                &base_obj_sha,
+                prior,
+                &meta,
             ));
             continue;
         }
@@ -2758,7 +2719,10 @@ fn process_operator(
         {
             source_checks_failures.push(J::obj(vec![
                 ("candidate_index".to_string(), J::int(cand_index as i64)),
-                ("error".to_string(), J::str("labels-targets-or-control-changed")),
+                (
+                    "error".to_string(),
+                    J::str("labels-targets-or-control-changed"),
+                ),
                 ("meta".to_string(), meta.clone()),
             ]));
             continue;
@@ -2798,16 +2762,20 @@ fn process_operator(
         {
             control_flow_failures.push(J::obj(vec![
                 ("candidate_index".to_string(), J::int(cand_index as i64)),
-                ("error".to_string(), J::str("object-labels-or-control-flow-changed")),
+                (
+                    "error".to_string(),
+                    J::str("object-labels-or-control-flow-changed"),
+                ),
                 ("meta".to_string(), meta.clone()),
             ]));
             continue;
         }
 
         global_seen.insert(obj_sha.clone());
-        let staged_obj = paths
-            .s2n_obj_dir
-            .join(format!("bignum_cmadd_{}_{}_{}_{:03}.o", config.tag, config.tag, name, index));
+        let staged_obj = paths.s2n_obj_dir.join(format!(
+            "bignum_cmadd_{}_{}_{}_{:03}.o",
+            config.tag, config.tag, name, index
+        ));
         // Python: f"bignum_cmadd_{TAG}_{name}_{index:03d}.o"
         let staged_obj = paths.s2n_obj_dir.join(format!(
             "bignum_cmadd_{}_{}_{:03}.o",
@@ -2880,7 +2848,9 @@ fn process_operator(
             }
         }
         fs::write(&query_path, gen_query_text.as_bytes())?;
-        let answer_path = paths.ans_dir.join(format!("{name}_{index:03}.generated.answer"));
+        let answer_path = paths
+            .ans_dir
+            .join(format!("{name}_{index:03}.generated.answer"));
         let (cmd, rc, out, err) = run_emitter_cmadd(
             &paths.repo,
             &paths.emit,
@@ -2888,8 +2858,12 @@ fn process_operator(
             &query_path,
             &answer_path,
         );
-        let out_log = paths.log_dir.join(format!("{name}_{index:03}.generated.out"));
-        let err_log = paths.log_dir.join(format!("{name}_{index:03}.generated.err"));
+        let out_log = paths
+            .log_dir
+            .join(format!("{name}_{index:03}.generated.out"));
+        let err_log = paths
+            .log_dir
+            .join(format!("{name}_{index:03}.generated.err"));
         fs::write(&out_log, out.as_bytes())?;
         fs::write(&err_log, err.as_bytes())?;
         let route_lines: Vec<J> = out
@@ -2930,8 +2904,14 @@ fn process_operator(
             ("object".into(), J::str(rel(&paths.repo, &staged_obj))),
             ("object_sha256".into(), J::str(&obj_sha)),
             ("object_bytes".into(), J::int(object_bytes as i64)),
-            ("text_size".into(), J::str(format!("0x{:x}", layout.text_size))),
-            ("ret_full_offset".into(), J::str(format!("0x{:x}", layout.ret_full))),
+            (
+                "text_size".into(),
+                J::str(format!("0x{:x}", layout.text_size)),
+            ),
+            (
+                "ret_full_offset".into(),
+                J::str(format!("0x{:x}", layout.ret_full)),
+            ),
             (
                 "ret_stripped_offset".into(),
                 J::str(format!("0x{:x}", layout.ret_stripped)),
@@ -2960,12 +2940,18 @@ fn process_operator(
                 "epilogue_pops".into(),
                 J::Arr(layout.epilogue_pops.iter().map(|s| J::str(s)).collect()),
             ),
-            ("instruction_count".into(), J::int(layout.instruction_count as i64)),
+            (
+                "instruction_count".into(),
+                J::int(layout.instruction_count as i64),
+            ),
             (
                 "layout_changed".into(),
                 J::bool(!(layout.text_size == base_text_size && layout.ret_stripped == base_ret)),
             ),
-            ("generated_query".into(), J::str(rel(&paths.repo, &query_path))),
+            (
+                "generated_query".into(),
+                J::str(rel(&paths.repo, &query_path)),
+            ),
             (
                 "generated_query_sha256".into(),
                 J::str(sha256_file(&query_path)?),
@@ -3008,14 +2994,8 @@ fn process_operator(
                 rendered_command(&paths.repo, &cmd),
             ),
             ("emitter_rc".into(), J::int(rc as i64)),
-            (
-                "emitter_stdout".into(),
-                J::str(rel(&paths.repo, &out_log)),
-            ),
-            (
-                "emitter_stderr".into(),
-                J::str(rel(&paths.repo, &err_log)),
-            ),
+            ("emitter_stdout".into(), J::str(rel(&paths.repo, &out_log))),
+            ("emitter_stderr".into(), J::str(rel(&paths.repo, &err_log))),
             ("route_lines".into(), J::Arr(route_lines)),
             ("wrote".into(), wrote),
             (
@@ -3125,15 +3105,24 @@ fn process_operator(
     };
     let result = J::obj(vec![
         ("description".to_string(), J::str(description)),
-        ("target".to_string(), target.map(|t| J::int(t as i64)).unwrap_or(J::Null)),
-        ("candidates_generated".to_string(), J::int(specs.len() as i64)),
+        (
+            "target".to_string(),
+            target.map(|t| J::int(t as i64)).unwrap_or(J::Null),
+        ),
+        (
+            "candidates_generated".to_string(),
+            J::int(specs.len() as i64),
+        ),
         ("candidates_consumed".to_string(), J::int(consumed as i64)),
         ("attempts".to_string(), J::int(attempted as i64)),
         (
             "assembled_ok".to_string(),
             J::int((attempted - assemble_failures.len()) as i64),
         ),
-        ("distinct_selected".to_string(), J::int(variants.len() as i64)),
+        (
+            "distinct_selected".to_string(),
+            J::int(variants.len() as i64),
+        ),
         (
             "skipped_total".to_string(),
             J::int(
@@ -3146,9 +3135,15 @@ fn process_operator(
         ),
         ("duplicates_skipped".to_string(), J::Arr(duplicates.clone())),
         ("assemble_failures".to_string(), J::Arr(assemble_failures)),
-        ("source_checks_failures".to_string(), J::Arr(source_checks_failures)),
+        (
+            "source_checks_failures".to_string(),
+            J::Arr(source_checks_failures),
+        ),
         ("layout_failures".to_string(), J::Arr(layout_failures)),
-        ("control_flow_failures".to_string(), J::Arr(control_flow_failures)),
+        (
+            "control_flow_failures".to_string(),
+            J::Arr(control_flow_failures),
+        ),
         ("emitted".to_string(), J::int(emitted.len() as i64)),
         ("refused".to_string(), J::int(refused.len() as i64)),
         (
@@ -3205,10 +3200,7 @@ fn env_int(name: &str, default: i64) -> WResult<i64> {
 fn parse_args(config: &WidenedConfig, argv: &[String]) -> WResult<GenArgs> {
     let mut args = GenArgs {
         seed_register: env_int("TEKMERION_SEED_REGISTER", config.seed_register)?,
-        seed_substitution: env_int(
-            "TEKMERION_SEED_SUBSTITUTION",
-            config.seed_substitution,
-        )?,
+        seed_substitution: env_int("TEKMERION_SEED_SUBSTITUTION", config.seed_substitution)?,
         out_root: std::env::var("TEKMERION_OUT_ROOT").ok(),
         manifest: std::env::var("TEKMERION_MANIFEST").ok(),
         help: false,
@@ -3234,7 +3226,9 @@ fn parse_args(config: &WidenedConfig, argv: &[String]) -> WResult<GenArgs> {
             "--seed-register" => {
                 let value = take(&mut i)?;
                 args.seed_register = value.parse::<i64>().map_err(|_| {
-                    WError::Runtime(format!("argument --seed-register: invalid int value: '{value}'"))
+                    WError::Runtime(format!(
+                        "argument --seed-register: invalid int value: '{value}'"
+                    ))
                 })?;
             }
             "--seed-substitution" => {
@@ -3247,11 +3241,7 @@ fn parse_args(config: &WidenedConfig, argv: &[String]) -> WResult<GenArgs> {
             }
             "--out-root" => args.out_root = Some(take(&mut i)?),
             "--manifest" => args.manifest = Some(take(&mut i)?),
-            other => {
-                return Err(WError::Runtime(format!(
-                    "unrecognized arguments: {other}"
-                )))
-            }
+            other => return Err(WError::Runtime(format!("unrecognized arguments: {other}"))),
         }
         i += 1;
     }
@@ -3396,9 +3386,7 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
                 return die("generated original query is not byte-identical to the frozen query");
             }
         }
-    } else if generate_query_plain(&frozen_text, frozen_span, frozen_exit)?
-        != frozen_text
-    {
+    } else if generate_query_plain(&frozen_text, frozen_span, frozen_exit)? != frozen_text {
         return die("generated original query is not byte-identical to the frozen query");
     }
     if base_layout.text_size - ENDBR64_BYTES != frozen_span {
@@ -3423,12 +3411,12 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
     let pre_obj = paths.pre_dir.join("original.clean.o");
     let (ok, err) = gv::assemble(&plain_path, &pre_obj, &paths.include);
     if !ok {
-        return die(format!(
-            "preprocessed original failed to assemble: {err}"
-        ));
+        return die(format!("preprocessed original failed to assemble: {err}"));
     }
     if sha256_file(&pre_obj)? != original_obj_sha {
-        return die("preprocessed original does not assemble byte-identically to the sealed object");
+        return die(
+            "preprocessed original does not assemble byte-identically to the sealed object",
+        );
     }
 
     let base_items = am::parse(&plain_text);
@@ -3478,11 +3466,8 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
     } else {
         None
     };
-    let register_specs = register_permutation_specs(
-        &original_text,
-        args.seed_register,
-        &pool_info,
-    )?;
+    let register_specs =
+        register_permutation_specs(&original_text, args.seed_register, &pool_info)?;
     let subst_specs = if config.seed_substitution_active {
         Some(instruction_substitution_specs(
             &plain_text,
@@ -3680,13 +3665,16 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
         (
             "generator".to_string(),
             J::str(format!(
-                "research/experiments/{}/generate_cmadd_variants.py",
+                "src/bin/experiment_{}_generate_cmadd_variants.rs",
                 config.tag
             )),
         ),
         (
             "generator_sha256".to_string(),
-            J::str(sha256_file(&own_dir.join("generate_cmadd_variants.py"))?),
+            J::str(sha256_file(&repo.join(format!(
+                "src/bin/experiment_{}_generate_cmadd_variants.rs",
+                config.tag
+            )))?),
         ),
         (
             "operators_order".to_string(),
@@ -3734,11 +3722,11 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
             J::obj(vec![
                 ("forms".to_string(), cat.forms.clone()),
                 ("stage_reasons".to_string(), cat.stage_reasons.clone()),
+                ("candidates_total".to_string(), J::int(cat.raw.len() as i64)),
                 (
-                    "candidates_total".to_string(),
-                    J::int(cat.raw.len() as i64),
+                    "sound_candidates".to_string(),
+                    J::int(cat.sound.len() as i64),
                 ),
-                ("sound_candidates".to_string(), J::int(cat.sound.len() as i64)),
                 (
                     "refused_candidates".to_string(),
                     J::int(cat.refused.len() as i64),
@@ -3824,16 +3812,28 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
     ));
     layout_members.push((
         "original_epilogue_pops".to_string(),
-        J::Arr(base_layout.epilogue_pops.iter().map(|s| J::str(s)).collect()),
+        J::Arr(
+            base_layout
+                .epilogue_pops
+                .iter()
+                .map(|s| J::str(s))
+                .collect(),
+        ),
     ));
-    layout_members.push(("frozen_span".to_string(), J::str(format!("0x{frozen_span:x}"))));
+    layout_members.push((
+        "frozen_span".to_string(),
+        J::str(format!("0x{frozen_span:x}")),
+    ));
     if config.statement_adaptation {
         layout_members.push((
             "frozen_entry".to_string(),
             J::str(format!("0x{frozen_entry:x}")),
         ));
     }
-    layout_members.push(("frozen_exit".to_string(), J::str(format!("0x{frozen_exit:x}"))));
+    layout_members.push((
+        "frozen_exit".to_string(),
+        J::str(format!("0x{frozen_exit:x}")),
+    ));
     if config.statement_adaptation {
         layout_members.push((
             "entry_rule".to_string(),
@@ -3855,7 +3855,10 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
             ("object_sha256".to_string(), J::str(&original_obj_sha)),
             ("query".to_string(), J::str(rel(repo, &paths.frozen_query))),
             ("query_sha256".to_string(), J::str(frozen_query_sha.clone())),
-            ("emitter_command".to_string(), rendered_command(repo, &base_cmd)),
+            (
+                "emitter_command".to_string(),
+                rendered_command(repo, &base_cmd),
+            ),
             ("rc".to_string(), J::int(base_rc as i64)),
             ("answer".to_string(), J::str(rel(repo, &baseline_answer))),
             ("answer_sha256".to_string(), J::str(base_answer_sha)),
@@ -3883,17 +3886,16 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
                 J::obj(vec![
                     ("path".to_string(), J::str(&meta.path)),
                     ("sha256".to_string(), J::str(&meta.sha256)),
-                    ("digests_count".to_string(), J::int(meta.digests_count as i64)),
+                    (
+                        "digests_count".to_string(),
+                        J::int(meta.digests_count as i64),
+                    ),
                 ])
             })
             .collect(),
     );
     let mut dup_kind_counts = Vec::new();
-    for kind in [
-        "original",
-        "prior-manifest",
-        "previously-selected-this-run",
-    ] {
+    for kind in ["original", "prior-manifest", "previously-selected-this-run"] {
         let mut count = 0i64;
         for (_, result) in &operator_results {
             for dup in &result.duplicates {
@@ -3912,7 +3914,10 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
     manifest_members.push((
         "dedupe".to_string(),
         J::obj(vec![
-            ("global_initial_digest".to_string(), J::str(&original_obj_sha)),
+            (
+                "global_initial_digest".to_string(),
+                J::str(&original_obj_sha),
+            ),
             (
                 "prior_manifest_scan_root".to_string(),
                 J::str("research/experiments/xcii*/**/*.json"),
@@ -3942,7 +3947,10 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
                 "prior_digests".to_string(),
                 J::Arr(sorted_prior_digests.into_iter().map(J::str).collect()),
             ),
-            ("total_selected".to_string(), J::int(all_variants.len() as i64)),
+            (
+                "total_selected".to_string(),
+                J::int(all_variants.len() as i64),
+            ),
             (
                 "distinct_object_digests".to_string(),
                 J::int(digest_counts.len() as i64),
@@ -3952,7 +3960,10 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
                 "original_not_in_variants".to_string(),
                 J::bool(!all_digests.contains(&original_obj_sha)),
             ),
-            ("prior_overlap_selected".to_string(), J::int(prior_overlap as i64)),
+            (
+                "prior_overlap_selected".to_string(),
+                J::int(prior_overlap as i64),
+            ),
             (
                 "duplicates_skipped_by_kind".to_string(),
                 J::obj(dup_kind_counts),
@@ -4014,4 +4025,3 @@ fn run_cli_inner(config: &WidenedConfig, argv: &[String], repo: &Path) -> WResul
     println!("manifest={}", rel(repo, &paths.manifest));
     Ok(0)
 }
-

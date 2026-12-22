@@ -1,7 +1,7 @@
 # XCII.708 — RSA-sized width compact-certificate plan and compiler boundary
 
 Task **T11.112.9**, receipt **XCII.708**. Deterministic output of
-`research/experiments/xcii708/report.py`. No coverage, synthesis,
+the native Rust `experiment_xcii708_report` tool. No coverage, synthesis,
 kernel-proof or RSA-memory claim is made.
 
 ## Measured scaling (XCII.695, widths 4..9)
@@ -78,7 +78,7 @@ Refusal demonstrations:
 - `refusal_step_order`: `local step order is not canonical at index 1`
 - `refusal_weight_mismatch`: `chain 0 limb 1: weight mismatch expected=1 found=2`
 
-## Arithmetic boundary audit (`tools/arith_boundary.py`)
+## Arithmetic boundary audit (`src/bin/arith_boundary.rs`)
 
 Check: `ok`; refusals: `0`.
 
@@ -95,13 +95,13 @@ Check: `ok`; refusals: `0`.
 | `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |
 
-All `arith_derive` files: `61` files, `84405` lines, `3332624` bytes, proof-string blocks `8`.
+All `arith_derive` files: `61` files, `84601` lines, `3338769` bytes, proof-string blocks `8`.
 
 ## Sources and digests
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `research/experiments/xcii695/scaling.json` | XCII.695 measured scaling | 30306 | `842302690c547201d3912c0382677a18de91e23c226f5529d4d7d38cb638387a` |
+| `research/experiments/xcii695/scaling.json` | XCII.695 measured scaling | 30297 | `e7b2321bd4f87702d7f85538b9b82993e062bcd268234afc7c65bb8485b361da` |
 | `research/receipts/xcii706-montmul-preloaded-image.md` | XCII.706 preloaded image timing | 25101 | `aaabaaa1163b3775dfdd9f930838c471fbed55216df230a693308466bf00caf6` |
 | `research/experiments/xcii708/prototype-report.txt` | XCII.708 prototype output | 5057 | `f8f092f338b75d9fc330a34b46b0d8256ef22bd17b7447bd9f33d06c8589eaa0` |
 | `tools/arith_boundary_baseline.json` | arithmetic boundary baseline | 14238 | `041689cb7ebe6e3c0c7054eda94739a6c4ca299be9aa9ab5a2798449e36ed8a3` |

@@ -2,7 +2,7 @@
 
 `tools/sealed_readbarrier.sh --manifest <file>` derives the allow, allow-rw and
 deny sets from one JSON file instead of the caller passing them ad hoc. The
-file is validated by `tools/validate_barrier_manifest.py`, which is fail-closed:
+file is validated by `native validate_barrier_manifest`, which is fail-closed:
 any doubt is a refusal with exit status 2, and the command does not run.
 
 ## Shape
@@ -69,7 +69,7 @@ logged digest cannot diverge from the validated set.
 ## Commands
 
 ```sh
-python3 tools/validate_barrier_manifest.py research/sealed/barrier-manifest.example.json
+target/debug/validate_barrier_manifest research/sealed/barrier-manifest.example.json
 # prints OK and exits 0, or prints the refusal and exits 2
 
 tools/sealed_readbarrier.sh --manifest research/sealed/barrier-manifest.example.json \

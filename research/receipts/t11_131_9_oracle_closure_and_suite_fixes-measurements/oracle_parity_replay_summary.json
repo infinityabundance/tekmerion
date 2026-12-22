@@ -1,0 +1,12 @@
+{
+  "byte_identical_cases": 45,
+  "cases_failed": 0,
+  "cases_passed": 47,
+  "cases_total": 47,
+  "decision_canonical_cases": 2,
+  "mismatches": 0,
+  "redteam_diff_entries": 143,
+  "reserve_pair_cases": 35,
+  "reserve_pair_refused": 28,
+  "reserve_pair_valid": 7
+}

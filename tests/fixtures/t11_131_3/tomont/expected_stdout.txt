@@ -1,3 +1,4 @@
 tomont_memory_diagnosis: markers=2 out=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/out.json
 tomont_memory_diagnosis: peak_marker=step1 rss_kb=3000 gc_live_words=80 gc_heap_words=100 unique_nodes=4 total_nodes=5 sharing_ratio=0.8
+tomont_memory_diagnosis: tree_counters=outer_branches=0 branch_completions=0 split_nodes=0 max_binary_atoms_per_branch=0
 tomont_memory_diagnosis: verdict_checked=True run_rc=0

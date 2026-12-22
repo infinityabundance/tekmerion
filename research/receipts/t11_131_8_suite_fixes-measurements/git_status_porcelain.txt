@@ -1,0 +1,48 @@
+ M research/rust-port-acceptance-matrix.json
+ M research/rust-port-acceptance-matrix.md
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/sealed/frozen.json
+ M src/tools/mod.rs
+ M src/tools/port_inventory.rs
+ M src/tools/python_runtime_gate.rs
+ M src/tools/script_support.rs
+ M tests/checker_controls.rs
+ M tests/commit_subject.rs
+ M tests/evidence_key.rs
+ M tests/evidence_lifecycle.rs
+ M tests/fixtures/t11_131_2b/bound/expected_record.json
+ M tests/fixtures/t11_131_2b/bound_stdout.txt
+ M tests/fixtures/t11_131_2b/cli/verify_auth_frozen.out
+ M tests/fixtures/t11_131_2b/cli/verify_auth_frozen.rc
+ M tests/fixtures/t11_131_2b/generation_stdout.txt
+ M tests/fixtures/t11_131_7h/cli_refusals.json
+ M tests/fixtures/t11_131_7h/xcii703.json
+ M tests/fixtures/t11_131_7h/xcii708_report.json
+ M tests/receipt_lint.rs
+ M tests/sealed_bench.rs
+ M tests/t11_131_2b_evidence_dimensions.rs
+ M tests/t11_131_7h_experiments_batch3.rs
+ M tests/t11_131_8a_python_runtime_gate.rs
+ M tests/t11_132_4_port_acceptance.rs
+ M tests/t11_132_5_python_independence.rs
+ M tests/withholding_protocol.rs
+ M tests/xcii218_sealed_targets.rs
+ M tests/xcii227_strata.rs
+ M tests/xcii228_sealed_freeze.rs
+ M tests/xcii230_selector_invariance.rs
+ M tests/xcii232_lint_gate.rs
+ M tools/barrier_selfcheck.sh
+ M tools/check_kernel_library.sh
+ M tools/provenance_figures.sh
+ M tools/provenance_profiles.sh
+ M tools/residual_capture.sh
+ M tools/run_traces.sh
+ M tools/sealed_jail_selftest.sh
+?? research/decisions/0034-refreeze-frozen-after-libc-lock-update.md
+?? research/receipts/t11_131_8_python_runtime_removal-measurements/
+?? research/receipts/t11_131_8_python_runtime_removal.md
+?? research/receipts/t11_131_8_suite_fixes-measurements/
+?? research/receipts/t11_131_8_suite_fixes.md
+?? src/tools/kernel_library_support.rs
+?? src/tools/provenance_script.rs

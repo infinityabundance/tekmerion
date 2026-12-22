@@ -30,8 +30,7 @@ fn exposure_log_text() -> String {
 }
 
 fn assert_locked() {
-    let status = Command::new("python3")
-        .arg(repo().join("tools/proof_access.py"))
+    let status = Command::new(env!("CARGO_BIN_EXE_proof_access"))
         .arg("status")
         .current_dir(repo())
         .output()
@@ -47,8 +46,7 @@ fn assert_locked() {
 /// Run the selector directly (no proof-access unlock).  When the live specs are
 /// locked/unavailable the selector uses the committed digest snapshot.
 fn run_selector(out: &Path) -> std::process::Output {
-    Command::new("python3")
-        .arg(repo().join("tools/select_sealed_targets.py"))
+    Command::new(env!("CARGO_BIN_EXE_select_sealed_targets"))
         .arg("--out")
         .arg(out)
         .current_dir(repo())

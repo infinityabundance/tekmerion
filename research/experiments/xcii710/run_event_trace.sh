@@ -1,6 +1,8 @@
 #!/bin/sh
 # Generate and kernel-check an event-trace safety + two-run instance from a
-# JSON instance description using gen_event_trace.py and the approved prelude.
+# JSON instance description using the native `experiment_xcii710_gen_event_trace`
+# binary (retired Python prototype recorded in research/rust-port-deletions.json)
+# and the approved prelude.
 # Usage: research/experiments/xcii710/run_event_trace.sh <instance.json> [workdir]
 set -eu
 REPO=/mnt/1tb_kingston/Tekmerion
@@ -9,8 +11,15 @@ WORK=${2:-$REPO/.bench/xcii710/gen}
 BASE=$(basename "$INSTANCE" .json)
 mkdir -p "$WORK"
 ML="$WORK/$BASE.ml"
-python3 "$REPO/research/experiments/xcii710/gen_event_trace.py" \
-  --instance "$INSTANCE" --out "$ML"
+GEN_BIN="${TEKMERION_GEN_EVENT_TRACE_BIN:-$REPO/target/debug/experiment_xcii710_gen_event_trace}"
+if [ ! -x "$GEN_BIN" ] && [ -x "$REPO/target/release/experiment_xcii710_gen_event_trace" ]; then
+  GEN_BIN="$REPO/target/release/experiment_xcii710_gen_event_trace"
+fi
+if [ ! -x "$GEN_BIN" ]; then
+  echo "run_event_trace: missing native generator (cargo build --offline --bin experiment_xcii710_gen_event_trace)" >&2
+  exit 2
+fi
+"$GEN_BIN" --instance "$INSTANCE" --out "$ML"
 H="$REPO/.bench/hol-light-stamp3"
 GEN="$REPO/.bench/xcii34/gen"
 export PATH="$H/_opam/bin:/usr/bin:/bin"

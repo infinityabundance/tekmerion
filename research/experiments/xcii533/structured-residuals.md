@@ -103,6 +103,6 @@ These are development inputs: they describe how the recorded seed-5332 proofs fa
 ## Reproduction
 
 ```
-python3 research/experiments/xcii533/residuals.py --write
-python3 research/experiments/xcii533/test_residuals.py
+target/debug/experiment_xcii533_residuals --write
+cargo test --offline --test t11_131_7f_experiments_batch
 ```

@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use crate::tools::gov_util;
 use crate::tools::instruction_sim_core as isc;
-use crate::tools::py_json::{self, guard_path_reason, J, JsonError, ParseOptions};
+use crate::tools::py_json::{self, guard_path_reason, JsonError, ParseOptions, J};
 use crate::tools::sha256;
 
 pub const POLICY_REL: &str = "research/sealed/acceleration-policy.json";
@@ -147,7 +147,11 @@ pub fn load_policy(root: &Path, path_opt: Option<&str>) -> R<J> {
     let text = fs::read_to_string(&policy_path)
         .map_err(|error| PolicyRefusal::new("policy-missing", error.to_string()))?;
     let data = strict_json_loads(&text)?;
-    require(data.as_obj().is_some(), "policy-schema", "root must be an object")?;
+    require(
+        data.as_obj().is_some(),
+        "policy-schema",
+        "root must be an object",
+    )?;
     Ok(data)
 }
 
@@ -183,11 +187,11 @@ fn contains_word(text: &str, word: &str) -> bool {
     let mut start = 0usize;
     while let Some(pos) = text[start..].find(word) {
         let idx = start + pos;
-        let before = idx == 0
-            || !(bytes[idx - 1].is_ascii_alphanumeric() || bytes[idx - 1] == b'_');
+        let before =
+            idx == 0 || !(bytes[idx - 1].is_ascii_alphanumeric() || bytes[idx - 1] == b'_');
         let end = idx + wb.len();
-        let after = end >= bytes.len()
-            || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
+        let after =
+            end >= bytes.len() || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
         if before && after {
             return true;
         }
@@ -235,12 +239,7 @@ fn object_keys(value: &J) -> BTreeSet<String> {
     }
 }
 
-pub fn check_prohibited_text(
-    policy: &J,
-    text: &str,
-    provenance: bool,
-    context: &str,
-) -> R<()> {
+pub fn check_prohibited_text(policy: &J, text: &str, provenance: bool, context: &str) -> R<()> {
     let content = policy.get("cache_content").unwrap_or(&J::Null);
     let ctx = if context.is_empty() { "text" } else { context };
     for name in string_list(content.get("prohibited_theorem_names")) {
@@ -295,7 +294,12 @@ fn walk_text_document(policy: &J, value: &J, path: &str, context: &str) -> R<()>
         J::IntKeyObj(members) => {
             for (key, item) in members {
                 let child = format!("{path}.{key}");
-                check_prohibited_text(policy, &key.to_string(), false, &format!("{context}:{child}"))?;
+                check_prohibited_text(
+                    policy,
+                    &key.to_string(),
+                    false,
+                    &format!("{context}:{child}"),
+                )?;
                 walk_text_document(policy, item, &child, context)?;
             }
             Ok(())
@@ -322,7 +326,11 @@ fn theorem_names_from_source(root: &Path, policy: &J) -> R<Vec<String>> {
         .unwrap_or("");
     require(!rel.is_empty(), "policy-theorem-source-missing", "")?;
     let path = root.join(rel);
-    require(path.is_file(), "policy-theorem-source-missing", path_string(&path))?;
+    require(
+        path.is_file(),
+        "policy-theorem-source-missing",
+        path_string(&path),
+    )?;
     let text = fs::read_to_string(&path)
         .map_err(|error| PolicyRefusal::new("policy-theorem-source-missing", error.to_string()))?;
     let mut names = Vec::new();
@@ -359,12 +367,18 @@ pub fn check_manifest(
     require(
         manifest.get("protocol").and_then(J::as_str) == Some(MANIFEST_PROTOCOL),
         "manifest-protocol",
-        manifest.get("protocol").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        manifest
+            .get("protocol")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     require(
         matches!(manifest.get("version"), Some(J::Int(1))),
         "manifest-version",
-        manifest.get("version").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        manifest
+            .get("version")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     let arch = manifest.get("arch").and_then(J::as_str).unwrap_or("");
     require(
@@ -372,7 +386,10 @@ pub fn check_manifest(
         "manifest-arch",
         arch.to_string(),
     )?;
-    let freeze = manifest.get("freeze_digest").and_then(J::as_str).unwrap_or("");
+    let freeze = manifest
+        .get("freeze_digest")
+        .and_then(J::as_str)
+        .unwrap_or("");
     require(
         freeze.len() == 64
             && freeze
@@ -446,8 +463,7 @@ pub fn check_manifest(
         )?;
     }
     let content = policy.get("cache_content").unwrap_or(&J::Null);
-    let forbidden_names: BTreeSet<String> =
-        set_strings(content.get("prohibited_file_names"));
+    let forbidden_names: BTreeSet<String> = set_strings(content.get("prohibited_file_names"));
     let forbidden_modules: Vec<String> = any_strings(content.get("prohibited_module_names"));
     let image_files = manifest
         .get("image_files")
@@ -535,14 +551,10 @@ pub fn check_server_enforcement(policy: &J, root: &Path) -> R<J> {
         )?;
     }
     for marker in string_list(server_spec.get("forbidden_markers")) {
-        require(
-            !server.contains(&marker),
-            "server-forbidden-marker",
-            marker,
-        )?;
+        require(!server.contains(&marker), "server-forbidden-marker", marker)?;
     }
     let driver_spec = iso.get("capture_driver").unwrap_or(&J::Null);
-    let driver_path = root.join("tools/sealed_clean_capture.py");
+    let driver_path = root.join("src/tools/sealed_clean_capture.rs");
     require(
         driver_path.is_file(),
         "capture-driver-missing",
@@ -569,7 +581,7 @@ pub fn check_server_enforcement(policy: &J, root: &Path) -> R<J> {
         guard_spec
             .get("path")
             .and_then(J::as_str)
-            .unwrap_or("tools/library_trust_guard.py"),
+            .unwrap_or("src/tools/library_trust_guard.rs"),
     );
     require(
         guard_path.is_file(),
@@ -597,22 +609,34 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
     require(
         policy.get("protocol").and_then(J::as_str) == Some(PROTOCOL),
         "policy-protocol",
-        policy.get("protocol").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        policy
+            .get("protocol")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     require(
         matches!(policy.get("version"), Some(J::Int(1))),
         "policy-version",
-        policy.get("version").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        policy
+            .get("version")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     require(
         policy.get("schema").and_then(J::as_str) == Some(SCHEMA),
         "policy-schema",
-        policy.get("schema").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        policy
+            .get("schema")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     require(
         policy.get("status").and_then(J::as_str) == Some("enforced"),
         "policy-status",
-        policy.get("status").map(J::py_str).unwrap_or_else(|| "None".to_string()),
+        policy
+            .get("status")
+            .map(J::py_str)
+            .unwrap_or_else(|| "None".to_string()),
     )?;
     let invariant = policy.get("invariant").unwrap_or(&J::Null);
     require(invariant.as_obj().is_some(), "policy-invariant-missing", "")?;
@@ -623,7 +647,8 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
     )?;
     let statement = invariant.get("statement").and_then(J::as_str).unwrap_or("");
     require(
-        invariant.get("statement").and_then(J::as_str).is_some() && statement.contains("speed only"),
+        invariant.get("statement").and_then(J::as_str).is_some()
+            && statement.contains("speed only"),
         "policy-invariant-statement",
         "",
     )?;
@@ -652,7 +677,13 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
             // Python sorted(list) repr
             let mut keys: Vec<String> = mode_keys.into_iter().collect();
             keys.sort();
-            format!("[{}]", keys.iter().map(|k| py_repr(k)).collect::<Vec<_>>().join(", "))
+            format!(
+                "[{}]",
+                keys.iter()
+                    .map(|k| py_repr(k))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
         } else {
             modes_detail
         },
@@ -666,10 +697,8 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
             "policy-independent-sealed",
             mode,
         )?;
-        let permitted: BTreeSet<String> =
-            set_strings(spec.get("permitted_content_classes"));
-        let prohibited: BTreeSet<String> =
-            set_strings(spec.get("prohibited_content_classes"));
+        let permitted: BTreeSet<String> = set_strings(spec.get("permitted_content_classes"));
+        let prohibited: BTreeSet<String> = set_strings(spec.get("prohibited_content_classes"));
         require(
             REQUIRED_PERMITTED.iter().all(|r| permitted.contains(*r)),
             "policy-permitted-content",
@@ -685,7 +714,10 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
             "policy-cross-task",
             mode,
         )?;
-        let namespace_policy = spec.get("namespace_policy").and_then(J::as_str).unwrap_or("");
+        let namespace_policy = spec
+            .get("namespace_policy")
+            .and_then(J::as_str)
+            .unwrap_or("");
         require(
             spec.get("namespace_policy").and_then(J::as_str).is_some()
                 && !namespace_policy.is_empty(),
@@ -712,11 +744,16 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         }
     }
     let content = policy.get("cache_content").unwrap_or(&J::Null);
-    require(content.as_obj().is_some(), "policy-cache-content-missing", "")?;
+    require(
+        content.as_obj().is_some(),
+        "policy-cache-content-missing",
+        "",
+    )?;
     let permitted_map = content.get("permitted").unwrap_or(&J::Null);
     require(permitted_map.as_obj().is_some(), "policy-permitted-map", "")?;
     let permitted_map_keys = object_keys(permitted_map);
-    let expected_permitted: BTreeSet<String> = REQUIRED_PERMITTED.iter().map(|s| s.to_string()).collect();
+    let expected_permitted: BTreeSet<String> =
+        REQUIRED_PERMITTED.iter().map(|s| s.to_string()).collect();
     require(
         permitted_map_keys == expected_permitted,
         "policy-permitted-set",
@@ -808,17 +845,27 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         )?;
     }
     let provenance = policy.get("provenance").unwrap_or(&J::Null);
-    require(provenance.as_obj().is_some(), "policy-provenance-missing", "")?;
+    require(
+        provenance.as_obj().is_some(),
+        "policy-provenance-missing",
+        "",
+    )?;
     let required_fields = set_strings(provenance.get("required_fields"));
-    let expected_fields: BTreeSet<String> =
-        ["source", "basis", "tags"].iter().map(|s| s.to_string()).collect();
+    let expected_fields: BTreeSet<String> = ["source", "basis", "tags"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     require(
         required_fields == expected_fields,
         "policy-provenance-fields",
         "",
     )?;
     let capabilities = provenance.get("capabilities").unwrap_or(&J::Null);
-    require(capabilities.as_obj().is_some(), "policy-capabilities-missing", "")?;
+    require(
+        capabilities.as_obj().is_some(),
+        "policy-capabilities-missing",
+        "",
+    )?;
     let capability_keys = object_keys(capabilities);
     require(
         REQUIRED_CAPABILITIES
@@ -836,14 +883,21 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
     )?;
     let prohibited_caps = set_strings(provenance.get("prohibited_capabilities"));
     require(
-        capability_keys.intersection(&prohibited_caps).next().is_none(),
+        capability_keys
+            .intersection(&prohibited_caps)
+            .next()
+            .is_none(),
         "policy-capability-conflict",
         "",
     )?;
     let prohibited_sources = set_strings(provenance.get("prohibited_sources"));
     if let Some(members) = capabilities.as_obj() {
         for (name, spec) in members {
-            require(spec.as_obj().is_some(), "policy-capability-schema", name.clone())?;
+            require(
+                spec.as_obj().is_some(),
+                "policy-capability-schema",
+                name.clone(),
+            )?;
             require(
                 !prohibited_caps.contains(name),
                 "policy-capability-prohibited",
@@ -867,7 +921,11 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
                 name.clone(),
             )?;
             let sources = spec.get("sources").unwrap_or(&J::Null);
-            require(sources.as_obj().is_some(), "policy-capability-sources", name.clone())?;
+            require(
+                sources.as_obj().is_some(),
+                "policy-capability-sources",
+                name.clone(),
+            )?;
             for mode in MODES {
                 for source in string_list(sources.get(mode)) {
                     require(!source.is_empty(), "policy-source-token", name.clone())?;
@@ -881,23 +939,27 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         }
     }
     let null_value = J::Null;
-    let cap = |name: &str| -> &J {
-        capabilities.get(name).unwrap_or(&null_value)
-    };
+    let cap = |name: &str| -> &J { capabilities.get(name).unwrap_or(&null_value) };
     require(
-        cap("generic-instruction-effect").get("basis").and_then(J::as_str)
+        cap("generic-instruction-effect")
+            .get("basis")
+            .and_then(J::as_str)
             == Some("instruction-bytes-and-arch"),
         "policy-effect-basis",
         "",
     )?;
     require(
-        cap("task-local-prefix-simulation").get("basis").and_then(J::as_str)
+        cap("task-local-prefix-simulation")
+            .get("basis")
+            .and_then(J::as_str)
             == Some("unchanged-prefix"),
         "policy-prefix-basis",
         "",
     )?;
     require(
-        cap("content-addressed-lemma").get("basis").and_then(J::as_str)
+        cap("content-addressed-lemma")
+            .get("basis")
+            .and_then(J::as_str)
             == Some("full-lemma-identity"),
         "policy-lemma-basis",
         "",
@@ -1024,7 +1086,11 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         "distinct_pids",
         "parent_state_verified_unchanged",
     ] {
-        require(is_true_exact(cross.get(flag)), "policy-cross-worker-flag", flag)?;
+        require(
+            is_true_exact(cross.get(flag)),
+            "policy-cross-worker-flag",
+            flag,
+        )?;
     }
     let server = isolation.get("server").unwrap_or(&J::Null);
     let server_forbidden = string_list(server.get("forbidden_markers"));
@@ -1050,8 +1116,7 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         )?;
     }
     require(
-        policy.get("max_evidence_blob_bytes").and_then(J::as_i64)
-            == Some(MAX_EVIDENCE_BLOB_BYTES),
+        policy.get("max_evidence_blob_bytes").and_then(J::as_i64) == Some(MAX_EVIDENCE_BLOB_BYTES),
         "policy-blob-limit",
         policy
             .get("max_evidence_blob_bytes")
@@ -1191,15 +1256,14 @@ pub fn validate_policy(policy: &J, root: &Path, check_repo: bool) -> R<J> {
         for (key, policy_key) in [
             ("prohibited_module_names", "prohibited_module_names"),
             ("prohibited_file_names", "prohibited_file_names"),
-            ("prohibited_plugin_tokens", "prohibited_environment_value_tokens"),
+            (
+                "prohibited_plugin_tokens",
+                "prohibited_environment_value_tokens",
+            ),
         ] {
             let subset = set_strings(allowlist.get(key));
             let superset = set_strings(content.get(policy_key));
-            require(
-                subset.is_subset(&superset),
-                "policy-allowlist-drift",
-                key,
-            )?;
+            require(subset.is_subset(&superset), "policy-allowlist-drift", key)?;
         }
         let manifests = string_list(
             policy
@@ -1239,17 +1303,13 @@ pub fn check_entry_document(
         "root must be object",
     )?;
     check_text_document(policy, entry, "entry")?;
-    if let (Some(payload_sha), Some(payload)) =
-        (entry.get("payload_sha256"), entry.get("payload"))
+    if let (Some(payload_sha), Some(payload)) = (entry.get("payload_sha256"), entry.get("payload"))
     {
         let got = sha256_bytes(canonical_json(payload).as_bytes());
         require(
             payload_sha.as_str() == Some(got.as_str()),
             "payload-hash-mismatch",
-            format!(
-                "entry={} computed={got}",
-                payload_sha.py_str()
-            ),
+            format!("entry={} computed={got}", payload_sha.py_str()),
         )?;
     }
     if let Some(entry_sha) = entry.get("entry_sha256") {
@@ -1271,7 +1331,10 @@ pub fn check_entry_document(
         )?;
     }
     require(
-        entry.get("provenance").map(|v| v.as_obj().is_some()).unwrap_or(false),
+        entry
+            .get("provenance")
+            .map(|v| v.as_obj().is_some())
+            .unwrap_or(false),
         "missing-provenance",
         "",
     )?;
@@ -1281,14 +1344,19 @@ pub fn check_entry_document(
         "",
     )?;
     require(
-        entry.get("scope").map(|v| v.as_obj().is_some()).unwrap_or(false),
+        entry
+            .get("scope")
+            .map(|v| v.as_obj().is_some())
+            .unwrap_or(false),
         "missing-scope",
         "",
     )?;
     let provenance = entry.get("provenance").unwrap();
     let prov_keys = object_keys(provenance);
-    let expected_prov: BTreeSet<String> =
-        ["source", "basis", "tags"].iter().map(|s| s.to_string()).collect();
+    let expected_prov: BTreeSet<String> = ["source", "basis", "tags"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     require(
         prov_keys == expected_prov,
         "entry-schema-mismatch",
@@ -1342,15 +1410,13 @@ pub fn check_entry_document(
     )?;
     let cap_spec = capabilities.get(capability).unwrap();
     require(
-        string_list(cap_spec.get("allowed_modes")).iter().any(|m| *m == mode),
+        string_list(cap_spec.get("allowed_modes"))
+            .iter()
+            .any(|m| *m == mode),
         "capability-mode-refused",
         format!("{capability} in {mode}"),
     )?;
-    let allowed_sources = string_list(
-        cap_spec
-            .get("sources")
-            .and_then(|s| s.get(mode.as_str())),
-    );
+    let allowed_sources = string_list(cap_spec.get("sources").and_then(|s| s.get(mode.as_str())));
     require(
         allowed_sources.iter().any(|s| s == source),
         if mode == "sealed" {
@@ -1358,10 +1424,7 @@ pub fn check_entry_document(
         } else {
             "provenance-source-refused"
         },
-        format!(
-            "source {} for {capability} in {mode}",
-            py_repr(source)
-        ),
+        format!("source {} for {capability} in {mode}", py_repr(source)),
     )?;
     require(
         !set_strings(provenance_policy.get("prohibited_sources")).contains(source),
@@ -1415,8 +1478,10 @@ pub fn check_entry_document(
     }
     let scope = entry.get("scope").unwrap();
     let scope_keys = object_keys(scope);
-    let expected_scope: BTreeSet<String> =
-        ["mode", "namespace", "task_id"].iter().map(|s| s.to_string()).collect();
+    let expected_scope: BTreeSet<String> = ["mode", "namespace", "task_id"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     require(
         scope_keys == expected_scope,
         "entry-schema-mismatch",
@@ -1438,10 +1503,7 @@ pub fn check_entry_document(
         require(
             scope_mode == "sealed",
             "sealed-cross-task-reuse",
-            format!(
-                "non-sealed scope {} in sealed mode",
-                py_repr(&scope_mode)
-            ),
+            format!("non-sealed scope {} in sealed mode", py_repr(&scope_mode)),
         )?;
         require(
             scope_namespace == format!("task-{scope_task}"),
@@ -1456,11 +1518,7 @@ pub fn check_entry_document(
             require(
                 scope_task == task,
                 "sealed-cross-task-reuse",
-                format!(
-                    "scope task {} != {}",
-                    py_repr(scope_task),
-                    py_repr(task)
-                ),
+                format!("scope task {} != {}", py_repr(scope_task), py_repr(task)),
             )?;
         }
         if let Some(ns) = namespace {
@@ -1478,11 +1536,7 @@ pub fn check_entry_document(
         require(
             scope_mode == mode,
             "scope-mismatch",
-            format!(
-                "scope mode {} != {}",
-                py_repr(&scope_mode),
-                py_repr(&mode)
-            ),
+            format!("scope mode {} != {}", py_repr(&scope_mode), py_repr(&mode)),
         )?;
         require(
             scope_namespace == format!("task-{scope_task}")
@@ -1494,11 +1548,7 @@ pub fn check_entry_document(
             require(
                 scope_task == task,
                 "cross-task-cache-entry",
-                format!(
-                    "scope task {} != {}",
-                    py_repr(scope_task),
-                    py_repr(task)
-                ),
+                format!("scope task {} != {}", py_repr(scope_task), py_repr(task)),
             )?;
         }
         if let Some(ns) = namespace {
@@ -1554,10 +1604,7 @@ fn parse_env_assignments(items: &[String]) -> R<Vec<(String, String)>> {
     let mut out: Vec<(String, String)> = Vec::new();
     for item in items {
         let Some((key, value)) = item.split_once('=') else {
-            return Err(PolicyRefusal::new(
-                "bad-environment",
-                py_repr(item),
-            ));
+            return Err(PolicyRefusal::new("bad-environment", py_repr(item)));
         };
         if let Some(existing) = out.iter_mut().find(|(k, _)| k == key) {
             existing.1 = value.to_string();
@@ -1568,11 +1615,7 @@ fn parse_env_assignments(items: &[String]) -> R<Vec<(String, String)>> {
     Ok(out)
 }
 
-pub fn check_environment_mapping(
-    policy: &J,
-    mapping: &[(String, String)],
-    mode: &str,
-) -> R<J> {
+pub fn check_environment_mapping(policy: &J, mapping: &[(String, String)], mode: &str) -> R<J> {
     let mode = normalize_mode(mode)?;
     let env_spec = policy
         .get("isolation")
@@ -1594,10 +1637,7 @@ pub fn check_environment_mapping(
         }
         for token in &tokens {
             if !token.is_empty() && value.contains(token) {
-                return Err(PolicyRefusal::new(
-                    "prohibited-env-value-token",
-                    token,
-                ));
+                return Err(PolicyRefusal::new("prohibited-env-value-token", token));
             }
         }
         for theorem in string_list(
@@ -1673,10 +1713,7 @@ fn owner_mode(value: Option<&J>) -> R<i64> {
         Some(J::Bool(v)) => Ok((if *v { 1 } else { 0 }) & 0o777),
         Some(J::Str(text)) => {
             let trimmed = text.trim().to_lowercase();
-            let digits = trimmed
-                .strip_prefix("0o")
-                .unwrap_or(&trimmed)
-                .to_string();
+            let digits = trimmed.strip_prefix("0o").unwrap_or(&trimmed).to_string();
             if digits.is_empty() || !digits.chars().all(|c| ('0'..='7').contains(&c)) {
                 return Err(PolicyRefusal::new("bad-workdir-mode", text.clone()));
             }
@@ -1724,17 +1761,16 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
             index.to_string(),
         )?;
         let job_id = job.get("id").and_then(J::as_str).unwrap_or("");
-        const SAFE_TOKEN: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
+        const SAFE_TOKEN: &str =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-";
         require(
             !job_id.is_empty() && job_id.chars().all(|c| SAFE_TOKEN.contains(c)),
             "bad-job-id",
-            job.get("id").map(J::py_repr).unwrap_or_else(|| "None".to_string()),
+            job.get("id")
+                .map(J::py_repr)
+                .unwrap_or_else(|| "None".to_string()),
         )?;
-        require(
-            !seen_ids.contains(job_id),
-            "duplicate-worker-id",
-            job_id,
-        )?;
+        require(!seen_ids.contains(job_id), "duplicate-worker-id", job_id)?;
         seen_ids.insert(job_id.to_string());
         if let Some(pid_value) = job.get("pid") {
             let pid = match pid_value {
@@ -1753,11 +1789,7 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
         }
         let empty_arr = J::Arr(Vec::new());
         let inherited = job.get("inherited_fds").unwrap_or(&empty_arr);
-        require(
-            inherited.as_arr().is_some(),
-            "bad-inherited-fds",
-            job_id,
-        )?;
+        require(inherited.as_arr().is_some(), "bad-inherited-fds", job_id)?;
         let inherited_arr = inherited.as_arr().unwrap();
         if !inherited_arr.is_empty() {
             return Err(PolicyRefusal::new(
@@ -1798,22 +1830,30 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
             format!("{job_id}:{}", mode_value.py_str()),
         )?;
         require(
-            job.get("workdir_fresh").map(|v| is_true_exact(Some(v))).unwrap_or(true),
+            job.get("workdir_fresh")
+                .map(|v| is_true_exact(Some(v)))
+                .unwrap_or(true),
             "workdir-not-fresh",
             job_id,
         )?;
         require(
-            job.get("workdir_owner_ok").map(|v| is_true_exact(Some(v))).unwrap_or(true),
+            job.get("workdir_owner_ok")
+                .map(|v| is_true_exact(Some(v)))
+                .unwrap_or(true),
             "workdir-wrong-owner",
             job_id,
         )?;
         require(
-            job.get("cleanup").map(|v| is_true_exact(Some(v))).unwrap_or(true),
+            job.get("cleanup")
+                .map(|v| is_true_exact(Some(v)))
+                .unwrap_or(true),
             "cleanup-not-requested",
             job_id,
         )?;
         require(
-            job.get("scratch_purged").map(|v| is_true_exact(Some(v))).unwrap_or(true),
+            job.get("scratch_purged")
+                .map(|v| is_true_exact(Some(v)))
+                .unwrap_or(true),
             "scratch-not-purged",
             job_id,
         )?;
@@ -1832,13 +1872,16 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
         }
         workdirs.push(workdir.clone());
         let out_path = abs_clean_path(
-            Some(&job.get("out").cloned().unwrap_or_else(|| J::str(format!("{workdir}/out")))),
+            Some(
+                &job.get("out")
+                    .cloned()
+                    .unwrap_or_else(|| J::str(format!("{workdir}/out"))),
+            ),
             "out",
         )?;
         let iso_path = abs_clean_path(
             Some(
-                &job
-                    .get("isolation")
+                &job.get("isolation")
                     .cloned()
                     .unwrap_or_else(|| J::str(format!("{workdir}/isolation"))),
             ),
@@ -1853,9 +1896,7 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
         if is_false_exact(job.get("parent_unchanged")) {
             return Err(PolicyRefusal::new("parent-state-mutated", job_id));
         }
-        if is_true_exact(job.get("setsid"))
-            || is_false_exact(job.get("pgrp_equal"))
-        {
+        if is_true_exact(job.get("setsid")) || is_false_exact(job.get("pgrp_equal")) {
             return Err(PolicyRefusal::new("cross-worker-process-group", job_id));
         }
         let empty_channels = J::Arr(Vec::new());
@@ -1924,14 +1965,9 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
     let mut rows: Vec<J> = Vec::new();
     for rel in SAMPLE_OBJECTS {
         let path = root.join(rel);
-        require(
-            path.is_file(),
-            "firing-sample-missing",
-            path_string(&path),
-        )?;
-        let (arch, instructions, _text) =
-            isc::disassemble_object(&path, None, "llvm-objdump")
-                .map_err(|error| PolicyRefusal::new("firing-disassembly-failed", error))?;
+        require(path.is_file(), "firing-sample-missing", path_string(&path))?;
+        let (arch, instructions, _text) = isc::disassemble_object(&path, None, "llvm-objdump")
+            .map_err(|error| PolicyRefusal::new("firing-disassembly-failed", error))?;
         let uncached = isc::simulate_uncached(&arch, &instructions)
             .map_err(|error| PolicyRefusal::new("firing-simulation-failed", error))?;
         let cached = cache
@@ -1943,10 +1979,10 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
         let uncached_sha = isc::state_digest(&uncached);
         let cached_sha = isc::state_digest(&cached);
         let replay_sha = isc::state_digest(&replay);
-        let cached_equal = isc::canonical_json(&cached.to_json())
-            == isc::canonical_json(&uncached.to_json());
-        let replay_equal = isc::canonical_json(&replay.to_json())
-            == isc::canonical_json(&uncached.to_json());
+        let cached_equal =
+            isc::canonical_json(&cached.to_json()) == isc::canonical_json(&uncached.to_json());
+        let replay_equal =
+            isc::canonical_json(&replay.to_json()) == isc::canonical_json(&uncached.to_json());
         let verdict = if cached_equal
             && replay_equal
             && cached_sha == uncached_sha
@@ -1988,12 +2024,14 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
     }
     let mut matches_committed: Vec<bool> = Vec::new();
     for row in rows.iter_mut() {
-        let path = row.get("path").and_then(J::as_str).unwrap_or("").to_string();
+        let path = row
+            .get("path")
+            .and_then(J::as_str)
+            .unwrap_or("")
+            .to_string();
         if let Some(reference) = committed_objects.get(&path) {
-            let ok = reference.get("cached_state_sha256")
-                == row.get("cached_state_sha256")
-                && reference.get("uncached_state_sha256")
-                    == row.get("uncached_state_sha256")
+            let ok = reference.get("cached_state_sha256") == row.get("cached_state_sha256")
+                && reference.get("uncached_state_sha256") == row.get("uncached_state_sha256")
                 && is_true_exact(reference.get("equal_to_uncached"));
             row.insert("matches_committed_report", J::Bool(ok));
             matches_committed.push(ok);
@@ -2067,7 +2105,8 @@ pub fn run_firing_control(
             }
         }
         let text = format!("{}\n", report.dumps_pretty(2, true, true));
-        fs::write(out, text).map_err(|error| PolicyRefusal::new("write-failed", error.to_string()))?;
+        fs::write(out, text)
+            .map_err(|error| PolicyRefusal::new("write-failed", error.to_string()))?;
     }
     Ok(report)
 }
@@ -2228,7 +2267,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 Ok(0)
             }
             Some("check-entry") => {
-                let entry_path = entry_arg.ok_or_else(|| PolicyRefusal::new("entry-missing", ""))?;
+                let entry_path =
+                    entry_arg.ok_or_else(|| PolicyRefusal::new("entry-missing", ""))?;
                 let path = Path::new(&entry_path);
                 require(path.is_file(), "entry-missing", path_string(path))?;
                 let text = fs::read_to_string(path)
@@ -2238,15 +2278,23 @@ pub fn run_cli(argv: &[String]) -> i32 {
                     &policy,
                     &entry,
                     &mode_arg,
-                    if task_id_arg.is_empty() { None } else { Some(&task_id_arg) },
-                    if namespace_arg.is_empty() { None } else { Some(&namespace_arg) },
+                    if task_id_arg.is_empty() {
+                        None
+                    } else {
+                        Some(&task_id_arg)
+                    },
+                    if namespace_arg.is_empty() {
+                        None
+                    } else {
+                        Some(&namespace_arg)
+                    },
                 )?;
                 println!("{}", result.dumps_default(true));
                 Ok(0)
             }
             Some("check-manifest") => {
-                let manifest_path = manifest_arg
-                    .ok_or_else(|| PolicyRefusal::new("manifest-missing", ""))?;
+                let manifest_path =
+                    manifest_arg.ok_or_else(|| PolicyRefusal::new("manifest-missing", ""))?;
                 let meta_path = meta_arg.filter(|s| !s.is_empty()).map(PathBuf::from);
                 let allowlist_path = allowlist_arg.filter(|s| !s.is_empty()).map(PathBuf::from);
                 let result = check_manifest(
@@ -2263,9 +2311,14 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 let request_path = request_arg
                     .ok_or_else(|| PolicyRefusal::new("isolation-request-missing", ""))?;
                 let path = Path::new(&request_path);
-                require(path.is_file(), "isolation-request-missing", path_string(path))?;
-                let text = fs::read_to_string(path)
-                    .map_err(|error| PolicyRefusal::new("isolation-request-missing", error.to_string()))?;
+                require(
+                    path.is_file(),
+                    "isolation-request-missing",
+                    path_string(path),
+                )?;
+                let text = fs::read_to_string(path).map_err(|error| {
+                    PolicyRefusal::new("isolation-request-missing", error.to_string())
+                })?;
                 let request = strict_json_loads(&text)?;
                 let result = check_isolation(&policy, &request, &mode_arg)?;
                 println!("{}", result.dumps_default(true));
@@ -2278,19 +2331,15 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 Ok(0)
             }
             Some("firing-control") => {
-                let workdir = workdir_arg
-                    .ok_or_else(|| PolicyRefusal::new("firing-workdir-missing", ""))?;
+                let workdir =
+                    workdir_arg.ok_or_else(|| PolicyRefusal::new("firing-workdir-missing", ""))?;
                 let out_path = if out_arg.is_empty() {
                     None
                 } else {
                     Some(PathBuf::from(&out_arg))
                 };
-                let report = run_firing_control(
-                    &root,
-                    Path::new(&workdir),
-                    &mode_arg,
-                    out_path.as_deref(),
-                )?;
+                let report =
+                    run_firing_control(&root, Path::new(&workdir), &mode_arg, out_path.as_deref())?;
                 let summary = report.get("summary").unwrap();
                 println!(
                     "acceleration_policy: firing_control rows={} matching={} verdict_identical={} matches_committed={}",

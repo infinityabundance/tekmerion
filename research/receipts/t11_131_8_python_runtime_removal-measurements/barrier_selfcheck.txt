@@ -1,0 +1,134 @@
+cap.sh: preflight memory available_gb=101 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+bwrap: /usr/bin/bwrap
+bwrap sha256: 54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0
+TEKMERION_BWRAP_SHA256 in env: <unset>
+
+=== 1. log required (no --log) -> expect 2 ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname -- cat /etc/hostname
+sealed_readbarrier: --log is required (a run without a barrier log is void)
+rc=2
+
+=== 2. allowed read succeeds -> expect 0 + exit_status 0 ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --log /tmp/rb1.log -- cat /etc/hostname
+vanir
+rc=0
+--- /tmp/rb1.log ---
+{
+ "allow": [
+  "/etc/hostname"
+ ],
+ "allow_rw": [],
+ "barrier": "bubblewrap",
+ "bwrap": "/usr/bin/bwrap",
+ "bwrap_sha256": "54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0",
+ "command": "cat /etc/hostname",
+ "cwd": "/tmp",
+ "deny": [],
+ "exit_status": 0,
+ "launched_utc": "2026-12-22T09:29:35Z",
+ "manifest": null,
+ "manifest_sha256": null,
+ "system_binds": [
+  "/bin",
+  "/etc",
+  "/lib",
+  "/lib64",
+  "/usr"
+ ],
+ "utc": "2026-12-22T09:29:35Z"
+}
+exit_status = 0
+keys = ['allow', 'allow_rw', 'barrier', 'bwrap', 'bwrap_sha256', 'command', 'cwd', 'deny', 'exit_status', 'launched_utc', 'manifest', 'manifest_sha256', 'system_binds', 'utc']
+
+=== 3. denied read refused -> expect non-zero recorded ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --deny /tmp/secret.txt --log /tmp/rb2.log -- cat /tmp/secret.txt
+cat: /tmp/secret.txt: Permission denied
+rc=1
+--- /tmp/rb2.log ---
+{
+ "allow": [
+  "/etc/hostname"
+ ],
+ "allow_rw": [],
+ "barrier": "bubblewrap",
+ "bwrap": "/usr/bin/bwrap",
+ "bwrap_sha256": "54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0",
+ "command": "cat /tmp/secret.txt",
+ "cwd": "/tmp",
+ "deny": [
+  "/tmp/secret.txt"
+ ],
+ "exit_status": 1,
+ "launched_utc": "2026-12-22T09:29:35Z",
+ "manifest": null,
+ "manifest_sha256": null,
+ "system_binds": [
+  "/bin",
+  "/etc",
+  "/lib",
+  "/lib64",
+  "/usr"
+ ],
+ "utc": "2026-12-22T09:29:35Z"
+}
+exit_status = 1
+
+=== 4. allow inside deny -> expect 2 ===
+$ tools/sealed_readbarrier.sh --allow /tmp/secret.txt --deny /tmp --log /tmp/rb3.log -- true
+sealed_readbarrier: allow path /tmp/secret.txt is inside deny path /tmp
+rc=2
+
+=== 5. --registered with wrong pin -> expect 3, command not run ===
+$ TEKMERION_BWRAP_SHA256=deadbeef tools/sealed_readbarrier.sh --registered --allow /etc/hostname --log /tmp/rb4.log -- cat /etc/hostname
+sealed_readbarrier: bwrap digest 54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0 does not match the required deadbeef
+rc=3
+
+=== 6. --registered with no pin -> expect 3 ===
+$ env -u TEKMERION_BWRAP_SHA256 tools/sealed_readbarrier.sh --registered --allow /etc/hostname --log /tmp/rb5.log -- cat /etc/hostname
+sealed_readbarrier: --registered requires TEKMERION_BWRAP_SHA256 (bwrap digest is 54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0)
+rc=3
+
+=== 7. --registered with correct pin -> expect 0 ===
+$ TEKMERION_BWRAP_SHA256=54e8408bd5b325c17926dd2c2420e6f28086286fd5bf99b397f9b681be3dada0 tools/sealed_readbarrier.sh --registered --allow /etc/hostname --log /tmp/rb6.log -- cat /etc/hostname
+vanir
+rc=0
+
+=== 8. logging failure aborts before exec -> expect non-zero, marker absent ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --log /proc/nonexistent/x.log -- sh -c 'touch /tmp/SHOULD_NOT_EXIST'
+mkdir: cannot create directory ‘/proc/nonexistent’: No such file or directory
+sealed_readbarrier: cannot create barrier log directory /proc/nonexistent (command not run)
+rc=4
+marker absent: /tmp/SHOULD_NOT_EXIST does not exist (command did not run)
+
+=== 9. read-write workdir still works -> expect 0 + 'hi' ===
+$ tools/sealed_readbarrier.sh --allow-rw /tmp/rbwork --log /tmp/rb7.log -- sh -c 'echo hi > /tmp/rbwork/x && cat /tmp/rbwork/x'
+hi
+rc=0
+
+=== bash -n ===
+bash -n rc=0
+
+=== C0. bwrap args contain --unshare-all (implies --unshare-net) ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --log /tmp/rbC0.log --print-args -- true
+rc=0
+bwrap args: --unshare-all --die-with-parent --cap-drop ALL --proc /proc --dev /dev --tmpfs /tmp --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind /lib64 /lib64 --ro-bind /etc /etc --ro-bind /etc/hostname /etc/hostname --chdir /tmp -- true 
+OK: --unshare-all present in bwrap args (it implies --unshare-net)
+
+=== C1. outbound connect is blocked inside the barrier -> expect non-zero ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --allow /tmp/tekmerion-rb-net-probe --log /tmp/rbC1.log -- /tmp/tekmerion-rb-net-probe net-probe connect --host 1.1.1.1 --port 53 --timeout 3
+net-probe: connect 1.1.1.1:53 failed: Network is unreachable (os error 101)
+rc=1
+OK: C1 connect failed as required (network is isolated)
+
+=== C2. DNS resolution is blocked inside the barrier -> expect non-zero ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --allow /tmp/tekmerion-rb-net-probe --log /tmp/rbC2.log -- /tmp/tekmerion-rb-net-probe net-probe dns --host example.com
+net-probe: dns example.com failed: failed to lookup address information: Temporary failure in name resolution
+rc=1
+OK: C2 DNS resolution failed as required (network is isolated)
+
+=== C3. positive control: an allowed read still succeeds -> expect 0 ===
+$ tools/sealed_readbarrier.sh --allow /etc/hostname --log /tmp/rbC3.log -- cat /etc/hostname
+vanir
+rc=0
+OK: C3 allowed read succeeded, so C1/C2 are not vacuous
+cap.sh: group=777432 rc=0 sampled_group_peak_rss_kb=11944 max_process_vmhwm_kb=6020 elapsed_s=0.127

@@ -14,11 +14,18 @@
 //!   `python-test-invocation`;
 //! * any other Python runtime invocation is refused with
 //!   `python-runtime-invocation` unless it matches an explicit, documented
-//!   legacy exception (exact path + exact line fragment + reason).
+//!   legacy exception (exact path + exact line fragment + reason);
+//! * a `.py` file outside the frozen oracle manifest
+//!   (`research/rust-oracle-manifest.json`) and the inventoried migration
+//!   ledger (`research/rust-port-inventory.json`) is refused with
+//!   `python-file-unexpected` (T11.131.8).
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+use crate::tools::fsutil::{self, ScanOptions};
+use crate::tools::json::{self, Json};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GateProblem {
@@ -45,71 +52,10 @@ pub struct LegacyException {
 }
 
 /// Documented legacy inline-Python wrappers that have no corresponding native
-/// binary yet. Direct `.py` tool callers and Python tests are NEVER exempt; this
-/// list is limited to shell scripts whose embedded helper has not been ported.
-pub const LEGACY_EXCEPTIONS: &[LegacyException] = &[
-    LegacyException {
-        path: "tools/sealed_jail_selftest.sh",
-        fragment: "python3 - \"$repo\" \"$manifest\"",
-        reason: "sealed-jail self-test manifest decode/attestation inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/sealed_jail_selftest.sh",
-        fragment: "python3 - \"$repo\" \"$pop_manifest\"",
-        reason: "sealed-jail self-test guard-manifest decode inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/sealed_jail_selftest.sh",
-        fragment: "python3 - \"$repo\" \"$guard_manifest\"",
-        reason: "sealed-jail self-test local attestation inline helper; no native replacement yet",
-    },
-
-    LegacyException {
-        path: "tools/check_kernel_library.sh",
-        fragment: "python3 - \"$JSON\"",
-        reason: "kernel-library transcript comparison inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/check_kernel_library.sh",
-        fragment: "python3 - \"$ROOT\"",
-        reason: "kernel-library madd-library regeneration comparison inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/provenance_figures.sh",
-        fragment: "exec python3 - \"$JSON\"",
-        reason: "provenance figure renderer inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/provenance_profiles.sh",
-        fragment: "exec python3 - \"$AUDIT\" \"$MEAS\" \"$MODE\"",
-        reason: "provenance profile block generator inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/barrier_selfcheck.sh",
-        fragment: "json.load(open(",
-        reason: "barrier self-check log inspection inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/barrier_selfcheck.sh",
-        fragment: "import socket",
-        reason: "barrier self-check network-isolation probes use the system Python interpreter available inside the barrier view",
-    },
-    LegacyException {
-        path: "tools/residual_capture.sh",
-        fragment: "python3 retrieve-problem.py retrieve",
-        reason: "external s2n-bignum bench retrieval script (not repository Python tooling)",
-    },
-    LegacyException {
-        path: "tools/residual_capture.sh",
-        fragment: "python3 - \"$proof\" \"$theorem\" \"$wd/prefix.ml\"",
-        reason: "retrospective residual prefix extraction inline helper; no native replacement yet",
-    },
-    LegacyException {
-        path: "tools/run_traces.sh",
-        fragment: "python3 \"$TT/remove-linenum-dirs.py\"",
-        reason: "external tracer-tools helper under .bench (not repository Python tooling)",
-    },
-];
+/// binary yet. The repository allowlist is empty as of T11.131.8; the exact
+/// exception mechanism remains available to unit tests and reviewed future
+/// decisions. Direct `.py` tool callers and Python tests are NEVER exempt.
+pub const LEGACY_EXCEPTIONS: &[LegacyException] = &[];
 
 #[derive(Debug, Clone, Default)]
 pub struct GateResult {
@@ -259,6 +205,60 @@ fn is_test_invocation(line: &str) -> bool {
         || line.contains("dev/test_")
 }
 
+fn allowlisted_python_files(root: &Path) -> BTreeSet<String> {
+    let mut allowed = BTreeSet::new();
+    if let Ok(bytes) = fs::read(root.join("research/rust-oracle-manifest.json")) {
+        if let Ok(document) = json::parse_exact(&bytes) {
+            if let Some(items) = document.get("oracles").and_then(Json::as_array) {
+                for item in items {
+                    if let Some(path) = item.get("path").and_then(Json::as_str) {
+                        allowed.insert(path.to_string());
+                    }
+                }
+            }
+        }
+    }
+    if let Ok(bytes) = fs::read(root.join("research/rust-port-inventory.json")) {
+        if let Ok(document) = json::parse_exact(&bytes) {
+            if let Some(items) = document.get("files").and_then(Json::as_array) {
+                for item in items {
+                    let retired = item.get("status").and_then(Json::as_str) == Some("retired");
+                    if retired {
+                        continue;
+                    }
+                    if let Some(path) = item.get("path").and_then(Json::as_str) {
+                        allowed.insert(path.to_string());
+                    }
+                }
+            }
+        }
+    }
+    allowed
+}
+
+fn check_python_files(root: &Path, result: &mut GateResult) {
+    let options = ScanOptions {
+        extensions: Some(vec![".py".to_string()]),
+        ..ScanOptions::default()
+    };
+    let Ok(paths) = fsutil::scan_files_sorted(root, &options) else {
+        return;
+    };
+    let allowed = allowlisted_python_files(root);
+    for rel in paths {
+        if allowed.contains(&rel) {
+            continue;
+        }
+        result.problems.push(GateProblem {
+            code: "python-file-unexpected",
+            path: rel,
+            line: 1,
+            message: "Python source file is not a frozen oracle (research/rust-oracle-manifest.json) or an active non-retired inventoried migration file (research/rust-port-inventory.json); deleted/retired files are refused"
+                .to_string(),
+        });
+    }
+}
+
 pub fn check_with_exceptions(root: &Path, exceptions: &[LegacyException]) -> GateResult {
     let mut result = GateResult::default();
     for path in active_files(root) {
@@ -319,6 +319,7 @@ pub fn check_with_exceptions(root: &Path, exceptions: &[LegacyException]) -> Gat
             });
         }
     }
+    check_python_files(root, &mut result);
     result
 }
 

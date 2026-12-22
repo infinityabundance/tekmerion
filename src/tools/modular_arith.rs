@@ -40,7 +40,7 @@ impl Refusal {
     }
 }
 
-type R<T> = Result<T, Refusal>;
+pub type R<T> = Result<T, Refusal>;
 
 fn ref_js(code: &str, detail: J) -> Refusal {
     Refusal {
@@ -89,7 +89,7 @@ fn path_posix(path: &Path) -> String {
     path.to_string_lossy().replace('\\', "/")
 }
 
-fn load_json_strict(path: &Path) -> R<J> {
+pub fn load_json_strict(path: &Path) -> R<J> {
     guard_path(path)?;
     if !path.is_file() {
         return Err(ref_js(
@@ -147,11 +147,11 @@ fn load_json_strict(path: &Path) -> R<J> {
     }
 }
 
-fn canonical_json(value: &J) -> String {
+pub fn canonical_json(value: &J) -> String {
     value.dumps_canonical(true)
 }
 
-fn canonical_pretty(value: &J) -> String {
+pub fn canonical_pretty(value: &J) -> String {
     format!("{}\n", value.dumps_pretty(1, true, true))
 }
 
@@ -159,7 +159,7 @@ fn sha256_bytes(data: &[u8]) -> String {
     sha256::hex(data)
 }
 
-fn sha256_canonical(value: &J) -> String {
+pub fn sha256_canonical(value: &J) -> String {
     sha256_bytes(canonical_json(value).as_bytes())
 }
 
@@ -530,7 +530,7 @@ fn derive_pseudo_mersenne(p: &BigInt) -> R<PseudoIdentity> {
     })
 }
 
-fn solinas_candidate(p: &BigInt, max_terms: u64) -> R<J> {
+pub fn solinas_candidate(p: &BigInt, max_terms: u64) -> R<J> {
     let ident = non_power_of_two_identity(p)?;
     let terms = non_adjacent_form(&ident.c)?;
     let non_adjacent = terms.windows(2).all(|pair| pair[1].1 - pair[0].1 >= 2);
@@ -612,7 +612,7 @@ fn derive_solinas(p: &BigInt, max_terms: u64) -> R<SolinasIdentity> {
     })
 }
 
-fn barrett_digit_count(p: &BigInt, base: &BigInt) -> R<u64> {
+pub fn barrett_digit_count(p: &BigInt, base: &BigInt) -> R<u64> {
     if *p < bi(1) {
         return Err(ref_none("ZeroModulus"));
     }
@@ -967,7 +967,7 @@ fn effective_width(x: &BigInt, width: Option<u64>) -> R<(u64, &'static str)> {
     }
 }
 
-fn reduce_pseudo_mersenne(x: &BigInt, p: &BigInt, width: Option<u64>) -> R<J> {
+pub fn reduce_pseudo_mersenne(x: &BigInt, p: &BigInt, width: Option<u64>) -> R<J> {
     let ident = derive_pseudo_mersenne(p)?;
     let k = ident.k;
     let d = ident.d;
@@ -1106,7 +1106,7 @@ fn reduce_pseudo_mersenne(x: &BigInt, p: &BigInt, width: Option<u64>) -> R<J> {
     ]))
 }
 
-fn reduce_solinas(x: &BigInt, p: &BigInt, width: Option<u64>, max_terms: u64) -> R<J> {
+pub fn reduce_solinas(x: &BigInt, p: &BigInt, width: Option<u64>, max_terms: u64) -> R<J> {
     let ident = derive_solinas(p, max_terms)?;
     let k = ident.k;
     let c = ident.c;
@@ -1307,7 +1307,7 @@ fn reduce_solinas(x: &BigInt, p: &BigInt, width: Option<u64>, max_terms: u64) ->
     ]))
 }
 
-fn reduce_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>) -> R<J> {
+pub fn reduce_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>) -> R<J> {
     let params = derive_barrett(p, base, n_opt)?;
     let b2n = &params.b2n;
     let bnm1 = &params.bnm1;
@@ -1428,7 +1428,7 @@ fn reduce_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>) -> 
     ]))
 }
 
-fn reduce_wide_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>) -> R<J> {
+pub fn reduce_wide_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>) -> R<J> {
     let params = derive_barrett(p, base, n_opt)?;
     let n = params.n;
     let chunk_base = base.pow_u64(n);
@@ -1542,7 +1542,7 @@ fn reduce_wide_barrett(x: &BigInt, p: &BigInt, base: &BigInt, n_opt: Option<u64>
     ]))
 }
 
-fn reduce_montgomery(t_value: &BigInt, p: &BigInt, radix_bits: u64) -> R<J> {
+pub fn reduce_montgomery(t_value: &BigInt, p: &BigInt, radix_bits: u64) -> R<J> {
     let ident = derive_montgomery(p, radix_bits)?;
     let r = &ident.r;
     let p_prime = &ident.p_prime;
@@ -1648,7 +1648,7 @@ fn reduce_montgomery(t_value: &BigInt, p: &BigInt, radix_bits: u64) -> R<J> {
     ]))
 }
 
-fn reduce_generic(x: &BigInt, p: &BigInt) -> R<J> {
+pub fn reduce_generic(x: &BigInt, p: &BigInt) -> R<J> {
     if p.is_zero() {
         return Err(ref_none("ZeroModulus"));
     }
@@ -1675,7 +1675,7 @@ fn bit_at(x: &BigInt, index: u64) -> bool {
     rem == BigInt::one()
 }
 
-fn reduce_generic_binary(x: &BigInt, p: &BigInt) -> R<J> {
+pub fn reduce_generic_binary(x: &BigInt, p: &BigInt) -> R<J> {
     if p.is_zero() {
         return Err(ref_none("ZeroModulus"));
     }
@@ -1755,7 +1755,7 @@ fn reduce_generic_binary(x: &BigInt, p: &BigInt) -> R<J> {
     ]))
 }
 
-fn identify_modulus(p: &BigInt, base: &BigInt, radix_bits: u64) -> R<J> {
+pub fn identify_modulus(p: &BigInt, base: &BigInt, radix_bits: u64) -> R<J> {
     if p.is_zero() {
         return Err(ref_none("ZeroModulus"));
     }
@@ -2135,15 +2135,15 @@ fn euclid_bezout_cert(a: &BigInt, p: &BigInt, mode: &str) -> R<J> {
     ]))
 }
 
-fn invert_extended(a: &BigInt, p: &BigInt) -> R<J> {
+pub fn invert_extended(a: &BigInt, p: &BigInt) -> R<J> {
     euclid_bezout_cert(a, p, "inverse")
 }
 
-fn bezout_extended(a: &BigInt, p: &BigInt) -> R<J> {
+pub fn bezout_extended(a: &BigInt, p: &BigInt) -> R<J> {
     euclid_bezout_cert(a, p, "bezout")
 }
 
-fn invert_binary(a: &BigInt, p: &BigInt) -> R<J> {
+pub fn invert_binary(a: &BigInt, p: &BigInt) -> R<J> {
     if p.is_zero() {
         return Err(ref_none("ZeroModulus"));
     }
@@ -2451,7 +2451,7 @@ fn invert_binary(a: &BigInt, p: &BigInt) -> R<J> {
 // ---------- Request decoding and dispatch ----------
 
 #[derive(Debug, Clone)]
-struct Decoded {
+pub struct Decoded {
     op: String,
     p: BigInt,
     x: Option<BigInt>,
@@ -2479,7 +2479,7 @@ fn op_specs(op: &str) -> Option<(&'static [&'static str], &'static [&'static str
     }
 }
 
-fn decode_request(req: &J) -> R<Decoded> {
+pub fn decode_request(req: &J) -> R<Decoded> {
     if req.as_obj().is_none() {
         return Err(ref_js(
             "RequestMalformed",
@@ -2612,7 +2612,7 @@ fn execute_decoded(dec: &Decoded) -> R<J> {
     }
 }
 
-fn execute_request(req: &J) -> R<J> {
+pub fn execute_request(req: &J) -> R<J> {
     execute_decoded(&decode_request(req)?)
 }
 
@@ -5628,7 +5628,7 @@ fn verify_identify_cert(dec: &Decoded, cert: &J) -> R<()> {
     verify_checks(cert, &computed, "checks")
 }
 
-fn verify_certificate(dec: &Decoded, cert: &J) -> R<()> {
+pub fn verify_certificate(dec: &Decoded, cert: &J) -> R<()> {
     match dec.op.as_str() {
         "identify_modulus" => verify_identify_cert(dec, cert),
         "reduce_pseudo_mersenne" => verify_pseudo_cert(dec, cert),
@@ -5649,7 +5649,7 @@ fn verify_certificate(dec: &Decoded, cert: &J) -> R<()> {
 
 // ---------- Fixture/report ----------
 
-fn parse_fixture(doc: &J) -> R<J> {
+pub fn parse_fixture(doc: &J) -> R<J> {
     let doc = expect_keys(
         doc,
         &["schema", "description", "moduli", "cases"],
@@ -5780,7 +5780,7 @@ fn is_ident(text: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-fn build_case_entry(case_id: &str, req_dec: &Decoded, expect: &J) -> R<J> {
+pub fn build_case_entry(case_id: &str, req_dec: &Decoded, expect: &J) -> R<J> {
     let req = request_record(req_dec);
     let expect_ok = matches!(expect, J::Str(s) if s == "ok");
     let expect_refused = if !expect_ok {
@@ -5889,7 +5889,7 @@ fn summarize_entries(entries: &[J]) -> J {
     ])
 }
 
-fn build_report(root: &Path, fixture_rel: &str) -> R<J> {
+pub fn build_report(root: &Path, fixture_rel: &str) -> R<J> {
     let fixture_path = if Path::new(fixture_rel).is_absolute() {
         PathBuf::from(fixture_rel)
     } else {
@@ -5933,7 +5933,7 @@ fn build_report(root: &Path, fixture_rel: &str) -> R<J> {
     ]))
 }
 
-fn verify_entry(entry: &J) -> R<()> {
+pub fn verify_entry(entry: &J) -> R<()> {
     let entry = expect_keys(
         entry,
         &["id", "request", "status", "digest"],
@@ -6042,7 +6042,7 @@ fn verify_entry(entry: &J) -> R<()> {
     Ok(())
 }
 
-fn verify_report(report: &J, root: Option<&Path>) -> R<()> {
+pub fn verify_report(report: &J, root: Option<&Path>) -> R<()> {
     let report = expect_keys(
         report,
         &["schema", "task", "receipt", "fixture", "summary", "cases"],

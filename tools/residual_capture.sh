@@ -22,7 +22,7 @@
 # preamble is the genuine XCII.34 replay harness under `.bench/xcii34/gen`:
 # `x25_prelude_<arch>` (the real HOL Light library proofs, no `CHEAT_TAC`
 # placeholders) plus `x25_defs` (the six modulus constants), then the task's own
-# upstream proof prefix.  The benchmark's `retrieve-problem.py` setup is NOT
+# upstream proof prefix.  The benchmark's setup step is NOT
 # used: it replaces library proofs with `CHEAT_TAC`, and in stamp3 `mk_thm`
 # registers an axiom id, so the per-theorem stamp would be polluted with
 # non-foundational ids.  The XCII.34 prelude keeps the registry at three.
@@ -74,7 +74,9 @@ fi
 wd="$ROOT/.bench/residual_capture/$task"
 mkdir -p "$wd"
 if [ ! -f "$wd/$task/query.txt" ]; then
-  ( cd "$BENCH" && python3 retrieve-problem.py retrieve --outputdir "$wd" --name "$task" >/dev/null ) \
+  mkdir -p "$wd/$task" || { echo "RETRIEVE FAILED"; exit 1; }
+  "$ROOT/tools/run_native.sh" "$ROOT" script_support problem-query \
+    --problems "$BENCH/problems.json" --task "$task" --out "$wd/$task/query.txt" >/dev/null \
     || { echo "RETRIEVE FAILED"; exit 1; }
 fi
 query="$wd/$task/query.txt"
@@ -82,44 +84,12 @@ query="$wd/$task/query.txt"
 
 # The task prefix: the upstream proof text before the target theorem, with the
 # `needs` lines (already satisfied by x25_prelude) and the modulus definitions
-# (already in x25_defs) removed.  This mirrors XCII.34 `gen_x34.py`
-# `strip_prefix`.  The prefix defines the machine-code constant through
+# (already in x25_defs) removed.  This mirrors the XCII.34 generator logic
+# `strip_prefix` natively; the prefix defines the machine-code constant through
 # `define_assert_from_elf`, so the producer can hash the actual ELF.
-python3 - "$proof" "$theorem" "$wd/prefix.ml" <<'PY' || { echo "PREFIX FAILED"; exit 1; }
-import re
-import sys
-
-proof, th, out = sys.argv[1], sys.argv[2], sys.argv[3]
-MODULI = ["p_25519", "p_256", "p_256k1", "p_384", "p_521", "p_sm2"]
-STRIP_NEEDS = {
-    "arm/proofs/base.ml", "arm/proofs/consttime.ml",
-    "arm/proofs/subroutine_signatures.ml",
-    "x86/proofs/base.ml", "x86/proofs/consttime.ml",
-    "x86/proofs/subroutine_signatures.ml",
-}
-lines = open(proof, errors="replace").readlines()
-pat = re.compile(r"^let\s+" + re.escape(th) + r"\s*=\s*(?:time\s+)?prove\b")
-hits = [i for i, line in enumerate(lines) if pat.match(line)]
-if len(hits) != 1:
-    sys.stderr.write("prefix: %s: %d target lines\n" % (th, len(hits)))
-    sys.exit(3)
-kept = []
-for line in lines[: hits[0]]:
-    m = re.match(r'\s*needs\s+"([^"]+)"\s*;;\s*$', line)
-    if m:
-        if m.group(1) not in STRIP_NEEDS:
-            sys.stderr.write("prefix: unexpected needs %r\n" % m.group(1))
-            sys.exit(4)
-        continue
-    m = re.match(r"\s*let\s+(" + "|".join(MODULI) + r")\s*=\s*new_definition\b", line)
-    if m:
-        if not line.rstrip().endswith(";;"):
-            sys.stderr.write("prefix: multi-line modulus definition\n")
-            sys.exit(5)
-        continue
-    kept.append(line)
-open(out, "w").writelines(kept)
-PY
+"$ROOT/tools/run_native.sh" "$ROOT" script_support residual-prefix \
+  --proof "$proof" --theorem "$theorem" --out "$wd/prefix.ml" \
+  || { echo "PREFIX FAILED"; exit 1; }
 
 export PATH="$B:/usr/bin:/bin"
 export CAML_LD_LIBRARY_PATH="$H/_opam/lib/stublibs"

@@ -398,7 +398,7 @@ pub fn write_sweep_freeze(
     let emit = bin("emit");
     let cargo_lock = frozen.get("cargo_lock").cloned().unwrap_or(J::Null);
     let frozen_json_sha = sha256_file(&frozen_path)?;
-    let generator_path = root.join("research/experiments/xcii672/generate_madd_variants.py");
+    let generator_path = root.join("src/bin/experiment_xcii672_generate_madd_variants.rs");
     let generator_sha = sha256_file(&generator_path)?;
     let population_sha = sha256_file(generator_manifest)?;
     let mut config_pairs: Vec<(String, J)> = Vec::new();
@@ -487,7 +487,7 @@ pub fn write_sweep_freeze(
         ("task", J::str("T11.108.11")),
         (
             "generator_path",
-            J::str("research/experiments/xcii672/generate_madd_variants.py"),
+            J::str("src/bin/experiment_xcii672_generate_madd_variants.rs"),
         ),
         ("generator_sha256", J::str(&generator_sha)),
         (

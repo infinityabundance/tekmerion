@@ -206,18 +206,18 @@
       "sha256": "8d4a8d434968cabc66be9bafd063bb85ad0948016f00d67c5cf241119894e3bf"
     },
     {
-      "bytes": 39120,
-      "path": "research/dev-corpus/mont/gen_tactics.py",
+      "bytes": 333,
+      "path": "src/bin/dev_corpus_mont_gen_tactics.rs",
       "present": true,
       "role": "constructor input",
-      "sha256": "44aa704d9286386ace9893e4813891058825e632c8e49ff7effda672d9807c3d"
+      "sha256": "a9b053dc3539f3b5490654b7911f744f63082609a0a14e950039aa3d90ea4c93"
     },
     {
-      "bytes": 2328,
-      "path": "research/dev-corpus/mont/gen_layout.py",
+      "bytes": 42667,
+      "path": "src/tools/dev_corpus_generators.rs",
       "present": true,
       "role": "constructor input",
-      "sha256": "2b20aea9ba57eb624e73d63e50e6f7d8cf3f1901f8414ffa6ed3c5aea6d89773"
+      "sha256": "1fc03b929df668386b58d858de2bff64835edc4532b8ca2a493f32f90e4e183b"
     },
     {
       "bytes": 54416,
@@ -227,32 +227,32 @@
       "sha256": "47158978e8d43c4b64b499605a3fc8b2ae6193f9885d3b41279d655b1c2c81ef"
     },
     {
-      "bytes": 11982,
-      "path": "research/dev-corpus/mont/gen_mont_help_widths.py",
+      "bytes": 390,
+      "path": "src/bin/dev_corpus_mont_gen_mont_help_widths.rs",
       "present": true,
       "role": "constructor input",
-      "sha256": "44435e2e04e2583c988fe0951e568d5911b82434ca6fe2a21b01be0d8381f362"
+      "sha256": "902a548d35c4254249817b5320dc67476b5efc1202427dea98cbc644c4c44254"
     },
     {
-      "bytes": 99860,
+      "bytes": 70996,
       "path": "research/dev-corpus/mont/mont_help_widths.ml",
       "present": true,
       "role": "constructor input",
-      "sha256": "1b63589b051f94da9ecf21aa05d55a216a1d85f4f9e40fbb906ef3f1c2443259"
+      "sha256": "71d5f8d66ba0bf9723260186c1b6dc7a1d11f4926f605c485b7e22bff335f7ff"
     },
     {
-      "bytes": 21922,
+      "bytes": 24788,
       "path": "research/dev-corpus/mont/mont_help_extra.ml",
       "present": true,
       "role": "constructor input",
-      "sha256": "267f63a6e2b184b0e58a2f7dbb6538def78a1df3f64f2775e785a285db100e49"
+      "sha256": "14e0b02ef0edcf7f4e359bf4d0ad13173af64f4f1da46ffe65af40fb13d9eeff"
     },
     {
-      "bytes": 75533,
-      "path": "tools/dev_corpus_mont.py",
+      "bytes": 292,
+      "path": "src/bin/dev_corpus_mont.rs",
       "present": true,
       "role": "constructor input",
-      "sha256": "ffe9ded808b5aa5b69101a942d18d60094f1fddc802cb42b18b9fe91c54bda07"
+      "sha256": "1c77851350fa212dcb879c586d015caaa0a4970b9f7936692d3576c80db6c1ea"
     },
     {
       "bytes": 802865,

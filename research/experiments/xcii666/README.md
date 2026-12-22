@@ -10,22 +10,20 @@ kernel-checks each emitted answer sequentially.
 
 ## Files
 
-- `generate_cmadd_variants.py` — deterministic generator adapted from
-  `research/experiments/xcii664/generate_cmadd_variants.py` (the XCII.664 copy is
-  untouched). It reuses `research/experiments/xcii464/asm_mutations.py` and the
-  generic helpers from `research/experiments/xcii464/generate_variants.py`
+- `experiment_xcii666_generate_cmadd_variants` (native; Python prototypes
+  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+  `research/rust-port-deletions.json`) — deterministic generator adapted from the
+  XCII.664 generator. It reuses the native XCII.464 generator machinery
   (`assemble`, `decode_layout`, `classify_refusal`, `labels_and_targets`).
   Additions over XCII.664: fresh seeds 6661/6662/6663, schedule target 20,
   output paths under `.bench/xcii666/**`, and mandatory object-digest
   deduplication against the original object and every object digest in both
   `research/experiments/xcii655/generator-manifest.json` and
   `research/experiments/xcii664/generator-manifest.json`.
-- `run_sweep.py` — sequential sealed-kernel sweep, one variant at a time,
+- `experiment_xcii666_run_sweep` — sequential sealed-kernel sweep, one variant at a time,
   through `tools/cap.sh --timeout 900 12G -- tools/sealed_capture.sh ...` with
   absolute statement/object/answer paths, absolute `--workdir`, and absolute
   `TEKMERION_CAP_LEDGER`.
-- `test_generator.py` — unit tests for generator helpers, fresh seeds,
-  dual prior-manifest dedupe loading, target 20 and exhaustive control counts.
 - `sweep-freeze.json` — pre-run engine freeze record (base commit `31bb06f`,
   release binary digests, `Cargo.lock` and `frozen.json` digests, artifact
   blobs, baseline original answer digest, timestamp).
@@ -108,10 +106,10 @@ sources/queries/answers/logs stay under `.bench/xcii666/**` (git-ignored).
 
 ## Re-running
 
-```
-python3 research/experiments/xcii666/test_generator.py
-python3 research/experiments/xcii666/generate_cmadd_variants.py
-python3 research/experiments/xcii666/run_sweep.py
+```sh
+cargo test --offline --test t11_131_7f_experiments_batch
+target/debug/experiment_xcii666_generate_cmadd_variants
+target/debug/experiment_xcii666_run_sweep
 ```
 
 The generator refuses missing inputs, dies if the live frozen engine/lock

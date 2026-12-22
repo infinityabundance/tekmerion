@@ -311,8 +311,9 @@ EOF
   [ -s "$inlined" ] || die "inline_load produced no output"
 
   nolinedir="$work_dir/inlined.nolinedir.ml"
-  python3 "$TT/remove-linenum-dirs.py" "$inlined" "$nolinedir" ||
-    die "remove-linenum-dirs.py failed"
+  "$ROOT/tools/run_native.sh" "$ROOT" script_support remove-linenum-dirs \
+    --input "$inlined" --output "$nolinedir" ||
+    die "remove-linenum-dirs failed"
 
   ast="${nolinedir%.ml}.marshalled.bin"
   mli="${nolinedir%.ml}.mli"

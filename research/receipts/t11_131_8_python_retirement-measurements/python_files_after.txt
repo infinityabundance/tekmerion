@@ -1,0 +1,12 @@
+./tools/answer_self_containment.py
+./tools/classify_sealed_targets.py
+./tools/proof_access.py
+./tools/redteam_corpus.py
+./tools/redteam_pipeline.py
+./tools/reserve_populations.py
+./tools/reserve_scope.py
+./tools/reserve_v4_metadata.py
+./tools/sealed_report.py
+./tools/select_sealed_targets.py
+./tools/self_containment_replay.py
+./tools/self_containment_status.py

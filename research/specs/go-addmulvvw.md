@@ -47,7 +47,7 @@ Swap:            125          69          55
 
 Available memory is **22 GB**, still below the gate: the XCII.357 revision likewise performs no
 build, no Go toolchain run and no capture. Its only executable step is the committed Python
-oracle of §3.2 (`python3 research/specs/go_addmulvvw_oracle.py`, ≈1 s, a few MB of RSS), which
+oracle of §3.2 (`target/debug/spec_go_addmulvvw_oracle`, ≈1 s, a few MB of RSS), which
 validates the *model*, not a Go binary.
 
 ---
@@ -598,8 +598,8 @@ no object; steps 4–6 need the supplied object; step 7 is the cross-check.
 6. **Bind memory to arrays.** Prove, per path, the correspondence
    `x_k = read64(x_ptr + 8k)`, `z_k = read64(z_ptr + 8k)` (pre-write), `s_k = write64(z_ptr + 8k)`
    and `c = return-slot` (or return register). This is the operand-forcing obligation.
-7. **Cross-check with the reference model.** Run the committed Python oracle
-   `research/specs/go_addmulvvw_oracle.py` (§3.2) and compare with the supplied object's source
+7. **Cross-check with the reference model.** Run the native oracle
+   `spec_go_addmulvvw_oracle` (`src/tools/go_addmulvvw_oracle.rs`, §3.2; retired prototype `go_addmulvvw_oracle.py` in `research/rust-port-deletions.json`) and compare with the supplied object's source
    semantics through the differential harness of `go_addmulvvw_difftest.md`. The oracle
    validates the *model*, not a Go binary; the harness is `pending-toolchain` until a toolchain
    and object are supplied. Both are checks, not proofs.
@@ -616,9 +616,9 @@ fully enumerated in §2.4 and §2.6.
 
 ### 3.2 Committed reference model, seed, and reproduction
 
-The model is **`research/specs/go_addmulvvw_oracle.py`** (committed, seeded). The XCII.353
+The model is now the native `spec_go_addmulvvw_oracle` (`src/tools/go_addmulvvw_oracle.rs`, seeded); the retired Python `research/specs/go_addmulvvw_oracle.py` is recorded in `research/rust-port-deletions.json`. The XCII.353
 scratch copy under the git-ignored `.bench/t115561/refmodel.py` is superseded and was never
-committed; the committed file is the authoritative model and the one whose hash goes into the
+committed; the native source is the authoritative model and the one whose hash goes into the
 freeze receipt (§2.6 P8).
 
 It is the generic recurrences of §1.2 and §1.6 with a parametrised radix, so it can be checked
@@ -662,7 +662,7 @@ def addmulvvww(radix_bits, n, x_limbs, m, y_limbs, a):
 **Reproduction command** (from the repository root; ≈1 s, a few MB of RSS, no build):
 
 ```
-python3 research/specs/go_addmulvvw_oracle.py
+target/debug/spec_go_addmulvvw_oracle
 ```
 
 Default sweep: seed **20261208**, radices `2^8, 2^16, 2^32, 2^64`, widths

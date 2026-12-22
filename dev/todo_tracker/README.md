@@ -9,8 +9,11 @@ build, API or trusted base.
 - Deleting `dev/todo_tracker/` leaves `cargo build`, the production tests and the
   public API unchanged. No production file references this directory.
 - There is no Cargo workspace change, no dependency, and no DSFB integration.
-- Python 3 standard library only. SQLite holds local state; JSON exports are
-  deterministic; there is no server, web UI or framework.
+- The Python prototype modules (`tracker.py`, `parser.py`, `review.py`,
+  `storage.py`) are retired in `research/rust-port-deletions.json`; the native
+  Rust port is `src/tools/dev_todo_tracker_tracker.rs` + `src/bin/todo_tracker.rs`
+  (`todo_tracker`). SQLite holds local state; JSON exports are deterministic;
+  there is no server, web UI or framework.
 - It may read receipts to locate explicit item-ID pointers. It never writes to
   production paths, never computes benchmark or assurance statistics, and never
   declares a kernel or mathematical verdict.
@@ -19,20 +22,17 @@ build, API or trusted base.
 
 | Path | Role |
 |---|---|
-| `tracker.py` | CLI and orchestration |
-| `parser.py` | census of `TODO.md` and reconciliation parsing |
-| `review.py` | per-block prose classification and duplicate decisions |
-| `storage.py` | SQLite schema/migrations, transactions, attempts, cursors, consistency checks |
-| `tests/` | standard-library `unittest` suite |
+| `src/bin/todo_tracker.rs` + `src/tools/dev_todo_tracker_tracker.rs` | native CLI, parser, prose review and SQLite storage (Python prototypes retired) |
+| `tests/t11_131_8e_batch/todo_tracker.rs` | ported native test suite |
 | `inventory.json` | deterministic full inventory and cursors (committed) |
 | `ledger.json` | deterministic status/attempt ledger (committed) |
 | `report.md` | outstanding-work report (committed) |
 | `continuation.json` | continuation record (committed) |
 | `prose-review.md` | explicit classification of every non-item prose block (committed) |
 | `duplicates-review.md` | per-duplicate justification or distinct re-opening (committed) |
-| `duplicates_review.json` | the committed duplicate decisions used by `review.py` |
+| `duplicates_review.json` | the committed duplicate decisions used by the native review step |
 | `lint.md` | the mechanical tick-lint rule and its rationale |
-| `test_tracker.py` | lint negative controls plus the full suite entry point |
+
 | `state.sqlite3` | local state, git-ignored |
 
 ## Quick start
@@ -40,14 +40,14 @@ build, API or trusted base.
 From the repository root:
 
 ```sh
-python3 dev/todo_tracker/tracker.py scan
-python3 dev/todo_tracker/tracker.py lint
-python3 dev/todo_tracker/tracker.py status
-python3 dev/todo_tracker/tracker.py next
-python3 dev/todo_tracker/tracker.py remaining --limit 10
-python3 dev/todo_tracker/tracker.py report --write
-python3 dev/todo_tracker/tracker.py restore --from dev/todo_tracker/inventory.json
-python3 -m unittest discover dev/todo_tracker/tests
+target/debug/todo_tracker scan
+target/debug/todo_tracker lint
+target/debug/todo_tracker status
+target/debug/todo_tracker next
+target/debug/todo_tracker remaining --limit 10
+target/debug/todo_tracker report --write
+target/debug/todo_tracker restore --from dev/todo_tracker/inventory.json
+cargo test --offline --test t11_131_8e_python_test_batch todo_tracker
 ```
 
 All commands accept `--repo`, `--todo`, `--db` and `--out-dir` after the
@@ -77,17 +77,17 @@ contains no timestamps.
 Examples:
 
 ```sh
-python3 dev/todo_tracker/tracker.py audit --limit 1 --status in_progress \
+target/debug/todo_tracker audit --limit 1 --status in_progress \
   --note "reviewed against the current source" \
   --action "scaffolded" --result "pending review" --next-action "run tests"
 
-python3 dev/todo_tracker/tracker.py audit T11.84.1 --status blocked \
+target/debug/todo_tracker audit T11.84.1 --status blocked \
   --note "waiting for review" --blocker "reviewer has not responded"
 
-python3 dev/todo_tracker/tracker.py audit V8.19 --status completed_with_evidence \
+target/debug/todo_tracker audit V8.19 --status completed_with_evidence \
   --acceptance-verified --note "acceptance re-run and recorded in the receipt"
 
-python3 dev/todo_tracker/tracker.py next --defer T11.84.1 --reason "waiting for review"
+target/debug/todo_tracker next --defer T11.84.1 --reason "waiting for review"
 ```
 
 `audit` requires both `--status` and a non-empty `--note`. The permitted audit
@@ -110,7 +110,7 @@ idempotent.
   `should`, `add`, `implement`, `build`, `next`) is captured as
   `prose:<section-slug>:<digest12>` with `uncertain: true`. Prose inside an item
   block belongs to that item. **Every** non-item prose block now gets an id, not
-  just the cue-captured ones, and `review.py` classifies it as
+  just the cue-captured ones, and the native review step classifies it as
   `informational`, `actionable` or `uncertain-actionable` with a one-line
   rationale. The row is stored in `prose_review` and written to
   `prose-review.md`; the previously unaccounted count is therefore zero, and no
@@ -119,7 +119,7 @@ idempotent.
   preserved. **Derived checkbox and prose identifiers** are content/chapter
   based and survive ordinary reordering. Duplicate identifiers are marked
   `duplicate` with a `duplicate_of` pointer; the first occurrence is canonical.
-  `review.py` then applies a committed decision to every duplicate: a justified
+  The native review step then applies a committed decision to every duplicate: a justified
   `duplicate` collapse, or a `distinct` re-opening under a stable derived id
   (`<base>@<section-slug>`). No collapse happens without a rationale, and the
   decisions are written to `duplicates-review.md`.

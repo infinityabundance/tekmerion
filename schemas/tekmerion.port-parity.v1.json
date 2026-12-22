@@ -1,0 +1,561 @@
+{
+  "$id": "tekmerion.port-parity/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion native-derived Rust port parity matrix (v1)",
+  "description": "Deterministic per-row and per-subsystem/phase parity matrix over the 322-row port inventory, derived from committed inventory, overrides, acceptance matrix, receipts, tests, frozen oracle manifest/replay report, deletion ledger and the T11.132.7 benchmark report. Parity classes are honest recorded-evidence classes; limits and normalisations are never promoted to byte-identical.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "title",
+    "methodology",
+    "generated_from",
+    "parity_classes",
+    "counts",
+    "subsystem_summary",
+    "phase_summary",
+    "benchmark_parity",
+    "frozen_oracle_parity",
+    "gaps",
+    "rows"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.port-parity/1" },
+    "task": { "const": "T11.131.9" },
+    "title": { "type": "string", "minLength": 1 },
+    "methodology": { "type": "string", "minLength": 1 },
+    "generated_from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_path",
+        "inventory_sha256",
+        "overrides_path",
+        "overrides_sha256",
+        "acceptance_matrix_path",
+        "acceptance_matrix_sha256",
+        "oracle_manifest_path",
+        "oracle_manifest_sha256",
+        "oracle_replay_report_path",
+        "oracle_replay_report_present",
+        "oracle_replay_report_sha256",
+        "benchmark_report_path",
+        "benchmark_report_present",
+        "benchmark_report_sha256",
+        "deletions_path",
+        "deletions_present",
+        "deletions_sha256"
+      ],
+      "properties": {
+        "inventory_path": { "type": "string" },
+        "inventory_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "overrides_path": { "type": "string" },
+        "overrides_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "acceptance_matrix_path": { "type": "string" },
+        "acceptance_matrix_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "oracle_manifest_path": { "type": "string" },
+        "oracle_manifest_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "oracle_replay_report_path": { "type": "string" },
+        "oracle_replay_report_present": { "type": "boolean" },
+        "oracle_replay_report_sha256": { "type": ["string", "null"] },
+        "benchmark_report_path": { "type": "string" },
+        "benchmark_report_present": { "type": "boolean" },
+        "benchmark_report_sha256": { "type": ["string", "null"] },
+        "deletions_path": { "type": "string" },
+        "deletions_present": { "type": "boolean" },
+        "deletions_sha256": { "type": ["string", "null"] }
+      }
+    },
+    "parity_classes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "byte-identical",
+              "canonical-normalised",
+              "timing-normalised",
+              "display/normalised",
+              "fixture-match",
+              "structural-only",
+              "frozen-oracle-replay",
+              "partial/limit",
+              "not-recorded"
+            ]
+          },
+          "title": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_files",
+        "acceptance_rows",
+        "ported",
+        "retired",
+        "pending",
+        "frozen_oracles",
+        "deletion_ledger_entries",
+        "parity_class_counts",
+        "subsystems",
+        "phases",
+        "deterministic_ordering_recorded",
+        "refusal_class_recorded",
+        "exit_code_recorded",
+        "fixture_evidence_recorded",
+        "rows_with_benchmark_workload",
+        "rows_without_byte_identical_evidence"
+      ],
+      "properties": {
+        "inventory_files": { "type": "integer", "minimum": 0 },
+        "acceptance_rows": { "type": "integer", "minimum": 0 },
+        "ported": { "type": "integer", "minimum": 0 },
+        "retired": { "type": "integer", "minimum": 0 },
+        "pending": { "type": "integer", "minimum": 0 },
+        "frozen_oracles": { "type": "integer", "minimum": 0 },
+        "deletion_ledger_entries": { "type": "integer", "minimum": 0 },
+        "parity_class_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "byte-identical",
+            "canonical-normalised",
+            "timing-normalised",
+            "display/normalised",
+            "fixture-match",
+            "structural-only",
+            "frozen-oracle-replay",
+            "partial/limit",
+            "not-recorded"
+          ],
+          "properties": {
+            "byte-identical": { "type": "integer", "minimum": 0 },
+            "canonical-normalised": { "type": "integer", "minimum": 0 },
+            "timing-normalised": { "type": "integer", "minimum": 0 },
+            "display/normalised": { "type": "integer", "minimum": 0 },
+            "fixture-match": { "type": "integer", "minimum": 0 },
+            "structural-only": { "type": "integer", "minimum": 0 },
+            "frozen-oracle-replay": { "type": "integer", "minimum": 0 },
+            "partial/limit": { "type": "integer", "minimum": 0 },
+            "not-recorded": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "subsystems": { "type": "integer", "minimum": 0 },
+        "phases": { "type": "integer", "minimum": 0 },
+        "deterministic_ordering_recorded": { "type": "integer", "minimum": 0 },
+        "refusal_class_recorded": { "type": "integer", "minimum": 0 },
+        "exit_code_recorded": { "type": "integer", "minimum": 0 },
+        "fixture_evidence_recorded": { "type": "integer", "minimum": 0 },
+        "rows_with_benchmark_workload": { "type": "integer", "minimum": 0 },
+        "rows_without_byte_identical_evidence": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "subsystem_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subsystem",
+          "files",
+          "ported",
+          "retired",
+          "pending",
+          "frozen_oracles",
+          "benchmark_direct_workloads",
+          "parity_classes"
+        ],
+        "properties": {
+          "subsystem": { "type": "string" },
+          "files": { "type": "integer", "minimum": 0 },
+          "ported": { "type": "integer", "minimum": 0 },
+          "retired": { "type": "integer", "minimum": 0 },
+          "pending": { "type": "integer", "minimum": 0 },
+          "frozen_oracles": { "type": "integer", "minimum": 0 },
+          "benchmark_direct_workloads": { "type": "integer", "minimum": 0 },
+          "parity_classes": { "type": "object" }
+        }
+      }
+    },
+    "phase_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "files",
+          "ported",
+          "retired",
+          "pending",
+          "frozen_oracles",
+          "benchmark_direct_workloads",
+          "parity_classes"
+        ],
+        "properties": {
+          "phase": { "type": "string" },
+          "files": { "type": "integer", "minimum": 0 },
+          "ported": { "type": "integer", "minimum": 0 },
+          "retired": { "type": "integer", "minimum": 0 },
+          "pending": { "type": "integer", "minimum": 0 },
+          "frozen_oracles": { "type": "integer", "minimum": 0 },
+          "benchmark_direct_workloads": { "type": "integer", "minimum": 0 },
+          "parity_classes": { "type": "object" }
+        }
+      }
+    },
+    "benchmark_parity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_path",
+        "report_present",
+        "report_sha256",
+        "summary",
+        "workloads",
+        "excluded"
+      ],
+      "properties": {
+        "report_path": { "type": "string" },
+        "report_present": { "type": "boolean" },
+        "report_sha256": { "type": ["string", "null"] },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "workloads",
+            "matched",
+            "byte_identical",
+            "canonical_decision",
+            "mismatched",
+            "rows_with_direct_workload"
+          ],
+          "properties": {
+            "workloads": { "type": "integer", "minimum": 0 },
+            "matched": { "type": "integer", "minimum": 0 },
+            "byte_identical": { "type": "integer", "minimum": 0 },
+            "canonical_decision": { "type": "integer", "minimum": 0 },
+            "mismatched": { "type": "integer", "minimum": 0 },
+            "rows_with_direct_workload": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "workloads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "native_owner",
+              "native_binary",
+              "status",
+              "matched",
+              "byte_identical",
+              "canonical_decision_equal",
+              "python_warm_median_ms",
+              "native_warm_median_ms",
+              "python_over_native_warm_median",
+              "iterations"
+            ],
+            "properties": {
+              "id": { "type": "string" },
+              "native_owner": { "type": "string" },
+              "native_binary": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "matched-byte-identical",
+                  "matched-canonical-decision",
+                  "matched-other",
+                  "mismatched"
+                ]
+              },
+              "matched": { "type": "boolean" },
+              "byte_identical": { "type": "boolean" },
+              "canonical_decision_equal": { "type": ["boolean", "null"] },
+              "python_warm_median_ms": { "type": ["number", "null"] },
+              "native_warm_median_ms": { "type": ["number", "null"] },
+              "python_over_native_warm_median": { "type": ["number", "null"] },
+              "iterations": { "type": ["integer", "null"] }
+            }
+          }
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "frozen_oracle_parity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_path",
+        "manifest_sha256",
+        "oracle_count",
+        "verified_freeze",
+        "retained",
+        "real_repo_replay_oracles",
+        "excluded_from_real_repo_replay",
+        "replay_report_path",
+        "replay_report_present",
+        "replay_report_sha256",
+        "replay_summary",
+        "receipt"
+      ],
+      "properties": {
+        "manifest_path": { "type": "string" },
+        "manifest_sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "oracle_count": { "type": "integer", "minimum": 0 },
+        "verified_freeze": { "type": "boolean" },
+        "retained": { "type": "array", "items": { "type": "string" } },
+        "real_repo_replay_oracles": { "type": "array", "items": { "type": "string" } },
+        "excluded_from_real_repo_replay": { "type": "array", "items": { "type": "string" } },
+        "replay_report_path": { "type": "string" },
+        "replay_report_present": { "type": "boolean" },
+        "replay_report_sha256": { "type": ["string", "null"] },
+        "replay_summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cases_total",
+            "cases_passed",
+            "cases_failed",
+            "byte_identical_cases",
+            "decision_canonical_cases"
+          ],
+          "properties": {
+            "cases_total": { "type": "integer", "minimum": 0 },
+            "cases_passed": { "type": "integer", "minimum": 0 },
+            "cases_failed": { "type": "integer", "minimum": 0 },
+            "byte_identical_cases": { "type": "integer", "minimum": 0 },
+            "decision_canonical_cases": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "receipt": { "type": "string" }
+      }
+    },
+    "gaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subsystems_without_byte_identical_evidence",
+        "rust_only_test_ports",
+        "partial_or_recorded_limit",
+        "not_recorded",
+        "frozen_oracles_excluded_from_real_repo_replay",
+        "frozen_oracles_with_failed_replay",
+        "rows_without_benchmark_workload",
+        "non_frozen_rows_without_byte_identical_evidence",
+        "rust_only_test_port_count_summary",
+        "missing_target_rust_owner"
+      ],
+      "properties": {
+        "subsystems_without_byte_identical_evidence": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "rust_only_test_ports": { "type": "object" },
+        "partial_or_recorded_limit": { "type": "object" },
+        "not_recorded": { "type": "object" },
+        "frozen_oracles_excluded_from_real_repo_replay": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "frozen_oracles_with_failed_replay": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "rows_without_benchmark_workload": { "type": "integer", "minimum": 0 },
+        "non_frozen_rows_without_byte_identical_evidence": { "type": "integer", "minimum": 0 },
+        "rust_only_test_port_count_summary": { "type": "integer", "minimum": 0 },
+        "missing_target_rust_owner": { "type": "object" }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "status",
+          "retired",
+          "frozen_oracle",
+          "subsystem",
+          "phase",
+          "priority",
+          "historical_sha256",
+          "historical_bytes",
+          "historical_lines",
+          "historical_category",
+          "historical_interface",
+          "rust_owner",
+          "rust_owner_paths",
+          "rust_owner_exists",
+          "receipt",
+          "receipt_exists",
+          "retirement_state",
+          "related_tests",
+          "parity_class",
+          "parity_reason",
+          "fixture_evidence_recorded",
+          "fixture_references",
+          "test_references",
+          "evidence_paths",
+          "deterministic_ordering",
+          "refusal_class",
+          "exit_code",
+          "frozen_oracle_parity",
+          "benchmark",
+          "acceptance_criteria",
+          "notes"
+        ],
+        "properties": {
+          "path": { "type": "string" },
+          "status": { "type": "string", "enum": ["ported", "pending", "blocking", "retired"] },
+          "retired": { "type": "boolean" },
+          "frozen_oracle": { "type": "boolean" },
+          "subsystem": { "type": "string" },
+          "phase": { "type": "string" },
+          "priority": { "type": "string" },
+          "historical_sha256": { "type": ["string", "null"] },
+          "historical_bytes": { "type": ["integer", "null"] },
+          "historical_lines": { "type": ["integer", "null"] },
+          "historical_category": { "type": "string" },
+          "historical_interface": { "type": "string" },
+          "rust_owner": { "type": "string" },
+          "rust_owner_paths": { "type": "array", "items": { "type": "string" } },
+          "rust_owner_exists": { "type": "boolean" },
+          "receipt": { "type": ["string", "null"] },
+          "receipt_exists": { "type": "boolean" },
+          "retirement_state": { "type": "string" },
+          "related_tests": { "type": "array", "items": { "type": "string" } },
+          "parity_class": {
+            "type": "string",
+            "enum": [
+              "byte-identical",
+              "canonical-normalised",
+              "timing-normalised",
+              "display/normalised",
+              "fixture-match",
+              "structural-only",
+              "frozen-oracle-replay",
+              "partial/limit",
+              "not-recorded"
+            ]
+          },
+          "parity_reason": { "type": "string", "minLength": 1 },
+          "fixture_evidence_recorded": { "type": "boolean" },
+          "fixture_references": { "type": "array", "items": { "type": "string" } },
+          "test_references": { "type": "array", "items": { "type": "string" } },
+          "evidence_paths": { "type": "array", "items": { "type": "string" } },
+          "deterministic_ordering": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recorded", "marker"],
+            "properties": {
+              "recorded": { "type": "boolean" },
+              "marker": { "type": ["string", "null"] }
+            }
+          },
+          "refusal_class": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recorded", "marker"],
+            "properties": {
+              "recorded": { "type": "boolean" },
+              "marker": { "type": ["string", "null"] }
+            }
+          },
+          "exit_code": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recorded", "marker"],
+            "properties": {
+              "recorded": { "type": "boolean" },
+              "marker": { "type": ["string", "null"] }
+            }
+          },
+          "frozen_oracle_parity": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "retained",
+              "real_repo_replay",
+              "replay_cases",
+              "replay_cases_passed",
+              "replay_cases_failed",
+              "byte_identical_cases",
+              "decision_canonical_cases"
+            ],
+            "properties": {
+              "retained": { "type": "boolean" },
+              "real_repo_replay": { "type": "boolean" },
+              "replay_cases": { "type": "integer", "minimum": 0 },
+              "replay_cases_passed": { "type": "integer", "minimum": 0 },
+              "replay_cases_failed": { "type": "integer", "minimum": 0 },
+              "byte_identical_cases": { "type": "integer", "minimum": 0 },
+              "decision_canonical_cases": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "benchmark": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "workload",
+              "python_warm_median_ms",
+              "native_warm_median_ms",
+              "python_over_native_warm_median",
+              "matched",
+              "byte_identical",
+              "canonical_decision_equal"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "matched-byte-identical",
+                  "matched-canonical-decision",
+                  "matched-other",
+                  "mismatched",
+                  "not-recorded"
+                ]
+              },
+              "workload": { "type": ["string", "null"] },
+              "python_warm_median_ms": { "type": ["number", "null"] },
+              "native_warm_median_ms": { "type": ["number", "null"] },
+              "python_over_native_warm_median": { "type": ["number", "null"] },
+              "matched": { "type": "boolean" },
+              "byte_identical": { "type": "boolean" },
+              "canonical_decision_equal": { "type": ["boolean", "null"] }
+            }
+          },
+          "acceptance_criteria": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "enum": ["met", "partial", "not-recorded"] }
+          },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

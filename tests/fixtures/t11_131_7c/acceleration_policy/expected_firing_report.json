@@ -1,7 +1,7 @@
 {
   "committed_baseline": "research/receipts/xcii724-instruction-sim-cache-report.json",
   "context": {
-    "algorithm_digest": "da39ee3afbbd84d2f0814c2a2f428a351875cb7f796c7b75bf02fe78f136902f",
+    "algorithm_digest": "0f0b340ded620d115536f59c62de2f534d278f1f8cc31f4b679dadc7812c5c4f",
     "decoder_digest": "ff755f440a085debe39cb4d241d7d6202afb9a1b22a59f0094503f256c542f5d",
     "environment_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
     "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e"

@@ -9,7 +9,9 @@ This directory is an **exploration-plane** tool. It is not production code.
 - Nothing here is a theorem, a certificate, a kernel verdict or a claim about a
   published target. It records what an attempt did and refuses to inflate that
   into more than it is.
-- It uses **only the Python 3 standard library**. It needs no cargo, no HOL, no
+- The Python prototype `store.py` is retired in
+  `research/rust-port-deletions.json`; the native implementation is
+  `src/tools/failure_store.rs` + `src/bin/failure_store.rs`. It needs no HOL, no
   network, and no `.bench` artifact to run.
 
 The vocabulary mirrors `src/tools/failure.rs` conceptually (typed outcomes,
@@ -185,25 +187,25 @@ report `may_exclude=false`.
 
 ```sh
 # Verify addresses, canonical form, provenance digests and cross-references.
-python3 dev/failure_store/store.py verify
+target/debug/failure_store verify
 
 # Ingest the real committed failures (idempotent).
-python3 dev/failure_store/store.py seed-real
+target/debug/failure_store seed-real
 
 # Rebuild the derived index.
-python3 dev/failure_store/store.py index
+target/debug/failure_store index
 
 # Views.
-python3 dev/failure_store/store.py list
-python3 dev/failure_store/store.py show <id-or-unique-prefix>
-python3 dev/failure_store/store.py graph
-python3 dev/failure_store/store.py negative
+target/debug/failure_store list
+target/debug/failure_store show <id-or-unique-prefix>
+target/debug/failure_store graph
+target/debug/failure_store negative
 ```
 
 Tests:
 
 ```sh
-python3 -m unittest dev/test_failure_store.py -v
+cargo test --offline --test t11_131_8e_python_test_batch failure_store
 ```
 
 Tests cover canonical determinism, duplicate ingestion, append-only refusal,

@@ -1,0 +1,194 @@
+{
+  "$id": "tekmerion.rust-port-deletions/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion Python retirement deletion ledger (v1)",
+  "description": "Content-addressed ledger of every retired non-frozen Python source file in the Rust port. Each entry records the pre-deletion path, bytes, lines, sha256, classification, native Rust owner, port receipt and retirement context. Frozen reference oracles listed in research/rust-oracle-manifest.json are retained permanently and are not deletions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "title",
+    "generated_from",
+    "retirement",
+    "oracle_retention",
+    "counts",
+    "content_digest",
+    "deletions"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.rust-port-deletions/1" },
+    "task": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "generated_from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inventory_path",
+        "inventory_schema",
+        "overrides_path",
+        "overrides_schema",
+        "oracle_manifest_path",
+        "oracle_manifest_schema",
+        "base_commit"
+      ],
+      "properties": {
+        "inventory_path": { "const": "research/rust-port-inventory.json" },
+        "inventory_schema": { "const": "tekmerion.rust-port-inventory/1" },
+        "overrides_path": { "const": "research/rust-port-inventory.overrides.json" },
+        "overrides_schema": { "const": "tekmerion.rust-port-overrides/1" },
+        "oracle_manifest_path": { "const": "research/rust-oracle-manifest.json" },
+        "oracle_manifest_schema": { "const": "tekmerion.rust-oracle-parity/1" },
+        "base_commit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "retirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "phase", "branch", "base_commit", "receipt", "reason", "policy"],
+      "properties": {
+        "task": { "type": "string", "minLength": 1 },
+        "phase": { "type": "string", "minLength": 1 },
+        "branch": { "type": "string", "minLength": 1 },
+        "base_commit": { "type": "string", "minLength": 1 },
+        "receipt": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "policy": { "type": "string", "minLength": 1 }
+      }
+    },
+    "oracle_retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "schema", "retention_policy", "oracle_count", "retained"],
+      "properties": {
+        "path": { "const": "research/rust-oracle-manifest.json" },
+        "schema": { "const": "tekmerion.rust-oracle-parity/1" },
+        "retention_policy": { "const": "frozen-oracle-permanent" },
+        "oracle_count": { "type": "integer", "minimum": 0 },
+        "retained": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "bytes", "retention"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+              "bytes": { "type": "integer", "minimum": 0 },
+              "retention": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retired_files",
+        "retired_bytes",
+        "retired_lines",
+        "frozen_oracles_retained",
+        "by_subsystem",
+        "by_phase",
+        "by_category",
+        "by_priority",
+        "by_reason"
+      ],
+      "properties": {
+        "retired_files": { "type": "integer", "minimum": 0 },
+        "retired_bytes": { "type": "integer", "minimum": 0 },
+        "retired_lines": { "type": "integer", "minimum": 0 },
+        "frozen_oracles_retained": { "type": "integer", "minimum": 0 },
+        "by_subsystem": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "by_phase": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "by_category": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "by_priority": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "by_reason": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "content_digest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "description", "value"],
+      "properties": {
+        "algorithm": { "const": "sha256" },
+        "description": { "type": "string", "minLength": 1 },
+        "value": { "type": "string", "minLength": 64, "maxLength": 64 }
+      }
+    },
+    "deletions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "bytes",
+          "lines",
+          "sha256",
+          "status",
+          "subsystem",
+          "category",
+          "phase",
+          "priority",
+          "target_rust_owner",
+          "receipt",
+          "notes",
+          "retired_in"
+        ],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "lines": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+          "status": { "const": "retired" },
+          "subsystem": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "minLength": 1 },
+          "phase": { "type": "string", "minLength": 1 },
+          "priority": { "type": "string", "enum": ["P0", "P1", "P2"] },
+          "target_rust_owner": { "type": "string", "minLength": 1 },
+          "receipt": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string", "minLength": 1 },
+          "interface": { "type": "string", "minLength": 1 },
+          "related_tests": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "callers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "callers_total": { "type": "integer", "minimum": 0 },
+          "callers_truncated": { "type": "boolean" },
+          "reason": { "type": "string", "minLength": 1 },
+          "retired_in": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["task", "base_commit", "receipt"],
+            "properties": {
+              "task": { "type": "string", "minLength": 1 },
+              "base_commit": { "type": "string", "minLength": 1 },
+              "receipt": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

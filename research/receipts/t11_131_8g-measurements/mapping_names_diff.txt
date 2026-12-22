@@ -1,0 +1,15 @@
+12a13,14
+> certificate_synthesis_extra_argument_is_refused
+> certificate_synthesis_missing_binary_is_clean_not_found
+33,34d34
+< extra_argument_is_refused
+< extra_argument_is_refused
+61,62d60
+< missing_binary_is_clean_not_found
+< missing_binary_is_clean_not_found
+111d108
+< subprocess_failure_and_malformed_output_are_clean
+127a125,127
+> verification_diagnostics_extra_argument_is_refused
+> verification_diagnostics_missing_binary_is_clean_not_found
+> verification_diagnostics_subprocess_failure_and_malformed_output_are_clean

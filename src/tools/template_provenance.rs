@@ -4762,7 +4762,7 @@ pub fn check_construction_records(
     0
 }
 
-fn census_freshness_problems(root: &Path) -> Vec<String> {
+pub fn census_freshness_problems(root: &Path) -> Vec<String> {
     let mut problems = Vec::new();
     let census_path = root.join(CURRENT_EMISSION_REL);
     if !census_path.is_file() {

@@ -8,14 +8,14 @@ preserved unchanged.
 
 ## Files
 
-- `classify_montmul_rows.py` — deterministic 80-row classifier, same scope and
-  public-input discipline as XCII.694, with a new output directory
-  `.bench/xcii712/classification/**`.  It records emitted answer digests on the
-  22 accepted production rows (byte-identical regression is checked against
-  the XCII.694 scratch answers when present).
+- `experiment_xcii712_classify_montmul_rows` (native; `src/tools/montmul_classify.rs`;
+  Python prototypes `classify_montmul_rows.py` and `test_classifier.py` retired
+  in `research/rust-port-deletions.json`) — deterministic 80-row classifier,
+  same scope and public-input discipline as XCII.694, with a new output
+  directory `.bench/xcii712/classification/**`.  It records emitted answer
+  digests on the 22 accepted production rows (byte-identical regression is
+  checked against the XCII.694 scratch answers when present).
 - `classification.json`, `classification.csv` — deterministic XCII.712 outputs.
-- `test_classifier.py` — scope, refusal distribution, only-14-changed regression,
-  emitted typing, verbatim refusal and determinism tests.
 - `harness-manifest.json` and `queries/` — public query digest and public object
   digest binding for the one development-only sealed kernel capture; no human
   proof path or content is included.
@@ -26,12 +26,14 @@ preserved unchanged.
 ## Reproduce
 
 ```sh
-python3 research/experiments/xcii712/classify_montmul_rows.py --check
-python3 research/experiments/xcii712/test_classifier.py -v
+cargo test --offline --test t11_131_7g_experiments_batch2
+target/debug/experiment_xcii712_classify_montmul_rows --check
 ```
 
-No human proof is opened; the classifier installs a Python audit hook refusing
-`/proofs/`, `.ml`, `.bench/ml_files` and `s2n-bignum-bench` paths.
+The native tests cover scope, refusal distribution, only-14-changed regression,
+emitted typing, verbatim refusal and determinism. No human proof is opened;
+the native classifier refuses `/proofs/`, `.ml`, `.bench/ml_files` and
+`s2n-bignum-bench` paths.
 
 ## Result
 

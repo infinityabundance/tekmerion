@@ -20,6 +20,13 @@
 //! `research/receipts/slice-b-rust-emitters.md` ("IX.63 retirement"). The
 //! theorems are unchanged (IX.63 T4).
 //!
+//! T11.131.9 boundary: the tracked reference answers were re-recorded from the
+//! current Rust emitters after the intentional T11.126.14 bounded-cache
+//! comment/code change in `tools/bridge.ml` (sha256
+//! a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a); the
+//! only answer-text change is the inlined bridge library text. Provenance is
+//! recorded in `research/receipts/t11_131_9_oracle_closure_and_suite_fixes.md`.
+//!
 //! IX.65 boundary: `tools/csat_lib.ml` gained the guarded `csat_mark` phrases
 //! used only by `--mode phase`. The normal tactic is untouched, which the
 //! phase-contract tests below prove by stripping every marker and comparing to

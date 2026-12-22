@@ -20,9 +20,9 @@ It does **not** replace or modify the frozen pilot.
 - `sealed-refusals.{json,md}` — typed-refusal census for the run.
 - `census_compiler.sh` — adds the required `cap.sh --timeout 900 8G` around each
   census engine call.
-- `build_artifacts.py` — a thin path adapter that runs the unchanged
-  `tools/extract_sealed_queries.py` (with `--query-from-problems`) and
-  `tools/make_sealed_manifest.py` against this directory.
+- `sealed_population2_build_artifacts` (native; retired `build_artifacts.py`) — a thin path adapter that runs the unchanged
+  native `extract_sealed_queries` (with `--query-from-problems`) and
+  native `make_sealed_manifest` against this directory.
 - `control-count17/` — the second-count control from XCII.526 (historical).
 
 The harness run itself wrote

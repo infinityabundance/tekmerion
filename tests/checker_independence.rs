@@ -131,10 +131,20 @@ fn the_facade_declares_the_checker_and_its_basis() {
         "sum",
         "defect",
     ] {
+        // The declaration may carry a visibility modifier (e.g. T11.131.7c's
+        // `pub(crate) mod exact_int;` so ported modules can share it); the
+        // facade must still declare the module itself.
+        let declared = MOD.lines().any(|line| {
+            let trimmed = line.trim();
+            let declaration = trimmed
+                .strip_prefix("pub(crate) ")
+                .or_else(|| trimmed.strip_prefix("pub "))
+                .unwrap_or(trimmed);
+            declaration == format!("mod {module};")
+        });
         assert!(
-            MOD.lines()
-                .any(|line| line.trim() == format!("mod {module};")),
-            "mod.rs must declare `mod {module};`"
+            declared,
+            "mod.rs must declare `mod {module};` (optionally with visibility)"
         );
     }
 }

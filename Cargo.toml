@@ -36,7 +36,7 @@ include = [
 # repository-only failure store and research inputs listed below; those are not
 # packaged. The agent interface is intended to ship as a separate package.
 schemas = "schemas/**"
-reference_cli = "tools/tekmerion_api.py"
+reference_cli = "src/bin/tekmerion_api.rs"
 note = "schemas/** ships with the crate. The reference CLI's dev/failure_store and research data dependencies are repository-only; the agent interface is a planned separate package."
 repository_only = [
     "dev/failure_store/**",

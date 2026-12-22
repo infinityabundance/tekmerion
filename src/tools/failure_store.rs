@@ -874,6 +874,34 @@ fn json_str<'a>(value: &'a Json, key: &str) -> &'a str {
     value.get_str(key).unwrap_or("")
 }
 
+/// Digests of Python prototypes retired in the content-addressed deletion
+/// ledger. A historical failure event may cite a retired source path; it is
+/// accepted only when the recorded provenance digest equals the retired
+/// entry's digest in `research/rust-port-deletions.json`.
+fn retired_provenance_digests(repo_root: &Path) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let Ok(bytes) = fs::read(repo_root.join("research/rust-port-deletions.json")) else {
+        return out;
+    };
+    let Ok(doc) = json::parse(&bytes) else {
+        return out;
+    };
+    let Some(deletions) = doc.get("deletions").and_then(Json::as_array) else {
+        return out;
+    };
+    for entry in deletions {
+        if entry.get_str("status") != Some("retired") {
+            continue;
+        }
+        let path = entry.get_str("path").unwrap_or("");
+        let sha = entry.get_str("sha256").unwrap_or("");
+        if !path.is_empty() && !sha.is_empty() {
+            out.insert(path.to_string(), sha.to_string());
+        }
+    }
+    out
+}
+
 impl FailureStore {
     pub fn new(root: impl Into<PathBuf>, repo_root: Option<PathBuf>) -> Self {
         FailureStore {
@@ -1339,6 +1367,11 @@ impl FailureStore {
 
     pub fn verify(&self) -> Vec<String> {
         let mut problems = Vec::new();
+        let retired = self
+            .repo_root
+            .as_deref()
+            .map(retired_provenance_digests)
+            .unwrap_or_default();
         let mut records: BTreeMap<&str, BTreeMap<String, Json>> = BTreeMap::new();
         for kind in ["event", "diagnosis", "link", "negative"] {
             match self.records(kind) {
@@ -1380,9 +1413,16 @@ impl FailureStore {
                     for source in provenance {
                         let path_text = json_str(source, "path");
                         if !repo_root.join(path_text).is_file() {
-                            problems.push(format!(
-                                "event {event_id}: provenance source missing: {path_text}"
-                            ));
+                            let recorded = json_str(source, "sha256");
+                            let retired_match = retired
+                                .get(path_text)
+                                .map(|sha| sha == recorded)
+                                .unwrap_or(false);
+                            if !retired_match {
+                                problems.push(format!(
+                                    "event {event_id}: provenance source missing: {path_text}"
+                                ));
+                            }
                         }
                     }
                 }

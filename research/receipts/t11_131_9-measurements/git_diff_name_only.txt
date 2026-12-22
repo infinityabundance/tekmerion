@@ -1,0 +1,5 @@
+research/rust-port-acceptance-matrix.json
+research/rust-port-inventory.json
+research/rust-port-inventory.md
+src/tools/mod.rs
+tests/t11_134_8_support/schema_baseline.json

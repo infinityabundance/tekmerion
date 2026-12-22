@@ -50,7 +50,7 @@ fn repo() -> PathBuf {
 }
 
 fn checker() -> PathBuf {
-    repo().join("tools/commit_subject_check.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_commit_subject_check"))
 }
 
 fn scratch(tag: &str) -> PathBuf {
@@ -91,20 +91,19 @@ fn run_subject(subject: &str, receipts: &[&Path]) -> Output {
 }
 
 fn run_subject_in(dir: &Path, subject: &str, receipts: &[&Path]) -> Output {
-    let mut command = Command::new("python3");
-    command.arg(checker()).arg("--repo").arg(dir).arg(subject);
+    let mut command = Command::new(checker());
+    command.arg("--repo").arg(dir).arg(subject);
     for receipt in receipts {
         command.arg("--receipt").arg(receipt);
     }
     command
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", checker().display()))
+        .unwrap_or_else(|e| panic!("running {}: {e}", checker().display()))
 }
 
 fn run_staged(dir: &Path, message: &Path) -> Output {
-    Command::new("python3")
-        .arg(checker())
+    Command::new(checker())
         .arg("--staged")
         .arg("--message-file")
         .arg(message)
@@ -112,17 +111,16 @@ fn run_staged(dir: &Path, message: &Path) -> Output {
         .arg(dir)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", checker().display()))
+        .unwrap_or_else(|e| panic!("running {}: {e}", checker().display()))
 }
 
 fn run_commit(rev: &str) -> Output {
-    Command::new("python3")
-        .arg(checker())
+    Command::new(checker())
         .arg("--commit")
         .arg(rev)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", checker().display()))
+        .unwrap_or_else(|e| panic!("running {}: {e}", checker().display()))
 }
 
 fn git(dir: &Path, args: &[&str]) -> Output {
@@ -194,12 +192,11 @@ fn admission_receipt(
 
 #[test]
 fn self_test_passes() {
-    let out = Command::new("python3")
-        .arg(checker())
+    let out = Command::new(checker())
         .arg("--selftest")
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", checker().display()));
+        .unwrap_or_else(|e| panic!("running {}: {e}", checker().display()));
     let text = combined(&out);
     assert!(out.status.success(), "self-test failed:\n{text}");
     assert!(

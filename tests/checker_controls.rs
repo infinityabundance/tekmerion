@@ -63,30 +63,32 @@ fn evidence_admission_refuses_a_substituted_certificate() {
     // Copy the observation and replace the recorded certificate digest. The
     // actual certificate bytes are unchanged, so strict admission must notice
     // that the recorded digest no longer names them.
-    let mutate = "import json,sys\n\
-         d=json.load(open(sys.argv[1],encoding='utf-8'))\n\
-         d['certificate']['sha256']='0'*64\n\
-         json.dump(d,open(sys.argv[2],'w',encoding='utf-8'))\n";
-    let wrote = Command::new("python3")
-        .arg("-c")
-        .arg(mutate)
+    let wrote = Command::new(env!("CARGO_BIN_EXE_script_support"))
+        .args(["json-set"])
+        .arg("--input")
         .arg(&fixture)
+        .arg("--output")
         .arg(&dest)
+        .arg("--key")
+        .arg("certificate.sha256")
+        .arg("--value")
+        .arg("0".repeat(64))
+        .arg("--indent")
+        .arg("2")
         .output()
-        .unwrap_or_else(|e| panic!("running python3 to mutate the fixture: {e}"));
+        .unwrap_or_else(|e| panic!("running script_support json-set to mutate the fixture: {e}"));
     assert!(
         wrote.status.success(),
         "mutation helper failed:\n{}",
         combined(&wrote)
     );
 
-    let out = Command::new("python3")
-        .arg(root.join("tools/evidence_dimensions.py"))
+    let out = Command::new(env!("CARGO_BIN_EXE_evidence_dimensions"))
         .arg("--admit-strict")
         .arg(&dir)
         .current_dir(&root)
         .output()
-        .unwrap_or_else(|e| panic!("running evidence_dimensions.py --admit-strict: {e}"));
+        .unwrap_or_else(|e| panic!("running evidence_dimensions --admit-strict: {e}"));
     let text = combined(&out);
     assert!(
         !out.status.success(),

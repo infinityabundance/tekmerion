@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# sealed_compiler.sh -- architecture dispatcher for tools/sealed_bench.py.
+# sealed_compiler.sh -- architecture dispatcher for the native `sealed_bench`
+# binary (`src/bin/sealed_bench.rs`).
 #
 # T11.87.9.  The harness calls this once per sealed target:
 #

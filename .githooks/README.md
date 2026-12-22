@@ -50,8 +50,9 @@ Refusal is by name: `subject-claim-without-verdict`,
 `subject-admission-record-target-mismatch`, and
 `subject-verdict-theorem-mismatch`. The full list and the rule are stated
 verbatim in `research/receipts/README.md` and in the native
-`commit_subject_check` binary (`src/tools/commit_subject_check.rs`, a port of
-`tools/commit_subject_check.py`).
+`commit_subject_check` binary (`src/tools/commit_subject_check.rs`, native
+replacement for the retired Python prototype recorded in
+`research/rust-port-deletions.json`).
 
 The GitHub mirror is rebuilt with the native `commit_attribution mirror-commit`,
 which deterministically deletes every `Co-authored-by:` trailer line while

@@ -1,0 +1,64 @@
+{
+  "constant_multiply_mod": {
+    "arches": [
+      "arm",
+      "x86"
+    ],
+    "reason": "6 valid kernel-checked witness(es) for constant_multiply_mod",
+    "valid_witness_count": 6,
+    "witness_present": true
+  },
+  "curve_group_point_scalar": {
+    "arches": [],
+    "reason": "No kernel-checked success of this curve group/point/scalar typed query shape exists in canonical records: coverage.csv has 0 official_accepted p256/p384/p521 montjadd, montjmixadd, montjscalarmul, jadd, jscalarmul, scalarmul, or scalarmulbase rows; no such target appears among checked observation transcripts or receipt verdict lines. Recognised shape alone is not a witness.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "fixed_width_x86_demont_inverse_mod": {
+    "arches": [
+      "x86"
+    ],
+    "reason": "6 valid kernel-checked witness(es) for fixed_width_x86_demont_inverse_mod",
+    "valid_witness_count": 6,
+    "witness_present": true
+  },
+  "forward_montgomery_conversion": {
+    "arches": [
+      "arm",
+      "x86"
+    ],
+    "reason": "6 valid kernel-checked witness(es) for forward_montgomery_conversion",
+    "valid_witness_count": 6,
+    "witness_present": true
+  },
+  "modular_inverse": {
+    "arches": [],
+    "reason": "No kernel-checked success of the bignum-array modular-inverse typed query shape exists in canonical records: coverage.csv has 0 official_accepted bignum_modinv rows. The two official_accepted word_negmodinv rows (arm.word_negmodinv, x86.word_negmodinv) are a different typed query shape: single-word arithmetic modulo 2 EXP 64 (ODD(val a) ==> val a * val(C_RETURN) + 1 == 0 (mod 2 EXP 64)), not bignum_from_memory arrays with coprime(a,b) and dynamic val k. No bignum_modinv witness.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "other_unrecognised": {
+    "arches": [],
+    "reason": "No reserve id is in this class and no kernel-checked witness is recorded for an unrecognised shape.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "post_quantum_mldsa": {
+    "arches": [],
+    "reason": "No kernel-checked success of this ML-DSA typed query shape exists in canonical records: coverage.csv has 0 official_accepted mldsa rows; no mldsa target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "post_quantum_mlkem": {
+    "arches": [],
+    "reason": "No kernel-checked success of this ML-KEM typed query shape exists in canonical records: coverage.csv has 0 official_accepted mlkem rows; no mlkem target appears among checked observation transcripts or receipt verdict lines; the dev corpus contains no lattice routine. Recognised shape alone is not a witness.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  },
+  "variable_length_montgomery_reduction": {
+    "arches": [],
+    "reason": "No kernel-checked success of this variable-length Montgomery-reduction typed query shape exists in canonical records: coverage.csv has 0 official_accepted emontredc rows and no emontredc target appears among checked observations or receipt verdict lines. The private dev-corpus variable-length mod routines (BIGNUM_MOD_VARLEN_DEV_C1_N4/N6/N8 and C3_N4/N6/N8) have status=checked in XCII.608/609/610, but their typed query is digit-serial variable-length modulus reduction (x MOD n), not the Montgomery-reduction emontredc shape with 2 EXP (64 * val k); they are not same-shape witnesses. Named blocker for x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT (variable_length_montgomery_reduction): its query requires dynamic-length Montgomery reduction with factor inverse_mod p (2 EXP (64 * val k)) and result bignum_from_memory (z,2*val k) for symbolic val k. The existing private variable-length mod routines prove digit-serial x MOD n; the fixed-width cmul constructor added in T11.114.2 proves (val c * a) MOD p for a fixed word constant and static limb width. Neither constructs inverse_mod p (2 EXP (64 * val k)) nor handles the dynamic 2*val k result span, so no generic route or same-shape witness is claimed and the id stays out of scope / Population B.",
+    "valid_witness_count": 0,
+    "witness_present": false
+  }
+}

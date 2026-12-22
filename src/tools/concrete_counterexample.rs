@@ -709,7 +709,7 @@ pub fn execute(
         for (name, value) in initial {
             if !flags.contains_key(name) {
                 return Err(malformed_input(
-                    "malformed-input",
+                    "malformed-flags",
                     format!("unknown flag(s): {name}"),
                 ));
             }

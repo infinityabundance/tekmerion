@@ -30,18 +30,18 @@ pub const AUTHORITY_NOTE_XCII464: &str = "variant-manifest-reconciled.json super
 pub const AUTHORITY_NOTE_XCII533: &str = "variant-manifest.json records per-variant kernel check results; conclusions are re-derived from the sealed verdict transcripts.";
 pub const BINDING_NOTE: &str = "Each transformed implementation is bound to its own target manifest: object bytes identity (object_path/object_sha256), statement/query bytes identity (statement_path=query_path, statement_sha256=query_sha256), and a conclusion identity only when a checked per-variant kernel verdict exists. conclusion_sha256=null means no checked verdict exists and must not be read as a bound conclusion. Admission is evaluated against this variant-bound target; the original-target admission checks in src/tools/verdict.rs (ConclusionMismatch, ObjectMismatch, MissingIdentity, ...) are unchanged and not weakened.";
 
-struct Config {
-    name: &'static str,
-    experiment: &'static str,
-    source_manifest: &'static str,
-    authority_manifest: &'static str,
-    authority_note: &'static str,
-    out: &'static str,
-    verdict_finder: &'static str,
-    theorem_manifest: Option<&'static str>,
+pub struct Config {
+    pub name: &'static str,
+    pub experiment: &'static str,
+    pub source_manifest: &'static str,
+    pub authority_manifest: &'static str,
+    pub authority_note: &'static str,
+    pub out: &'static str,
+    pub verdict_finder: &'static str,
+    pub theorem_manifest: Option<&'static str>,
 }
 
-fn config(name: &str) -> Option<Config> {
+pub fn config(name: &str) -> Option<Config> {
     match name {
         "xcii464" => Some(Config {
             name: "xcii464",
@@ -73,6 +73,10 @@ const CONFIG_NAMES: [&str; 2] = ["xcii464", "xcii533"];
 pub struct Refusal {
     pub kind: String,
     pub message: String,
+    pub record_id: Option<String>,
+    pub field: Option<String>,
+    pub expected: Option<String>,
+    pub found: Option<String>,
 }
 
 impl Refusal {
@@ -80,7 +84,28 @@ impl Refusal {
         Refusal {
             kind: kind.to_string(),
             message,
+            record_id: None,
+            field: None,
+            expected: None,
+            found: None,
         }
+    }
+
+    fn with_record_field(mut self, record_id: &str, field: &str) -> Refusal {
+        self.record_id = Some(record_id.to_string());
+        self.field = Some(field.to_string());
+        self
+    }
+
+    fn with_field(mut self, field: &str) -> Refusal {
+        self.field = Some(field.to_string());
+        self
+    }
+
+    fn with_expected_found(mut self, expected: Option<&str>, found: Option<&str>) -> Refusal {
+        self.expected = expected.map(|s| s.to_string());
+        self.found = found.map(|s| s.to_string());
+        self
     }
 }
 
@@ -139,22 +164,22 @@ fn truthy(value: Option<&PValue>) -> bool {
     }
 }
 
-fn is_hex64(value: Option<&PValue>) -> bool {
+pub fn is_hex64(value: Option<&PValue>) -> bool {
     matches!(value, Some(PValue::Str(s)) if s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
 }
 
-fn is_hex64_str(value: &str) -> bool {
+pub fn is_hex64_str(value: &str) -> bool {
     value.len() == 64
         && value
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-fn sha256_bytes(data: &[u8]) -> String {
+pub fn sha256_bytes(data: &[u8]) -> String {
     sha256::hex(data)
 }
 
-fn sha256_file(path: &Path) -> Result<String, String> {
+pub fn sha256_file(path: &Path) -> Result<String, String> {
     sha256::hex_file(path)
 }
 
@@ -273,7 +298,8 @@ fn require_nonempty_str(record: &PValue, field: &str, label: &str) -> Result<Str
                 "{label}: bound identity field {} is absent",
                 gov_util::py_repr(field)
             ),
-        ));
+        )
+        .with_record_field(label, field));
     };
     match value.as_str() {
         Some(s) if !s.is_empty() => Ok(s.to_string()),
@@ -283,7 +309,8 @@ fn require_nonempty_str(record: &PValue, field: &str, label: &str) -> Result<Str
                 "{label}: bound identity field {} must be a non-empty string",
                 gov_util::py_repr(field)
             ),
-        )),
+        )
+        .with_record_field(label, field)),
     }
 }
 
@@ -295,7 +322,8 @@ fn require_digest(record: &PValue, field: &str, label: &str) -> Result<String, R
                 "{label}: bound digest field {} is absent",
                 gov_util::py_repr(field)
             ),
-        ));
+        )
+        .with_record_field(label, field));
     };
     match value.as_str() {
         Some(s) if !s.is_empty() => {
@@ -306,7 +334,8 @@ fn require_digest(record: &PValue, field: &str, label: &str) -> Result<String, R
                         "{label}: bound digest field {} is not 64 lowercase hex characters",
                         gov_util::py_repr(field)
                     ),
-                ));
+                )
+                .with_record_field(label, field));
             }
             Ok(s.to_string())
         }
@@ -316,7 +345,8 @@ fn require_digest(record: &PValue, field: &str, label: &str) -> Result<String, R
                 "{label}: bound digest field {} is null/empty",
                 gov_util::py_repr(field)
             ),
-        )),
+        )
+        .with_record_field(label, field)),
     }
 }
 
@@ -409,12 +439,13 @@ fn find_checked_verdict(
                 rel(root, &wrong.path),
                 wrong.object_sha256
             ),
-        ));
+        )
+        .with_expected_found(Some(object_sha), Some(&wrong.object_sha256)));
     }
     Ok((None, None, any_exists))
 }
 
-fn variant_map(manifest: &PValue) -> Result<BTreeMap<(String, i64), PValue>, Refusal> {
+pub fn variant_map(manifest: &PValue) -> Result<BTreeMap<(String, i64), PValue>, Refusal> {
     let mut out = BTreeMap::new();
     if let Some(PValue::Arr(items)) = manifest.get("variants") {
         for entry in items {
@@ -639,7 +670,7 @@ fn rel_path_option(path: Option<&str>) -> PValue {
     path.map(|s| PValue::str(s)).unwrap_or(PValue::Null)
 }
 
-fn build_target_manifest(config_name: &str, root: &Path) -> Result<PValue, Refusal> {
+pub fn build_target_manifest(config_name: &str, root: &Path) -> Result<PValue, Refusal> {
     let cfg = config(config_name).ok_or_else(|| {
         Refusal::new("Usage", format!("unknown experiment config: {config_name}"))
     })?;
@@ -1074,7 +1105,9 @@ fn verify_digest(
                 format!(
                     "{record_id}: {what} {relpath} bytes hash to {found}, bound manifest says {bound_sha}"
                 ),
-            ));
+            )
+            .with_record_field(record_id, field)
+            .with_expected_found(Some(bound_sha), Some(&found)));
         }
         return Ok(true);
     }
@@ -1098,7 +1131,9 @@ fn verify_digest(
             format!(
                 "{record_id}: {what} bound digest {bound_sha} disagrees with committed-manifest digest {fallback} (bytes not recomputed: {relpath})"
             ),
-        ));
+        )
+        .with_record_field(record_id, field)
+        .with_expected_found(Some(fallback), Some(bound_sha)));
     }
     fallbacks.push(PValue::obj(vec![
         ("id", PValue::str(record_id)),
@@ -1109,7 +1144,7 @@ fn verify_digest(
     Ok(false)
 }
 
-fn validate_record(
+pub fn validate_record(
     record: &PValue,
     root: &Path,
     source_record: Option<&PValue>,
@@ -1136,7 +1171,8 @@ fn validate_record(
                     gov_util::py_repr(&exp),
                     gov_util::py_repr(expected)
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "experiment"));
         }
     }
     let operator = require_nonempty_str(record, "operator", &record_id)?;
@@ -1147,13 +1183,14 @@ fn validate_record(
                 "{record_id}: unknown operator {}",
                 gov_util::py_repr(&operator)
             ),
-        ));
+        )
+        .with_record_field(&record_id, "operator"));
     }
     if record.get("index").is_none() {
-        return Err(Refusal::new(
-            "MissingIdentity",
-            format!("{record_id}: index is absent"),
-        ));
+        return Err(
+            Refusal::new("MissingIdentity", format!("{record_id}: index is absent"))
+                .with_record_field(&record_id, "index"),
+        );
     }
     let index = record.get("index").cloned().unwrap_or(PValue::Null);
     let index_i = match &index {
@@ -1165,7 +1202,8 @@ fn validate_record(
         return Err(Refusal::new(
             "MalformedIdentity",
             format!("{record_id}: index must be a non-negative integer"),
-        ));
+        )
+        .with_record_field(&record_id, "index"));
     }
     let expected_id = format!(
         "{}:{operator}:{index_i:03}",
@@ -1175,7 +1213,8 @@ fn validate_record(
         return Err(Refusal::new(
             "MalformedIdentity",
             format!("{record_id}: id does not match experiment/operator/index ({expected_id})"),
-        ));
+        )
+        .with_record_field(&record_id, "id"));
     }
     if let Some(src) = source_record {
         let src_op = src.get("operator").cloned().unwrap_or(PValue::Null);
@@ -1188,7 +1227,8 @@ fn validate_record(
                     pv_str(src.get("operator")),
                     pv_str(src.get("index"))
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "index"));
         }
     }
     let theorem = require_nonempty_str(record, "theorem", &record_id)?;
@@ -1201,7 +1241,9 @@ fn validate_record(
                     gov_util::py_repr(&theorem),
                     gov_util::py_repr(expected)
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "theorem")
+            .with_expected_found(Some(expected), Some(&theorem)));
         }
     }
     let object_path = require_nonempty_str(record, "object_path", &record_id)?;
@@ -1218,7 +1260,8 @@ fn validate_record(
                     "{record_id}: object_path {object_path} != source manifest {}",
                     pv_str(src.get("object_path"))
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "object_path"));
         }
         if src.get("query_path").and_then(PValue::as_str) != Some(query_path.as_str()) {
             return Err(Refusal::new(
@@ -1227,14 +1270,16 @@ fn validate_record(
                     "{record_id}: query_path {query_path} != source manifest {}",
                     pv_str(src.get("query_path"))
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "query_path"));
         }
     }
     if statement_path != query_path {
         return Err(Refusal::new(
             "StatementQueryMismatch",
             format!("{record_id}: statement_path {statement_path} != query_path {query_path}"),
-        ));
+        )
+        .with_record_field(&record_id, "statement_path"));
     }
     let fallback_source = source_record.or(authority_record);
     let fallback_object = fallback_source
@@ -1284,13 +1329,15 @@ fn validate_record(
         return Err(Refusal::new(
             "StatementQueryMismatch",
             format!("{record_id}: statement_sha256 {statement_sha} != query_sha256 {query_sha}"),
-        ));
+        )
+        .with_record_field(&record_id, "statement_sha256"));
     }
     if record.get("kernel_status").is_none() {
         return Err(Refusal::new(
             "MissingIdentity",
             format!("{record_id}: kernel_status is absent"),
-        ));
+        )
+        .with_record_field(&record_id, "kernel_status"));
     }
     let status = record.get("kernel_status").cloned().unwrap_or(PValue::Null);
     let status_str = status.as_str().unwrap_or("");
@@ -1298,13 +1345,15 @@ fn validate_record(
         return Err(Refusal::new(
             "MalformedIdentity",
             format!("{record_id}: kernel_status must be 'checked' or 'not-checked'"),
-        ));
+        )
+        .with_record_field(&record_id, "kernel_status"));
     }
     if record.get("conclusion_sha256").is_none() {
         return Err(Refusal::new(
             "MissingIdentity",
             format!("{record_id}: conclusion_sha256 is absent"),
-        ));
+        )
+        .with_record_field(&record_id, "conclusion_sha256"));
     }
     let conclusion_value = record
         .get("conclusion_sha256")
@@ -1323,7 +1372,8 @@ fn validate_record(
                     format!(
                         "{record_id}: authority manifest marks checked but conclusion is malformed"
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "conclusion_sha256"));
             }
             auth_checked = Some(true);
             auth_conclusion = auth_conclusion_val
@@ -1337,7 +1387,8 @@ fn validate_record(
                         "{record_id}: authority manifest status {} but conclusion non-null",
                         pv_repr(auth_status)
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "conclusion_sha256"));
             }
             auth_checked = Some(false);
         }
@@ -1356,7 +1407,8 @@ fn validate_record(
             return Err(Refusal::new(
                 "ConclusionForUnchecked",
                 format!("{record_id}: kernel_status=not-checked requires conclusion_sha256=null"),
-            ));
+            )
+            .with_record_field(&record_id, "conclusion_sha256"));
         }
         if auth_checked == Some(true) {
             return Err(Refusal::new(
@@ -1364,7 +1416,8 @@ fn validate_record(
                 format!(
                     "{record_id}: bound record is not-checked but authority manifest records checked"
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "kernel_status"));
         }
         if let Some(verdict_path) = record.get("verdict_path") {
             if !verdict_path.is_null() {
@@ -1372,7 +1425,8 @@ fn validate_record(
                     return Err(Refusal::new(
                         "MalformedIdentity",
                         format!("{record_id}: verdict_path must be null or a non-empty string"),
-                    ));
+                    )
+                    .with_record_field(&record_id, "verdict_path"));
                 };
                 let vpath = root.join(vp);
                 if check_bytes && vpath.is_file() {
@@ -1387,7 +1441,8 @@ fn validate_record(
                             format!(
                                 "{record_id}: bound not-checked but {vp} has a checked verdict for this object"
                             ),
-                        ));
+                        )
+                        .with_record_field(&record_id, "kernel_status"));
                     }
                 }
             }
@@ -1402,7 +1457,8 @@ fn validate_record(
                 format!(
                     "{record_id}: bound record is checked but authority manifest does not record checked"
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "kernel_status"));
         }
         if auth_conclusion.as_deref() != Some(conclusion.as_str()) {
             return Err(Refusal::new(
@@ -1411,7 +1467,9 @@ fn validate_record(
                     "{record_id}: conclusion_sha256 {conclusion} != authority manifest {}",
                     auth_conclusion.as_deref().unwrap_or("None")
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "conclusion_sha256")
+            .with_expected_found(Some(&conclusion), auth_conclusion.as_deref()));
         }
     }
     let verdict_path = record.get("verdict_path");
@@ -1420,7 +1478,8 @@ fn validate_record(
             return Err(Refusal::new(
                 "MalformedIdentity",
                 format!("{record_id}: verdict_path must be null or a non-empty string"),
-            ));
+            )
+            .with_record_field(&record_id, "verdict_path"));
         };
         let vpath = root.join(vp);
         if check_bytes && vpath.is_file() {
@@ -1430,7 +1489,8 @@ fn validate_record(
                     return Err(Refusal::new(
                         "MalformedIdentity",
                         format!("{record_id}: verdict_sha256 is not 64 lowercase hex characters"),
-                    ));
+                    )
+                    .with_record_field(&record_id, "verdict_sha256"));
                 }
                 let stored = stored.as_str().unwrap_or("");
                 let found = sha256_bytes(&data);
@@ -1440,7 +1500,9 @@ fn validate_record(
                         format!(
                             "{record_id}: verdict transcript {vp} hashes to {found}, bound manifest says {stored}"
                         ),
-                    ));
+                    )
+                    .with_record_field(&record_id, "verdict_sha256")
+                    .with_expected_found(Some(stored), Some(&found)));
                 }
             }
             let records = parse_verdict_records(&data, &vpath);
@@ -1449,7 +1511,8 @@ fn validate_record(
                 return Err(Refusal::new(
                     "VerdictNotChecked",
                     format!("{record_id}: verdict transcript {vp} has no full checked verdict"),
-                ));
+                )
+                .with_record_field(&record_id, "verdict_path"));
             }
             let matching: Vec<&&ParsedVerdict> = full
                 .iter()
@@ -1462,7 +1525,9 @@ fn validate_record(
                     format!(
                         "{record_id}: verdict binds object {found}, bound target object is {object_sha}"
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "verdict_path")
+                .with_expected_found(Some(&object_sha), Some(found)));
             }
             let mut conclusions: BTreeSet<String> = BTreeSet::new();
             for m in &matching {
@@ -1476,7 +1541,8 @@ fn validate_record(
                         "{record_id}: matching checked verdicts disagree on conclusion: {}",
                         gov_util::py_list_repr(&list)
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "conclusion_sha256"));
             }
             let verdict = matching[0];
             if verdict.theorem != theorem {
@@ -1487,7 +1553,9 @@ fn validate_record(
                         gov_util::py_repr(&verdict.theorem),
                         gov_util::py_repr(&theorem)
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "theorem")
+                .with_expected_found(Some(&theorem), Some(&verdict.theorem)));
             }
             if verdict.conclusion_sha256 != conclusion {
                 return Err(Refusal::new(
@@ -1496,7 +1564,9 @@ fn validate_record(
                         "{record_id}: bound conclusion_sha256 {conclusion} != verdict conclusion {}",
                         verdict.conclusion_sha256
                     ),
-                ));
+                )
+                .with_record_field(&record_id, "conclusion_sha256")
+                .with_expected_found(Some(&conclusion), Some(&verdict.conclusion_sha256)));
             }
             if let Some(stored_vobj) = record.get("verdict_object_sha256").filter(|v| !v.is_null())
             {
@@ -1506,7 +1576,8 @@ fn validate_record(
                         format!(
                             "{record_id}: verdict_object_sha256 is not 64 lowercase hex characters"
                         ),
-                    ));
+                    )
+                    .with_record_field(&record_id, "verdict_object_sha256"));
                 }
                 let stored_vobj = stored_vobj.as_str().unwrap_or("");
                 if stored_vobj != verdict.object_sha256 {
@@ -1516,7 +1587,9 @@ fn validate_record(
                             "{record_id}: recorded verdict_object_sha256 {stored_vobj} != verdict object {}",
                             verdict.object_sha256
                         ),
-                    ));
+                    )
+                    .with_record_field(&record_id, "verdict_object_sha256")
+                    .with_expected_found(Some(&verdict.object_sha256), Some(stored_vobj)));
                 }
             }
             report.set("verdict_recomputed", PValue::Bool(true));
@@ -1535,7 +1608,8 @@ fn validate_record(
                 format!(
                     "{record_id}: verdict transcript {vp} is absent and no committed verdict conclusion fallback matches"
                 ),
-            ));
+            )
+            .with_record_field(&record_id, "verdict_path"));
         }
     } else if auth_checked == Some(true) && auth_conclusion.as_deref() == Some(conclusion.as_str())
     {
@@ -1551,13 +1625,14 @@ fn validate_record(
             format!(
                 "{record_id}: checked target has no verdict_path and no authority conclusion fallback"
             ),
-        ));
+        )
+        .with_record_field(&record_id, "verdict_path"));
     }
     report.set("fallbacks", PValue::arr(fallbacks));
     Ok(report)
 }
 
-fn validate_manifest(
+pub fn validate_manifest(
     data: &PValue,
     root: &Path,
     config_name: Option<&str>,

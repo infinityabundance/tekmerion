@@ -215,40 +215,6 @@ fn str_or_empty(value: Option<&Json>) -> String {
     }
 }
 
-fn has_failure_signature_line(line: &str, structural_only: bool) -> bool {
-    let lower = line.to_ascii_lowercase();
-    if structural_only {
-        let structural = (lower.contains("can't find ")
-            || lower.contains("cant find ")
-            || lower.contains("can\u{2019}t find "))
-            && lower.contains("bytes_loaded");
-        if structural {
-            return true;
-        }
-    }
-    let signatures = [
-        "tacticexception",
-        "tactic exception",
-        "processfailed",
-        "failure",
-        "failed",
-        "exception",
-        "error",
-        "refused",
-        "reject",
-        "cap:",
-        "cap.sh:",
-        "traceback",
-        "timeout",
-        "out of memory",
-        "abort",
-        "bytes_loaded",
-        "missing",
-        "mismatch",
-    ];
-    signatures.iter().any(|needle| lower.contains(needle))
-}
-
 fn count_message_lines(data: &[u8]) -> i64 {
     if data.is_empty() {
         return 0;
@@ -258,49 +224,9 @@ fn count_message_lines(data: &[u8]) -> i64 {
 }
 
 fn bounded_failure_message(raw_text: &str, failure_class: &str) -> (Vec<u8>, bool) {
-    let lines: Vec<&str> = splitlines_py(raw_text);
-    let mut truncated = false;
-    let mut selected: Vec<&str> = if failure_class == "structural_signature" {
-        let structural: Vec<&str> = lines
-            .iter()
-            .copied()
-            .filter(|line| has_failure_signature_line(line, true))
-            .collect();
-        if !structural.is_empty() {
-            structural
-        } else {
-            lines
-                .iter()
-                .copied()
-                .filter(|line| has_failure_signature_line(line, false))
-                .collect()
-        }
-    } else {
-        lines
-            .iter()
-            .copied()
-            .filter(|line| has_failure_signature_line(line, false))
-            .collect()
-    };
-    if selected.is_empty() {
-        if lines.len() > MAX_FAILURE_MESSAGE_LINES {
-            truncated = true;
-        }
-        let start = lines.len().saturating_sub(MAX_FAILURE_MESSAGE_LINES);
-        selected = lines[start..].to_vec();
-        if selected.is_empty() {
-            return (Vec::new(), false);
-        }
-    } else if selected.len() > MAX_FAILURE_MESSAGE_LINES {
-        selected.truncate(MAX_FAILURE_MESSAGE_LINES);
-        truncated = true;
-    }
-    let mut data = format!("{}\n", selected.join("\n")).into_bytes();
-    if data.len() > MAX_FAILURE_MESSAGE_BYTES {
-        data.truncate(MAX_FAILURE_MESSAGE_BYTES);
-        truncated = true;
-    }
-    (data, truncated)
+    // Python re_adjudicate.py delegates ledger validation to attempt_ledger.py;
+    // share the exact same bounded-excerpt implementation here.
+    crate::tools::attempt_ledger::bounded_failure_message(raw_text, failure_class)
 }
 
 fn validate_failure_information(info: &Json, transcript_raw: Option<&[u8]>) -> Vec<String> {
@@ -422,7 +348,7 @@ fn py_json_repr(value: Option<&Json>) -> String {
     }
 }
 
-fn validate_ledger_data(
+pub fn validate_ledger_data(
     ledger: &Json,
     ledger_path: &str,
     base_dir: Option<&str>,
@@ -824,7 +750,7 @@ fn validate_ledger_data(
     problems
 }
 
-fn validate_ledger_file(
+pub fn validate_ledger_file(
     path: &Path,
     base_dir: Option<&str>,
     require_transcripts: bool,
@@ -1441,7 +1367,7 @@ fn admit(path: &Path) -> (i32, String) {
     (rc, out)
 }
 
-fn persist_attempt_evidence(
+pub fn persist_attempt_evidence(
     obs_dir: &Path,
     workdir: &Path,
     require_valid: bool,

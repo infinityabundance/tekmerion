@@ -45,7 +45,11 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // XCII.318 shifted this site from 210 to 215 by forwarding the object/query
     // to the emitter on the partial path; the site and its reason are unchanged.
     ("tools/capture_emitted.sh", 215, FailOpenKind::ShellOrTrue),
-    ("tools/residual_capture.sh", 162, FailOpenKind::SilentCatch),
+    // T11.131.8 replaced the resident inline Python prefix extractor with the
+    // native `script_support residual-prefix` call, removing 30 lines above
+    // this annotated handler and shifting it from 162 to 132; the site and its
+    // reason are unchanged.
+    ("tools/residual_capture.sh", 132, FailOpenKind::SilentCatch),
     // T11.59.3 (`71619c5`) inserted the bytes_loaded retry block above this
     // annotated handler, shifting it from 363 to 425; the site and its reason
     // are unchanged.  T11.95.2 (XCII.554) inserted the sealed-manifest binding,
@@ -58,9 +62,11 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // the library trust guard invocation above it, shifting the site from 507
     // to 537; the site and its reason are unchanged.  T11.118.7 (kernel
     // attempt ledger and constructor-switch accounting) inserted the default
-    // constructor tracking above it, shifting the site from 537 to 553; the
-    // site and its reason are unchanged.
-    ("tools/sealed_capture.sh", 553, FailOpenKind::SilentCatch),
+    // constructor tracking above it, shifting the site from 537 to 553; T11.131.8a
+    // then replaced the Python tool callers with native binaries, removing 15
+    // lines above this handler and shifting it from 553 to 538; the site and
+    // its reason are unchanged.
+    ("tools/sealed_capture.sh", 538, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

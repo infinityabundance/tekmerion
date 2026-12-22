@@ -3177,7 +3177,7 @@ fn cli_emission(args: &[String]) -> i32 {
     }
 }
 
-struct KernelArgs {
+pub struct KernelArgs {
     common: CommonArgs,
     mutant_id: String,
     answer: PathBuf,
@@ -3187,11 +3187,11 @@ struct KernelArgs {
     cap: String,
     timeout_s: i64,
     sealed_timeout_s: i64,
-    attempt_budget: Option<i64>,
+    pub attempt_budget: Option<i64>,
     clang: String,
 }
 
-fn parse_kernel(args: &[String]) -> Result<KernelArgs, String> {
+pub fn parse_kernel(args: &[String]) -> Result<KernelArgs, String> {
     let root = root();
     let mut common = CommonArgs {
         manifest: default_manifest(&root),

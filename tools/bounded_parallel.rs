@@ -350,6 +350,7 @@ where
     let max_active = AtomicUsize::new(0);
     let reverse_stagger = matches!(stagger, Stagger::TestReverseMicros(_));
     let next_complete = AtomicUsize::new(n.saturating_sub(1));
+    let claimed = AtomicUsize::new(0);
 
     let delay_for = |index: usize| -> u64 {
         match stagger {
@@ -409,6 +410,16 @@ where
                     };
                     let now_active = active.fetch_add(1, AtomicOrdering::SeqCst) + 1;
                     max_active.fetch_max(now_active, AtomicOrdering::SeqCst);
+                    if reverse_stagger {
+                        // Test-only deterministic hook: wait until every planned
+                        // worker holds its first task before any task proceeds.
+                        // This makes max_active deterministic under host load
+                        // without changing production (ReverseMicros) scheduling.
+                        claimed.fetch_add(1, AtomicOrdering::SeqCst);
+                        while claimed.load(AtomicOrdering::SeqCst) < spawned_workers {
+                            std::thread::yield_now();
+                        }
+                    }
                     let delay = delay_for(index);
                     if delay > 0 {
                         std::thread::sleep(Duration::from_micros(delay));
@@ -2003,12 +2014,8 @@ fn run_selftest() -> Result<String, String> {
     let sparse_reference = sparse_serial_outcome(&system, sparse::Algorithm::Auto, limits, &plan1)?;
     let sparse_serial_mod =
         sparse_modular_parallel_outcome(&system, limits, &plan1, Stagger::None)?;
-    let sparse_parallel_mod = sparse_modular_parallel_outcome(
-        &system,
-        limits,
-        &plan4,
-        Stagger::TestReverseMicros(200),
-    )?;
+    let sparse_parallel_mod =
+        sparse_modular_parallel_outcome(&system, limits, &plan4, Stagger::TestReverseMicros(200))?;
     let sparse_blocks_serial = sparse_blocks_parallel_outcome(
         &system,
         sparse::Algorithm::Auto,
@@ -3093,8 +3100,7 @@ mod tests {
             Stagger::TestReverseMicros(50),
         ];
         for workers in 1..=4usize {
-            let plan =
-                compute_worker_plan(43 * 1024, workers, 4096, 1024, 4096, 16).unwrap();
+            let plan = compute_worker_plan(43 * 1024, workers, 4096, 1024, 4096, 16).unwrap();
             for stagger in staggers {
                 let tasks: Vec<usize> = (0..16).collect();
                 let run = run_pool(tasks, &plan, stagger, |_, i| {

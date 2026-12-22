@@ -1,0 +1,21 @@
+Cap/resource notes (actual observed output):
+
+free -g before tests:
+               total        used        free      shared  buff/cache   available
+Mem:             125          20         100           0           4         104
+Swap:            125          28          97
+
+Every test/gate invocation used:
+tools/cap.sh --timeout 900 8G -- env CARGO_INCREMENTAL=0 \
+  CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 \
+  CARGO_PROFILE_TEST_OPT_LEVEL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+  CARGO_PROFILE_DEV_CODEGEN_UNITS=16 cargo test --offline -j1 ...
+
+Cap preflight allowed 8G (required_available_kb=25165824; available 103-104 GB):
+cap.sh: preflight memory available_gb=104 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+
+Three gate invocations were initially launched in parallel by mistake and refused by the
+single heavy-session lock (rc=75):
+cap.sh: heavy-session lock busy: /mnt/1tb_kingston/Tekmerion/.bench/.heavy.lock is held by another capped run; refusing to launch (one heavy session at a time)
+They were rerun sequentially; all final logs are in this directory. No cap fired and no
+OOM occurred.

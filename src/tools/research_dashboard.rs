@@ -137,7 +137,7 @@ pub fn extract_refs(text: &str) -> Vec<String> {
             }
         }
     }
-    let re2 = Regex::new(r"\b((?:RV|XC|POLY|LXXXVII|TELOS)\.\d+[A-Za-z0-9.]*)\b").unwrap();
+    let re2 = Regex::new(r"\b((?:RV|XCII|XC|POLY|LXXXVII|TELOS)\.\d+[A-Za-z0-9.]*)\b").unwrap();
     for found in re2.find_iter(text) {
         if let Some(m) = found.group(text, 1) {
             refs.insert(m.to_string());
@@ -674,7 +674,7 @@ fn counter_from_rows(rows: &[BTreeMap<String, String>], key: &str) -> Vec<(Strin
     sorted_counts(rows.iter().map(|r| row_get(r, key).to_string()))
 }
 
-fn derive_metrics(root: &Path) -> Result<PValue, String> {
+pub fn derive_metrics(root: &Path) -> Result<PValue, String> {
     let cov_summary = load_json(root, "research/axis-a/coverage-summary.json")?;
     let cov_rows = load_csv(root, "research/axis-a/coverage.csv")?;
     let status_counts = counter_from_rows(&cov_rows, "status");
@@ -1965,7 +1965,7 @@ fn get_str_or(value: &PValue, key: &str, default: &str) -> String {
     value.get_str(key).unwrap_or(default).to_string()
 }
 
-fn metric_rows(m: &PValue) -> Vec<Vec<String>> {
+pub fn metric_rows(m: &PValue) -> Vec<Vec<String>> {
     let c = val(m, "coverage");
     let e = val(m, "emission");
     let dim = val(m, "evidence");

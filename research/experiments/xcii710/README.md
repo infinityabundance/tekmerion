@@ -7,12 +7,16 @@ theorem generator prototype.
 
 ## Files
 
-- `upstream_baseline.py` / `upstream-baseline.json` — reproducible counts over
-  public `problems.json` query/category/metadata fields only (no proof file is
-  opened). See the receipt `research/receipts/xcii710-constant-time-loop-select.md`
-  for the method and the caveat that public query metadata does not expose
-  routine two-run CT theorems.
-- `gen_event_trace.py` — deterministic generator: from a JSON instance
+- `experiment_xcii710_upstream_baseline` (native; Python prototype
+  `upstream_baseline.py` retired in `research/rust-port-deletions.json`) /
+  `upstream-baseline.json` — reproducible counts over public `problems.json`
+  query/category/metadata fields only (no proof file is opened). See the
+  receipt `research/receipts/xcii710-constant-time-loop-select.md` for the
+  method and the caveat that public query metadata does not expose routine
+  two-run CT theorems.
+- `experiment_xcii710_gen_event_trace` (native; Python prototype
+  `gen_event_trace.py` retired in `research/rust-port-deletions.json`) —
+  deterministic generator: from a JSON instance
   description it emits an OCaml/HOL Light file that proves the `ensures` safety
   specification (with `f_events` / `read events`) and derives a generic two-run
   event-trace theorem from that safety theorem with the `prove_run` helper.
@@ -28,8 +32,8 @@ theorem generator prototype.
 ## Reproduce
 
 ```sh
-python3 research/experiments/xcii710/upstream_baseline.py --check
-python3 research/experiments/xcii710/gen_event_trace.py \
+target/debug/experiment_xcii710_upstream_baseline --check
+target/debug/experiment_xcii710_gen_event_trace \
   --instance research/experiments/xcii710/instance_loop_select.json \
   --out research/experiments/xcii710/loop_select_ct.ml --check
 research/experiments/xcii710/run_event_trace.sh \

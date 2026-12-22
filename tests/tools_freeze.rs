@@ -714,9 +714,11 @@ fn a_manifest_without_configuration_still_parses_and_warns() {
 fn a_configuration_that_omits_a_variable_is_refused() {
     let extra = "\"configuration\":{\"env\":{\"TEKMERION_ALG_CLOSE\":\"unset\"},\"flags\":{\"mode\":\"unspecified\",\"stamp\":\"unspecified\",\"force\":\"unspecified\",\"slice\":\"off\"}}";
     let doc = base_doc().replace("\"runtime\":null", &format!("{extra},\"runtime\":null"));
+    // ALL_ENV_VARS is sorted; with only TEKMERION_ALG_CLOSE supplied the first
+    // missing declared variable is TEKMERION_ADJUDICATOR.
     expect_refused(
         freeze::parse(doc.as_bytes(), Path::new("m.json")),
-        "missing TEKMERION_BREAK_ACC",
+        "missing TEKMERION_ADJUDICATOR",
     );
 }
 

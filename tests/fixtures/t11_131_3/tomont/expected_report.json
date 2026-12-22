@@ -82,6 +82,12 @@
     },
     "transcript": "/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_3/tomont/workdir/capture/verdict.transcript",
     "transcript_sha256": "2c7b31a0a7b80db320a65c4dbf4e9af89c9be84f86501ffa697b9ad6ab4d541c",
+    "tree_counters": {
+      "branch_completions": 0,
+      "max_binary_atoms_per_branch": 0,
+      "outer_branches": 0,
+      "split_nodes": 0
+    },
     "verdict_line": "===VERDICT=== ok"
   }
 }

@@ -14,7 +14,7 @@ use crate::tools::sha256;
 pub const MAX_TARGETS: usize = 4;
 pub const SELECTION_RULE: &str = "Take sorted active reserve ids whose typed query shape has a valid kernel-checked witness (exposed target or private/dev-corpus routine of the same typed query shape), up to 4 targets; if none, do not spend.";
 
-fn build_selection(root: &Path) -> Result<PValue, String> {
+pub fn build_selection(root: &Path) -> Result<PValue, String> {
     let reserve_path = root.join("research/axis-a/sealed-reserve.json");
     let reserve_raw = read_bytes(&reserve_path)?;
     let reserve: PValue = crate::tools::json::parse_exact(&reserve_raw)

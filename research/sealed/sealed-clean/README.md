@@ -42,7 +42,7 @@ tools/build_sealed_clean_image.sh --arch arm --out .bench/sealed-clean --cap 16G
 tools/build_sealed_clean_image.sh --arch x86 --out .bench/sealed-clean --cap 16G --timeout 300
 
 # verify the frozen image, closure, policy and existing preloaded trust fence
-python3 tools/sealed_clean_image.py audit \
+target/debug/sealed_clean_image audit \
   --image .bench/sealed-clean/arm/image \
   --meta .bench/sealed-clean/arm/build/sealed_clean_meta.ml
 
@@ -57,7 +57,7 @@ byte-for-byte (the server binary is built from them and is git-ignored under
 ## Sealed-clean capture through the warm fork server
 
 ```sh
-tools/cap.sh --timeout 300 16G -- python3 tools/sealed_clean_capture.py \
+tools/cap.sh --timeout 300 16G -- target/debug/sealed_clean_capture \
   --task arm.bignum_add.BIGNUM_ADD_CORRECT --arch arm \
   --statement research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/statement.txt \
   --object .bench/s2n-bignum/arm/generic/bignum_add.o \
@@ -69,13 +69,13 @@ tools/cap.sh --timeout 300 16G -- python3 tools/sealed_clean_capture.py \
 For a long-lived warm server, start
 `.bench/sealed-clean/arm/bin/sealed_clean_server.exe --image ... --socket ...`
 once and pass `--server-socket <sock> [--server-log <log>]` to
-`tools/sealed_clean_capture.py`.  Each obligation gets a fresh fork child
+`native sealed_clean_capture`.  Each obligation gets a fresh fork child
 (closed inherited FDs, fresh 0700 scratch dir, plugin loaded in child only,
 parent HOL state verified unchanged, scratch purged).
 
 The driver refuses `--extra-module mont_help` / `dev_moduli` (only
 `x25_bignum_defs` is allowed), checks every library file digest against the
-frozen image, runs the existing `tools/library_trust_guard.py` (so a preloaded
+frozen image, runs the existing `native library_trust_guard` (so a preloaded
 Mont_help marker/Marshal library is refused without any dev opt-in), refuses
 reachable upstream proof modules, and runs the same independent adjudicator as
 `tools/sealed_capture.sh`.
@@ -83,7 +83,7 @@ reachable upstream proof modules, and runs the same independent adjudicator as
 ## Cold single-obligation mode (T11.117.2)
 
 For a reserve or witness obligation that must run cold without the fork server,
-pass `--mode cold` to `tools/sealed_clean_capture.py`.  The driver builds the
+pass `--mode cold` to `native sealed_clean_capture`.  The driver builds the
 same per-obligation `.cmxs` plugin and, outside the frozen image directory,
 compiles the cold loader from `tools/sealed_clean_cold_main.ml` and the
 committed `meta.<arch>.ml` pin.  The cold loader verifies the manifest SHA-256,
@@ -113,14 +113,14 @@ completion order; progress lines go to the server log.
 Example bounded obligation batch (run under `tools/cap.sh --timeout ... 16G --`):
 
 ```sh
-python3 tools/sealed_clean_batch.py \
+target/debug/sealed_clean_batch \
   --spec batch.json --image-dir .bench/sealed-clean/arm/image \
   --workdir .bench/t1111164/obligation_batch \
   --workers 2 --memory-budget-gb 16 --per-worker-memory-gb 4 --cap 16G --timeout 300
 ```
 
-`tools/sealed_clean_batch.py` computes safe concurrency from `free -g` and the
-3x-cap safety rule, builds obligation plugins via `sealed_clean_capture.py
+`native sealed_clean_batch` computes safe concurrency from `free -g` and the
+3x-cap safety rule, builds obligation plugins via `sealed_clean_capture` (native)
 --build-only` under the compile cap, sends one batch, adjudicates each job and
 writes `batch-manifest.deterministic.json` (ordered, timing-free records with a
 canonical `deterministic_results_digest`) plus `batch-manifest.json` (same order
@@ -130,12 +130,12 @@ with timings/PIDs).
 
 ```sh
 # single-request isolation regression (25 checks)
-tools/cap.sh --timeout 600 16G -- python3 tools/sealed_clean_fork_selftest.py \
+tools/cap.sh --timeout 600 16G -- target/debug/sealed_clean_fork_selftest \
   --image-dir .bench/sealed-clean/arm/image \
   --workdir .bench/t1111163/selftest --cap 16G --timeout 300
 
 # bounded parallel batch + isolation/adversarial selftest (23 checks)
-tools/cap.sh --timeout 900 16G -- python3 tools/sealed_clean_parallel_selftest.py \
+tools/cap.sh --timeout 900 16G -- target/debug/sealed_clean_parallel_selftest \
   --image-dir .bench/sealed-clean/arm/image \
   --workdir .bench/t1111164/parallel_selftest --cap 16G --timeout 300
 ```
@@ -154,7 +154,7 @@ the batch CLI manifest.
 
 ## Instruction-effect and prefix simulation cache (T11.116.5)
 
-`tools/instruction_sim_cache.py` is an **isolated** task-local cache layer for
+`native instruction_sim_cache` is an **isolated** task-local cache layer for
 decoded instruction effects (`(instruction bytes, arch)`) and unchanged
 simulation prefixes.  It is not part of the sealed-clean kernel image, does not
 alter the trusted base or the frozen manifests/metas, and is fenced as follows:
@@ -173,7 +173,7 @@ alter the trusted base or the frozen manifests/metas, and is fenced as follows:
   permitted.
 
 ```sh
-python3 tools/instruction_sim_cache.py measure \
+target/debug/instruction_sim_cache measure \
   --objects tests/fixtures/bench/s2n-bignum/arm/generic/bignum_add.o \
             tests/fixtures/bench/s2n-bignum/x86/generic/bignum_add.o \
   --workdir .bench/t1111165/measure --mode development \
@@ -185,7 +185,7 @@ isolated cache hit/miss and equivalence check, not a kernel speedup claim.
 
 ## Content-addressed lemma cache and incremental re-checking (T11.116.6)
 
-`tools/lemma_cache.py` is an **isolated** cache and incremental re-checking
+`native lemma_cache` is an **isolated** cache and incremental re-checking
 layer for proved lemmas/obligations.  It is not part of the sealed-clean kernel
 image, does not alter the trusted base or the frozen manifests/metas, and is
 fenced as follows:
@@ -215,8 +215,8 @@ fenced as follows:
   satisfy admission.
 
 ```sh
-python3 tools/lemma_cache.py context
-python3 tools/lemma_cache.py demo --workdir .bench/t1111166/demo_dev \
+target/debug/lemma_cache context
+target/debug/lemma_cache demo --workdir .bench/t1111166/demo_dev \
   --mode development --task-id t11.116.6-demo
 ```
 
@@ -237,10 +237,10 @@ prohibited theorem names, `Mont_help`/preloaded image, target-specific
 proofs), explicit provenance/capabilities, immutable task-local namespaces and
 the process/FD/temp/environment/cross-worker isolation boundary.
 
-`tools/acceleration_policy.py` is the fail-closed validator/checker; it verifies
+`native acceleration_policy` is the fail-closed validator/checker; it verifies
 the policy against the committed `Mont_help` theorem-name table, the
 sealed-clean allowlist/frozen manifests/metadata, the cache tool constants and
-the server/driver/guard enforcement markers.  `tests/test_acceleration_policy.py`
+the server/driver/guard enforcement markers.  `tests/t11_131_8d_batch/acceleration_policy.rs`
 is the permanent adversarial contamination suite (prohibited theorem names,
 poisoned caches, modified manifests, inherited FDs, shared temp directories,
 environment variables, cross-worker communication, cross-task cache entries,
@@ -249,9 +249,9 @@ cached-vs-uncached firing control.  No `src/**` change or image-pin change
 occurred; the policy/checker/tests are an isolated enforcement layer.
 
 ```sh
-python3 tools/acceleration_policy.py validate
-python3 -m unittest tests.test_acceleration_policy -v
-python3 tools/acceleration_policy.py firing-control \
+target/debug/acceleration_policy validate
+cargo test --offline --test t11_131_8d_python_test_batch acceleration_policy
+target/debug/acceleration_policy firing-control \
   --workdir .bench/t11111610/firing --mode sealed --out /tmp/firing.json
 ```
 

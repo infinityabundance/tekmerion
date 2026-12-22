@@ -6,7 +6,9 @@ to production benchmark rows).
 
 ## Files
 
-- `classify_montmul_rows.py` — deterministic classifier over all 80
+- `experiment_xcii694_classify_montmul_rows` (native; `src/tools/montmul_classify.rs`;
+  Python prototypes `classify_montmul_rows.py` and `test_classifier.py` retired
+  in `research/rust-port-deletions.json`) — deterministic classifier over all 80
   unsupported `coverage.csv` rows whose op is `montmul`, `montsqr`, `amontmul`
   or `amontsqr`.  It reads only public queries/objects and committed ledgers /
   witness records, runs the existing frozen `target/release/emit` /
@@ -16,19 +18,19 @@ to production benchmark rows).
 - `classification.json` — full per-row records, witness validation, summary
   counts and dev-constructor search result (deterministic, no timestamp).
 - `classification.csv` — one-row-per-task table.
-- `test_classifier.py` — tests for determinism (full byte-identical rebuild),
-  scope/refusal distribution, fail-closed witness validation, query/object
-  resolution units and the proof-open guard.
 
 ## Reproduce
 
 ```sh
-python3 research/experiments/xcii694/classify_montmul_rows.py --check
-python3 research/experiments/xcii694/test_classifier.py -v
+cargo test --offline --test t11_131_7g_experiments_batch2
+target/debug/experiment_xcii694_classify_montmul_rows --check
 ```
 
-No human proof is opened.  The classifier installs a Python audit hook that
-refuses `/proofs/`, `.ml`, `.bench/ml_files` and `s2n-bignum-bench` paths.
+The native tests cover determinism (full byte-identical rebuild),
+scope/refusal distribution, fail-closed witness validation, query/object
+resolution units and the proof-open guard. No human proof is opened; the
+native classifier refuses `/proofs/`, `.ml`, `.bench/ml_files` and
+`s2n-bignum-bench` paths.
 
 ## Result
 

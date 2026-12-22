@@ -6,8 +6,11 @@ This directory is **exploration-plane tooling**. It is not production code.
   any public API. Nothing under `src/**` references it.
 - It adds **nothing** to `Cargo.toml`, the crate include list, or any build
   input. It is not compiled by `cargo` and is not part of a release.
-- It uses **only the Python 3 standard library**. It needs no cargo, no HOL, no
-  network, no solver and no `.bench` artefact.
+- Its Python prototypes (`demo.py`, `lifecycle.py`, `test_lifecycle.py`) are
+  retired in `research/rust-port-deletions.json`; the native Rust port is
+  `src/tools/dev_assurance_lifecycle_demo.rs` + `src/tools/dev_assurance_lifecycle_lifecycle.rs`
+  and the binary `dev_assurance_lifecycle_demo`. It needs no HOL, no network, no
+  solver and no `.bench` artefact.
 - It does **not check a proof**, run a kernel, invoke a checker, or promote a
   claim to `checked` on its own authority. It records and enforces the *state*
   of evidence that other tools produce.
@@ -20,8 +23,10 @@ cannot change production behaviour, dependencies, or a published claim.
 `dev/assurance_lifecycle` is a **development model** of the lifecycle the
 production path needs. It is **not** a second admission authority.
 
-- Production admission remains **`tools/evidence_dimensions.py` and the checker
-  verdict**. That is the only admission authority.
+- Production admission remains **the native `evidence_dimensions` tool and the
+  checker verdict**. That is the only admission authority. (The retired Python
+  prototype `tools/evidence_dimensions.py` is recorded in
+  `research/rust-port-deletions.json`.)
 - This model must **not** be connected as a competing source of assurance
   truth: no production tool, checker, emitter, compiler, scheduler or release
   process may read its state to decide whether a claim is admitted.
@@ -287,15 +292,17 @@ exploration-plane rules.
 ## Commands
 
 ```sh
-# 22 tests: 12 adversarial scenarios plus positive lifecycle tests.
-cd dev/assurance_lifecycle && python3 -m unittest -v test_lifecycle
-
 # End-to-end demonstration; exits non-zero if an invariant is violated.
-python3 dev/assurance_lifecycle/demo.py
+target/debug/dev_assurance_lifecycle_demo
 
-# Syntax check (standard library only).
-python3 -m py_compile dev/assurance_lifecycle/*.py
+# Native test suite (includes the 12 adversarial scenarios and positive tests).
+cargo test --offline --test t11_131_8e_python_test_batch assurance_lifecycle
+cargo test --offline --test t11_131_7e_boundary_access_dev_prototypes assurance_lifecycle
 ```
+
+The Python prototype files were retired in T11.131.8; the native port lives in
+`src/tools/dev_assurance_lifecycle_lifecycle.rs`, `src/tools/dev_assurance_lifecycle_demo.rs`
+and `src/bin/dev_assurance_lifecycle_demo.rs`.
 
 ## Adversarial scenarios mapped to tests
 

@@ -1,0 +1,3149 @@
+cap.sh: preflight memory available_gb=100 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4949:26
+     |
+4949 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+     = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+     |
+4949 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4949 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4952:26
+     |
+4952 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+help: remove these parentheses
+     |
+4952 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4952 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `MASK64`
+ --> src/tools/dev_corpus_cmul.rs:9:73
+  |
+9 |     parse_arm_disassembly, parse_x86_disassembly, ArmMachine, Ins, Rng, MASK64,
+  |                                                                         ^^^^^^
+
+warning: unused import: `MASK64`
+  --> src/tools/dev_corpus_cmul_real.rs:10:87
+   |
+10 |     histogram, histogram_ins, json_histogram, parse_x86_disassembly, x86_layout, Ins, MASK64,
+   |                                                                                       ^^^^^^
+
+warning: unused imports: `big_mod_mul` and `json_histogram`
+  --> src/tools/dev_corpus_mod.rs:9:77
+   |
+ 9 |     big_decimal, big_from_u64, big_hex, big_is_odd, big_limbs_u64, big_mod, big_mod_mul, big_pow2,
+   |                                                                             ^^^^^^^^^^^
+10 |     emit, json_histogram, parse_x86_disassembly, x86_layout, Ins, Rng,
+   |           ^^^^^^^^^^^^^^
+
+warning: unused import: `Failure`
+ --> src/tools/dev_dsfb_discovery_demo.rs:4:22
+  |
+4 | use dsfb::{Coverage, Failure, Rule};
+  |                      ^^^^^^^
+
+warning: unused import: `crate::tools::dev_todo_tracker_parser as census_parser`
+ --> src/tools/dev_todo_tracker_review.rs:7:5
+  |
+7 | use crate::tools::dev_todo_tracker_parser as census_parser;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> src/tools/failed_construction_benchmark.rs:12:17
+   |
+12 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                 ^^^^^^^
+
+warning: unused import: `py_round`
+  --> src/tools/failed_construction_benchmark.rs:15:59
+   |
+15 | use crate::tools::measurement_util::{self, py_float_repr, py_round, PValue};
+   |                                                           ^^^^^^^^
+
+warning: unused import: `BTreeMap`
+ --> src/tools/frozen_artifact.rs:5:24
+  |
+5 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `HashMap`
+ --> src/tools/lemma_cache.rs:4:44
+  |
+4 | use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+  |                                            ^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src/tools/marginal_cost.rs:7:5
+  |
+7 | use std::fs;
+  |     ^^^^^^^
+
+warning: unused import: `crate::tools::measurement_util::py_round`
+  --> src/tools/mutation_harness.rs:15:5
+   |
+15 | use crate::tools::measurement_util::py_round;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Json`
+  --> src/tools/profile_sealed_check.rs:17:32
+   |
+17 | use crate::tools::json::{self, Json};
+   |                                ^^^^
+
+warning: unused import: `FileTypeExt`
+  --> src/tools/proof_access.rs:14:25
+   |
+14 | use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+   |                         ^^^^^^^^^^^
+
+warning: unused import: `RoleResult`
+  --> src/tools/redteam_corpus.rs:13:44
+   |
+13 | use crate::tools::claim_assessment::{self, RoleResult};
+   |                                            ^^^^^^^^^^
+
+warning: unused import: `std::process::Command`
+  --> src/tools/redteam_pipeline.rs:10:5
+   |
+10 | use std::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/reserve_scope.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `SystemTime` and `UNIX_EPOCH`
+  --> src/tools/sealed_clean_batch.rs:11:26
+   |
+11 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                          ^^^^^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/sealed_manifest_build.rs:4:23
+  |
+4 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_manifests.rs:13:23
+   |
+13 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `crate::tools::evidence_util as eu`
+  --> src/tools/sealed_manifests.rs:16:5
+   |
+16 | use crate::tools::evidence_util as eu;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PolicyRefusal`
+  --> src/tools/sealed_perf_gate.rs:15:53
+   |
+15 | use crate::tools::acceleration_policy::{self as ap, PolicyRefusal};
+   |                                                     ^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_prereg.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/self_containment_status.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/self_containment_status.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `parse_peak_rss` and `py_bool_j`
+  --> src/tools/tiered_exact_arith_bench.rs:11:57
+   |
+11 |     find_in_path, get_path, get_path_clone, parse_json, parse_peak_rss, path_string, py_bool_j,
+   |                                                         ^^^^^^^^^^^^^^               ^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/tiered_exact_arith_bench.rs:15:29
+   |
+15 | use crate::tools::py_json::{self, J};
+   |                             ^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/xcii669_sweep.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `count_ledger_lines`
+  --> src/tools/xcii672_part_b.rs:16:5
+   |
+16 |     count_ledger_lines, get_bool, get_i64, get_or_null, get_str, get_truthy, ledger_path,
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+ --> src/tools/xcii672_sweep.rs:9:5
+  |
+9 | use crate::tools::sha256;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `get_truthy`
+  --> src/tools/xcii672_sweep.rs:13:77
+   |
+13 |     classify_count_madd, count_ledger_lines, get_i64, get_or_null, get_str, get_truthy,
+   |                                                                             ^^^^^^^^^^
+
+warning: unused import: `RegexOptions`
+  --> src/tools/xcii695_reports.rs:16:46
+   |
+16 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/xcii695_reports.rs:18:29
+   |
+18 | use crate::tools::py_json::{self, ParseOptions, J};
+   |                             ^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> src/tools/xcii708_report.rs:5:5
+  |
+5 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/xcii708_report.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `std::io::Write`
+ --> src/tools/xcii_widened_generator.rs:6:5
+  |
+6 | use std::io::Write;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `Stdio`
+ --> src/tools/xcii_widened_generator.rs:9:29
+  |
+9 | use std::process::{Command, Stdio};
+  |                             ^^^^^
+
+warning: unnecessary parentheses around `if` condition
+   --> src/tools/xcii_widened_generator.rs:242:20
+    |
+242 |                 if (key == "object_sha256" || key == "object_sha") {
+    |                    ^                                             ^
+    |
+help: remove these parentheses
+    |
+242 -                 if (key == "object_sha256" || key == "object_sha") {
+242 +                 if key == "object_sha256" || key == "object_sha" {
+    |
+
+warning: unused variable: `code`
+   --> src/tools/answer_self_containment.rs:809:23
+    |
+809 |                 .map(|code| {
+    |                       ^^^^ help: if this is intentional, prefix it with an underscore: `_code`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:3477:9
+     |
+3477 |     let mut add_fixed_row = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:4065:9
+     |
+4065 |     let mut free = prepared.free_atoms;
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:5196:9
+     |
+5196 |     let mut maybe_add = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:6514:13
+     |
+6514 |         let mut names: BTreeMap<i64, String> = parsed
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/cli_contract.rs:1078:17
+     |
+1078 |             let mut summary = pick_keys(
+     |                 ----^^^^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: unused variable: `non_tty_passed`
+    --> src/tools/cli_quality.rs:5473:9
+     |
+5473 |     let non_tty_passed = measurement
+     |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_non_tty_passed`
+
+warning: unused variable: `cancellation_cases_passed`
+    --> src/tools/cli_quality.rs:5488:9
+     |
+5488 |     let cancellation_cases_passed = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_passed`
+
+warning: unused variable: `cancellation_cases_total`
+    --> src/tools/cli_quality.rs:5493:9
+     |
+5493 |     let cancellation_cases_total = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_total`
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:3697:9
+     |
+3697 |     let mut by_cap: Vec<(String, PValue)> = capability_order()
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `out_path`
+    --> src/tools/current_evidence.rs:1946:17
+     |
+1946 |     if let Some(out_path) = &out {
+     |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_out_path`
+
+warning: unused variable: `other`
+    --> src/tools/dev_assurance_lifecycle_lifecycle.rs:1360:13
+     |
+1360 |             other => {
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_other`
+
+warning: unused variable: `carry_in`
+   --> src/tools/dev_corpus_common.rs:696:53
+    |
+696 |     fn set_add_flags(&mut self, lhs: u64, rhs: u64, carry_in: u64, res: u64, full: u128) {
+    |                                                     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_carry_in`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_research_scheduler_schedule.rs:4132:13
+     |
+4132 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/dev_todo_tracker_tracker.rs:685:9
+    |
+685 |     let mut finish = |token: &mut String, matched: &mut bool| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3648:9
+     |
+3648 |     let mut take_value = |index: &mut usize, argv: &[String], name: &str| -> Result<String, i32> {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3664:13
+     |
+3664 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_bound.rs:521:9
+    |
+521 |     let mut engine_doc = if engine_doc_readable {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_dimensions.rs:509:24
+    |
+509 | pub fn check_admission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_intelligence.rs:716:9
+    |
+716 |     let mut new_obligations;
+    |         ----^^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_intelligence.rs:2797:9
+     |
+2797 |     let mut exceptions: Vec<Json> = Vec::new();
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `artifact`
+    --> src/tools/evidence_intelligence.rs:5586:5
+     |
+5586 |     artifact: ResolvedArtifact,
+     |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_artifact`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_policy.rs:158:5
+    |
+158 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_recompute.rs:544:5
+    |
+544 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_recompute.rs:854:9
+    |
+854 |     let mut record = match json::parse_exact(&raw) {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4139:9
+     |
+4139 |     let mut process_line = |line: &[u8], acc: &mut SummaryAccumulator| -> EsResult<()> {
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/failed_construction_benchmark.rs:2021:13
+     |
+2021 |         let mut take_value = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `task_total`
+   --> src/tools/failure_explain.rs:755:22
+    |
+755 |     let (task_items, task_total) = task_items_json(&matched_rows, &explicit_tasks);
+    |                      ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_task_total`
+
+warning: unused variable: `target_source`
+   --> src/tools/failure_explain.rs:769:9
+    |
+769 |     let target_source = if let Some(row) = matched_rows.first() {
+    |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_target_source`
+
+warning: variable does not need to be mutable
+    --> src/tools/failure_memory.rs:1449:9
+     |
+1449 |     let mut flags = Vec::new();
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: value assigned to `outcome` is never read
+   --> src/tools/flight_recorder.rs:944:23
+    |
+944 |     let mut outcome = "timeout".to_string();
+    |                       ^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+981 |             outcome = "timeout".to_string();
+    |             ------- `outcome` is overwritten here before the previous value is read
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `outcome_exit_code` is never read
+   --> src/tools/flight_recorder.rs:945:33
+    |
+945 |     let mut outcome_exit_code = 8i32;
+    |                                 ^^^^ this value is reassigned later and never used
+...
+982 |             outcome_exit_code = 8;
+    |             --------------------- `outcome_exit_code` is overwritten here before the previous value is read
+
+warning: value assigned to `meta` is never read
+   --> src/tools/flight_recorder.rs:946:20
+    |
+946 |     let mut meta = start_meta.clone();
+    |                    ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+947 |     loop {
+948 |         meta = store.read_meta(&paths).map_err(internal)?;
+    |         ---- `meta` is overwritten here before the previous value is read
+
+warning: value assigned to `cache_misses` is never read
+    --> src/tools/lemma_cache.rs:1755:17
+     |
+1755 |                 cache_misses += 1;
+     |                 ^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `right_branch`
+    --> src/tools/math_state_snapshot.rs:4813:9
+     |
+4813 |     let right_branch = make_branch_with("right_change", j_obj(vec![("side", j_str("right"))]))?;
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_right_branch`
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1891:9
+     |
+1891 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1895:9
+     |
+1895 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6293:13
+     |
+6293 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `status` is never read
+   --> src/tools/montmul_classify.rs:492:22
+    |
+492 |     let mut status = None;
+    |                      ^^^^ this value is reassigned later and never used
+...
+496 |                 status = Some(s);
+    |                 ---------------- `status` is overwritten here before the previous value is read
+
+warning: unused variable: `rdx`
+  --> src/tools/n25519_reduce_replay.rs:24:15
+   |
+24 |     let (rax, rdx) = mul64(rbx, N1);
+   |               ^^^ help: if this is intentional, prefix it with an underscore: `_rdx`
+
+warning: unused variable: `carry`
+  --> src/tools/n25519_reduce_replay.rs:25:9
+   |
+25 |     let carry = if (rcx as u128 + rax as u128) >> 64 != 0 {
+   |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_carry`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: variable does not need to be mutable
+    --> src/tools/profile_sealed_check.rs:1273:13
+     |
+1273 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/tools/proof_access.rs:333:31
+    |
+333 |         Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) | Some(libc::EINVAL)
+    |         -------------------   ^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |         |
+    |         matches all the relevant values
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `classification_doc`
+    --> src/tools/reserve_populations.rs:2481:10
+     |
+2481 |     let (classification_doc, classification_raw, class_rows) = load_classification(root, &tasks)?;
+     |          ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_classification_doc`
+
+warning: variable does not need to be mutable
+    --> src/tools/sampled_mutation.rs:1339:13
+     |
+1339 |         let mut output_addr = z_base;
+     |             ----^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_bench.rs:1279:9
+     |
+1279 |     let mut take = |i: usize, argv: &[String], flag: &str| -> Result<String, String> {
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:1768:9
+     |
+1768 |     let mut object_arg = if !args.object.is_empty() {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:1952:9
+     |
+1952 |     let mut object_const;
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `cold_bin_sha`
+    --> src/tools/sealed_clean_capture.rs:2258:29
+     |
+2258 | ...                   cold_bin_sha: &str|
+     |                       ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_bin_sha`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_fork_selftest.rs:273:9
+    |
+273 |     let mut check =
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: value assigned to `perr` is never read
+    --> src/tools/sealed_clean_fork_selftest.rs:1044:24
+     |
+1044 |         let mut perr = Vec::new();
+     |                        ^^^^^^^^^^ this value is reassigned later and never used
+...
+1061 |                 perr = o.stderr;
+     |                 ---- `perr` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_image.rs:745:9
+    |
+745 |     let mut fail = |reason: &str| -> i32 {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_parallel_selftest.rs:257:9
+    |
+257 |     let mut check = |name: &str, ok: bool, detail: J, checks: &mut Vec<J>, failures: &mut Vec<String>| {
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src/tools/sealed_engine_freeze.rs:83:9
+   |
+83 |     let mut flush = |current: &mut Option<(Option<String>, Option<String>)>,
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_perf_gate.rs:3394:13
+     |
+3394 |         let mut committed_detail;
+     |             ----^^^^^^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `cold_base`
+    --> src/tools/sealed_perf_gate.rs:3269:38
+     |
+3269 |         if let (Some(cold_opt), Some(cold_base), Some(opt_doc), Some(base_doc)) =
+     |                                      ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_base`
+
+warning: value assigned to `pos` is never read
+   --> src/tools/sealed_population3_select.rs:160:17
+    |
+160 |                 pos += 1;
+    |                 ^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `frozen_map`
+   --> src/tools/sealed_prereg.rs:644:10
+    |
+644 |     let (frozen_map, frozen_engines_pv) = frozen_engine_map(&frozen)?;
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_frozen_map`
+
+warning: unused variable: `here`
+   --> src/tools/sealed_select.rs:433:9
+    |
+433 |     let here = root.join("research/sealed/reserve2");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_here`
+
+warning: unused variable: `spent_raw`
+   --> src/tools/sealed_spend.rs:172:9
+    |
+172 |     let spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_spent_raw`
+
+warning: value assigned to `capture_text` is never read
+   --> src/tools/self_containment_replay.rs:660:28
+    |
+660 |     let mut capture_text = String::new();
+    |                            ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+675 |                 capture_text = String::from_utf8_lossy(&raw_bytes).into_owned();
+    |                 ------------ `capture_text` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/self_containment_replay.rs:2606:13
+     |
+2606 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/session_budget.rs:100:13
+    |
+100 |         let mut power = exp - frac_len;
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `field`
+   --> src/tools/variant_target_manifest.rs:483:9
+    |
+483 |     let field = format!("{what}_sha256");
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_field`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:832:17
+    |
+832 |             let mut verdict_path_out: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:833:17
+    |
+833 |             let mut verdict_sha: Option<String>;
+    |                 ----^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:834:17
+    |
+834 |             let mut verdict_object_sha: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii669_sweep.rs:1101:13
+     |
+1101 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_part_b.rs:564:13
+    |
+564 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_sweep.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `root`
+   --> src/tools/xcii695_reports.rs:556:20
+    |
+556 | fn generate_tactic(root: &Path, template: &str, n: usize, variant: &str) -> Result<String, String> {
+    |                    ^^^^ help: if this is intentional, prefix it with an underscore: `_root`
+
+warning: unused variable: `base_labels`
+    --> src/tools/xcii6_generator.rs:1632:18
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                  ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_labels`
+
+warning: unused variable: `base_targets`
+    --> src/tools/xcii6_generator.rs:1632:31
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_targets`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_generator.rs:2023:13
+     |
+2023 |         let mut take_value = |i: &mut usize| -> GResult<String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_sweep.rs:1075:13
+     |
+1075 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:283:13
+    |
+283 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `staged_obj`
+    --> src/tools/xcii_widened_generator.rs:2775:13
+     |
+2775 |         let staged_obj = paths.s2n_obj_dir.join(format!(
+     |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_staged_obj`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_generator.rs:3215:13
+     |
+3215 |         let mut take = |i: &mut usize| -> WResult<String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `global_seen` is never read
+    --> src/tools/xcii_widened_generator.rs:3548:5
+     |
+3548 |     global_seen = global_seen_for_ops;
+     |     ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_sweep.rs:1492:13
+     |
+1492 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: type `X86EntryInfo` is more private than the item `dev_corpus_mont::selfcheck_x86`
+    --> src/tools/dev_corpus_mont.rs:1906:1
+     |
+1906 | / pub fn selfcheck_x86(
+1907 | |     entries: &[X86EntryInfo],
+1908 | |     out_dir: &Path,
+1909 | |     workdir: &Path,
+1910 | |     trials: usize,
+1911 | | ) -> i32 {
+     | |________^ function `dev_corpus_mont::selfcheck_x86` is reachable at visibility `pub`
+     |
+note: but type `X86EntryInfo` is only usable at visibility `pub(self)`
+    --> src/tools/dev_corpus_mont.rs:1898:1
+     |
+1898 | struct X86EntryInfo {
+     | ^^^^^^^^^^^^^^^^^^^
+     = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `rate_stats::Checkpoint` is more private than the item `NormalizedRule::checkpoints`
+   --> src/tools/rate_stats.rs:731:5
+    |
+731 |     pub checkpoints: Vec<Checkpoint>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `NormalizedRule::checkpoints` is reachable at visibility `pub`
+    |
+note: but type `rate_stats::Checkpoint` is only usable at visibility `pub(self)`
+   --> src/tools/rate_stats.rs:546:1
+    |
+546 | struct Checkpoint {
+    | ^^^^^^^^^^^^^^^^^
+
+warning: field `elapsed_ms` is never read
+   --> src/tools/agent_usability.rs:223:5
+    |
+218 | struct CliCall {
+    |        ------- field in this struct
+...
+223 |     elapsed_ms: f64,
+    |     ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `repo` is never read
+   --> src/tools/agent_usability.rs:227:5
+    |
+226 | struct CliRunner<'a> {
+    |        --------- field in this struct
+227 |     repo: &'a Path,
+    |     ^^^^
+
+warning: function `event_count_field` is never used
+   --> src/tools/agent_usability.rs:427:4
+    |
+427 | fn event_count_field(doc: &Json) -> Option<u64> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `word_boundary_before` is never used
+   --> src/tools/answer_self_containment.rs:149:4
+    |
+149 | fn word_boundary_before(chars: &[char], index: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `word_boundary_after` is never used
+   --> src/tools/answer_self_containment.rs:158:4
+    |
+158 | fn word_boundary_after(chars: &[char], index_after: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `py_str_j` is never used
+  --> src/tools/attempt_budget.rs:88:4
+   |
+88 | fn py_str_j(value: Option<&J>) -> String {
+   |    ^^^^^^^^
+
+warning: field `criterion_binary_met` is never read
+    --> src/tools/branch_explain.rs:4052:5
+     |
+4048 | struct RoundOutcome {
+     |        ------------ field in this struct
+...
+4052 |     criterion_binary_met: bool,
+     |     ^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `RoundOutcome` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `artifact_ref_entry` is never used
+    --> src/tools/cli_contract.rs:1744:4
+     |
+1744 | fn artifact_ref_entry(
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `stats_json` is never used
+   --> src/tools/cli_quality.rs:193:4
+    |
+193 | fn stats_json(values: &[f64]) -> Json {
+    |    ^^^^^^^^^^
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:342:4
+    |
+342 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:350:4
+    |
+350 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+    --> src/tools/coverage_frontier.rs:1700:5
+     |
+1698 | struct ReceiptBlock {
+     |        ------------ fields in this struct
+1699 |     line: i64,
+1700 |     label: Option<String>,
+     |     ^^^^^
+...
+1703 |     max_session: Frac,
+     |     ^^^^^^^^^^^
+
+warning: function `get_obj_members` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:221:4
+    |
+221 | fn get_obj_members(value: &J) -> Option<&[(String, J)]> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `j_null_or_str` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:225:4
+    |
+225 | fn j_null_or_str(value: Option<&J>) -> J {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_ident_start_c` is never used
+   --> src/tools/dev_corpus_generators.rs:778:4
+    |
+778 | fn is_ident_start_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `is_ident_char_c` is never used
+   --> src/tools/dev_corpus_generators.rs:781:4
+    |
+781 | fn is_ident_char_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `get_obj_keys` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:124:4
+    |
+124 | fn get_obj_keys(obj: &J, key: &str) -> Vec<String> {
+    |    ^^^^^^^^^^^^
+
+warning: function `is_string_list` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:135:4
+    |
+135 | fn is_string_list(value: &J) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1077:18
+     |
+1077 |         Checkbox(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1077 -         Checkbox(usize),
+1077 +         Checkbox(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1078:18
+     |
+1078 |         Numbered(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1078 -         Numbered(usize),
+1078 +         Numbered(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1079:15
+     |
+1079 |         Prose(usize),
+     |         ----- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1079 -         Prose(usize),
+1079 +         Prose(()),
+     |
+
+warning: function `starts_word_ci` is never used
+   --> src/tools/dev_todo_tracker_review.rs:133:4
+    |
+133 | fn starts_word_ci(text: &str, word: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `get_or` is never used
+   --> src/tools/dev_todo_tracker_tracker.rs:909:4
+    |
+909 | fn get_or<'a>(old: &'a Row, key: &str, default: &'a J) -> J {
+    |    ^^^^^^
+
+warning: function `item_to_row` is never used
+    --> src/tools/dev_todo_tracker_tracker.rs:1198:4
+     |
+1198 | fn item_to_row(item: &Item) -> Row {
+     |    ^^^^^^^^^^^
+
+warning: function `hex_option` is never used
+   --> src/tools/evidence_bound.rs:251:4
+    |
+251 | fn hex_option(value: Option<&String>) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `option_string_eq_opt_str` is never used
+   --> src/tools/evidence_bound.rs:275:4
+    |
+275 | fn option_string_eq_opt_str(a: Option<&String>, b: Option<&str>) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `option_string_repr` is never used
+   --> src/tools/evidence_bound.rs:283:4
+    |
+283 | fn option_string_repr(a: Option<&String>) -> String {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `read_csv_map_json` is never used
+   --> src/tools/evidence_dimensions.rs:476:4
+    |
+476 | fn read_csv_map_json(path: &Path) -> BTreeMap<String, Json> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `file_identity` is never used
+   --> src/tools/evidence_intelligence.rs:113:4
+    |
+113 | fn file_identity(repo: &Path, path: &Path, bytes: &[u8]) -> Json {
+    |    ^^^^^^^^^^^^^
+
+warning: function `value_as_f64` is never used
+   --> src/tools/evidence_intelligence.rs:130:4
+    |
+130 | fn value_as_f64(value: Option<&Json>) -> Option<f64> {
+    |    ^^^^^^^^^^^^
+
+warning: function `diff_coverage` is never used
+   --> src/tools/evidence_intelligence.rs:475:4
+    |
+475 | fn diff_coverage(
+    |    ^^^^^^^^^^^^^
+
+warning: function `component_reasons_ok` is never used
+  --> src/tools/evidence_selftest.rs:98:4
+   |
+98 | fn component_reasons_ok(value: Option<&Json>) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `avg_bits` is never read
+   --> src/tools/evidence_store.rs:437:5
+    |
+435 | pub struct GearChunker {
+    |            ----------- field in this struct
+436 |     min_bytes: usize,
+437 |     avg_bits: u32,
+    |     ^^^^^^^^
+
+warning: function `iter_file_chunks` is never used
+   --> src/tools/evidence_store.rs:513:4
+    |
+513 | fn iter_file_chunks(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: type alias `BlockProvider` is never used
+    --> src/tools/evidence_store.rs:2846:6
+     |
+2846 | type BlockProvider<'a> = &'a mut dyn FnMut() -> EsResult<Option<Vec<u8>>>;
+     |      ^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3877:10
+     |
+3877 |     Bool(bool),
+     |     ---- ^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3877 -     Bool(bool),
+3877 +     Bool(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3879:9
+     |
+3879 |     Str(String),
+     |     --- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3879 -     Str(String),
+3879 +     Str(()),
+     |
+
+warning: function `read_events_required` is never used
+   --> src/tools/flight_recorder.rs:488:4
+    |
+488 | fn read_events_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_result_required` is never used
+   --> src/tools/flight_recorder.rs:495:4
+    |
+495 | fn read_result_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `BITS_PER_LIMB` is never used
+  --> src/tools/go_addmulvvw_dims_check.rs:14:7
+   |
+14 | const BITS_PER_LIMB: i64 = 64;
+   |       ^^^^^^^^^^^^^
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: method `vars_set` is never used
+   --> src/tools/linear_bound_cert.rs:588:8
+    |
+587 | impl BoundSystem {
+    | ---------------- method in this implementation
+588 |     fn vars_set(&self) -> BTreeSet<String> {
+    |        ^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: function `get_key` is never used
+   --> src/tools/math_state_snapshot.rs:233:4
+    |
+233 | fn get_key<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+    |    ^^^^^^^
+
+warning: function `get_str` is never used
+   --> src/tools/math_state_snapshot.rs:241:4
+    |
+241 | fn get_str<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:414:8
+    |
+374 | impl Num {
+    | -------- method in this implementation
+...
+414 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:463:4
+    |
+463 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `ref_js_v` is never used
+  --> src/tools/modular_arith.rs:71:4
+   |
+71 | fn ref_js_v(code: &str, detail: J) -> R<()> {
+   |    ^^^^^^^^
+
+warning: field `max_terms` is never read
+   --> src/tools/modular_arith.rs:583:5
+    |
+578 | struct SolinasIdentity {
+    |        --------------- field in this struct
+...
+583 |     max_terms: u64,
+    |     ^^^^^^^^^
+
+warning: fields `p` and `base` are never read
+   --> src/tools/modular_arith.rs:658:5
+    |
+657 | struct BarrettParams {
+    |        ------------- fields in this struct
+658 |     p: BigInt,
+    |     ^
+659 |     base: BigInt,
+    |     ^^^^
+
+warning: fields `p` and `radix_bits` are never read
+   --> src/tools/modular_arith.rs:774:5
+    |
+773 | struct MontgomeryIdentity {
+    |        ------------------ fields in this struct
+774 |     p: BigInt,
+    |     ^
+775 |     radix_bits: u64,
+    |     ^^^^^^^^^^
+
+warning: function `parse_common` is never used
+    --> src/tools/mutation_harness.rs:2703:4
+     |
+2703 | fn parse_common(args: &[String], start: usize, root: &Path) -> Result<(CommonArgs, usize), String> {
+     |    ^^^^^^^^^^^^
+
+warning: function `str_field` is never used
+   --> src/tools/pending_repair_ledger.rs:257:4
+    |
+257 | fn str_field<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^^^
+
+warning: function `str_array` is never used
+   --> src/tools/pending_repair_ledger.rs:261:4
+    |
+261 | fn str_array(value: Option<&J>) -> Vec<String> {
+    |    ^^^^^^^^^
+
+warning: function `field_string` is never used
+   --> src/tools/pending_repair_ledger.rs:268:4
+    |
+268 | fn field_string(value: &J, key: &str) -> String {
+    |    ^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: fields `arch`, `mnemonic`, and `raw` are never read
+   --> src/tools/product_lattice.rs:114:5
+    |
+112 | struct Op {
+    |        -- fields in this struct
+113 |     index: usize,
+114 |     arch: String,
+    |     ^^^^
+115 |     mnemonic: String,
+    |     ^^^^^^^^
+116 |     raw: String,
+    |     ^^^
+    |
+    = note: `Op` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `source` is never read
+   --> src/tools/product_lattice.rs:152:5
+    |
+151 | pub struct DecodedProgram {
+    |            -------------- field in this struct
+152 |     source: String,
+    |     ^^^^^^
+    |
+    = note: `DecodedProgram` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `order` is never read
+   --> src/tools/product_lattice.rs:828:5
+    |
+826 | struct ProductEvent {
+    |        ------------ field in this struct
+827 |     event_id: usize,
+828 |     order: usize,
+    |     ^^^^^
+    |
+    = note: `ProductEvent` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `family` is never read
+   --> src/tools/product_lattice.rs:839:5
+    |
+838 | struct StoreRecord {
+    |        ----------- field in this struct
+839 |     family: String,
+    |     ^^^^^^
+    |
+    = note: `StoreRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `good_event_text` is never used
+   --> src/tools/redteam_corpus.rs:298:4
+    |
+298 | fn good_event_text() -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `expect_entry_problems` is never used
+   --> src/tools/redteam_corpus.rs:310:4
+    |
+310 | fn expect_entry_problems(suite: &mut Suite, name: &str, text: &str, token: &str, category: &str) {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: function `read_json_file` is never used
+   --> src/tools/reserve_populations.rs:179:4
+    |
+179 | fn read_json_file(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pv_bool` is never used
+   --> src/tools/reserve_populations.rs:215:4
+    |
+215 | fn pv_bool(value: bool) -> PValue {
+    |    ^^^^^^^
+
+warning: function `write_canonical` is never used
+    --> src/tools/sampled_mutation.rs:3561:4
+     |
+3561 | fn write_canonical(path: &Path, value: &J) -> Result<(), Refusal> {
+     |    ^^^^^^^^^^^^^^^
+
+warning: function `rec_from_j` is never used
+   --> src/tools/sealed_clean_batch.rs:707:4
+    |
+707 | fn rec_from_j(value: &J) -> Rec {
+    |    ^^^^^^^^^^
+
+warning: field `cold_pid` is never read
+    --> src/tools/sealed_clean_capture.rs:2249:9
+     |
+2246 |     struct ExecuteOutcome {
+     |            -------------- field in this struct
+...
+2249 |         cold_pid: String,
+     |         ^^^^^^^^
+
+warning: function `remove_all` is never used
+   --> src/tools/sealed_clean_fork_selftest.rs:197:4
+    |
+197 | fn remove_all(path: &Path) {
+    |    ^^^^^^^^^^
+
+warning: function `require_file` is never used
+  --> src/tools/sealed_prereg.rs:20:4
+   |
+20 | fn require_file(path: &Path) -> Result<(), String> {
+   |    ^^^^^^^^^^^^
+
+warning: associated function `from_i64` is never used
+   --> src/tools/sealed_report.rs:193:8
+    |
+186 | impl Dec {
+    | -------- associated function in this implementation
+...
+193 |     fn from_i64(n: i64) -> Dec {
+    |        ^^^^^^^^
+
+warning: fields `total_dur` and `mean_dur` are never read
+   --> src/tools/sealed_report.rs:328:5
+    |
+326 | struct PopAgg {
+    |        ------ fields in this struct
+327 |     j: J,
+328 |     total_dur: Dec,
+    |     ^^^^^^^^^
+329 |     mean_dur: Dec,
+    |     ^^^^^^^^
+
+warning: function `get_obj` is never used
+    --> src/tools/sealed_report.rs:1686:4
+     |
+1686 | fn get_obj<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+     |    ^^^^^^^
+
+warning: function `pv_get_none` is never used
+  --> src/tools/self_containment_replay.rs:82:4
+   |
+82 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+   |    ^^^^^^^^^^^
+
+warning: function `section_str_eq` is never used
+   --> src/tools/self_containment_replay.rs:192:4
+    |
+192 | fn section_str_eq(value: Option<&PValue>, key: &str, expected: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: method `mul_pow10` is never used
+   --> src/tools/session_budget.rs:124:8
+    |
+ 33 | impl Dec {
+    | -------- method in this implementation
+...
+124 |     fn mul_pow10(&mut self, n: usize) {
+    |        ^^^^^^^^^
+
+warning: function `pv_obj_bool` is never used
+    --> src/tools/template_provenance.rs:2579:4
+     |
+2579 | fn pv_obj_bool(value: &PValue, key: &str) -> Option<bool> {
+     |    ^^^^^^^^^^^
+
+warning: function `pv_get_none` is never used
+    --> src/tools/template_provenance.rs:4447:4
+     |
+4447 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+     |    ^^^^^^^^^^^
+
+warning: function `copy_path_dir` is never used
+    --> src/tools/template_provenance.rs:4472:4
+     |
+4472 | fn copy_path_dir(root: &Path, rel: &str) -> Result<(), String> {
+     |    ^^^^^^^^^^^^^
+
+warning: field `theorem` is never read
+  --> src/tools/variant_manifest.rs:66:5
+   |
+63 | struct VerdictRecord {
+   |        ------------- field in this struct
+...
+66 |     theorem: String,
+   |     ^^^^^^^
+   |
+   = note: `VerdictRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Digest` is never constructed
+   --> src/tools/variant_manifest.rs:718:8
+    |
+718 | struct Digest(String, i64);
+    |        ^^^^^^
+
+warning: method `with_field` is never used
+   --> src/tools/variant_target_manifest.rs:100:8
+    |
+ 82 | impl Refusal {
+    | ------------ method in this implementation
+...
+100 |     fn with_field(mut self, field: &str) -> Refusal {
+    |        ^^^^^^^^^^
+
+warning: function `truthy` is never used
+   --> src/tools/variant_target_manifest.rs:154:4
+    |
+154 | fn truthy(value: Option<&PValue>) -> bool {
+    |    ^^^^^^
+
+warning: method `with_record_id` is never used
+    --> src/tools/variant_target_manifest.rs:1876:8
+     |
+1875 | impl Refusal {
+     | ------------ method in this implementation
+1876 |     fn with_record_id(mut self, report: &PValue) -> Refusal {
+     |        ^^^^^^^^^^^^^^
+
+warning: function `py_bool_str` is never used
+   --> src/tools/xcii695_reports.rs:108:4
+    |
+108 | fn py_bool_str(value: bool) -> &'static str {
+    |    ^^^^^^^^^^^
+
+warning: function `parse_u64_field` is never used
+   --> src/tools/xcii695_reports.rs:149:4
+    |
+149 | fn parse_u64_field(line: &str, name: &str) -> Option<i64> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `cap_line` and `verdict_line` are never read
+   --> src/tools/xcii695_reports.rs:296:5
+    |
+294 | struct ProfLog {
+    |        ------- fields in this struct
+295 |     phases: Vec<ProfPhase>,
+296 |     cap_line: Option<String>,
+    |     ^^^^^^^^
+297 |     verdict_line: Option<String>,
+    |     ^^^^^^^^^^^^
+
+warning: field `path` is never read
+   --> src/tools/xcii695_reports.rs:386:5
+    |
+384 | struct RunRecord {
+    |        --------- field in this struct
+385 |     present: bool,
+386 |     path: String,
+    |     ^^^^
+
+warning: field `n` is never read
+    --> src/tools/xcii695_reports.rs:1117:5
+     |
+1116 | struct ReceiptRow {
+     |        ---------- field in this struct
+1117 |     n: i64,
+     |     ^
+
+warning: function `py_float_str` is never used
+  --> src/tools/xcii708_report.rs:95:4
+   |
+95 | fn py_float_str(value: f64) -> String {
+   |    ^^^^^^^^^^^^
+
+warning: function `get_i64` is never used
+  --> src/tools/xcii710_reports.rs:29:4
+   |
+29 | fn get_i64(value: &J, key: &str) -> Option<i64> {
+   |    ^^^^^^^
+
+warning: function `get_bool` is never used
+   --> src/tools/xcii_widened_generator.rs:198:4
+    |
+198 | fn get_bool(obj: &J, key: &str) -> Option<bool> {
+    |    ^^^^^^^^
+
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib) generated 223 warnings (run `cargo fix --lib -p tekmerion` to apply 115 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8d_batch/failed_construction.rs:8:5
+  |
+8 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `stdout` is never read
+  --> tests/t11_131_8d_batch/synthetic_compiler.rs:17:5
+   |
+15 | struct SyntheticResult {
+   |        --------------- field in this struct
+16 |     code: i32,
+17 |     stdout: String,
+   |     ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `object_members` is never used
+  --> tests/t11_131_8d_batch/attempt_budget.rs:28:4
+   |
+28 | fn object_members(value: &J) -> &[(String, J)] {
+   |    ^^^^^^^^^^^^^^
+
+warning: method `combined` is never used
+   --> tests/t11_131_8d_batch/cap_rss.rs:116:8
+    |
+115 | impl CmdOutput {
+    | -------------- method in this implementation
+116 |     fn combined(&self) -> String {
+    |        ^^^^^^^^
+
+warning: field `tmp` is never read
+   --> tests/t11_131_8d_batch/cap_rss.rs:122:5
+    |
+121 | struct TestRepo {
+    |        -------- field in this struct
+122 |     tmp: TempDir,
+    |     ^^^
+
+warning: `tekmerion` (test "t11_131_8d_python_test_batch") generated 5 warnings (run `cargo fix --test "t11_131_8d_python_test_batch" -p tekmerion` to apply 1 suggestion)
+warning: unused import: `Path`
+ --> tests/t11_131_8e_batch/research_scheduler.rs:9:17
+  |
+9 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::BTreeMap`
+ --> tests/t11_131_8e_batch/lemma_cache.rs:9:5
+  |
+9 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PROTOCOL`
+  --> tests/t11_131_8e_batch/lemma_cache.rs:15:69
+   |
+15 |     self as lc, LemmaCache, LemmaContext, LemmaError, GRAPH_SCHEMA, PROTOCOL,
+   |                                                                     ^^^^^^^^
+
+warning: unused import: `std::cell::Cell`
+ --> tests/t11_131_8e_batch/mathematical_transaction.rs:8:5
+  |
+8 | use std::cell::Cell;
+  |     ^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:311:9
+    |
+311 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:542:9
+    |
+542 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:563:9
+    |
+563 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: value assigned to `temp` is never read
+   --> tests/t11_131_8e_batch/research_scheduler.rs:151:13
+    |
+151 |             temp = None;
+    |             ^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `borrow` is never read
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:136:13
+    |
+136 |             borrow = 0;
+    |             ^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `b`
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:547:20
+    |
+547 |     let (b_result, b) = run_json(&[
+    |                    ^ help: if this is intentional, prefix it with an underscore: `_b`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `control_body` is never read
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:108:5
+    |
+102 | struct Base {
+    |        ---- field in this struct
+...
+108 |     control_body: J,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `sha256_text` is never used
+   --> tests/t11_131_8e_batch/failure_store.rs:123:4
+    |
+123 | fn sha256_text(text: &str) -> String {
+    |    ^^^^^^^^^^^
+
+warning: function `f_at` is never used
+  --> tests/t11_131_8e_batch/research_scheduler.rs:39:4
+   |
+39 | fn f_at(value: &J, path: &[&str]) -> f64 {
+   |    ^^^^
+
+warning: function `str_at` is never used
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:106:4
+    |
+106 | fn str_at(value: &J, path: &[&str]) -> Vec<String> {
+    |    ^^^^^^
+
+warning: fields `vars`, `witness`, `equalities`, `inequalities`, `target_form`, and `digest` are never read
+   --> tests/t11_131_8e_batch/linear_bound_cert.rs:150:5
+    |
+149 | struct IndepCert {
+    |        --------- fields in this struct
+150 |     vars: Vec<String>,
+    |     ^^^^
+151 |     witness: Form,
+    |     ^^^^^^^
+152 |     equalities: Vec<(Form, BigRat)>,
+    |     ^^^^^^^^^^
+153 |     inequalities: Vec<(Form, BigRat)>,
+    |     ^^^^^^^^^^^^
+154 |     target_form: Form,
+    |     ^^^^^^^^^^^
+...
+159 |     digest: String,
+    |     ^^^^^^
+
+warning: `tekmerion` (test "t11_131_8e_python_test_batch") generated 15 warnings (run `cargo fix --test "t11_131_8e_python_test_batch" -p tekmerion` to apply 8 suggestions)
+warning: unused import: `std::path::Path`
+  --> tests/t11_131_8g_batch/template_provenance.rs:11:5
+   |
+11 | use std::path::Path;
+   |     ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8g_batch/sealed_preflight.rs:169:13
+    |
+169 |         let mut fixture = Fixture {
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attestation` and `tag` are never read
+  --> tests/t11_131_8g_batch/sealed_preflight.rs:32:5
+   |
+24 | struct Fixture {
+   |        ------- fields in this struct
+...
+32 |     attestation: PathBuf,
+   |     ^^^^^^^^^^^
+...
+35 |     tag: String,
+   |     ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `VOID_SHA` is never used
+  --> tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs:40:7
+   |
+40 | const VOID_SHA: &str = "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b";
+   |       ^^^^^^^^
+
+warning: constant `VOID_OTS_SHA` is never used
+  --> tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs:41:7
+   |
+41 | const VOID_OTS_SHA: &str = "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb";
+   |       ^^^^^^^^^^^^
+
+warning: `tekmerion` (test "t11_131_8g_python_test_batch") generated 5 warnings (run `cargo fix --test "t11_131_8g_python_test_batch" -p tekmerion` to apply 2 suggestions)
+warning: unused import: `BTreeSet`
+  --> tests/t11_131_8c_batch/redteam_corpus.rs:10:34
+   |
+10 | use std::collections::{BTreeMap, BTreeSet};
+   |                                  ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tekmerion` (test "t11_131_8c_python_test_batch") generated 1 warning (run `cargo fix --test "t11_131_8c_python_test_batch" -p tekmerion` to apply 1 suggestion)
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8f_batch/modular_arith.rs:9:5
+  |
+9 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8f_batch/rate_stats.rs:9:5
+  |
+9 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused variable: `n`
+    --> tests/t11_131_8f_batch/modular_arith.rs:1176:9
+     |
+1176 |     let n = 3u64;
+     |         ^ help: if this is intentional, prefix it with an underscore: `_n`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `KIB` is never used
+  --> tests/t11_131_8f_batch/mem_policy.rs:15:7
+   |
+15 | const KIB: i64 = 1024;
+   |       ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `PINNED_PATH_REL` is never used
+  --> tests/t11_131_8f_batch/memory_ledger.rs:22:7
+   |
+22 | const PINNED_PATH_REL: &str =
+   |       ^^^^^^^^^^^^^^^
+
+warning: function `object_has_key` is never used
+   --> tests/t11_131_8f_batch/memory_ledger.rs:429:4
+    |
+429 | fn object_has_key(value: &PValue, path: &[&str], key: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `obj_at` is never used
+  --> tests/t11_131_8f_batch/modular_arith.rs:74:4
+   |
+74 | fn obj_at<'a>(value: &'a J, key: &str, index: usize) -> &'a J {
+   |    ^^^^^^
+
+warning: function `assert_same_big` is never used
+   --> tests/t11_131_8f_batch/modular_arith.rs:242:4
+    |
+242 | fn assert_same_big(actual: &BigInt, expected: &J, label: &str) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `assert_refusal_ok` is never used
+   --> tests/t11_131_8f_batch/modular_arith.rs:787:4
+    |
+787 | fn assert_refusal_ok<T>(result: Result<T, ma::Refusal>, code: &str) {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `write_json` is never used
+  --> tests/t11_131_8f_batch/reserve_scope.rs:22:4
+   |
+22 | fn write_json(path: &Path, text: &str) {
+   |    ^^^^^^^^^^
+
+warning: `tekmerion` (test "t11_131_8f_python_test_batch") generated 10 warnings (run `cargo fix --test "t11_131_8f_python_test_batch" -p tekmerion` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1.23s
+     Running tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-000fe01e45f3107e)
+
+running 1 test
+test t11_131_0_inventory_cli_write_check_and_fail_closed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/t11_131_8a_python_runtime_gate.rs (target/debug/deps/t11_131_8a_python_runtime_gate-c0639f4e5d4d1a7f)
+
+running 12 tests
+test test_active_hooks_and_migrated_scripts_use_native_binaries ... ok
+test test_python_runtime_gate_allowlist_is_exact_and_documented ... ok
+test test_python_runtime_gate_refuses_native_available_invocation ... ok
+test test_script_support_json_set_nested_value ... ok
+test test_python_runtime_gate_refuses_python_test_and_inline_python ... ok
+test test_port_inventory_refuses_new_unclassified_python_fixture ... ok
+test test_script_support_residual_prefix_and_remove_linenum_dirs ... ok
+test test_script_support_problem_query_and_csv_field ... ok
+test test_python_runtime_gate_refuses_unlisted_python_file_but_allows_frozen_oracle ... ok
+test test_script_support_barrier_log_round_trip ... ok
+test test_script_support_kernel_compare_and_generation_check ... ok
+test test_python_runtime_gate_real_repository_is_clean ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/t11_131_8a_python_test_batch.rs (target/debug/deps/t11_131_8a_python_test_batch-8ac15a3a93eecd85)
+
+running 104 tests
+test measurement_reports::test_session_budget_missing_elapsed_rejected ... ok
+test measurement_reports::test_session_budget_key_value_records ... ok
+test measurement_reports::test_session_budget_jsonl_records ... ok
+test measurement_reports::test_session_budget_negative_elapsed_rejected ... ok
+test measurement_reports::test_session_budget_malformed_json_rejected ... ok
+test measurement_reports::test_session_budget_duplicate_markers_refused ... ok
+test measurement_reports::test_session_budget_empty_ledger ... ok
+test measurement_reports::test_tomont_compile_policy_flags_are_known_safe ... ok
+test measurement_reports::test_tomont_parse_capture_absent_exe_yields_no_stage_attribution ... ok
+test measurement_reports::test_session_budget_append_preserves_prose_and_is_idempotent ... ok
+test measurement_reports::test_session_budget_rounding_to_three_places ... ok
+test measurement_reports::test_session_budget_tsv_with_header ... ok
+test measurement_reports::test_session_budget_missing_end_marker_refused ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_honest_absence ... ok
+test measurement_reports::test_session_budget_update_only_between_markers ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_first_runtime_sample_carries_compile_burst ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_runtime_dominated ... ok
+test measurement_reports::test_tomont_summarize_rss_stages_splits_compile_and_runtime ... ok
+test measurement_reports::test_tomont_parse_capture_records_stage_attribution_from_exe_mtime ... ok
+test measurement_reports::test_session_budget_cli_update_and_check ... ok
+test measurement_reports::test_session_budget_update_and_check_round_trip ... ok
+test measurement_reports::test_xcii708_no_invented_rsa_memory_claim ... ok
+test measurement_reports::test_xcii708_preloaded_image_is_wall_time_only ... ok
+test measurement_reports::test_xcii708_boundary_audit_is_clean ... ok
+test measurement_reports::test_xcii708_prototype_counts_and_scope ... ok
+test reference_claims::test_claim_assessment_missing_capability_is_typed ... ok
+test reference_claims::test_claim_assessment_digest_mismatch_is_stale ... ok
+test reference_claims::test_claim_assessment_cli_self_test ... ok
+test reference_claims::test_claim_assessment_prose_only_is_unresolved ... ok
+test reference_claims::test_claim_assessment_transition_mismatch_is_unresolved ... ok
+test measurement_reports::test_xcii713_report_binds_captured_carry_bound_digest ... ok
+test reference_claims::test_claim_assessment_missing_object_is_unresolved_with_missing_evidence ... ok
+test reference_claims::test_claim_assessment_refusal_record_refutes ... ok
+test measurement_reports::test_xcii708_measured_scaling_values_match_xcii695 ... ok
+test measurement_reports::test_xcii713_report_regenerates_byte_for_byte ... ok
+test reference_claims::test_claim_assessment_usage_and_schema_errors_are_exit_2 ... ok
+test reference_claims::test_claim_assessment_variant_a_generalisation_missing_kernel ... ok
+test reference_claims::test_supersession_api_failure_list_exposes_superseded_by ... ok
+test reference_claims::test_supersession_api_failure_show_annotates_provenance ... ok
+test reference_claims::test_supersession_cycle_is_refused ... ok
+test reference_claims::test_supersession_duplicate_entry_is_refused ... ok
+test reference_claims::test_supersession_mismatched_digest_is_refused ... ok
+test reference_claims::test_supersession_missing_digest_is_refused ... ok
+test reference_claims::test_supersession_missing_file_is_refused ... ok
+test reference_claims::test_supersession_shipped_registry_validates ... ok
+test reference_claims::test_supersession_api_evidence_status_reports_refusal_as_superseded ... ok
+test reference_claims::test_supersession_valid_entry_passes ... ok
+test reference_claims::test_supersession_status_names_current_and_superseded_records ... ok
+test reference_claims::test_supersession_api_refusal_is_not_current_effective_status ... ok
+test reference_claims::test_claim_assessment_established_x86_bundle_and_record ... ok
+test reference_claims::test_claim_range_shallow_clone_is_refused ... ok
+test sealed_evidence::test_answer_self_containment_missing_answer_fails_closed ... ok
+test reference_claims::test_claim_range_benign_commit_passes ... ok
+test reference_claims::test_claim_range_unbound_close_is_refused ... ok
+test reference_claims::test_claim_range_bound_checked_verdict_passes ... ok
+test sealed_evidence::test_extract_sealed_queries_default_is_unchanged_without_the_flag ... ok
+test sealed_evidence::test_extract_sealed_queries_problem_query_is_not_a_proof ... ok
+test sealed_evidence::test_extract_sealed_queries_problems_source_is_recorded_with_exact_bytes ... ok
+test sealed_evidence::test_ots_bad_magic_is_rejected ... ok
+test sealed_evidence::test_ots_block_observations_cover_every_attested_block ... ok
+test measurement_reports::test_clean_provenance_exact_counts_and_third_headline ... ok
+test measurement_reports::test_clean_provenance_included_row_and_exclusions ... ok
+test sealed_evidence::test_ots_every_original_anchor_is_byte_unchanged ... ok
+test reference_claims::test_claim_range_boundary_excludes_pre_baseline_overclaim ... ok
+test sealed_evidence::test_ots_check_lists_anchors_and_passes ... ok
+test sealed_evidence::test_ots_original_proofs_parse_to_known_attestations ... ok
+test sealed_evidence::test_ots_fixtures_under_tests_are_not_anchors ... ok
+test sealed_evidence::test_ots_check_fails_on_status_file_mismatch ... ok
+test sealed_evidence::test_ots_summary_counts_and_upgrades ... ok
+test sealed_evidence::test_ots_status_record_covers_all_committed_anchors ... ok
+test sealed_evidence::test_ots_upgraded_proof_parses_and_preserves_anchored_digest ... ok
+test sealed_evidence::test_sealed_bench_schema_classify_success_and_kernel_verdict_separate ... ok
+test sealed_evidence::test_ots_validation_rejects_upgraded_proof_for_different_anchor ... ok
+test sealed_evidence::test_sealed_bench_schema_emitted_is_success_and_proved_is_not ... ok
+test sealed_evidence::test_sealed_bench_schema_kernel_verdict_mapping_is_validated ... ok
+test sealed_evidence::test_sealed_verdict_wording_both_banners_parse_same_codes ... ok
+test sealed_evidence::test_sealed_verdict_wording_re_adjudicate_accepts_both_banners ... ok
+test sealed_evidence::test_sealed_verdict_wording_both_banners_build_same_entry ... ok
+test todo_governance::test_commit_attribution_body_mentions_and_plain_message_are_allowed ... ok
+test sealed_evidence::test_sealed_verdict_wording_success_line_says_checked_not_admitted ... ok
+test todo_governance::test_commit_attribution_hook_invokes_trailer_gate_before_subject_check ... ok
+test todo_governance::test_commit_attribution_message_file_check ... ok
+test todo_governance::test_commit_attribution_mirror_filter_strips_all_coauthor_trailer_lines ... ok
+test todo_governance::test_commit_attribution_trailer_case_and_indent_are_refused ... ok
+test todo_governance::test_commit_attribution_trailer_is_refused ... ok
+test todo_governance::test_todo_lint_archive_requires_archive_record ... ok
+test todo_governance::test_todo_lint_index_and_lint_pass_on_valid_fixture ... ok
+test todo_governance::test_todo_lint_index_is_deterministic_and_detects_staleness ... ok
+test todo_governance::test_todo_lint_rejects_size_limit_and_done_item_in_active ... ok
+test sealed_evidence::test_ots_status_file_is_canonical_and_deterministic ... ok
+test sealed_evidence::test_ots_json_output_matches_committed_status_and_is_stable ... ok
+test todo_governance::test_commit_attribution_filtered_commit_preserves_metadata_and_removes_trailer ... ok
+test measurement_reports::test_clean_provenance_no_mutation_of_protected_inputs ... ok
+test measurement_reports::test_clean_provenance_write_check_deterministic_and_detects_drift ... ok
+test sealed_evidence::test_answer_self_containment_local_binders_multiline ... ok
+test measurement_reports::test_clean_provenance_fail_closed_on_missing_or_malformed_inputs ... ok
+test sealed_evidence::test_answer_self_containment_allowlist_excludes_target_local_helpers ... ok
+test sealed_evidence::test_answer_self_containment_comments_strings_and_quotations_ignored ... ok
+test sealed_evidence::test_answer_self_containment_mmlemma_and_swlemma_fail_closed_unless_defined ... ok
+test sealed_evidence::test_answer_self_containment_query_symbols_and_derived_exec_name ... ok
+test measurement_reports::test_xcii708_report_reproduces_deterministically ... ok
+test measurement_reports::test_clean_provenance_dashboard_claims_and_committed_reports ... ok
+test sealed_evidence::test_answer_self_containment_repository_scan_counts_and_unbound_names ... ok
+test sealed_evidence::test_answer_self_containment_deterministic_render_and_report_check ... ok
+
+test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.16s
+
+     Running tests/t11_131_8b_python_test_batch.rs (target/debug/deps/t11_131_8b_python_test_batch-54e6d4f719152f9a)
+
+running 85 tests
+test bridge_cache_retention::test_cache_selftest_assets_present ... ok
+test bridge_cache_retention::test_attempt_wrapper_clears_on_entry_and_both_exits ... ok
+test bridge_cache_retention::test_all_three_caches_are_cleared_by_hook ... ok
+test bridge_cache_retention::test_existing_reuse_guard_is_preserved ... ok
+test bridge_cache_retention::test_bridge_cache_limit_is_positive_and_bounded ... ok
+test bridge_cache_retention::test_aggregate_context_is_consumed_and_cleared_once_read ... ok
+test arith_boundary::test_arith_boundary_unregistered_and_missing_typed_modules_are_refused ... ok
+test bridge_cache_retention::test_fwd_attempt_wrapper_calls_bridge_clear_on_all_paths ... ok
+test arith_boundary::test_arith_boundary_edited_opaque_proof_block_is_refused ... ok
+test arith_boundary::test_arith_boundary_macro_rules_and_foreign_proof_include_are_refused ... ok
+test bridge_cache_retention::test_algebraic_entry_points_are_wrapped ... ok
+test arith_boundary::test_arith_boundary_new_opaque_proof_block_is_refused ... ok
+test concrete_counterexample::test_concrete_malformed_and_unsupported_refused ... ok
+test current_evidence_certificate_join::test_certificate_join_files_entry_must_bind_manifest_digest ... ok
+test current_evidence_certificate_join::test_certificate_join_equal_certificate_is_marked_matching ... ok
+test current_evidence_certificate_join::test_certificate_join_tampered_answer_is_refused ... ok
+test bridge_cache_retention::test_both_growing_caches_use_bounded_insertion ... ok
+test current_evidence_certificate_join::test_certificate_join_valid_bundle_supplies_certificate_without_touching_replay_identity ... ok
+test evidence_source_identity::test_evidence_source_identity_a_source_digest_change_moves_the_identity ... ok
+test evidence_source_identity::test_evidence_source_identity_b_rebuild_with_unchanged_source_does_not_move_identity ... ok
+test evidence_source_identity::test_evidence_source_identity_census_appends_source_column_last ... ok
+test evidence_source_identity::test_evidence_source_identity_is_well_formed ... ok
+test evidence_source_identity::test_evidence_source_identity_legacy_row_without_source_identity_keeps_binary_binding ... ok
+test concrete_counterexample::test_concrete_alias_mutant_rejected_and_correct_routine_agrees_on_same_case ... ok
+test generic_width_instantiation::test_generic_width_generic_lemmas_are_width_and_task_generic ... ok
+test generic_width_instantiation::test_generic_width_refusal_harness_and_runner_are_present ... ok
+test concrete_counterexample::test_concrete_known_false_mutant_rejected_quickly ... ok
+test prereg_invariants::test_t111120_decision_authorization_and_hash ... ok
+test prereg_invariants::test_t111120_preregistration_anchored_to_ots_and_preflight ... ok
+test generic_width_instantiation::test_generic_width_widths_4_to_9_are_instantiations_not_reproofs ... ok
+test prereg_invariants::test_t111120_referenced_evidence_paths_exist_and_answer_not_copied ... ok
+test prereg_invariants::test_t111120_preregistration_frozen_fields ... ok
+test prereg_invariants::test_t111120_run_result_honest_no_verdict_and_no_retry ... ok
+test dev_jail::test_dev_jail_check_reports_a_working_backend ... ok
+test prereg_invariants::test_t111121_decision_0026_authorization_lines_and_hash ... ok
+test prereg_invariants::test_t111121_continuation_preregistration_ots_anchor ... ok
+test prereg_invariants::test_t111121_receipt_exists ... ok
+test arith_boundary::test_arith_boundary_clean_fixture_passes_and_json_is_deterministic ... ok
+test concrete_counterexample::test_concrete_false_lemma_rejected ... ok
+test prereg_invariants::test_t111121_resource_limited_outcome_class_is_canonical ... ok
+test concrete_counterexample::test_concrete_determinism_and_budget_limit_never_accept ... ok
+test rate_confidence_report::test_rate_confidence_report_every_rate_has_matching_wilson_interval_and_valid_sources ... ok
+test rate_confidence_report::test_rate_confidence_report_files_exist_and_are_byte_stable_json ... ok
+test rate_confidence_report::test_rate_confidence_report_markdown_mentions_every_rate_and_interval ... ok
+test sealed_clean::test_sealed_clean_descriptor_validation_and_path_overlap ... ok
+test concrete_counterexample::test_concrete_correct_routine_finds_no_counterexample_with_coverage ... ok
+test sealed_clean::test_sealed_clean_parse_reply_lines_and_request_encoding ... ok
+test sealed_clean::test_sealed_clean_deterministic_digest_stable_across_timing_and_pids ... ok
+test sealed_clean::test_sealed_clean_worker_plan_is_bounded_by_budget_memory_and_cap ... ok
+test rate_confidence_report::test_rate_confidence_report_required_named_rates_present ... ok
+test sealed_clean::test_sealed_clean_batch_cli_plan_only_uses_bounded_worker_plan ... ok
+test rate_confidence_report::test_rate_confidence_report_scope_kinds_and_not_converted_listed ... ok
+test generic_width_instantiation::test_generic_width_generator_is_deterministic_and_matches_committed_output ... ok
+test spent_eligibility::test_spent_attempt_spent_target_is_current_spent_without_spent_map_entry ... ok
+test sealed_clean::test_sealed_clean_server_and_image_sources_have_batch_and_bounds ... ok
+test prereg_invariants::test_t111121_continuation_preregistration_frozen_fields ... ok
+test concrete_counterexample::test_concrete_width_parameterisation ... ok
+test spent_eligibility::test_spent_live_ledger_excludes_target_and_retains_void_and_attempt_history ... ok
+test current_evidence_certificate_join::test_certificate_join_real_x86_madd_audit_names_both_identities_and_census_stays_honest ... ok
+test evidence_source_identity::test_evidence_source_identity_d_stale_source_identity_is_unknown ... ok
+test spent_eligibility::test_spent_void_restored_snapshot_has_target_active_until_later_spend ... ok
+test xcii710_event_trace::test_xcii710_committed_baseline_is_canonical_and_live_dataset_check_retired ... ok
+test xcii710_event_trace::test_xcii710_demont_n4_instance_generates_same_two_run_template ... ok
+test xcii710_event_trace::test_xcii710_loop_select_instance_is_deterministic_and_matches_committed ... ok
+test xcii710_event_trace::test_xcii710_loop_select_sources_match_generator ... ok
+test dev_jail::test_dev_jail_command_inside_jail_sees_proof_roots_empty_and_host_stays_locked ... ok
+test xcii710_event_trace::test_xcii710_upstream_baseline_fixture_predicates_and_counts ... ok
+test xcii771_mutation_survivors::test_xcii771_emission_identity_and_outcomes ... ok
+test spent_eligibility::test_spent_historical_void_restored_snapshot_reports_restored_target ... ok
+test xcii771_mutation_survivors::test_xcii771_evidence_is_complete_and_under_blob_limit ... ok
+test spent_eligibility::test_spent_historical_post_attempt1_snapshot_excludes_spent_target ... ok
+test xcii771_mutation_survivors::test_xcii771_exact_observed_exception_classes ... ok
+test evidence_source_identity::test_evidence_source_identity_c_matching_source_identity_and_match_is_yes ... ok
+test spent_eligibility::test_spent_live_rederivation_excludes_spent_target_and_reports_states ... ok
+test concrete_counterexample::test_concrete_cli_demo_search_and_refusal_exit_codes ... ok
+test spent_eligibility::test_spent_selection_never_selects_spent_id_from_historical_v3_registry ... ok
+test rate_confidence_report::test_rate_confidence_report_check_mode_passes ... ok
+test spent_eligibility::test_spent_rederivation_is_deterministic_and_matches_committed_v2_report ... ok
+test select_sealed_targets::test_select_sealed_targets_fresh_pool_is_deterministic_at_a_second_count ... ok
+test select_sealed_targets::test_select_sealed_targets_parameterised_run_excludes_exposed_and_is_deterministic ... ok
+test arith_boundary::test_arith_boundary_repository_check_passes ... ok
+test xcii771_mutation_survivors::test_xcii771_kernel_outcomes_and_budget_one_ledgers ... ok
+test dev_jail::test_dev_jail_selector_in_jail_reproduces_the_frozen_manifest_without_unlock ... ok
+test select_sealed_targets::test_select_sealed_targets_default_run_reproduces_the_frozen_manifest ... ok
+test select_sealed_targets::test_select_sealed_targets_recheck_passes_on_the_frozen_manifest has been running for over 60 seconds
+test select_sealed_targets::test_select_sealed_targets_recheck_passes_on_the_frozen_manifest ... ok
+
+test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.75s
+
+     Running tests/t11_131_8c_python_test_batch.rs (target/debug/deps/t11_131_8c_python_test_batch-ce55a803125b2908)
+
+running 135 tests
+test cargo_guard::test_project_zed_settings_exclude_large_trees_and_rust_analyzer_dirs ... ok
+test cargo_guard::test_env_overrides_timeout_and_cap ... ok
+test cargo_guard::test_invalid_inputs_refuse_without_launch ... ok
+test cargo_guard::test_exit_status_is_propagated ... ok
+test cargo_guard::test_translates_plain_cargo_arguments ... ok
+test cargo_guard::test_no_recursion_with_exported_cargo_function ... ok
+test cargo_guard::test_guard_defines_cargo_function_delegating_to_direct_wrapper ... ok
+test doctrine_progress::test_missing_input_and_nonzero_proof_log_fail_closed ... ok
+test doctrine_progress::test_real_repo_check_is_green_and_compact ... ok
+test doctrine_progress::test_fixture_write_values_and_read_only_inputs ... ok
+test doctrine_progress::test_validate_rejects_missing_fields_and_tampered_ladder ... ok
+test failure_memory::test_known_dead_end_surfaced_and_leaky_records_dropped ... ok
+test failure_memory::test_filter_public_query_does_not_leak_or_exclude ... ok
+test hf_mirror_map::test_committed_map_file_is_bounded ... ok
+test hf_mirror_map::test_committed_map_structure ... ok
+test failure_memory::test_committed_export_and_prompt_are_current_and_deterministic ... ok
+test failure_memory::test_no_protected_or_prohibited_terms_in_committed_export ... ok
+test failure_memory::test_export_check_detects_tamper ... ok
+test failure_memory::test_check_command_and_query_filters ... ok
+test hf_mirror_map::test_count_mismatch_is_refused ... ok
+test hf_mirror_map::test_subject_mismatch_is_refused ... ok
+test invariant_placement::test_affine_algebra ... ok
+test invariant_placement::test_cut_after_exit_refused ... ok
+test invariant_placement::test_cut_before_loop_refused ... ok
+test invariant_placement::test_deterministic_tie_break ... ok
+test invariant_placement::test_epilogue_cuts_intercept_all_paths ... ok
+test invariant_placement::test_four_obligations ... ok
+test invariant_placement::test_later_cut_contributions_distinct ... ok
+test invariant_placement::test_later_cut_residual_zero ... ok
+test invariant_placement::test_mov_add_adc_sub_sbb_mul ... ok
+test invariant_placement::test_negative_control_refused ... ok
+test invariant_placement::test_old_cut_contributions_equal ... ok
+test invariant_placement::test_old_cut_refused_as_equal ... ok
+test invariant_placement::test_old_cut_residual_nonzero ... ok
+test invariant_placement::test_selection_selects_later_cut ... ok
+test invariant_placement::test_unknown_instruction_refused ... ok
+test invariant_placement::test_unknown_instruction_refused_by_selector ... ok
+test doctrine_progress::test_check_detects_stale_missing_and_invalid_reports ... ok
+test hf_mirror_map::test_matching_synthetic_repos_map ... ok
+test hf_mirror_map::test_corrupted_map_fails_check ... ok
+test hf_mirror_map::test_synthetic_map_generation_is_deterministic ... ok
+test hf_mirror_map::test_synthetic_repos_cli_write_and_check ... ok
+test e2e_demo::test_stale_or_forged_digest_is_refused ... ok
+test native_arith_check::test_missing_file_refused ... ok
+test native_arith_check::test_rust_unit_tests_pass ... ok
+test native_arith_check::test_committed_montmul_fixture_verifies ... ok
+test native_arith_check::test_missing_fact_or_term_refused ... ok
+test native_arith_check::test_tampered_digest_and_body_refused ... ok
+test native_arith_check::test_canonicalize_roundtrip ... ok
+test native_arith_check::test_wrong_coefficient_refused_after_digest_reseal ... ok
+test native_arith_check::test_wrong_scale_refused_after_digest_reseal ... ok
+test native_arith_check::test_no_identity_bypass_with_valid_digest ... ok
+test native_arith_check::test_malformed_and_adversarial_format_refused ... ok
+test performance_ambitions_report::test_exact_certificate_scope_split ... ok
+test performance_ambitions_report::test_all_six_metrics_present_with_status_and_scope ... ok
+test performance_ambitions_report::test_check_cli_passes_on_committed_outputs ... ok
+test performance_ambitions_report::test_kernel_startup_honesty ... ok
+test performance_ambitions_report::test_check_cli_fails_on_drift ... ok
+test performance_ambitions_report::test_literature_baselines_never_claim_import_or_external_performance ... ok
+test performance_ambitions_report::test_end_to_end_sealed_and_multi_task ... ok
+test proof_access::test_failure_command_still_relocks_and_logs ... ok
+test proof_access::test_lock_is_default_denied_and_status_works ... ok
+test proof_access::test_persistent_unlock_logs_and_relock_restores_lock ... ok
+test proof_access::test_status_does_not_trust_manifest_when_actual_mode_changes ... ok
+test proof_access::test_status_without_state_manifest_uses_actual_metadata ... ok
+test proof_access::test_unlock_run_logs_record_then_relocks ... ok
+test proof_access::test_unlock_run_missing_reason_refuses_without_unlock_or_record ... ok
+test proof_access::test_unwritable_record_fails_closed ... ok
+test performance_ambitions_report::test_no_untraceable_measurement_values ... ok
+test performance_ambitions_report::test_provenance_matches_committed_files ... ok
+test performance_ambitions_report::test_peak_memory_no_target_met ... ok
+test performance_ambitions_report::test_relationship_discovery_gap_and_initial ... ok
+test performance_ambitions_report::test_targets_match_todo_line ... ok
+test performance_ambitions_report::test_report_regenerates_byte_for_byte ... ok
+test redteam_corpus::test_constructor_switching_is_classified_and_refused ... ok
+test redteam_corpus::test_every_required_attack_id_present_and_refused ... ok
+test redteam_corpus::test_category_coverage_matrix_is_complete ... ok
+test redteam_corpus::test_representative_refusal_reasons_stay_specific ... ok
+test redteam_corpus::test_resource_exhaustion_is_execution_failure_never_proof_verdict ... ok
+test redteam_corpus::test_stale_checker_identity_requires_revalidation ... ok
+test redteam_corpus::test_all_attacks_refused_and_schema_complete ... ok
+test redteam_corpus::test_suite_does_not_touch_forbidden_proof_surfaces ... ok
+test redteam_corpus::test_committed_reports_exist_under_limit_and_structure_matches ... ok
+test redteam_corpus::test_report_is_deterministic_across_runs ... ok
+test redteam_pipeline::test_suite_does_not_touch_forbidden_proof_surfaces ... ok
+test sealed_report::test_emitted_without_answer_is_a_data_error ... ok
+test sealed_report::test_exclusions_cover_all_population_one_and_two_tasks ... ok
+test sealed_report::test_legacy_proved_is_an_alias_for_emitted ... ok
+test sealed_report::test_plan_declares_the_required_selection_rules ... ok
+test e2e_demo::test_defect_is_detected_by_bundle_check ... ok
+test sealed_report::test_determinism ... ok
+test e2e_demo::test_optional_kernel_recheck_is_skipped_by_default ... ok
+test sealed_report::test_validator_refuses_a_duplicate_exclusion ... ok
+test sealed_report::test_validator_refuses_a_selected_task_that_is_excluded ... ok
+test sealed_report::test_validator_refuses_a_wrong_query_source ... ok
+test e2e_demo::test_bundle_passes_before_defect ... ok
+test sealed_report::test_published_report_is_current ... ok
+test self_containment_admission::test_fail_closed_on_missing_answer_or_query ... ok
+test self_containment_admission::test_adversarial_comments_quotes_definitions_and_query_symbols ... ok
+test e2e_demo::test_modified_copy_is_refused_by_admission ... ok
+test sealed_report::test_totals_reconcile_with_input_csvs ... ok
+test self_containment_admission::test_real_accepted_answers_are_checked_fail_closed ... ok
+test sealed_report::test_population_status_is_present_and_deterministic ... ok
+test self_containment_status::test_evidence_dimensions_hook_refuses_pending_existing_row ... ok
+test e2e_demo::test_main_exits_zero_and_writes_log ... ok
+test self_containment_status::test_exact_counts_and_strict_headline ... ok
+test self_containment_admission::test_strict_csv_admission_refuses_unbound_answer ... ok
+test e2e_demo::test_observation_admits_before_defect ... ok
+test self_containment_status::test_per_row_strict_eligibility ... ok
+test e2e_demo::test_restoration_passes_again ... ok
+test variant_manifest::test_absent_transcript_is_none ... ok
+test variant_manifest::test_answer_digest_equal_to_standard_is_not_checked ... ok
+test variant_manifest::test_full_record_binds_object_and_is_checked ... ok
+test self_containment_status::test_no_mutation_of_coverage_or_evidence_inputs ... ok
+test variant_manifest::test_match_preferred_over_stale_wrong_object ... ok
+test variant_manifest::test_matching_transcript_is_found ... ok
+test variant_manifest::test_no_answer_is_not_emitted ... ok
+test variant_manifest::test_only_wrong_object_transcript_is_refused ... ok
+test variant_manifest::test_non_full_record_is_not_checked ... ok
+test variant_manifest::test_validate_verdict_raises_on_object_mismatch ... ok
+test variant_manifest::test_verdict_bound_to_another_object_raises ... ok
+test self_containment_status::test_gate_accepts_self_contained_and_refuses_pending_adversarial ... ok
+test self_containment_status::test_mismatch_and_missing_inputs_fail_closed ... ok
+test e2e_demo::test_failure_event_recorded_with_modified_digest ... ok
+test self_containment_status::test_write_check_deterministic_and_detects_drift ... ok
+test self_containment_admission::test_unbound_proof_local_identifier_is_refused ... ok
+test self_containment_admission::test_self_contained_bound_observation_is_admitted ... ok
+test redteam_pipeline::test_representative_refusal_reasons_stay_specific ... ok
+test redteam_pipeline::test_every_required_attack_id_present_and_refused ... ok
+test redteam_pipeline::test_all_attacks_are_refused_and_schema_is_complete ... ok
+test self_containment_admission::test_strict_directory_admission_refuses_unbound_answer ... ok
+test e2e_demo::test_log_is_deterministic_apart_from_temp_path ... ok
+test redteam_pipeline::test_report_is_deterministic_across_runs ... ok
+test redteam_pipeline::test_committed_reports_exist_under_limit_and_structure_matches ... ok
+test self_containment_status::test_dashboard_claims_and_committed_reports ... ok
+
+test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.17s
+
+     Running tests/t11_131_8d_python_test_batch.rs (target/debug/deps/t11_131_8d_python_test_batch-be6b29fe67cfe822)
+
+running 193 tests
+test acceleration_policy::cross_worker_communication_attack_refused ... ok
+test acceleration_policy::environment_variable_attacks_refused ... ok
+test acceleration_policy::shared_temp_directory_and_private_scratch_attacks_refused ... ok
+test answer_version::a_byte_identical_answer_is_refused ... ok
+test answer_version::a_manifest_without_a_population_identity_is_refused ... ok
+test answer_version::a_checked_version_with_a_real_triple_is_recorded ... ok
+test acceleration_policy::prohibited_theorem_names_attack_refused ... ok
+test answer_version::a_missing_old_certificate_is_refused ... ok
+test acceleration_policy::inherited_file_descriptor_attack_refused ... ok
+test answer_version::a_non_checked_verdict_is_refused ... ok
+test acceleration_policy::cross_task_cache_entries_refused ... ok
+test answer_version::a_structured_adjudication_record_is_accepted ... ok
+test answer_version::a_transcript_without_a_verdict_is_refused ... ok
+test answer_version::a_variant_from_another_population_is_refused ... ok
+test answer_version::a_verdict_bound_to_another_object_is_refused ... ok
+test answer_version::a_wrong_answer_digest_is_refused ... ok
+test acceleration_policy::poisoned_caches_refused_by_loaders_and_checker ... ok
+test answer_version::a_transcript_without_an_answer_digest_is_refused ... ok
+test answer_version::a_variant_without_a_bound_verdict_is_refused ... ok
+test acceleration_policy::mont_help_preloaded_image_attack_refused ... ok
+test answer_version::a_wrong_object_is_refused ... ok
+test answer_version::a_wrong_theorem_is_refused ... ok
+test attempt_budget::adversarial_budget_increase_after_results_refused ... ok
+test attempt_budget::budget_allow_at_limit_and_refuse_overspend ... ok
+test answer_version::an_old_certificate_that_does_not_match_the_digest_is_refused ... ok
+test attempt_budget::refuse_unlimited_zero_negative_bool_missing_and_invalid_budget ... ok
+test acceleration_policy::sealed_cache_hit_without_valid_provenance_refused ... ok
+test attempt_budget::retry_counts_against_budget_and_manual_switch_counts ... ok
+test acceleration_policy::policy_is_valid_machine_readable_and_aligned ... ok
+test answer_version::the_same_version_twice_is_refused ... ok
+test attempt_budget::protocol_validation ... ok
+test attempt_budget::cli_ledger_budget_and_preregistration_checks ... ok
+test acceleration_policy::cli_validate_and_refusal_exit_codes ... ok
+test bound_observation_fixture::unsupported_arch_is_refused ... ok
+test acceleration_policy::modified_image_manifests_refused ... ok
+test answer_version::a_post_drift_checked_row_cannot_be_counted_as_frozen ... ok
+test answer_version::a_row_without_a_phase_is_refused ... ok
+test answer_version::the_checked_manifest_reconciles_with_the_receipt ... ok
+test answer_version::a_non_reconciling_post_count_is_refused ... ok
+test bound_observation_fixture::missing_expected_statement_digest_is_refused ... ok
+test answer_version::declared_pre_counts_cannot_absorb_a_post_drift_row ... ok
+test attempt_budget::sealed_spend_gate_budget_hook_integration ... ok
+test acceleration_policy::firing_control_cached_vs_uncached_rows_identical ... ok
+test attempt_budget::failure_information_validation_hash_bounds_class_and_unbounded ... ok
+test attempt_budget::recorded_table_is_deterministic_canonical_and_sourced ... ok
+test bound_observation_fixture::artifact_override_and_identity_documents_are_bound ... ok
+test bound_observation_fixture::x86_fixture_and_observations_root_layout ... ok
+test bound_observation_fixture::arm_fixture_builds_a_recomputable_record_at_default_path ... ok
+test bridge_fwd_cert::bool_fact_rows_and_inequalities_are_threaded ... ok
+test bound_observation_fixture::record_recomputes_with_keys_and_matches_library ... ok
+test bridge_fwd_cert::bounded_binary_force_aggregate_is_generic_and_capped ... ok
+test bridge_fwd_cert::bounded_proof_interval_contradiction_is_generic_and_capped ... ok
+test bridge_fwd_cert::bridge_call_sites_route_through_dispatcher ... ok
+test bridge_fwd_cert::certificate_block_is_generic ... ok
+test bridge_fwd_cert::failed_proof_reclaims_transient_heap_and_bounds_message ... ok
+test bridge_fwd_cert::force_atom_decides_outside_and_never_probes ... ok
+test bridge_fwd_cert::general_int_arith_only_behind_guard ... ok
+test bridge_fwd_cert::guard_threshold_and_diagnostics ... ok
+test bridge_fwd_cert::integer_rounding_and_decide_are_generic ... ok
+test bridge_fwd_cert::linear_contradiction_is_bounded_and_fail_closed ... ok
+test bridge_fwd_cert::selftest_assets ... ok
+test bridge_fwd_cert::markers_are_unique_and_ordered ... ok
+test bound_observation_fixture::fixture_build_is_deterministic_at_same_root ... ok
+test bridge_fwd_cert::word_linearisation_structural ... ok
+test bridge_fwd_cert::trace_harness_anchors_match_once ... ok
+test cap_rss::allocation_over_cap_is_oom_killed ... ok
+test cap_rss::arguments_and_exit_status_passthrough ... ok
+test cap_rss::decision_0026_authorizes_200g_cgroup_only ... ok
+test cap_rss::decision_authorizes_17g_up_to_28g ... ok
+test cap_rss::decision_validation_fail_closed ... ok
+test cap_rss::invalid_limit_or_missing_command_refused ... ok
+test cap_rss::default_cap_is_6g ... ok
+test cap_rss::legacy_as_cap_is_not_applied_as_rlimit_as ... ok
+test cap_rss::nested_cap_sh_under_cap_rss_has_no_rlimit_as ... ok
+test cap_rss::normal_cap_sh_ignores_invalid_inherited_contract ... ok
+test cap_rss::nested_cap_sh_under_cap_rss_still_enforces_cgroup_oom ... ok
+test cap_rss::normal_cap_sh_still_applies_rlimit_as ... ok
+test cap_rss::refuses_above_16g_without_decision_and_above_28g_always ... ok
+test cap_rss::refuses_limit_above_16g ... ok
+test cap_rss::at_most_one_heavy_session ... ok
+test cap_rss::rss_log_survives_workload_oom_and_records_final_sample ... ok
+test cap_rss::outer_group_sampler_sees_nested_cap_session ... ok
+test cap_rss::rss_log_unwritable_refuses_before_command ... ok
+test cap_rss::small_allocation_succeeds_under_128m ... ok
+test cap_rss::standalone_cap_rss_keeps_3x_preflight_fail_closed ... ok
+test coverage_frontier::and_or_semantics_and_portfolio_optimality ... ok
+test cap_rss::unavailable_enforcement_refuses_without_running ... ok
+test coverage_frontier::counts_match_obligations_and_graph ... ok
+test coverage_frontier::counts_reconcile_current_ledger ... ok
+test coverage_frontier::every_obligation_is_classified_once ... ok
+test coverage_frontier::level2_diagnostic_refinement_and_provenance ... ok
+test coverage_frontier::level4_calibration_provenance_and_ambiguity ... ok
+test coverage_frontier::leverage_recomputes_from_formula_and_labels ... ok
+test cap_rss::rss_log_samples_once_per_second_and_reports_peak ... ok
+test coverage_frontier::malformed_and_missing_inputs_refused ... ok
+test bounded_parallel::plan_bounds_clamp_and_fail_closed ... ok
+test bounded_parallel::worker_clamp_and_memory_refusal_in_solve ... ok
+test bounded_parallel::malformed_inputs_and_options_are_refused ... ok
+test bounded_parallel::sparse_multi_block_parallel_and_stagger_determinism ... ok
+test bounded_parallel::bench_subcommands_digests_timings_bounds_and_rss ... ok
+test bounded_parallel::rust_unit_tests_pass ... ok
+test bounded_parallel::selftest_all_checks_and_determinism ... ok
+test bounded_parallel::incremental_repeated_runs_are_byte_deterministic ... ok
+test bounded_parallel::max_active_never_exceeds_limit_under_any_scheduling ... ok
+test coverage_frontier::proof_exposure_zero_and_no_forbidden_inputs ... ok
+test coverage_frontier::primitive_decomposition_invariants_and_rules ... ok
+test bounded_parallel::incremental_stagger_completion_order_does_not_change_evidence ... ok
+test dependency_closure::report_states_the_boundary ... ok
+test coverage_frontier::protected_target_privacy_extended ... ok
+test coverage_frontier::protected_population_is_aggregate_only ... ok
+test bounded_parallel::incremental_committed_fixtures_parallel_serial_equivalence ... ok
+test coverage_frontier::proof_guard_fails_closed ... ok
+test coverage_frontier::refusal_overlay_and_auxiliary_metadata ... ok
+test dependency_closure::substitution_control_rejects_an_unknown_task ... ok
+test bounded_parallel::sparse_committed_fixtures_parallel_serial_equivalence ... ok
+test bounded_parallel::strategy_portfolio_parallel_deterministic_and_ordered ... ok
+test dependency_closure::gap_classification_matches_stored_bytes ... ok
+test engine_prediction::append_validate_and_evidence_binding ... ok
+test dependency_closure::audit_refuses_a_malformed_digest ... ok
+test engine_prediction::committed_log_and_reports_if_present ... ok
+test engine_prediction::duplicate_prediction_id_and_duplicate_outcome_refused ... ok
+test engine_prediction::evidence_digest_mismatch_missing_and_uncommitted_refused ... ok
+test engine_prediction::n_zero_is_explicitly_undefined ... ok
+test engine_prediction::outcome_before_prediction_log_order_refused ... ok
+test engine_prediction::cli_workflow_write_check_and_refusals ... ok
+test dependency_closure::unavailable_component_is_a_named_gap_not_inferred ... ok
+test engine_prediction::probability_validation_and_retrospective_rules ... ok
+test engine_prediction::schema_file_matches_tool_constants ... ok
+test engine_prediction::prospective_outcome_before_prediction_timestamp_refused ... ok
+test engine_prediction::retrospective_predictions_excluded_from_primary ... ok
+test engine_prediction::timestamp_without_timezone_and_non_utc_refused ... ok
+test engine_prediction::tampering_and_backfill_without_detection_refused ... ok
+test dependency_closure::audit_refuses_admissible_without_certificate_or_reason ... ok
+test evidence_store::analyze_oversized_input_and_cli_aliases ... ok
+test engine_prediction::scoring_accuracy_brier_log_loss_bins_and_step_goal_match ... ok
+test evidence_store::analyze_from_store_and_corruption_failure ... ok
+test evidence_store::manifest_determinism_id_conflict_and_settings_mismatch ... ok
+test evidence_store::get_refuses_overwrite_and_oversized_output ... ok
+test evidence_store::refusal_of_forbidden_paths_and_protected_writes ... ok
+test dependency_closure::summary_counts_reconcile_with_csv_rows ... ok
+test evidence_store::index_lookup_all_keys_and_stale_index_refusal ... ok
+test evidence_store::streaming_summary_handles_non_finite_and_rejects_bad_json ... ok
+test evidence_store::refusal_of_oversized_input_and_store_limits_with_rollback ... ok
+test evidence_store::streaming_summary_jsonl ... ok
+test evidence_store::symlink_refused ... ok
+test evidence_store::streaming_summary_json_matches_naive_and_chunking_invariant ... ok
+test evidence_store::stats_and_verify_fail_on_missing_object ... ok
+test dependency_closure::self_test_passes ... ok
+test failed_construction::analyze_and_gate_pass_bounded ... ok
+test failed_construction::declared_tolerances_and_failure_prefix ... ok
+test failed_construction::extract_named_block_refuses_missing_or_duplicate ... ok
+test evidence_store::dedup_and_stats ... ok
+test evidence_store::verify_detects_object_corruption_and_get_fails_cleanly ... ok
+test failed_construction::cli_parse_only_gate_exit_codes ... ok
+test evidence_store::verify_detects_truncated_missing_and_manifest_tamper ... ok
+test failed_construction::kv_parser_parses_values ... ok
+test failed_construction::gate_rejects_failure_unbounded_or_wrong_class ... ok
+test failed_construction::linear_regression_and_bounded_slope ... ok
+test failed_construction::gate_rejects_kernel_fingerprint_change_and_errors ... ok
+test failed_construction::probe_roots_are_bounded_in_driver ... ok
+test failed_construction::script_assembly_uses_real_block_probe_and_driver ... ok
+test evidence_store::pack_get_roundtrip_byte_identical_all_shapes ... ok
+test hf_direct_sync::build_push_command_never_forces_implicitly ... ok
+test failed_construction::legitimate_growth_is_reported_not_failed ... ok
+test hf_direct_sync::parse_remote_refs_splits_heads_tags_and_other ... ok
+test failed_construction::parser_handles_hol_prompt_and_cap_lines ... ok
+test failed_construction::summarize_report_contains_table_and_gate ... ok
+test failed_construction::gate_rejects_unbounded_abandoned_growth ... ok
+test failed_construction::gate_rejects_missing_success_verification_and_restore ... ok
+test hf_direct_sync::preflight_ok_for_small_files ... ok
+test hf_direct_sync::sync_refuses_blocked_preflight ... ok
+test hf_direct_sync::cli_check_exit_codes ... ok
+test synthetic_compiler::force_prove_accepts_invalid_target_with_forced_answer ... ok
+test synthetic_compiler::invalid_statement_markers_are_refused ... ok
+test synthetic_compiler::missing_object_header_is_refused ... ok
+test synthetic_compiler::non_four_limb_add_object_is_refused ... ok
+test synthetic_compiler::runlog_is_optional_and_multiple_runs_append_in_order ... ok
+test synthetic_compiler::valid_fixture_emits_synthetic_answer_and_records_runlog ... ok
+test hf_direct_sync::preflight_detects_oversized_non_lfs_and_accepts_pointer ... ok
+test hf_direct_sync::sync_fast_forward_local_bare ... ok
+test hf_direct_sync::sync_refuses_non_fast_forward_without_transition_flag ... ok
+test dependency_closure::substitution_control_is_a_required_negative_control ... ok
+test hf_direct_sync::verify_ok_and_failures ... ok
+test hf_direct_sync::sync_transition_force_with_lease ... ok
+test coverage_frontier::mismatched_expectation_is_refused ... ok
+test dependency_closure::audit_is_deterministic ... ok
+test coverage_frontier::committed_files_exist_and_check_passes ... ok
+test coverage_frontier::metamorphic_noninterference_actual ... ok
+test dsfb_discovery::unsound_candidate_with_nonzero_relevance_is_refused_and_obstructed ... ok
+test dsfb_discovery::discovery_instance_obstruction_validation_and_native_verification ... ok
+test dsfb_discovery::discovery_output_and_certificate_are_deterministic ... ok
+test dsfb_discovery::adversarial_malformed_inputs_are_refused ... ok
+test coverage_frontier::rebuild_is_byte_identical_on_temp_tree ... ok
+
+test result: ok. 193 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.61s
+
+     Running tests/t11_131_8e_python_test_batch.rs (target/debug/deps/t11_131_8e_python_test_batch-2e22b3e28fc721da)
+
+running 249 tests
+test assurance_lifecycle::declared_status_does_not_confer_state ... ok
+test assurance_lifecycle::content_addressing_is_deterministic_and_excludes_no_evidence ... ok
+test assurance_lifecycle::incremental_plan_excludes_unaffected_records ... ok
+test assurance_lifecycle::revocation_is_permanent_and_the_record_stays_inspectable ... ok
+test assurance_lifecycle::identical_event_sequences_produce_identical_addresses ... ok
+test assurance_lifecycle::altered_dependencies ... ok
+test assurance_lifecycle::incompatible_checker_versions ... ok
+test assurance_lifecycle::illegal_transitions_are_refused_with_a_typed_error ... ok
+test assurance_lifecycle::revoked_certificates ... ok
+test assurance_lifecycle::interrupted_verification_workflow ... ok
+test assurance_lifecycle::concurrent_artefact_modification ... ok
+test assurance_lifecycle::topological_order_is_deterministic_and_dependencies_first ... ok
+test assurance_lifecycle::malicious_evidence_substitution_is_refused ... ok
+test assurance_lifecycle::superseded_record_is_not_valid_and_cannot_be_admitted ... ok
+test assurance_lifecycle::audit_reconstruction_at_any_point ... ok
+test assurance_lifecycle::changed_semantic_models ... ok
+test assurance_lifecycle::tampered_register_event_is_refused_on_replay ... ok
+test assurance_lifecycle::stale_evidence_is_never_restored ... ok
+test dsfb_discovery::documented_marker_examples ... ok
+test assurance_lifecycle::changed_specifications ... ok
+test assurance_lifecycle::invalidated_assumptions ... ok
+test dsfb_discovery::rule_library_has_required_rules_and_valid_certificates ... ok
+test dsfb_discovery::r1_library_rules_select_on_the_schedule_population ... ok
+test dsfb_discovery::r_level_names ... ok
+test assurance_lifecycle::modified_machine_code_bytes ... ok
+test dsfb_discovery::split_even_development_odd_heldout ... ok
+test assurance_lifecycle::transitive_dependency_invalidation ... ok
+test dsfb_discovery::deterministic_selection ... ok
+test dsfb_discovery::development_and_heldout_coverage ... ok
+test dsfb_discovery::manifest_has_the_expected_population ... ok
+test dsfb_discovery::unknown_certificate_is_rejected ... ok
+test dsfb_discovery::heldout_isolation_mutation_cannot_change_selection ... ok
+test failure_store::a_resource_limit_or_policy_gate_is_never_a_false_theorem ... ok
+test dsfb_discovery::selection_uses_the_two_operand_build_and_its_prerequisite ... ok
+test failure_store::all_eight_outcomes_classify_conservatively ... ok
+test failure_store::append_only_refuses_to_overwrite_an_address ... ok
+test failure_store::canonical_json_and_address_are_deterministic ... ok
+test dsfb_discovery::selection_prefers_the_smaller_rule_set ... ok
+test failure_store::certified_impossibility_needs_a_validated_refutation ... ok
+test failure_store::changed_source_is_drift_missing_source_is_hard ... ok
+test dsfb_discovery::rule_with_a_missing_receipt_is_rejected ... ok
+test failure_store::duplicate_ingestion_is_a_noop ... ok
+test failure_store::empirical_failure_only_schedules ... ok
+test failure_store::diagnoses_are_appended_and_supersession_is_checked ... ok
+test failure_store::record_file_name_is_the_content_address ... ok
+test dsfb_discovery::substitution_failure_counts ... ok
+test failure_store::retired_source_accepted_only_with_matching_deletion_ledger_digest ... ok
+test failure_store::unknown_outcome_is_refused ... ok
+test dsfb_discovery::selector_rejects_a_heldout_failure ... ok
+test dsfb_discovery::uncertified_rule_cannot_be_selected ... ok
+test failure_store::all_edge_kinds_and_status_discipline ... ok
+test dsfb_discovery::inner_not_nested_store_event_is_r1 ... ok
+test dsfb_discovery::tactic_exception_store_event_is_r4 ... ok
+test dsfb_discovery::representation_mismatch_diagnosis_overrides_text ... ok
+test dsfb_discovery::hierarchy_mapping_covers_all_levels ... ok
+test dsfb_discovery::no_proof_or_bench_or_receipt_is_read ... ok
+test dsfb_discovery::discover_trace_satisfies_the_demo_invariants ... ok
+test dsfb_discovery::failure_store_is_not_modified ... ok
+test dsfb_discovery::trace_is_deterministic_and_has_no_wall_clock ... ok
+test failure_store::real_epistemic_discipline ... ok
+test failure_store::the_five_real_failure_stories ... ok
+test failure_store::verify_is_clean ... ok
+test instruction_sim_cache::context_digest_invalidation_is_a_miss ... ok
+test instruction_sim_cache::corrupt_tampered_and_poisoned_entries_are_refused ... ok
+test instruction_sim_cache::effect_cache_hit_miss_and_decode_once ... ok
+test instruction_sim_cache::effect_model_matches_known_shapes ... ok
+test instruction_sim_cache::namespace_identity_is_immutable ... ok
+test instruction_sim_cache::prefix_reuse_is_unchanged_and_matches_uncached_bytes ... ok
+test failure_store::provenance_drift_is_named_and_non_fatal ... ok
+test instruction_sim_cache::sealed_policy_refuses_cross_task_and_prohibited_reuse ... ok
+test lemma_cache::cache_hit_miss_and_exact_identity_binding ... ok
+test instruction_sim_cache::sealed_cli_measure_works_task_local ... ok
+test lemma_cache::corrupt_tampered_and_poisoned_entries_are_refused ... ok
+test lemma_cache::incremental_impact_report_is_deterministic ... ok
+test instruction_sim_cache::cli_measure_real_objects_reports_equivalence_and_hits ... ok
+test lemma_cache::invalidated_cache_cannot_satisfy_admission ... ok
+test lifecycle_perf_receipt::build_refuses_missing_inputs ... ok
+test lemma_cache::sealed_policy_refuses_cross_task_and_dev_entries ... ok
+test lifecycle_perf_receipt::capture_refuses_invalid_mutations ... ok
+test lifecycle_perf_receipt::check_cli_fails_on_drift ... ok
+test failure_store::real_records_are_reproducible_and_content_addressed ... ok
+test lifecycle_perf_receipt::check_cli_passes_on_committed_outputs ... ok
+test lifecycle_perf_receipt::probe_build_refuses_bad_stage_status_and_input_hash ... ok
+test lifecycle_perf_receipt::probe_capture_inputs_are_fixtures_and_no_src_modification_claim ... ok
+test lifecycle_perf_receipt::every_run_has_all_stages_with_honest_status ... ok
+test lifecycle_perf_receipt::probe_runs_measured_values_match_capture_and_known_metrics ... ok
+test lifecycle_perf_receipt::provenance_matches_committed_files_and_exposure_zero ... ok
+test lifecycle_perf_receipt::required_metric_coverage_and_unmeasured_claims ... ok
+test lifecycle_perf_receipt::schema_file_matches_tool_constants ... ok
+test lifecycle_perf_receipt::tool_availability_records_absence_honestly ... ok
+test lifecycle_perf_receipt::receipt_regenerates_byte_for_byte ... ok
+test lifecycle_perf_receipt::determinism_repeated_builds_and_no_generation_timestamp ... ok
+test lifecycle_perf_receipt::xcii721_profile_reuse_stage_mapping ... ok
+test lifecycle_perf_receipt::validate_refuses_missing_and_invalid_documents ... ok
+test lifecycle_perf_receipt::validate_cli_accepts_committed_and_refuses_mutated ... ok
+test linear_bound_cert::barrett_relaxed_bound_and_integer_limit ... ok
+test linear_bound_cert::cli_solve_verify_native_and_missing ... ok
+test linear_bound_cert::certificate_tamper_refusals ... ok
+test linear_bound_cert::bench_reports_operations_and_timing ... ok
+test linear_bound_cert::forbidden_path_guard ... ok
+test linear_bound_cert::committed_dsfb_fixture_bounds_derive_exactly ... ok
+test linear_bound_cert::correlated_variables_are_retained ... ok
+test linear_bound_cert::infeasible_system_certificate_cannot_be_accepted ... ok
+test linear_bound_cert::independent_replay_of_every_certified_fixture_case ... ok
+test linear_bound_cert::malformed_and_noncanonical_certificates_refused ... ok
+test linear_bound_cert::infeasible_farkas_and_unbounded_ray_witnesses ... ok
+test linear_bound_cert::report_level_tamper_refused ... ok
+test linear_bound_cert::report_check_summary_and_cli ... ok
+test marginal_cost::bad_hand_choices_digest_fails_closed ... ok
+test lemma_cache::cli_recheck_context_and_demo ... ok
+test marginal_cost::committed_metric_reconciles_with_coverage_and_ledgers ... ok
+test marginal_cost::committed_erratum_correction_is_parsed_not_hardcoded ... ok
+test linear_bound_cert::native_equality_certificate_interop ... ok
+test marginal_cost::numeric_and_labeled_lines_are_summed ... ok
+test marginal_cost::template_and_demo_blocks_are_explicitly_skipped ... ok
+test math_state_snapshot::branch_is_cheap_and_diff_reports_layer_changes ... ok
+test math_state_snapshot::branch_refuses_invalid_layer_and_missing_declarations ... ok
+test math_state_snapshot::cold_replay_allowed_and_persisted_snapshot_used_false ... ok
+test math_state_snapshot::create_content_addressed_immutable_layers ... ok
+test math_state_snapshot::creation_refuses_development_session_deletion_and_target_flags ... ok
+test math_state_snapshot::creation_refuses_prohibited_theorem_names_and_tokens ... ok
+test math_state_snapshot::creation_refuses_wrong_image_pins_source_and_build_inputs ... ok
+test math_state_snapshot::creation_requires_approved_witness_and_layer_requires_declarations ... ok
+test math_state_snapshot::benchmark_schema_measurements_and_honest_scope ... ok
+test math_state_snapshot::creation_requires_kernel_fingerprint_and_state_digest_binding ... ok
+test math_state_snapshot::development_persisted_snapshot_refused_in_sealed_tier ... ok
+test math_state_snapshot::environment_prohibitions ... ok
+test math_state_snapshot::firing_control_periodic_and_fail_closed ... ok
+test math_state_snapshot::forged_snapshot_and_forged_witness_refused ... ok
+test math_state_snapshot::deterministic_replay_chain_and_tampered_transition ... ok
+test marginal_cost::fixture_metric_is_derived_not_hand_entered ... ok
+test math_state_snapshot::merge_disjoint_changes_and_requires ... ok
+test math_state_snapshot::no_human_proof_paths_referenced_and_exposure_log_zero ... ok
+test math_state_snapshot::parent_state_mutation_refused ... ok
+test math_state_snapshot::policy_layers_and_committed_image_pins ... ok
+test math_state_snapshot::merge_conflicts_and_assumption_dependency_incompatibility ... ok
+test math_state_snapshot::restore_refuses_cross_policy_and_cross_task ... ok
+test math_state_snapshot::restore_refuses_kernel_fingerprint_mismatch_before_obligation ... ok
+test math_state_snapshot::restore_verifies_and_records_kernel_fingerprint ... ok
+test math_state_snapshot::restore_refuses_modified_snapshot_layer_manifest_and_transition ... ok
+test math_state_snapshot::inherited_fd_refused_and_os_fd_detection ... ok
+test math_state_snapshot::temp_directory_isolation ... ok
+test math_state_snapshot::rollback_and_ancestor_check ... ok
+test math_state_snapshot::worker_and_task_isolation_and_cross_run_development ... ok
+test mathematical_transaction::bounded_cache_and_weak_interning_under_repeated_attempts ... ok
+test mathematical_transaction::failure_isolation_and_explicit_lifetime ... ok
+test mathematical_transaction::ocaml_source_level_retention_cleanup_present ... ok
+test mathematical_transaction::persistent_dag_structural_sharing_and_weak_interning ... ok
+test mathematical_transaction::compact_obstruction_bounded_and_admissible ... ok
+test mathematical_transaction::resource_admission_and_host_policy ... ok
+test mathematical_transaction::snapshot_isolation_structural_sharing_and_restore ... ok
+test mathematical_transaction::verified_commit_accepts_only_witnessed_results ... ok
+test math_state_snapshot::sealed_admitted_reserve_ephemeral_same_run_only ... ok
+test research_scheduler::all_twelve_refusals_accounted_exactly_once ... ok
+test research_scheduler::capability_quota_fires ... ok
+test research_scheduler::capability_mapping_totals_reconcile ... ok
+test research_scheduler::counts_reconcile_with_scheduler ... ok
+test research_scheduler::counts_sum_to_642_and_match_summary ... ok
+test research_scheduler::empirical_failure_does_not_exclude_a_capability ... ok
+test mathematical_transaction::report_integration_and_benchmark_invariants ... ok
+test research_scheduler::empirical_failure_does_not_exclude_a_cluster ... ok
+test research_scheduler::hypergraph_capability_with_no_prerequisites ... ok
+test research_scheduler::hypergraph_cycle_is_refused ... ok
+test research_scheduler::hypergraph_declared_edges_and_transitive_closure ... ok
+test research_scheduler::expected_capability_assignments ... ok
+test research_scheduler::missing_csv_exits_cleanly ... ok
+test research_scheduler::primary_ranking_is_preserved_and_labelled ... ok
+test research_scheduler::prior_inputs_are_labelled_uncalibrated ... ok
+test research_scheduler::lifecycle_boundary_is_recorded ... ok
+test research_scheduler::rare_cluster_quota_fires ... ok
+test research_scheduler::refusal_graph_is_deterministic ... ok
+test research_scheduler::registry_undeclared_operation_is_unmapped ... ok
+test research_scheduler::scheduler_is_advisory_only ... ok
+test research_scheduler::unknown_stage_or_reason_is_unmapped_with_reason ... ok
+test research_scheduler::unmapped_operations_are_explicit ... ok
+test tekmerion_api::absolute_and_parent_paths_are_refused ... ok
+test research_scheduler::capability_ranking_is_deterministic ... ok
+test tekmerion_api::capabilities_lists_every_operation ... ok
+test tekmerion_api::capability_schema_rows_are_present_and_canonical ... ok
+test tekmerion_api::coverage_summary ... ok
+test tekmerion_api::graph ... ok
+test tekmerion_api::list_is_deterministic_and_complete ... ok
+test tekmerion_api::malformed_claim_json_is_invalid_input ... ok
+test tekmerion_api::missing_claim_file_is_not_found ... ok
+test tekmerion_api::missing_operation_and_arguments ... ok
+test tekmerion_api::negative_knowledge_never_excludes ... ok
+test tekmerion_api::no_traceback_leakage_across_error_classes ... ok
+test tekmerion_api::output_is_canonical_json ... ok
+test research_scheduler::ranking_is_deterministic_across_two_runs ... ok
+test tekmerion_api::schema_files_match_the_embedded_schemas ... ok
+test tekmerion_api::show_full_id_and_unique_prefix ... ok
+test tekmerion_api::show_missing_and_ambiguous_ids ... ok
+test tekmerion_api::reads_are_idempotent ... ok
+test tekmerion_api::show_positional_id_matches_flag_form ... ok
+test tekmerion_api::task_validation_rejects_path_shapes ... ok
+test tekmerion_api::unknown_operation ... ok
+test tekmerion_api::unknown_option_and_duplicate_argument ... ok
+test tekmerion_api::superseded_refusal_is_not_current ... ok
+test tekmerion_api::unknown_task_is_uncovered_not_a_crash ... ok
+test tekmerion_api::withholding_defined_with_pilot_records ... ok
+test tekmerion_api::variant_a_stays_unresolved_without_kernel_evidence ... ok
+test tekmerion_api::x86_checked_claim_is_stale_at_current_tree ... ok
+test tekmerion_api::x86_task_aggregates_checked_evidence_and_unresolved_claim ... ok
+test todo_tracker::acceptance_verification_promotes_only_after_check ... ok
+test todo_tracker::audit_limit_advances_and_requires_disposition ... ok
+test todo_tracker::audit_is_idempotent ... ok
+test todo_tracker::blocked_retention ... ok
+test todo_tracker::changed_acceptance_criteria ... ok
+test todo_tracker::document_order ... ok
+test todo_tracker::completed_vs_incomplete_separation ... ok
+test todo_tracker::fresh_scan_has_zero_audited ... ok
+test todo_tracker::full_document_read ... ok
+test tekmerion_api::every_success_response_satisfies_its_schema ... ok
+test todo_tracker::inconsistent_state_detection ... ok
+test todo_tracker::migration_preserves_audit_records ... ok
+test todo_tracker::nested_requirements ... ok
+test todo_tracker::missing_and_duplicate_detection ... ok
+test todo_tracker::every_cli_command ... ok
+test todo_tracker::next_and_remaining_include_historically_unverified ... ok
+test todo_tracker::newly_added_items ... ok
+test todo_tracker::prose_review_accounts_for_every_block ... ok
+test todo_tracker::real_census_assertion ... ok
+test todo_tracker::real_duplicate_decisions_cover_every_duplicate ... ok
+test todo_tracker::reproducible_aggregate_counts ... ok
+test todo_tracker::stable_ids_across_synthetic_reorder ... ok
+test todo_tracker::transaction_safe_write_and_resume ... ok
+test todo_tracker_cli::cli_and_strict_scan ... ok
+test todo_tracker_cli::in_progress_partial_is_not_flagged ... ok
+test todo_tracker_cli::open_with_done_marker_is_flagged ... ok
+test todo_tracker_cli::partial_substring_is_not_a_marker ... ok
+test todo_tracker_cli::remaining_count_agreement_is_not_flagged ... ok
+test todo_tracker::restore_rebuilds_identical_state ... ok
+test todo_tracker_cli::remaining_count_disagreement_is_flagged ... ok
+test todo_tracker_cli::ticked_partial_is_flagged ... ok
+test todo_tracker_cli::ticked_with_done_marker_is_not_the_open_rule ... ok
+test todo_tracker_cli::ticked_without_verdict_is_flagged ... ok
+test incremental_dsfb::obstruction_elimination_and_irrelevant_candidate_rejected ... ok
+test incremental_dsfb::rank_nullspace_changes_incremental_vs_full_recomputation ... ok
+test incremental_dsfb::inconsistent_target_refused_with_witness_and_dependent_row ... ok
+test incremental_dsfb::rust_unit_tests_pass ... ok
+test incremental_dsfb::tampered_certificate_is_rejected_by_independent_verifier ... ok
+test incremental_dsfb::cost_aware_schedule_and_deterministic_output ... ok
+test incremental_dsfb::task_local_no_cross_task_state_between_runs ... ok
+test incremental_dsfb::adversarial_malformed_inputs_are_refused ... ok
+test incremental_dsfb::committed_fixture_base_solves_and_montmul_cert_byte_identical ... ok
+test incremental_dsfb::replay_base_fixture_certificate_matches_run_digest ... ok
+test incremental_dsfb::derived_fixtures_obstruction_selection_and_native_verification ... ok
+test incremental_dsfb::bench_subcommand_reports_fewer_incremental_operations ... ok
+test marginal_cost::committed_artifacts_are_fresh_and_deterministic ... ok
+
+test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.76s
+
+     Running tests/t11_131_8f_python_test_batch.rs (target/debug/deps/t11_131_8f_python_test_batch-56e5291d968de41c)
+
+running 236 tests
+test mem_policy::exclusive_host_all_gates_satisfied_allows ... ok
+test mem_policy::exclusive_requires_explicit_intent ... ok
+test mem_policy::explicit_reserve_calculation_and_max_safe_cap ... ok
+test mem_policy::exclusive_requires_swap_off ... ok
+test mem_policy::explicit_reserve_changes_threshold ... ok
+test mem_policy::exclusive_requires_lock_held ... ok
+test mem_policy::exclusive_rejects_heavy_competitor_unless_baseline_declared ... ok
+test mem_policy::cgroup_v2_controller_and_current_fail_closed ... ok
+test memory_ledger::compile_memory_policy_adds_linscan_without_clobbering_ocamlparam ... ok
+test mem_policy::fail_closed_on_pressure_and_containment ... ok
+test mem_policy::exclusive_requires_available_at_least_cap_plus_margin ... ok
+test memory_ledger::decision_0028_scope_and_authorization ... ok
+test mem_policy::refuses_when_available_below_cap_plus_reserve ... ok
+test memory_ledger::decision_0029_runtime_stage_gate_scope ... ok
+test memory_ledger::adjudicate_rejects_tampered_ledger ... ok
+test memory_ledger::gate_compile_policy_and_taxonomy_classification ... ok
+test memory_ledger::hotspot_classification_mechanisms ... ok
+test memory_ledger::ledger_integration_references_existing_lifecycle_receipt ... ok
+test memory_ledger::parse_objects_and_rss_summary ... ok
+test memory_ledger::patch_compat_preserves_legacy_code_path ... ok
+test memory_ledger::build_is_deterministic_and_accounts_objects_and_phases ... ok
+test memory_ledger::measurement_taxonomy_report_and_honest_unavailable ... ok
+test memory_ledger::probe_patch_is_measurement_only_and_handles_all_anchors ... ok
+test memory_ledger::probe_source_has_required_accounting_fields ... ok
+test memory_ledger::proof_consultations_log_stays_empty ... ok
+test memory_ledger::gate_runtime_stage_scope_supplemental_and_overall_honest ... ok
+test memory_ledger::gate_runtime_stage_missing_or_stale_fails_closed ... ok
+test memory_ledger::regression_gate_and_gate_adjudication ... ok
+test mem_policy::cap_exclusive_host_requires_intent_and_no_competitor ... ok
+test mem_policy::cap_reserve_cgroup_only_runs_without_rlimit_as ... ok
+test mem_policy::cap_reserve_refuses_below_cap_plus_reserve ... ok
+test mem_policy::cap_reserve_refuses_without_cgroup_containment ... ok
+test mem_policy::cap_rss_forwards_reserve_exclusive_flags_fail_closed ... ok
+test mem_policy::decision_0026_200g_limit_and_refusals_unchanged ... ok
+test mem_policy::mem_guard_exclusive_mode_uses_same_gates ... ok
+test mem_policy::mem_guard_reserve_mode_uses_explicit_reserve ... ok
+test mem_policy::nested_cap_sh_under_cgroup_only_contract_has_no_rlimit_as ... ok
+test modular_arith::pseudo_mersenne_boundaries_and_synthetic_moduli ... ok
+test modular_arith::solinas_sparse_decomposition_and_refusals ... ok
+test modular_arith::montgomery_boundaries_and_generated_moduli ... ok
+test modular_arith::extended_euclid_invariants_matrix_bound_and_refusals ... ok
+test mont_help_preloaded_image::build_script_syntax_and_caps ... ok
+test mont_help_preloaded_image::committed_image_and_semantics_pinned ... ok
+test mont_help_preloaded_image::committed_sources_introduce_no_axioms ... ok
+test mont_help_preloaded_image::dev_corpus_manifest_matches_committed_files ... ok
+test modular_arith::strict_json_request_and_fixture_refusals ... ok
+test mont_help_preloaded_image::guard_accepts_kernel_replay_library ... ok
+test mont_help_preloaded_image::guard_dev_opt_in_is_narrow_and_fails_closed ... ok
+test mont_help_preloaded_image::guard_refuses_preloaded_library_by_default ... ok
+test mont_help_preloaded_image::replay_control_compare_only_accepts_and_fails_closed ... ok
+test mont_help_preloaded_image::emitter_is_deterministic_and_matches_committed_inputs ... ok
+test mont_help_preloaded_image::semantics_table_covers_all_bindings_and_basic_axioms_only ... ok
+test mutation_harness::adjudicator_refuses_mutated_conclusion_digest ... ok
+test mutation_harness::attempt_ledger_init_preregisters_budget_and_refuses_change ... ok
+test mutation_harness::concrete_initial_flags_are_observable ... ok
+test modular_arith::binary_gcd_conditional_transitions_ranking_and_refusals ... ok
+test mont_help_preloaded_image::sealed_capture_refuses_preloaded_image_and_honours_dev_opt_in ... ok
+test modular_arith::certificate_determinism_and_tamper_rejection ... ok
+test mutation_harness::forbidden_proof_paths_are_refused_before_read ... ok
+test mutation_harness::emission_capture_one_records_success_and_refusal ... ok
+test mutation_harness::kernel_parser_accepts_attempt_budget_and_sealed_capture_rejects_bad ... ok
+test mutation_harness::malformed_inputs_are_refused ... ok
+test mutation_harness::fast_search_kills_representative_mutants_and_never_proves ... ok
+test mutation_harness::no_false_acceptance_in_capture_classification ... ok
+test mutation_harness::mutant_source_rendering_handles_drop_flip_swap ... ok
+test mutation_harness::statement_generation_and_refusal_are_deterministic ... ok
+test mutation_harness::statement_run_refuses_original_digest_as_not_mutated ... ok
+test mutation_harness::statement_binding_checker_refuses_mutants ... ok
+test mutation_harness::generation_is_deterministic_and_bounded ... ok
+test modular_arith::generic_and_binary_division ... ok
+test modular_arith::barrett_quotient_bound_and_refusals ... ok
+test modular_arith::no_name_branching_fresh_moduli_and_proof_hygiene ... ok
+test memory_ledger::pinned_pre_programme_dev_real_p384_baseline ... ok
+test modular_arith::wide_barrett_composition ... ok
+test product_lattice::fixture_generator_committed_bytes ... ok
+test product_lattice::forbidden_human_proof_inputs_fail_closed ... ok
+test product_lattice::karatsuba_certification_and_refusals ... ok
+test product_lattice::mont_fixtures_embedded_product_lattice ... ok
+test product_lattice::negative_and_adversarial_refusals ... ok
+test product_lattice::no_register_or_task_specific_branch_in_recognizer ... ok
+test product_lattice::positive_fixtures_schedules_and_equivalence ... ok
+test product_lattice::refusal_summary_counts ... ok
+test memory_ledger::runtime_stage_scope_historical_pin_missing_stage_not_comparable ... ok
+test product_lattice::register_rename_and_comment_strip_invariance ... ok
+test modular_arith::report_level_tampering_and_summary ... ok
+test product_lattice::schedule_and_register_allocation_signature_equality ... ok
+test product_lattice::square_diagonal_and_doubled_cross_representation ... ok
+test rate_stats::ambiguous_checkpoint_refused ... ok
+test rate_stats::attempt_after_target_completed_refused ... ok
+test rate_stats::attempt_sequence_must_be_sequential ... ok
+test rate_stats::bad_checkpoints_refused ... ok
+test rate_stats::bad_schema_and_attempt_budget_refused ... ok
+test rate_stats::bad_target_lists_refused ... ok
+test rate_stats::base_rule_valid ... ok
+test rate_stats::checkpoint_interval_zero_trials_explicit ... ok
+test rate_stats::committed_protocol_exists_and_validates ... ok
+test rate_stats::confidence_bool_rejected ... ok
+test rate_stats::confidence_levels_widen_with_confidence ... ok
+test rate_stats::confidence_outside_open_unit_interval ... ok
+test rate_stats::conflicting_modes_refused ... ok
+test rate_stats::continue_after_deterministic_stop_refused ... ok
+test rate_stats::continue_below_checkpoint_criteria ... ok
+test rate_stats::continue_mixed_first_two_then_third_decides ... ok
+test rate_stats::continue_with_no_observations ... ok
+test rate_stats::default_n_is_checkpoint ... ok
+test rate_stats::deterministic_output ... ok
+test rate_stats::evaluate_and_validate_protocol_cli ... ok
+test rate_stats::explicit_z_and_default_agree ... ok
+test rate_stats::extension_beyond_fixed_list_refused ... ok
+test rate_stats::extension_beyond_target_budget_refused ... ok
+test rate_stats::fixed_target_budget_mode ... ok
+test rate_stats::huge_z_still_clamped ... ok
+test rate_stats::interval_contains_estimate_and_is_clamped ... ok
+test rate_stats::invalid_observation_shapes_refused ... ok
+test rate_stats::k_greater_than_n ... ok
+test rate_stats::missing_or_unknown_policy_field_refused ... ok
+test rate_stats::multi_attempt_budget_continue_then_complete ... ok
+test rate_stats::multi_attempt_exhausted_target_counts_failure ... ok
+test rate_stats::negative_k ... ok
+test rate_stats::negative_n ... ok
+test rate_stats::non_finite_or_negative_z_rejected ... ok
+test rate_stats::non_integer_and_bool_counts ... ok
+test rate_stats::per_target_attempt_budget_exceeded_refused ... ok
+test rate_stats::post_hoc_extension_policy_refused ... ok
+test rate_stats::preregistered_checkpoint_interval ... ok
+test rate_stats::protocol_instantiation_and_extension_refusal ... ok
+test rate_stats::protocol_rejects_retroactivity_and_missing_interval_requirement ... ok
+test rate_stats::reference_246_of_279 ... ok
+test rate_stats::reference_91_of_100 ... ok
+test rate_stats::reference_all_successes ... ok
+test rate_stats::reference_five_of_ten ... ok
+test rate_stats::reference_twenty_of_twenty ... ok
+test rate_stats::reference_zero_successes ... ok
+test rate_stats::requested_stop_checkpoint_in_plan_and_met_allowed ... ok
+test rate_stats::requested_stop_checkpoint_not_reached_or_not_met ... ok
+test rate_stats::stop_at_unpreregistered_checkpoint_refused ... ok
+test rate_stats::stop_exhausted_without_trigger ... ok
+test rate_stats::stop_refusal_at_preregistered_checkpoint ... ok
+test rate_stats::stop_success_at_preregistered_checkpoint ... ok
+test rate_stats::symmetry_k_and_n_minus_k ... ok
+test rate_stats::target_reordering_refused ... ok
+test rate_stats::target_selected_after_results_refused ... ok
+test rate_stats::unpreregistered_checkpoint_refused ... ok
+test rate_stats::wilson_cli_deterministic ... ok
+test rate_stats::wilson_cli_invalid_input_nonzero ... ok
+test rate_stats::zero_trials_is_explicitly_undefined ... ok
+test rate_stats::zero_z_allowed_and_degenerate_but_valid ... ok
+test reserve_populations::committed_registry_preserves_historical_33_and_post_spend_32 ... ok
+test mutation_harness::fast_evaluation_reports_score_and_survivor_defects ... ok
+test reserve_populations::committed_v2_registry_makes_three_tomont_ids_a_eligible_no_spend ... ok
+test modular_arith::run_and_identify_cli ... ok
+test reserve_populations::json_schema_shape_and_protocol_fields ... ok
+test reserve_populations::committed_v3_registry_makes_five_ids_a_eligible_no_spend ... ok
+test reserve_populations::partition_is_deterministic_and_all_held_without_witness ... ok
+test reserve_populations::committed_v4_registry_and_report_no_spend ... ok
+test reserve_populations::old_v1_v2_v3_registries_verify_unchanged ... ok
+test reserve_populations::population_a_selection_requires_same_shape_witness ... ok
+test reserve_populations::selection_and_registration_do_not_mutate_state ... ok
+test reserve_populations::selection_treats_void_restored_target_as_active_and_eligible ... ok
+test reserve_populations::selection_excludes_spent_and_attempt_history_spent_ids ... ok
+test reserve_populations::thirty_three_remaining_preserved_and_wrong_size_refused ... ok
+test reserve_populations::population_b_refuses_without_private_dev_witness_or_protocol ... ok
+test reserve_populations::tamper_and_drift_rejection ... ok
+test reserve_populations::v2_is_versioned_witness_backed_and_checks_without_spend ... ok
+test reserve_populations::v2_rejects_source_drift_and_unknown_schema ... ok
+test reserve_populations::v3_is_versioned_witness_backed_and_checks_without_spend ... ok
+test pending_repair_ledger::exact_counts_and_shared_name_groups ... ok
+test reserve_populations::witness_validator_rejects_non_private_and_human_consulted ... ok
+test reserve_populations::v3_rejects_source_drift_and_unknown_schema ... ok
+test reserve_scope::emitted_only_residual_and_missing_witnesses_rejected ... ok
+test reserve_scope::guarded_cmul_witness_rejected_for_full_reduction_target ... ok
+test reserve_scope::missing_or_malformed_v4_metadata_fails_closed ... ok
+test reserve_scope::multi_limb_witness_accepted_only_when_contract_matches ... ok
+test reserve_scope::power_of_two_shift_witness_rejected_for_multi_limb_target ... ok
+test reserve_scope::recognised_shape_without_witness_is_out_of_scope ... ok
+test reserve_populations::v4_fixture_missing_metadata_refused_and_matching_accepted ... ok
+test reserve_scope::trivial_small_limb_witness_rejected_for_multi_limb_target ... ok
+test reserve_scope::valid_kernel_witness_is_accepted ... ok
+test reserve_scope::verdict_line_must_be_a_receipt_line ... ok
+test reserve_populations::v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses ... ok
+test rss_sampler::malformed_cgroup_and_unwritable_output_refuse ... ok
+test rss_sampler::missing_cgroup_refused_without_output ... ok
+test rss_sampler::large_rss_and_long_span_preserved ... ok
+test pending_repair_ledger::per_row_required_fields_and_ineligibility ... ok
+test rss_sampler::summarize_rejects_empty_or_malformed ... ok
+test sampled_mutation::committed_results_keep_every_survivor_and_aggregate ... ok
+test sampled_mutation::evidence_blobs_are_under_8_mib ... ok
+test product_lattice::report_check_passes_and_summary_counts ... ok
+test product_lattice::report_rebuild_is_byte_identical ... ok
+test memory_ledger::gate_pins_dev_real_p384_baseline ... ok
+test sampled_mutation::no_proof_path_access_is_refused_before_read ... ok
+test sampled_mutation::modulus_constants_match_cited_committed_sources ... ok
+test sampled_mutation::generated_sample_bytes_are_reproducible ... ok
+test pending_repair_ledger::repair_groups_and_provenance_mapping ... ok
+test sampled_mutation::score_accounting_excludes_blocked_rows_and_records_survivors ... ok
+test sampled_mutation::pending_repair_rows_are_excluded ... ok
+test sampled_mutation::report_json_and_markdown_are_deterministic ... ok
+test sealed_clean_image::allowlist_is_explicit_and_excludes_target_help ... ok
+test sealed_clean_image::build_script_syntax ... ok
+test sealed_clean_image::capture_driver_refuses_mont_help_extra_module ... ok
+test sampled_mutation::spec_derivation_and_honest_refusals ... ok
+test sealed_clean_image::generated_plugin_is_deterministic_and_scoped ... ok
+test sealed_clean_image::preloaded_trust_guard_still_refuses_dev_image_and_accepts_clean_lib ... ok
+test sealed_clean_image::tool_sources_have_no_forbidden_shortcuts ... ok
+test sealed_clean_tomont::capture_driver_refuses_mont_help_private_moduli_and_preloaded_library ... ok
+test sealed_clean_tomont::cold_loader_and_allowlist_fences ... ok
+test sampled_mutation::statement_mutants_generated_for_every_sampled_row ... ok
+test sealed_clean_tomont::plugin_policy_refuses_missing_and_poisoned_plugins ... ok
+test sealed_clean_tomont::tomont_corpus_uses_approved_x25_defs_constants ... ok
+test sealed_clean_tomont::tomont_plugin_generation_is_clean_and_successful ... ok
+test rss_sampler::samples_cgroup_and_summarizes_curve ... ok
+test sealed_perf_gate::candidate_validation_refuses_unsafe_manifests ... ok
+test sealed_perf_gate::accepted_obligation_regression_is_detected ... ok
+test sealed_perf_gate::decision_fails_closed_on_missing_or_failed_fields ... ok
+test sealed_perf_gate::g3_weakening_is_detected ... ok
+test pending_repair_ledger::mismatch_and_missing_inputs_fail_closed ... ok
+test sealed_perf_gate::no_claim_requires_explicit_null_and_reason ... ok
+test sealed_perf_gate::contamination_suite_runs_and_covers_required_attacks ... ok
+test sealed_perf_gate::required_fields_are_complete_and_unique ... ok
+test sealed_perf_gate::sign_test_and_median ... ok
+test sealed_perf_gate::tampered_resealed_certificate_changes_math_and_reseals ... ok
+test modular_arith::report_check_summary_and_cli ... ok
+test sampled_mutation::sample_is_deterministic_and_covers_the_246_population ... ok
+test memory_ledger::committed_ledger_if_present_is_fresh_and_valid ... ok
+test reserve_scope::reserve3_selector_uses_scope_module_and_reports_witness_backed_selection ... ok
+test pending_repair_ledger::raw_edit_refusal_and_dry_run_hash_guard ... ok
+test sealed_perf_gate::gate_isolation_check_refuses_adversarial_witnesses ... ok
+test reserve_scope::current_32_active_reserve_ids_scope_matches_witnesses ... ok
+test pending_repair_ledger::no_mutation_of_coverage_evidence_answer_inputs ... ok
+test sealed_clean_image::deterministic_image_build_audit_and_closure ... ok
+test sampled_mutation::instruction_mutation_records_kills_and_survivor_defects ... ok
+test memory_ledger::pinned_pin_preserved_and_matched_policy_pair ... ok
+test pending_repair_ledger::deterministic_write_check_and_drift ... ok
+test sealed_clean_tomont::cold_tomont_build_only_plan_and_poisoned_plugin_refusal ... ok
+test sampled_mutation::cli_check_modes_and_tamper_detection ... ok
+test sealed_perf_gate::real_gate_reduced_samples_end_to_end ... ok
+
+test result: ok. 236 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.45s
+
+     Running tests/t11_131_8g_python_test_batch.rs (target/debug/deps/t11_131_8g_python_test_batch-5d0f6a3e6da74a9a)
+
+running 132 tests
+test attempt_ledger::hand_choice_construction_accounting_enforced ... ok
+test attempt_ledger::manual_switch_requires_hand_choice_accounting ... ok
+test attempt_ledger::refuses_missing_transcript_and_missing_attempt ... ok
+test attempt_ledger::structural_retry_decision_and_no_task_specialisation ... ok
+test attempt_ledger::persist_attempt_evidence_preserves_both_transcripts ... ok
+test attempt_ledger::both_attempts_logged_and_automatic_retry_labelled ... ok
+test research_dashboard::check_detects_corrupted_canonical_ledger ... ok
+test sealed_preflight::branch_freeze_tag_fails ... ok
+test sealed_preflight::commit_sha_freeze_tag_passes ... ok
+test sealed_preflight::malformed_reserve_fails ... ok
+test sealed_preflight::accepts_a_matching_stamp ... ok
+test sealed_preflight::malformed_task_id_relaxation_is_ignored ... ok
+test sealed_preflight::refuses_without_a_stamp ... ok
+test sealed_preflight::refuses_a_stale_stamp ... ok
+test sealed_preflight::relaxation_permits_op_token ... ok
+test sealed_preflight::relaxation_still_fails_on_named_selected_task_id ... ok
+test sealed_preflight::reserve_leak_in_disclosed_allowlist_fails ... ok
+test sealed_preflight::reserve_leak_in_extra_spent_manifest_fails ... ok
+test sealed_preflight::reserve_leak_in_selected_population_fails ... ok
+test sealed_preflight::resolvable_tag_freeze_tag_passes ... ok
+test sealed_preflight::task_id_relaxation_permits_named_selected_task_id ... ok
+test sealed_preflight::task_id_relaxation_for_other_id_does_not_cover_named_task ... ok
+test sealed_preflight::task_ids_key_relaxation_permits_named_selected_task_id ... ok
+test sealed_spend_gate::jail_script_exposes_plan_only_and_route_support_sources ... ok
+test sealed_spend_gate::plan_only_success_uses_frozen_jail_and_writes_no_answer ... ok
+test sealed_preflight::unrecorded_relaxation_fails_on_op_token ... ok
+test sealed_spend_gate::cmul_expects_const_mul_mod_and_wrong_route_refuses ... ok
+test sealed_spend_gate::refusal_aborts_spend_and_leaves_target_in_active_reserve ... ok
+test sealed_spend_gate::unknown_op_and_frozen_emitter_mismatch_refuse_before_running ... ok
+test sealed_preflight::warns_loudly_without_the_flag ... ok
+test research_dashboard::malformed_spent_manifest_is_flagged ... ok
+test sealed_spend_gate::refusal_on_nonzero_or_written_answer_or_summary_mismatch ... ok
+test sealed_spend_gate::real_public_tomont_plan_only_gate_if_release_emitter_present ... ok
+test sparse_linear_cert::block_decomposition_reports_two_blocks_and_exact_certificate ... ok
+test sparse_linear_cert::exhausted_limits_are_refusals_not_acceptances ... ok
+test sparse_linear_cert::inconsistent_and_obstructed_systems_refused ... ok
+test sparse_linear_cert::nonintegral_refusal_when_integrality_required ... ok
+test sparse_linear_cert::adversarial_corrupted_certificates_and_system_formats ... ok
+test sparse_linear_cert::rational_input_system_certificate ... ok
+test sparse_linear_cert::rust_unit_tests_pass ... ok
+test sparse_linear_cert::single_prime_modular_speculation_is_refused_as_exhausted ... ok
+test t11_118_5_void_attempt2::anchored_attempt1_files_are_byte_unchanged_and_voided ... ok
+test sparse_linear_cert::fold4_fixture_equivalent_and_native_verified ... ok
+test sparse_linear_cert::small_rational_and_integer_systems ... ok
+test t11_118_5_void_attempt2::attempt2_result_is_capped_honest_and_clean ... ok
+test t11_118_5_void_attempt2::preflight_stamp_all_gates_ok ... ok
+test t11_118_5_void_attempt2::preregistration_pins_new_freeze_and_void_and_is_ots_anchored ... ok
+test t11_118_5_void_attempt2::void_returned_target_and_versioned_snapshots_are_consistent ... ok
+test t11_118_5_void_attempt2::apply_spend_attempt2_gate_refusal_aborts_and_approval_matches_live_state ... ok
+test tekmerion_api_extensions::certificate_synthesis_extra_argument_is_refused ... ok
+test tekmerion_api_extensions::certificate_synthesis_missing_binary_is_clean_not_found ... ok
+test tekmerion_api_extensions::corrupted_certificate_is_structured_not_established ... ok
+test tekmerion_api_extensions::capabilities_lists_all_fourteen_operations_and_new_schemas ... ok
+test tekmerion_api_extensions::fixture_verdict_is_admitted ... ok
+test tekmerion_api_extensions::claim_analysis_exposes_typed_residual_and_suggestions ... ok
+test tekmerion_api_extensions::missing_binary_is_clean_not_found ... ok
+test tekmerion_api_extensions::malformed_arguments_and_paths_are_refused ... ok
+test tekmerion_api_extensions::missing_binary_and_subprocess_failure_are_clean ... ok
+test tekmerion_api_extensions::missing_certificate_is_not_found ... ok
+test sparse_linear_cert::medium_and_large_sparse_systems_all_paths_agree ... ok
+test tekmerion_api_extensions::path_refusals ... ok
+test tekmerion_api_extensions::real_diagnostics_are_consistent_and_deterministic ... ok
+test tekmerion_api_extensions::real_fixture_certificate_is_accepted_and_stages_parsed ... ok
+test tekmerion_api_extensions::refusals_and_malformed_inputs ... ok
+test tekmerion_api_extensions::rejections_are_structured_not_established ... ok
+test tekmerion_api_extensions::schema_files_match_embedded_schemas ... ok
+test tekmerion_api_extensions::stale_x86_claim_is_obstructed ... ok
+test sparse_linear_cert::committed_montmul_fixture_is_byte_identical_and_equivalent ... ok
+test tekmerion_api_extensions::subprocess_failure_and_malformed_output_are_clean ... ok
+test tekmerion_api_extensions::new_operations_emit_canonical_json_and_valid_schemas ... ok
+test tekmerion_api_extensions::subprocess_failure_missing_cadical_and_garbage_are_clean ... ok
+test tekmerion_api_extensions::unknown_operation_lists_new_operations ... ok
+test tekmerion_api_extensions::transcript_variants_rejected_in_temp_repo ... ok
+test tekmerion_api_extensions::verification_diagnostics_extra_argument_is_refused ... ok
+test tekmerion_api_extensions::verification_diagnostics_missing_binary_is_clean_not_found ... ok
+test tekmerion_api_extensions::unknown_task_is_uncovered ... ok
+test tekmerion_api_extensions::real_cegis_pilot_is_structured_and_deterministic ... ok
+test tekmerion_api_extensions::task_analysis_aggregates_claims_events_negative_and_obligations ... ok
+test tekmerion_api_extensions::new_operations_do_not_mutate_repository_files ... ok
+test template_provenance::helper_detection_and_report_limits ... ok
+test template_provenance::committed_map_counts_and_classes ... ok
+test tekmerion_api_extensions::verification_diagnostics_subprocess_failure_and_malformed_output_are_clean ... ok
+test template_provenance::committed_row_view_counts_and_separation ... ok
+test template_provenance::unmatched_route_classification_spot_checks ... ok
+test template_provenance::source_tags_schema_and_construction_records ... ok
+test template_provenance::negative_mutations_are_refused ... ok
+test research_dashboard::canonical_values_match_ledgers ... ok
+test research_dashboard::missing_spent_manifest_falls_back ... ok
+test research_dashboard::third_headline_clean_provenance_and_fail_closed ... ok
+test research_dashboard::strict_self_containment_headline_and_fail_closed ... ok
+test research_dashboard::reserve_spend_status_is_derived ... ok
+test tiered_exact_arith::large_values_exact_equivalence ... ok
+test tiered_exact_arith::bench_native_paths_on_small_dense_system ... ok
+test tiered_exact_arith::bench_subcommand_timings_digests_and_peak_rss ... ok
+test tiered_exact_arith::malformed_inputs_and_options_are_refused ... ok
+test tiered_exact_arith::incremental_dsfb_fixtures_with_candidates ... ok
+test tiered_exact_arith::committed_sparse_linear_fixtures_equivalent_and_deterministic ... ok
+test variant_target_manifest::checked_record_is_accepted ... ok
+test tiered_exact_arith::rust_unit_tests_pass ... ok
+test tiered_exact_arith::selftest_promotions_overflow_and_no_precision_loss ... ok
+test tiered_exact_arith::verify_deterministic_across_runs_for_generated_rational ... ok
+test tiered_exact_arith::small_systems_native_paths_and_adaptive_dense_sparse ... ok
+test variant_target_manifest::checked_record_with_null_conclusion_is_refused ... ok
+test variant_target_manifest::flipped_conclusion_digest_is_refused ... ok
+test variant_target_manifest::fallback_still_refuses_digest_disagreement ... ok
+test variant_target_manifest::flipped_object_digest_is_refused ... ok
+test variant_target_manifest::flipped_query_digest_is_refused ... ok
+test variant_target_manifest::flipped_verdict_sha_is_refused ... ok
+test variant_target_manifest::flipped_statement_digest_is_refused ... ok
+test variant_target_manifest::not_checked_record_with_checked_verdict_is_refused ... ok
+test variant_target_manifest::malformed_bound_identity_is_refused ... ok
+test variant_target_manifest::not_checked_record_with_null_conclusion_is_accepted ... ok
+test variant_target_manifest::missing_bound_identity_is_refused ... ok
+test variant_target_manifest::verdict_bound_to_other_object_is_refused ... ok
+test variant_target_manifest::verdict_with_different_conclusion_is_refused ... ok
+test variant_target_manifest::committed_conclusion_bound_matches_source_authority ... ok
+test variant_target_manifest::verdict_with_other_theorem_or_weaker_counts_is_refused ... ok
+test variant_target_manifest::wrong_schema_is_refused ... ok
+test variant_target_manifest::not_checked_record_with_non_null_conclusion_is_refused ... ok
+test variant_target_manifest::validator_falls_back_when_variant_files_are_absent ... ok
+test variant_target_manifest::generator_falls_back_when_bench_is_absent ... ok
+test research_dashboard::rendering_is_deterministic_and_relative ... ok
+test research_dashboard::check_detects_claims_block_drift ... ok
+test research_dashboard::check_detects_claims_prose_drift ... ok
+test research_dashboard::check_detects_dashboard_json_drift ... ok
+test research_dashboard::committed_dashboard_and_json_are_current ... ok
+test research_dashboard::write_twice_is_byte_identical_on_copy ... ok
+test variant_target_manifest::missing_variant_is_refused ... ok
+test variant_target_manifest::duplicate_record_is_refused ... ok
+test variant_target_manifest::committed_manifests_validate_against_bytes_and_verdicts ... ok
+test variant_target_manifest::generator_reproduces_committed_manifest ... ok
+test template_provenance::cli_check_passes ... ok
+
+test result: ok. 132 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.38s
+
+     Running tests/t11_132_4_port_acceptance.rs (target/debug/deps/t11_132_4_port_acceptance-455a259264884084)
+
+running 2 tests
+test fixture_matrix_marks_limits_partial_pending_not_recorded_and_retains_oracle ... ok
+test real_matrix_is_schema_valid_deterministic_and_matches_inventory ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.62s
+
+     Running tests/t11_132_5_python_independence.rs (target/debug/deps/t11_132_5_python_independence-1bb4a68bfc7b61d7)
+
+running 2 tests
+test python_runtime_gate_refuses_new_python_callers_and_keeps_exceptions ... ok
+test native_production_paths_run_without_python_on_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+cap.sh: group=1340969 rc=0 sampled_group_peak_rss_kb=831884 max_process_vmhwm_kb=488752 elapsed_s=174.720

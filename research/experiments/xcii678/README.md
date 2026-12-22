@@ -15,14 +15,17 @@ Constraints enforced in code and in the test suite:
 
 - no `.bench/s2n-bignum/**/proofs/*.ml`, no `.ml` file, no
   `validation_proof_path`, and no `.bench/s2n-bignum` path is ever opened;
-  `classify_reserve.py` installs a Python audit hook that fails closed on any
-  such `open`;
-- no `emit`, `emit_x86`, `guard`, or `tools/sealed_refusal_census.py` call;
+  the native classifier (`src/tools/classify_reserve.rs`) retains the
+  fail-closed proof-path refusal of the retired Python prototype;
+- no `emit`, `emit_x86`, `guard`, or native `sealed_refusal_census` call;
 - the classifier emits nothing except its own JSON output when `--write` is
   passed.
 
-`classify_reserve.py` derives one of eight shape classes from the public query
-string and maps each class to frozen-constructor scope honestly:
+The classifier (`src/tools/classify_reserve.rs` + `src/bin/xcii678_classify_reserve.rs`;
+the Python prototype `research/experiments/xcii678/classify_reserve.py` is
+retired in `research/rust-port-deletions.json`) derives one of eight shape
+classes from the public query string and maps each class to frozen-constructor
+scope honestly:
 
 | class | count | frozen-constructor scope |
 | --- | ---: | --- |
@@ -39,8 +42,10 @@ Total: **36** (`in_scope=3`, `out_of_scope=33`).
 
 ## Digests
 
-- `research/experiments/xcii678/classify_reserve.py` sha256
+- retired prototype `research/experiments/xcii678/classify_reserve.py` sha256
   `e161650a2dfb01f120ea69d4ac2d0ecba9fb1a7c85c739c98c54db84fd7b84a7`
+  (native owner `src/tools/classify_reserve.rs`; recorded in
+  `research/rust-port-deletions.json`)
 - `research/experiments/xcii678/reserve-classification.json` sha256
   `f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a`
 
@@ -49,7 +54,7 @@ The 36-task pre-spend reserve bytes are archived byte-identically as
 To reproduce the exact Phase 1 JSON from that snapshot:
 
 ```sh
-python3 research/experiments/xcii678/classify_reserve.py \
+target/debug/xcii678_classify_reserve \
   --reserve research/axis-a/sealed-reserve-v2.json \
   --record-reserve-path research/axis-a/sealed-reserve.json
 ```
@@ -69,9 +74,9 @@ python3 research/experiments/xcii678/classify_reserve.py \
 ## Test
 
 ```sh
-python3 research/experiments/xcii678/test_classify_reserve.py
+cargo test --offline --test t11_131_7g_experiments_batch2
 ```
 
-The test checks completeness (36 rows), the expected 3 in-scope ids, byte
-determinism, the fail-closed proof-open audit hook, and that the script
+The native tests check completeness (36 rows), the expected 3 in-scope ids,
+byte determinism, the fail-closed proof-open refusal, and that the classifier
 contains no emission/census invocation.

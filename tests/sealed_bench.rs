@@ -29,7 +29,7 @@ fn repo() -> PathBuf {
 }
 
 fn tool() -> PathBuf {
-    repo().join("tools/sealed_bench.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_sealed_bench"))
 }
 
 fn fixtures() -> PathBuf {
@@ -72,20 +72,19 @@ fn copy_dir(from: &Path, to: &Path) {
     }
 }
 
-/// The synthetic construction-engine command. The path to the script is
-/// absolute because the harness runs the engine with the working directory set
-/// to the per-target directory.
+/// The synthetic construction-engine command. The path to the native support
+/// binary is absolute because the harness runs the engine with the working
+/// directory set to the per-target directory.
 fn compiler() -> String {
     format!(
-        "python3 {} --arch {{arch}} --object {{object}} --statement {{statement}} --out {{out}}",
-        fixtures().join("synthetic_compiler.py").display()
+        "{} synthetic-compiler --arch {{arch}} --object {{object}} --statement {{statement}} --out {{out}}",
+        env!("CARGO_BIN_EXE_script_support")
     )
 }
 
 fn run(manifest: &Path, workdir: &Path, out: &Path, envs: &[(&str, &str)]) -> Output {
-    let mut command = Command::new("python3");
+    let mut command = Command::new(tool());
     command
-        .arg(tool())
         .arg("--manifest")
         .arg(manifest)
         .arg("--compiler")
@@ -100,7 +99,7 @@ fn run(manifest: &Path, workdir: &Path, out: &Path, envs: &[(&str, &str)]) -> Ou
     }
     command
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", tool().display()))
+        .unwrap_or_else(|e| panic!("running {}: {e}", tool().display()))
 }
 
 fn text(out: &Output) -> String {

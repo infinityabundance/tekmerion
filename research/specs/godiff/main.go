@@ -1,6 +1,7 @@
 // Command godiff is a bounded differential harness for Go's generic (pure-Go)
 // word-arithmetic routines, checked against the committed Python oracle at
-// research/specs/go_addmulvvw_oracle.py.
+// research/specs/go_addmulvvw_oracle.py (retired; the retained native
+// implementation of the same model is `spec_go_addmulvvw_oracle`).
 //
 // # What this tests
 //
@@ -31,8 +32,9 @@
 //  2. write the cases as JSONL, then READ THEM BACK through the typed decoder
 //     below (json.RawMessage per field: no []any -> []string conversion);
 //  3. run the copied routines, write the replies as JSONL;
-//  4. invoke compare.py, which recomputes every case with the Python oracle and
-//     prints `differential_cases <N> mismatches 0` (exit 1 on any mismatch).
+//  4. invoke the native `spec_godiff_compare` binary, which recomputes every
+//     case with the native oracle model and prints
+//     `differential_cases <N> mismatches 0` (exit 1 on any mismatch).
 //
 // The Go and Python RNGs are never required to agree: comparison is per case,
 // in file order, against the oracle model.
@@ -440,7 +442,22 @@ func main() {
 		fmt.Printf("go_harness kind=%s cases=%d\n", k, counts[k])
 	}
 
-	cmd := exec.Command("python3", "compare.py", casesPath, resultsPath)
+	compareBin := os.Getenv("TEKMERION_GODIFF_COMPARE")
+	if compareBin == "" {
+		for _, candidate := range []string{
+			"../../../target/release/spec_godiff_compare",
+			"../../../target/debug/spec_godiff_compare",
+		} {
+			if _, err := os.Stat(candidate); err == nil {
+				compareBin = candidate
+				break
+			}
+		}
+	}
+	if compareBin == "" {
+		compareBin = "spec_godiff_compare"
+	}
+	cmd := exec.Command(compareBin, casesPath, resultsPath)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {

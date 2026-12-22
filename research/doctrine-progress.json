@@ -480,7 +480,7 @@
     },
     "runtime_stage_gate_scope": "the runtime-stage scope is supplemental and the overall permanent-pin gate remains authoritative"
   },
-  "generated_by": "tools/doctrine_progress.py",
+  "generated_by": "src/bin/doctrine_progress.rs",
   "invariants": [
     {
       "admission_translation": "Reuse certified intermediate state only through the trust fence; a snapshot never substitutes for a kernel verdict, provenance check, or official admission.",
@@ -488,14 +488,14 @@
         "research/decisions/0017-full-mathematical-state-snapshots-with-trust-fence.md",
         "research/receipts/t11_126_4-mathematical-transactions.md",
         "research/receipts/t11_126_6-failed-construction-scaling.md",
-        "tests/test_math_state_snapshot.py",
-        "tests/test_mathematical_transaction.py"
+        "tests/t11_131_8e_batch/math_state_snapshot.rs",
+        "tests/t11_131_8e_batch/mathematical_transaction.rs"
       ],
       "id": "I1",
       "mechanisms": [
-        "tools/math_state_snapshot.py",
-        "tools/mathematical_transaction.py",
-        "tools/failed_construction_benchmark.py"
+        "src/tools/math_state_snapshot.rs",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/failed_construction_benchmark.rs"
       ],
       "next_action": "Wire layered snapshots/restore into the production construction path with the decision-0017 trust fence (no theorem-value marshaling) and matched-policy measurements.",
       "statement": "Never compute twice what can be snapshotted.",
@@ -512,11 +512,11 @@
       ],
       "id": "I2",
       "mechanisms": [
-        "tools/linear_bound_cert.py",
+        "src/tools/linear_bound_cert.rs",
         "tools/sparse_linear_cert.rs",
         "tools/incremental_dsfb.rs",
-        "tools/mathematical_transaction.py",
-        "tools/evidence_store.py"
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/evidence_store.rs"
       ],
       "next_action": "Complete T11.118.11 certified proof-preserving canonicalisation/equivalence recognition and measure correspondence-checking cost; keep canonical identity distinct from semantic equality.",
       "statement": "Never solve twice what can be canonicalised.",
@@ -535,7 +535,7 @@
       "mechanisms": [
         "tools/bridge_fwd_mont.ml",
         "tools/bridge.ml",
-        "tools/coverage_frontier.py"
+        "src/tools/coverage_frontier.rs"
       ],
       "next_action": "Capture the 19th-branch state and extend the bounded generic binary-force/carry/CG-rounding closure within explicit caps; generalise by certified primitives rather than routine-specific text.",
       "statement": "Never prove individually what can be generalised.",
@@ -552,9 +552,9 @@
       "id": "I4",
       "mechanisms": [
         "tools/incremental_dsfb.rs",
-        "tools/incremental_dsfb_bench.py",
-        "tools/mathematical_transaction.py",
-        "tools/lemma_cache.py"
+        "src/tools/incremental_dsfb_bench.rs",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/lemma_cache.rs"
       ],
       "next_action": "Port incremental exact RREF/nullspace/residual propagation from the prototype into the production arithmetic-derive path and measure matched sealed captures.",
       "statement": "Never reconstruct what can be incrementally extended.",
@@ -570,10 +570,10 @@
       ],
       "id": "I5",
       "mechanisms": [
-        "tools/evidence_store.py",
-        "tools/linear_bound_cert.py",
+        "src/tools/evidence_store.rs",
+        "src/tools/linear_bound_cert.rs",
         "tools/bridge_fwd_mont.ml",
-        "tools/mathematical_transaction.py"
+        "src/tools/mathematical_transaction.rs"
       ],
       "next_action": "Move compact bounded certificates/obstruction records and content-addressed evidence into production use; keep every committed blob below the 8 MiB limit.",
       "statement": "Never expand what can be represented compactly.",
@@ -589,8 +589,8 @@
       ],
       "id": "I6",
       "mechanisms": [
-        "tools/mathematical_transaction.py",
-        "tools/failed_construction_benchmark.py",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/failed_construction_benchmark.rs",
         "tools/bridge.ml",
         "tools/bridge_fwd_mont.ml"
       ],
@@ -605,14 +605,14 @@
         "research/receipts/xcii734-incremental-dsfb.md",
         "research/receipts/t11_126_4-mathematical-transactions.md",
         "research/16-DSFB-FRONTIER-2026-12.md",
-        "dev/failure_store/store.py"
+        "src/tools/failure_store.rs"
       ],
       "id": "I7",
       "mechanisms": [
         "tools/incremental_dsfb.rs",
-        "tools/linear_bound_cert.py",
-        "tools/failure_memory.py",
-        "tools/coverage_frontier.py"
+        "src/tools/linear_bound_cert.rs",
+        "src/tools/failure_memory.rs",
+        "src/tools/coverage_frontier.rs"
       ],
       "next_action": "Use exact obstruction witnesses to reject irrelevant candidate rows and guide the 19th-branch closure; keep fail-closed caps and zero human-proof consultation.",
       "statement": "Never search blindly where an exact obstruction can guide discovery.",
@@ -725,9 +725,9 @@
       ],
       "id": "M1",
       "mechanisms": [
-        "tools/math_state_snapshot.py",
-        "tools/mathematical_transaction.py",
-        "tools/failed_construction_benchmark.py"
+        "src/tools/math_state_snapshot.rs",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/failed_construction_benchmark.rs"
       ],
       "name": "snapshots",
       "next_action": "Production-wire layered snapshots/restore with trust-fence verification before obligations.",
@@ -743,10 +743,10 @@
       ],
       "id": "M2",
       "mechanisms": [
-        "tools/linear_bound_cert.py",
+        "src/tools/linear_bound_cert.rs",
         "tools/sparse_linear_cert.rs",
         "tools/incremental_dsfb.rs",
-        "tools/evidence_store.py"
+        "src/tools/evidence_store.rs"
       ],
       "name": "canonicalisation",
       "next_action": "Complete T11.118.11 certified canonicalisation and proof-preserving equivalence recognition with correspondence-cost metrics.",
@@ -763,7 +763,7 @@
       "mechanisms": [
         "tools/bridge_fwd_mont.ml",
         "tools/bridge.ml",
-        "tools/coverage_frontier.py"
+        "src/tools/coverage_frontier.rs"
       ],
       "name": "generalisation",
       "next_action": "Generalise the bounded certificate/carry closure to the 19th branch and width-parametric constructors (T11.118.13).",
@@ -778,9 +778,9 @@
       ],
       "id": "M4",
       "mechanisms": [
-        "tools/mathematical_transaction.py",
-        "tools/evidence_store.py",
-        "tools/math_state_snapshot.py"
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/evidence_store.rs",
+        "src/tools/math_state_snapshot.rs"
       ],
       "name": "hash-consing",
       "next_action": "Carry weak interning/content addressing into the shared construction representation without assuming hash identity implies semantic equivalence.",
@@ -795,11 +795,11 @@
       ],
       "id": "M5",
       "mechanisms": [
-        "tools/mathematical_transaction.py",
-        "tools/failed_construction_benchmark.py",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/failed_construction_benchmark.rs",
         "tools/bridge.ml",
         "tools/bridge_fwd_mont.ml",
-        "tools/memory_ledger.py"
+        "src/tools/memory_ledger.rs"
       ],
       "name": "liveness",
       "next_action": "Implement emitter last-use dead-fact dropping and pebbling-aware scheduling (T11.123.4/.11); the bridge attempt-scoped cleanup is already source-wired.",
@@ -814,9 +814,9 @@
       "id": "M6",
       "mechanisms": [
         "tools/incremental_dsfb.rs",
-        "tools/incremental_dsfb_bench.py",
-        "tools/mathematical_transaction.py",
-        "tools/lemma_cache.py"
+        "src/tools/incremental_dsfb_bench.rs",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/lemma_cache.rs"
       ],
       "name": "incremental computation",
       "next_action": "Integrate the incremental exact engine into production construction and measure matched end-to-end runs.",
@@ -832,9 +832,9 @@
       "id": "M7",
       "mechanisms": [
         "tools/incremental_dsfb.rs",
-        "tools/linear_bound_cert.py",
-        "tools/failure_memory.py",
-        "tools/coverage_frontier.py"
+        "src/tools/linear_bound_cert.rs",
+        "src/tools/failure_memory.rs",
+        "src/tools/coverage_frontier.rs"
       ],
       "name": "DSFB",
       "next_action": "Advance obstruction-indexed discovery toward a kernel-checked development close with a measured causal ablation; do not claim autonomy.",
@@ -848,10 +848,10 @@
       ],
       "id": "M8",
       "mechanisms": [
-        "tools/mathematical_transaction.py",
+        "src/tools/mathematical_transaction.rs",
         "tools/incremental_dsfb.rs",
-        "tools/lemma_cache.py",
-        "dev/failure_store/store.py"
+        "src/tools/lemma_cache.rs",
+        "src/tools/failure_store.rs"
       ],
       "name": "dependency-directed invalidation",
       "next_action": "Wire dependency-directed invalidation into the shared construction context and proof/certificate replay (T11.118.16, T11.124.9).",
@@ -868,12 +868,12 @@
       ],
       "id": "M9",
       "mechanisms": [
-        "tools/memory_ledger.py",
+        "src/tools/memory_ledger.rs",
         "tools/cap.sh",
         "tools/cap_rss.sh",
-        "tools/mem_policy.py",
-        "tools/mathematical_transaction.py",
-        "tools/tomont_memory_diagnosis.py"
+        "src/tools/mem_policy.rs",
+        "src/tools/mathematical_transaction.rs",
+        "src/tools/tomont_memory_diagnosis.rs"
       ],
       "name": "memory-aware planning",
       "next_action": "Turn the implemented measurement taxonomy/gates into a predictive planner J(d)=alpha*T+beta*M_peak+gamma*A+delta*S subject to identical assurance.",

@@ -80,7 +80,14 @@ GENERATE_TIMEOUT="${MONT_GENERATE_TIMEOUT:-1500}"
 RUN_TIMEOUT="${MONT_RUN_TIMEOUT:-300}"
 
 B="$H/_opam/bin"
-GEN_PY="$ROOT/research/dev-corpus/mont/gen_mont_help_image.py"
+GEN_BIN="${TEKMERION_GEN_BIN:-$ROOT/target/debug/dev_corpus_mont_gen_mont_help_image}"
+if [ ! -x "$GEN_BIN" ] && [ -x "$ROOT/target/release/dev_corpus_mont_gen_mont_help_image" ]; then
+  GEN_BIN="$ROOT/target/release/dev_corpus_mont_gen_mont_help_image"
+fi
+if [ ! -x "$GEN_BIN" ]; then
+  echo "build_mont_help_image: missing native generator (build with: cargo build --offline --bin dev_corpus_mont_gen_mont_help_image)" >&2
+  exit 2
+fi
 if [ ! -x "$ROOT/tools/cap.sh" ]; then
   echo "build_mont_help_image: missing executable $ROOT/tools/cap.sh" >&2
   exit 2
@@ -90,7 +97,8 @@ for src in \
   "$ROOT/research/dev-corpus/mont/mont_help_extra.ml" \
   "$ROOT/research/dev-corpus/mont/mont_help_widths.ml" \
   "$ROOT/research/dev-corpus/mont/dev_moduli.ml" \
-  "$GEN_PY"; do
+  "$ROOT/src/bin/dev_corpus_mont_gen_mont_help_image.rs" \
+  "$ROOT/src/tools/dev_corpus_generators.rs"; do
   if [ ! -f "$src" ]; then
     echo "build_mont_help_image: missing committed input $src" >&2
     exit 2
@@ -155,7 +163,7 @@ if [ -z "$USE_IMAGE" ]; then
   fi
 
   # 2. Generator source, compile, link, and one real kernel load.
-  python3 "$GEN_PY" gen --out "$BUILD/mont_help_image_gen.ml"
+  "$GEN_BIN" gen --out "$BUILD/mont_help_image_gen.ml"
   (
     cd "$BUILD"
     "$ROOT/tools/cap.sh" --timeout "$COMPILE_TIMEOUT" "$CAP" -- \
@@ -213,7 +221,7 @@ if [ -f "$DIGEST_FILE" ]; then
 fi
 
 # 3. Preloaded module source and library.
-python3 "$GEN_PY" loader --out "$PRELOADED_LIB/mont_help.ml" \
+"$GEN_BIN" loader --out "$PRELOADED_LIB/mont_help.ml" \
   --image "$IMAGE_PATH_FOR_LOADER" --sha256 "$IMAGE_SHA"
 THM_COUNT="$(grep -c '^thm=' "$BUILD/semantics.real.txt")"
 cat > "$PRELOADED_LIB/TEKMERION_PRELOADED_IMAGE_MARKER" <<EOF
@@ -247,7 +255,7 @@ ls -l "$PRELOADED_LIB/dev_moduli.cmx" "$PRELOADED_LIB/mont_help.cmx"
 sha256sum "$PRELOADED_LIB/dev_moduli.ml" "$PRELOADED_LIB/mont_help.ml"
 
 # 4. Semantic equivalence: same table from real vs preloaded.
-python3 "$GEN_PY" check --out "$BUILD/mont_help_image_check.ml"
+"$GEN_BIN" check --out "$BUILD/mont_help_image_check.ml"
 (
   cd "$BUILD"
   "$ROOT/tools/cap.sh" --timeout "$COMPILE_TIMEOUT" "$CAP" -- \
@@ -307,7 +315,8 @@ grep -q '^MONT_HELP_LOAD_TEST_OK$' "$BUILD/load_test.log" || {
     research/dev-corpus/mont/mont_help_extra.ml \
     research/dev-corpus/mont/mont_help_widths.ml \
     research/dev-corpus/mont/dev_moduli.ml \
-    research/dev-corpus/mont/gen_mont_help_image.py \
+    src/bin/dev_corpus_mont_gen_mont_help_image.rs \
+    src/tools/dev_corpus_generators.rs \
     tools/w1_hol_capture.ml; do
     echo "input=$src sha256=$(sha256sum "$ROOT/$src" | cut -d' ' -f1)"
   done

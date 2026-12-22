@@ -50,7 +50,7 @@ Two concrete constructor/specification weaknesses were observed:
 | M100 | swap dependent instructions 39,40: adds	x21, x21, x20 ; adc	x22, x22, xzr | b7474e4217837e06c63bdc2bd2acd98348b03beccbb8880253874d46275b83d4 | 447961 | 1 | 5 | killed_kernel_or_adjudicator | `ANSWER_EXCEPTION: Failure("BRIDGE_CMUL_TAC: full modular reduction requires the guard `a < p'")` |
 
 Ledger validation: all nine `attempt-ledger.json` files validate
-(`attempt_ledger.py validate` rc=0, `attempt_budget.py check-ledger --budget 1
+(`attempt_ledger validate (native)` rc=0, `attempt_budget check-ledger (native) --budget 1
 --target arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT` rc=0, outcome `refused`,
 attempt_budget 1, attempts 1, failure_class `tactic_exception`).
 
@@ -63,7 +63,7 @@ attempt_budget 1, attempts 1, failure_class `tactic_exception`).
 - `transcripts/<MID>.txt` — exact transcript copies matching ledger digests.
 - `defect-ledger.json` — one entry per survivor with prior claim, observed emission/kernel outcome, and concrete weakness.
 - `results.json` — consolidated results and ledger-validation outputs.
-- `tooling-incident-M011.json` — an initial M011 invocation failed before kernel launch (rc=127, doubled relative workdir path); fixed in `tools/mutation_harness.py`; a fresh preregistered budget-1 run at the normal workdir is the recorded outcome.
+- `tooling-incident-M011.json` — an initial M011 invocation failed before kernel launch (rc=127, doubled relative workdir path); fixed in `src/tools/mutation_harness.rs (native)`; a fresh preregistered budget-1 run at the normal workdir is the recorded outcome.
 
 No human proof file was opened or read; `research/axis-a/proof-consultations.jsonl`
 remains 0 lines. No `src/**` file was changed. No claim of general equivalence

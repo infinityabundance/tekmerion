@@ -758,6 +758,6 @@ fn committed_metric_reconciles_with_coverage_and_ledgers() {
     }
     let json_text = fs::read_to_string(root.join("research/axis-a/marginal-cost.json")).unwrap();
     let md_text = fs::read_to_string(root.join("research/axis-a/marginal-cost.md")).unwrap();
-    assert!(!json_text.contains("/mnt/"));
-    assert!(!md_text.contains("/mnt/"));
+    assert!(!json_text.contains("/mnt"));
+    assert!(!md_text.contains("/mnt"));
 }

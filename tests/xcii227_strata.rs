@@ -173,18 +173,17 @@ fn the_manifest_hash_matches() {
 #[test]
 fn the_classification_is_deterministic() {
     let dir = temp_dir("determinism");
-    let script = repo().join("tools/classify_sealed_targets.py");
+    let binary = env!("CARGO_BIN_EXE_classify_sealed_targets");
     let first = dir.join("first.json");
     let second = dir.join("second.json");
 
     for out in [&first, &second] {
-        let output = Command::new("python3")
-            .arg(&script)
+        let output = Command::new(binary)
             .arg("--out")
             .arg(out)
             .current_dir(repo())
             .output()
-            .unwrap_or_else(|e| panic!("run {}: {e}", script.display()));
+            .unwrap_or_else(|e| panic!("run {binary}: {e}"));
         assert!(
             output.status.success(),
             "classifier failed: {}\n{}",

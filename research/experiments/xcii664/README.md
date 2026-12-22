@@ -9,19 +9,17 @@ emitted answer sequentially.
 
 ## Files
 
-- `generate_cmadd_variants.py` — deterministic generator adapted from
-  `research/experiments/xcii655/generate_cmadd_variants.py` (the XCII.655 copy is
-  untouched). It reuses `research/experiments/xcii464/asm_mutations.py` and the
-  generic helpers from `research/experiments/xcii464/generate_variants.py`
+- `experiment_xcii664_generate_cmadd_variants` (native; Python prototypes
+  `generate_cmadd_variants.py`, `run_sweep.py` and `test_generator.py` retired in
+  `research/rust-port-deletions.json`) — deterministic generator adapted from the
+  XCII.655 generator. It reuses the native XCII.464 generator machinery
   (`assemble`, `decode_layout`, `classify_refusal`, `labels_and_targets`).
   Additions over XCII.655: fresh seeds, output paths under `.bench/xcii664/**`,
   and mandatory object-digest deduplication against the original object **and
   every object digest in `research/experiments/xcii655/generator-manifest.json`**.
-- `run_sweep.py` — sequential sealed-kernel sweep, one variant at a time,
+- `experiment_xcii664_run_sweep` — sequential sealed-kernel sweep, one variant at a time,
   through `tools/cap.sh --timeout 900 12G -- tools/sealed_capture.sh ...` with
   absolute statement/object/answer paths and an absolute `--workdir`.
-- `test_generator.py` — unit tests for the generator helpers, fresh seeds,
-  prior-manifest dedupe loading and the exhaustive control counts.
 - `sweep-freeze.json` — pre-run engine freeze record (base commit `82b220f`,
   release binary digests, `Cargo.lock` and `frozen.json` digests, artifact
   blobs, timestamp).
@@ -96,10 +94,10 @@ sources/queries/answers/logs stay under `.bench/xcii664/**` (git-ignored).
 
 ## Re-running
 
-```
-python3 research/experiments/xcii664/test_generator.py
-python3 research/experiments/xcii664/generate_cmadd_variants.py
-python3 research/experiments/xcii664/run_sweep.py
+```sh
+cargo test --offline --test t11_131_7f_experiments_batch
+target/debug/experiment_xcii664_generate_cmadd_variants
+target/debug/experiment_xcii664_run_sweep
 ```
 
 The generator refuses missing inputs, dies if the live frozen engine/lock

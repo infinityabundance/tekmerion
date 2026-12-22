@@ -544,9 +544,10 @@ fn json_path<'a>(value: &'a Json, path: &[&str]) -> &'a Json {
 
 #[test]
 fn test_xcii708_report_reproduces_deterministically() {
-    // The committed xcii708 report is stale versus current arith inputs (the
-    // T11.131.7h receipt records the same Python `--check` MISMATCH rc=1). The
-    // native renderer is deterministic; `--check` reports the stale files.
+    // The committed xcii708 report was refreshed to the native source path in
+    // T11.131.8 (the historical receipt records the earlier Python `--check`
+    // MISMATCH rc=1). The native renderer is deterministic; `--check` now
+    // confirms the committed JSON and Markdown are current.
     let first = tekmerion::tools::xcii708_report::build_report(&repo_root()).unwrap();
     let second = tekmerion::tools::xcii708_report::build_report(&repo_root()).unwrap();
     assert_eq!(
@@ -558,13 +559,8 @@ fn test_xcii708_report_reproduces_deterministically() {
         tekmerion::tools::xcii708_report::render_md(&second)
     );
     let run = run_bin("experiment_xcii708_report", &["--check".to_string()]);
-    assert_eq!(run.code, 1, "{}", run.combined());
-    assert!(run
-        .stderr
-        .contains("MISMATCH research/experiments/xcii708/report.json"));
-    assert!(run
-        .stderr
-        .contains("MISMATCH research/experiments/xcii708/report.md"));
+    assert_eq!(run.code, 0, "{}", run.combined());
+    assert!(run.stdout.contains("report: OK"), "{}", run.stdout);
     assert!(repo_root()
         .join("research/experiments/xcii708/report.md")
         .is_file());

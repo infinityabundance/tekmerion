@@ -1,0 +1,14 @@
+Native-side consistency check of committed T11.132.7 equivalence artifacts (no Python invoked)
+cap=4G timeout=120s; outputs written under .bench/t11_131_9_bench_check (temporary, git-ignored) and compared to committed equivalence/native.*
+sealed_report rc=0
+sealed_report json equal_rc=0
+sealed_report md equal_rc=0
+self_containment_status rc=0
+self_containment_status json equal_rc=0
+self_containment_status md equal_rc=0
+select_sealed_targets rc=0
+select_sealed_targets out equal_rc=0
+classify_sealed_targets rc=0
+classify_sealed_targets out equal_rc=0
+reserve_populations_live rc=0
+reserve_populations_live stdout equal_rc=0

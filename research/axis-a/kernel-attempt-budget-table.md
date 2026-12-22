@@ -91,8 +91,8 @@ Generated deterministically by `tools/attempt_budget.py table` from committed ev
 - Notes: Non-anchored committed metadata/receipt evidence only; budget=1 was preregistered, emission_attempts=1, kernel_replays_started=1, outcome=capped; no retry after the capped attempt.
 - Sources:
   - `research/sealed/reserve3/attempt2/targets.json` field `targets[0].task` line 30
-  - `research/sealed/reserve3/attempt2/build_preregistration.py` field `attempt.attempt_budget` line 171
-  - `research/sealed/reserve3/attempt2/build_preregistration.py` field `attempt_budget.max_attempts` line 274
+  - `research/sealed/reserve3/attempt2/preregistration.json` field `attempt.attempt_budget` line 3
+  - `research/sealed/reserve3/attempt2/preregistration.json` field `attempt_budget.max_attempts` line 20
   - `research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md` field `recorded outcome / attempt budget exhausted` line 293
   - `research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md` field `attempt budget is exhausted` line 295
   - `research/receipts/xcii750-void-attempt1-attempt2-cold-spend.md` field `emission_attempts / kernel_replays_started` line 316

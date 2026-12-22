@@ -9,7 +9,7 @@ modified.**
 - Registry SHA-256:
   `3a891e75e509085c7819726b149a051100e027141abe7381dc9902c813fb0329`
 - Tool: `tools/reserve_populations.py`
-- Tests: `tests/test_reserve_populations.py`
+- Tests: `tests/t11_131_8f_batch/reserve_populations.rs` (native)
 - Decision record: `research/decisions/0004-two-protected-evaluation-populations.md`
 - Receipt: `research/receipts/xcii705-two-reserve-populations.md`
 - Protected reserve: `research/axis-a/sealed-reserve.json` (33 remaining ids,
@@ -295,7 +295,7 @@ python3 tools/reserve_populations.py --write
 python3 tools/reserve_populations.py --check
 python3 tools/reserve_populations.py --select A
 python3 tools/reserve_populations.py --select B
-python3 tests/test_reserve_populations.py -v
+cargo test --offline --test t11_131_8f_python_test_batch reserve_populations
 ```
 
 ## 12. Versioned v2 preregistration (T11.114.1 / XCII.715)

@@ -324,9 +324,10 @@ fn test_sealed_clean_server_and_image_sources_have_batch_and_bounds() {
     }
     assert!(!server.contains("Unix.setsid"));
     assert!(!server.contains("Marshal.from_string"));
-    let image_py = fs::read_to_string(tools.join("sealed_clean_image.py")).unwrap();
-    assert!(image_py.contains("RLIMIT_SOURCE"));
-    assert!(image_py.contains("sealed_clean_rlimit.c"));
+    let image_src =
+        fs::read_to_string(repo_root().join("src/tools/sealed_clean_image.rs")).unwrap();
+    assert!(image_src.contains("RLIMIT_SOURCE"));
+    assert!(image_src.contains("sealed_clean_rlimit.c"));
     let build = fs::read_to_string(tools.join("build_sealed_clean_image.sh")).unwrap();
     assert!(build.contains("sealed_clean_rlimit.c"));
     assert!(build.contains("sealed_clean_rlimit.o"));

@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=101 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+PORT_ACCEPTANCE_WRITE_OK rows=322 ported=322 pending=0 json_bytes=1156409 markdown_bytes=63603
+wrote ./research/rust-port-acceptance-matrix.json and ./research/rust-port-acceptance-matrix.md
+cap.sh: group=815094 rc=0 sampled_group_peak_rss_kb=14032 max_process_vmhwm_kb=14032 elapsed_s=2.233

@@ -12,7 +12,7 @@ use crate::tools::sealed_common::json_indent2_sorted;
 use crate::tools::sha256;
 
 pub const RESERVE_REL: &str = "research/axis-a/sealed-reserve.json";
-pub const CLASSIFY_SCRIPT_REL: &str = "research/experiments/xcii678/classify_reserve.py";
+pub const CLASSIFY_SCRIPT_REL: &str = "src/tools/classify_reserve.rs";
 pub const WITNESSES_REL: &str = "research/axis-a/reserve-shape-witnesses.json";
 pub const OUT_REL: &str = "research/experiments/xcii684/reserve-scope-recheck.json";
 pub const MAX_TARGETS: usize = 4;

@@ -26,20 +26,19 @@ verification substitute.
 
 ## Files
 
-- `generate_madd_variants.py` — adapted copy of the committed XCII.464/XCII.669
-  generator machinery (read-only imports of
-  `research/experiments/xcii464/asm_mutations.py` and `generate_variants.py`).
+- `experiment_xcii672_generate_madd_variants` (native; Python prototypes
+  `generate_madd_variants.py`, `run_sweep.py`, `run_part_b.py` and
+  `test_generator.py` retired in `research/rust-port-deletions.json`) — adapted
+  copy of the committed XCII.464/XCII.669 generator machinery.
   It uses fresh seed 6721, cap 8G, ledger `.bench/xcii672/sessions.jsonl`,
   stages objects under `.bench/s2n-bignum/x86/generic/bignum_madd_xcii672_*.o`
   and writes `generator-manifest.json`.
-- `run_sweep.py` — sequential sealed-kernel sweep over the 20 fresh variants
+- `experiment_xcii672_run_sweep` — sequential sealed-kernel sweep over the 20 fresh variants
   (resumable via `.bench/xcii672/results.jsonl`; supports `--max N`); writes
   `variant-manifest.json` and `sweep-freeze.json`.
-- `run_part_b.py` — derives, re-emits once and sequentially kernel-checks the
+- `experiment_xcii672_run_part_b` — derives, re-emits once and sequentially kernel-checks the
   16 Part B variants (resumable via `.bench/xcii672/part_b_results.jsonl`,
   emission cached per tag); writes `part_b-manifest.json`.
-- `test_generator.py` — unit tests for layout/query derivation, seed freshness,
-  prior-manifest dedupe loading and the capped emitter command.
 - `generator-manifest.json` — fresh population, seed/provenance, source diffs,
   dedupe record, layout, object/query/answer digests and emitter statuses.
 - `variant-manifest.json` — Part C per-variant kernel verdicts, object bindings,
@@ -119,14 +118,14 @@ original; the verdict binds to the variant object). Per-variant tables are in
 
 ## Re-running
 
-```
-python3 research/experiments/xcii672/test_generator.py
+```sh
+cargo test --offline --test t11_131_7f_experiments_batch
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii672/sessions.jsonl \
-  python3 research/experiments/xcii672/generate_madd_variants.py
+  target/debug/experiment_xcii672_generate_madd_variants
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii672/sessions.jsonl \
-  python3 research/experiments/xcii672/run_part_b.py
+  target/debug/experiment_xcii672_run_part_b
 TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/xcii672/sessions.jsonl \
-  python3 research/experiments/xcii672/run_sweep.py
+  target/debug/experiment_xcii672_run_sweep
 ```
 
 Every capped command uses `8G`; never two HOL/kernel sessions concurrently.

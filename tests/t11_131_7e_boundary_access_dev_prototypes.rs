@@ -316,6 +316,7 @@ fn proof_access_parity_refusals_and_exposure_log() {
     let tmp = temp_dir("proof-access");
     let tree = tmp.join("repo");
     copy_dir(&fixtures().join("proof_access/repo"), &tree);
+    fs::create_dir_all(tree.join("research/axis-a")).unwrap();
     set_tree_modes(&tree, 0o755, 0o644);
     let root_text = fs::canonicalize(&tree)
         .unwrap()

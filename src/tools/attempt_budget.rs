@@ -1470,7 +1470,7 @@ fn reserve3_attempt2_row(repo: &Path) -> Result<J, String> {
         .and_then(|t| t.get("task"))
         .map(J::py_str)
         .unwrap_or_else(|| "None".to_string());
-    let builder_rel = "research/sealed/reserve3/attempt2/build_preregistration.py";
+    let builder_rel = "research/sealed/reserve3/attempt2/preregistration.json";
     let builder_path = repo.join(builder_rel);
     let builder_text = read_text(&builder_path)?;
     let budget_values = regex_builder_budgets(&builder_text);

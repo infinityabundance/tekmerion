@@ -1,12 +1,12 @@
 # Product-lattice development fixtures (T11.116.21 / XCII.742)
 
 Private synthetic assembly fixtures for the standalone product-lattice
-recogniser `tools/product_lattice.py`.  All files are generated
-deterministically by `tools/product_lattice_fixtures.py` (no hand edits):
+native recogniser `product_lattice` (`src/bin/product_lattice.rs`).  All files are generated
+deterministically by `product_lattice_fixtures` (native; retired Python prototypes in `research/rust-port-deletions.json`) (no hand edits):
 
 ```sh
-python3 tools/product_lattice_fixtures.py          # write
-python3 tools/product_lattice_fixtures.py --check  # verify committed bytes
+target/debug/product_lattice_fixtures          # write
+target/debug/product_lattice_fixtures --check  # verify committed bytes
 ```
 
 ## Positive fixtures
@@ -51,4 +51,4 @@ manifest; these are not duplicated here.
 
 The measured recognition/equivalence report is
 `research/receipts/xcii742-product-lattice-results.json`, checked by
-`python3 tools/product_lattice.py --check`.
+`target/debug/product_lattice --check`.

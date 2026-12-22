@@ -22,17 +22,16 @@ fn repo() -> PathBuf {
 }
 
 fn checker() -> PathBuf {
-    repo().join("tools/evidence_dimensions.py")
+    PathBuf::from(env!("CARGO_BIN_EXE_evidence_dimensions"))
 }
 
 fn run(path: &Path) -> std::process::Output {
-    Command::new("python3")
-        .arg(checker())
+    Command::new(checker())
         .arg("--check-withholding")
         .arg(path)
         .current_dir(repo())
         .output()
-        .unwrap_or_else(|e| panic!("running python3 {}: {e}", checker().display()))
+        .unwrap_or_else(|e| panic!("running {}: {e}", checker().display()))
 }
 
 fn stdout(out: &std::process::Output) -> String {

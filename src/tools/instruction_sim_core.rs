@@ -83,7 +83,7 @@ pub fn default_context(root: &Path) -> Result<CacheContext, String> {
             "environment_digest",
             "research/sealed/sealed-clean/allowlist.json",
         ),
-        ("algorithm_digest", "tools/instruction_sim_cache.py"),
+        ("algorithm_digest", "src/tools/instruction_sim_cache.rs"),
     ];
     let mut digests: BTreeMap<String, String> = BTreeMap::new();
     for (key, rel) in sources {

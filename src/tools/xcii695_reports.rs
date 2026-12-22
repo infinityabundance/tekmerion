@@ -771,8 +771,8 @@ pub fn build_optimisation_report(root: &Path) -> Result<J, String> {
     )?);
     sources.push(source_record(
         root,
-        &join_root(root, "research/dev-corpus/mont/gen_tactics.py"),
-        "tracked constructor (opt/profile variants)",
+        &join_root(root, "src/bin/dev_corpus_mont_gen_tactics.rs"),
+        "tracked native constructor (opt/profile variants)",
         false,
     )?);
     for n in [4, 5, 6] {
@@ -862,7 +862,7 @@ pub fn render_optimisation_md(report: &J) -> String {
     lines.push("# XCII.695 — Montgomery constructor memory optimisation".to_string());
     lines.push(String::new());
     lines.push(
-        "Deterministic report from `research/experiments/xcii695/optimisation.py`.".to_string(),
+        "Deterministic report from the native `experiment_xcii695_optimisation` tool.".to_string(),
     );
     lines.push(
         "The tracked generator variant `--variant opt` applies generic phase-local".to_string(),
@@ -1549,13 +1549,13 @@ const FAILED_LOGS: [(i64, &str, &str, &str); 2] = [
 ];
 
 const CONSTRUCTOR_INPUTS: [&str; 7] = [
-    "research/dev-corpus/mont/gen_tactics.py",
-    "research/dev-corpus/mont/gen_layout.py",
+    "src/bin/dev_corpus_mont_gen_tactics.rs",
+    "src/tools/dev_corpus_generators.rs",
     "research/dev-corpus/mont/montmul_n4_base.tactic",
-    "research/dev-corpus/mont/gen_mont_help_widths.py",
+    "src/bin/dev_corpus_mont_gen_mont_help_widths.rs",
     "research/dev-corpus/mont/mont_help_widths.ml",
     "research/dev-corpus/mont/mont_help_extra.ml",
-    "tools/dev_corpus_mont.py",
+    "src/bin/dev_corpus_mont.rs",
 ];
 
 fn mod_inverse_u64(c: u64) -> u64 {
@@ -1880,7 +1880,7 @@ pub fn render_scaling_md(report: &J) -> String {
     lines.push("# XCII.695 — Montgomery proof-construction scaling curve".to_string());
     lines.push(String::new());
     lines.push("Task **T11.109.8**, receipt **XCII.695**.  Deterministic output of".to_string());
-    lines.push("`research/experiments/xcii695/scaling.py` from committed receipts,".to_string());
+    lines.push("the native `experiment_xcii695_scaling` tool from committed receipts,".to_string());
     lines.push(
         "stored run logs and the tracked constructor.  No coverage, synthesis or".to_string(),
     );
@@ -2030,7 +2030,9 @@ pub fn render_scaling_md(report: &J) -> String {
     lines.push("separately because it is host-dependent:".to_string());
     lines.push(String::new());
     lines.push("```sh".to_string());
-    lines.push("python3 research/experiments/xcii695/scaling.py --timing".to_string());
+    lines.push(
+        "cargo run --offline --quiet --bin experiment_xcii695_scaling -- --timing".to_string(),
+    );
     lines.push("```".to_string());
     lines.push(String::new());
     lines.push("The measured result is written to `constructor-timing.json`.".to_string());
@@ -2134,13 +2136,15 @@ fn parse_check_args(argv: &[String]) -> Result<(bool, bool), i32> {
     for arg in argv {
         match arg.as_str() {
             "-h" | "--help" => {
-                println!("usage: optimisation.py [-h] [--check]");
+                println!("usage: experiment_xcii695_optimisation [-h] [--check]");
                 return Err(0);
             }
             "--check" => check = true,
             "--timing" => timing = true,
             other => {
-                eprintln!("optimisation.py: error: unrecognized arguments: {other}");
+                eprintln!(
+                    "experiment_xcii695_optimisation: error: unrecognized arguments: {other}"
+                );
                 return Err(2);
             }
         }
@@ -2220,13 +2224,13 @@ pub fn run_scaling_cli(argv: &[String]) -> i32 {
     for arg in argv {
         match arg.as_str() {
             "-h" | "--help" => {
-                println!("usage: scaling.py [-h] [--check] [--timing]");
+                println!("usage: experiment_xcii695_scaling [-h] [--check] [--timing]");
                 return 0;
             }
             "--check" => check = true,
             "--timing" => timing = true,
             other => {
-                eprintln!("scaling.py: error: unrecognized arguments: {other}");
+                eprintln!("experiment_xcii695_scaling: error: unrecognized arguments: {other}");
                 return 2;
             }
         }
