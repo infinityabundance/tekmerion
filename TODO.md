@@ -19,19 +19,7 @@ audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
 without production wiring.
 
-*Progress note (2026-12-22; receipt
-`research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`,
-decision `research/decisions/0036-no-new-standalone-prototype-until-wired.md`):*
-native work landed for `.9` (typed product-lattice adapter wired into shared
-`MontConstructionCore`; additive v4 `MontOutputContract` report; rule recorded),
-`.11` (certified canonicalisation/equivalence with replayable certificates,
-knowledge-policy fence and additive `--canonical-preflight` emit flag; metrics
-and tests), `.12` (1 GiB per-worker default, core-aware worker plan, real bounded
-4-worker selftest recorded) and `.18` (additive private-witness entry-point
-reachability audit plus committed `--plan-only` rehearsal record). Remaining
-exact blockers: emitter decoded-program adapter/frozen parity for `.9`/`.16`,
-active OCaml T11.135.1 WIP for `.13`, and no protected evaluation/spend for
-`.19`/`.20`/`.21`. Checkboxes stay open until each acceptance is fully met.
+*Progress (2026-12-22; receipt `research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`, decision 0036):* native work for `.9` (product-lattice adapter wired into `MontConstructionCore`, v4 `MontOutputContract`), `.11` (certified canonicalisation/equivalence, policy fence, `--canonical-preflight`), `.12` (1 GiB per-worker default, core-aware plan, bounded 4-worker selftest) and `.18` (private-witness reachability audit, `--plan-only` rehearsal). Blockers: emitter adapter/frozen parity (`.9`/`.16`), OCaml T11.135.1 WIP (`.13`), no protected evaluation/spend (`.19`–`.21`). Checkboxes stay open.
 
 - [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
   and demonstrably useful.** Adopt and enforce the rule: no new prototype until
@@ -142,15 +130,7 @@ the existing T11.119 entries rather than dropping either statement.
   add absolute/canonical path resolution and a preflight assertion/test that
   the rehearsed path and the executed path are identical before launch.
   *Acceptance:* guard/tool test and receipt; pushed/mirrored.
-  *Progress (orchestrator verification/publication pending):* native
-  `rehearsal_path_guard` module/CLI canonicalises relative/absolute/symlink/`..`
-  paths and fails closed with typed refusals (`rehearsed-run-mismatch`,
-  `root-mismatch`, `reserved-path`, `driver-mismatch`, `outside-repository`);
-  `sealed_spend_gate::evaluate_plan_only_target` calls the guard before launch.
-  4 new tests pass; evidence in
-  `research/receipts/t11_120_guards_census_metrics_adversarial.md`. Shell/OCaml
-  drivers were not modified; the guard is enforced in the native production
-  preflight path.
+  *Progress:* native `rehearsal_path_guard` canonicalises paths and fails closed with five typed refusals; `sealed_spend_gate::evaluate_plan_only_target` calls it before launch. 4 tests pass; `research/receipts/t11_120_guards_census_metrics_adversarial.md`. Shell/OCaml drivers unchanged; guard enforced in the native preflight path.
 
 - [ ] **T11.120.6 (P0) Regenerate the drifted `cmul` dev row under the current
   contract and re-settle its 100 mutants.** Regenerate the private `cmul` dev
@@ -166,15 +146,7 @@ the existing T11.119 entries rather than dropping either statement.
   (catching row/engine drift such as the legacy-guard mismatch automatically),
   with permanent tests and report/`--check`. *Acceptance:* tool/check/tests/
   report/receipt; pushed/mirrored.
-  *Progress (orchestrator verification/publication pending):* native
-  `dev_row_freeze_census` module/CLI reads only committed dev metadata/queries/
-  objects, verifies frozen emitter digests, and runs the frozen emitter
-  `--plan-only` over all 55 rows; 3 new tests cover fresh, drifted, input-drift,
-  missing/renamed-input and frozen-mismatch cases. Current committed census
-  report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9,
-  `madd` n4; exact reasons in
-  `research/receipts/t11_120-measurements/dev_row_freeze_census.json`), so
-  `--check` honestly exits 1 until T11.120.6/generator drift is repaired.
+  *Progress:* native `dev_row_freeze_census` verifies frozen emitter digests and runs `--plan-only` over all 55 committed rows; 3 tests. Report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9, `madd` n4; `research/receipts/t11_120-measurements/dev_row_freeze_census.json`), so `--check` exits 1 until T11.120.6/generator drift is repaired.
 
 - [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
   priority 1).** Repair/replace through sanctioned generation/admission tooling
@@ -224,15 +196,7 @@ the existing T11.119 entries rather than dropping either statement.
   strictly admissible coverage, with desired trajectories and honest
   denominators. *Acceptance:* deterministic derived metric tool/report/tests/
   docs; pushed/mirrored.
-  *Progress (orchestrator verification/publication pending):* native
-  `math_dependency_metrics` module/CLI derives `L_math = 279/81 = 3.444444`,
-  26 three-inventory certified primitives, `279/26 = 10.730769` obligations per
-  primitive, strict self-contained coverage `246/898 = 27.394209%`, routine-
-  specific text `3` over 7 official records, unfamiliar `5/5` over 5 dev
-  records, and aggregate effort `380.649014` s / `10.017921` sessions per
-  accepted obligation (construction-linked sample `199.479000` s over 5 rows).
-  Two new tests pass; deterministic reports in
-  `research/axis-a/math-dependency-compression-metrics.{json,md}` and receipt.
+  *Progress:* native `math_dependency_metrics` derives `L_math = 279/81 = 3.444444`, 26 certified primitives, `279/26 = 10.730769` obligations/primitive, strict coverage `246/898 = 27.394209%`, routine-specific text `3`, unfamiliar `5/5`, and effort `380.649014` s / `10.017921` sessions per accepted obligation. 2 tests pass; `research/axis-a/math-dependency-compression-metrics.{json,md}`.
 
 - [ ] **T11.120.13 (P0) Certified generalisation and integrated bound synthesis
   (review priorities 5 & 6; extends T11.119.11).** Extend exact certified bound
@@ -255,16 +219,7 @@ the existing T11.119 entries rather than dropping either statement.
   an invalid result must not be accepted because it enters through a different
   path. *Acceptance:* path-matrix tests/tool/report + release/issuance hook and
   receipt; pushed/mirrored.
-  *Progress (orchestrator verification/publication pending):* native
-  `adversarial_path_matrix` module/CLI exercises 12 categories x 6 paths
-  (cold, warm/reused, snapshot-restored, canonicalised, parallel,
-  API-mediated/structured) = 72/72 refused; report in
-  `research/axis-a/adversarial-path-matrix.{json,md}`; hook manifest
-  `research/protocols/adversarial-corpus-release-gate.json` and native
-  `--release-gate` refuse missing/disabled/tampered paths (3 new tests pass).
-  The dedicated reference API route is additionally exercised on the forged
-  verdict via `claim.assess`; broader API coverage is named in report
-  limitations.
+  *Progress:* native `adversarial_path_matrix` exercises 12 categories x 6 paths (cold, warm/reused, snapshot-restored, canonicalised, parallel, API-mediated) = 72/72 refused; `research/axis-a/adversarial-path-matrix.{json,md}`. Release-gate hook refuses missing/disabled/tampered paths (3 tests pass); API route exercised via `claim.assess`, broader coverage named as a limitation.
 
 - [ ] **T11.120.16 (P0) Keep executable Rust–Lean refinement (G3), verdict
   integrity and independent evaluation continuously advanced (continuous
@@ -370,18 +325,7 @@ resource exhaustion is never treated as mathematical refutation.
   current engine, independently checkable, and eligible for evidence reuse,
   with automatic drift detection and exact per-row reasons. *Acceptance:*
   deterministic tool/check/tests/report/receipt; pushed/mirrored.
-  **Progress (2026-12-22):** `src/tools/dev_row_freeze_census.rs` extended
-  (schema `/2`, `extends=T11.120.7`) with per-row compatibility dimensions
-  (constructible under original specification, reproducible under original
-  engine, compatible with current engine, independently checkable, eligible
-  for evidence reuse) with exact reasons, construction-record/sealed-manifest
-  inputs, source digests and compatibility counts; new tests in
-  `tests/t11_121_122_semantics_targets_plan.rs`; report under
-  `research/receipts/t11_121_122-measurements/`; receipt
-  `research/receipts/t11_121_122_semantics_targets_plan.md`. Honest limits:
-  only the 5 committed construction records provide original-engine and
-  independent-verdict evidence; other rows report `unknown` with exact reasons.
-  Checkbox remains open pending orchestrator verification/publication.
+  **Progress:** `src/tools/dev_row_freeze_census.rs` (schema `/2`) adds per-row compatibility dimensions with exact reasons, construction-record/sealed-manifest inputs and source digests; tests in `tests/t11_121_122_semantics_targets_plan.rs`, receipt `research/receipts/t11_121_122_semantics_targets_plan.md`. Only the 5 committed construction records provide original-engine/independent-verdict evidence; other rows report `unknown`. Checkbox open.
 
 - [ ] **T11.121.7 (P1) Expand the concrete semantic model beyond 6/48 sampled
   rows.** Extend the instruction/concrete model to support more ARM/x86
@@ -389,14 +333,7 @@ resource exhaustion is never treated as mathematical refutation.
   falsification gain leverage; keep unsupported rows explicit and honest.
   *Acceptance:* supported-set expansion, score table/tests/receipt;
   pushed/mirrored.
-  **Progress (2026-12-22):** ARM straight-line concrete model expanded
-  (`ldrb`/`strb`, `lsl`/`lsr`, `extr`, `umull`, `cset`/`csetm`, `cneg`/`cinv`,
-  `mvn`, `clz`, shifted add/sub, register-indexed and pre/post-index writeback
-  memory, SP base, logical-not immediate) with new spec templates
-  (`sqr`, `sqrmod`, `half`); new `concrete_model_coverage` tool reports
-  before/after supported-set and score table; branch/loop rows and x86 remain
-  explicit refusals. New tests and receipt in
-  `research/receipts/t11_121_122_semantics_targets_plan.md`. Checkbox open.
+  **Progress:** ARM straight-line model expanded (`ldrb`/`strb`, shifts, `extr`, `umull`, `cset`/`csetm`, `cneg`/`cinv`, `mvn`, `clz`, shifted add/sub, indexed/writeback memory, SP base) with `sqr`/`sqrmod`/`half` templates and a `concrete_model_coverage` before/after report; branch/loop and x86 remain refusals. Receipt `research/receipts/t11_121_122_semantics_targets_plan.md`; checkbox open.
 
 - [ ] **T11.121.8 (P0) Production snapshot integration as a research objective.**
   The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no
@@ -416,13 +353,7 @@ resource exhaustion is never treated as mathematical refutation.
   task, evidence or named blocker; get the mathematical verdict first and
   optimise memory afterwards; never confuse resource failure with mathematical
   failure.
-  **Progress (2026-12-22):** new native `priority_order_ledger` tool/report
-  (`research/axis-a/priority-order-ledger.json/.md`) maps all 9 directions and
-  the 2 continuous foundations to tasks/evidence/named blockers and records
-  the mathematical-verdict-first / resource-failure-is-not-mathematical-failure
-  principles; deterministic check plus tests in
-  `tests/t11_121_122_semantics_targets_plan.rs`; receipt
-  `research/receipts/t11_121_122_semantics_targets_plan.md`. Checkbox open.
+  **Progress:** native `priority_order_ledger` (`research/axis-a/priority-order-ledger.json/.md`) maps 9 directions and 2 continuous foundations to tasks/evidence/blockers and records the verdict-first principle; tests in `tests/t11_121_122_semantics_targets_plan.rs`; checkbox open.
 
 ---
 
@@ -713,52 +644,8 @@ independent adjudication. Capture every requirement and execute sequentially:
   production or theoretical gains as measured, never weaken sealed mode, and
   preserve all previous evidence. *Acceptance:* literature note + ordered task
   ledger + progress receipts; pushed/mirrored.
-  **Native foundations progress (worktree; items remain open):** added
-  `src/tools/memory_efficiency/` + `src/bin/memory_efficiency.rs` + schema
-  `schemas/tekmerion.memory-efficiency.v1.json` + `tests/t11_123_memory_efficiency.rs`
-  + `research/receipts/t11_123_memory_foundations.md` +
-  `research/receipts/t11_123_17-literature-ledger.md` +
-  `research/receipts/t11_123_measurements/`. Implemented/measured natively:
-  .3 canonical persistent DAG (sharing/snapshot/certified transforms), .4
-  liveness/bounded live state, .10 modeled space certificates (not emitted-proof
-  wired), .11 Rust DAG scheduler (emitted OCaml order blocked by .9 WIP), .15
-  deterministic scaling benchmark, .16 constructor/regression gates + recorded
-  anchors. .17 ledger records verified sources, failed fetches and honest status.
-  Partials/blockers: .5 existing sparse/tiered benches reused, not duplicated;
-  .6/.7 native prototype only; .8 HOL Light profiling requires authorized run;
-  .9 active WIP untouched; .12 reflective arithmetic requires formal HOL proof;
-  .13 existing `src/native/check.rs` inspected, maximal-sharing second kernel +
-  HOL agreement not feasible here; .14 protected upstream proofs not opened.
-  Keep all boxes open; orchestrator verifies and publishes.
-  **Part 2 native progress (worktree; items remain open):** added
-  `src/tools/memory_efficiency/{arithmetic,symbolic,replay,shared_kernel}.rs`,
-  wired their deterministic measurements into the existing `memory_efficiency`
-  report/CLI and Markdown renderer, added
-  `tests/t11_123_memory_efficiency_part2.rs`,
-  `research/receipts/t11_123_memory_efficiency_part2.md` and
-  `research/receipts/t11_123_measurements/part2/`. Implemented/measured
-  natively: .5 adaptive sparse/dense exact matrices (row-vector and SoA), checked
-  `i128` promotion to `BigInt`, delayed rational normalisation, Bareiss
-  fraction-free determinant/solve, modular CRT reconstruction verified against
-  the exact determinant, scratch reuse, and independent verification through the
-  existing linear/compact certificate checkers; .6 shared `CanonicalDag`
-  expressions, lazy/explicit shared substitutions, memoised certified
-  normalisation, bounded equality saturation, factored forms, compact weighted
-  relationships, semantic evaluation equivalence, and a measured existing
-  `arith_derive::expr::Expr::subst` repeated-expansion hotspot (reported, not
-  edited); .7 frontier vs retained five-rule certificate replay agreeing with
-  `native::check`, dependency-aware step ordering with space certificates,
-  compact arithmetic certificate replay, and `proof_object` frontier/retained
-  replay on valid and spliced fixtures through the public API; .13
-  non-authoritative hash-consed shared-term kernel prototype checking the same
-  five-rule `Certificate` calculus with corpus agreement against `native::check`
-  and sharing/bounded-interning measurements (bitblast/LRAT reuse the existing
-  primitives; not on the verdict path, no trusted-base/admission change, no
-  decision record proposed). Exact blockers re-verified: .8 HOL Light profiling
-  needs an authorized HOL run; .9 active WIP untouched; .12 reflective arithmetic
-  needs a formal HOL soundness proof; .14 protected upstream proofs remain
-  unopened. Stock-HOL agreement for .13 remains open. Keep all boxes open;
-  orchestrator verifies and publishes.
+  **Native progress (items remain open):** added `src/tools/memory_efficiency/` + `src/bin/memory_efficiency.rs`, schema `tekmerion.memory-efficiency.v1.json`, `tests/t11_123_memory_efficiency.rs`, and receipts `research/receipts/t11_123_memory_foundations.md`, `t11_123_17-literature-ledger.md`, `t11_123_measurements/`. Measured natively: `.3` canonical persistent DAG, `.4` liveness/bounded live state, `.10` modeled space certificates (not wired), `.11` Rust DAG scheduler, `.15` scaling benchmark, `.16` constructor/regression gates, `.17` literature ledger with verified sources/failed fetches. Partials/blockers: `.5` existing benches reused; `.6`/`.7` native prototype only; `.8` HOL profiling needs authorized run; `.9` active WIP untouched; `.12` needs HOL proof; `.13` maximal-sharing/HOL agreement not feasible; `.14` protected proofs unopened. All boxes open.
+  **Part 2 native progress (items remain open):** added `src/tools/memory_efficiency/{arithmetic,symbolic,replay,shared_kernel}.rs`, wired into the `memory_efficiency` report/CLI, `tests/t11_123_memory_efficiency_part2.rs`, receipt `research/receipts/t11_123_memory_efficiency_part2.md`, measurements in `t11_123_measurements/part2/`. Measured natively: `.5` adaptive sparse/dense exact matrices, checked `i128` promotion, delayed rational normalisation, Bareiss determinant/solve, CRT reconstruction and scratch reuse; `.6` shared `CanonicalDag`, substitutions, normalisation, bounded equality saturation, factored forms and measured `Expr::subst` hotspot (reported, not edited); `.7` frontier/retained five-rule replay agreeing with `native::check`, space certificates and API fixtures; `.13` non-authoritative hash-consed shared-term kernel prototype with corpus agreement and sharing measurements (not on verdict path, no trusted-base/admission change). Blockers: `.8` authorized HOL run; `.9` active WIP; `.12` formal HOL proof; `.14` protected proofs unopened; stock-HOL agreement for `.13` open. All boxes open.
 
 ---
 
@@ -908,42 +795,7 @@ requirement:
   implementation/measured progress + 898/898 tracking receipt; pushed/
   mirrored.
 
-  **Native progress (worktree; items remain open):** added native Rust modules,
-  CLIs, additive schemas and tests `src/tools/certificate_families.rs`,
-  `src/tools/assumption_closure.rs`, `src/tools/memory_regression_gate.rs`,
-  `src/tools/memory_aware_planner.rs`, `src/tools/memory_reduction_ledger.rs`,
-  `tests/t11_124_*.rs`, receipt
-  `research/receipts/t11_124_certificates_gates_planner_integration.md` and raw
-  outputs under `research/receipts/t11_124_measurements/`. Implemented/measured
-  natively: .8 ten-family stage ledger plus generic exact linear-carry transfer
-  for ADD/SUB/CMUL across widths 2..9 and multiple bases with negative refusals
-  (nonlinear/inequality/machine-correspondence stages identified per family;
-  prototypes only, not wired into the HOL verdict path); .11 fail-closed
-  memory regression gate (>2x baseline, malformed/missing instrumentation,
-  source-digest checks), available-row ledger peaks, honest exact coverage of
-  the 246 self-contained rows (0 measured, 246 unavailable with blockers),
-  memory per theorem, near-linear width/instruction/relationship scaling tests
-  and certificate-tightness summaries from committed data; .12 deterministic
-  information-density metrics (ppm/exact counts, measured vs predicted
-  provenance) and exact-integer planner J(d) with identical-assurance and
-  missing-metric refusals plus tie-break/ordering tests; .13 multiplier
-  integration ledger with path validation, anchored ladder from nine completed
-  kernel-checked measured runs (primary bar 397,303,808 bytes), and exact
-  committed 898/898 tracking (279 accepted, 246 strict self-contained; 898 not
-  met); .4 native generic transitive variable-sharing relevant-assumption
-  closure over linear forms and committed linear-bound fixtures plus a
-  synthetic 46-assumption stress case (46->6) with production OCaml bridge
-  wiring blocked by active T11.135.1 WIP. Exact blockers: .1/.5/.6/.7 blocked
-  by active T11.135.1 root-elimination/decide-outside WIP in protected
-  `tools/bridge_fwd_mont.ml` and the absence of a completed authoritative
-  development `tomont_p384` kernel verdict (latest recorded state ends in
-  `FWD_UNCERTIFIABLE_ATOM`; no HOL/proof build in this brief); .9 native
-  streaming/liveness replay prototypes exist (T11.123 part 2 and
-  `certificate_ir` streaming replay) but production architectural-multiplier
-  integration is not wired; .10 requires a formal HOL compact-checker
-  soundness proof and executable-refinement integration, not claimed here. No
-  OCaml WIP, protected path, answer text or Python file was touched; no new
-  dependency. Keep all boxes open; orchestrator verifies and publishes.
+  **Native progress (items remain open):** added `src/tools/{certificate_families,assumption_closure,memory_regression_gate,memory_aware_planner,memory_reduction_ledger}.rs`, tests `tests/t11_124_*.rs`, receipt `research/receipts/t11_124_certificates_gates_planner_integration.md`, outputs under `t11_124_measurements/`. Measured natively: `.8` ten-family stage ledger and linear-carry transfer for ADD/SUB/CMUL widths 2..9 (prototypes, not HOL-wired); `.11` fail-closed memory regression gate, available-row peaks, honest coverage of the 246 self-contained rows (0 measured, 246 unavailable with blockers), near-linear scaling tests; `.12` information-density metrics and planner `J(d)` with refusals and tie-break tests; `.13` multiplier ledger with anchored ladder from nine kernel-checked runs (primary bar 397,303,808 bytes) and 898/898 tracking (279 accepted, 246 strict; 898 not met); `.4` generic transitive relevant-assumption closure (synthetic `46->6` stress case). Blockers: `.1`/`.5`/`.6`/`.7` need active T11.135.1 root-elimination/decide-outside WIP and a completed authoritative `tomont_p384` verdict (latest ends in `FWD_UNCERTIFIABLE_ATOM`); `.9` production multiplier integration not wired; `.10` needs formal HOL soundness and refinement integration. No OCaml WIP/protected/answer/Python file touched; no new dependency. All boxes open.
 
 ---
 
@@ -957,24 +809,7 @@ certificate representation. This revision is a roadmap update; the next
 substantive milestone must be a completed authoritative proof with a fraction
 of the previous memory and evidence that the improvement transfers.
 
-*Progress note (worktree; receipt
-`research/receipts/t11_125_quotient_calculus_and_certificate_ir.md`):* native
-Rust modules, CLIs, schema and tests now exist for .1 (exact quotient/remainder,
-truncation, high-word product, bilateral congruence, Barrett reciprocal and
-conditional-correction certificates), .2 (instance/structural/parametric/
-compositional telescope reuse at widths 2..9 with compact-family transfer),
-.3 (compact certificate IR/DAG with all eight node variants, fail-closed
-validator, canonical serialization, schema and sharing measurements) and .5
-(streaming replay with bounded live state and documented exact HOL-reflective
-checker blocker). Known limitations: concrete/symbolic algebraic checks only,
-not universal HOL kernel theorems; no authoritative verdict path change.
-Checkboxes stay open. Exact blockers: .4 is blocked by active T11.135.1
-root-elimination/decide-outside WIP and protected `tools/bridge_fwd_mont.ml`
-(no completed authoritative `tomont_p384` kernel verdict; latest recorded
-T11.135.1 progress ends in `FWD_UNCERTIFIABLE_ATOM`); .6 production integration
-into snapshots/canonicalisation/generalisation/residual-directed discovery
-(DSFB)/dependency invalidation/memory-aware planning and 898/898 coverage
-tracking is not done.
+*Progress (receipt `research/receipts/t11_125_quotient_calculus_and_certificate_ir.md`):* native modules, CLIs, schema and tests exist for `.1` (quotient/remainder, truncation, high-word product, congruence, Barrett reciprocal, conditional correction), `.2` (telescope reuse at widths 2..9), `.3` (compact certificate IR/DAG, all eight node variants, fail-closed validator, canonical serialisation, sharing measurements) and `.5` (streaming replay with bounded live state and documented HOL-reflective checker blocker). Limitations: concrete/symbolic checks only, not universal HOL theorems; no verdict-path change. Blockers: `.4` active T11.135.1 WIP and no completed `tomont_p384` verdict; `.6` production integration into snapshots/canonicalisation/generalisation/DSFB/invalidation/planning and coverage tracking not done. Checkboxes stay open.
 
 - [ ] **T11.125.1 (P0) Shared certified quotient calculus.** Establish once and
   reuse across arithmetic families: floor and ceiling identities, truncation
@@ -1083,13 +918,7 @@ and proving capabilities are discovered rather than human-supplied.
   verify metrics fall as elimination works and add check/tests; do not let a
   rising tree look like progress. *Acceptance:* tracked metrics/tests/receipt;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/proof_tree_metrics.rs` +
-  `t11_127 proof-tree-metrics` tracker/schema/tests derive actual committed
-  `t11_135_1` counters (33/32/40-41/34), fail closed on malformed/inconsistent
-  counters, and report rising trees as `tree_rising`; raw outputs and receipt
-  under `research/receipts/t11_127_measurements/`. `doctrine_progress` outputs
-  were left unchanged to keep existing fixtures green; box open pending
-  orchestrator verification/publication.
+  Progress: `src/tools/proof_tree_metrics.rs` + schema/tests derive committed `t11_135_1` counters (33/32/40-41/34), fail closed on inconsistent counters and report `tree_rising`; `research/receipts/t11_127_measurements/`. `doctrine_progress` left unchanged to keep fixtures green; box open.
 
 - [ ] **T11.127.3 (P0) Declared construction-boundary decision record.**
   Write a decision record distinguishing allowed written-once knowledge
@@ -1103,13 +932,7 @@ and proving capabilities are discovered rather than human-supplied.
   hand-written lines and telescoping advice as the wrong side of this line and
   plan removal of chain-specific code. *Acceptance:* decision + boundary
   schema/check/tests + receipt; pushed/mirrored.
-  Progress (native worktree): decision `0038`, declaration
-  `research/construction-boundary.json`, schema
-  `tekmerion.construction-boundary/1`, native checker and tests freeze 11
-  primitives, require discovery logs for discovered capabilities and refuse
-  undeclared/domain-specific primitives; forward-Montgomery bridge hand-written
-  lines/telescoping advice recorded wrong-side with removal plan; OCaml WIP not
-  edited. Box open pending orchestrator verification/publication.
+  Progress: decision `0038`, declaration `research/construction-boundary.json`, schema `tekmerion.construction-boundary/1`, checker/tests freeze 11 primitives, require discovery logs and refuse undeclared/domain-specific primitives; forward-Montgomery bridge lines recorded wrong-side with removal plan; OCaml WIP not edited. Box open.
 
 - [ ] **T11.127.4 (P0) Theory exploration and library learning.** Collect the
   system's own successful certificates across instances (chains of length
@@ -1121,12 +944,7 @@ and proving capabilities are discovered rather than human-supplied.
   cited sources; keep sealed provenance and no human-proof leakage. *Acceptance:*
   prototype/library/schema/tests + measured lemma reuse or exact blocker;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/theory_exploration.rs` anti-unifies 16
-  self-generated width-2..9 certificates, checks the width-generic telescope
-  conjecture by exact symbolic base/step induction, files a discovery-logged
-  lemma and measures reuse (steps and certificate bytes reduced); literature
-  fetched from arXiv API and recorded honestly. Box open pending orchestrator
-  verification/publication.
+  Progress: `src/tools/theory_exploration.rs` anti-unifies 16 self-generated width-2..9 certificates, checks the width-generic telescope conjecture by symbolic base/step induction, files a discovery-logged lemma and measures reuse (steps and certificate bytes reduced); arXiv sources recorded. Box open.
 
 - [ ] **T11.127.5 (P0) System-generated corpus independent of human routines.**
   Generate programs from the instruction grammar (random adds/subs with
@@ -1135,11 +953,7 @@ and proving capabilities are discovered rather than human-supplied.
   private corpora separate, and raise difficulty as capability improves.
   *Acceptance:* generator/corpus/provenance ledger/tests + measurements;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/instruction_corpus.rs` deterministic
-  SplitMix64 grammar generator with exact arithmetic oracle, generated/private
-  separation, capability-scaled difficulty and provenance ledger; sample report
-  emitted under `research/receipts/t11_127_measurements/`; protected paths not
-  opened. Box open pending orchestrator verification/publication.
+  Progress: `src/tools/instruction_corpus.rs` deterministic SplitMix64 grammar generator with exact arithmetic oracle, generated/private separation, capability-scaled difficulty and provenance ledger; sample under `research/receipts/t11_127_measurements/`; protected paths unopened. Box open.
 
 - [ ] **T11.127.6 (P0) Measurable-progress proof search.** Treat construction
   as search over primitives (simulate, linearise, eliminate, round, split,
@@ -1149,12 +963,7 @@ and proving capabilities are discovered rather than human-supplied.
   discovered strategies/lemmas vs declared primitives), library growth/reuse,
   and transfer to sealed closures on unseen families. *Acceptance:* search
   prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
-  Progress (native worktree): `src/tools/progress_search.rs` search prototype
-  implements all seven primitives with guidance metrics, obstruction-to-subgoal
-  handling, discovered fraction, library growth/reuse and synthetic unseen
-  `sub_borrow_conservation` transfer; sealed-closure transfer recorded as an
-  exact blocker (protected targets not probed). Box open pending orchestrator
-  verification/publication.
+  Progress: `src/tools/progress_search.rs` implements all seven primitives with guidance metrics, obstruction-to-subgoal handling, discovered fraction, library growth/reuse and synthetic `sub_borrow_conservation` transfer; sealed-closure transfer is an exact blocker (protected targets unprobed). Box open.
 
 - [ ] **T11.127.7 (P0) Generic conditional-select and binary-product handling.**
   Prove once by induction on n a limb-wise select lemma (select by flag b over
@@ -1167,20 +976,7 @@ and proving capabilities are discovered rather than human-supplied.
   select lemma, allows splits only on remaining chain-out/select flags, and
   refuses beyond 4. *Acceptance:* generic implementation/tests/measurements or
   exact blocker; pushed/mirrored.
-  Progress (native worktree): `src/tools/conditional_select.rs` +
-  `schemas/tekmerion.conditional-select.v1.json` + `t11_127 conditional-select`
-  + `tests/t11_127_part2_select.rs` + committed decoded fixtures under
-  `tests/fixtures/t11_127_part2/`. Symbolic induction lemma (`val R = if b then
-  X else D`) checked with base/step flags and 18 concrete instances (widths
-  2..9,12); binary-product four-inequality linearisation checked for 8 cases
-  and refused on non-binary/out-of-range/tampered inputs; compression over
-  decoded fixtures compresses 2 chains (lengths 4,3; 5 intermediate carries
-  cancelled) and 1 select, and refuses 5 split flags beyond the explicit <=4
-  cap; telescope certificate bytes 1,781. OCaml wiring into
-  `fwd_linearise_decoded` is blocked by active T11.135.1 WIP
-  (`tools/bridge_fwd_mont.ml` not touched). Receipt
-  `research/receipts/t11_127_select_obstructions_propagation_metrics.md`; box
-  open pending orchestrator verification/publication.
+  Progress: `src/tools/conditional_select.rs`, schema `tekmerion.conditional-select.v1.json`, tests `tests/t11_127_part2_select.rs` and fixtures `tests/fixtures/t11_127_part2/`. Symbolic select lemma verified (18 concrete instances, widths 2..9,12); binary-product linearisation checked (8 cases) with refusals; fixture compression cancels 2 chains (lengths 4,3; 5 carries) and 1 select, refuses 5 split flags beyond the <=4 cap; telescope certificate 1,781 bytes. OCaml wiring blocked by active T11.135.1 WIP. Receipt `research/receipts/t11_127_select_obstructions_propagation_metrics.md`; box open.
 
 - [ ] **T11.127.8 (P0) Domain-aware DSFB obstruction classification.** Classify
   residual obstructions by the mathematical information needed to eliminate
@@ -1191,16 +987,7 @@ and proving capabilities are discovered rather than human-supplied.
   with DSFB/defeater ledgers and separate rational obstructions from true
   domain obstructions. *Acceptance:* classifier/ledger integration/tests +
   measured discovery or exact blocker; pushed/mirrored.
-  Progress (native worktree): `src/tools/obstruction_domains.rs` + schema/CLI
-  + `tests/t11_127_part2_obstruction_domains.rs`. Nine classes with candidate
-  resolutions; deterministic fail-closed classifier (unknown token/feature and
-  malformed input refused); rational (`linear_underdetermination`) separated
-  from domain classes; all 9 classes tested synthetically; additive
-  `defeater_ledger_addendum` entries (committed ledger file not edited). Over
-  committed fixtures: 54 items classified (8 rational, 46 domain), 23 skipped
-  as non-obstructions; counts binary 32, iterative 5, linear 8, range 4,
-  nonlinear 2, modular 1, quotient 1, conditional 1, integer 0 (integer not
-  observed over committed fixtures, covered by synthetic test). Box open.
+  Progress: `src/tools/obstruction_domains.rs` + schema/CLI + `tests/t11_127_part2_obstruction_domains.rs`. Nine classes with candidate resolutions; fail-closed classifier; rational (`linear_underdetermination`) separated from domain classes; `defeater_ledger_addendum` entries (committed ledger unedited). Fixtures: 54 classified (8 rational, 46 domain), 23 skipped; binary 32, iterative 5, linear 8, range 4, nonlinear 2, modular 1, quotient 1, conditional 1, integer 0 (synthetically covered). Box open.
 
 - [ ] **T11.127.9 (P0) Unified certified constraint-propagation engine.**
   Propagate newly established facts incrementally to a fixed point or exact
@@ -1210,16 +997,7 @@ and proving capabilities are discovered rather than human-supplied.
   variables before expensive analysis and integrate with DSFB. *Acceptance:*
   generic propagation/calculus/tests + measured reduction or exact blocker;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/constraint_propagation.rs` + schema/CLI
-  + `tests/t11_127_part2_propagation.rs`. Exact certified fixed-point engine
-  over 8 domains with independently checkable derivation rules
-  (`certificate_ir::IrNodeKind` mapping, `quotient_calculus` floor-division
-  certificates), DSFB classification hook on exact obstructions, fail-closed
-  malformed/uncertifiable-step refusal and derivation tamper refusal.
-  Synthetic hard system: 22 declared constraints -> 60 facts, 38 derived,
-  4 iterations, 12 determined variables eliminated, 0 remaining affine
-  constraints; 8 domain obstruction cases classified with hook agreement.
-  Synthetic prototype only, not HOL wiring; box open.
+  Progress: `src/tools/constraint_propagation.rs` + schema/CLI + `tests/t11_127_part2_propagation.rs`. Exact certified fixed-point engine over 8 domains with checkable derivations (`certificate_ir::IrNodeKind`, `quotient_calculus` floor-division certificates), DSFB hook, fail-closed malformed/tampered refusal. Synthetic system: 22 constraints -> 60 facts, 38 derived, 4 iterations, 12 variables eliminated, 0 affine constraints remaining; 8 obstruction cases classified. Prototype only, not HOL-wired; box open.
 
 - [ ] **T11.127.10 (P0) Mathematical liveness as an invariant and memory-aware
   schedule.** Distinguish foundational immutable state, established task
@@ -1230,16 +1008,7 @@ and proving capabilities are discovered rather than human-supplied.
   register allocation; demonstrate lifetime properties with repeated tests.
   *Acceptance:* liveness/scheduler prototype/report/tests or exact blockers;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/memory_efficiency/liveness.rs` extended
-  with four state classes, frontier formula checks, repeated-run invariance
-  and report builder + schema/CLI + tests
-  `tests/t11_127_part2_liveness_amplification.rs`. Four-class fixture 6 nodes /
-  104 bytes: class totals foundational 8, established 56, speculative 32,
-  replay 8; peak live 72 bytes, formula/frontier/replay checks hold, 8
-  repeated runs single digest. Schedule comparison on
-  `unbalanced_branch_pair(1,8,4,16)`: declaration peak 40 -> scheduled 32
-  (200,000 ppm reduction, exact scheduler; Sethi-Ullman/greedy 40). Structural
-  node-byte accounting only; no HOL integration claimed. Box open.
+  Progress: `src/tools/memory_efficiency/liveness.rs` extended with four state classes, frontier checks, repeated-run invariance, schema/CLI and `tests/t11_127_part2_liveness_amplification.rs`. Fixture 6 nodes/104 bytes: foundational 8, established 56, speculative 32, replay 8; peak live 72 bytes; 8 runs single digest. Schedule comparison `unbalanced_branch_pair(1,8,4,16)`: peak 40 -> 32 (200,000 ppm; Sethi-Ullman/greedy 40). Structural accounting only; box open.
 
 - [ ] **T11.127.11 (P1) Permanent computational amplification metrics.**
   Track structural (total/unique nodes), allocation (allocated/peak live),
@@ -1258,14 +1027,7 @@ and proving capabilities are discovered rather than human-supplied.
   ambitions only on completed equivalent workloads (not the incomplete 22.82
   GiB run as denominator). *Acceptance:* population/growth measurement/report/
   tests + measured result or exact blocker; pushed/mirrored.
-  Progress (native worktree): honest plan/blocker recorded (no fabricated
-  measurement): controlled admissible populations varying width, instruction
-  count, relationship density, coefficient size, dependency depth and
-  speculative count require large repeated controlled runs and a completed
-  equivalent workload denominator; the incomplete 22.82 GiB run is not used as
-  a denominator. Existing structural hooks (`memory_efficiency` bench scaling,
-  `liveness`) provide the measurement substrate but population and growth-fit
-  measurement are not yet performed. Box open.
+  Progress: honest plan/blocker recorded (no fabricated measurement): controlled populations varying width, instruction count, relationship density, coefficient size, dependency depth and speculative count need repeated runs and a completed equivalent-workload denominator; the incomplete 22.82 GiB run is not a denominator. Existing hooks (`memory_efficiency` scaling, `liveness`) are substrate only. Box open.
 
 - [ ] **T11.127.13 (P0) Coverage leverage and production integration.** Tie
   every new primitive to the coverage frontier; compute prospective marginal
@@ -1274,12 +1036,7 @@ and proving capabilities are discovered rather than human-supplied.
   capabilities and translate improvements into strict authoritative admissions
   toward 898/898. *Acceptance:* leverage report + prospective evaluation/tests
   + admission progress or exact blocker; pushed/mirrored.
-  Progress (native worktree): honest plan/blocker recorded: prospective
-  leverage L(c)=Delta accepted/C_engineering toward 898/898 requires
-  end-to-end strict admissions on admissible workloads and the active
-  T11.135.1/protected-target boundaries; no new admission or leverage number
-  is claimed here. Native primitives and schemas exist for later attribution;
-  box open.
+  Progress: honest plan/blocker recorded: prospective leverage `L(c)=Delta accepted/C_engineering` requires end-to-end strict admissions on admissible workloads and the active T11.135.1/protected-target boundaries; no admission or leverage number claimed. Native primitives exist for later attribution; box open.
 
 - [ ] **T11.127.14 (P1) Separate implementation-isolated from end-to-end
   architectural comparisons.** Extend the measurement gate to distinguish
@@ -1291,25 +1048,8 @@ and proving capabilities are discovered rather than human-supplied.
   not require identical intermediate representations where that would block
   evaluating better algorithms; never compare different theorem semantics.
   *Acceptance:* gate/schema/report/tests; pushed/mirrored.
-  Progress (native worktree): honest plan/blocker recorded: separating
-  implementation-isolated from end-to-end architectural comparisons requires
-  extending the existing measurement gate with identical-workload/policy vs
-  architectural-comparison classes and physical/managed/representation/
-  execution/certificate/assurance/provenance/reproducibility dimensions;
-  current native work adds structural metrics and a regression gate only and
-  does not claim the extended gate is implemented. Box open.
-  Progress (native worktree): `src/tools/amplification_metrics.rs` + schema/CLI
-  + tests in `tests/t11_127_part2_liveness_amplification.rs`. Deterministic
-  structural metrics from committed memory-efficiency report, memory ledger
-  (40 declared boundaries: 5 workloads x 8) and DSFB benchmark plus a small
-  declared fixture; regression gate rejects replay regression and limit
-  breach. Measured: sharing 180,374,644 ppm (2047 expanded vs 11 unique nodes;
-  stored 1759 vs expanded 317,279 bytes); allocation amplification 5,462,732
-  ppm (1759/322); replay amplification 1,260,914 ppm (28,160/22,333 model
-  bytes), replay retention amplification 62,036,111 ppm; committed boundary
-  max 48,123,870 ppm; failure retention 0 bytes; discovery work 8,600,000 ppm
-  (172 evaluations / 20 useful). Explicitly structural accounting, not process
-  RSS. Box open.
+  Progress: honest plan/blocker recorded: separating implementation-isolated from end-to-end architectural comparisons requires extending the measurement gate with identical-workload/policy vs architectural classes and eight dimensions; current native work adds structural metrics and a regression gate only and does not claim the extended gate. Box open.
+  Progress: `src/tools/amplification_metrics.rs` + schema/CLI + tests in `tests/t11_127_part2_liveness_amplification.rs`. Deterministic structural metrics from committed memory-efficiency report, memory ledger (40 boundaries: 5 workloads x 8) and DSFB benchmark; regression gate rejects replay regression/limit breach. Measured: sharing 180,374,644 ppm (2047 expanded vs 11 unique nodes; 1759 vs 317,279 bytes); allocation 5,462,732 ppm (1759/322); replay 1,260,914 ppm (28,160/22,333 model bytes); replay retention 62,036,111 ppm; boundary max 48,123,870 ppm; failure retention 0 bytes; discovery 8,600,000 ppm (172/20). Structural accounting, not RSS. Box open.
 
 ## T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
 
@@ -1321,7 +1061,7 @@ and proving capabilities are discovered rather than human-supplied.
   established soundness properties; concentrate original research here.
   *Acceptance:* formal specification/soundness proofs or exact blockers +
   prototype/tests/receipt; pushed/mirrored.
-  Progress (native worktree): `src/tools/assurance_algebra.rs` + schema/CLI/tests + decision 0040; 9/9 invariant checks, exhaustive finite-model checks (16 formulas, 5120 rule checks, 256 statements), invalid-promoted=0. Blocker: executable fragment checks, not formal HOL proof. Box open.
+  Progress: `src/tools/assurance_algebra.rs` + schema/CLI/tests + decision 0040; 9/9 invariant checks, 16 formulas/5120 rule checks/256 statements, invalid-promoted=0. Blocker: executable fragment checks, not formal HOL proof. Box open.
 
 - [ ] **T11.128.2 (P0) Adopt the six timeless architectural laws and seven
   foundational capabilities.** Update doctrine/decision 0031 with: mathematics
@@ -1333,7 +1073,7 @@ and proving capabilities are discovered rather than human-supplied.
   resource-efficient reasoning, explicit epistemic boundaries; require every
   future TODO addition to advance one objective without expanding the TCB.
   *Acceptance:* doctrine/decision/checklist/check/receipt; pushed/mirrored.
-  Progress (native worktree): decision 0039, DOCTRINE §8, checklist/baseline and `src/tools/doctrine_laws.rs` checker/tests; actual `--check`: laws=6 capabilities=7 entries=4 todo_items=93 grandfathered=93 new_declared=0 problems=0. Box open.
+  Progress: decision 0039, DOCTRINE §8, checklist/baseline and `src/tools/doctrine_laws.rs`; `--check`: laws=6 capabilities=7 entries=4 todo_items=93 grandfathered=93 new_declared=0 problems=0. Box open.
 
 - [ ] **T11.128.3 (P0) DSSE, in-toto and SARIF as first-class projections of one
   canonical evidence model.** Implement typed adapters/schemas from canonical
@@ -1343,7 +1083,7 @@ and proving capabilities are discovered rather than human-supplied.
   deterministic round-trip/lossless projection and no independent reporting
   subsystems. *Acceptance:* canonical model + adapters/schemas/tests/receipt;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/evidence_projection.rs` + canonical model/DSSE/in-toto/SARIF schemas + CLI/tests (`tests/t11_128_projections.rs`: 4 passed). Measured: 3 projections lossless/deterministic (`all_lossless_deterministic=true`), 21/21 malformed/tamper/unknown-field cases refused; DSSE uses real HMAC-SHA-256 over PAE with declared fixture key, unsigned/invalid signatures refused. Blocker: declared fixture HMAC only, no external PKI; not on verdict path. Box open.
+  Progress: `src/tools/evidence_projection.rs` + canonical/DSSE/in-toto/SARIF schemas + `tests/t11_128_projections.rs` (4 passed). Measured: 3 projections lossless/deterministic, 21/21 malformed/tamper/unknown-field cases refused; DSSE HMAC-SHA-256 over PAE with fixture key, unsigned/invalid refused. Blocker: fixture HMAC only, no external PKI; not on verdict path. Box open.
 
 - [ ] **T11.128.4 (P0) Tekmerion in-toto predicate namespace.** Define and
   validate predicate types `formal-proof/v1`, `checker-soundness/v1`,
@@ -1353,7 +1093,7 @@ and proving capabilities are discovered rather than human-supplied.
   (theorem/certificate/semantics/checker/assumption/defeater/dependency/SARIF)
   and namespace control. *Acceptance:* schemas/validators/tests/receipt;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/in_toto_predicates.rs` + 9 predicate schemas + report schema + CLI/tests (`tests/t11_128_predicates.rs`: 3 passed). Measured: 9/9 predicate documents valid under their schemas, 14/14 namespace/field/digest refusal cases refused; fixed namespace `https://tekmerion.dev/predicates/`, namespace control fail-closed. Box open.
+  Progress: `src/tools/in_toto_predicates.rs` + 9 predicate schemas + `tests/t11_128_predicates.rs` (3 passed). Measured: 9/9 documents valid, 14/14 namespace/field/digest refusals; fixed namespace `https://tekmerion.dev/predicates/`, namespace control fail-closed. Box open.
 
 - [ ] **T11.128.5 (P0) Formalised assurance acceptance gate.** Require all
   applicable conditions: cryptographic authenticity/authorised signer; exact
@@ -1364,7 +1104,7 @@ and proving capabilities are discovered rather than human-supplied.
   evidence become an unconditional assurance verdict; adversarial tests.
   *Acceptance:* formal policy/soundness proof or exact blocker + gate/tests/
   receipt; pushed/mirrored.
-  Progress (native worktree): `src/tools/assurance_gate.rs` + schema/CLI/tests; 9 conditions, 19 adversarial cases refused, 512 states/9216 transitions/0 violations, real HMAC-SHA-256 test-fixture verification. Blocker: external PKI absent; prototype, not mechanised parser proof. Box open.
+  Progress: `src/tools/assurance_gate.rs` + schema/CLI/tests; 9 conditions, 19 adversarial cases refused, 512 states/9216 transitions/0 violations, HMAC-SHA-256 fixture verification. Blocker: external PKI absent; prototype, not mechanised parser proof. Box open.
 
 - [ ] **T11.128.6 (P0) Extended assurance stack with distinct failure modes.**
   P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible
@@ -1373,7 +1113,7 @@ and proving capabilities are discovered rather than human-supplied.
   each as a policy-participating mechanism, not a standards collection.
   *Acceptance:* architecture/adapters/policy/tests or exact blocker;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/assurance_stack.rs` + schema/CLI/tests (`tests/t11_128_assurance_stack.rs`: 3 passed). Measured: 10 policy-participating mechanisms (5 P0/5 P1), 54 distinct failure codes, valid stack accepted, 49/49 adversarial cases refused as expected, live-external mode refused with 5 exact blockers (`ExternalSlsaBuilderUnavailable`, `ExternalSigstoreUnavailable`, `ExternalTransparencyLogUnavailable`, `ExternalTufRepositoryUnavailable`, `ExternalRfc3161TsaUnavailable`). Local Merkle inclusion/root, native replay, digest and HMAC fixture checks real; external services absent. Box open.
+  Progress: `src/tools/assurance_stack.rs` + schema/CLI/tests (`tests/t11_128_assurance_stack.rs`: 3 passed). Measured: 10 policy mechanisms (5 P0/5 P1), 54 failure codes, valid stack accepted, 49/49 adversarial cases refused, live-external mode refused with 5 exact blockers (SLSA builder, Sigstore, transparency log, TUF, RFC3161 TSA unavailable). Local Merkle/replay/digest/HMAC checks real; external services absent. Box open.
 
 - [ ] **T11.128.7 (P0) Continuous cryptographic mathematical assurance.** On
   dependency change, issue authenticated invalidation records, identify
@@ -1383,7 +1123,7 @@ and proving capabilities are discovered rather than human-supplied.
   Authenticated, Traceable, Reproducible, Independently verifiable,
   Continuously applicable. *Acceptance:* prototype/simulation/policy/tests/
   receipt; pushed/mirrored.
-  Progress (native worktree): `src/tools/assurance_continuity.rs` + schema/CLI/tests; certificate_ir closure: 6 claims, 3+2 affected, 3+4 unaffected preserved, 2 chained invalidations, 5 replacement attestations, 9 tamper refusals. Blocker: prototype/test-fixture HMAC, no external PKI. Box open.
+  Progress: `src/tools/assurance_continuity.rs` + schema/CLI/tests; certificate_ir closure: 6 claims, 3+2 affected, 3+4 unaffected preserved, 2 chained invalidations, 5 replacement attestations, 9 tamper refusals. Blocker: fixture HMAC, no external PKI. Box open.
 
 - [ ] **T11.128.8 (P0) Executable checker refinement boundary extended.**
   Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c
@@ -1393,7 +1133,7 @@ and proving capabilities are discovered rather than human-supplied.
   native computation replacing kernel acceptance and no TCB expansion.
   *Acceptance:* refinement statement/proof or exact blocker + tests/receipt;
   pushed/mirrored.
-  Progress (native worktree): `src/tools/checker_refinement.rs` + report/verdict schemas + CLI/tests (`tests/t11_128_refinement.rs`: 4 passed). Measured: 29 obligations (4 accept paths validated by authoritative `native::check`, 25 reject paths never accepted), verdict serialization 11/11 checks passed, deterministic verdicts; accepts map to decoded `Certificate` validated by `native::check`, no TCB expansion. Blocker: formal Lean/HOL refinement proof of Rust parser/checker not produced (`verification/tnps/README.md` G2/G3 open; `verification/tnps/Ale04.lean` model has no checked correspondence to Rust). Box open.
+  Progress: `src/tools/checker_refinement.rs` + schemas + `tests/t11_128_refinement.rs` (4 passed). Measured: 29 obligations (4 accept paths validated by `native::check`, 25 reject paths never accepted), serialization 11/11, deterministic verdicts; decoded `Certificate` validated by `native::check`, no TCB expansion. Blocker: formal Lean/HOL refinement proof not produced (`verification/tnps/README.md` G2/G3 open). Box open.
 
 
 ## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
@@ -1436,25 +1176,7 @@ implementation first.
   verdict or exact blocker. *Acceptance:* explainer evidence + offline basis/
   rows + general implementation/tests + dev verdict or exact blocker +
   measurement/receipt; pushed/mirrored.
-  *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>`
-  classifies the 12 residual branch-53 `bitval` atoms, carry components,
-  select-flag rows and exact carry-column left-nullspace combinations
-  (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact
-  iterative row elimination reduces branch-53 residual binary bad bitvals
-  `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom).
-  Generic bounded binary-row elimination with kernel certificate replay was
-  wired into the existing over-limit refusal path (no new axiom, no target/
-  modulus/literal/atom-name special case, `fwd_split_limit = 4` and
-  fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and
-  without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The
-  development `tomont_p384` run now passes branch 53 and reaches 59 branch
-  entries / 58 completions with zero exceptions before the documented 2800 s
-  inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains
-  kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by
-  the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8;
-  no `.py` edits permitted here), and a longer bounded run or further
-  generalisation is needed for a `tomont_p384` verdict. Receipt:
-  `research/receipts/t11_134_14-branch53-bridge-experiment.md`.
+  *Progress (stages A/B):* `tekmerion explain --branch-dump` classifies the 12 residual branch-53 `bitval` atoms, carry components, select flags and exact left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Iterative row elimination reduces branch-53 bad bitvals `12 -> 6 -> 0` (one non-binary bad atom remains). Generic bounded binary-row elimination with kernel certificate replay wired into the over-limit refusal path (no special cases; `fwd_split_limit=4`, fail-closed unchanged); add/sub fixtures lengths 2-9 pass (`checks=270 failures=0`). Development `tomont_p384` passes branch 53 and reaches 59 branch entries/58 completions before the 2800 s timeout; no verdict yet; `dev_real_p384` remains kernel-checked. Remaining: `FWD_WC_TEL_2/3` removal blocked by the pending Python structural test (no `.py` edits), and a longer run/further generalisation for a verdict. Receipt `research/receipts/t11_134_14-branch53-bridge-experiment.md`.
 
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
@@ -1484,30 +1206,7 @@ implementation first.
   no target/modulus/atom special cases). *Acceptance:* offline basis/rows +
   general implementation/tests + dev verdict or exact blocker +
   measurement/receipt; pushed/mirrored.
-  *Progress:* offline joint-binary elimination (`--mode joint`) over all 18
-  binary columns plus exact 2^32 quotient/remainder and low-half mask rows
-  reaches 0 bad binary atoms and a divisible constant in every active
-  select-flag split case on branch 53, branch 19 and run7 (full modular closure
-  remains open: synthetic quotient/remainder atoms remain). Atom 63 was
-  handled in the old live run by the non-bitval 0..1 fallback split; the new
-  bridge derives its low-half row generically. General elimination now runs
-  before split planning at root and every split point; `FWD_WC_TEL_2/3` were
-  removed; selftest `checks=276 failures=0`. Rooted elimination dropped the
-  development `tomont_p384` run from 59 branches to 33 branches / 32
-  completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to
-  split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak
-  4.26 GB). A cap/basis-filter WIP fix is committed at `5611422e` (decision
-  0033, row cap `fwd_elim_max_added` 32 -> 64 with filtered basis admission);
-  the branch-33 development run recorded in
-  `research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt`
-  ended with `FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not
-  decidable to 0/1; atoms: &(val sum_s160)` range `4294967295..4294967296`
-  (`branch33_fix_dev_run.out`: outer_branches=33 branch_completions=32
-  split_nodes=41 max_binary_atoms_per_branch=34 run_rc=5 verdict_checked=False;
-  selftest `checks=285 failures=0` in `branch33_fix_selftest.out`). The full
-  `t11_135_1-branch33-fix` receipt remains to be completed and orchestrator
-  re-verification is pending. Receipt:
-  `research/receipts/t11_135_1-root-elimination.md`.
+  *Progress:* offline joint elimination (`--mode joint`) over 18 binary columns plus 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure open: synthetic quotient/remainder atoms remain). General elimination runs before split planning at root and every split point; `FWD_WC_TEL_2/3` removed; selftest `checks=276 failures=0`. Rooted elimination cut the development run from 59 to 33 branches / 32 completions / 40 split nodes, ending in `FWD_SPLIT_LIMIT` (5 residual binary atoms, limit 4) at 2458.5 s (peak 4.26 GB). Cap/basis fix decision 0033 (`fwd_elim_max_added` 32 -> 64) reached branch 33 with 1 adjacent quotient atom (`branch33_fix_dev_run.out`: branches=33 completions=32 split=41 max_atoms=34 rc=5; selftest `checks=285`). Generic width-one adjacent-range split rule added (`FWD_INT_ADJACENT_CASES` via `INT_ARITH`; `fwd_split_limit=4`, guard/replay/fail-closed unchanged); selftest `checks=308 failures=0`, Rust bridge-cert suite 15 passed. No full dev verdict yet; next bounded run needed after WIP publication. Receipts `research/receipts/t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`.
 
 
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the

@@ -1,0 +1,81 @@
+# T11.135.1 offline origin analysis for atom 159 &(val sum_s160)
+# source: research/receipts/t11_135_1-measurements/branch33_dump.txt
+e757bc418ea2c5ba46608daa242161748eb39d001cb6a24dc0cffb8c768ab8f0  research/receipts/t11_135_1-measurements/branch33_dump.txt
+--- atom definition (dump line 161)
+atom 159 &(val sum_s160)
+--- tighter bounds for atom 159 (dump lines 885-886, bound indices 318-319): 2^32-1 .. 2^32
+bound 318 159 4294967295
+bound 319 159 4294967296
+--- row 23 (dump line 322): 2^64*bitval(carry_s160) + val(sum_s160) = val(sum_s148) + val(word_and 0xffffffff sum_s157)
+row 23 c=0 39:18446744073709551616 159:1 150:-1 243:-1
+--- row 11 (dump line 310): 2^64*bitval(carry_s182) + val(sum_s182) = val(sum_s160) + val(sum_s179)
+row 11 c=0 51:18446744073709551616 171:1 159:-1 169:-1
+--- supporting rows for the two summands of row 23
+426:row 127 c=0 158:1 37:-1
+441:row 142 c=-4294967295 242:1 21:4294967295
+442:row 143 c=0 243:1 37:-1
+448:row 149 c=0 291:1 158:-1 243:1
+546:row 247 c=0 38:18446744073709551616 158:1 235:-1 243:-1
+--- referenced atoms
+39:atom 37 &(bitval carry_s156)
+40:atom 38 &(bitval carry_s157)
+41:atom 39 &(bitval carry_s160)
+43:atom 41 &(bitval carry_s165)
+44:atom 42 &(bitval carry_s166)
+45:atom 43 &(bitval carry_s167)
+46:atom 44 &(bitval carry_s168)
+50:atom 48 &(bitval carry_s178)
+51:atom 49 &(bitval carry_s179)
+52:atom 50 &(bitval carry_s180)
+53:atom 51 &(bitval carry_s182)
+54:atom 52 &(bitval carry_s183)
+152:atom 150 &(val sum_s148)
+154:atom 152 &(val sum_s150)
+159:atom 157 &(val sum_s156)
+160:atom 158 &(val sum_s157)
+161:atom 159 &(val sum_s160)
+245:atom 243 &(val (word_and (word 4294967295) sum_s157))
+--- bounds of referenced atoms
+bound 74 37 0
+bound 75 37 1
+bound 76 38 0
+bound 77 38 0
+bound 78 39 0
+bound 79 39 0
+bound 300 150 4294967295
+bound 301 150 4294967295
+bound 304 152 4294967294
+bound 305 152 4294967294
+bound 314 157 0
+bound 315 157 18446744073709551614
+bound 316 158 0
+bound 317 158 1
+bound 318 159 4294967295
+bound 319 159 4294967296
+bound 486 243 0
+bound 487 243 1
+--- forced entries for referenced atoms
+forced 38 0
+forced 39 0
+forced 150 4294967295
+forced 152 4294967294
+--- dump header and bad/split lists (dump lines 1, 1161-1174)
+n_atoms=297 n_rows=268 n_bounds=594 bad=9 split=5 forced=51 tag=split_refuse
+bad 51
+bad 59
+bad 179
+bad 58
+bad 48
+bad 256
+bad 286
+bad 280
+bad 63
+split 51
+split 59
+split 58
+split 48
+split 63
+--- WIP fix run exception (new raw capture, branch33_fix_run1_exception.txt)
+142981:ANSWER_EXCEPTION: Failure("FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not decidable to 0/1; atoms: &(val sum_s160); first: FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 4294967295..4294967296)")
+142982:===TACTIC EXCEPTION===
+142983:Failure("FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not decidable to 0/1; atoms: &(val sum_s160); first: FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 4294967295..4294967296)")

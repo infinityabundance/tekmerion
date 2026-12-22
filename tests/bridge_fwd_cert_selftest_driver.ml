@@ -779,5 +779,115 @@ let () =
       Num.eq_num g fwd_one))
 ;;
 
+(* --- 9. Adjacent-range / offset-binary split support (T11.135.1) ----- *)
+
+let () =
+  let p32 = Num.power_num (i 2) (i 32) in
+  let a0 = Num.sub_num p32 fwd_one in
+  let x = var "adj_x" in
+
+  (* Pure offset-binary representation helpers. *)
+  check "adjacent: width-one [2^32-1,2^32] has offset base 2^32-1"
+    (match fwd_cert_adjacent_base a0 p32 with
+     | Some a -> Num.eq_num a a0
+     | None -> false);
+  check "adjacent: offset binary z bounds 0..1"
+    (match fwd_cert_offset_binary a0 p32 with
+     | Some(a, zlo, zhi) ->
+         Num.eq_num a a0 && Num.eq_num zlo fwd_zero &&
+         Num.eq_num zhi fwd_one
+     | None -> false);
+  check "adjacent: valid offset accepted"
+    (fwd_cert_offset_binary_valid a0 p32 a0);
+  check "adjacent: invalid offset refused"
+    (not (fwd_cert_offset_binary_valid a0 p32 (Num.add_num a0 fwd_one)));
+  check "adjacent: wider range refused"
+    (fwd_cert_adjacent_base a0 (Num.add_num p32 fwd_one) = None &&
+     fwd_cert_offset_binary a0 (Num.add_num p32 fwd_one) = None);
+  check "adjacent: singleton range refused"
+    (fwd_cert_adjacent_base p32 p32 = None);
+  check "adjacent: reversed range refused"
+    (fwd_cert_adjacent_base p32 a0 = None);
+  check "adjacent: offset residual shifts constant"
+    (let (k, c) = fwd_cert_offset_residual (i 3, i 5) a0 in
+     Num.eq_num k (i 3) &&
+     Num.eq_num c (Num.add_num (i 5) (Num.mult_num (i 3) a0)));
+
+  (* Exact interval closure and decide-outside on [2^32-1, 2^32]. *)
+  let bnd = [(x, (Some a0, Some p32))] in
+  check "adjacent: closure detects width-one range"
+    (match fwd_cert_interval_adjacent [] bnd x with
+     | Some a -> Num.eq_num a a0
+     | None -> false);
+  let (tag_adj, lo_adj, hi_adj) = fwd_cert_decide_atom [] bnd x in
+  check "adjacent: range alone remains undecided (not binary)"
+    (tag_adj = "uncertifiable" &&
+     (match lo_adj with Some u -> Num.eq_num u a0 | None -> false) &&
+     (match hi_adj with Some u -> Num.eq_num u p32 | None -> false));
+  let row_hi = [([(x, fwd_one)], Num.minus_num p32)] in
+  let (tag_hi, lo_hi, _) = fwd_cert_decide_atom row_hi bnd x in
+  check "adjacent: pin high endpoint decides 2^32"
+    (tag_hi = "decided" &&
+     (match lo_hi with Some u -> Num.eq_num u p32 | None -> false));
+  let row_lo = [([(x, fwd_one)], Num.minus_num a0)] in
+  let (tag_lo, lo_lo, _) = fwd_cert_decide_atom row_lo bnd x in
+  check "adjacent: pin low endpoint decides 2^32-1"
+    (tag_lo = "decided" &&
+     (match lo_lo with Some u -> Num.eq_num u a0 | None -> false));
+
+  (* Split candidate selection and negative refusal cases. *)
+  let lo_th = ASSUME (le (lit a0) x) in
+  let hi_th = ASSUME (le x (lit p32)) in
+  let info = fwd_cert_split_info (Some(a0, lo_th)) (Some(p32, hi_th)) in
+  check "adjacent: split candidate carries offset base and bounds"
+    (match info with
+     | Some(base, lth, hth) ->
+         Num.eq_num base a0 && aconv (concl lth) (concl lo_th) &&
+         aconv (concl hth) (concl hi_th)
+     | None -> false);
+  let hi_wide = Num.add_num p32 fwd_one in
+  let hi_th_wide = ASSUME (le x (lit hi_wide)) in
+  check "adjacent: wider range is not a split candidate"
+    (fwd_cert_split_info (Some(a0, lo_th)) (Some(hi_wide, hi_th_wide)) = None);
+  check "adjacent: missing upper bound is not a split candidate"
+    (fwd_cert_split_info (Some(a0, lo_th)) None = None);
+
+  (* Kernel adjacent-case theorem: exact disjunction, bounded stamps,
+     hypotheses drawn only from the bound assumptions. *)
+  let disj_th = fwd_cert_adjacent_cases_thm x a0 lo_th hi_th in
+  let expected = mk_disj (mk_eq(x, lit a0), mk_eq(x, lit p32)) in
+  check "adjacent: kernel disjunction is x=a or x=a+1"
+    (aconv (concl disj_th) expected);
+  check "adjacent: kernel disjunction hypotheses from bounds"
+    (List.for_all (fun h ->
+       List.exists (aconv h) [concl lo_th; concl hi_th]) (hyp disj_th));
+  check "adjacent: kernel disjunction stamps bounded"
+    (List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of disj_th));
+
+  (* Bound-literal parsing used by prove_split. *)
+  check "adjacent: bound literal parsing"
+    (match fwd_cert_bound_lit 0 lo_th, fwd_cert_bound_lit 1 hi_th with
+     | Some l, Some h -> Num.eq_num l a0 && Num.eq_num h p32
+     | _ -> false);
+
+  (* Candidate counting and split-limit refusal (mixed width-one atoms). *)
+  let atoms5 = List.init 5 (fun k -> var (Printf.sprintf "adjlim%d" k)) in
+  let all_adj _ = Some (a0, lo_th, hi_th) in
+  let (cands5, over5) =
+    fwd_split_candidates fwd_split_limit atoms5 all_adj in
+  check "adjacent: split candidate limit counts adjacent atoms"
+    (List.length cands5 = 5 && over5);
+  let (cands4, over4) =
+    fwd_split_candidates fwd_split_limit
+      (List.filteri (fun k _ -> k < 4) atoms5) all_adj in
+  check "adjacent: split candidate limit accepts up to 4"
+    (List.length cands4 = 4 && not over4);
+  let (cands_none, over_none) =
+    fwd_split_candidates fwd_split_limit atoms5 (fun _ -> None) in
+  check "adjacent: non-width-one atoms excluded from split candidates"
+    (cands_none = [] && not over_none);
+  check "split: fixed limit remains 4" (fwd_split_limit = 4)
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

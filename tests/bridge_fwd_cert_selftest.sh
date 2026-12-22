@@ -39,7 +39,11 @@ awk '/BEGIN FWD_WORD_STANDALONE/{on=1; next} /END FWD_WORD_STANDALONE/{on=0} on'
 
 for wanted in fwd_int_arith_guard_limit fwd_guarded_int_arith \
               fwd_cert_lp_feasible fwd_cert_nonneg fwd_linear_cert_prove \
-              fwd_prove_imps FWD_ARITH_GUARD FWD_CERT_NOMATCH; do
+              fwd_prove_imps FWD_ARITH_GUARD FWD_CERT_NOMATCH \
+              fwd_cert_adjacent_base fwd_cert_offset_binary \
+              fwd_cert_offset_binary_valid fwd_cert_offset_residual \
+              fwd_cert_interval_adjacent fwd_cert_int_lit_value \
+              fwd_cert_bound_lit; do
   if ! grep -q "$wanted" "$block"; then
     echo "FAIL: $wanted not found in the extracted certificate block" >&2
     exit 1
@@ -55,7 +59,9 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               FWD_VAL_SHL_LOW \
               FWD_VAL_SUBWORD_JOIN_SPLIT FWD_VAL_WORD_SUB_ZERO \
               FWD_VAL_USHR_HI_INT FWD_MASK_AND_WORD_SYM \
-              FWD_INT_BINARY_CASES fwd_split_limit \
+              FWD_INT_BINARY_CASES FWD_INT_ADJACENT_CASES \
+              fwd_cert_adjacent_cases_thm fwd_cert_split_info \
+              fwd_split_candidates fwd_split_limit \
               fwd_split_plan fwd_word_op_shape \
               fwd_eliminate_binary_rows fwd_elim_max_columns \
               fwd_elim_max_rows fwd_elim_max_added fwd_elim_max_rounds \

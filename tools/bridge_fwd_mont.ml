@@ -672,6 +672,55 @@ let fwd_cert_decide_atom rows bounds target =
       ("binary", Some l, Some h)
   | _ -> ("uncertifiable", lo, hi);;
 
+(* Width-one integer interval [lo, hi] = [a, a+1] admits an offset-binary
+   representation x = a + z with z in {0, 1}.  This is purely numeric: no
+   atom name, target or constant is inspected, and wider, singleton or
+   reversed intervals are refused. *)
+let fwd_cert_adjacent_base lo hi =
+  if Num.eq_num (Num.add_num lo fwd_one) hi then Some lo else None;;
+
+let fwd_cert_offset_binary lo hi =
+  match fwd_cert_adjacent_base lo hi with
+  | Some a -> Some (a, fwd_zero, fwd_one)
+  | None -> None;;
+
+let fwd_cert_offset_binary_valid lo hi base =
+  match fwd_cert_offset_binary lo hi with
+  | Some (a, zlo, zhi) ->
+      Num.eq_num a base &&
+      Num.eq_num zlo fwd_zero && Num.eq_num zhi fwd_one
+  | None -> false;;
+
+(* Substituting x = a + z into a residual row k*x + c gives k*z + (c+k*a). *)
+let fwd_cert_offset_residual (k, c) a =
+  (k, Num.add_num c (Num.mult_num k a));;
+
+(* Report the offset base when bounded exact integer interval propagation
+   certifies the target lies in [a, a+1]; None otherwise. *)
+let fwd_cert_interval_adjacent rows bounds target =
+  let (bounds', infeasible) = fwd_cert_interval_narrow rows bounds target in
+  if infeasible then None
+  else match fwd_cert_bound_find bounds' target with
+  | Some l, Some h -> fwd_cert_adjacent_base l h
+  | _ -> None;;
+
+(* Parse an integer literal built by bridge_int_lit from a bound theorem
+   conclusion (`int_of_num n` or `int_neg (int_of_num n)`). *)
+let rec fwd_cert_int_lit_value tm =
+  match tm with
+  | Comb(Const("int_of_num",_), n) when is_numeral n -> Some(dest_numeral n)
+  | Comb(Const("int_neg",_), u) ->
+      (match fwd_cert_int_lit_value u with
+       | Some k -> Some(Num.minus_num k)
+       | None -> None)
+  | _ -> None;;
+
+let fwd_cert_bound_lit side th =
+  match concl th with
+  | Comb(Comb(Const("int_le",_), lhs), rhs) ->
+      fwd_cert_int_lit_value (if side = 0 then lhs else rhs)
+  | _ -> None;;
+
 (* Bounded binary force probe: if target is certified in integer 0..1 by the
    supplied bounds and pinning one of 0/1 makes the exact integer interval
    closure infeasible, the other value is the only candidate.  The value is
@@ -2010,6 +2059,25 @@ let FWD_VAL_WORD_AND_BINARY = prove
 let FWD_INT_BINARY_CASES = INT_ARITH
  (`!(x:int). &0 <= x /\ x <= &1 ==> x = &0 \/ x = &1`);;
 
+(* Generic adjacent-value case rule: an integer in the width-one interval
+   [a, b] with b = a + 1 is either a or b.  Proved directly by INT_ARITH; no
+   new axiom or trusted rule is introduced. *)
+let FWD_INT_ADJACENT_CASES = INT_ARITH
+ (`!(a:int) (b:int) (x:int). b = a + &1 ==> a <= x /\ x <= b ==> x = a \/ x = b`);;
+
+(* Build the exact two-value disjunction `target = lit a \/ target = lit(a+1)`
+   from the width-one bound theorems, using the proved adjacent case rule.
+   This is the offset-binary split rule (z = target - a in {0,1}); the
+   branches substitute target = a or target = a + 1. *)
+let fwd_cert_adjacent_cases_thm target base lo_th hi_th =
+  let a_tm = bridge_int_lit base in
+  let b_tm = bridge_int_lit (Num.add_num base fwd_one) in
+  let step = prove(
+    mk_eq(b_tm, mk_binop bridge_int_add_tm a_tm (bridge_int_lit fwd_one)),
+    CONV_TAC INT_REDUCE_CONV) in
+  let lem = ISPECL [a_tm; b_tm; target] FWD_INT_ADJACENT_CASES in
+  MP (MP lem step) (CONJ lo_th hi_th);;
+
 (* Combine `~(target = pin)' with the binary bounds `0 <= target <= 1'   *)
 (* to obtain `target = 1 - pin' using the derived binary case rule above.  *)
 (* Returns `None' for a non-binary value request.                          *)
@@ -2058,6 +2126,21 @@ let fwd_split_plan limit bad_atoms =
   if List.length bits > limit then ("refuse", [], List.length bits)
   else if bits = [] then ("none", [], 0)
   else ("split", bits, List.length bits);;
+(* A split candidate is any atom whose certified exact bounds have width one:
+   binary 0..1 or an adjacent offset-binary range [a, a+1].  The helper is
+   purely structural over numeric bounds and their bound theorems; it
+   inspects no atom name, target or modulus. *)
+let fwd_cert_split_info lo_opt hi_opt =
+  match lo_opt, hi_opt with
+  | Some(lv,lo_th), Some(hv,hi_th) ->
+      (match fwd_cert_adjacent_base lv hv with
+       | Some base -> Some(base, lo_th, hi_th)
+       | None -> None)
+  | _ -> None;;
+
+let fwd_split_candidates limit bad_atoms find_info =
+  let cands = List.filter (fun a -> find_info a <> None) bad_atoms in
+  (cands, List.length cands > limit);;
 let fwd_is_word_const_tm t =
   match t with
   | Comb(Const("word",_), n) -> (try ignore(dest_numeral n); true with _ -> false)
@@ -4375,11 +4458,16 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                         fwd_contra_ref := Some fth;
                         failwith "FWD_REAL_CONTRADICTION"
                     | None -> () in
-                  let split_cands = List.filter (fun a ->
+                  let split_info a =
+                    let (lo_opt, hi_opt) = fwd_tbl_find !tbl_ref a in
+                    fwd_cert_split_info lo_opt hi_opt in
+                  let (split_cands, split_over_limit) =
+                    fwd_split_candidates fwd_split_limit bad_atoms split_info in
+                  let binary_split_cands = List.filter (fun a ->
                       match fwd_tbl_find !tbl_ref a with
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
-                      | _ -> false) bad_atoms in
+                      | _ -> false) split_cands in
                   let is_binary_bad a =
                     fwd_dest_bitval_atom a <> None ||
                     (match fwd_tbl_find !tbl_ref a with
@@ -4418,8 +4506,8 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                     else
                       let is_failed a =
                         List.exists (aconv a) !binary_probe_failed in
-                      let untried = List.filter (fun a -> not (is_failed a)) split_cands in
-                      let retried = List.filter is_failed split_cands in
+                      let untried = List.filter (fun a -> not (is_failed a)) binary_split_cands in
+                      let retried = List.filter is_failed binary_split_cands in
                       let rec go = function
                         | [] -> None
                         | a :: rest ->
@@ -4481,7 +4569,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                              failwith (Printf.sprintf
                                "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
                                n fwd_split_limit)))
-                   | _ when List.length split_cands > fwd_split_limit ->
+                   | _ when split_over_limit ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
@@ -4505,13 +4593,12 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                        (match split_atom with
                         | Some a ->
                             let (lo_opt, hi_opt) = fwd_tbl_find !tbl_ref a in
-                            (match lo_opt, hi_opt with
-                             | Some(lv,lo_th), Some(hv,hi_th)
-                                 when Num.eq_num lv fwd_zero &&
-                                      Num.eq_num hv fwd_one ->
+                            (match fwd_cert_split_info lo_opt hi_opt with
+                             | Some(base, lo_th, hi_th) ->
+                                 ignore base;
                                  split_req := Some (a, lo_th, hi_th);
                                  failwith "FWD_SPLIT_BLOCKED"
-                             | _ -> uncertifiable ())
+                             | None -> uncertifiable ())
                         | None -> uncertifiable ()))
             end else
               failwith "FWD_REAL: cannot force residual quotient atoms"
@@ -4603,15 +4690,32 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           "FWD_SPLIT_LIMIT: refusing to split atom %s beyond %d split levels"
           (string_of_term a) fwd_split_limit)
       else begin
-        let prove_branch v =
-          let n = bridge_int_lit (Num.num_of_int v) in
-          let eq_tm = mk_eq(a, n) in
-          let eq_th = ASSUME eq_tm in
-          prove_split (depth - 1) (extra @ [("", eq_th)]) in
-        let th0 = prove_branch 0 in
-        let th1 = prove_branch 1 in
-        let disj = MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lo_th hi_th) in
-        DISJ_CASES disj th0 th1
+        let base_opt = fwd_cert_bound_lit 0 lo_th in
+        let hi_val_opt = fwd_cert_bound_lit 1 hi_th in
+        match base_opt, hi_val_opt with
+        | Some base, Some hi_val ->
+            (match fwd_cert_adjacent_base base hi_val with
+             | Some _ ->
+                 let prove_branch v =
+                   let n = bridge_int_lit v in
+                   let eq_tm = mk_eq(a, n) in
+                   let eq_th = ASSUME eq_tm in
+                   prove_split (depth - 1) (extra @ [("", eq_th)]) in
+                 let th0 = prove_branch base in
+                 let th1 = prove_branch hi_val in
+                 let disj =
+                   if Num.eq_num base fwd_zero && Num.eq_num hi_val fwd_one then
+                     MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lo_th hi_th)
+                   else fwd_cert_adjacent_cases_thm a base lo_th hi_th in
+                 DISJ_CASES disj th0 th1
+             | None ->
+                 failwith (Printf.sprintf
+                   "FWD_UNCERTIFIABLE_ATOM: split bounds for %s are not a certified width-one range"
+                   (string_of_term a)))
+        | _ ->
+            failwith (Printf.sprintf
+              "FWD_UNCERTIFIABLE_ATOM: split bounds for %s are not numeric literals"
+              (string_of_term a))
       end
   in
   let final_th = prove_split fwd_split_limit [] in

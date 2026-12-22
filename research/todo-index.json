@@ -10806,7 +10806,9 @@
       "id": "T11.120.3",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_120_guards_census_metrics_adversarial.md"
+      ],
       "section": "T11.120 \u2014 Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
       "source": "TODO.md",
       "status": "todo",
@@ -10862,7 +10864,9 @@
       "id": "T11.120.7",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_120-measurements/dev_row_freeze_census.json"
+      ],
       "section": "T11.120 \u2014 Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
       "source": "TODO.md",
       "status": "todo",
@@ -10970,7 +10974,9 @@
       "id": "T11.121.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_121_122_semantics_targets_plan.md"
+      ],
       "section": "T11.121 \u2014 Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -10983,7 +10989,9 @@
       "id": "T11.121.7",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_121_122_semantics_targets_plan.md"
+      ],
       "section": "T11.121 \u2014 Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11052,7 +11060,10 @@
       "id": "T11.122.3",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_123_measurements/",
+        "research/receipts/t11_121_122_semantics_targets_plan.md"
+      ],
       "section": "T11.122 \u2014 Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11091,7 +11102,9 @@
       "id": "T11.122.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/decisions/0037-existing-host-exclusive-continuation-protocol.md"
+      ],
       "section": "T11.122 \u2014 Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11223,7 +11236,10 @@
       "id": "T11.123.17",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_123_memory_foundations.md",
+        "research/receipts/t11_123_memory_efficiency_part2.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11394,7 +11410,9 @@
       "id": "T11.124.13",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_124_certificates_gates_planner_integration.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11898,7 +11916,9 @@
       "id": "T11.127.2",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_127_measurements/"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "TODO.md",
       "status": "todo",
@@ -11937,7 +11957,9 @@
       "id": "T11.127.5",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_127_measurements/"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "TODO.md",
       "status": "todo",
@@ -11963,7 +11985,9 @@
       "id": "T11.127.7",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_127_select_obstructions_propagation_metrics.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "TODO.md",
       "status": "todo",
@@ -13183,7 +13207,6 @@
       "kind": "active",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt",
         "research/receipts/t11_135_1-root-elimination.md"
       ],
       "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
