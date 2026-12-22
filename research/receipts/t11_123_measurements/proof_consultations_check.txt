@@ -1,0 +1,10 @@
+$ git status --porcelain -- *.py
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git diff --stat
+ TODO.md                                      | 17 +++++++++++++++++
+ src/tools/mod.rs                             |  1 +
+ tests/t11_134_8_support/schema_baseline.json |  2 +-
+ 3 files changed, 19 insertions(+), 1 deletion(-)
+$ git diff --cached --stat
+$ find research/receipts/t11_123_measurements -type f -size +8388608c

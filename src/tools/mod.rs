@@ -161,6 +161,7 @@ pub mod mathematical_transaction;
 pub mod measurement_regex;
 pub mod measurement_util;
 pub mod mem_policy;
+pub mod memory_efficiency;
 pub mod memory_ledger;
 pub mod modular_arith;
 pub mod mont_calculus_metrics;

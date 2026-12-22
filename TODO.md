@@ -617,6 +617,23 @@ independent adjudication. Capture every requirement and execute sequentially:
   production or theoretical gains as measured, never weaken sealed mode, and
   preserve all previous evidence. *Acceptance:* literature note + ordered task
   ledger + progress receipts; pushed/mirrored.
+  **Native foundations progress (worktree; items remain open):** added
+  `src/tools/memory_efficiency/` + `src/bin/memory_efficiency.rs` + schema
+  `schemas/tekmerion.memory-efficiency.v1.json` + `tests/t11_123_memory_efficiency.rs`
+  + `research/receipts/t11_123_memory_foundations.md` +
+  `research/receipts/t11_123_17-literature-ledger.md` +
+  `research/receipts/t11_123_measurements/`. Implemented/measured natively:
+  .3 canonical persistent DAG (sharing/snapshot/certified transforms), .4
+  liveness/bounded live state, .10 modeled space certificates (not emitted-proof
+  wired), .11 Rust DAG scheduler (emitted OCaml order blocked by .9 WIP), .15
+  deterministic scaling benchmark, .16 constructor/regression gates + recorded
+  anchors. .17 ledger records verified sources, failed fetches and honest status.
+  Partials/blockers: .5 existing sparse/tiered benches reused, not duplicated;
+  .6/.7 native prototype only; .8 HOL Light profiling requires authorized run;
+  .9 active WIP untouched; .12 reflective arithmetic requires formal HOL proof;
+  .13 existing `src/native/check.rs` inspected, maximal-sharing second kernel +
+  HOL agreement not feasible here; .14 protected upstream proofs not opened.
+  Keep all boxes open; orchestrator verifies and publishes.
 
 ---
 

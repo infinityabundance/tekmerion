@@ -1,0 +1,7 @@
+cap.sh: preflight memory available_gb=107 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+memory_efficiency: determinism ok digest=ee5739ebd0f9c4a70622426dc4e5b20a4354785cef4e0e86a48ccb3848d411b2
+memory_efficiency: wrote research/receipts/t11_123_measurements/memory_efficiency_report.json digest=ee5739ebd0f9c4a70622426dc4e5b20a4354785cef4e0e86a48ccb3848d411b2
+memory_efficiency: wrote research/receipts/t11_123_measurements/memory_efficiency_report.md (24235 bytes)
+cap.sh: group=2984284 rc=0 sampled_group_peak_rss_kb=24732 max_process_vmhwm_kb=24732 elapsed_s=0.580
+e2548a2dc9b52b0a2b2d76862decfcd9da031d3805c8d3aeb88f5850d1534435  research/receipts/t11_123_measurements/memory_efficiency_report.json
+5b2786889dc44d0c2f05c3003fed376eea693c958074a86a43add90712813846  research/receipts/t11_123_measurements/memory_efficiency_report.md

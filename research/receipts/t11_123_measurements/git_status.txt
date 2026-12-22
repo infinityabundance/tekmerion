@@ -1,0 +1,10 @@
+ M TODO.md
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_123_17-literature-ledger.md
+?? research/receipts/t11_123_measurements/
+?? research/receipts/t11_123_memory_foundations.md
+?? schemas/tekmerion.memory-efficiency.v1.json
+?? src/bin/memory_efficiency.rs
+?? src/tools/memory_efficiency/
+?? tests/t11_123_memory_efficiency.rs

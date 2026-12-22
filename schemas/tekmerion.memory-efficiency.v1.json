@@ -1,0 +1,167 @@
+{
+  "$id": "tekmerion.memory-efficiency/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion native memory-efficiency benchmark and gate report (v1)",
+  "description": "Deterministic Rust-native structural/byte accounting report for the T11.123 memory-efficiency programme (canonical DAG, liveness, modeled space certificates, pebbling scheduler, scaling corpus, constructor/regression gates and honest programme status). Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "methodology",
+    "dag_sharing",
+    "liveness",
+    "space_certificates",
+    "scheduler",
+    "constructor_gates",
+    "scaling",
+    "programme_status",
+    "report_digest_sha256"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.memory-efficiency/1" },
+    "task": { "const": "T11.123" },
+    "methodology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accounting",
+        "scope",
+        "measured_vs_modeled",
+        "determinism",
+        "constant_factor_vs_asymptotic",
+        "no_hol_claim"
+      ],
+      "properties": {
+        "accounting": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "minLength": 1 },
+        "measured_vs_modeled": { "type": "string", "minLength": 1 },
+        "determinism": { "type": "string", "minLength": 1 },
+        "constant_factor_vs_asymptotic": { "type": "string", "minLength": 1 },
+        "no_hol_claim": { "type": "string", "minLength": 1 }
+      }
+    },
+    "dag_sharing": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "shared_fixture",
+        "expanded_baseline_fixture",
+        "bounded_interning",
+        "state_snapshot_bytes",
+        "state_snapshot_roundtrip_ok",
+        "note"
+      ],
+      "properties": {
+        "shared_fixture": { "type": "object" },
+        "expanded_baseline_fixture": { "type": "object" },
+        "bounded_interning": { "type": "object" },
+        "state_snapshot_bytes": { "type": "integer", "minimum": 0 },
+        "state_snapshot_roundtrip_ok": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+    "liveness": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["workloads", "definition", "note"],
+      "properties": {
+        "workloads": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "definition": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "space_certificates": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["standard_workloads", "looser_workloads", "target", "scope"],
+      "properties": {
+        "standard_workloads": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "looser_workloads": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "target": { "type": "string" },
+        "scope": { "type": "string" }
+      }
+    },
+    "scheduler": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["fixtures", "dag_integration", "tie_break"],
+      "properties": {
+        "fixtures": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "dag_integration": { "type": "object" },
+        "tie_break": { "type": "string" }
+      }
+    },
+    "constructor_gates": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "ladder_multipliers",
+        "anchor_policy",
+        "anchors",
+        "pass_example",
+        "fail_measured_example",
+        "fail_observed_example"
+      ],
+      "properties": {
+        "ladder_multipliers": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "anchor_policy": { "type": "string" },
+        "anchors": { "type": "array", "items": { "type": "object" } },
+        "pass_example": { "type": "object" },
+        "fail_measured_example": { "type": "object" },
+        "fail_observed_example": { "type": "object" }
+      }
+    },
+    "scaling": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["series", "method", "honest_limit"],
+      "properties": {
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "method": { "type": "string" },
+        "honest_limit": { "type": "string" }
+      }
+    },
+    "programme_status": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "status", "note"],
+        "properties": {
+          "item": { "type": "string" },
+          "status": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "report_digest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
