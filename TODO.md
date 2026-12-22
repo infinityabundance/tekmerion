@@ -908,6 +908,43 @@ requirement:
   implementation/measured progress + 898/898 tracking receipt; pushed/
   mirrored.
 
+  **Native progress (worktree; items remain open):** added native Rust modules,
+  CLIs, additive schemas and tests `src/tools/certificate_families.rs`,
+  `src/tools/assumption_closure.rs`, `src/tools/memory_regression_gate.rs`,
+  `src/tools/memory_aware_planner.rs`, `src/tools/memory_reduction_ledger.rs`,
+  `tests/t11_124_*.rs`, receipt
+  `research/receipts/t11_124_certificates_gates_planner_integration.md` and raw
+  outputs under `research/receipts/t11_124_measurements/`. Implemented/measured
+  natively: .8 ten-family stage ledger plus generic exact linear-carry transfer
+  for ADD/SUB/CMUL across widths 2..9 and multiple bases with negative refusals
+  (nonlinear/inequality/machine-correspondence stages identified per family;
+  prototypes only, not wired into the HOL verdict path); .11 fail-closed
+  memory regression gate (>2x baseline, malformed/missing instrumentation,
+  source-digest checks), available-row ledger peaks, honest exact coverage of
+  the 246 self-contained rows (0 measured, 246 unavailable with blockers),
+  memory per theorem, near-linear width/instruction/relationship scaling tests
+  and certificate-tightness summaries from committed data; .12 deterministic
+  information-density metrics (ppm/exact counts, measured vs predicted
+  provenance) and exact-integer planner J(d) with identical-assurance and
+  missing-metric refusals plus tie-break/ordering tests; .13 multiplier
+  integration ledger with path validation, anchored ladder from nine completed
+  kernel-checked measured runs (primary bar 397,303,808 bytes), and exact
+  committed 898/898 tracking (279 accepted, 246 strict self-contained; 898 not
+  met); .4 native generic transitive variable-sharing relevant-assumption
+  closure over linear forms and committed linear-bound fixtures plus a
+  synthetic 46-assumption stress case (46->6) with production OCaml bridge
+  wiring blocked by active T11.135.1 WIP. Exact blockers: .1/.5/.6/.7 blocked
+  by active T11.135.1 root-elimination/decide-outside WIP in protected
+  `tools/bridge_fwd_mont.ml` and the absence of a completed authoritative
+  development `tomont_p384` kernel verdict (latest recorded state ends in
+  `FWD_UNCERTIFIABLE_ATOM`; no HOL/proof build in this brief); .9 native
+  streaming/liveness replay prototypes exist (T11.123 part 2 and
+  `certificate_ir` streaming replay) but production architectural-multiplier
+  integration is not wired; .10 requires a formal HOL compact-checker
+  soundness proof and executable-refinement integration, not claimed here. No
+  OCaml WIP, protected path, answer text or Python file was touched; no new
+  dependency. Keep all boxes open; orchestrator verifies and publishes.
+
 ---
 
 ## T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)

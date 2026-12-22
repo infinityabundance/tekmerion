@@ -1,0 +1,25 @@
+ M TODO.md
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_124_certificates_gates_planner_integration.md
+?? research/receipts/t11_124_measurements/
+?? schemas/tekmerion.assumption-closure.v1.json
+?? schemas/tekmerion.certificate-family-ledger.v1.json
+?? schemas/tekmerion.memory-aware-planner.v1.json
+?? schemas/tekmerion.memory-reduction-ledger.v1.json
+?? schemas/tekmerion.memory-regression-gate.v1.json
+?? src/bin/assumption_closure.rs
+?? src/bin/certificate_families.rs
+?? src/bin/memory_aware_planner.rs
+?? src/bin/memory_reduction_ledger.rs
+?? src/bin/memory_regression_gate.rs
+?? src/tools/assumption_closure.rs
+?? src/tools/certificate_families.rs
+?? src/tools/memory_aware_planner.rs
+?? src/tools/memory_reduction_ledger.rs
+?? src/tools/memory_regression_gate.rs
+?? tests/t11_124_assumption_closure.rs
+?? tests/t11_124_certificate_families.rs
+?? tests/t11_124_memory_aware_planner.rs
+?? tests/t11_124_memory_reduction_ledger.rs
+?? tests/t11_124_memory_regression_gate.rs

@@ -1,0 +1,42 @@
+{
+  "$id": "tekmerion.memory-regression-gate/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion memory regression gate and census metrics report (v1)",
+  "description": "Deterministic native memory regression gate, instrumentation validation, honest self-contained-row coverage, memory per theorem, near-linear scaling summaries and certificate tightness from committed measurement facts for T11.124.11. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "scope",
+    "inputs",
+    "instrumentation_contract",
+    "rows",
+    "gate",
+    "self_test",
+    "memory_per_theorem",
+    "coverage",
+    "scaling",
+    "certificate_tightness",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.memory-regression-gate/1" },
+    "task": { "const": "T11.124.11" },
+    "scope": { "type": "string", "minLength": 1 },
+    "inputs": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "instrumentation_contract": { "type": "object" },
+    "rows": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "gate": { "type": "object" },
+    "self_test": { "type": "object" },
+    "memory_per_theorem": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "coverage": { "type": "object" },
+    "scaling": { "type": "object" },
+    "certificate_tightness": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

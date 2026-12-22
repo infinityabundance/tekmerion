@@ -1,0 +1,38 @@
+{
+  "$id": "tekmerion.memory-reduction-ledger/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion multiplier integration ledger and anchored memory ladder report (v1)",
+  "description": "Deterministic ledger mapping mathematical-memory multipliers to tasks, evidence and named blockers, anchoring the peak ladder only to completed kernel-checked measured runs, with committed 898/898 acceptance/strict coverage tracking for T11.124.13. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "scope",
+    "priority_policy",
+    "mechanisms",
+    "anchored_memory_ladder",
+    "coverage_898_tracking",
+    "production_priority",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.memory-reduction-ledger/1" },
+    "task": { "const": "T11.124.13" },
+    "scope": { "type": "string", "minLength": 1 },
+    "priority_policy": { "type": "string", "minLength": 1 },
+    "mechanisms": {
+      "type": "array",
+      "minItems": 9,
+      "items": { "type": "object" }
+    },
+    "anchored_memory_ladder": { "type": "object" },
+    "coverage_898_tracking": { "type": "object" },
+    "production_priority": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

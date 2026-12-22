@@ -1,0 +1,50 @@
+{
+  "$id": "tekmerion.certificate-family-ledger/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion arithmetic-family certificate ledger and generic transfer report (v1)",
+  "description": "Deterministic family-stage ledger over ten arithmetic families plus generic exact linear-carry transfer measurements and negative refusal checks for T11.124.8. Not on the verdict path and not a HOL Light kernel proof.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "scope",
+    "measurement_widths",
+    "families",
+    "generic_transfers",
+    "totals",
+    "negative_refusals",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.certificate-family-ledger/1" },
+    "task": { "const": "T11.124.8" },
+    "scope": { "type": "string", "minLength": 1 },
+    "measurement_widths": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "families": {
+      "type": "array",
+      "minItems": 10,
+      "items": { "type": "object" }
+    },
+    "generic_transfers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "totals": { "type": "object" },
+    "negative_refusals": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

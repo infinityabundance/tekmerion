@@ -1,0 +1,38 @@
+{
+  "$id": "tekmerion.assumption-closure/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion relevant-assumption closure measurement report (v1)",
+  "description": "Deterministic transitive variable-sharing relevant-assumption closure measurements over committed linear-bound fixtures and a clearly labelled synthetic Stage-0 stress case for T11.124.4. Not on the verdict path and not wired into the OCaml bridge.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "scope",
+    "fixture_path",
+    "fixtures",
+    "totals",
+    "synthetic_stage0_stress",
+    "production_blocker",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.assumption-closure/1" },
+    "task": { "const": "T11.124.4" },
+    "scope": { "type": "string", "minLength": 1 },
+    "fixture_path": { "type": "string", "minLength": 1 },
+    "fixtures": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "totals": { "type": "object" },
+    "synthetic_stage0_stress": { "type": "object" },
+    "production_blocker": { "type": "string", "minLength": 1 },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

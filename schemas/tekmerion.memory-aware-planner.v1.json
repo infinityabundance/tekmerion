@@ -1,0 +1,32 @@
+{
+  "$id": "tekmerion.memory-aware-planner/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion information-density metrics and memory-aware planner report (v1)",
+  "description": "Deterministic mathematical information-density metrics and exact-integer memory-aware derivation planner measurements with measured/predicted provenance, identical-assurance requirement and fail-closed refusal demos for T11.124.12. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "scope",
+    "inputs",
+    "metric_definitions",
+    "density",
+    "planner",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.memory-aware-planner/1" },
+    "task": { "const": "T11.124.12" },
+    "scope": { "type": "string", "minLength": 1 },
+    "inputs": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "metric_definitions": { "type": "object" },
+    "density": { "type": "object" },
+    "planner": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
