@@ -12,9 +12,13 @@
 //! remains blocked/partial as recorded in the programme status section and the
 //! T11.123.17 ledger.
 
+pub mod arithmetic;
 pub mod bench;
 pub mod dag;
 pub mod liveness;
+pub mod replay;
+pub mod shared_kernel;
+pub mod symbolic;
 
 use std::fs;
 use std::path::{Path, PathBuf};

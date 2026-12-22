@@ -634,6 +634,35 @@ independent adjudication. Capture every requirement and execute sequentially:
   .13 existing `src/native/check.rs` inspected, maximal-sharing second kernel +
   HOL agreement not feasible here; .14 protected upstream proofs not opened.
   Keep all boxes open; orchestrator verifies and publishes.
+  **Part 2 native progress (worktree; items remain open):** added
+  `src/tools/memory_efficiency/{arithmetic,symbolic,replay,shared_kernel}.rs`,
+  wired their deterministic measurements into the existing `memory_efficiency`
+  report/CLI and Markdown renderer, added
+  `tests/t11_123_memory_efficiency_part2.rs`,
+  `research/receipts/t11_123_memory_efficiency_part2.md` and
+  `research/receipts/t11_123_measurements/part2/`. Implemented/measured
+  natively: .5 adaptive sparse/dense exact matrices (row-vector and SoA), checked
+  `i128` promotion to `BigInt`, delayed rational normalisation, Bareiss
+  fraction-free determinant/solve, modular CRT reconstruction verified against
+  the exact determinant, scratch reuse, and independent verification through the
+  existing linear/compact certificate checkers; .6 shared `CanonicalDag`
+  expressions, lazy/explicit shared substitutions, memoised certified
+  normalisation, bounded equality saturation, factored forms, compact weighted
+  relationships, semantic evaluation equivalence, and a measured existing
+  `arith_derive::expr::Expr::subst` repeated-expansion hotspot (reported, not
+  edited); .7 frontier vs retained five-rule certificate replay agreeing with
+  `native::check`, dependency-aware step ordering with space certificates,
+  compact arithmetic certificate replay, and `proof_object` frontier/retained
+  replay on valid and spliced fixtures through the public API; .13
+  non-authoritative hash-consed shared-term kernel prototype checking the same
+  five-rule `Certificate` calculus with corpus agreement against `native::check`
+  and sharing/bounded-interning measurements (bitblast/LRAT reuse the existing
+  primitives; not on the verdict path, no trusted-base/admission change, no
+  decision record proposed). Exact blockers re-verified: .8 HOL Light profiling
+  needs an authorized HOL run; .9 active WIP untouched; .12 reflective arithmetic
+  needs a formal HOL soundness proof; .14 protected upstream proofs remain
+  unopened. Stock-HOL agreement for .13 remains open. Keep all boxes open;
+  orchestrator verifies and publishes.
 
 ---
 

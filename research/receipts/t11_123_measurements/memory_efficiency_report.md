@@ -2,7 +2,7 @@
 
 - Schema: `tekmerion.memory-efficiency/1`
 - Task: `T11.123`
-- Report digest: `ee5739ebd0f9c4a70622426dc4e5b20a4354785cef4e0e86a48ccb3848d411b2`
+- Report digest: `c3eaa8f40754d85265895a8537660da85c0b1b8eab5675de597508c648bf6e17`
 
 ## Methodology
 
@@ -249,21 +249,229 @@ Regression gate: at_1x_pass=true at_2x_pass=true at_2x_plus_1_pass=false reason=
 - method: Deterministic exact owned-byte/structural accounting; no wall-clock timing. Endpoint slope is (y_last-y_first)*1e6/(x_last-x_first) in units per million; growth ratio is (y_last/y_first)/(x_last/x_first)*1e6; local_slope_ratio_ppm compares the last local slope to the first local slope (linear ~1,000,000) so an affine intercept is not misclassified as sublinear.
 - honest_limit: These are model workloads for Rust-native memory mechanisms, not measurements of stock HOL Light or emitted OCaml proofs.
 
+## Compact exact arithmetic (T11.123.5)
+
+| workload | representation | nnz | logical_bytes | allocated_bytes | dense_allocated_bytes | sparse_soa_allocated_bytes | matvec_terms | matvec_matches_dense |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sparse_band_12x12 | sparse_soa_rows | 24 | 864 | 2304 | 4608 | 1204 | 24 | true |
+| denser_12x12 | dense_row_major | 72 | 4608 | 4608 | 4608 | 4660 | 144 | true |
+
+- `audit`: Reused existing ExactInt/BigRat, linear_certificate::find_certificate and compact_certificate::check_certificate/check_serialized instead of duplicating them; added adaptive exact matrices, checked native promotion, delayed rationals, Bareiss fraction-free elimination, modular CRT reconstruction with exact verification and scratch reuse in this module. Not on the verdict path; no HOL Light claim.
+- `compact_certificate`:
+  - `boundary_records`: 128
+  - `canonical_round_trip`: true
+  - `links`: 56
+  - `local_steps`: 64
+  - `max_live_boundaries`: 1
+  - `max_live_links`: 1
+  - `max_live_local_steps`: 1
+  - `retained_derived_theorems`: 0
+  - `serialized_bytes`: 22333
+  - `tamper_refused`: true
+  - `unique_boundary_records`: 72
+  - `width`: 8
+- `delayed_rational`:
+  - `delayed_adds`: 24
+  - `delayed_normalisations`: 1
+  - `den_bits_after`: 8
+  - `den_bits_before`: 52
+  - `eager_normalisations`: 24
+  - `exact_equal_to_eager`: true
+  - `num_bits_after`: 9
+  - `num_bits_before`: 53
+  - `terms`: 24
+- `fraction_free_determinant`:
+  - `adds`: 0
+  - `big_ops`: 0
+  - `determinant`: 183640
+  - `determinant_bits`: 18
+  - `divisions`: 30
+  - `muls`: 110
+  - `promotions`: 0
+  - `size`: 6
+  - `subs`: 55
+- `fraction_free_solve`:
+  - `delayed_normalisations`: 12
+  - `exact_equal_eager`: true
+  - `size`: 6
+  - `solution_num_bits`: [6 items]
+  - `solvable`: true
+  - `verified_exact`: true
+- `linear_certificate`:
+  - `certified`: true
+  - `denominator_scale`: 1
+  - `eliminations`: 63
+  - `fill_in`: 0
+  - `in_span`: true
+  - `independently_verified`: true
+  - `lambda_len`: 3
+  - `out_of_span_in_span`: false
+  - `out_of_span_verified`: false
+- `modular_reconstruction`:
+  - `exact_determinant`: 519
+  - `matches_exact`: true
+  - `modular_inverses`: 10
+  - `modular_muls`: 499
+  - `modulus_product_bits`: 60
+  - `primes`: [2 items]
+  - `reconstructed`: 519
+  - `residues`: [2 items]
+  - `size`: 4
+- `scratch_workspace`:
+  - `allocations`: 2
+  - `outputs_match`: true
+  - `prepare_scratch_len`: 16
+  - `repeated_runs`: 4
+  - `reuses`: 4
+  - `scratch_terms_measured`: 16
+- tier_int: native=i128 big=tools::big_math::BigInt (ExactInt) promotion_tested=true
+
+## Symbolic expression sharing and factoring (T11.123.6)
+
+| depth | shared_nodes | shared_stored_bytes | naive_expanded_nodes | naive_expanded_bytes | semantic_equal |
+| --- | --- | --- | --- | --- | --- |
+| 2 | 3 | 464 | 7 | 228 | true |
+| 4 | 5 | 780 | 31 | 1008 | true |
+| 6 | 7 | 1096 | 127 | 4128 | true |
+| 8 | 9 | 1412 | 511 | 16608 | true |
+| 10 | 11 | 1728 | 2047 | 66528 | true |
+| 12 | 13 | 2044 | 8191 | 266208 | true |
+
+- `bounded_equality_saturation`:
+  - `bounded_hit_iteration_bound`: true
+  - `bounded_iterations`: 1
+  - `bounded_saturated`: false
+  - `classes_after_commute`: 3
+  - `identities_merged`: true
+  - `note`: Union-find only merges endpoints of validated RewriteRule certificates; bound hits are reported, never hidden.
+  - `saturated_from_root`: true
+  - `unions_after_commute`: 1
+  - `validated_rewrites`: 4
+- `compact_weighted_relationship`:
+  - `coefficient`: 3
+  - `compact_stored_bytes`: 65
+  - `compact_terms`: 1
+  - `naive_nodes`: 48
+  - `naive_stored_bytes`: 7574
+  - `repetitions`: 16
+  - `semantic_equal`: true
+- `existing_expr_subst_hotspot`:
+  - `depth10_term8`: {4 keys}
+  - `depth8_term8`: {4 keys}
+  - `finding`: src/tools/arith_derive/expr.rs Expr::subst recursively clones the unshared Box tree and inserts term.clone() at every occurrence; the measured output node count grows as occurrences x term size while the shared DAG substitution keeps one copy. Existing Expr::subst was not modified in this brief; this module is the prototype remedy.
+- `factored_product`:
+  - `expanded_nodes`: 11
+  - `expanded_stored_bytes`: 1698
+  - `expanded_terms`: 4
+  - `factored_factor_occurrences`: 1
+  - `factored_stored_bytes`: 93
+  - `factored_terms`: 1
+  - `note`: (a+b)*(c+d) is kept as one opaque product factor and not distributed over the sums.
+  - `semantic_equal`: true
+- `normalisation`:
+  - `cache_hit_on_repeat`: true
+  - `certificates_validated`: true
+  - `hash_equality_note`: Digest equality is used only to pick a deterministic commutative order, never as a semantic equivalence proof; existing dag::verify_equivalence_claim still requires identity or a validated certificate.
+  - `normalised_nodes`: 1
+  - `original_nodes`: 5
+  - `rewrites`: 2
+  - `semantic_equal`: true
+- `substitution`:
+  - `explicit_replacements`: 1
+  - `explicit_unique_nodes_created`: 0
+  - `lazy_cache_hit`: true
+  - `lazy_equal_explicit`: true
+  - `naive_expanded_nodes`: 23
+  - `semantic_equal`: true
+  - `shared_nodes`: 8
+- scope: Rust-native prototype on memory_efficiency::dag::CanonicalDag; not wired into HOL Light emitted proofs and not on the verdict path. Semantic equivalence claims are backed by exact evaluation on assignments and validated local rewrites.
+
+## Proof construction and certificate replay (T11.123.7)
+
+| fixture | steps | authoritative_accepted | frontier_accepted | frontier_peak_live_terms | retained_peak_live_terms | agreement | scheduler_method | scheduler_reduction_ppm | space_within_2x |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| chain_64_valid | 64 | true | true | 3 | 64 | true | sethi_ullman | 0 | true |
+| invalid_congr | 2 | false | false | 1 | 1 | true | exact | 0 | true |
+
+| proof_object | nodes | frontier_accepted | frontier_peak_live_nodes | retained_accepted | retained_peak_live_nodes | modes_agree | statements_match |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| simple_refl | 1 | true | 1 | true | 1 | true | true |
+| chain_128 | 128 | true | 2 | true | 128 | true | true |
+| spliced_invalid | 3 | false | 0 | false | 0 | true | true |
+
+- `compact_arithmetic_replay`:
+  - `boundary_records`: 128
+  - `full_records_bytes_model`: 28160
+  - `links`: 56
+  - `local_steps`: 64
+  - `reduction_ppm`: 987215
+  - `retained_derived_theorems`: 0
+  - `serialized_bytes`: 22333
+  - `streaming_max_live_boundaries`: 1
+  - `streaming_max_live_links`: 1
+  - `streaming_max_live_local_steps`: 1
+  - `streaming_retained_bytes_model`: 360
+  - `tamper_refused`: true
+  - `width`: 8
+- `honesty`: The authoritative acceptance verdict is always crate::native::check / proof_object::validate_with. Diagnostic replay re-implements the same five-rule shapes for live-state measurement and agrees on the corpus. Proof-object fixtures are finalized and validated through the existing public proof_object API. No theorem statement, assumption or kernel adjudication was replaced with unverified native computation.
+- scope: Rust-native prototype; not wired into emitted HOL Light proof construction or OCaml script order. The active T11.123.9 WIP files were not touched.
+
+## Second memory kernel prototype (T11.123.13)
+
+| case | native_accepted | shared_accepted | agreement | proposition_matches | arena_nodes | native_retained_term_bytes_model | arena_allocated_bytes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| valid_refl_sym_trans_congr | true | true | true | true | 5 | 522 | 258 |
+| valid_add_comm_bitblast | true | true | true | true | 5 | 228 | 258 |
+| invalid_sym | false | false | true | true | 4 | 196 | 130 |
+| invalid_trans | false | false | true | true | 4 | 294 | 130 |
+| invalid_congr | false | false | true | true | 6 | 326 | 258 |
+| forward_premise_order | false | false | true | true | 2 | 196 | 129 |
+| malformed_lrat | false | false | true | true | 0 | 228 | 0 |
+
+- `bounded_interning`:
+  - `accepted_after_eviction`: true
+  - `arena_nodes`: 1942
+  - `evictions`: 1934
+  - `max_table_entries`: 8
+  - `note`: Eviction never invalidates existing SharedTermIds; structural equality compares distinct ids recursively.
+- `corpus_summary`:
+  - `accepted_cases`: 2
+  - `all_agree`: true
+  - `cases`: 7
+  - `refused_cases`: 5
+- `honest_limits`: Rust-native prototype only; no HOL Light execution, no stock-kernel agreement test, no admission integration. Byte models exclude allocator metadata and BTreeMap node overhead.
+- `sharing_stress`:
+  - `intern_hits`: 3249
+  - `intern_misses`: 15
+  - `native_and_shared_accept`: true
+  - `native_model_retained_bytes`: 107136
+  - `peak_live_terms`: 2
+  - `shared_arena_bytes_with_table`: 1113
+  - `shared_arena_nodes`: 15
+  - `sharing_ratio_ppm`: 96258760
+  - `steps`: 64
+  - `table_entries`: 15
+- `structural_refusals`:
+  - `dangling_reference_category`: dangling-ref
+  - `dangling_reference_certificate_new_refused`: true
+- authoritative_path: NOT on the verdict path: src/native/check.rs and src/native/cert.rs were not modified; no admission or verdict code calls this module; no new axiom, rule or trusted-base entry was added.
+- soundness_and_trusted_base: The shared kernel checks the same five rules over an independently implemented hash-consed term arena. refl/sym/trans/congr are implemented in this module; bitblast delegates to the existing crate::native::bitblast, Cnf::parse_dimacs and crate::native::check_lrat primitives, so it is not a fully independent second implementation of bit-blasting or LRAT. It returns its own SharedTheorem, which cannot be converted to crate::native::Theorem and is not consulted for admission or verdicts. No decision record is proposed because no admission/trusted-base change is made. Agreement is measured only on the finite corpus; this is a prototype, not a proof of equivalence.
+
 ## Programme status and blockers (T11.123.17)
 
 | item | status | note |
 | --- | --- | --- |
 | T11.123.3 | implemented-native-measured | src/tools/memory_efficiency/dag.rs: canonical hash-consed DAG, compact NodeId, persistent state, bounded interning/compaction, compact snapshot, certified transformations, exact accounting; tests and report rows present. |
 | T11.123.4 | implemented-native-measured | src/tools/memory_efficiency/liveness.rs: last-use, peak live state, minimum frontier, streaming reclamation replay, bounded cache, phase arena; tests and report rows present. |
-| T11.123.5 | partial-existing-benches-reused | Existing sparse/tiered arithmetic tools/receipts (xcii733, xcii737) are not duplicated here; structural sparse/dense scaling is reported, but no new compact exact arithmetic kernel was added. |
-| T11.123.6 | partial | Sharing/compact DAG representation and scaling for expression depth are measured native-prototype mechanisms; no emitter symbolic-expression explosion fix was attempted. |
-| T11.123.7 | partial | Streaming DAG replay and structural certificate validation are implemented in the Rust prototype; HOL proof construction/replay redesign is not done. |
+| T11.123.5 | implemented-native-prototype | src/tools/memory_efficiency/arithmetic.rs: adaptive sparse/dense exact matrices, checked i128 arithmetic with ExactInt promotion, delayed rationals, Bareiss fraction-free elimination, modular CRT reconstruction verified against exact determinant, scratch reuse, and reuse of existing linear/compact certificates. Not on the verdict path; existing xcii733/xcii737 benches remain. |
+| T11.123.6 | implemented-native-prototype | src/tools/memory_efficiency/symbolic.rs: shared CanonicalDag expressions, lazy/explicit substitutions over shared COW environments, memoised certified normalisation, bounded equality saturation, factored forms, compact weighted relationships, semantic evaluation equivalence, and a measured existing Expr::subst repeated-expansion hotspot (not edited). No emitter fix claimed. |
+| T11.123.7 | implemented-native-prototype | src/tools/memory_efficiency/replay.rs: frontier vs retained five-rule certificate replay agreeing with native::check, dependency-aware step ordering + space certificates, compact arithmetic certificate replay, and proof_object frontier/retained replay on valid and spliced fixtures through the existing public API. Emitted HOL construction not changed. |
 | T11.123.8 | exact-blocker | Profiling stock HOL Light/OCaml requires a HOL Light build/profile run not authorized/performed in this brief; existing Stage 0 receipt t11_123_1-tomont-memory-diagnosis.md is the recorded evidence. |
 | T11.123.9 | blocked-active-wip | tools/bridge_fwd_mont.ml and related root-elimination WIP must not be modified by this brief; no emitted-answer refreeze/re-emission was performed. Existing T11.123.9 receipt remains the recorded result. |
 | T11.123.10 | implemented-native-prototype | Modeled space certificate derivation and fail-closed admission gate in Rust; tightness measured on native workloads. Explicitly not wired to emitted HOL Light proofs and not a process-RSS bound. |
 | T11.123.11 | implemented-native-rust-path-partial-emitted | Sethi-Ullman/greedy/exact scheduler integrated into the Rust DAG planning/replay path and tested; emitted OCaml script order integration is blocked by the active T11.123.9 WIP and refreeze authorization. |
 | T11.123.12 | exact-blocker | Reflective arithmetic inside stock HOL Light requires a formal HOL soundness proof and stock-HOL integration resources outside this brief; not attempted and not claimed. |
-| T11.123.13 | partial-exact-blocker | Existing Rust native checker src/native/check.rs (five-rule trusted calculus) was inspected; a new maximal-sharing second kernel with agreement tests against stock HOL Light is not feasible in this brief (resource/trusted-base decision and HOL running required). |
+| T11.123.13 | implemented-native-prototype-not-verdict-path | src/tools/memory_efficiency/shared_kernel.rs: hash-consed shared-term arena prototype checking the same five-rule Certificate calculus (bitblast delegates to existing bitblast/LRAT primitives), with corpus agreement tests vs native::check and sharing/bounded-interning measurements. Not on the verdict path, not in the trusted base, no admission integration; stock-HOL agreement remains open. |
 | T11.123.14 | exact-blocker | Protected upstream human proofs were not opened; beating human proofs requires an authorized jailed resource-comparison protocol/run, which is not possible here. |
 | T11.123.15 | implemented-native-deterministic | Deterministic native benchmark corpus/report with limb width, node/instruction count, relationship/edges, expression depth, coefficient bits, sparse/dense structural systems, nonlinear/inductive structural obligations and slopes; tests regenerate/check digest. |
 | T11.123.16 | implemented-native-gates-anchors | Constructor bound formula, pass/fail gates, anchored 2x/5x/10x/25x/50x/100x ladder from actually recorded receipt values, and >2x regression refusal gate; tests cover pass/fail. |

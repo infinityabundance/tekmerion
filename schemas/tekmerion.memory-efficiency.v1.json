@@ -145,6 +145,10 @@
         "honest_limit": { "type": "string" }
       }
     },
+    "compact_arithmetic": { "type": "object" },
+    "symbolic_sharing": { "type": "object" },
+    "proof_replay": { "type": "object" },
+    "shared_kernel": { "type": "object" },
     "programme_status": {
       "type": "array",
       "minItems": 1,

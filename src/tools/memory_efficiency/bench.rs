@@ -1103,15 +1103,15 @@ fn programme_status() -> Json {
     let rows = vec![
         ("T11.123.3", "implemented-native-measured", "src/tools/memory_efficiency/dag.rs: canonical hash-consed DAG, compact NodeId, persistent state, bounded interning/compaction, compact snapshot, certified transformations, exact accounting; tests and report rows present."),
         ("T11.123.4", "implemented-native-measured", "src/tools/memory_efficiency/liveness.rs: last-use, peak live state, minimum frontier, streaming reclamation replay, bounded cache, phase arena; tests and report rows present."),
-        ("T11.123.5", "partial-existing-benches-reused", "Existing sparse/tiered arithmetic tools/receipts (xcii733, xcii737) are not duplicated here; structural sparse/dense scaling is reported, but no new compact exact arithmetic kernel was added."),
-        ("T11.123.6", "partial", "Sharing/compact DAG representation and scaling for expression depth are measured native-prototype mechanisms; no emitter symbolic-expression explosion fix was attempted."),
-        ("T11.123.7", "partial", "Streaming DAG replay and structural certificate validation are implemented in the Rust prototype; HOL proof construction/replay redesign is not done."),
+        ("T11.123.5", "implemented-native-prototype", "src/tools/memory_efficiency/arithmetic.rs: adaptive sparse/dense exact matrices, checked i128 arithmetic with ExactInt promotion, delayed rationals, Bareiss fraction-free elimination, modular CRT reconstruction verified against exact determinant, scratch reuse, and reuse of existing linear/compact certificates. Not on the verdict path; existing xcii733/xcii737 benches remain."),
+        ("T11.123.6", "implemented-native-prototype", "src/tools/memory_efficiency/symbolic.rs: shared CanonicalDag expressions, lazy/explicit substitutions over shared COW environments, memoised certified normalisation, bounded equality saturation, factored forms, compact weighted relationships, semantic evaluation equivalence, and a measured existing Expr::subst repeated-expansion hotspot (not edited). No emitter fix claimed."),
+        ("T11.123.7", "implemented-native-prototype", "src/tools/memory_efficiency/replay.rs: frontier vs retained five-rule certificate replay agreeing with native::check, dependency-aware step ordering + space certificates, compact arithmetic certificate replay, and proof_object frontier/retained replay on valid and spliced fixtures through the existing public API. Emitted HOL construction not changed."),
         ("T11.123.8", "exact-blocker", "Profiling stock HOL Light/OCaml requires a HOL Light build/profile run not authorized/performed in this brief; existing Stage 0 receipt t11_123_1-tomont-memory-diagnosis.md is the recorded evidence."),
         ("T11.123.9", "blocked-active-wip", "tools/bridge_fwd_mont.ml and related root-elimination WIP must not be modified by this brief; no emitted-answer refreeze/re-emission was performed. Existing T11.123.9 receipt remains the recorded result."),
         ("T11.123.10", "implemented-native-prototype", "Modeled space certificate derivation and fail-closed admission gate in Rust; tightness measured on native workloads. Explicitly not wired to emitted HOL Light proofs and not a process-RSS bound."),
         ("T11.123.11", "implemented-native-rust-path-partial-emitted", "Sethi-Ullman/greedy/exact scheduler integrated into the Rust DAG planning/replay path and tested; emitted OCaml script order integration is blocked by the active T11.123.9 WIP and refreeze authorization."),
         ("T11.123.12", "exact-blocker", "Reflective arithmetic inside stock HOL Light requires a formal HOL soundness proof and stock-HOL integration resources outside this brief; not attempted and not claimed."),
-        ("T11.123.13", "partial-exact-blocker", "Existing Rust native checker src/native/check.rs (five-rule trusted calculus) was inspected; a new maximal-sharing second kernel with agreement tests against stock HOL Light is not feasible in this brief (resource/trusted-base decision and HOL running required)."),
+        ("T11.123.13", "implemented-native-prototype-not-verdict-path", "src/tools/memory_efficiency/shared_kernel.rs: hash-consed shared-term arena prototype checking the same five-rule Certificate calculus (bitblast delegates to existing bitblast/LRAT primitives), with corpus agreement tests vs native::check and sharing/bounded-interning measurements. Not on the verdict path, not in the trusted base, no admission integration; stock-HOL agreement remains open."),
         ("T11.123.14", "exact-blocker", "Protected upstream human proofs were not opened; beating human proofs requires an authorized jailed resource-comparison protocol/run, which is not possible here."),
         ("T11.123.15", "implemented-native-deterministic", "Deterministic native benchmark corpus/report with limb width, node/instruction count, relationship/edges, expression depth, coefficient bits, sparse/dense structural systems, nonlinear/inductive structural obligations and slopes; tests regenerate/check digest."),
         ("T11.123.16", "implemented-native-gates-anchors", "Constructor bound formula, pass/fail gates, anchored 2x/5x/10x/25x/50x/100x ladder from actually recorded receipt values, and >2x regression refusal gate; tests cover pass/fail."),
@@ -1140,6 +1140,10 @@ pub fn run_benchmark(root: Option<&Path>) -> MemResult<Json> {
     let scheduler = scheduler_section()?;
     let constructor_gates = constructor_gates_section(root)?;
     let scaling = scaling_section()?;
+    let compact_arithmetic = super::arithmetic::report_section()?;
+    let symbolic_sharing = super::symbolic::report_section()?;
+    let proof_replay = super::replay::report_section()?;
+    let shared_kernel = super::shared_kernel::report_section()?;
     let mut report = obj(vec![
         ("schema", jstr(REPORT_SCHEMA)),
         ("task", jstr(REPORT_TASK)),
@@ -1150,6 +1154,10 @@ pub fn run_benchmark(root: Option<&Path>) -> MemResult<Json> {
         ("scheduler", scheduler),
         ("constructor_gates", constructor_gates),
         ("scaling", scaling),
+        ("compact_arithmetic", compact_arithmetic),
+        ("symbolic_sharing", symbolic_sharing),
+        ("proof_replay", proof_replay),
+        ("shared_kernel", shared_kernel),
         ("programme_status", programme_status()),
     ]);
     let digest = sha256::hex(json::encode(&report).as_bytes());
@@ -1200,6 +1208,32 @@ fn markdown_table(rows: &[Vec<String>], headers: &[&str]) -> String {
         out.push_str(" |\n");
     }
     out
+}
+
+fn markdown_flat_section(out: &mut String, section: &Json, skip: &[&str]) {
+    if let Some(map) = section.as_obj() {
+        for (key, value) in map {
+            if skip.contains(&key.as_str()) {
+                continue;
+            }
+            match value {
+                Json::Obj(inner) => {
+                    out.push_str(&format!("- `{}`:\n", key));
+                    for (inner_key, inner_value) in inner {
+                        out.push_str(&format!(
+                            "  - `{}`: {}\n",
+                            inner_key,
+                            scalar_text(Some(inner_value))
+                        ));
+                    }
+                }
+                Json::Arr(items) => {
+                    out.push_str(&format!("- `{}`: [{} items]\n", key, items.len()));
+                }
+                _ => out.push_str(&format!("- `{}`: {}\n", key, scalar_text(Some(value)))),
+            }
+        }
+    }
 }
 
 pub fn render_markdown(report: &Json) -> String {
@@ -1481,6 +1515,210 @@ pub fn render_markdown(report: &Json) -> String {
             "- method: {}\n- honest_limit: {}\n",
             scalar_text(field(section, "method")),
             scalar_text(field(section, "honest_limit")),
+        ));
+    }
+
+    out.push_str("\n## Compact exact arithmetic (T11.123.5)\n\n");
+    if let Some(section) = field(report, "compact_arithmetic") {
+        if let Some(adaptive) = field(section, "adaptive_matrices") {
+            let mut rows = Vec::new();
+            for key in ["sparse_band_12x12", "denser_12x12"] {
+                if let Some(item) = field(adaptive, key) {
+                    rows.push(vec![
+                        key.to_string(),
+                        scalar_text(field(item, "representation")),
+                        scalar_text(field(item, "nnz")),
+                        scalar_text(field(item, "logical_bytes")),
+                        scalar_text(field(item, "allocated_bytes")),
+                        scalar_text(field(item, "dense_allocated_bytes")),
+                        scalar_text(field(item, "sparse_soa_allocated_bytes")),
+                        scalar_text(field(item, "matvec_terms")),
+                        scalar_text(field(item, "matvec_matches_dense")),
+                    ]);
+                }
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "workload",
+                    "representation",
+                    "nnz",
+                    "logical_bytes",
+                    "allocated_bytes",
+                    "dense_allocated_bytes",
+                    "sparse_soa_allocated_bytes",
+                    "matvec_terms",
+                    "matvec_matches_dense",
+                ],
+            ));
+            out.push('\n');
+        }
+        markdown_flat_section(&mut out, section, &["adaptive_matrices", "tier_int"]);
+        if let Some(tier) = field(section, "tier_int") {
+            out.push_str(&format!(
+                "- tier_int: native={} big={} promotion_tested={}\n",
+                scalar_text(field(tier, "native_type")),
+                scalar_text(field(tier, "big_type")),
+                scalar_text(field(tier, "promotion_tested")),
+            ));
+        }
+    }
+
+    out.push_str("\n## Symbolic expression sharing and factoring (T11.123.6)\n\n");
+    if let Some(section) = field(report, "symbolic_sharing") {
+        if let Some(depths) =
+            field(section, "shared_expression_depth_scaling").and_then(Json::as_array)
+        {
+            let mut rows = Vec::new();
+            for item in depths {
+                rows.push(vec![
+                    scalar_text(field(item, "depth")),
+                    scalar_text(field(item, "shared_nodes")),
+                    scalar_text(field(item, "shared_stored_bytes")),
+                    scalar_text(field(item, "naive_expanded_nodes")),
+                    scalar_text(field(item, "naive_expanded_bytes")),
+                    scalar_text(field(item, "semantic_equal")),
+                ]);
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "depth",
+                    "shared_nodes",
+                    "shared_stored_bytes",
+                    "naive_expanded_nodes",
+                    "naive_expanded_bytes",
+                    "semantic_equal",
+                ],
+            ));
+            out.push('\n');
+        }
+        markdown_flat_section(
+            &mut out,
+            section,
+            &["shared_expression_depth_scaling", "scope"],
+        );
+        out.push_str(&format!(
+            "- scope: {}\n",
+            scalar_text(field(section, "scope"))
+        ));
+    }
+
+    out.push_str("\n## Proof construction and certificate replay (T11.123.7)\n\n");
+    if let Some(section) = field(report, "proof_replay") {
+        if let Some(cases) = field(section, "native_certificate_replay").and_then(Json::as_array) {
+            let mut rows = Vec::new();
+            for item in cases {
+                rows.push(vec![
+                    scalar_text(field(item, "name")),
+                    scalar_text(field(item, "steps")),
+                    scalar_text(field(item, "authoritative_accepted")),
+                    scalar_text(field(item, "frontier_accepted")),
+                    scalar_text(field(item, "frontier_peak_live_terms")),
+                    scalar_text(field(item, "retained_peak_live_terms")),
+                    scalar_text(field(item, "agreement")),
+                    scalar_text(field(item, "scheduler_method")),
+                    scalar_text(field(item, "scheduler_reduction_ppm")),
+                    scalar_text(field(item, "space_within_2x")),
+                ]);
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "fixture",
+                    "steps",
+                    "authoritative_accepted",
+                    "frontier_accepted",
+                    "frontier_peak_live_terms",
+                    "retained_peak_live_terms",
+                    "agreement",
+                    "scheduler_method",
+                    "scheduler_reduction_ppm",
+                    "space_within_2x",
+                ],
+            ));
+            out.push('\n');
+        }
+        if let Some(cases) = field(section, "proof_object_replay").and_then(Json::as_array) {
+            let mut rows = Vec::new();
+            for item in cases {
+                rows.push(vec![
+                    scalar_text(field(item, "name")),
+                    scalar_text(field(item, "nodes")),
+                    scalar_text(field(item, "frontier_accepted")),
+                    scalar_text(field(item, "frontier_peak_live_nodes")),
+                    scalar_text(field(item, "retained_accepted")),
+                    scalar_text(field(item, "retained_peak_live_nodes")),
+                    scalar_text(field(item, "modes_agree")),
+                    scalar_text(field(item, "statements_match")),
+                ]);
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "proof_object",
+                    "nodes",
+                    "frontier_accepted",
+                    "frontier_peak_live_nodes",
+                    "retained_accepted",
+                    "retained_peak_live_nodes",
+                    "modes_agree",
+                    "statements_match",
+                ],
+            ));
+            out.push('\n');
+        }
+        markdown_flat_section(
+            &mut out,
+            section,
+            &["native_certificate_replay", "proof_object_replay", "scope"],
+        );
+        out.push_str(&format!(
+            "- scope: {}\n",
+            scalar_text(field(section, "scope"))
+        ));
+    }
+
+    out.push_str("\n## Second memory kernel prototype (T11.123.13)\n\n");
+    if let Some(section) = field(report, "shared_kernel") {
+        if let Some(cases) = field(section, "corpus").and_then(Json::as_array) {
+            let mut rows = Vec::new();
+            for item in cases {
+                rows.push(vec![
+                    scalar_text(field(item, "name")),
+                    scalar_text(field(item, "native_accepted")),
+                    scalar_text(field(item, "shared_accepted")),
+                    scalar_text(field(item, "agreement")),
+                    scalar_text(field(item, "proposition_matches")),
+                    scalar_text(field(item, "arena_nodes")),
+                    scalar_text(field(item, "native_retained_term_bytes_model")),
+                    scalar_text(field(item, "arena_allocated_bytes")),
+                ]);
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "case",
+                    "native_accepted",
+                    "shared_accepted",
+                    "agreement",
+                    "proposition_matches",
+                    "arena_nodes",
+                    "native_retained_term_bytes_model",
+                    "arena_allocated_bytes",
+                ],
+            ));
+            out.push('\n');
+        }
+        markdown_flat_section(
+            &mut out,
+            section,
+            &["corpus", "authoritative_path", "soundness_and_trusted_base"],
+        );
+        out.push_str(&format!(
+            "- authoritative_path: {}\n- soundness_and_trusted_base: {}\n",
+            scalar_text(field(section, "authoritative_path")),
+            scalar_text(field(section, "soundness_and_trusted_base")),
         ));
     }
 

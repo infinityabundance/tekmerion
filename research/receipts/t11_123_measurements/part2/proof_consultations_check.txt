@@ -1,0 +1,31 @@
+$ git status --porcelain -- *.py
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ git diff --stat
+ TODO.md                                            |  29 +++
+ research/receipts/t11_123_17-literature-ledger.md  |  18 +-
+ .../memory_efficiency_report.json                  |   2 +-
+ .../memory_efficiency_report.md                    | 218 +++++++++++++++++-
+ schemas/tekmerion.memory-efficiency.v1.json        |   4 +
+ src/tools/memory_efficiency/bench.rs               | 246 ++++++++++++++++++++-
+ src/tools/memory_efficiency/mod.rs                 |   4 +
+ tests/t11_134_8_support/schema_baseline.json       |   2 +-
+ 8 files changed, 507 insertions(+), 16 deletions(-)
+$ git status --porcelain
+ M TODO.md
+ M research/receipts/t11_123_17-literature-ledger.md
+ M research/receipts/t11_123_measurements/memory_efficiency_report.json
+ M research/receipts/t11_123_measurements/memory_efficiency_report.md
+ M schemas/tekmerion.memory-efficiency.v1.json
+ M src/tools/memory_efficiency/bench.rs
+ M src/tools/memory_efficiency/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_123_measurements/part2/
+?? src/tools/memory_efficiency/arithmetic.rs
+?? src/tools/memory_efficiency/replay.rs
+?? src/tools/memory_efficiency/shared_kernel.rs
+?? src/tools/memory_efficiency/symbolic.rs
+?? tests/t11_123_memory_efficiency_part2.rs
+$ find research/receipts/t11_123_measurements -type f -size +8388608c
+$ ls -l research/axis-a/proof-consultations.jsonl
+-rw-r--r-- 1 one one 0 Dec 16 14:57 research/axis-a/proof-consultations.jsonl
