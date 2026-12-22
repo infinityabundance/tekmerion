@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 105,
-    "archive": 1546,
+    "active": 108,
+    "archive": 1549,
     "blocked": 100,
-    "done": 1546,
+    "done": 1549,
     "in_progress": 223,
-    "open": 2060,
+    "open": 2063,
     "open_backlog": 1955,
-    "todo": 1737,
-    "total": 3606
+    "todo": 1740,
+    "total": 3612
   },
   "duplicate_ids": [
     "A1",
@@ -12333,41 +12333,47 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.130",
       "id": "T11.130.14",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.130 \u2014 CLI observability follow-ups (2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "receipts": [
+        "research/receipts/t11_130_14-estimator-signals.md"
+      ],
+      "section": "T11.130 \u2014 CLI experience and execution observability (review intake 2026-12-20)",
+      "source": "research/todo-archive/T11.130.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Complete runtime-estimation signal inputs.** Add dependency-graph/critical-path, construction throughput, cache availability, resource contention, search-space evolution an..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.130",
       "id": "T11.130.15",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.130 \u2014 CLI observability follow-ups (2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "receipts": [
+        "research/receipts/t11_130_15-interactive-tree-themes-pty.md"
+      ],
+      "section": "T11.130 \u2014 CLI experience and execution observability (review intake 2026-12-20)",
+      "source": "research/todo-archive/T11.130.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Optional interactive TUI, collapsible trees, themes and PTY tests.** Add bounded optional interactive dashboard/TUI (or document non-TUI CLI as decision), collapsible execu..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.130",
       "id": "T11.130.16",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.130 \u2014 CLI observability follow-ups (2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "receipts": [
+        "research/receipts/t11_130_16-observability-hardening.md"
+      ],
+      "section": "T11.130 \u2014 CLI experience and execution observability (review intake 2026-12-20)",
+      "source": "research/todo-archive/T11.130.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Observability hardening: preemptive budgets, partial certificate checkpointing, cross-platform.** Improve cooperative budgets to preempt within long native stages where saf..."
     },
     {
@@ -12620,7 +12626,9 @@
       "receipts": [
         "research/receipts/t11_131_8a-hooks-migration-test-port.md",
         "research/receipts/t11_131_8b-python-test-batch.md",
-        "research/receipts/t11_131_8c-python-test-batch.md"
+        "research/receipts/t11_131_8c-python-test-batch.md",
+        "research/receipts/t11_131_8d-python-test-batch.md",
+        "research/receipts/t11_131_8e-python-test-batch.md"
       ],
       "section": "T11.131 \u2014 Rust port of all Python tooling (review intake 2026-12-20)",
       "source": "TODO.md",
@@ -13141,6 +13149,84 @@
       "status": "done",
       "status_char": "x",
       "title": "(P0) Schema compatibility guarantees and evolution policy.** Treat versioned schemas as public contracts: explicit version/evolution policy, permanent conformance tests, additiv..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Root and per-split elimination for development tomont_p384.** Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and se..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Fix the three failing older suites and explain the initial batch failures.** Fix the `bounded_parallel` `tool_sha256` mismatch caused by the 8d tool edit, the API schema ha..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) 8d/8e review fixes and parity evidence.** Add a Python-test -> Rust-test mapping table with Python test counts beside native counts and unmatched/missing cases named explic..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Branch-tree execution model for ETA.** Feed the estimator the outer branch count seen so far, branching rate per split and binary atoms remaining per branch so the dominant..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Widen preemption differential tests and make cross-platform claims honest.** Run controlled and pure paths over every committed, malformed and red-team certificate; cancel..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.135.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Resume the remaining 25 Python test files (T11.131.8f/g) and deletion ledger.** Finish the pending batches with the same parity discipline (Python-vs-Rust test count mappin..."
     },
     {
       "acceptance_present": false,

@@ -1191,6 +1191,14 @@ schemas, add Rust tests, and remove Python only after its callers are ported.
   pending`; remaining: 55 Python tests, 11 Rust tests still spawning
   `python3`, 16 inline-Python exceptions, deletion ledger and final `.py`
   removal.
+  *Progress (8d, receipt `research/receipts/t11_131_8d-python-test-batch.md`):*
+  fourth batch of 15 Python test files ported to 192 native Rust tests;
+  inventory `282 ported / 40 pending`.
+  *Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):*
+  fifth batch of 15 Python test files ported to 248 native Rust tests;
+  inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust
+  tests still spawning `python3`, 16 inline-Python exceptions, deletion
+  ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).
 
 - [ ] **T11.131.9 (P0) Port verification and regression gates.** For each
   ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures
@@ -1275,26 +1283,76 @@ implementation first.
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
 
-- [ ] **T11.130.14 (P1) Complete runtime-estimation signal inputs.** Add
-  dependency-graph/critical-path, construction throughput, cache availability,
-  resource contention, search-space evolution and prior-obstruction-pattern
-  inputs where real engine data provides them; wire `estimate_plan` into
-  multi-phase `--dry-run`; keep indeterminate/unavailable honest and calibrate
-  from persisted profiles. *Acceptance:* estimator integration/tests/measured
-  calibration + receipt; pushed/mirrored.
+---
 
-- [ ] **T11.130.15 (P1) Optional interactive TUI, collapsible trees, themes and
-  PTY tests.** Add bounded optional interactive dashboard/TUI (or document
-  non-TUI CLI as decision), collapsible execution tree rendering, theme
-  selection, and PTY automation tests for terminal restoration/refresh; keep
-  core independent and semantics-preserving. *Acceptance:* UI/tests/demo +
-  receipt; pushed/mirrored.
+## T11.135 — Root elimination, parity fixes and review intake 2026-12-22
 
-- [ ] **T11.130.16 (P1) Observability hardening: preemptive budgets, partial
-  certificate checkpointing, cross-platform.** Improve cooperative budgets to
-  preempt within long native stages where safe; add certificate partial-state
-  caching if sound (never cache unverified tree state as trust); document/test
-  non-Unix/cross-platform signal/process-group behavior; preserve resumability
-  and bounded memory. *Acceptance:* hardening/tests/receipt; pushed/mirrored.
+- [ ] **T11.135.1 (P0) Root and per-split elimination for development
+  tomont_p384.** Run the explainer offline over every binary atom together
+  (the 12 carries, downstream reduction carries and select-pair columns),
+  eliminating carries first and select flags last; require in each case of a
+  select-flag split 0 bad binary atoms and a constant divisible by p. Add exact
+  quota/remainder rows and bounds for the 32-bit split
+  (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63
+  (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask
+  row. Re-run on branch 53 and branch 19 dumps (joint elimination including
+  select pairs). Then move the generic elimination ahead of every split at the
+  root and at each split point in `tools/bridge_fwd_mont.ml` (it currently
+  runs only in the over-limit refusal path), split only on select flags where
+  appropriate, and record outer branches, maximum binary atoms per branch and
+  total split nodes in progress reports. Run development `tomont_p384` under
+  `tools/cap.sh` (one proof build at a time) and report actual kernel verdict
+  or exact blocker. Once general elimination replaces them, remove
+  `FWD_WC_TEL_2`/`FWD_WC_TEL_3` and change `tests/t11_131_8d_batch/bridge_fwd_cert.rs`
+  assertions from identifier presence to behaviour (short chains still close,
+  no target/modulus/atom special cases). *Acceptance:* offline basis/rows +
+  general implementation/tests + dev verdict or exact blocker +
+  measurement/receipt; pushed/mirrored.
+
+- [ ] **T11.135.2 (P0) Fix the three failing older suites and explain the
+  initial batch failures.** Fix the `bounded_parallel` `tool_sha256` mismatch
+  caused by the 8d tool edit, the API schema hash change, and the xcii455
+  provenance drift; record in the receipt which tests failed, why, and whether
+  the test or the code was changed for each of the 17 initial 8e failures.
+  *Acceptance:* all three suites green + explanation/receipt; pushed/mirrored.
+
+- [ ] **T11.135.3 (P0) 8d/8e review fixes and parity evidence.** Add a
+  Python-test -> Rust-test mapping table with Python test counts beside native
+  counts and unmatched/missing cases named explicitly; port the refusal
+  behaviour of `test_proof_guard_fails_closed` (not only its structure); keep
+  a `bounded_parallel` test asserting `max_active` never exceeds the concurrency
+  limit under any scheduling, and confine fixed reverse completion order to the
+  selftest if it affects production output; log `math_state_snapshot::FiringControl::check`
+  error-to-refusal parity change as a defect and audit whether any snapshot
+  result relied on the old behaviour; investigate what changed in the xcii455
+  receipt and add an erratum preserving the original digest/parent (like
+  XCII.773); replace hardcoded live counts (e.g. 619 unsupported rows) in
+  scheduler/research-dashboard tests with frozen fixtures or census-derived
+  values. *Acceptance:* tests/mapping table/errata/receipt; pushed/mirrored.
+
+- [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the
+  estimator the outer branch count seen so far, branching rate per split and
+  binary atoms remaining per branch so the dominant remaining dependency is
+  the proof tree itself and ETA is meaningful for `tomont_p384`; calibrate on
+  actual runs including interrupted/resource-exhausted outcomes and keep
+  cold-start honest. *Acceptance:* estimator/schema/tests/calibration receipt;
+  pushed/mirrored.
+
+- [ ] **T11.135.5 (P1) Widen preemption differential tests and make
+  cross-platform claims honest.** Run controlled and pure paths over every
+  committed, malformed and red-team certificate; cancel at every checkpoint in
+  turn and require no run ever returns accepted or refused; audit the 41 files
+  still using Unix-only code, document/guard non-Unix fallbacks without
+  claiming unverified cross-platform support, and correct cross-platform
+  wording in subsequent receipts/docs. *Acceptance:* tests/audit/receipt;
+  pushed/mirrored.
+
+- [ ] **T11.135.6 (P0) Resume the remaining 25 Python test files
+  (T11.131.8f/g) and deletion ledger.** Finish the pending batches with the
+  same parity discipline (Python-vs-Rust test count mapping, no `.py` edits,
+  inventory/acceptance gates green), then complete the deletion ledger and
+  final `.py` retirement subject to frozen oracle retention. This may wait
+  behind root elimination (T11.135.1). *Acceptance:* inventory pending 0 /
+  retired as decided + tests/receipt; pushed/mirrored.
 
 ---
