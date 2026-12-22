@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=98 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=338 failures=0)
+cap.sh: group=3109734 rc=0 sampled_group_peak_rss_kb=275084 max_process_vmhwm_kb=306388 elapsed_s=67.459

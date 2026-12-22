@@ -187,7 +187,7 @@
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "007daaee813ad3190844bb4931075d881d234da4e6152fb4cc016035479674f6",
+    "inventory_sha256": "463a55b19d73a80600c8e2331dc3d026dbd005b666ef57498debb70f15ebbe1f",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe",
     "overrides_path": "research/rust-port-inventory.overrides.json",
@@ -347,8 +347,8 @@
       "exception_lines": 0,
       "ok": true,
       "scanned_files": 65,
-      "scanned_lines": 11891,
-      "summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=11891 exceptions=0"
+      "scanned_lines": 11895,
+      "summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=11895 exceptions=0"
     },
     "ready_for_retirement_after_acceptance": []
   },

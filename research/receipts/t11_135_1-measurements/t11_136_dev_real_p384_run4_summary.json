@@ -1,0 +1,43 @@
+{
+  "checked": true,
+  "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+  "tree_counters": {
+    "branch_completions": 4,
+    "max_binary_atoms_per_branch": 0,
+    "outer_branches": 4,
+    "split_nodes": 0
+  },
+  "rss_summary": {
+    "bytes": 23699,
+    "delta_first_last_bytes": 43937792,
+    "first_bytes": 1949696,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797976271.852,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_136_1_2/dev_real_p384_run4/rss-samples.jsonl",
+    "last_bytes": 45887488,
+    "last_elapsed_s": 174.1,
+    "last_epoch_s": 1797976445.952,
+    "max_bytes": 270757888,
+    "max_peak_bytes": 354607104,
+    "min_bytes": 1949696,
+    "n_samples": 176,
+    "overall_slope_bytes_per_s": 785614.521,
+    "overall_slope_mib_per_s": 0.74922,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_136_1_2/dev_real_p384_run4/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "36833c9612c5e680b7d023c75896568b6c53398e3995cbf4a14f55dc22248810",
+    "span_s": 174.1,
+    "tail_samples": 45,
+    "tail_slope_bytes_per_s": -1254643.47,
+    "tail_slope_mib_per_s": -1.196521,
+    "tail_window_s": 43.525
+  },
+  "run": {
+    "rc": 0,
+    "wall_s": 174.21418976783752,
+    "emitter": "/mnt/1tb_kingston/Tekmerion/target/release/emit",
+    "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
+  },
+  "pinned_answer": null,
+  "transcript_sha256": "b435f2f8795ee574ad332214d68520ac90e4fd963d2a4f825d17d00ec5a9d0a9"
+}

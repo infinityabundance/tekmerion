@@ -11410,9 +11410,7 @@
       "id": "T11.124.13",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_124_certificates_gates_planner_integration.md"
-      ],
+      "receipts": [],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -13232,9 +13230,7 @@
       "id": "T11.135.1",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_135_1-root-elimination.md"
-      ],
+      "receipts": [],
       "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
       "source": "TODO.md",
       "status": "in-progress",
@@ -13322,7 +13318,9 @@
       "id": "T11.136.1",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md"
+      ],
       "section": "T11.136 \u2014 Final review intake 2026-12-23 (all outstanding review asks)",
       "source": "TODO.md",
       "status": "todo",

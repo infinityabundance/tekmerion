@@ -1,0 +1,50 @@
+ M TODO.md
+ M research/receipts/t11_131_9-parity-matrix.json
+ M research/rust-port-acceptance-matrix.json
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M tests/bridge_fwd_cert_selftest.sh
+ M tests/bridge_fwd_cert_selftest_driver.ml
+ M tests/t11_131_8d_batch/bridge_fwd_cert.rs
+ M tools/bridge_fwd_mont.ml
+?? research/receipts/t11_135_1-measurements/t11_136_bridge_cache_tests_final.out
+?? research/receipts/t11_135_1-measurements/t11_136_bridge_cert_tests.out
+?? research/receipts/t11_135_1-measurements/t11_136_bridge_cert_tests_final.out
+?? research/receipts/t11_135_1-measurements/t11_136_build_emit.out
+?? research/receipts/t11_135_1-measurements/t11_136_dev_real_p384_run1.out
+?? research/receipts/t11_135_1-measurements/t11_136_dev_real_p384_run2.out
+?? research/receipts/t11_135_1-measurements/t11_136_dev_real_p384_run3.out
+?? research/receipts/t11_135_1-measurements/t11_136_dev_real_p384_run4.out
+?? research/receipts/t11_135_1-measurements/t11_136_dev_real_p384_run4_summary.json
+?? research/receipts/t11_135_1-measurements/t11_136_df_final.txt
+?? research/receipts/t11_135_1-measurements/t11_136_free_final.txt
+?? research/receipts/t11_135_1-measurements/t11_136_git_status.txt
+?? research/receipts/t11_135_1-measurements/t11_136_offline_branch33_checks.txt
+?? research/receipts/t11_135_1-measurements/t11_136_oracle_parity.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_acceptance.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_acceptance_check.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_acceptance_write.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_inventory.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_inventory_check.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_inventory_write.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_parity.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_parity_check.txt
+?? research/receipts/t11_135_1-measurements/t11_136_port_parity_write.txt
+?? research/receipts/t11_135_1-measurements/t11_136_proof_consultations.txt
+?? research/receipts/t11_135_1-measurements/t11_136_python_status.txt
+?? research/receipts/t11_135_1-measurements/t11_136_receipt_lint.txt
+?? research/receipts/t11_135_1-measurements/t11_136_schema_conformance.json
+?? research/receipts/t11_135_1-measurements/t11_136_schema_conformance.txt
+?? research/receipts/t11_135_1-measurements/t11_136_selftest_1.out
+?? research/receipts/t11_135_1-measurements/t11_136_selftest_2.out
+?? research/receipts/t11_135_1-measurements/t11_136_selftest_3.out
+?? research/receipts/t11_135_1-measurements/t11_136_selftest_final.out
+?? research/receipts/t11_135_1-measurements/t11_136_selftest_full_output.out
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run1.out
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run2.out
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run3.out
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run3_default_refusal_dump.txt
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run3_markers.txt
+?? research/receipts/t11_135_1-measurements/t11_136_tomont_p384_run3_summary.json
+?? research/receipts/t11_135_1-measurements/t11_136_transaction_bridge_test_final.out
+?? research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md

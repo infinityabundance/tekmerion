@@ -889,5 +889,285 @@ let () =
   check "split: fixed limit remains 4" (fwd_split_limit = 4)
 ;;
 
+(* --- 10. Two-value offset rewrite, quotient/remainder columns and
+       default refusal dumps (T11.136.1/.2). ------------------------ *)
+
+let () =
+  let one = fwd_one and zero = fwd_zero in
+  let minus_one = Num.minus_num fwd_one in
+  let p32 = Num.power_num (i 2) (i 32) in
+  let a0 = Num.sub_num p32 fwd_one in
+  let x = var "off_x" and y = var "off_y" and z = var "off_z" in
+
+  (* Bounds-level two-value/offset classification, purely numeric. *)
+  check "offset_bounds: 0..1 is two-value"
+    (fwd_elim_two_value_bounds (Some(zero, TRUTH)) (Some(one, TRUTH)));
+  check "offset_bounds: [2^32-1,2^32] is two-value"
+    (fwd_elim_two_value_bounds (Some(a0, TRUTH)) (Some(p32, TRUTH)));
+  check "offset_bounds: [2^32-1,2^32] offset base is low endpoint"
+    (match fwd_elim_offset_base (Some(a0, TRUTH)) (Some(p32, TRUTH)) with
+     | Some base -> Num.eq_num base a0
+     | None -> false);
+  check "offset_bounds: 0..1 offset base is zero"
+    (match fwd_elim_offset_base (Some(zero, TRUTH)) (Some(one, TRUTH)) with
+     | Some base -> Num.eq_num base zero
+     | None -> false);
+  check "offset_bounds: wider/singleton/missing bounds refused"
+    (not (fwd_elim_two_value_bounds (Some(a0, TRUTH))
+            (Some(Num.add_num p32 one, TRUTH))) &&
+     not (fwd_elim_two_value_bounds (Some(p32, TRUTH)) (Some(p32, TRUTH))) &&
+     not (fwd_elim_two_value_bounds (Some(a0, TRUTH)) None));
+
+  (* Structural quotient/remainder column detection from a defining row. *)
+  let s = var "qr_sum" and q = var "qr_quo" and r = var "qr_rem"
+  and other = var "qr_other" and unrelated = var "qr_unrelated" in
+  let row_of_form form =
+    let lhs = bridge_lf_term (fst form, zero) in
+    let rhs = bridge_int_lit (Num.minus_num (snd form)) in
+    (ASSUME (mk_eq(lhs, rhs)), form) in
+  let qr_row = row_of_form ([(s, one); (q, Num.minus_num p32); (r, minus_one)], zero) in
+  let plain_row = row_of_form ([(other, one); (unrelated, one)], zero) in
+  let nonzero_row = row_of_form ([(q, p32); (r, one)], one) in
+  let bitval = mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), mk_var("qr_bit", `:bool`))) in
+  let carry_row = row_of_form ([(s, one); (bitval, p32); (other, minus_one)], zero) in
+  let qr_cols = fwd_elim_qr_column_atoms
+      [qr_row; plain_row; nonzero_row; carry_row] in
+  let in_cols a = List.exists (aconv a) qr_cols in
+  check "qr_cols: quotient/remainder columns detected from defining row"
+    (in_cols q && in_cols r);
+  check "qr_cols: unrelated/bitval columns excluded"
+    (not (in_cols unrelated) && not (in_cols bitval));
+  check "qr_cols: nonzero-constant row ignored"
+    (let only = fwd_elim_qr_column_atoms [nonzero_row] in
+     not (List.exists (aconv q) only));
+  check "qr_cols: power-of-two split bases recognized"
+    (fwd_elim_is_pow2_gt1 (i 2) &&
+     fwd_elim_is_pow2_gt1 p32 &&
+     not (fwd_elim_is_pow2_gt1 one) &&
+     not (fwd_elim_is_pow2_gt1 (i 3)));
+
+  (* Quotient/remainder column enters general row elimination and cancels. *)
+  let q_t = var "qr_target" and x_q = var "qr_x" in
+  let qr_row2 = row_of_form ([(q_t, one); (x_q, one)], zero) in
+  let qr_row3 = row_of_form ([(q_t, one); (x, one)], zero) in
+  let qr_rows = [qr_row2; qr_row3] in
+  let (qr_status, qr_new) = fwd_eliminate_binary_rows qr_rows [q_t] in
+  check "qr_cols: elimination cancels quotient column"
+    (qr_status = "added" && List.length qr_new = 1 &&
+     (let (_, form) = List.hd qr_new in
+      Num.eq_num (bridge_lf_coeff q_t (fst form)) zero));
+
+  (* Offset-binary atom (bounds [a,a+1]) enters binary elimination and its
+     two-value residual shift is exact; splitting only happens if the
+     coefficient remains uncancelled. *)
+  let o1 = row_of_form ([(x, one); (y, one)], zero) in
+  let o2 = row_of_form ([(x, one); (z, one)], zero) in
+  let (o_status, o_new) = fwd_eliminate_binary_rows [o1; o2] [x] in
+  check "offset_bounds: adjacent atom eliminated as binary column"
+    (o_status = "added" && List.length o_new = 1 &&
+     (let (_, form) = List.hd o_new in
+      Num.eq_num (bridge_lf_coeff x (fst form)) zero));
+  check "offset: residual rewrite shifts constant by coefficient*base"
+    (let (k, c) = fwd_cert_offset_residual (i 3, i 5) a0 in
+     Num.eq_num k (i 3) &&
+     Num.eq_num c (Num.add_num (i 5) (Num.mult_num (i 3) a0)));
+
+  (* Default refusal-dump path selection, guard and bounded writer. *)
+  check "dump: default path resolves when env unset or empty"
+    (fwd_dump_resolve None = fwd_dump_default_path &&
+     fwd_dump_resolve (Some "") = fwd_dump_default_path);
+  check "dump: env override path is honored"
+    (fwd_dump_resolve (Some "/tmp/override_dump.txt") =
+       "/tmp/override_dump.txt");
+  check "dump: default path passes guard"
+    (fwd_dump_path_ok fwd_dump_default_path);
+  check "dump: protected paths refused by guard"
+    (not (fwd_dump_path_ok ".bench/ml_files/x.txt") &&
+     not (fwd_dump_path_ok ".bench/s2n-bignum/arm/p384/proofs/x.txt") &&
+     not (fwd_dump_path_ok ".bench/toplevel-thms/x.ml") &&
+     not (fwd_dump_path_ok "research/axis-a/observations/x/answer.fed") &&
+     not (fwd_dump_path_ok ".bench/t1111185/emission/answer.txt") &&
+     not (fwd_dump_path_ok "tools/x.py"));
+  let tmp_dump = Filename.temp_file "fwd_refusal_selftest" ".txt" in
+  (try Sys.remove tmp_dump with _ -> ());
+  fwd_dump_refusal_to tmp_dump ~atoms:[x; y]
+    ~rows_acc:[o1] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+    ~residual:([(x, one)], zero) ~tag:"selftest_refusal";
+  let wrote_ok =
+    Sys.file_exists tmp_dump &&
+    (let ic = open_in_bin tmp_dump in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     n > 0 && n <= fwd_dump_max_bytes &&
+     contains "tag=selftest_refusal" s &&
+     contains "n_atoms=" s &&
+     starts_with "n_atoms=" s) in
+  check "dump: refusal writer writes bounded default-format file" wrote_ok;
+  (try Sys.remove tmp_dump with _ -> ());
+  let restore_cwd = Sys.getcwd () in
+  let tmp_dir = Filename.temp_file "fwd_default_dir" "" in
+  (try Sys.remove tmp_dir with _ -> ());
+  (try Sys.mkdir tmp_dir 0o700 with _ -> ());
+  let default_ok =
+    try
+      Sys.chdir tmp_dir;
+      fwd_dump_refusal ~atoms:[x; y] ~rows_acc:[o1]
+        ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+        ~residual:([(x, one)], zero) ~tag:"selftest_default";
+      let p = fwd_dump_default_path in
+      let ok = Sys.file_exists p &&
+        (let ic = open_in_bin p in
+         let n = in_channel_length ic in
+         let s = really_input_string ic n in
+         close_in ic;
+         n > 0 && n <= fwd_dump_max_bytes &&
+         contains "tag=selftest_default" s &&
+         starts_with "n_atoms=" s) in
+      Sys.chdir restore_cwd;
+      ok
+    with _ ->
+      (try Sys.chdir restore_cwd with _ -> ());
+      false in
+  check "dump: default writer uses safe fallback and creates parent" default_ok;
+  (try Sys.chdir restore_cwd with _ -> ());
+  (try
+     Sys.remove (Filename.concat tmp_dir fwd_dump_default_path)
+   with _ -> ());
+  (try Sys.rmdir (Filename.concat tmp_dir ".bench") with _ -> ());
+  (try Sys.rmdir tmp_dir with _ -> ());
+  let bad_path = "/tmp/fwd_refusal_selftest_should_not_exist/answer.txt" in
+  (try Sys.remove bad_path with _ -> ());
+  fwd_dump_refusal_to bad_path ~atoms:[x] ~rows_acc:[] ~tbl:[]
+    ~forced:[] ~bad:[x] ~split:[x] ~residual:([(x, one)], zero)
+    ~tag:"blocked";
+  check "dump: protected destination is not written"
+    (not (Sys.file_exists bad_path));
+  check "dump: writer errors are swallowed"
+    (let dir = Filename.dirname tmp_dump in
+     let missing = Filename.concat dir
+         "fwd_definitely_missing_parent_dir/dump.txt" in
+     fwd_dump_refusal_to missing ~atoms:[x] ~rows_acc:[] ~tbl:[]
+       ~forced:[] ~bad:[x] ~split:[x] ~residual:([(x, one)], zero)
+       ~tag:"missing";
+     not (Sys.file_exists missing))
+;;
+
+(* --- 11. Offline validation on saved branch-33 row/bound data
+       (T11.136.1): sum_s160 offset binary and quotient/remainder
+       columns from the saved dump/joint rows. ---------------------- *)
+
+let () =
+  let one = fwd_one and zero = fwd_zero in
+  let minus_one = Num.minus_num fwd_one in
+  let p32 = Num.power_num (i 2) (i 32) in
+  let a0 = Num.sub_num p32 one in
+  let b64 = Num.power_num (i 2) (i 64) in
+  let v id = mk_var(Printf.sprintf "b33_%d" id, `:int`) in
+  let row_of_form form =
+    let lhs = bridge_lf_term (fst form, zero) in
+    let rhs = bridge_int_lit (Num.minus_num (snd form)) in
+    (ASSUME (mk_eq(lhs, rhs)), form) in
+  let coeff_of a form = bridge_lf_coeff a (fst form) in
+  let has_coeff a form = not (Num.eq_num (coeff_of a form) zero) in
+
+  (* Saved branch-33 bounds for atom 159 &(val sum_s160) and rows 23/11. *)
+  let v39 = v 39 and v150 = v 150 and v159 = v 159 and v243 = v 243
+  and v51 = v 51 and v171 = v 171 and v169 = v 169 in
+  let lo_th = ASSUME (le (lit a0) v159) in
+  let hi_th = ASSUME (le v159 (lit p32)) in
+  let tbl159 = [(v159, (Some(a0, lo_th), Some(p32, hi_th)))] in
+  check "offline33: sum_s160 bounds [2^32-1,2^32] are two-value offset"
+    (fwd_elim_two_value_bounds (Some(a0, lo_th)) (Some(p32, hi_th)) &&
+     (match fwd_elim_offset_base (Some(a0, lo_th)) (Some(p32, hi_th)) with
+      | Some base -> Num.eq_num base a0
+      | None -> false) &&
+     fwd_cert_offset_binary_valid a0 p32 a0 &&
+     List.length (fwd_elim_binary_targets tbl159 [v159]) = 1);
+  let row23 = row_of_form
+      ([(v39, b64); (v159, one); (v150, minus_one); (v243, minus_one)], zero) in
+  let row11 = row_of_form
+      ([(v51, b64); (v171, one); (v159, minus_one); (v169, minus_one)], zero) in
+  let (st_off, new_off) =
+    fwd_eliminate_binary_rows [row23; row11] [v159] in
+  check "offline33: saved rows eliminate sum_s160 binary column"
+    (st_off = "added" && new_off <> [] &&
+     List.for_all (fun (_, form) -> not (has_coeff v159 form)) new_off);
+  let res_before = ([(v159, i 7)], i 11) in
+  check "offline33: sum_s160 present in residual before reduction"
+    (has_coeff v159 res_before);
+  let res_after =
+    fwd_unit_elim res_before (List.map snd (row23 :: row11 :: new_off)) [] in
+  check "offline33: offset-binary elimination removes sum_s160 from residual"
+    (not (has_coeff v159 res_after));
+  let (ok, cshift) = fwd_cert_offset_residual (i 7, i 11) a0 in
+  check "offline33: offset residual rewrite keeps b coefficient and shifts constant"
+    (Num.eq_num ok (i 7) &&
+     Num.eq_num cshift (Num.add_num (i 11) (Num.mult_num (i 7) a0)));
+
+  (* Saved branch-33 quotient/remainder defining row for sum_s157 and mask
+     relation (atoms 158, 1299, 1298, 243), plus actual quotient rows from
+     dump rows 158/159/168/174 for columns 268/286/280. *)
+  let v158 = v 158 and v1298 = v 1298 and v1299 = v 1299 in
+  let qr_row = row_of_form
+      ([(v158, one); (v1299, Num.minus_num p32); (v1298, minus_one)], zero) in
+  let mask_row = row_of_form
+      ([(v243, one); (v1298, minus_one)], zero) in
+  let qr_cols = fwd_elim_qr_column_atoms [qr_row; mask_row] in
+  let in_cols a = List.exists (aconv a) qr_cols in
+  check "offline33: rem_32/quo_32(sum_s157) selected as quotient/remainder columns"
+    (in_cols v1298 && in_cols v1299);
+  let qr_bad = [v1298; v1299; v159] in
+  let qr_targets = fwd_elim_qr_targets [qr_row; mask_row] qr_bad in
+  check "offline33: residual rem/quo targets include both q and r only"
+    (List.length qr_targets = 2 &&
+     List.exists (aconv v1298) qr_targets &&
+     List.exists (aconv v1299) qr_targets &&
+     not (List.exists (aconv v159) qr_targets));
+
+  (* Actual dump rows 158/159/168/174 with quotient columns 268/286/280. *)
+  let v250 = v 250 and v256 = v 256 and v268 = v 268
+  and v274 = v 274 and v262 = v 262 and v286 = v 286
+  and v167 = v 167 and v280 = v 280 in
+  let r158 = row_of_form
+      ([(v250, one); (v268, Num.minus_num p32)], zero) in
+  let r159 = row_of_form
+      ([(v256, one); (v286, Num.minus_num p32); (v268, minus_one)], zero) in
+  let r168 = row_of_form
+      ([(v274, one); (v262, Num.minus_num p32); (v286, minus_one)], zero) in
+  let r174 = row_of_form
+      ([(v167, one); (v280, Num.minus_num p32); (v262, minus_one)], zero) in
+  let dump_qr_rows = [r158; r159; r168; r174] in
+  let actual_cols = fwd_elim_qr_column_atoms dump_qr_rows in
+  check "offline33: dump quotient rows identify columns 268/286/280"
+    (List.exists (aconv v268) actual_cols &&
+     List.exists (aconv v286) actual_cols &&
+     List.exists (aconv v280) actual_cols);
+  let actual_targets = [v268; v286; v280] in
+  let (st_qr, new_qr) =
+    fwd_eliminate_binary_rows dump_qr_rows actual_targets in
+  check "offline33: general elimination cancels dump quotient/remainder columns"
+    (st_qr = "added" && new_qr <> [] &&
+     List.for_all (fun (_, form) ->
+         List.for_all (fun a -> not (has_coeff a form)) actual_targets) new_qr);
+  let res_qr_before = ([(v268, i 5); (v286, i 5); (v280, i 5)], zero) in
+  check "offline33: dump quotient/remainder columns present before reduction"
+    (List.for_all (fun a -> has_coeff a res_qr_before) actual_targets);
+  let res_qr_after =
+    fwd_unit_elim res_qr_before
+      (List.map snd (dump_qr_rows @ new_qr)) [] in
+  let count_targets form =
+    List.fold_left (fun n a -> if has_coeff a form then n + 1 else n) 0
+      actual_targets in
+  let n_before = count_targets res_qr_before
+  and n_after = count_targets res_qr_after in
+  Printf.printf
+    "OFFLINE33 qr_terms_before=%d qr_terms_after=%d added_rows=%d\n%!"
+    n_before n_after (List.length new_qr);
+  check "offline33: elimination plus unit reduction reduces quotient/remainder terms"
+    (n_before = 3 && n_after < n_before)
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

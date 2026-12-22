@@ -68,6 +68,10 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               FWD_ELIM_MUL_CANCEL fwd_elim_normalize_row \
               fwd_elim_pair_atoms fwd_elim_target_order \
               fwd_elim_mask_exponent fwd_dump_flat fwd_dump_num \
+              fwd_elim_two_value_bounds fwd_elim_offset_base \
+              fwd_elim_is_pow2_gt1 fwd_elim_qr_column_atoms \
+              fwd_elim_binary_targets fwd_elim_qr_targets fwd_unit_elim \
+              fwd_dump_default_path fwd_dump_resolve fwd_dump_select_path \
               fwd_elim_forms_proportional cap_added; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2

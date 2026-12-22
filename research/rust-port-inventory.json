@@ -6945,7 +6945,7 @@
         "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_131_8d_8e-parity-map.md"
       ],
-      "callers_total": 55,
+      "callers_total": 56,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -6987,7 +6987,7 @@
         "research/receipts/t11_128_measurements/part_b/oracle_parity.txt",
         "research/receipts/t11_131_8f-measurements/inventory_head.json"
       ],
-      "callers_total": 56,
+      "callers_total": 57,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7029,7 +7029,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_before.json",
         "research/receipts/t11_131_9-measurements/oracle_parity_ledger.json"
       ],
-      "callers_total": 47,
+      "callers_total": 48,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7145,7 +7145,7 @@
         "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8f-measurements/inventory_head.json"
       ],
-      "callers_total": 49,
+      "callers_total": 50,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7187,7 +7187,7 @@
         "research/receipts/t11_131_8g-measurements/mapping_counts.txt",
         "research/receipts/t11_131_8g-measurements/test_port_matrix.md"
       ],
-      "callers_total": 46,
+      "callers_total": 47,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7323,7 +7323,7 @@
         "research/receipts/t11_130-measurements/cli-verify-claim-stale.json",
         "research/receipts/t11_130-measurements/cli-verify-claim-variant.json"
       ],
-      "callers_total": 65,
+      "callers_total": 66,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7396,7 +7396,7 @@
         "research/receipts/t11_131_9_oracle_closure_and_suite_fixes-measurements/oracle_verify_freeze.txt",
         "research/receipts/t11_131_closure-measurements/oracle_verify_freeze.txt"
       ],
-      "callers_total": 36,
+      "callers_total": 37,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -7727,7 +7727,7 @@
         "research/receipts/t11_131_9-parity-matrix.json",
         "research/receipts/t11_131_9-parity-matrix.md"
       ],
-      "callers_total": 116,
+      "callers_total": 117,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8132,7 +8132,7 @@
         "research/decisions/0001-canonical-history-and-mirror-provenance.md",
         "research/decisions/0016-self-containment-admission-condition.md"
       ],
-      "callers_total": 271,
+      "callers_total": 272,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8643,7 +8643,7 @@
         "research/receipts/t11_131_9-parity-matrix.json",
         "research/receipts/t11_131_9-parity-matrix.md"
       ],
-      "callers_total": 38,
+      "callers_total": 39,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8685,7 +8685,7 @@
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md",
         "research/receipts/t11_131_8f-measurements/inventory_head.json"
       ],
-      "callers_total": 46,
+      "callers_total": 47,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8727,7 +8727,7 @@
         "research/receipts/t11_131_9-parity-matrix.json",
         "research/receipts/t11_131_9-parity-matrix.md"
       ],
-      "callers_total": 49,
+      "callers_total": 50,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8933,7 +8933,7 @@
         "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_131_8e-measurements/test_port_matrix.md"
       ],
-      "callers_total": 41,
+      "callers_total": 42,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9353,7 +9353,7 @@
         "research/receipts/t11_131_9_oracle_closure_and_suite_fixes-measurements/oracle_verify_freeze.txt",
         "research/receipts/t11_131_9_oracle_closure_and_suite_fixes.md"
       ],
-      "callers_total": 28,
+      "callers_total": 29,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9493,7 +9493,7 @@
         "research/receipts/t11_131_8f-measurements/inventory_head.json",
         "research/receipts/t11_131_8g-measurements/inventory_after.json"
       ],
-      "callers_total": 106,
+      "callers_total": 107,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9724,7 +9724,7 @@
         "research/receipts/t11_131_9-measurements/oracle_verify_freeze.txt",
         "research/receipts/t11_131_9-parity-matrix.json"
       ],
-      "callers_total": 41,
+      "callers_total": 42,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9766,7 +9766,7 @@
         "research/receipts/t11_131_9-measurements/oracle_parity_replay.json",
         "research/receipts/t11_131_9-measurements/oracle_verify_freeze.txt"
       ],
-      "callers_total": 44,
+      "callers_total": 45,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9850,7 +9850,7 @@
         "research/receipts/t11_131_9-parity-matrix.json",
         "research/receipts/t11_131_9-parity-matrix.md"
       ],
-      "callers_total": 53,
+      "callers_total": 54,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9892,7 +9892,7 @@
         "research/receipts/t11_131_9-measurements/oracle_parity_replay.json",
         "research/receipts/t11_131_9-measurements/oracle_verify_freeze.txt"
       ],
-      "callers_total": 59,
+      "callers_total": 60,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -9934,7 +9934,7 @@
         "research/receipts/t11_131_9_oracle_closure_and_suite_fixes-measurements/oracle_parity_replay.json",
         "research/receipts/t11_131_9_oracle_closure_and_suite_fixes-measurements/oracle_verify_freeze.txt"
       ],
-      "callers_total": 35,
+      "callers_total": 36,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10118,7 +10118,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_before.json",
         "research/receipts/t11_131_9-measurements/oracle_parity_ledger.json"
       ],
-      "callers_total": 40,
+      "callers_total": 41,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10160,7 +10160,7 @@
         "research/receipts/t11_124_measurements/oracle_parity.txt",
         "research/receipts/t11_125_measurements/oracle_parity.txt"
       ],
-      "callers_total": 78,
+      "callers_total": 79,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10238,7 +10238,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_after.json",
         "research/receipts/t11_131_8g-measurements/inventory_before.json"
       ],
-      "callers_total": 45,
+      "callers_total": 46,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10355,7 +10355,7 @@
         "research/receipts/t11_128_measurements/part_a/oracle_parity.txt",
         "research/receipts/t11_128_measurements/part_b/oracle_parity.txt"
       ],
-      "callers_total": 58,
+      "callers_total": 59,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10437,7 +10437,7 @@
         "research/receipts/t11_131_9-measurements/oracle_parity_replay.json",
         "research/receipts/t11_131_9-measurements/oracle_replay_raw/sealed_report/native.json"
       ],
-      "callers_total": 58,
+      "callers_total": 59,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10479,7 +10479,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_before.json",
         "research/receipts/t11_131_8g-measurements/mapping_counts.txt"
       ],
-      "callers_total": 48,
+      "callers_total": 49,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10521,7 +10521,7 @@
         "research/receipts/t11_131_9-parity-matrix.json",
         "research/receipts/t11_131_9-parity-matrix.md"
       ],
-      "callers_total": 53,
+      "callers_total": 54,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10563,7 +10563,7 @@
         "research/receipts/t11_131_9-measurements/oracle_verify_freeze.txt",
         "research/receipts/t11_131_9-parity-matrix.json"
       ],
-      "callers_total": 40,
+      "callers_total": 41,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10603,7 +10603,7 @@
         "research/receipts/t11_131_9-measurements/oracle_replay_raw/self_containment_status_write/python.md",
         "research/receipts/t11_131_9-measurements/oracle_verify_freeze.txt"
       ],
-      "callers_total": 46,
+      "callers_total": 47,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

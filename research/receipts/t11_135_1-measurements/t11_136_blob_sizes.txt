@@ -1,0 +1,5 @@
+598583 research/receipts/t11_135_1-measurements/run11_joint_no_word_rows.json
+445251 research/receipts/t11_135_1-measurements/t11_136_selftest_full_output.out
+391820 research/receipts/t11_135_1-measurements/branch33_joint_no_word_rows.json
+263531 research/receipts/t11_135_1-measurements/branch33_rows.json
+200725 research/receipts/t11_135_1-measurements/branch19_joint.json

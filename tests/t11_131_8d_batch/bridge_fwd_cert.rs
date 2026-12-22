@@ -504,6 +504,57 @@ fn word_linearisation_structural() {
 }
 
 #[test]
+fn offset_two_value_qr_columns_and_default_dump_are_generic() {
+    let s = source();
+    for token in [
+        "let fwd_elim_two_value_bounds",
+        "let fwd_elim_offset_base",
+        "let fwd_elim_is_pow2_gt1",
+        "let fwd_elim_qr_column_atoms",
+        "let fwd_elim_binary_targets",
+        "let fwd_elim_qr_targets",
+        "let fwd_unit_elim",
+        "let fwd_dump_default_path =",
+        "let fwd_dump_resolve env_opt =",
+        "let fwd_dump_select_path ()",
+    ] {
+        assert!(s.word_code.contains(token), "word code missing {token}");
+    }
+    assert!(s.word_block.contains(".bench/fwd_refusal_dump.txt"));
+    assert!(s.word_block.contains("research/axis-a/observations"));
+    assert!(s.word_block.contains("answer.fed"));
+    assert!(s.word_block.contains("answer.txt"));
+    let qr_start = s
+        .word_code
+        .find("let fwd_elim_qr_column_atoms")
+        .expect("generic qr column selection present");
+    let qr_end = s.word_code[qr_start..]
+        .find("let fwd_elim_mask_exponent")
+        .expect("next helper present");
+    let qr = &s.word_code[qr_start..qr_start + qr_end];
+    for forbidden in ["tomont", "p384", "p_384", "carry_s", "385", "bignum"] {
+        assert!(
+            !qr.to_lowercase().contains(forbidden),
+            "qr column selector contains special case {forbidden}"
+        );
+    }
+    let driver = read("tests/bridge_fwd_cert_selftest_driver.ml");
+    for token in [
+        "offset_bounds: [2^32-1,2^32] is two-value",
+        "offset_bounds: [2^32-1,2^32] offset base is low endpoint",
+        "qr_cols: quotient/remainder columns detected from defining row",
+        "qr_cols: elimination cancels quotient column",
+        "offset_bounds: adjacent atom eliminated as binary column",
+        "dump: default path resolves when env unset or empty",
+        "dump: env override path is honored",
+        "dump: protected paths refused by guard",
+        "dump: refusal writer writes bounded default-format file",
+    ] {
+        assert!(driver.contains(token), "driver missing {token}");
+    }
+}
+
+#[test]
 fn bool_fact_rows_and_inequalities_are_threaded() {
     let s = source();
     for token in [

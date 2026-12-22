@@ -2505,6 +2505,70 @@ let fwd_elim_target_order bad_atoms select_atoms =
         else add_unique acc a) [] bad_atoms in
   List.fold_left add_unique carries select_atoms;;
 
+(* Offset-binary target detection from certified bounds: any integer atom
+   certified in a width-one interval [a, a+1] is represented as a + b with
+   b in {0,1}; it enters the same general binary elimination as a 0..1
+   column, and is split only if its coefficient does not cancel.  Purely
+   numeric: no atom name, target, modulus or literal is inspected. *)
+let fwd_elim_two_value_bounds lo_opt hi_opt =
+  match lo_opt, hi_opt with
+  | Some(lv,_), Some(hv,_) -> fwd_cert_adjacent_base lv hv <> None
+  | _ -> false;;
+
+let fwd_elim_offset_base lo_opt hi_opt =
+  match lo_opt, hi_opt with
+  | Some(lv,_), Some(hv,_) -> fwd_cert_adjacent_base lv hv
+  | _ -> None;;
+
+(* Exact power-of-two test for a non-unit split base (structural, numeric). *)
+let fwd_elim_is_pow2_gt1 k =
+  let two = Num.num_of_int 2 in
+  let k = Num.abs_num k in
+  if not (Num.is_integer_num k) || Num.lt_num k two then false else
+  let rec go n =
+    if Num.eq_num n two then true
+    else if not (Num.eq_num (Num.mod_num n two) fwd_zero) then false
+    else go (Num.quo_num n two) in
+  go k;;
+
+(* Quotient/remainder columns from linear defining rows.  A row with zero
+   constant, at least two non-bitval terms and a non-bitval coefficient whose
+   magnitude is a power of two greater than one is a structural
+   `sum = 2^k * q + r' (or low-half split) defining row; every non-bitval
+   column in such a row is eligible for the same row elimination as the
+   binary columns.  No names, targets or concrete bases are inspected. *)
+let fwd_elim_qr_column_atoms rows =
+  let add acc a =
+    if fwd_elim_term_is_bitval a || List.exists (aconv a) acc then acc
+    else acc @ [a] in
+  List.fold_left (fun acc (_, (xs, c)) ->
+      if not (Num.eq_num c fwd_zero) then acc else
+      let nz = List.filter (fun (_, k) ->
+          not (Num.eq_num k fwd_zero)) xs in
+      let has_bitval = List.exists (fun (a, _) ->
+          fwd_elim_term_is_bitval a) nz in
+      let has_scaled = List.exists (fun (a, k) ->
+          not (fwd_elim_term_is_bitval a) &&
+          fwd_elim_is_pow2_gt1 k) nz in
+      if List.length nz < 2 || has_bitval || not has_scaled then acc
+      else List.fold_left (fun acc (a, _) -> add acc a) acc nz)
+    [] rows;;
+
+let fwd_elim_binary_targets tbl bad_atoms =
+  let two_value a =
+    let rec find = function
+      | [] -> false
+      | (b, (lo_opt, hi_opt)) :: rest ->
+          if aconv a b then fwd_elim_two_value_bounds lo_opt hi_opt
+          else find rest in
+    find tbl in
+  List.filter (fun a ->
+      fwd_elim_term_is_bitval a || two_value a) bad_atoms;;
+
+let fwd_elim_qr_targets rows bad_atoms =
+  let cols = fwd_elim_qr_column_atoms rows in
+  List.filter (fun a -> List.exists (aconv a) cols) bad_atoms;;
+
 let fwd_elim_mask_exponent n bits =
   let rec go k =
     if k > bits then None
@@ -2526,6 +2590,285 @@ let fwd_dump_num n =
   let sa = Num.string_of_num a in
   if Num.eq_num b fwd_one then sa
   else sa ^ "/" ^ Num.string_of_num b;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.135.1 bounded, env-gated refusal-state dump (diagnostic only).         *)
+(*                                                                           *)
+(* When TEKMERION_FWD_DUMP names a usable file, a FWD_SPLIT_LIMIT refusal     *)
+(* writes the current branch state in the branch-dump text format parsed by   *)
+(* receipts_dfs.rs / branch_explain.rs.  The writer is bounded in bytes,      *)
+(* atoms and rows, never changes proof state, and swallows every error when   *)
+(* the variable is unset or the destination cannot be written.                *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_dump_contains s sub =
+  let n = String.length s and m = String.length sub in
+  let rec go i =
+    if i + m > n then false
+    else if String.sub s i m = sub then true
+    else go (i + 1) in
+  m = 0 || go 0;;
+
+let fwd_dump_ends_with s suf =
+  let n = String.length s and m = String.length suf in
+  n >= m && String.sub s (n - m) m = suf;;
+
+let fwd_dump_path_ok path =
+  path <> "" &&
+  not (fwd_dump_ends_with path ".py" || fwd_dump_ends_with path ".ml") &&
+  not (fwd_dump_contains path "ml_files" ||
+       fwd_dump_contains path "toplevel-thms" ||
+       (fwd_dump_contains path "s2n-bignum" && fwd_dump_contains path "proofs") ||
+       fwd_dump_contains path "research/axis-a/observations" ||
+       fwd_dump_contains path "answer.fed" ||
+       fwd_dump_contains path "answer.txt");;
+
+(* Refusal dumps are written by default to a safe workdir-local ignored
+   path; TEKMERION_FWD_DUMP overrides it when nonempty.  The choice is a
+   small pure step so the selftest can exercise both branches. *)
+let fwd_dump_default_path = ".bench/fwd_refusal_dump.txt";;
+
+let fwd_dump_resolve env_opt =
+  match env_opt with
+  | Some p when p <> "" -> p
+  | _ -> fwd_dump_default_path;;
+
+let fwd_dump_select_path () =
+  try fwd_dump_resolve (Sys.getenv_opt "TEKMERION_FWD_DUMP")
+  with _ -> fwd_dump_default_path;;
+
+let fwd_dump_max_bytes = 6 * 1024 * 1024;;
+let fwd_dump_max_atoms = 4096;;
+let fwd_dump_max_rows = 4096;;
+let fwd_dump_max_terms = 1024;;
+let fwd_dump_max_expr = 4096;;
+
+let fwd_dump_atom_text t =
+  let s = fwd_dump_flat (string_of_term t) in
+  if String.length s <= fwd_dump_max_expr then s
+  else String.sub s 0 fwd_dump_max_expr ^ " ...";;
+
+let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
+  let cap = fwd_dump_max_bytes in
+  let body_budget = max 1024 (cap - 2048) in
+  let lines_rev = ref [] in
+  let used = ref 0 in
+  let push s =
+    let len = String.length s in
+    if !used + len + 1 <= body_budget then begin
+      lines_rev := s :: !lines_rev;
+      used := !used + len + 1;
+      true
+    end else false in
+  let seen = Hashtbl.create 512 in
+  let candidates_rev = ref [] in
+  let ncand = ref 0 in
+  let add_candidate t =
+    if !ncand < fwd_dump_max_atoms then begin
+      let s = fwd_dump_atom_text t in
+      if not (Hashtbl.mem seen s) then begin
+        Hashtbl.add seen s ();
+        candidates_rev := (s, t) :: !candidates_rev;
+        incr ncand
+      end
+    end in
+  List.iter add_candidate atoms;
+  List.iter add_candidate bad;
+  List.iter add_candidate split;
+  List.iter (fun (a, _) -> add_candidate a) forced;
+  List.iter (fun (a, _) -> add_candidate a) (fst residual);
+  List.iter (fun (xs, _) ->
+      if List.length xs <= fwd_dump_max_terms then
+        List.iter (fun (a, _) -> add_candidate a) xs) rows;
+  List.iter (fun (a, _, _) -> add_candidate a) bounds;
+  let candidates = List.rev !candidates_rev in
+  let id_of = Hashtbl.create 512 in
+  let emitted_atoms_rev = ref [] in
+  let n_atoms = ref 0 in
+  let atoms_full = ref false in
+  List.iter (fun (s, t) ->
+      if not !atoms_full then begin
+        let line = Printf.sprintf "atom %d %s" !n_atoms s in
+        if push line then begin
+          Hashtbl.add id_of s !n_atoms;
+          emitted_atoms_rev := (s, t) :: !emitted_atoms_rev;
+          incr n_atoms
+        end else atoms_full := true
+      end) candidates;
+  let emitted_atoms = List.rev !emitted_atoms_rev in
+  let id_lookup t =
+    let s = fwd_dump_atom_text t in
+    Hashtbl.find_opt id_of s in
+  let render_terms xs =
+    let terms = List.filter (fun (_, k) -> not (Num.eq_num k fwd_zero)) xs in
+    if List.length terms > fwd_dump_max_terms then None
+    else begin
+      let rec go acc = function
+        | [] -> Some (List.rev acc)
+        | (a, k) :: rest ->
+            (match id_lookup a with
+             | None -> None
+             | Some id ->
+                 let piece = Printf.sprintf "%d:%s" id (fwd_dump_num k) in
+                 go (piece :: acc) rest) in
+      go [] terms
+    end in
+  let n_rows = ref 0 in
+  let rows_truncated = ref false in
+  List.iter (fun (xs, c) ->
+      if !n_rows < fwd_dump_max_rows && not !rows_truncated then begin
+        match render_terms xs with
+        | None -> ()
+        | Some pieces ->
+            let line = Printf.sprintf "row %d c=%s%s" !n_rows
+                (fwd_dump_num c)
+                (if pieces = [] then "" else " " ^ String.concat " " pieces) in
+            if push line then incr n_rows else rows_truncated := true
+      end) rows;
+  let b_tbl = Hashtbl.create 512 in
+  List.iter (fun (a, lo, hi) ->
+      Hashtbl.replace b_tbl (fwd_dump_atom_text a) (lo, hi)) bounds;
+  let n_bounds = ref 0 in
+  let bounds_truncated = ref false in
+  List.iteri (fun id (s, _) ->
+      if not !bounds_truncated then begin
+        List.iter (fun side ->
+            if not !bounds_truncated then
+              let line_opt = match Hashtbl.find_opt b_tbl s with
+                | None -> None
+                | Some (lo, hi) ->
+                    let v = if side = 0 then lo else hi in
+                    (match v with
+                     | None -> None
+                     | Some v ->
+                         Some (Printf.sprintf "bound %d %d %s"
+                                 (2 * id + side) id (fwd_dump_num v))) in
+              match line_opt with
+              | None -> ()
+              | Some line ->
+                  if push line then incr n_bounds
+                  else bounds_truncated := true) [0; 1]
+      end) emitted_atoms;
+  let emit_atom_ids label xs =
+    let n = ref 0 in
+    let stopped = ref false in
+    List.iter (fun a ->
+        if not !stopped then
+          match id_lookup a with
+          | None -> ()
+          | Some id ->
+              let line = Printf.sprintf "%s %d" label id in
+              if push line then incr n else stopped := true) xs;
+    !n in
+  let n_bad = emit_atom_ids "bad" bad in
+  let n_split = emit_atom_ids "split" split in
+  let n_forced = ref 0 in
+  let forced_stopped = ref false in
+  List.iter (fun (a, v) ->
+      if not !forced_stopped then
+        match id_lookup a with
+        | None -> ()
+        | Some id ->
+            let line = Printf.sprintf "forced %d %s" id (fwd_dump_num v) in
+            if push line then incr n_forced else forced_stopped := true) forced;
+  (match render_terms (fst residual) with
+   | None -> ()
+   | Some pieces ->
+       let line = Printf.sprintf "residual c=%s%s"
+           (fwd_dump_num (snd residual))
+           (if pieces = [] then "" else " " ^ String.concat " " pieces) in
+       ignore (push line));
+  let header = Printf.sprintf
+      "n_atoms=%d n_rows=%d n_bounds=%d bad=%d split=%d forced=%d tag=%s"
+      !n_atoms !n_rows !n_bounds n_bad n_split !n_forced tag in
+  let body = String.concat "\n" (List.rev !lines_rev) in
+  if body = "" then header ^ "\n" else header ^ "\n" ^ body ^ "\n";;
+
+let fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
+  if not (fwd_dump_path_ok path) then ()
+  else begin
+    (try
+       if path = fwd_dump_default_path && not (Sys.file_exists ".bench") then
+         Sys.mkdir ".bench" 0o755
+     with _ -> ());
+    try
+      let rows = List.map snd rows_acc in
+      let val_of = function None -> None | Some (v, _) -> Some v in
+      let bounds = List.map (fun (a, (lo, hi)) ->
+          (a, val_of lo, val_of hi)) tbl in
+      let forced_vals = List.map (fun (a, v, _) -> (a, v)) forced in
+      let content = fwd_dump_render ~atoms ~rows ~bounds ~bad ~split
+          ~forced:forced_vals ~residual ~tag in
+      let ch = open_out_bin path in
+      (try
+         output_string ch content;
+         close_out ch
+       with exn ->
+         (try close_out_noerr ch with _ -> ());
+         raise exn)
+    with _ -> ()
+  end;;
+
+let fwd_dump_refusal ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
+  let path = try fwd_dump_select_path () with _ -> "" in
+  fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split
+    ~residual ~tag;;
+(* Unit elimination for the quotient residual (port of the offline model). *)
+let fwd_unit_elim target rows free =
+  let cur = ref target in
+  let rs = ref (List.map (fun f -> f) rows) in
+  let pivots = ref [] in
+  let choose_pivot a =
+    List.exists (aconv a) !pivots || List.exists (aconv a) free in
+  let changed = ref true in
+  while !changed do
+    changed := false;
+    let found = ref None in
+    let ri = ref 0 in
+    List.iter (fun (row:(term*Num.num) list * Num.num) ->
+      let (d,_) = row in
+      if !found = None then begin
+        let cands = List.filter_map (fun (a,k) ->
+            if Num.eq_num (Num.abs_num k) fwd_one &&
+               not (choose_pivot a) then Some a else None) d in
+        if cands <> [] then begin
+          let in_cur a = not (Num.eq_num (bridge_lf_coeff a (fst !cur)) fwd_zero) in
+          let appears_elsewhere a =
+            List.exists (fun (d2,_) ->
+              (d2 != d) && not (Num.eq_num (bridge_lf_coeff a d2) fwd_zero)) !rs in
+          let pick =
+            try List.find in_cur cands with Not_found ->
+            try List.find appears_elsewhere cands with Not_found ->
+              List.hd cands in
+          found := Some(!ri,pick)
+        end
+      end;
+      ri := !ri + 1) !rs;
+    match !found with
+    | None -> changed := false
+    | Some (rindex,a) ->
+        let row = List.nth !rs rindex in
+        let (d,c) = row in
+        let sign = bridge_lf_coeff a d in
+        let rest = (List.filter (fun (x,_) -> not (aconv x a)) d, c) in
+        let expr = bridge_lf_scale (Num.minus_num sign) rest in
+        let ka = bridge_lf_coeff a (fst !cur) in
+        if not (Num.eq_num ka fwd_zero) then begin
+          let cur_wo = (List.filter (fun (x,_) -> not (aconv x a)) (fst !cur), snd !cur) in
+          cur := bridge_lf_add cur_wo (bridge_lf_scale ka expr)
+        end;
+        let newrs = List.mapi (fun rj rowj ->
+            if rj = rindex then None else
+            let (dj,cj) = rowj in
+            let ka = bridge_lf_coeff a dj in
+            if Num.eq_num ka fwd_zero then Some rowj else
+            let wo = (List.filter (fun (x,_) -> not (aconv x a)) dj, cj) in
+            Some (bridge_lf_add wo (bridge_lf_scale ka expr))) !rs in
+        rs := List.filter_map (fun x -> x) newrs;
+        pivots := a :: !pivots;
+        changed := true
+  done;
+  !cur;;
 
 (* END FWD_WORD_STANDALONE *)
 
@@ -2807,63 +3150,6 @@ let fwd_solve_linear goal rows =
       else if not (Num.is_integer_num w) then
         failwith "FWD_REAL: non-integral certificate weight"
       else Some(i,w)) cb;;
-
-(* Unit elimination for the quotient residual (port of the offline model). *)
-let fwd_unit_elim target rows free =
-  let cur = ref target in
-  let rs = ref (List.map (fun f -> f) rows) in
-  let pivots = ref [] in
-  let choose_pivot a =
-    List.exists (aconv a) !pivots || List.exists (aconv a) free in
-  let changed = ref true in
-  while !changed do
-    changed := false;
-    let found = ref None in
-    let ri = ref 0 in
-    List.iter (fun (row:(term*Num.num) list * Num.num) ->
-      let (d,_) = row in
-      if !found = None then begin
-        let cands = List.filter_map (fun (a,k) ->
-            if Num.eq_num (Num.abs_num k) fwd_one &&
-               not (choose_pivot a) then Some a else None) d in
-        if cands <> [] then begin
-          let in_cur a = not (Num.eq_num (bridge_lf_coeff a (fst !cur)) fwd_zero) in
-          let appears_elsewhere a =
-            List.exists (fun (d2,_) ->
-              (d2 != d) && not (Num.eq_num (bridge_lf_coeff a d2) fwd_zero)) !rs in
-          let pick =
-            try List.find in_cur cands with Not_found ->
-            try List.find appears_elsewhere cands with Not_found ->
-              List.hd cands in
-          found := Some(!ri,pick)
-        end
-      end;
-      ri := !ri + 1) !rs;
-    match !found with
-    | None -> changed := false
-    | Some (rindex,a) ->
-        let row = List.nth !rs rindex in
-        let (d,c) = row in
-        let sign = bridge_lf_coeff a d in
-        let rest = (List.filter (fun (x,_) -> not (aconv x a)) d, c) in
-        let expr = bridge_lf_scale (Num.minus_num sign) rest in
-        let ka = bridge_lf_coeff a (fst !cur) in
-        if not (Num.eq_num ka fwd_zero) then begin
-          let cur_wo = (List.filter (fun (x,_) -> not (aconv x a)) (fst !cur), snd !cur) in
-          cur := bridge_lf_add cur_wo (bridge_lf_scale ka expr)
-        end;
-        let newrs = List.mapi (fun rj rowj ->
-            if rj = rindex then None else
-            let (dj,cj) = rowj in
-            let ka = bridge_lf_coeff a dj in
-            if Num.eq_num ka fwd_zero then Some rowj else
-            let wo = (List.filter (fun (x,_) -> not (aconv x a)) dj, cj) in
-            Some (bridge_lf_add wo (bridge_lf_scale ka expr))) !rs in
-        rs := List.filter_map (fun x -> x) newrs;
-        pivots := a :: !pivots;
-        changed := true
-  done;
-  !cur;;
 
 let fwd_quotient pnum residual =
   let (xs,c) = residual in
@@ -4067,206 +4353,6 @@ let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->
     failwith "FWD_REAL: cannot rewrite forward factor" in
   (REWRITE_TAC[eq_th]) (asl,w);;
 
-(* ------------------------------------------------------------------------- *)
-(* T11.135.1 bounded, env-gated refusal-state dump (diagnostic only).         *)
-(*                                                                           *)
-(* When TEKMERION_FWD_DUMP names a usable file, a FWD_SPLIT_LIMIT refusal     *)
-(* writes the current branch state in the branch-dump text format parsed by   *)
-(* receipts_dfs.rs / branch_explain.rs.  The writer is bounded in bytes,      *)
-(* atoms and rows, never changes proof state, and swallows every error when   *)
-(* the variable is unset or the destination cannot be written.                *)
-(* ------------------------------------------------------------------------- *)
-
-let fwd_dump_contains s sub =
-  let n = String.length s and m = String.length sub in
-  let rec go i =
-    if i + m > n then false
-    else if String.sub s i m = sub then true
-    else go (i + 1) in
-  m = 0 || go 0;;
-
-let fwd_dump_ends_with s suf =
-  let n = String.length s and m = String.length suf in
-  n >= m && String.sub s (n - m) m = suf;;
-
-let fwd_dump_path_ok path =
-  path <> "" &&
-  not (fwd_dump_ends_with path ".py" || fwd_dump_ends_with path ".ml") &&
-  not (fwd_dump_contains path "ml_files" ||
-       fwd_dump_contains path "toplevel-thms" ||
-       (fwd_dump_contains path "s2n-bignum" && fwd_dump_contains path "proofs") ||
-       fwd_dump_contains path "answer.fed" ||
-       fwd_dump_ends_with path "answer.txt");;
-
-let fwd_dump_max_bytes = 6 * 1024 * 1024;;
-let fwd_dump_max_atoms = 4096;;
-let fwd_dump_max_rows = 4096;;
-let fwd_dump_max_terms = 1024;;
-let fwd_dump_max_expr = 4096;;
-
-let fwd_dump_atom_text t =
-  let s = fwd_dump_flat (string_of_term t) in
-  if String.length s <= fwd_dump_max_expr then s
-  else String.sub s 0 fwd_dump_max_expr ^ " ...";;
-
-let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
-  let cap = fwd_dump_max_bytes in
-  let body_budget = max 1024 (cap - 2048) in
-  let lines_rev = ref [] in
-  let used = ref 0 in
-  let push s =
-    let len = String.length s in
-    if !used + len + 1 <= body_budget then begin
-      lines_rev := s :: !lines_rev;
-      used := !used + len + 1;
-      true
-    end else false in
-  let seen = Hashtbl.create 512 in
-  let candidates_rev = ref [] in
-  let ncand = ref 0 in
-  let add_candidate t =
-    if !ncand < fwd_dump_max_atoms then begin
-      let s = fwd_dump_atom_text t in
-      if not (Hashtbl.mem seen s) then begin
-        Hashtbl.add seen s ();
-        candidates_rev := (s, t) :: !candidates_rev;
-        incr ncand
-      end
-    end in
-  List.iter add_candidate atoms;
-  List.iter add_candidate bad;
-  List.iter add_candidate split;
-  List.iter (fun (a, _) -> add_candidate a) forced;
-  List.iter (fun (a, _) -> add_candidate a) (fst residual);
-  List.iter (fun (xs, _) ->
-      if List.length xs <= fwd_dump_max_terms then
-        List.iter (fun (a, _) -> add_candidate a) xs) rows;
-  List.iter (fun (a, _, _) -> add_candidate a) bounds;
-  let candidates = List.rev !candidates_rev in
-  let id_of = Hashtbl.create 512 in
-  let emitted_atoms_rev = ref [] in
-  let n_atoms = ref 0 in
-  let atoms_full = ref false in
-  List.iter (fun (s, t) ->
-      if not !atoms_full then begin
-        let line = Printf.sprintf "atom %d %s" !n_atoms s in
-        if push line then begin
-          Hashtbl.add id_of s !n_atoms;
-          emitted_atoms_rev := (s, t) :: !emitted_atoms_rev;
-          incr n_atoms
-        end else atoms_full := true
-      end) candidates;
-  let emitted_atoms = List.rev !emitted_atoms_rev in
-  let id_lookup t =
-    let s = fwd_dump_atom_text t in
-    Hashtbl.find_opt id_of s in
-  let render_terms xs =
-    let terms = List.filter (fun (_, k) -> not (Num.eq_num k fwd_zero)) xs in
-    if List.length terms > fwd_dump_max_terms then None
-    else begin
-      let rec go acc = function
-        | [] -> Some (List.rev acc)
-        | (a, k) :: rest ->
-            (match id_lookup a with
-             | None -> None
-             | Some id ->
-                 let piece = Printf.sprintf "%d:%s" id (fwd_dump_num k) in
-                 go (piece :: acc) rest) in
-      go [] terms
-    end in
-  let n_rows = ref 0 in
-  let rows_truncated = ref false in
-  List.iter (fun (xs, c) ->
-      if !n_rows < fwd_dump_max_rows && not !rows_truncated then begin
-        match render_terms xs with
-        | None -> ()
-        | Some pieces ->
-            let line = Printf.sprintf "row %d c=%s%s" !n_rows
-                (fwd_dump_num c)
-                (if pieces = [] then "" else " " ^ String.concat " " pieces) in
-            if push line then incr n_rows else rows_truncated := true
-      end) rows;
-  let b_tbl = Hashtbl.create 512 in
-  List.iter (fun (a, lo, hi) ->
-      Hashtbl.replace b_tbl (fwd_dump_atom_text a) (lo, hi)) bounds;
-  let n_bounds = ref 0 in
-  let bounds_truncated = ref false in
-  List.iteri (fun id (s, _) ->
-      if not !bounds_truncated then begin
-        List.iter (fun side ->
-            if not !bounds_truncated then
-              let line_opt = match Hashtbl.find_opt b_tbl s with
-                | None -> None
-                | Some (lo, hi) ->
-                    let v = if side = 0 then lo else hi in
-                    (match v with
-                     | None -> None
-                     | Some v ->
-                         Some (Printf.sprintf "bound %d %d %s"
-                                 (2 * id + side) id (fwd_dump_num v))) in
-              match line_opt with
-              | None -> ()
-              | Some line ->
-                  if push line then incr n_bounds
-                  else bounds_truncated := true) [0; 1]
-      end) emitted_atoms;
-  let emit_atom_ids label xs =
-    let n = ref 0 in
-    let stopped = ref false in
-    List.iter (fun a ->
-        if not !stopped then
-          match id_lookup a with
-          | None -> ()
-          | Some id ->
-              let line = Printf.sprintf "%s %d" label id in
-              if push line then incr n else stopped := true) xs;
-    !n in
-  let n_bad = emit_atom_ids "bad" bad in
-  let n_split = emit_atom_ids "split" split in
-  let n_forced = ref 0 in
-  let forced_stopped = ref false in
-  List.iter (fun (a, v) ->
-      if not !forced_stopped then
-        match id_lookup a with
-        | None -> ()
-        | Some id ->
-            let line = Printf.sprintf "forced %d %s" id (fwd_dump_num v) in
-            if push line then incr n_forced else forced_stopped := true) forced;
-  (match render_terms (fst residual) with
-   | None -> ()
-   | Some pieces ->
-       let line = Printf.sprintf "residual c=%s%s"
-           (fwd_dump_num (snd residual))
-           (if pieces = [] then "" else " " ^ String.concat " " pieces) in
-       ignore (push line));
-  let header = Printf.sprintf
-      "n_atoms=%d n_rows=%d n_bounds=%d bad=%d split=%d forced=%d tag=%s"
-      !n_atoms !n_rows !n_bounds n_bad n_split !n_forced tag in
-  let body = String.concat "\n" (List.rev !lines_rev) in
-  if body = "" then header ^ "\n" else header ^ "\n" ^ body ^ "\n";;
-
-let fwd_dump_refusal ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
-  match Sys.getenv_opt "TEKMERION_FWD_DUMP" with
-  | None | Some "" -> ()
-  | Some path ->
-      if not (fwd_dump_path_ok path) then ()
-      else
-        try
-          let rows = List.map snd rows_acc in
-          let val_of = function None -> None | Some (v, _) -> Some v in
-          let bounds = List.map (fun (a, (lo, hi)) ->
-              (a, val_of lo, val_of hi)) tbl in
-          let forced_vals = List.map (fun (a, v, _) -> (a, v)) forced in
-          let content = fwd_dump_render ~atoms ~rows ~bounds ~bad ~split
-              ~forced:forced_vals ~residual ~tag in
-          let ch = open_out_bin path in
-          (try
-             output_string ch content;
-             close_out ch
-           with exn ->
-             (try close_out_noerr ch with _ -> ());
-             raise exn)
-        with _ -> ();;
 
 let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let (rterm, rnum, operand, pterm, pnum, w_num) = fwd_parse_close_goal w in
@@ -4275,6 +4361,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
     | Some f -> f
     | None -> failwith "FWD_REAL: cannot linearise written bignum" in
   let split_req = ref None in
+  let last_dump_closure = ref (None : (string -> unit) option) in
   let rec prove_depth extra =
     split_req := None;
     fwd_contra_ref := None;
@@ -4414,6 +4501,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                fwd_contra_ref := Some fth;
                failwith "FWD_REAL_CONTRADICTION"
            | None ->
+               fwd_dump_refusal ~atoms ~rows_acc ~tbl:tbl_acc
+                 ~forced:forced_acc ~bad:[] ~split:[] ~residual
+                 ~tag:"residual_not_divisible";
                failwith (Printf.sprintf
                  "FWD_UNCERTIFIABLE_ATOM: residual not divisible by modulus after forcing (atoms %d)"
                  (List.length (fst residual))))
@@ -4424,6 +4514,11 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           let rows_acc = ref rows_acc in
           let forced_acc = ref forced_acc in
           let tbl_ref = ref tbl_acc in
+          (let bad_now = List.map fst bad in
+           last_dump_closure := Some (fun tag ->
+               fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                 ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_now
+                 ~split:bad_now ~residual ~tag));
           List.iter (fun (a,_) ->
             if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
               match fwd_try_force_atom !rows_acc !tbl_ref a 6 with
@@ -4449,6 +4544,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
               match List.find_opt (fun a ->
                   List.exists (aconv a) refused_ops) bad_atoms with
               | Some a ->
+                  fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                    ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_atoms
+                    ~split:bad_atoms ~residual ~tag:"word_op_refused";
                   failwith ("FWD_WORD_OP_REFUSED: symbolic word operation not linearisable: " ^
                             string_of_term a)
               | None ->
@@ -4468,18 +4566,15 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
                       | _ -> false) split_cands in
-                  let is_binary_bad a =
-                    fwd_dest_bitval_atom a <> None ||
-                    (match fwd_tbl_find !tbl_ref a with
-                     | Some((lv,_)), Some((hv,_)) ->
-                         Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
-                     | _ -> false) in
-                  let bad_binary = List.filter is_binary_bad bad_atoms in
+                  let bad_binary =
+                    fwd_elim_binary_targets !tbl_ref bad_atoms in
+                  let bad_qr =
+                    fwd_elim_qr_targets !rows_acc bad_atoms in
                   let select_atoms = fwd_elim_pair_atoms !rows_acc in
                   let binary_targets =
-                    fwd_elim_target_order bad_binary select_atoms in
+                    fwd_elim_target_order (bad_binary @ bad_qr) select_atoms in
                   let try_binary_elimination () =
-                    if bad_binary = [] || binary_targets = [] ||
+                    if binary_targets = [] ||
                        !elim_rounds_left <= 0 ||
                        !elim_rows_added >= fwd_elim_max_added then None
                     else begin
@@ -4547,6 +4642,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       go (untried @ retried) in
                   let uncertifiable () =
                     try_contra ();
+                    fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                      ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_atoms
+                      ~split:split_cands ~residual ~tag:"uncertifiable_atom";
                     failwith (Printf.sprintf
                       "FWD_UNCERTIFIABLE_ATOM: %d of %d residual quotient atoms not decidable to 0/1; atoms: %s; first: %s"
                       (List.length !refused) (List.length bad)
@@ -4600,8 +4698,13 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                  failwith "FWD_SPLIT_BLOCKED"
                              | None -> uncertifiable ())
                         | None -> uncertifiable ()))
-            end else
+            end else begin
+              let bad_now = List.map fst bad in
+              fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_now
+                ~split:bad_now ~residual ~tag:"force_failed";
               failwith "FWD_REAL: cannot force residual quotient atoms"
+            end
           end
         end
         end in
@@ -4685,10 +4788,14 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
       let (a, lo_th, hi_th) = match !split_req with
         | Some r -> split_req := None; r
         | None -> failwith "FWD_REAL: lost split request" in
-      if depth <= 0 then
+      if depth <= 0 then begin
+        (match !last_dump_closure with
+         | Some dump -> (try dump "split_depth_limit" with _ -> ())
+         | None -> ());
         failwith (Printf.sprintf
           "FWD_SPLIT_LIMIT: refusing to split atom %s beyond %d split levels"
           (string_of_term a) fwd_split_limit)
+      end
       else begin
         let base_opt = fwd_cert_bound_lit 0 lo_th in
         let hi_val_opt = fwd_cert_bound_lit 1 hi_th in
@@ -4709,10 +4816,16 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                    else fwd_cert_adjacent_cases_thm a base lo_th hi_th in
                  DISJ_CASES disj th0 th1
              | None ->
+                 (match !last_dump_closure with
+                  | Some dump -> (try dump "split_bounds_uncertifiable" with _ -> ())
+                  | None -> ());
                  failwith (Printf.sprintf
                    "FWD_UNCERTIFIABLE_ATOM: split bounds for %s are not a certified width-one range"
                    (string_of_term a)))
         | _ ->
+            (match !last_dump_closure with
+             | Some dump -> (try dump "split_bounds_literal" with _ -> ())
+             | None -> ());
             failwith (Printf.sprintf
               "FWD_UNCERTIFIABLE_ATOM: split bounds for %s are not numeric literals"
               (string_of_term a))

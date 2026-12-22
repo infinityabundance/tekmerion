@@ -1,0 +1,7 @@
+     34 bridge:done
+     35 bridge:entry
+     46 bridge:split:node
+154859:ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split levels")
+154860:===TACTIC EXCEPTION===
+154861:Failure("FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split levels")
+154926:cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3644982-i33011070.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=1631498240 memory.peak_kb=1593260 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_136_1_2/tomont_p384_run3/rss-samples.jsonl rss_samples=3287 rss_sampler_rc=0 decision=none rlimit_as=8388608

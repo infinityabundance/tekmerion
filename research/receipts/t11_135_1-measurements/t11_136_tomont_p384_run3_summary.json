@@ -1,0 +1,48 @@
+{
+  "checked": false,
+  "verdict_line": null,
+  "tree_counters": {
+    "branch_completions": 34,
+    "max_binary_atoms_per_branch": 34,
+    "outer_branches": 35,
+    "split_nodes": 46
+  },
+  "rss_summary": {
+    "bytes": 457324,
+    "delta_first_last_bytes": 999763968,
+    "first_bytes": 1736704,
+    "first_elapsed_s": 0.0,
+    "first_epoch_s": 1797979903.745,
+    "input": "/mnt/1tb_kingston/Tekmerion/.bench/t11_136_1_2/tomont_p384_run3/rss-samples.jsonl",
+    "last_bytes": 1001500672,
+    "last_elapsed_s": 3285.801,
+    "last_epoch_s": 1797983189.546,
+    "max_bytes": 1631363072,
+    "max_peak_bytes": 1631498240,
+    "min_bytes": 1736704,
+    "n_samples": 3287,
+    "overall_slope_bytes_per_s": 208805.772,
+    "overall_slope_mib_per_s": 0.199133,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_136_1_2/tomont_p384_run3/rss-samples.jsonl",
+    "schema": "tekmerion.rss-sample-summary/v1",
+    "sha256": "5f5daae7f68c5263c62fd63a7bbe7309aa224c21def415a68fe589031b4a917e",
+    "span_s": 3285.801,
+    "tail_samples": 822,
+    "tail_slope_bytes_per_s": 547654.587,
+    "tail_slope_mib_per_s": 0.522284,
+    "tail_window_s": 821.45
+  },
+  "run": {
+    "rc": 5,
+    "wall_s": 3285.9177298545837,
+    "emitter": "/mnt/1tb_kingston/Tekmerion/target/debug/emit",
+    "emitter_sha256": "4efc14dbecc33c32fd60534ac4dfd21049056912cf9ab7b8737eeb1d512aa73f"
+  },
+  "pinned_answer": {
+    "bytes": 428057,
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t1111185/emission/answer.txt",
+    "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+    "text_read": false
+  },
+  "transcript_sha256": "3593b0b51db675535d716bd12af4a5b93abc392472768bc7bab4d51dea412327"
+}

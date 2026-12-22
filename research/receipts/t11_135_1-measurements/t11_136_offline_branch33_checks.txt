@@ -1,0 +1,31 @@
+OK dump: flat replaces newlines and keeps text
+OK dump: num prints integers and fractions deterministically
+OK offset_bounds: [2^32-1,2^32] is two-value
+OK offset_bounds: [2^32-1,2^32] offset base is low endpoint
+OK offset_bounds: 0..1 offset base is zero
+OK offset_bounds: wider/singleton/missing bounds refused
+OK qr_cols: quotient/remainder columns detected from defining row
+OK qr_cols: unrelated/bitval columns excluded
+OK qr_cols: nonzero-constant row ignored
+OK qr_cols: power-of-two split bases recognized
+OK qr_cols: elimination cancels quotient column
+OK offset_bounds: adjacent atom eliminated as binary column
+OK dump: default path resolves when env unset or empty
+OK dump: env override path is honored
+OK dump: default path passes guard
+OK dump: protected paths refused by guard
+OK dump: refusal writer writes bounded default-format file
+OK dump: default writer uses safe fallback and creates parent
+OK dump: protected destination is not written
+OK dump: writer errors are swallowed
+OK offline33: saved rows eliminate sum_s160 binary column
+OK offline33: sum_s160 present in residual before reduction
+OK offline33: offset-binary elimination removes sum_s160 from residual
+OK offline33: offset residual rewrite keeps b coefficient and shifts constant
+OK offline33: rem_32/quo_32(sum_s157) selected as quotient/remainder columns
+OK offline33: residual rem/quo targets include both q and r only
+OK offline33: dump quotient rows identify columns 268/286/280
+OK offline33: general elimination cancels dump quotient/remainder columns
+OK offline33: dump quotient/remainder columns present before reduction
+OFFLINE33 qr_terms_before=3 qr_terms_after=1 added_rows=1
+OK offline33: elimination plus unit reduction reduces quotient/remainder terms
