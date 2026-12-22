@@ -760,6 +760,15 @@
     "intake_summaries": [
       {
         "blocked": 0,
+        "heading": "T11.136 — Final review intake 2026-12-23 (all outstanding review asks)",
+        "in_progress": 0,
+        "open": 15,
+        "p0": 15,
+        "p1": 0,
+        "todo": 15
+      },
+      {
+        "blocked": 0,
         "heading": "T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
         "in_progress": 0,
         "open": 14,
@@ -825,10 +834,10 @@
         "blocked": 0,
         "heading": "T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 14,
-        "p0": 11,
-        "p1": 3,
-        "todo": 14
+        "open": 16,
+        "p0": 12,
+        "p1": 4,
+        "todo": 16
       },
       {
         "blocked": 0,
@@ -876,7 +885,7 @@
         "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 198,
+    "open_items_in_review_intakes": 215,
     "priority_ordering": {
       "items": [
         {
@@ -980,7 +989,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
-    "total_items": 3612,
-    "total_open_items": 2048
+    "total_items": 3629,
+    "total_open_items": 2065
   }
 }
