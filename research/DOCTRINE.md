@@ -208,3 +208,44 @@ Previously recorded sources in the programme receipts:
 These sources are design context only. The repository's measured claims are
 those in `research/doctrine-progress.json` and the cited committed receipts; no
 external performance or coverage claim is imported.
+
+## 8. Timeless laws and foundational capabilities (T11.128.2, decision 0039)
+
+Adopted additively by
+`research/decisions/0039-timeless-architectural-laws-and-foundational-capabilities.md`
+(referencing decisions 0030, 0031 and 0038; existing history preserved).
+Machine-readable checklist: `research/doctrine-laws-checklist.json`; checker:
+`target/debug/t11_128 doctrine-laws --check` (`src/tools/doctrine_laws.rs`).
+
+### 8.1 Six timeless architectural laws
+
+1. **L1 — Mathematics must outlive implementation.**
+2. **L2 — Trust must be reconstructable.**
+3. **L3 — Knowledge must be cumulative.**
+4. **L4 — Nothing unverified may silently acquire verified status.**
+5. **L5 — Complexity must justify its existence.**
+6. **L6 — Assurance machinery must itself be subject to assurance.**
+
+### 8.2 Seven foundational capabilities
+
+| id | capability |
+|---|---|
+| `soundness` | **soundness** |
+| `semantic_correspondence` | **semantic correspondence** |
+| `canonical_mathematical_knowledge` | **canonical mathematical knowledge** |
+| `formal_evidence_lifecycle` | **formal evidence lifecycle** |
+| `recoverable_foundations` | **recoverable foundations** |
+| `resource_efficient_reasoning` | **resource-efficient reasoning** |
+| `explicit_epistemic_boundaries` | **explicit epistemic boundaries** |
+
+### 8.3 Queue-addition rule
+
+Every future TODO addition must advance one objective from the seven
+capabilities without expanding the TCB. Existing TODO items at adoption time are
+grandfathered by identifier in `research/doctrine-laws-todo-baseline.json`; any
+new item must carry an inline `Doctrine: objective=<capability>; tbc_impact=...`
+declaration or a matching checklist entry. Missing, undeclared, multi-objective
+or TBC-expanding declarations are refused fail-closed by the native checker.
+This section is an engineering rule and executable checklist, not a mechanised
+kernel proof and not a change to any coverage, reserve, admission, kernel,
+provenance or sealed-policy verdict.

@@ -1,0 +1,40 @@
+{
+  "$id": "tekmerion.doctrine-laws-check/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion timeless-laws and foundational-capabilities check report (v1)",
+  "description": "Native fail-closed checklist and TODO declaration check for the six timeless architectural laws, seven foundational capabilities and the requirement that every future TODO addition advances one objective without expanding the TCB (T11.128.2). Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "decision_record",
+    "doctrine",
+    "laws",
+    "capabilities",
+    "todo_adoption_rule",
+    "entries",
+    "artifacts",
+    "check",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.doctrine-laws-check/1" },
+    "task": { "const": "T11.128.2" },
+    "authority": { "type": "string", "minLength": 1 },
+    "decision_record": { "type": "string", "minLength": 1 },
+    "doctrine": { "type": "string", "minLength": 1 },
+    "laws": { "type": "array", "minItems": 6, "items": { "type": "object" } },
+    "capabilities": { "type": "array", "minItems": 7, "items": { "type": "object" } },
+    "todo_adoption_rule": { "type": "string", "minLength": 1 },
+    "entries": { "type": "array", "items": { "type": "object" } },
+    "artifacts": { "type": "object" },
+    "check": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+ M TODO.md
+ M research/DOCTRINE.md
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/decisions/0039-timeless-architectural-laws-and-foundational-capabilities.md
+?? research/decisions/0040-formal-algebra-of-mathematical-assurance.md
+?? research/doctrine-laws-checklist.json
+?? research/doctrine-laws-todo-baseline.json
+?? research/receipts/t11_128_assurance_algebra_laws_gate_continuity.md
+?? research/receipts/t11_128_measurements/
+?? schemas/tekmerion.assurance-algebra.v1.json
+?? schemas/tekmerion.assurance-continuity.v1.json
+?? schemas/tekmerion.assurance-gate.v1.json
+?? schemas/tekmerion.doctrine-laws-check.v1.json
+?? src/bin/t11_128.rs
+?? src/tools/assurance_algebra.rs
+?? src/tools/assurance_continuity.rs
+?? src/tools/assurance_gate.rs
+?? src/tools/doctrine_laws.rs
+?? tests/t11_128_assurance_algebra.rs
+?? tests/t11_128_assurance_continuity.rs
+?? tests/t11_128_assurance_gate.rs
+?? tests/t11_128_doctrine_laws.rs

@@ -1321,6 +1321,7 @@ and proving capabilities are discovered rather than human-supplied.
   established soundness properties; concentrate original research here.
   *Acceptance:* formal specification/soundness proofs or exact blockers +
   prototype/tests/receipt; pushed/mirrored.
+  Progress (native worktree): `src/tools/assurance_algebra.rs` + schema/CLI/tests + decision 0040; 9/9 invariant checks, exhaustive finite-model checks (16 formulas, 5120 rule checks, 256 statements), invalid-promoted=0. Blocker: executable fragment checks, not formal HOL proof. Box open.
 
 - [ ] **T11.128.2 (P0) Adopt the six timeless architectural laws and seven
   foundational capabilities.** Update doctrine/decision 0031 with: mathematics
@@ -1332,6 +1333,7 @@ and proving capabilities are discovered rather than human-supplied.
   resource-efficient reasoning, explicit epistemic boundaries; require every
   future TODO addition to advance one objective without expanding the TCB.
   *Acceptance:* doctrine/decision/checklist/check/receipt; pushed/mirrored.
+  Progress (native worktree): decision 0039, DOCTRINE §8, checklist/baseline and `src/tools/doctrine_laws.rs` checker/tests; actual `--check`: laws=6 capabilities=7 entries=4 todo_items=93 grandfathered=93 new_declared=0 problems=0. Box open.
 
 - [ ] **T11.128.3 (P0) DSSE, in-toto and SARIF as first-class projections of one
   canonical evidence model.** Implement typed adapters/schemas from canonical
@@ -1360,6 +1362,7 @@ and proving capabilities are discovered rather than human-supplied.
   evidence become an unconditional assurance verdict; adversarial tests.
   *Acceptance:* formal policy/soundness proof or exact blocker + gate/tests/
   receipt; pushed/mirrored.
+  Progress (native worktree): `src/tools/assurance_gate.rs` + schema/CLI/tests; 9 conditions, 19 adversarial cases refused, 512 states/9216 transitions/0 violations, real HMAC-SHA-256 test-fixture verification. Blocker: external PKI absent; prototype, not mechanised parser proof. Box open.
 
 - [ ] **T11.128.6 (P0) Extended assurance stack with distinct failure modes.**
   P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible
@@ -1377,6 +1380,7 @@ and proving capabilities are discovered rather than human-supplied.
   Authenticated, Traceable, Reproducible, Independently verifiable,
   Continuously applicable. *Acceptance:* prototype/simulation/policy/tests/
   receipt; pushed/mirrored.
+  Progress (native worktree): `src/tools/assurance_continuity.rs` + schema/CLI/tests; certificate_ir closure: 6 claims, 3+2 affected, 3+4 unaffected preserved, 2 chained invalidations, 5 replacement attestations, 9 tamper refusals. Blocker: prototype/test-fixture HMAC, no external PKI. Box open.
 
 - [ ] **T11.128.8 (P0) Executable checker refinement boundary extended.**
   Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c

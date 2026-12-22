@@ -1,0 +1,44 @@
+{
+  "$id": "tekmerion.assurance-continuity/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion continuous cryptographic mathematical assurance report (v1)",
+  "description": "Prototype dependency-change simulation issuing authenticated digest-chained invalidation records, computing affected downstream claims through certificate_ir dependency closure, preserving unaffected proofs, and issuing signed replacement attestations after successful reverification under a fail-closed policy gate (T11.128.7). Declared test-fixture HMAC keys only; not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "policy",
+    "initial_claims",
+    "dependency_changes",
+    "chain",
+    "final_claims",
+    "tamper_refusals",
+    "tamper_case_count",
+    "failed_reverification",
+    "counts",
+    "invariants",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.assurance-continuity/1" },
+    "task": { "const": "T11.128.7" },
+    "authority": { "type": "string", "minLength": 1 },
+    "policy": { "type": "object" },
+    "initial_claims": { "type": "array", "items": { "type": "object" } },
+    "dependency_changes": { "type": "array", "minItems": 1, "items": { "type": "object" } },
+    "chain": { "type": "object" },
+    "final_claims": { "type": "array", "items": { "type": "object" } },
+    "tamper_refusals": { "type": "array", "items": { "type": "object" } },
+    "tamper_case_count": { "type": "integer", "minimum": 0 },
+    "failed_reverification": { "type": "object" },
+    "counts": { "type": "object" },
+    "invariants": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

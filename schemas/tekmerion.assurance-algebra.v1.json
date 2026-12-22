@@ -1,0 +1,48 @@
+{
+  "$id": "tekmerion.assurance-algebra/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion formal assurance algebra report (v1)",
+  "description": "Executable reference algebra and finite-model property report for mathematical assurance operations beyond Γ⊢P: reuse, compose, compress, applicability after change, migrate, recover after corruption, weaken assumptions and independent reconstruction (T11.128.1). Not on the verdict path; not a HOL Light proof.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "operations",
+    "formal_specification",
+    "fixtures",
+    "compression",
+    "applicability",
+    "migration",
+    "recovery",
+    "weakening",
+    "reconstruction",
+    "invariant_checks",
+    "invalid_refusal",
+    "exhaustive_finite_model",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.assurance-algebra/1" },
+    "task": { "const": "T11.128.1" },
+    "authority": { "type": "string", "minLength": 1 },
+    "operations": { "type": "array", "minItems": 8, "items": { "type": "object" } },
+    "formal_specification": { "type": "object" },
+    "fixtures": { "type": "object" },
+    "compression": { "type": "object" },
+    "applicability": { "type": "object" },
+    "migration": { "type": "object" },
+    "recovery": { "type": "object" },
+    "weakening": { "type": "object" },
+    "reconstruction": { "type": "object" },
+    "invariant_checks": { "type": "object" },
+    "invalid_refusal": { "type": "object" },
+    "exhaustive_finite_model": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

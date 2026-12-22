@@ -1,0 +1,42 @@
+{
+  "$id": "tekmerion.assurance-gate/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion formalised assurance acceptance gate report (v1)",
+  "description": "Fail-closed nine-condition assurance acceptance gate with real HMAC-SHA-256 over declared test-fixture keys, independent proof replay, adversarial refusal cases and an exhaustive finite-state condition model (T11.128.5). Not on the verdict path; no external PKI is configured.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "conditions",
+    "verification_primitives",
+    "fixture_policy",
+    "valid_fixture_verdict",
+    "valid_fixture_assured",
+    "adversarial_cases",
+    "adversarial_case_count",
+    "adversarial_summary",
+    "exhaustive_finite_state_model",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.assurance-gate/1" },
+    "task": { "const": "T11.128.5" },
+    "authority": { "type": "string", "minLength": 1 },
+    "conditions": { "type": "array", "minItems": 9, "items": { "type": "object" } },
+    "verification_primitives": { "type": "object" },
+    "fixture_policy": { "type": "object" },
+    "valid_fixture_verdict": { "type": "object" },
+    "valid_fixture_assured": { "type": "boolean" },
+    "adversarial_cases": { "type": "array", "items": { "type": "object" } },
+    "adversarial_case_count": { "type": "integer", "minimum": 0 },
+    "adversarial_summary": { "type": "object" },
+    "exhaustive_finite_state_model": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
