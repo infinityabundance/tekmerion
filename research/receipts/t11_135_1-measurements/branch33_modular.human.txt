@@ -1,0 +1,3 @@
+branch-elimination experiment: mode=modular_closure file=research/receipts/t11_135_1-measurements/branch33_dump.txt
+  initial: rows=268 binary_bad=5 bad=9 constant_bad=true
+  criterion: met=false closed=false min_binary=null

@@ -1,0 +1,9 @@
+branch-elimination experiment: mode=residual_affine file=research/receipts/t11_135_1-measurements/branch33_dump.txt
+  initial: rows=268 binary_bad=5 bad=9 constant_bad=true
+  round 0: binary_bad=5 bad=9 constant_bad=true closed=false status=affine_cancelled_binary_columns
+  round 1: binary_bad=3 bad=16 constant_bad=true closed=false status=affine_cancelled_binary_columns
+  round 2: binary_bad=3 bad=16 constant_bad=true closed=false status=affine_cancelled_binary_columns
+  round 3: binary_bad=3 bad=21 constant_bad=true closed=false status=affine_cancelled_binary_columns
+  round 4: binary_bad=4 bad=21 constant_bad=true closed=false status=affine_cancelled_binary_columns
+  round 5: binary_bad=3 bad=23 constant_bad=true closed=false status=fixed_point_repeated_residual
+  criterion: met=false closed=false min_binary=3

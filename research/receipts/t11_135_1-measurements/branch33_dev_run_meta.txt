@@ -1,0 +1,127 @@
+source_json=.bench/t11_135_1_branch33/tomont_p384_branch33_run3.json
+json_bytes=442351842
+--- meta.phase_answer / meta.pinned_answer / meta.run ---
+    "phase_answer": {
+      "bytes": 591964,
+      "child_maxrss_kb_after": 45652,
+      "child_maxrss_kb_before": 0,
+      "child_peak_rss_kb": 45652,
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/target/debug/emit",
+        "--task",
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "--op",
+        "tomont",
+        "--mode",
+        "phase",
+        "--query",
+        "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+        "--object",
+        "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+        "--theorem",
+        "BIGNUM_TOMONT_P384_CORRECT",
+        "--out",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/phase.answer",
+        "--spent",
+        "--spent-manifest",
+        "research/receipts/t11_123_1-spent-dev-manifest.json"
+      ],
+      "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/phase.answer",
+      "rc": 0,
+      "sha256": "a783106dec6af9bfbf9f37680fea09a11450616c0c70b093417e1a4f3b35adf8",
+      "wall_s": 0.03558015823364258
+    },
+    "pinned_answer": {
+      "bytes": 428057,
+      "path": "/mnt/1tb_kingston/Tekmerion/.bench/t1111185/emission/answer.txt",
+      "sha256": "7ea3fd163afe0a851103596345e246c5e269c0b3d35767270839529a30bdb901",
+      "text_read": false
+    },
+    "probe": {
+    "run": {
+      "capture_dir": "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/capture",
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/cap_rss.sh",
+        "--timeout",
+        "2850",
+        "--policy",
+        "reserve",
+        "--reserve",
+        "8G",
+        "--rss-log",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/rss-samples.jsonl",
+        "8G",
+        "--",
+        "/mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh",
+        "--task",
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "--arch",
+        "arm",
+        "--statement",
+        "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+        "--library-dir",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/prof_lib",
+        "--extra-module",
+        "tek_mem_probe",
+        "--answer",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/prof.answer",
+        "--object",
+        "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+        "--mc-name",
+        "bignum_tomont_p384_mc",
+        "--exec-name",
+        "BIGNUM_TOMONT_P384_EXEC",
+        "--sealed-manifest",
+        "/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+        "--cap",
+        "8G",
+        "--timeout",
+        "2800",
+        "--workdir",
+        "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/capture"
+      ],
+      "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+      "finished_epoch": 1797922455.2732651,
+      "log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/capture.log",
+      "rc": 5,
+      "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/rss-samples.jsonl",
+      "started_epoch": 1797919994.0437062,
+      "wall_s": 2461.229558944702
+    },
+    "rust_allocation_profiler": "unavailable-dhat-heaptrack-perf-not-installed",
+    "schema": "tekmerion.tomont-memory-diagnosis/v1",
+    "statement_bytes": 639,
+    "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+    "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+--- parsed.cap_lines / compile_cap ---
+    "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "workload": "tomont_p384_trace"
+  },
+  "parsed": {
+    "cap_lines": [
+      {
+        "line": "cap_rss.sh: WARNING: inherited RLIMIT_AS=8388608 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)",
+        "source": "capture"
+      },
+      {
+        "line": "cap.sh: group=3689520 rc=0 sampled_group_peak_rss_kb=1113924 max_process_vmhwm_kb=1113924 elapsed_s=1435.934 rlimit_as=disabled",
+        "source": "capture"
+      },
+      {
+        "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3688408-i24633086.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=1478684672 memory.peak_kb=1444028 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_135_1_branch33/run_branch33_3/rss-samples.jsonl rss_samples=2463 rss_sampler_rc=0 decision=none rlimit_as=8388608",
+        "source": "capture"
+      },
+      {
+        "line": "cap.sh: group=3689520 rc=0 sampled_group_peak_rss_kb=1113924 max_process_vmhwm_kb=1113924 elapsed_s=1435.934 rlimit_as=disabled",
+        "source": "transcript"
+      },
+      {
+        "line": "cap.sh: group=3688517 rc=0 sampled_group_peak_rss_kb=282964 max_process_vmhwm_kb=282964 elapsed_s=7.329 rlimit_as=disabled",
+        "source": "compile"
+      }
+    ],
+    "checked": false,
+    "compile_cap": "cap.sh: group=3688517 rc=0 sampled_group_peak_rss_kb=282964 max_process_vmhwm_kb=282964 elapsed_s=7.329 rlimit_as=disabled",
+    "markers": [
+      {
+        "amp": 1.0,

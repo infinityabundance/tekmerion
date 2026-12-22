@@ -650,6 +650,16 @@ let () =
      fwd_elim_mask_exponent (Num.num_of_int 5) 64 = None &&
      fwd_elim_mask_exponent (Num.num_of_int 3) 1 = None);
 
+  (* Diagnostic dump formatting helpers (T11.135.1): exact rational text and
+     newline flattening for the line-oriented branch dump format. *)
+  check "dump: flat replaces newlines and keeps text"
+    (fwd_dump_flat "a\nb\r\nc" = "a b  c");
+  check "dump: num prints integers and fractions deterministically"
+    (fwd_dump_num (i 0) = "0" &&
+     fwd_dump_num (i (-7)) = "-7" &&
+     fwd_dump_num (Num.div_num (i 1) (i 2)) = "1/2" &&
+     fwd_dump_num (Num.div_num (i (-3)) (i 4)) = "-3/4");
+
   (* Bounded cap refusals and primitive normalization. *)
   let (rows3, targets3, _) = make_chain "add" 3 true in
   let rows3 = List.map (fun (r,form,_) -> (r, form)) rows3 in

@@ -1,0 +1,24 @@
+path bytes
+598583 research/receipts/t11_135_1-measurements/run11_joint_no_word_rows.json
+391820 research/receipts/t11_135_1-measurements/branch33_joint_no_word_rows.json
+263531 research/receipts/t11_135_1-measurements/branch33_rows.json
+200725 research/receipts/t11_135_1-measurements/branch19_joint.json
+157961 research/receipts/t11_135_1-measurements/branch33_joint_no_pin_forcing.json
+157960 research/receipts/t11_135_1-measurements/branch33_joint.json
+136251 research/receipts/t11_135_1-measurements/run11_joint.json
+124259 research/receipts/t11_135_1-measurements/run7_joint.json
+122722 research/receipts/t11_135_1-measurements/branch33_joint_no_flag_splits.json
+86668 research/receipts/t11_135_1-measurements/branch33_explain.json
+57593 research/receipts/t11_135_1-measurements/rust_bridge_cert_tests.out
+56323 research/receipts/t11_135_1-measurements/branch33_rust_branch_tests.out
+56322 research/receipts/t11_135_1-measurements/rust_branch_tests.out
+55992 research/receipts/t11_135_1-measurements/branch33_tomont_unit_tests.out
+55991 research/receipts/t11_135_1-measurements/tomont_unit_tests.out
+55053 research/receipts/t11_135_1-measurements/build_branch_elim.out
+54997 research/receipts/t11_135_1-measurements/branch33_build_diagnosis.out
+40020 research/receipts/t11_135_1-measurements/branch33_dump.txt
+14862 research/receipts/t11_135_1-measurements/offline_summary.txt
+13135 research/receipts/t11_135_1-measurements/schema_conformance.json
+...
+26671 research/receipts/t11_135_1-branch33-analysis.md
+over_8388607_count=0

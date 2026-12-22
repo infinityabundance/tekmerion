@@ -1,0 +1,13 @@
+branch-elimination experiment: mode=joint_binary file=research/receipts/t11_135_1-measurements/branch33_dump.txt
+  joint_binary: status=no_bad_binary_atoms rounds=2 rows_added=5 bad_binary=0 bad_atoms=2 constant_bad=false unsplit_met=true flag_split_met=true criterion_met=true
+  round 0: bad_binary=5 bad_bitval=5 bad_domain=5 bad=9 constant_bad=true status=added_rows
+  round 1: bad_binary=0 bad_bitval=0 bad_domain=0 bad=2 constant_bad=false status=no_bad_binary_atoms
+  split pair_row=224 flag=&(bitval carry_s187) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=224 flag=&(bitval carry_s187) value=1 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=225 flag=&(bitval carry_s138) value=null bad_binary=null constant_bad=null met=null status=skipped_fixed_pair
+  split pair_row=226 flag=&(bitval carry_s97) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=226 flag=&(bitval carry_s97) value=1 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=227 flag=&(bitval carry_s67) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=227 flag=&(bitval carry_s67) value=1 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=228 flag=&(bitval carry_s37) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=228 flag=&(bitval carry_s37) value=1 bad_binary=0 constant_bad=false met=true status=null

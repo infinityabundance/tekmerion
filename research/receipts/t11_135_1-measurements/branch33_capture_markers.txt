@@ -1,0 +1,34 @@
+source: .bench/t11_135_1_branch33/run_branch33_3/capture.log
+capture_log_bytes=282532776
+bridge_entry=33
+bridge_done=32
+split_nodes=40
+markers=119172
+max_marker_rss_kb=1113924
+refusal_lines:
+142046:ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)")
+142047:===TACTIC EXCEPTION===
+142048:Failure("FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)")
+last_branch_marker_sequence:
+last_entry_line=141279
+bridge:entry
+bridge:solve_residual:1
+bridge:solve_residual:bad_nonempty:2
+bridge:solve_residual:progressed:0:229
+bridge:tight:entry:229
+bridge:solve_residual:2
+bridge:solve_residual:bad_nonempty:11
+bridge:solve_residual:progressed:0:257
+bridge:tight:entry:257
+bridge:update_tbl:lo:entry
+bridge:tight:entry:267
+bridge:solve_residual:3
+bridge:solve_residual:bad_nonempty:10
+bridge:solve_residual:progressed:0:267
+bridge:tight:entry:267
+bridge:update_tbl:lo:entry
+bridge:tight:entry:268
+bridge:solve_residual:4
+bridge:solve_residual:bad_nonempty:9
+bridge:solve_residual:progressed:0:268
+bridge:tight:entry:268
