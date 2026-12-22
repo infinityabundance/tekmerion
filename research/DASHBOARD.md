@@ -64,7 +64,7 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21); T11.135 — Root elimination, parity fixes and review intake 2026-12-22. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2063 open items in `TODO.md` (213 in review-intake sections; 10 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2061 open items in `TODO.md` (211 in review-intake sections; 8 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
@@ -83,7 +83,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 | T11.131 — Rust port of all Python tooling (review intake 2026-12-20) | 2 | 2 | 0 | 1 | 0 | 1 |
 | T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21) | 1 | 0 | 1 | 1 | 0 | 0 |
 | T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21) | 1 | 1 | 0 | 1 | 0 | 0 |
-| T11.135 — Root elimination, parity fixes and review intake 2026-12-22 | 6 | 4 | 2 | 0 | 0 | 6 |
+| T11.135 — Root elimination, parity fixes and review intake 2026-12-22 | 4 | 2 | 2 | 0 | 0 | 4 |
 
 ### Current P0/P1 blockers (last four review intakes)
 
@@ -92,7 +92,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 - **T11.131.8 (P0; [~] in-progress)** Port Python tests and remove Python runtime/tooling. Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity tests; convert shell hooks/scripts that invoke Python to Rust binaries; then delete Python modules only after a dependency scan proves no live callers; add a lint/CI gate refusing new `.py` files and Python invocations in production scripts
   - **Acceptance:** zero production Python runtime dependencies + passing Rust tests + deletion ledger/receipt; pushed/mirrored. *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):* live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native `python_runtime_gate` (16 exact inline-Python exceptions) and `script_support`; 15 Python test files ported to 103 Rust tests; inventory `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, then deletion ledger and final `.py` removal. *Progress (8b, receipt `research/receipts/t11_131_8b-python-test-batch.md`):* second batch of 15 Python test files ported to 85 native Rust tests in `tests/t11_131_8b_python_test_batch.rs`; fixed `arith_boundary` `find_mod_decls` to accept restricted visibility (`pub(crate) mod`); inventory `252 ported / 70 pending`; remaining: 70 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal. *Progress (8c, receipt `research/receipts/t11_131_8c-python-test-batch.md`):* third batch of 15 Python test files ported to 135 native Rust tests in `tests/t11_131_8c_python_test_batch.rs`; inventory `267 ported / 55 pending`; remaining: 55 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal. *Progress (8d, receipt `research/receipts/t11_131_8d-python-test-batch.md`):* fourth batch of 15 Python test files ported to 192 native Rust tests; inventory `282 ported / 40 pending`. *Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):* fifth batch of 15 Python test files ported to 248 native Rust tests; inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).
   - **Latest progress:** *Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):* fifth batch of 15 Python test files ported to 248 native Rust tests; inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).
-  - **References:** `T11.135.2` (open)
+  - **References:** `T11.135.2` (done)
 
 - **T11.131.9 (P0; [ ] todo)** Port verification and regression gates. For each ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures (generated while Python still exists), preserve deterministic ordering, refusal classes and exit codes; benchmark parity; run full Rust test suite with `tools/cap.sh` and offline cargo settings
   - **Acceptance:** parity matrix/ benchmarks/tests/receipt; pushed/mirrored.
@@ -115,16 +115,8 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 #### T11.135 — Root elimination, parity fixes and review intake 2026-12-22
 
 - **T11.135.1 (P0; [ ] todo)** Root and per-split elimination for development tomont_p384. Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and select-pair columns), eliminating carries first and select flags last; require in each case of a select-flag split 0 bad binary atoms and a constant divisible by p. Add exact quota/remainder rows and bounds for the 32-bit split (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63 (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask row. Re-run on branch 53 and branch 19 dumps (joint elimination including select pairs). Then move the generic elimination ahead of every split at the root and at each split point in `tools/bridge_fwd_mont.ml` (it currently runs only in the over-limit refusal path), split only on select flags where appropriate, and record outer branches, maximum binary atoms per branch and total split nodes in
-  - **Acceptance:** offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.135.2 (P0; [ ] todo)** Fix the three failing older suites and explain the initial batch failures. Fix the `bounded_parallel` `tool_sha256` mismatch caused by the 8d tool edit, the API schema hash change, and the xcii455 provenance drift; record in the receipt which tests failed, why, and whether the test or the code was changed for each of the 17 initial 8e failures
-  - **Acceptance:** all three suites green + explanation/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
-
-- **T11.135.3 (P0; [ ] todo)** 8d/8e review fixes and parity evidence. Add a Python-test -> Rust-test mapping table with Python test counts beside native counts and unmatched/missing cases named explicitly; port the refusal behaviour of `test_proof_guard_fails_closed` (not only its structure); keep a `bounded_parallel` test asserting `max_active` never exceeds the concurrency limit under any scheduling, and confine fixed reverse completion order to the selftest if it affects production output; log `math_state_snapshot::FiringControl::check` error-to-refusal parity change as a defect and audit whether any snapshot result relied on the old behaviour; investigate what changed in the xcii455 receipt and add an erratum preserving the original digest/parent (like XCII.773); replace hardcoded live counts (e.g. 619 unsupported rows) in scheduler/research-dashboard tests with frozen fixtures or census-derived values
-  - **Acceptance:** tests/mapping table/errata/receipt; pushed/mirrored.
-  - **Latest progress:** None recorded in the open item.
+  - **Acceptance:** offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. The development `tomont_p384` run dropped from 59 branches to 33 entries / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and analyse the branch-33 obstruction. Receipt: `research/receipts/t11_135_1-root-elimination.md`.
+  - **Latest progress:** *Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. The development `tomont_p384` run dropped from 59 branches to 33 entries / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and analyse the br...
 
 - **T11.135.4 (P1; [ ] todo)** Branch-tree execution model for ETA. Feed the estimator the outer branch count seen so far, branching rate per split and binary atoms remaining per branch so the dominant remaining dependency is the proof tree itself and ETA is meaningful for `tomont_p384`; calibrate on actual runs including interrupted/resource-exhausted outcomes and keep cold-start honest
   - **Acceptance:** estimator/schema/tests/calibration receipt; pushed/mirrored.
@@ -145,7 +137,7 @@ Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four r
 
 | Source item | Referenced item | Referenced status in TODO |
 | --- | --- | --- |
-| `T11.131.8` | `T11.135.2` | open |
+| `T11.131.8` | `T11.135.2` | done |
 | `T11.132.9` | `T11.126` | not found |
 | `T11.132.9` | `T11.127` | not found |
 | `T11.132.9` | `T11.127.1` | open |

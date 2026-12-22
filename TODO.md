@@ -1308,27 +1308,21 @@ implementation first.
   no target/modulus/atom special cases). *Acceptance:* offline basis/rows +
   general implementation/tests + dev verdict or exact blocker +
   measurement/receipt; pushed/mirrored.
+  *Progress:* offline joint-binary elimination (`--mode joint`) over all 18
+  binary columns plus exact 2^32 quotient/remainder and low-half mask rows
+  reaches 0 bad binary atoms and a divisible constant in every active
+  select-flag split case on branch 53, branch 19 and run7 (full modular closure
+  remains open: synthetic quotient/remainder atoms remain). Atom 63 was
+  handled in the old live run by the non-bitval 0..1 fallback split; the new
+  bridge derives its low-half row generically. General elimination now runs
+  before split planning at root and every split point; `FWD_WC_TEL_2/3` were
+  removed; selftest `checks=276 failures=0`. The development `tomont_p384` run
+  dropped from 59 branches to 33 entries / 32 completions / 40 split nodes
+  and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms
+  (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and
+  analyse the branch-33 obstruction. Receipt:
+  `research/receipts/t11_135_1-root-elimination.md`.
 
-- [ ] **T11.135.2 (P0) Fix the three failing older suites and explain the
-  initial batch failures.** Fix the `bounded_parallel` `tool_sha256` mismatch
-  caused by the 8d tool edit, the API schema hash change, and the xcii455
-  provenance drift; record in the receipt which tests failed, why, and whether
-  the test or the code was changed for each of the 17 initial 8e failures.
-  *Acceptance:* all three suites green + explanation/receipt; pushed/mirrored.
-
-- [ ] **T11.135.3 (P0) 8d/8e review fixes and parity evidence.** Add a
-  Python-test -> Rust-test mapping table with Python test counts beside native
-  counts and unmatched/missing cases named explicitly; port the refusal
-  behaviour of `test_proof_guard_fails_closed` (not only its structure); keep
-  a `bounded_parallel` test asserting `max_active` never exceeds the concurrency
-  limit under any scheduling, and confine fixed reverse completion order to the
-  selftest if it affects production output; log `math_state_snapshot::FiringControl::check`
-  error-to-refusal parity change as a defect and audit whether any snapshot
-  result relied on the old behaviour; investigate what changed in the xcii455
-  receipt and add an erratum preserving the original digest/parent (like
-  XCII.773); replace hardcoded live counts (e.g. 619 unsupported rows) in
-  scheduler/research-dashboard tests with frozen fixtures or census-derived
-  values. *Acceptance:* tests/mapping table/errata/receipt; pushed/mirrored.
 
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the
   estimator the outer branch count seen so far, branching rate per split and
