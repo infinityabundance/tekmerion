@@ -1,0 +1,1 @@
+L_math=3.444444 obligations_per_primitive=10.730769 routines=3 primitives=26 strict=246/898 elapsed_per_obligation=380.649014 sessions_per_obligation=10.017921

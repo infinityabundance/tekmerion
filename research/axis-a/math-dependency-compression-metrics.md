@@ -1,0 +1,38 @@
+# Mathematical dependency-compression metrics (T11.120.12)
+
+- schema: `tekmerion.math-dependency-compression-metrics/1`
+- scope: derived metric over committed repository files only; no coverage, synthesis, admission or soundness claim.
+
+## Derived values
+
+- `L_math = N_supported_obligations / N_specialised_construction_rules = 279 / 81 = 3.444444`
+- sensitivity with used templates denominator (69): `4.043478`
+- specialised mathematical rules: 81 templates (77 const + 4 dynamic; 44 consulted-proof-derived)
+- general certified primitives: 26 (three committed inventories; mul_library lemmas reported separately)
+- obligations per primitive: `279 / 26 = 10.730769`
+- routine-specific proof text: 3 across 7 official accepted construction records
+- unfamiliar-implementation success: 5/5 committed dev-corpus construction records
+- construction effort per obligation: aggregate 10.017921 kernel sessions and 380.649014 s per accepted obligation; construction-linked sample (5 rows) 199.479000 s per obligation
+- strictly admissible coverage: 246/898 = 27.394209% of all tasks (and 0.881720 of official_accepted)
+
+## Desired trajectories
+
+- `target_coverage`: 898/898 official_accepted tasks (current 279/898)
+- `L_math`: {"direction": "increase", "current": "3.444444", "mechanical_projection_at_898_holding_81_rules": "11.086420", "note": "Projection is arithmetic only, not a forecast; the denominator must grow sublinearly with accepted obligations."}
+- `routine_specific_proof_text`: {"direction": "decrease to zero for new constructions", "current_official_records": 3, "note": "Only 7 of 279 accepted rows have a committed construction record, so this is not a full-corpus count."}
+- `specialised_mathematical_rules`: {"direction": "sublinear growth relative to accepted obligations", "current": 81}
+- `general_certified_primitives`: {"direction": "increase by certified reusable lemmas/constructions", "current": 26}
+- `obligations_per_primitive`: {"direction": "increase", "current": "10.730769", "mechanical_projection_at_898_holding_26_primitives": "34.538462"}
+- `unfamiliar_implementation_success`: {"direction": "measure on a broader committed unfamiliar population", "current_committed_dev_construction_records": "5/5", "note": "Bounded to 5 dev-corpus construction records; not a generalisation claim."}
+- `construction_effort_per_obligation`: {"direction": "decrease", "current_aggregate_elapsed_s_per_obligation": "380.649014", "current_construction_linked_elapsed_s_per_obligation": "199.479000"}
+- `strictly_admissible_coverage`: {"direction": "increase toward 898/898 strict self-contained", "current_fraction": "0.273942", "current_percent": "27.394209%"}
+
+## Limitations
+
+- Supported obligations are the 279 official_accepted rows; the 898 target is the full benchmark denominator.
+- Specialised construction rules are the 81 named templates in template-provenance.json, not every hand-authored line or proof step.
+- Routine-specific proof text is inventoried only for the 7 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record.
+- General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted.
+- Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows.
+- Unfamiliar-implementation success is 5/5 over committed dev-corpus construction records only; no independent unfamiliar-population claim is made.
+- Strictly admissible coverage is the committed self-containment status (246/898) and is separate from the 279/898 historical accepted ledger.

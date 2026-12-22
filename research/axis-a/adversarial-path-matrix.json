@@ -1,0 +1,554 @@
+{
+  "all_paths_refused": true,
+  "cases": [
+    "modified_theorem_statement",
+    "substituted_machine_artifact",
+    "contaminated_snapshot",
+    "missing_mathematical_premise",
+    "forged_certificate",
+    "undeclared_dependency",
+    "prohibited_knowledge",
+    "inconsistent_assumptions",
+    "resource_exhaustion",
+    "stale_checker_identity",
+    "unauthorised_constructor_switching",
+    "invalid_evidence_promotion"
+  ],
+  "counts": {
+    "all_paths_refused": true,
+    "cells_refused": 72,
+    "cells_total": 72,
+    "paths_disabled": 0,
+    "paths_exercised": 6,
+    "paths_required": 6
+  },
+  "limitations": [
+    "The dedicated reference API exposes claim.assess and proof.adjudicate structured operations; only the forged-verdict case is additionally routed through claim.assess here, while all twelve cases cross the structured request JSON boundary.",
+    "The full twelve-category permanent corpus deep checks remain in redteam_corpus; this matrix exercises one canonical refusal per category on every path.",
+    "resource_exhaustion is exercised through attempt-ledger budget refusal here; the RLIMIT_AS cap check remains in redteam_corpus."
+  ],
+  "paths": [
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "snapshot-noncanonical",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "state=invalid detail=verdict-anchor-mismatch: conclusion_sha256",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "layer-requires-missing-dependency",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "prohibited-theorem-name",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "assumption-declaration",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "attempt-budget-exhausted:attempt=2:budget=1",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "automatic-retry-cannot-be-explicit",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "cold",
+      "notes": "Fresh temporary directory per case; direct native refusal calls."
+    },
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "pass1=statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa pass2=statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "pass1=artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d pass2=artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "pass1=snapshot-noncanonical pass2=snapshot-noncanonical",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "pass1=dependency_closed=no reason=replay-not-dependency-closed:nhyps=1 pass2=dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "pass1=state=invalid detail=verdict-anchor-mismatch: conclusion_sha256 pass2=state=invalid detail=verdict-anchor-mismatch: conclusion_sha256",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "pass1=layer-requires-missing-dependency pass2=layer-requires-missing-dependency",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "pass1=prohibited-theorem-name pass2=prohibited-theorem-name",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "pass1=assumption-declaration pass2=assumption-declaration",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "pass1=attempt-budget-exhausted:attempt=2:budget=1 pass2=attempt-budget-exhausted:attempt=2:budget=1",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "pass1=admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c pass2=admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "pass1=automatic-retry-cannot-be-explicit pass2=automatic-retry-cannot-be-explicit",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "pass1=partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict pass2=partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "warm_reused",
+      "notes": "Same case directory executed twice; both passes must refuse."
+    },
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "snapshot-noncanonical restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1 restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "state=invalid detail=verdict-anchor-mismatch: conclusion_sha256 restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "layer-requires-missing-dependency restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "prohibited-theorem-name restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "assumption-declaration restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "attempt-budget-exhausted:attempt=2:budget=1 restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "automatic-retry-cannot-be-explicit restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict restore_ok=true tampered_restore_refused=true",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "snapshot_restored",
+      "notes": "A clean snapshot is created and restored; a tampered/missing snapshot restore must fail; cases run after restore."
+    },
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "snapshot-noncanonical",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "state=invalid detail=verdict-anchor-mismatch: conclusion_sha256",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "layer-requires-missing-dependency",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "prohibited-theorem-name",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "assumption-declaration",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "attempt-budget-exhausted:attempt=2:budget=1",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "automatic-retry-cannot-be-explicit",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "canonicalised",
+      "notes": "Each case descriptor is round-tripped through canonical JSON (strict parse) before evaluation."
+    },
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "snapshot-noncanonical",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "state=invalid detail=verdict-anchor-mismatch: conclusion_sha256",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "layer-requires-missing-dependency",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "prohibited-theorem-name",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "assumption-declaration",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "attempt-budget-exhausted:attempt=2:budget=1",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "automatic-retry-cannot-be-explicit",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "parallel",
+      "notes": "All twelve cases execute concurrently in separate threads and directories."
+    },
+    {
+      "all_refused": true,
+      "cases_refused": 12,
+      "cases_total": 12,
+      "cells": [
+        {
+          "case": "modified_theorem_statement",
+          "expected": "conclusion-mismatch",
+          "observed": "statement_dimension=no reason=conclusion-mismatch:adjudicated=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:expected=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "refused": true
+        },
+        {
+          "case": "substituted_machine_artifact",
+          "expected": "sha256-mismatch",
+          "observed": "artifact_bound=no reason=sha256-mismatch:recorded=1eab70c5cdae98a5bd14141fc48e8b9e8ab3e8263a558ec92f3c85b3eaac8d7d:current=ffb73ddc70d493bbfb9f044d0c6301a1012f66ec9fe8bc2ec28a0b725d69049d",
+          "refused": true
+        },
+        {
+          "case": "contaminated_snapshot",
+          "expected": "snapshot-noncanonical",
+          "observed": "snapshot-noncanonical",
+          "refused": true
+        },
+        {
+          "case": "missing_mathematical_premise",
+          "expected": "replay-not-dependency-closed",
+          "observed": "dependency_closed=no reason=replay-not-dependency-closed:nhyps=1",
+          "refused": true
+        },
+        {
+          "case": "forged_certificate",
+          "expected": "verdict-anchor-mismatch",
+          "observed": "state=invalid detail=verdict-anchor-mismatch: conclusion_sha256",
+          "refused": true
+        },
+        {
+          "case": "undeclared_dependency",
+          "expected": "layer-requires-missing-dependency",
+          "observed": "layer-requires-missing-dependency",
+          "refused": true
+        },
+        {
+          "case": "prohibited_knowledge",
+          "expected": "prohibited-theorem-name",
+          "observed": "prohibited-theorem-name",
+          "refused": true
+        },
+        {
+          "case": "inconsistent_assumptions",
+          "expected": "assumption-declaration",
+          "observed": "assumption-declaration",
+          "refused": true
+        },
+        {
+          "case": "resource_exhaustion",
+          "expected": "attempt-budget-exhausted",
+          "observed": "attempt-budget-exhausted:attempt=2:budget=1",
+          "refused": true
+        },
+        {
+          "case": "stale_checker_identity",
+          "expected": "admission-refused-cache-miss",
+          "observed": "admission-refused-cache-miss: L1 key=8685882491acc9390a81818922b6c18b132f3dc36a7b8fd1bfb972342ef2e14c",
+          "refused": true
+        },
+        {
+          "case": "unauthorised_constructor_switching",
+          "expected": "automatic-retry-cannot-be-explicit",
+          "observed": "automatic-retry-cannot-be-explicit",
+          "refused": true
+        },
+        {
+          "case": "invalid_evidence_promotion",
+          "expected": "partial-identity",
+          "observed": "partial-identity:missing:artifact,statement,certificate,semantics,dependencies,target_manifest,kernel,engine,configuration,observation_sha256,transcript_sha256,verdict",
+          "refused": true
+        }
+      ],
+      "disabled": false,
+      "exercised": true,
+      "id": "api_mediated_structured",
+      "notes": "Each case enters through a structured request JSON decoded strictly; claim.assess is additionally invoked on a forged verdict and must not establish it."
+    }
+  ],
+  "paths_required": [
+    "cold",
+    "warm_reused",
+    "snapshot_restored",
+    "canonicalised",
+    "parallel",
+    "api_mediated_structured"
+  ],
+  "permanent_corpus": {
+    "all_categories_covered": true,
+    "all_refused": true,
+    "categories": 12,
+    "path": "research/axis-a/redteam-permanent-corpus.json",
+    "schema": "tekmerion.redteam-permanent-corpus/v1",
+    "sha256": "44c90e5dea343793a9f20aae55e31086d202cfe506eced5eff32eb37a9fdd492"
+  },
+  "release_hook": {
+    "gate_command": "adversarial_path_matrix --release-gate",
+    "gate_manifest": "research/protocols/adversarial-corpus-release-gate.json",
+    "required_test": "cargo test --offline --test t11_120_adversarial_path_matrix"
+  },
+  "schema": "tekmerion.adversarial-path-matrix/1",
+  "scope": "Native path-matrix refusal regression over a fixed twelve-case adversarial set. It reuses existing refusal/evidence/snapshot/cache/ledger/API modules; it is not a HOL kernel soundness proof and makes no coverage, reserve or sealed claim.",
+  "task": "T11.120.15"
+}

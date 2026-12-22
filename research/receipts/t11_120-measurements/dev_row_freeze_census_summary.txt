@@ -1,0 +1,12 @@
+rows_total=55 reemitted=44 drifted=11 input_drift=0 errors=0 all_rows_reemitted=False
+arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT | drifted | constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []
+arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT | drifted | constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []
+arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT | drifted | unrecognised postcondition equality shape
+arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)
+arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)
+arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)
+arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)
+arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)
+arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT | drifted | REFUSED by structure: "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)
+x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT | drifted | constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []
+x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT | drifted | constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []

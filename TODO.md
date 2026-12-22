@@ -142,6 +142,15 @@ the existing T11.119 entries rather than dropping either statement.
   add absolute/canonical path resolution and a preflight assertion/test that
   the rehearsed path and the executed path are identical before launch.
   *Acceptance:* guard/tool test and receipt; pushed/mirrored.
+  *Progress (orchestrator verification/publication pending):* native
+  `rehearsal_path_guard` module/CLI canonicalises relative/absolute/symlink/`..`
+  paths and fails closed with typed refusals (`rehearsed-run-mismatch`,
+  `root-mismatch`, `reserved-path`, `driver-mismatch`, `outside-repository`);
+  `sealed_spend_gate::evaluate_plan_only_target` calls the guard before launch.
+  4 new tests pass; evidence in
+  `research/receipts/t11_120_guards_census_metrics_adversarial.md`. Shell/OCaml
+  drivers were not modified; the guard is enforced in the native production
+  preflight path.
 
 - [ ] **T11.120.6 (P0) Regenerate the drifted `cmul` dev row under the current
   contract and re-settle its 100 mutants.** Regenerate the private `cmul` dev
@@ -157,6 +166,15 @@ the existing T11.119 entries rather than dropping either statement.
   (catching row/engine drift such as the legacy-guard mismatch automatically),
   with permanent tests and report/`--check`. *Acceptance:* tool/check/tests/
   report/receipt; pushed/mirrored.
+  *Progress (orchestrator verification/publication pending):* native
+  `dev_row_freeze_census` module/CLI reads only committed dev metadata/queries/
+  objects, verifies frozen emitter digests, and runs the frozen emitter
+  `--plan-only` over all 55 rows; 3 new tests cover fresh, drifted, input-drift,
+  missing/renamed-input and frozen-mismatch cases. Current committed census
+  report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9,
+  `madd` n4; exact reasons in
+  `research/receipts/t11_120-measurements/dev_row_freeze_census.json`), so
+  `--check` honestly exits 1 until T11.120.6/generator drift is repaired.
 
 - [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
   priority 1).** Repair/replace through sanctioned generation/admission tooling
@@ -206,6 +224,15 @@ the existing T11.119 entries rather than dropping either statement.
   strictly admissible coverage, with desired trajectories and honest
   denominators. *Acceptance:* deterministic derived metric tool/report/tests/
   docs; pushed/mirrored.
+  *Progress (orchestrator verification/publication pending):* native
+  `math_dependency_metrics` module/CLI derives `L_math = 279/81 = 3.444444`,
+  26 three-inventory certified primitives, `279/26 = 10.730769` obligations per
+  primitive, strict self-contained coverage `246/898 = 27.394209%`, routine-
+  specific text `3` over 7 official records, unfamiliar `5/5` over 5 dev
+  records, and aggregate effort `380.649014` s / `10.017921` sessions per
+  accepted obligation (construction-linked sample `199.479000` s over 5 rows).
+  Two new tests pass; deterministic reports in
+  `research/axis-a/math-dependency-compression-metrics.{json,md}` and receipt.
 
 - [ ] **T11.120.13 (P0) Certified generalisation and integrated bound synthesis
   (review priorities 5 & 6; extends T11.119.11).** Extend exact certified bound
@@ -228,6 +255,16 @@ the existing T11.119 entries rather than dropping either statement.
   an invalid result must not be accepted because it enters through a different
   path. *Acceptance:* path-matrix tests/tool/report + release/issuance hook and
   receipt; pushed/mirrored.
+  *Progress (orchestrator verification/publication pending):* native
+  `adversarial_path_matrix` module/CLI exercises 12 categories x 6 paths
+  (cold, warm/reused, snapshot-restored, canonicalised, parallel,
+  API-mediated/structured) = 72/72 refused; report in
+  `research/axis-a/adversarial-path-matrix.{json,md}`; hook manifest
+  `research/protocols/adversarial-corpus-release-gate.json` and native
+  `--release-gate` refuse missing/disabled/tampered paths (3 new tests pass).
+  The dedicated reference API route is additionally exercised on the forged
+  verdict via `claim.assess`; broader API coverage is named in report
+  limitations.
 
 - [ ] **T11.120.16 (P0) Keep executable Rust–Lean refinement (G3), verdict
   integrity and independent evaluation continuously advanced (continuous

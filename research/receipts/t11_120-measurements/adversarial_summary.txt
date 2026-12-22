@@ -1,0 +1,1 @@
+paths=6/6 cells=72/72 disabled=0 all_paths_refused=True

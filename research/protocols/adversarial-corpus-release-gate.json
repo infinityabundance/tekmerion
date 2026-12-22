@@ -1,0 +1,55 @@
+{
+  "schema": "tekmerion.adversarial-corpus-release-gate/1",
+  "task": "T11.120.15",
+  "what": "Release and authoritative-issuance hook requiring the permanent adversarial corpus and the six-path adversarial path matrix to be green. The native gate refuses a missing, disabled or semantically tampered path/report.",
+  "required_paths": [
+    "cold",
+    "warm_reused",
+    "snapshot_restored",
+    "canonicalised",
+    "parallel",
+    "api_mediated_structured"
+  ],
+  "required_cases": [
+    "modified_theorem_statement",
+    "substituted_machine_artifact",
+    "contaminated_snapshot",
+    "missing_mathematical_premise",
+    "forged_certificate",
+    "undeclared_dependency",
+    "prohibited_knowledge",
+    "inconsistent_assumptions",
+    "resource_exhaustion",
+    "stale_checker_identity",
+    "unauthorised_constructor_switching",
+    "invalid_evidence_promotion"
+  ],
+  "required_checks": [
+    {
+      "id": "permanent-adversarial-corpus",
+      "kind": "native-gate",
+      "command": "target/debug/redteam_corpus --json"
+    },
+    {
+      "id": "adversarial-path-matrix-tests",
+      "kind": "test",
+      "command": "cargo test --offline --test t11_120_adversarial_path_matrix"
+    },
+    {
+      "id": "adversarial-path-matrix-release-gate",
+      "kind": "native-gate",
+      "command": "target/debug/adversarial_path_matrix --release-gate"
+    }
+  ],
+  "report": {
+    "path": "research/axis-a/adversarial-path-matrix.json",
+    "sha256": "1ea0411a216e47d6be6b8ade69408ba9bd8d04eeeb9f305f7e188a11f1d96ae3"
+  },
+  "test_files": [
+    {
+      "path": "tests/t11_120_adversarial_path_matrix.rs",
+      "sha256": "5b9722ccc04d8d37af1c235b62a0d3a34f3fb006c991af9471f1839169442a7d"
+    }
+  ],
+  "note": "Every applicable release/issuance check is mandatory; a path catalogued but disabled or a report whose hash or semantics disagree fails closed."
+}

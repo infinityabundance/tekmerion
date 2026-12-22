@@ -5,6 +5,7 @@
 //! `native::check` never calls them.
 
 pub mod acceleration_policy;
+pub mod adversarial_path_matrix;
 pub mod agent_usability;
 pub mod ai_consumer;
 pub mod answer_self_containment;
@@ -83,6 +84,7 @@ pub mod dev_invariant_placement_demo;
 pub mod dev_invariant_placement_placement;
 pub mod dev_native_child;
 pub mod dev_research_scheduler_schedule;
+pub mod dev_row_freeze_census;
 pub mod dev_todo_tracker_parser;
 pub mod dev_todo_tracker_review;
 pub mod dev_todo_tracker_storage;
@@ -157,6 +159,7 @@ pub mod linear_bound_cert;
 pub mod lowering;
 pub mod lrat_trim;
 pub mod marginal_cost;
+pub mod math_dependency_metrics;
 pub mod math_state_snapshot;
 pub mod mathematical_transaction;
 pub mod measurement_regex;
@@ -211,6 +214,7 @@ pub mod redteam_corpus;
 pub mod redteam_pipeline;
 pub mod refcheck;
 pub mod reference_api;
+pub mod rehearsal_path_guard;
 pub mod research_dashboard;
 pub mod reserve_entrypoint_reachability;
 pub mod reserve_populations;

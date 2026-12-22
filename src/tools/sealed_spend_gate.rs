@@ -276,6 +276,17 @@ pub fn evaluate_plan_only_target(
     if !jail.is_file() {
         refuse!(format!("jail-driver-missing: {}", jail.display()));
     }
+    // T11.120.3 rehearsed-path equals run-path guard: canonicalise the driver,
+    // repository root and public inputs before launch and fail closed on a
+    // copied-driver ROOT drift (for example a driver copied under .bench/).
+    if let Err(refusal) = crate::tools::rehearsal_path_guard::preflight_plan_only(
+        repo,
+        &jail,
+        Some(&object_path),
+        Some(&query_path),
+    ) {
+        refuse!(format!("path-guard: {refusal}"));
+    }
     set_field(
         &mut base_fields,
         "emitter",

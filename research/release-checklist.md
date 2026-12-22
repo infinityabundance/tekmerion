@@ -78,6 +78,9 @@ actual output (stored under `research/receipts/`).
       `9233c5e3…` 29796, `ef7adfbd…` 26521, `f98efcd3…` 30550).
 - [ ] `research/axis-a/coverage.csv` still `279 official_accepted` (ARM 128, x86 151), and
       `research/axis-a/coverage-summary.json` agrees; no ledger or aggregate file touched.
+- [ ] Adversarial corpus gate green: `target/debug/adversarial_path_matrix --release-gate`
+      (required checks recorded in `research/protocols/adversarial-corpus-release-gate.json`;
+      every catalogued path exercised and every case refused on every path).
 
 ## 8. Release mechanics
 

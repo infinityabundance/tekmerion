@@ -1,0 +1,833 @@
+//! Automatic dev-row freeze-drift census check (T11.120.7).
+//! **Not on the verdict path.**
+//!
+//! Reads only committed dev-corpus metadata (`research/dev-corpus/*/manifest.json`,
+//! `sealed-manifest.json`, the committed query/object files named by each row,
+//! and `research/sealed/frozen.json`).  Never opens a `.bench` proof path or an
+//! answer text.  For every committed dev row it runs the frozen emitter in
+//! `--plan-only` mode and reports whether the current freeze can re-emit the
+//! row's route/plan without writing an answer.  Refusals are reported as
+//! `drifted` with the exact emitter reason; missing or renamed inputs fail
+//! closed.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use crate::tools::gov_util;
+use crate::tools::json;
+use crate::tools::measurement_util::PValue;
+
+use crate::tools::sha256;
+use crate::tools::subprocess::{self, SubprocessOptions};
+
+pub const SCHEMA: &str = "tekmerion.dev-row-freeze-census/1";
+pub const TASK: &str = "T11.120.7";
+pub const DEFAULT_FROZEN_REL: &str = "research/sealed/frozen.json";
+pub const DEFAULT_REPORT_REL: &str =
+    "research/receipts/t11_120-measurements/dev_row_freeze_census.json";
+
+pub const CORPUS_DIRS: [&str; 6] = ["cmul", "cmul-real", "mod", "mont", "tomont", "tomont-real"];
+pub const SEALED_MANIFEST_CORPORA: [&str; 5] =
+    ["cmul", "cmul-real", "mont", "tomont", "tomont-real"];
+pub const DEFAULT_EMITTER_TIMEOUT_SECS: u64 = 30;
+
+fn root_dir() -> PathBuf {
+    std::env::var("TEKMERION_REPO_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
+}
+
+fn is_hex64(text: &str) -> bool {
+    text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+fn rel(root: &Path, path: &Path) -> String {
+    gov_util::realpath_string(path)
+        .strip_prefix(&format!("{}/", gov_util::realpath_string(root)))
+        .map(str::to_string)
+        .unwrap_or_else(|| path.to_string_lossy().replace('\\', "/"))
+}
+
+#[derive(Debug, Clone)]
+pub struct Row {
+    pub task: String,
+    pub corpus: String,
+    pub arch: String,
+    pub op: String,
+    pub theorem: String,
+    pub symbol: String,
+    pub manifest_rel: String,
+    pub manifest_section: String,
+    pub object_rel: String,
+    pub query_rel: String,
+    pub object_sha256_expected: String,
+    pub query_sha256_expected: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct InputDigest {
+    pub path: String,
+    pub sha256: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct EmitterInfo {
+    pub mode: String,
+    pub arm_path: PathBuf,
+    pub x86_path: PathBuf,
+    pub arm_rel: String,
+    pub x86_rel: String,
+    pub arm_sha256: String,
+    pub x86_sha256: String,
+    pub frozen_rel: Option<String>,
+    pub frozen_sha256: Option<String>,
+}
+
+impl EmitterInfo {
+    fn to_pv(&self) -> PValue {
+        PValue::obj(vec![
+            ("mode", PValue::str(self.mode.clone())),
+            (
+                "arm",
+                PValue::obj(vec![
+                    ("path", PValue::str(self.arm_rel.clone())),
+                    ("sha256", PValue::str(self.arm_sha256.clone())),
+                ]),
+            ),
+            (
+                "x86",
+                PValue::obj(vec![
+                    ("path", PValue::str(self.x86_rel.clone())),
+                    ("sha256", PValue::str(self.x86_sha256.clone())),
+                ]),
+            ),
+            (
+                "frozen",
+                match &self.frozen_rel {
+                    Some(p) => PValue::obj(vec![
+                        ("path", PValue::str(p.clone())),
+                        (
+                            "sha256",
+                            PValue::str(self.frozen_sha256.clone().unwrap_or_default()),
+                        ),
+                    ]),
+                    None => PValue::Null,
+                },
+            ),
+        ])
+    }
+}
+
+fn section_default_arch(corpus: &str, section: &str) -> Option<&'static str> {
+    if section.starts_with("x86") {
+        return Some("x86");
+    }
+    match corpus {
+        "mod" => Some("x86"),
+        "mont" => Some("arm"),
+        _ => None,
+    }
+}
+
+fn row_op(symbol: &str) -> Option<&'static str> {
+    if symbol.starts_with("bignum_demont") {
+        Some("demont")
+    } else if symbol.starts_with("bignum_montmul") {
+        Some("montmul")
+    } else if symbol.starts_with("bignum_madd") {
+        Some("madd")
+    } else if symbol.starts_with("bignum_cmul") {
+        Some("cmul")
+    } else if symbol.starts_with("bignum_mod") {
+        Some("mod")
+    } else if symbol.starts_with("bignum_tomont") {
+        Some("tomont")
+    } else {
+        None
+    }
+}
+
+fn walk_rows(
+    value: &PValue,
+    corpus: &str,
+    manifest_rel: &str,
+    section: &str,
+    arch_hint: Option<&str>,
+    rows: &mut Vec<Row>,
+) -> Result<(), String> {
+    match value {
+        PValue::Arr(items) => {
+            for item in items {
+                walk_rows(item, corpus, manifest_rel, section, arch_hint, rows)?;
+            }
+        }
+        PValue::Obj(members) => {
+            let has_row_fields = members.iter().any(|(k, _)| k == "theorem")
+                && members.iter().any(|(k, _)| k == "source");
+            if has_row_fields {
+                let row = PValue::obj(
+                    members
+                        .iter()
+                        .map(|(k, v)| (k.as_str(), v.clone()))
+                        .collect(),
+                );
+                let get = |k: &str| -> Result<String, String> {
+                    row.get_str(k)
+                        .map(|s| s.to_string())
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or_else(|| {
+                            format!("{manifest_rel}: row in section {section} is missing {k}")
+                        })
+                };
+                let source = get("source")?;
+                let theorem = get("theorem")?;
+                let query = get("query")?;
+                let object = get("object")?;
+                let object_sha = get("object_sha256")?;
+                let query_sha = get("query_sha256")?;
+                if !is_hex64(&object_sha) || !is_hex64(&query_sha) {
+                    return Err(format!(
+                        "{manifest_rel}: row {theorem} has malformed object/query digest"
+                    ));
+                }
+                let symbol = row
+                    .get_str("symbol")
+                    .map(str::to_string)
+                    .or_else(|| {
+                        row.get_str("mc_name")
+                            .map(|s| s.strip_suffix("_mc").unwrap_or(s).to_string())
+                    })
+                    .or_else(|| source.rsplit_once('.').map(|(stem, _)| stem.to_string()))
+                    .ok_or_else(|| format!("{manifest_rel}: row {theorem} has no symbol"))?;
+                let arch = row
+                    .get_str("arch")
+                    .map(str::to_string)
+                    .or_else(|| arch_hint.map(str::to_string))
+                    .or_else(|| section_default_arch(corpus, section).map(str::to_string))
+                    .ok_or_else(|| {
+                        format!("{manifest_rel}: cannot determine arch for {theorem}")
+                    })?;
+                let op = row_op(&symbol)
+                    .ok_or_else(|| format!("{manifest_rel}: cannot determine op for {symbol}"))?;
+                let task = format!("{arch}.{symbol}.{theorem}");
+                rows.push(Row {
+                    task,
+                    corpus: corpus.to_string(),
+                    arch,
+                    op: op.to_string(),
+                    theorem,
+                    symbol,
+                    manifest_rel: manifest_rel.to_string(),
+                    manifest_section: section.to_string(),
+                    object_rel: format!("research/dev-corpus/{corpus}/{object}"),
+                    query_rel: format!("research/dev-corpus/{corpus}/{query}"),
+                    object_sha256_expected: object_sha,
+                    query_sha256_expected: query_sha,
+                });
+            } else {
+                for (key, child) in members {
+                    let next_section = if section.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{section}.{key}")
+                    };
+                    let next_hint = if key == "x86" { Some("x86") } else { arch_hint };
+                    walk_rows(child, corpus, manifest_rel, &next_section, next_hint, rows)?;
+                }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub fn collect_rows(root: &Path) -> Result<(Vec<Row>, Vec<InputDigest>), String> {
+    let mut rows: Vec<Row> = Vec::new();
+    let mut inputs: Vec<InputDigest> = Vec::new();
+    for corpus in CORPUS_DIRS {
+        let manifest_rel = format!("research/dev-corpus/{corpus}/manifest.json");
+        let manifest_path = root.join(&manifest_rel);
+        let bytes = fs::read(&manifest_path)
+            .map_err(|error| format!("missing-input: {manifest_rel}: {error}"))?;
+        inputs.push(InputDigest {
+            path: manifest_rel.clone(),
+            sha256: sha256::hex(&bytes),
+        });
+        let doc = json::parse_exact(&bytes)
+            .map_err(|error| format!("{manifest_rel}: invalid JSON: {error}"))?;
+        let pv = PValue::from_json(&doc);
+        walk_rows(&pv, corpus, &manifest_rel, "", None, &mut rows)?;
+    }
+    for corpus in SEALED_MANIFEST_CORPORA {
+        let rel_path = format!("research/dev-corpus/{corpus}/sealed-manifest.json");
+        let path = root.join(&rel_path);
+        let bytes =
+            fs::read(&path).map_err(|error| format!("missing-input: {rel_path}: {error}"))?;
+        inputs.push(InputDigest {
+            path: rel_path.clone(),
+            sha256: sha256::hex(&bytes),
+        });
+        let doc = json::parse_exact(&bytes)
+            .map_err(|error| format!("{rel_path}: invalid JSON: {error}"))?;
+        let pv = PValue::from_json(&doc);
+        let tasks = pv
+            .get("tasks")
+            .and_then(PValue::as_arr)
+            .ok_or_else(|| format!("{rel_path}: tasks is not an array"))?;
+        for (index, task_row) in tasks.iter().enumerate() {
+            let task = task_row
+                .get_str("task")
+                .ok_or_else(|| format!("{rel_path}: tasks[{index}].task is missing"))?;
+            if !rows.iter().any(|row| row.task == task) {
+                return Err(format!(
+                    "{rel_path}: sealed task {task} is not present in {corpus}/manifest.json"
+                ));
+            }
+        }
+    }
+    rows.sort_by(|a, b| a.task.cmp(&b.task));
+    for pair in rows.windows(2) {
+        if pair[0].task == pair[1].task {
+            return Err(format!("duplicate dev row task: {}", pair[0].task));
+        }
+    }
+    if rows.is_empty() {
+        return Err("no committed dev rows discovered".to_string());
+    }
+    inputs.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok((rows, inputs))
+}
+
+fn emitter_info(
+    root: &Path,
+    emitter_override: Option<&Path>,
+    frozen_override: Option<&Path>,
+) -> Result<EmitterInfo, String> {
+    if let Some(emitter) = emitter_override {
+        let canonical = if emitter.is_absolute() {
+            gov_util::realpath_py(emitter)
+        } else {
+            gov_util::realpath_py(&root.join(emitter))
+        };
+        if !canonical.is_file() {
+            return Err(format!("emitter-missing: {}", emitter.display()));
+        }
+        let digest =
+            sha256::hex_file(&canonical).map_err(|e| format!("emitter-unreadable: {e}"))?;
+        let display = rel(root, &canonical);
+        return Ok(EmitterInfo {
+            mode: "explicit-override".to_string(),
+            arm_path: canonical.clone(),
+            x86_path: canonical.clone(),
+            arm_rel: display.clone(),
+            x86_rel: display,
+            arm_sha256: digest.clone(),
+            x86_sha256: digest,
+            frozen_rel: None,
+            frozen_sha256: None,
+        });
+    }
+    let frozen_rel = frozen_override
+        .map(|p| p.to_string_lossy().replace('\\', "/"))
+        .unwrap_or_else(|| DEFAULT_FROZEN_REL.to_string());
+    let frozen_path = if frozen_override.map(|p| p.is_absolute()).unwrap_or(false) {
+        frozen_override.unwrap().to_path_buf()
+    } else {
+        root.join(&frozen_rel)
+    };
+    let bytes =
+        fs::read(&frozen_path).map_err(|error| format!("missing-input: {frozen_rel}: {error}"))?;
+    let frozen_sha = sha256::hex(&bytes);
+    let doc = json::parse_exact(&bytes)
+        .map_err(|error| format!("{frozen_rel}: invalid JSON: {error}"))?;
+    let pv = PValue::from_json(&doc);
+    let rows = pv
+        .get("engine_binaries")
+        .and_then(PValue::as_arr)
+        .ok_or_else(|| format!("{frozen_rel}: engine_binaries is not an array"))?;
+    let resolve = |name: &str| -> Result<(PathBuf, String, String), String> {
+        let entry = rows
+            .iter()
+            .find(|row| row.get_str("name") == Some(name))
+            .ok_or_else(|| format!("{frozen_rel}: engine binary {name} missing"))?;
+        let expected = entry
+            .get_str("sha256")
+            .ok_or_else(|| format!("{frozen_rel}: engine binary {name} sha256 missing"))?
+            .to_string();
+        let path_rel = entry
+            .get_str("path")
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("target/release/{name}"));
+        let path = if Path::new(&path_rel).is_absolute() {
+            PathBuf::from(&path_rel)
+        } else {
+            root.join(&path_rel)
+        };
+        let canonical = gov_util::realpath_py(&path);
+        if !canonical.is_file() {
+            return Err(format!("frozen-emitter-absent: {path_rel}"));
+        }
+        let actual = sha256::hex_file(&canonical).map_err(|e| format!("{path_rel}: {e}"))?;
+        if actual != expected {
+            return Err(format!(
+                "frozen-emitter-mismatch: {path_rel} sha256={actual} expected={expected}"
+            ));
+        }
+        Ok((canonical, path_rel, actual))
+    };
+    let (arm_path, arm_rel, arm_sha) = resolve("emit")?;
+    let (x86_path, x86_rel, x86_sha) = resolve("emit_x86")?;
+    Ok(EmitterInfo {
+        mode: "frozen".to_string(),
+        arm_path,
+        x86_path,
+        arm_rel,
+        x86_rel,
+        arm_sha256: arm_sha,
+        x86_sha256: x86_sha,
+        frozen_rel: Some(frozen_rel),
+        frozen_sha256: Some(frozen_sha),
+    })
+}
+
+fn last_nonempty_line(text: &str) -> String {
+    text.lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or("")
+        .to_string()
+}
+
+fn parse_plan_only_fields(stdout: &str) -> Option<Vec<(String, String)>> {
+    for line in stdout.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("PLAN_ONLY ") {
+            let mut fields = Vec::new();
+            for token in rest.split_whitespace() {
+                if let Some((k, v)) = token.split_once('=') {
+                    fields.push((k.to_string(), v.to_string()));
+                }
+            }
+            return Some(fields);
+        }
+    }
+    None
+}
+
+fn field<'a>(fields: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    fields
+        .iter()
+        .find(|(k, _)| k == key)
+        .map(|(_, v)| v.as_str())
+}
+
+fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64) -> PValue {
+    let object_path = root.join(&row.object_rel);
+    let query_path = root.join(&row.query_rel);
+    let object_actual = fs::read(&object_path).ok().map(|b| sha256::hex(&b));
+    let query_actual = fs::read(&query_path).ok().map(|b| sha256::hex(&b));
+    let mut status = "reemitted".to_string();
+    let mut reason = String::new();
+    let mut returncode = PValue::Null;
+    let mut stdout = String::new();
+    let mut stderr = String::new();
+    let mut command: Vec<String> = Vec::new();
+    let (emitter_path, emitter_rel, emitter_sha) = if row.arch == "arm" {
+        (&emitters.arm_path, &emitters.arm_rel, &emitters.arm_sha256)
+    } else {
+        (&emitters.x86_path, &emitters.x86_rel, &emitters.x86_sha256)
+    };
+    match (&object_actual, &query_actual) {
+        (Some(got), _) if *got != row.object_sha256_expected => {
+            status = "input-drift".to_string();
+            reason = format!(
+                "object-sha256-mismatch: expected={} actual={got}",
+                row.object_sha256_expected
+            );
+        }
+        (None, _) => {
+            status = "input-drift".to_string();
+            reason = format!("object-missing: {}", row.object_rel);
+        }
+        (_, Some(got)) if *got != row.query_sha256_expected => {
+            status = "input-drift".to_string();
+            reason = format!(
+                "query-sha256-mismatch: expected={} actual={got}",
+                row.query_sha256_expected
+            );
+        }
+        (_, None) => {
+            status = "input-drift".to_string();
+            reason = format!("query-missing: {}", row.query_rel);
+        }
+        _ => {
+            let dev_root = format!("research/dev-corpus/{}", row.corpus);
+            command = vec![
+                emitter_rel.clone(),
+                "--task".to_string(),
+                row.task.clone(),
+                "--op".to_string(),
+                row.op.clone(),
+                "--query".to_string(),
+                row.query_rel.clone(),
+                "--theorem".to_string(),
+                row.theorem.clone(),
+                "--object".to_string(),
+                row.object_rel.clone(),
+                "--dev-object-root".to_string(),
+                dev_root,
+                "--plan-only".to_string(),
+            ];
+            let argv: Vec<String> = std::iter::once(emitter_path.to_string_lossy().into_owned())
+                .chain(command.iter().skip(1).cloned())
+                .collect();
+            let options = SubprocessOptions {
+                cwd: Some(root.to_path_buf()),
+                timeout_ms: Some(timeout_secs * 1000),
+                max_output_bytes: 256 * 1024,
+                ..SubprocessOptions::default()
+            };
+            match subprocess::run(&argv, &options) {
+                Err(error) => {
+                    status = "error".to_string();
+                    reason = format!("emitter-launch-error: {error}");
+                }
+                Ok(output) => {
+                    returncode = PValue::Int(output.exit_code.unwrap_or(-1) as i64);
+                    stdout = output.stdout_lossy();
+                    stderr = output.stderr_lossy();
+                    if output.timed_out {
+                        status = "drifted".to_string();
+                        reason = "plan-only-timeout".to_string();
+                    } else if output.exit_code != Some(0) {
+                        status = "drifted".to_string();
+                        reason = last_nonempty_line(&stderr);
+                        if reason.is_empty() {
+                            reason = format!("rc={:?}", output.exit_code);
+                        }
+                    } else if let Some(fields) = parse_plan_only_fields(&stdout) {
+                        let out_value = field(&fields, "out").unwrap_or("");
+                        let arch_value = field(&fields, "arch").unwrap_or("");
+                        let op_value = field(&fields, "op").unwrap_or("");
+                        let task_value = field(&fields, "task").unwrap_or("");
+                        if out_value != "unwritten" {
+                            status = "drifted".to_string();
+                            reason = format!("plan-only-wrote-output: out={out_value}");
+                        } else if arch_value != row.arch || op_value != row.op {
+                            status = "drifted".to_string();
+                            reason = format!(
+                                "plan-only-summary-mismatch: arch={arch_value} expected={} op={op_value} expected={}",
+                                row.arch, row.op
+                            );
+                        } else if task_value != row.task && task_value != row.theorem {
+                            status = "drifted".to_string();
+                            reason = format!(
+                                "plan-only-task-mismatch: task={task_value} expected={} or {}",
+                                row.task, row.theorem
+                            );
+                        }
+                    } else {
+                        status = "drifted".to_string();
+                        reason = "plan-only-line-missing".to_string();
+                    }
+                }
+            }
+        }
+    }
+    PValue::obj(vec![
+        ("row_id", PValue::str(row.task.clone())),
+        ("task", PValue::str(row.task.clone())),
+        ("corpus", PValue::str(row.corpus.clone())),
+        ("arch", PValue::str(row.arch.clone())),
+        ("op", PValue::str(row.op.clone())),
+        ("theorem", PValue::str(row.theorem.clone())),
+        ("symbol", PValue::str(row.symbol.clone())),
+        ("manifest", PValue::str(row.manifest_rel.clone())),
+        (
+            "manifest_section",
+            PValue::str(row.manifest_section.clone()),
+        ),
+        ("object", PValue::str(row.object_rel.clone())),
+        ("query", PValue::str(row.query_rel.clone())),
+        (
+            "object_sha256_expected",
+            PValue::str(row.object_sha256_expected.clone()),
+        ),
+        (
+            "object_sha256_actual",
+            object_actual.map(PValue::Str).unwrap_or(PValue::Null),
+        ),
+        (
+            "query_sha256_expected",
+            PValue::str(row.query_sha256_expected.clone()),
+        ),
+        (
+            "query_sha256_actual",
+            query_actual.map(PValue::Str).unwrap_or(PValue::Null),
+        ),
+        ("status", PValue::str(status)),
+        ("reason", PValue::str(reason)),
+        ("emitter", PValue::str(emitter_rel.clone())),
+        ("emitter_sha256", PValue::str(emitter_sha.clone())),
+        ("returncode", returncode),
+        ("stdout", PValue::str(stdout)),
+        ("stderr", PValue::str(stderr)),
+        (
+            "command",
+            PValue::Arr(command.into_iter().map(PValue::Str).collect()),
+        ),
+    ])
+}
+
+pub fn build_report(
+    root: &Path,
+    frozen_override: Option<&Path>,
+    emitter_override: Option<&Path>,
+    timeout_secs: u64,
+) -> Result<PValue, String> {
+    let (rows, mut inputs) = collect_rows(root)?;
+    let emitters = emitter_info(root, emitter_override, frozen_override)?;
+    if let (Some(path), Some(sha)) = (&emitters.frozen_rel, &emitters.frozen_sha256) {
+        inputs.push(InputDigest {
+            path: path.clone(),
+            sha256: sha.clone(),
+        });
+    }
+    inputs.sort_by(|a, b| a.path.cmp(&b.path));
+    let row_values: Vec<PValue> = rows
+        .iter()
+        .map(|row| census_row(root, row, &emitters, timeout_secs))
+        .collect();
+    let count_status = |wanted: &str| -> i64 {
+        row_values
+            .iter()
+            .filter(|r| r.get_str("status") == Some(wanted))
+            .count() as i64
+    };
+    let total = row_values.len() as i64;
+    let reemitted = count_status("reemitted");
+    let drifted = count_status("drifted");
+    let input_drift = count_status("input-drift");
+    let errors = count_status("error");
+    let all_reemitted = total > 0 && reemitted == total;
+    Ok(PValue::obj(vec![
+        ("schema", PValue::str(SCHEMA)),
+        ("task", PValue::str(TASK)),
+        (
+            "scope",
+            PValue::str(
+                "Every row in the six committed research/dev-corpus manifests is checked with the frozen emitter in --plan-only mode. Only committed metadata, queries and objects are read; no .bench proof path and no answer text is opened. Plan-only writes no answer.",
+            ),
+        ),
+        (
+            "inputs",
+            PValue::Arr(
+                inputs
+                    .iter()
+                    .map(|i| {
+                        PValue::obj(vec![
+                            ("path", PValue::str(i.path.clone())),
+                            ("sha256", PValue::str(i.sha256.clone())),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+        ("emitters", emitters.to_pv()),
+        (
+            "counts",
+            PValue::obj(vec![
+                ("rows_total", PValue::int(total)),
+                ("reemitted", PValue::int(reemitted)),
+                ("drifted", PValue::int(drifted)),
+                ("input_drift", PValue::int(input_drift)),
+                ("errors", PValue::int(errors)),
+                ("all_rows_reemitted", PValue::Bool(all_reemitted)),
+            ]),
+        ),
+        ("all_rows_reemitted", PValue::Bool(all_reemitted)),
+        ("rows", PValue::Arr(row_values)),
+    ]))
+}
+
+pub fn render_json(report: &PValue) -> String {
+    format!("{}\n", report.dumps_pretty(2, true, true))
+}
+
+fn usage() -> &'static str {
+    "usage: dev_row_freeze_census [--root DIR] [--frozen PATH] [--emitter PATH] \
+     [--out PATH] [--timeout SECS] [--write|--check|--json]"
+}
+
+pub fn run_cli(argv: &[String]) -> i32 {
+    let mut root = root_dir();
+    let mut frozen: Option<PathBuf> = None;
+    let mut emitter: Option<PathBuf> = None;
+    let mut out = PathBuf::from(DEFAULT_REPORT_REL);
+    let mut timeout = DEFAULT_EMITTER_TIMEOUT_SECS;
+    let mut write = false;
+    let mut check = false;
+    let mut as_json = false;
+    let mut i = 0usize;
+    let take = |argv: &[String], i: &mut usize, flag: &str| -> Option<String> {
+        *i += 1;
+        match argv.get(*i) {
+            Some(v) => Some(v.clone()),
+            None => {
+                eprintln!("dev_row_freeze_census: {flag} needs a value");
+                None
+            }
+        }
+    };
+    while i < argv.len() {
+        match argv[i].as_str() {
+            "--root" => match take(argv, &mut i, "--root") {
+                Some(v) => root = PathBuf::from(v),
+                None => return 2,
+            },
+            "--frozen" => match take(argv, &mut i, "--frozen") {
+                Some(v) => frozen = Some(PathBuf::from(v)),
+                None => return 2,
+            },
+            "--emitter" => match take(argv, &mut i, "--emitter") {
+                Some(v) => emitter = Some(PathBuf::from(v)),
+                None => return 2,
+            },
+            "--out" => match take(argv, &mut i, "--out") {
+                Some(v) => out = PathBuf::from(v),
+                None => return 2,
+            },
+            "--timeout" => match take(argv, &mut i, "--timeout") {
+                Some(v) => match v.parse::<u64>() {
+                    Ok(n) if n >= 1 => timeout = n,
+                    _ => {
+                        eprintln!("dev_row_freeze_census: invalid --timeout {v:?}");
+                        return 2;
+                    }
+                },
+                None => return 2,
+            },
+            "--write" => write = true,
+            "--check" => check = true,
+            "--json" => as_json = true,
+            "-h" | "--help" => {
+                println!("{}", usage());
+                return 0;
+            }
+            other => {
+                eprintln!(
+                    "dev_row_freeze_census: unknown argument {other}\n{}",
+                    usage()
+                );
+                return 2;
+            }
+        }
+        i += 1;
+    }
+    if write && check {
+        eprintln!("dev_row_freeze_census: --write and --check are mutually exclusive");
+        return 2;
+    }
+    let report = match build_report(&root, frozen.as_deref(), emitter.as_deref(), timeout) {
+        Ok(report) => report,
+        Err(error) => {
+            eprintln!("dev_row_freeze_census: error: {error}");
+            return 1;
+        }
+    };
+    let json_text = render_json(&report);
+    let counts = report.get("counts").cloned().unwrap_or(PValue::Null);
+    let all_reemitted = report.get_bool("all_rows_reemitted") == Some(true);
+    let summary = format!(
+        "rows={} reemitted={} drifted={} input_drift={} errors={} all_rows_reemitted={}",
+        counts
+            .get("rows_total")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        counts
+            .get("reemitted")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        counts
+            .get("drifted")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        counts
+            .get("input_drift")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        counts
+            .get("errors")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        if all_reemitted { "true" } else { "false" }
+    );
+    if as_json {
+        print!("{json_text}");
+        return if all_reemitted { 0 } else { 1 };
+    }
+    if write {
+        let path = if out.is_absolute() {
+            out.clone()
+        } else {
+            root.join(&out)
+        };
+        if let Some(parent) = path.parent() {
+            if let Err(error) = fs::create_dir_all(parent) {
+                eprintln!(
+                    "dev_row_freeze_census: cannot create {}: {error}",
+                    parent.display()
+                );
+                return 1;
+            }
+        }
+        if let Err(error) = fs::write(&path, json_text.as_bytes()) {
+            eprintln!(
+                "dev_row_freeze_census: cannot write {}: {error}",
+                path.display()
+            );
+            return 1;
+        }
+        println!(
+            "dev_row_freeze_census: wrote {} bytes={} {}",
+            out.display(),
+            json_text.len(),
+            summary
+        );
+        return 0;
+    }
+    if check {
+        let path = if out.is_absolute() {
+            out.clone()
+        } else {
+            root.join(&out)
+        };
+        let actual = fs::read(&path).ok();
+        let matches = actual.as_deref() == Some(json_text.as_bytes());
+        if !matches {
+            println!(
+                "dev_row_freeze_census: check=FAILED mismatch={} {}",
+                out.display(),
+                summary
+            );
+            return 1;
+        }
+        if !all_reemitted {
+            println!("dev_row_freeze_census: check=FAILED drift {}", summary);
+            return 1;
+        }
+        println!(
+            "dev_row_freeze_census: OK report={} {}",
+            out.display(),
+            summary
+        );
+        return 0;
+    }
+    println!("dev_row_freeze_census: {}", summary);
+    if all_reemitted {
+        0
+    } else {
+        1
+    }
+}

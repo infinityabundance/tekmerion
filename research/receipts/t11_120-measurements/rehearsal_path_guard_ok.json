@@ -1,0 +1,13 @@
+{
+  "driver_canonical": "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail.sh",
+  "driver_repo_relative": "tools/sealed_jail.sh",
+  "driver_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+  "executed_root_canonical": "/mnt/1tb_kingston/Tekmerion",
+  "object_canonical": null,
+  "ok": true,
+  "query_canonical": null,
+  "rehearsed_root_canonical": "/mnt/1tb_kingston/Tekmerion",
+  "repo_root_canonical": "/mnt/1tb_kingston/Tekmerion",
+  "schema": "tekmerion.rehearsal-path-guard/1",
+  "task": "T11.120.3"
+}
