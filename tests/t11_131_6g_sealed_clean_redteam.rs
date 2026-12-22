@@ -528,6 +528,8 @@ fn sealed_clean_batch_plan_and_functions_parity() {
                 "--plan-only".into(),
                 "--available-gb".into(),
                 "70".into(),
+                "--available-cores".into(),
+                "8".into(),
             ],
         ),
         (

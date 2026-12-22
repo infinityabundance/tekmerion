@@ -23,6 +23,15 @@ use crate::tools::sealed_clean_image;
 use crate::tools::sha256;
 
 pub const CAP_DEFAULT: &str = "16G";
+/// Measured per-worker sealed-clean peak RSS plus margin (T11.118.12).  The
+/// earlier static 4G reservation is replaced by a measured peak (~0.3-0.5 GiB
+/// for the fork-server child) plus headroom, so the 16G aggregate budget can
+/// scale to available cores.  The aggregate budget check and fail-closed host
+/// memory preflight are unchanged.
+pub const DEFAULT_PER_WORKER_MEMORY_GB: i64 = 1;
+/// Headroom added to the measured per-worker peak before declaring the
+/// per-worker reservation (512 MiB).
+pub const DEFAULT_PER_WORKER_MEMORY_MARGIN_MB: i64 = 512;
 pub const ALLOWED_EXTRA_MODULES: [&str; 1] = ["x25_bignum_defs"];
 
 pub const FORBIDDEN_PATH_FRAGMENTS: [&str; 5] = [
@@ -929,13 +938,21 @@ pub fn available_memory_gb() -> Result<i64, String> {
     Err("available-memory-unreadable".to_string())
 }
 
-pub fn compute_worker_plan(
+pub fn available_cores() -> i64 {
+    std::thread::available_parallelism()
+        .map(|n| n.get() as i64)
+        .unwrap_or(1)
+        .max(1)
+}
+
+fn compute_worker_plan_inner(
     available_gb: i64,
     requested_workers: i64,
     memory_budget_gb: i64,
     per_worker_gb: i64,
     heavy_cap_gb: i64,
     hard_max_workers: i64,
+    available_cores: Option<i64>,
 ) -> Result<J, String> {
     for (name, value) in [
         ("available_gb", available_gb),
@@ -950,6 +967,11 @@ pub fn compute_worker_plan(
     }
     if requested_workers < 0 {
         return Err(format!("bad-requested-workers:{requested_workers}"));
+    }
+    if let Some(cores) = available_cores {
+        if cores <= 0 {
+            return Err(format!("bad-available-cores:{cores}"));
+        }
     }
     if available_gb < 3 * heavy_cap_gb {
         return Err(format!(
@@ -971,28 +993,89 @@ pub fn compute_worker_plan(
     if memory_safe_workers < 1 {
         return Err("memory-safe-workers-zero".to_string());
     }
+    let core_workers = available_cores.map(|cores| cores.min(hard_max_workers));
     let mut limit = hard_max_workers
         .min(budget_workers)
         .min(memory_safe_workers);
+    if let Some(core_workers) = core_workers {
+        limit = limit.min(core_workers);
+    }
     if requested_workers > 0 {
         limit = limit.min(requested_workers);
     }
     if limit < 1 {
         return Err("worker-limit-zero".to_string());
     }
-    Ok(J::obj([
-        ("available_gb", J::int(available_gb)),
-        ("requested_workers", J::int(requested_workers)),
-        ("max_workers", J::int(limit)),
-        ("memory_budget_gb", J::int(memory_budget_gb)),
-        ("memory_budget_mb", J::int(memory_budget_gb * 1024)),
-        ("per_worker_gb", J::int(per_worker_gb)),
-        ("per_worker_memory_mb", J::int(per_worker_gb * 1024)),
-        ("heavy_cap_gb", J::int(heavy_cap_gb)),
-        ("budget_workers", J::int(budget_workers)),
-        ("memory_safe_workers", J::int(memory_safe_workers)),
-        ("hard_max_workers", J::int(hard_max_workers)),
-    ]))
+    let mut members: Vec<(String, J)> = vec![
+        ("available_gb".to_string(), J::int(available_gb)),
+        ("requested_workers".to_string(), J::int(requested_workers)),
+        ("max_workers".to_string(), J::int(limit)),
+        ("memory_budget_gb".to_string(), J::int(memory_budget_gb)),
+        (
+            "memory_budget_mb".to_string(),
+            J::int(memory_budget_gb * 1024),
+        ),
+        ("per_worker_gb".to_string(), J::int(per_worker_gb)),
+        (
+            "per_worker_memory_mb".to_string(),
+            J::int(per_worker_gb * 1024),
+        ),
+        ("heavy_cap_gb".to_string(), J::int(heavy_cap_gb)),
+        ("budget_workers".to_string(), J::int(budget_workers)),
+        (
+            "memory_safe_workers".to_string(),
+            J::int(memory_safe_workers),
+        ),
+        ("hard_max_workers".to_string(), J::int(hard_max_workers)),
+    ];
+    if let (Some(cores), Some(core_workers)) = (available_cores, core_workers) {
+        members.push(("available_cores".to_string(), J::int(cores)));
+        members.push(("core_workers".to_string(), J::int(core_workers)));
+    }
+    Ok(J::obj(members))
+}
+
+pub fn compute_worker_plan(
+    available_gb: i64,
+    requested_workers: i64,
+    memory_budget_gb: i64,
+    per_worker_gb: i64,
+    heavy_cap_gb: i64,
+    hard_max_workers: i64,
+) -> Result<J, String> {
+    compute_worker_plan_inner(
+        available_gb,
+        requested_workers,
+        memory_budget_gb,
+        per_worker_gb,
+        heavy_cap_gb,
+        hard_max_workers,
+        None,
+    )
+}
+
+/// Host worker plan that additionally scales the bounded worker count to the
+/// available CPU cores.  Total memory remains capped by the aggregate budget
+/// divided by the per-worker reservation, and the fail-closed 3x available
+/// memory preflight is unchanged.
+pub fn compute_worker_plan_with_cores(
+    available_gb: i64,
+    available_cores: i64,
+    requested_workers: i64,
+    memory_budget_gb: i64,
+    per_worker_gb: i64,
+    heavy_cap_gb: i64,
+    hard_max_workers: i64,
+) -> Result<J, String> {
+    compute_worker_plan_inner(
+        available_gb,
+        requested_workers,
+        memory_budget_gb,
+        per_worker_gb,
+        heavy_cap_gb,
+        hard_max_workers,
+        Some(available_cores),
+    )
 }
 
 // ---------------------------------------------------------------------------

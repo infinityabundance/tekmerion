@@ -39805,6 +39805,9 @@ struct EmitArgs {
     /// and stop before writing any answer.  The build/refusals are the same as
     /// a real emission, so a refusal aborts before any output exists.
     plan_only: bool,
+    /// T11.118.11: additive canonical preflight validated before emission.
+    /// Absent means no extra validation and no emitted byte changes.
+    canonical_preflight: bool,
     guard: guard::ModeArgs,
 }
 
@@ -39821,6 +39824,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut certificates_out = None;
     let mut bridge_census_out = None;
     let mut plan_only = false;
+    let mut canonical_preflight = false;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -39864,6 +39868,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
                 "--sealed-eval" => guard_args.sealed_eval = true,
                 "--spent" => guard_args.spent = true,
                 "--plan-only" => plan_only = true,
+                "--canonical-preflight" => canonical_preflight = true,
                 other => return Err(format!("unrecognised argument {other:?}")),
             }
         }
@@ -39901,8 +39906,48 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         certificates_out,
         bridge_census_out,
         plan_only,
+        canonical_preflight,
         guard: guard_args,
     })
+}
+
+/// T11.118.11 additive canonical preflight.  Validates the knowledge-policy
+/// fence and an algebraic postcondition canonical form before emission; it
+/// never changes the emitted tactic bytes and only runs when explicitly
+/// requested with `--canonical-preflight`.
+fn canonical_preflight_if_requested(
+    args: &EmitArgs,
+    arch: &str,
+    query: &str,
+    tactic: &str,
+    repo: &Path,
+) -> Result<()> {
+    if !args.canonical_preflight {
+        return Ok(());
+    }
+    let mode = if args.guard.sealed_eval {
+        "sealed"
+    } else if args.guard.spent {
+        "production"
+    } else {
+        "development"
+    };
+    let report = crate::tools::canonical_equivalence::emit_canonical_preflight(
+        arch, query, tactic, mode, repo,
+    )
+    .map_err(|error| EmitError::Other(format!("canonical preflight refused: {error}")))?;
+    let query_sha = report
+        .get("query_sha256")
+        .and_then(|value| value.as_str())
+        .unwrap_or("");
+    let tactic_sha = report
+        .get("tactic_sha256")
+        .and_then(|value| value.as_str())
+        .unwrap_or("");
+    println!(
+        "CANONICAL_PREFLIGHT arch={arch} mode={mode} query_sha256={query_sha} tactic_sha256={tactic_sha}"
+    );
+    Ok(())
 }
 
 fn write_outputs(
@@ -40189,6 +40234,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
+    canonical_preflight_if_requested(args, "arm", &info.query, &info.tactic, repo)?;
     if args.plan_only {
         emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
         println!(
@@ -40438,6 +40484,7 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
     ensure_no_unknown_operation(&info.tactic)?;
+    canonical_preflight_if_requested(args, "x86", &info.query, &info.tactic, repo)?;
     if args.plan_only {
         emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
         println!(

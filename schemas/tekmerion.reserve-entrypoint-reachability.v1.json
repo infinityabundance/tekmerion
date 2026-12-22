@@ -1,0 +1,68 @@
+{
+  "$id": "tekmerion.reserve-entrypoint-reachability/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion reserve entry-point eligibility reachability audit (v1)",
+  "description": "Additive T11.118.18 audit requiring a demonstrated same-shape private development witness through the exact frozen production entry point chain (plan-only route gate invoking tools/sealed_jail.sh --plan-only with the frozen emitter SHA-256). Private witnesses only; no protected target probed; no reserve spend applied; frozen-oracle parity untouched.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "task",
+    "rule",
+    "entry_point_chain",
+    "private_witness_only",
+    "protected_targets_probed",
+    "reserve_spend_applied",
+    "sources",
+    "counts",
+    "rows"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.reserve-entrypoint-reachability/1" },
+    "task": { "const": "T11.118.18" },
+    "rule": { "type": "string", "minLength": 1 },
+    "entry_point_chain": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "private_witness_only": { "type": "boolean" },
+    "protected_targets_probed": { "type": "boolean" },
+    "reserve_spend_applied": { "type": "boolean" },
+    "sources": {
+      "type": "object",
+      "required": ["witnesses", "target_contracts", "rehearsal"],
+      "properties": {
+        "witnesses": { "type": "object" },
+        "target_contracts": { "type": "object" },
+        "rehearsal": { "type": "object" }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["targets_total", "targets_v4_supported", "private_witness_only", "eligible"],
+      "properties": {
+        "targets_total": { "type": "integer", "minimum": 0 },
+        "targets_v4_supported": { "type": "integer", "minimum": 0 },
+        "private_witness_only": { "type": "integer", "minimum": 0 },
+        "eligible": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task", "v4_supported", "eligible", "reasons"],
+        "properties": {
+          "task": { "type": "string", "minLength": 1 },
+          "v4_supported": { "type": "boolean" },
+          "eligible": { "type": "boolean" },
+          "reasons": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

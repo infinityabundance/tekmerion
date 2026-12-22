@@ -1,0 +1,34 @@
+ M TODO.md
+ M src/tools/arith_derive/mod.rs
+ M src/tools/emit.rs
+ M src/tools/mod.rs
+ M src/tools/sealed_clean_batch.rs
+ M src/tools/sealed_clean_capture.rs
+ M src/tools/sealed_clean_parallel_selftest.rs
+ M tests/fixtures/t11_131_6g/batch/expected.json
+ M tests/fixtures/t11_131_6g/fixture_summary.json
+ M tests/t11_131_6g_sealed_clean_redteam.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/decisions/0036-no-new-standalone-prototype-until-wired.md
+?? research/receipts/t11_118-measurements/
+?? research/receipts/t11_118_18-entrypoint-rehearsal.json
+?? research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md
+?? schemas/tekmerion.canonical-equivalence.v1.json
+?? schemas/tekmerion.product-lattice-wiring.v1.json
+?? schemas/tekmerion.reserve-entrypoint-reachability.v1.json
+?? schemas/tekmerion.reserve-entrypoint-rehearsal.v1.json
+?? schemas/tekmerion.v4-mont-contract.v1.json
+?? src/bin/canonical_equivalence.rs
+?? src/bin/product_lattice_wiring.rs
+?? src/bin/reserve_entrypoint_reachability.rs
+?? src/bin/v4_mont_contract.rs
+?? src/tools/arith_derive/product_lattice_bridge.rs
+?? src/tools/arith_derive/v4_contract.rs
+?? src/tools/canonical_equivalence.rs
+?? src/tools/product_lattice_wiring.rs
+?? src/tools/reserve_entrypoint_reachability.rs
+?? src/tools/v4_mont_contract.rs
+?? tests/t11_118_11_canonical_equivalence.rs
+?? tests/t11_118_12_worker_scaling.rs
+?? tests/t11_118_18_entrypoint_reachability.rs
+?? tests/t11_118_9_product_lattice_wiring.rs

@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use crate::tools::gov_util;
 use crate::tools::library_trust_guard::{self, GuardArgs};
-use crate::tools::py_json::{self, J, ParseOptions};
+use crate::tools::py_json::{self, ParseOptions, J};
 use crate::tools::sealed_clean_batch as batch;
 use crate::tools::sealed_clean_capture::{self as scc, Rec, StartServerOptions};
 use crate::tools::sealed_clean_fork_selftest as fst;
@@ -117,13 +117,19 @@ fn make_descriptors(
         d.insert("plugin_sha256".to_string(), plugin_sha);
         d.insert(
             "out".to_string(),
-            job_dir.join("verdict.transcript").to_string_lossy().to_string(),
+            job_dir
+                .join("verdict.transcript")
+                .to_string_lossy()
+                .to_string(),
         );
         d.insert(
             "isolation".to_string(),
             job_dir.join("isolation.txt").to_string_lossy().to_string(),
         );
-        d.insert("workdir".to_string(), child_work.to_string_lossy().to_string());
+        d.insert(
+            "workdir".to_string(),
+            child_work.to_string_lossy().to_string(),
+        );
         d.insert("cleanup".to_string(), "1".to_string());
         descs.push(d);
     }
@@ -137,7 +143,10 @@ fn desc_fields(desc: &BTreeMap<String, String>) -> Vec<(String, String)> {
 fn tail_lines(text: &str, count: usize) -> Vec<J> {
     let lines: Vec<&str> = text.trim().lines().collect();
     let start = lines.len().saturating_sub(count);
-    lines[start..].iter().map(|l| J::str((*l).to_string())).collect()
+    lines[start..]
+        .iter()
+        .map(|l| J::str((*l).to_string()))
+        .collect()
 }
 
 fn tail_chars(text: &str, count: usize) -> String {
@@ -157,8 +166,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut timeout: i64 = 300;
     let mut workers: i64 = 0;
     let mut memory_budget_gb: i64 = 16;
-    let mut per_worker_memory_gb: i64 = 4;
+    let mut per_worker_memory_gb: i64 = scc::DEFAULT_PER_WORKER_MEMORY_GB;
     let mut heavy_cap_gb: i64 = 16;
+    let mut available_cores: i64 = 0;
     let mut i = 0usize;
     while i < argv.len() {
         let key = argv[i].as_str();
@@ -176,9 +186,18 @@ pub fn run_cli(argv: &[String]) -> i32 {
             "--cap" => cap = take().unwrap_or_default(),
             "--timeout" => timeout = take().and_then(|v| v.parse().ok()).unwrap_or(300),
             "--workers" => workers = take().and_then(|v| v.parse().ok()).unwrap_or(0),
-            "--memory-budget-gb" => memory_budget_gb = take().and_then(|v| v.parse().ok()).unwrap_or(16),
-            "--per-worker-memory-gb" => per_worker_memory_gb = take().and_then(|v| v.parse().ok()).unwrap_or(4),
+            "--memory-budget-gb" => {
+                memory_budget_gb = take().and_then(|v| v.parse().ok()).unwrap_or(16)
+            }
+            "--per-worker-memory-gb" => {
+                per_worker_memory_gb = take()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(scc::DEFAULT_PER_WORKER_MEMORY_GB)
+            }
             "--heavy-cap-gb" => heavy_cap_gb = take().and_then(|v| v.parse().ok()).unwrap_or(16),
+            "--available-cores" => {
+                available_cores = take().and_then(|v| v.parse().ok()).unwrap_or(0)
+            }
             "-h" | "--help" => return 0,
             other => {
                 eprintln!("sealed_clean_parallel_selftest: error: unrecognized arguments: {other}");
@@ -223,8 +242,14 @@ pub fn run_cli(argv: &[String]) -> i32 {
             return 1;
         }
     };
-    let worker_plan = match scc::compute_worker_plan(
+    let cores = if available_cores > 0 {
+        available_cores
+    } else {
+        scc::available_cores()
+    };
+    let worker_plan = match scc::compute_worker_plan_with_cores(
         available_gb,
+        cores,
         workers,
         memory_budget_gb,
         per_worker_memory_gb,
@@ -237,7 +262,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
             return 1;
         }
     };
-    let max_workers = worker_plan.get("max_workers").and_then(J::as_i64).unwrap_or(1);
+    let max_workers = worker_plan
+        .get("max_workers")
+        .and_then(J::as_i64)
+        .unwrap_or(1);
     let memory_budget_mb = worker_plan
         .get("memory_budget_mb")
         .and_then(J::as_i64)
@@ -254,21 +282,22 @@ pub fn run_cli(argv: &[String]) -> i32 {
     }
     let mut checks: Vec<J> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
-    let mut check = |name: &str, ok: bool, detail: J, checks: &mut Vec<J>, failures: &mut Vec<String>| {
-        checks.push(J::obj([
-            ("name", J::str(name.to_string())),
-            ("ok", J::Bool(ok)),
-            ("detail", detail.clone()),
-        ]));
-        if !ok {
-            failures.push(name.to_string());
-        }
-        println!(
-            "SELFTEST_CHECK name={name} ok={} {}",
-            if ok { "yes" } else { "no" },
-            detail.dumps_default(true)
-        );
-    };
+    let mut check =
+        |name: &str, ok: bool, detail: J, checks: &mut Vec<J>, failures: &mut Vec<String>| {
+            checks.push(J::obj([
+                ("name", J::str(name.to_string())),
+                ("ok", J::Bool(ok)),
+                ("detail", detail.clone()),
+            ]));
+            if !ok {
+                failures.push(name.to_string());
+            }
+            println!(
+                "SELFTEST_CHECK name={name} ok={} {}",
+                if ok { "yes" } else { "no" },
+                detail.dumps_default(true)
+            );
+        };
 
     let object_abs = scc::resolve_path(&root.join(".bench/s2n-bignum/arm/generic/bignum_add.o"));
     let decode_src = format!(
@@ -439,7 +468,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
         J::obj([
             ("serial_wall_s", J::Float((serial_wall * 1e6).round() / 1e6)),
             ("serial_digest", J::str(serial_digest.clone())),
-            ("sum_child_wall_s", J::Float((serial_sum * 1e6).round() / 1e6)),
+            (
+                "sum_child_wall_s",
+                J::Float((serial_sum * 1e6).round() / 1e6),
+            ),
         ]),
         &mut checks,
         &mut failures,
@@ -513,7 +545,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
         J::obj([
             ("serial_digest", J::str(serial_digest.clone())),
             ("parallel_digest", J::str(parallel_digest.clone())),
-            ("parallel_wall_s", J::Float((parallel_wall * 1e6).round() / 1e6)),
+            (
+                "parallel_wall_s",
+                J::Float((parallel_wall * 1e6).round() / 1e6),
+            ),
             ("serial_wall_s", J::Float((serial_wall * 1e6).round() / 1e6)),
             (
                 "speedup_serial_over_parallel",
@@ -537,14 +572,17 @@ pub fn run_cli(argv: &[String]) -> i32 {
             ("max_active", J::int(max_active)),
             ("interval_overlap", J::int(overlap)),
             ("end", end_rec.clone()),
-            ("parallel_wall_s", J::Float((parallel_wall * 1e6).round() / 1e6)),
+            (
+                "parallel_wall_s",
+                J::Float((parallel_wall * 1e6).round() / 1e6),
+            ),
         ]),
         &mut checks,
         &mut failures,
     );
-    let all_unchanged = results.iter().all(|r| {
-        jstr(r, "parent_unchanged") == "yes" && jstr(r, "scratch_purged") == "yes"
-    });
+    let all_unchanged = results
+        .iter()
+        .all(|r| jstr(r, "parent_unchanged") == "yes" && jstr(r, "scratch_purged") == "yes");
     let all_empty = parallel_descs.iter().all(|d| {
         let wd = Path::new(d.get("workdir").unwrap());
         !wd.join("task_secret.txt").exists()
@@ -618,10 +656,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 J::Arr(child_pids.into_iter().map(J::str).collect()),
             ),
             ("server_pid", J::str(server_pid.clone())),
-            (
-                "expected_rlimit_as_bytes",
-                J::int(per_worker_bytes),
-            ),
+            ("expected_rlimit_as_bytes", J::int(per_worker_bytes)),
         ]),
         &mut checks,
         &mut failures,
@@ -639,11 +674,19 @@ pub fn run_cli(argv: &[String]) -> i32 {
         J::obj([
             (
                 "mutate",
-                J::str(transcript_for(&parallel_descs, "j0-mutate").trim().to_string()),
+                J::str(
+                    transcript_for(&parallel_descs, "j0-mutate")
+                        .trim()
+                        .to_string(),
+                ),
             ),
             (
                 "clean",
-                J::str(transcript_for(&parallel_descs, "j1-clean").trim().to_string()),
+                J::str(
+                    transcript_for(&parallel_descs, "j1-clean")
+                        .trim()
+                        .to_string(),
+                ),
             ),
             (
                 "scratch_write",
@@ -698,12 +741,14 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let digest2 = batch::deterministic_results_digest(&records2);
     check(
         "parallel_batch_repeat_digest_identical",
-        batch_resp2.get("_kind").and_then(J::as_str) == Some("BATCH")
-            && digest2 == parallel_digest,
+        batch_resp2.get("_kind").and_then(J::as_str) == Some("BATCH") && digest2 == parallel_digest,
         J::obj([
             ("parallel1_digest", J::str(parallel_digest.clone())),
             ("parallel2_digest", J::str(digest2.clone())),
-            ("parallel2_wall_s", J::Float((parallel2_wall * 1e6).round() / 1e6)),
+            (
+                "parallel2_wall_s",
+                J::Float((parallel2_wall * 1e6).round() / 1e6),
+            ),
         ]),
         &mut checks,
         &mut failures,
@@ -726,7 +771,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
             && jstr(&alloc_resp, "rc") == "0"
             && alloc_tr.contains("PLUGIN_ALLOC_BLOCKED")
             && !alloc_tr.contains("PLUGIN_ALLOC_SUCCEEDED")
-            && alloc_iso_d.get("isolation_rlimit_as_bytes").map(|s| s.as_str())
+            && alloc_iso_d
+                .get("isolation_rlimit_as_bytes")
+                .map(|s| s.as_str())
                 == Some(per_worker_bytes.to_string().as_str()),
         J::obj([
             ("response", alloc_resp.clone()),
@@ -746,9 +793,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         &mut failures,
     );
 
-    let adversarial = |label: &str,
-                       descs: &[BTreeMap<String, String>]|
-     -> J {
+    let adversarial = |label: &str, descs: &[BTreeMap<String, String>]| -> J {
         let wire: Vec<Vec<(String, String)>> = descs.iter().map(desc_fields).collect();
         scc::send_batch_request(&socket_path, &format!("adv-{label}"), &wire, timeout)
             .unwrap_or_else(|e| J::obj([("_kind", J::str("ERROR")), ("raw", J::str(e))]))
@@ -960,10 +1005,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         .and_then(J::as_arr)
         .map(|a| a.to_vec())
         .unwrap_or_default();
-    let cli_ids: Vec<String> = cli_jobs_manifest
-        .iter()
-        .map(|j| jstr(j, "id"))
-        .collect();
+    let cli_ids: Vec<String> = cli_jobs_manifest.iter().map(|j| jstr(j, "id")).collect();
     let cli_indices: Vec<i64> = cli_jobs_manifest
         .iter()
         .map(|j| j.get("index").and_then(J::as_i64).unwrap_or(-1))
@@ -978,14 +1020,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
             && jstr(&cli_manifest, "deterministic_results_digest") == cli_digest_expected,
         J::obj([
             ("rc", J::int(cli_rc as i64)),
-            (
-                "stdout_tail",
-                J::Arr(tail_lines(&cli_out, 3)),
-            ),
-            (
-                "stderr_tail",
-                J::Arr(tail_lines(&cli_err, 3)),
-            ),
+            ("stdout_tail", J::Arr(tail_lines(&cli_out, 3))),
+            ("stderr_tail", J::Arr(tail_lines(&cli_err, 3))),
             (
                 "manifest_digest",
                 jget(&cli_manifest, "deterministic_results_digest"),
@@ -1002,9 +1038,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let image_tool = scc::sibling_tool("sealed_clean_image").unwrap_or_default();
     let audit = if image_tool.is_file() {
         let mut cmd = Command::new(&image_tool);
-        cmd.arg("audit")
-            .arg("--image")
-            .arg(&image_dir);
+        cmd.arg("audit").arg("--image").arg(&image_dir);
         if meta_path.is_file() {
             cmd.arg("--meta").arg(&meta_path);
         }
@@ -1025,10 +1059,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         audit_rc == 0 && audit_out.contains("SEALED_CLEAN_IMAGE_AUDIT_OK"),
         J::obj([
             ("stdout", J::str(audit_out.trim().to_string())),
-            (
-                "stderr_tail",
-                J::Arr(tail_lines(&audit_err, 2)),
-            ),
+            ("stderr_tail", J::Arr(tail_lines(&audit_err, 2))),
         ]),
         &mut checks,
         &mut failures,
@@ -1048,9 +1079,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
             .to_string_lossy()
             .to_string(),
         "--answer".to_string(),
-        root.join("research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/emitted.answer")
-            .to_string_lossy()
-            .to_string(),
+        root.join(
+            "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/emitted.answer",
+        )
+        .to_string_lossy()
+        .to_string(),
         "--image-dir".to_string(),
         image_dir.to_string_lossy().to_string(),
         "--workdir".to_string(),
@@ -1080,10 +1113,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         d_extra_rc == 3 && d_extra_err.contains("not in the sealed-clean allowlist"),
         J::obj([
             ("rc", J::int(d_extra_rc as i64)),
-            (
-                "stderr_tail",
-                J::Arr(tail_lines(&d_extra_err, 2)),
-            ),
+            ("stderr_tail", J::Arr(tail_lines(&d_extra_err, 2))),
         ]),
         &mut checks,
         &mut failures,
@@ -1167,10 +1197,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         g_pre_rc == 3 && g_pre_err.contains("preloaded-image-forbidden"),
         J::obj([
             ("rc", J::int(g_pre_rc as i64)),
-            (
-                "stderr_tail",
-                J::Arr(tail_lines(&g_pre_err, 1)),
-            ),
+            ("stderr_tail", J::Arr(tail_lines(&g_pre_err, 1))),
         ]),
         &mut checks,
         &mut failures,
@@ -1194,7 +1221,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let server_log_text = fs::read_to_string(&server_log).unwrap_or_default();
     let parent_lines = server_log_text.matches("SEALED_CLEAN_PARENT").count();
     let parent_yes_count = server_log_text.matches("parent_unchanged=yes").count();
-    let progress_lines = server_log_text.matches("SEALED_CLEAN_BATCH_PROGRESS").count();
+    let progress_lines = server_log_text
+        .matches("SEALED_CLEAN_BATCH_PROGRESS")
+        .count();
     check(
         "warm_server_log_all_parent_unchanged",
         parent_lines >= job_defs.len() * 2 + 4
@@ -1233,10 +1262,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
             "parent_init_wall_s",
             J::Float((parent_init_wall * 1e6).round() / 1e6),
         ),
-        (
-            "serial_wall_s",
-            J::Float((serial_wall * 1e6).round() / 1e6),
-        ),
+        ("serial_wall_s", J::Float((serial_wall * 1e6).round() / 1e6)),
         (
             "parallel_wall_s",
             J::Float((parallel_wall * 1e6).round() / 1e6),

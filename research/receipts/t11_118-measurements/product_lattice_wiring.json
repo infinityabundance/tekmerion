@@ -1,0 +1,776 @@
+{
+  "counts": {
+    "fixtures": 23,
+    "operations": {
+      "montmul": 7,
+      "montsqr": 2
+    },
+    "recognized": 9,
+    "refused": 14,
+    "wired": 9
+  },
+  "fixture_root": "research/dev-corpus/product-lattice",
+  "fixtures": [
+    {
+      "bytes": 1880,
+      "path": "research/dev-corpus/product-lattice/comba_arm_n3.S",
+      "sha256": "d91b61e0a79125d9db4c64c66176817f228e84c4c4cc4e929135f3c7c999b0ab"
+    },
+    {
+      "bytes": 2394,
+      "path": "research/dev-corpus/product-lattice/independent_carry_arm_n3.S",
+      "sha256": "1112a1874872ff6c670187c84fff48e3a5f5ef6d279d25f2762f2b8695b4c6f1"
+    },
+    {
+      "bytes": 1833,
+      "path": "research/dev-corpus/product-lattice/interleaved_arm_n3.S",
+      "sha256": "9c629e60bb34837f07dd40dba27476acdc9d4ed33146bb6cfa6bfe366194d64d"
+    },
+    {
+      "bytes": 515,
+      "path": "research/dev-corpus/product-lattice/negative/adversarial_comment.S",
+      "sha256": "56c5cbd2f334bc279be6254fe7b76fc8918c3bb97ad8ae31217d05105befc8c8"
+    },
+    {
+      "bytes": 866,
+      "path": "research/dev-corpus/product-lattice/negative/diagonal_only.S",
+      "sha256": "97235a0dbc907385125cd9afe1b72ce41668ccc220dd781e064fad7fd6332d67"
+    },
+    {
+      "bytes": 1931,
+      "path": "research/dev-corpus/product-lattice/negative/duplicate_term.S",
+      "sha256": "4d2c9a1a60b0520ffda718a1d4d528e587cac9a5f0356fad69157eb8bcc02fc1"
+    },
+    {
+      "bytes": 1802,
+      "path": "research/dev-corpus/product-lattice/negative/incomplete_missing_term.S",
+      "sha256": "e38accdfc27ab516bfdebb4073d6c296faa3e6bd120f1289bad44ae3df57f0f4"
+    },
+    {
+      "bytes": 188,
+      "path": "research/dev-corpus/product-lattice/negative/malformed_missing_operand.S",
+      "sha256": "a00bce2e95250bc2b3350f1b70e59992e566e7b57a889147de976dd7cb4a40e8"
+    },
+    {
+      "bytes": 1897,
+      "path": "research/dev-corpus/product-lattice/negative/missing_high_half.S",
+      "sha256": "d6bd9d7735702ace141982ea3337f1a6799fe752ae244dfcf5aeedaa8c5b6bbe"
+    },
+    {
+      "bytes": 469,
+      "path": "research/dev-corpus/product-lattice/negative/mixed_families.S",
+      "sha256": "b9cf065fcc2f4fc3f45d24a6759e56ce3290ef0f6139411b188ce554004f7ca5"
+    },
+    {
+      "bytes": 341,
+      "path": "research/dev-corpus/product-lattice/negative/no_lattice_product.S",
+      "sha256": "9aabf8c54a8240261a84c50c7d48e569f7c29b548d5b3116094dd5ef39c516e3"
+    },
+    {
+      "bytes": 441,
+      "path": "research/dev-corpus/product-lattice/negative/noncontiguous_family.S",
+      "sha256": "08a9c1b2abd8fb918af85c598df91baa91001dc725abb0a7bc51ea21b5ba7fd5"
+    },
+    {
+      "bytes": 318,
+      "path": "research/dev-corpus/product-lattice/negative/position_conflict.S",
+      "sha256": "ddf1d5207c96b4c562bbde78c0c2845b201849ed4ba5b6b41556d7f237135f7e"
+    },
+    {
+      "bytes": 1424,
+      "path": "research/dev-corpus/product-lattice/negative/square_missing_cross.S",
+      "sha256": "54bf8d842c37cb913c39eb56afc14721b1a46a103fb0a542996e9b5afbb087bd"
+    },
+    {
+      "bytes": 1389,
+      "path": "research/dev-corpus/product-lattice/negative/square_missing_double.S",
+      "sha256": "a3662642ad6712ad7b484b2d3930111ad2c6766ff0e9803fb109120be54c0b79"
+    },
+    {
+      "bytes": 165,
+      "path": "research/dev-corpus/product-lattice/negative/unaligned_load.S",
+      "sha256": "74230a31e020bb8f90c95818fbc39fe3f36c58bd76a37e717e09c2536dc74791"
+    },
+    {
+      "bytes": 184,
+      "path": "research/dev-corpus/product-lattice/negative/unsupported_mnemonic.S",
+      "sha256": "ee1956ddcb389ff8998702c24f6b6477129700464d9b918c01dcadbd3b44ab6f"
+    },
+    {
+      "bytes": 1894,
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n3.S",
+      "sha256": "e0144e95fdf5db125c550796290c49e4d11476a4b1810a8e230b778d6c9c4c41"
+    },
+    {
+      "bytes": 1928,
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n3_altreg.S",
+      "sha256": "6fe704dfd824c77812c8d9a94f423b2bce726b97a55c6c1b43bc71e2eb6b69f7"
+    },
+    {
+      "bytes": 2976,
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n4.S",
+      "sha256": "2cebdf3e4a4899042a5954f4a821690bd56d3f068c5ea0f1824a215d8dc959bf"
+    },
+    {
+      "bytes": 1517,
+      "path": "research/dev-corpus/product-lattice/schoolbook_x86_n3.S",
+      "sha256": "d9e30dc0394c81375f740f3273d780e4f69f013cda1da0d024976750745735b9"
+    },
+    {
+      "bytes": 1550,
+      "path": "research/dev-corpus/product-lattice/square_arm_n3.S",
+      "sha256": "716478e476dade4acf4fd9d6e1ba13ce505766f1cad3441860ad9551b5a7c7b4"
+    },
+    {
+      "bytes": 1789,
+      "path": "research/dev-corpus/product-lattice/square_ordered_arm_n3.S",
+      "sha256": "68fb78e36405936027056c1ae1dbd7b666429caf6e16bfd05ae5feeccfb498fb"
+    }
+  ],
+  "rows": [
+    {
+      "path": "research/dev-corpus/product-lattice/comba_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 97,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "comba",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/independent_carry_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 127,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "independent_carry",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/interleaved_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 82,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "interleaved",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "adapter_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 8
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/adversarial_comment.S",
+      "recognizer_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 8
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 6
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/diagonal_only.S",
+      "recognizer_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 6
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "DuplicateTerm",
+        "detail": {
+          "duplicate_count": 1,
+          "first": {
+            "count": 2,
+            "pair": [
+              2,
+              2
+            ]
+          }
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/duplicate_term.S",
+      "recognizer_refusal": {
+        "code": "DuplicateTerm",
+        "detail": {
+          "duplicate_count": 1,
+          "first": {
+            "count": 2,
+            "pair": [
+              2,
+              2
+            ]
+          }
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 1
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/incomplete_missing_term.S",
+      "recognizer_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "rectangular",
+          "missing_count": 1
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "MalformedInstruction",
+        "detail": {
+          "index": 9,
+          "mnemonic": "mul",
+          "operands": 2
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/malformed_missing_operand.S",
+      "recognizer_refusal": {
+        "code": "MalformedInstruction",
+        "detail": {
+          "index": 9,
+          "mnemonic": "mul",
+          "operands": 2
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "PartialProductWord",
+        "detail": {
+          "event": 4,
+          "has_hi": false,
+          "has_lo": true
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/missing_high_half.S",
+      "recognizer_refusal": {
+        "code": "PartialProductWord",
+        "detail": {
+          "event": 4,
+          "has_hi": false,
+          "has_lo": true
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "MixedFamilies",
+        "detail": {
+          "factor_families": 3
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/mixed_families.S",
+      "recognizer_refusal": {
+        "code": "MixedFamilies",
+        "detail": {
+          "factor_families": 3
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "NoLatticeProduct",
+        "detail": {
+          "non_lattice_multiplies": 6
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/no_lattice_product.S",
+      "recognizer_refusal": {
+        "code": "NoLatticeProduct",
+        "detail": {
+          "non_lattice_multiplies": 6
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "NonContiguousFamilyIndices",
+        "detail": {
+          "loaded": [
+            1,
+            2
+          ],
+          "role": "factor"
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/noncontiguous_family.S",
+      "recognizer_refusal": {
+        "code": "NonContiguousFamilyIndices",
+        "detail": {
+          "loaded": [
+            1,
+            2
+          ],
+          "role": "factor"
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "PositionConflict",
+        "detail": {
+          "index": 13,
+          "positions": [
+            0,
+            1
+          ],
+          "pure_phase": true
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/position_conflict.S",
+      "recognizer_refusal": {
+        "code": "PositionConflict",
+        "detail": {
+          "index": 13,
+          "positions": [
+            0,
+            1
+          ],
+          "pure_phase": true
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "square",
+          "missing_count": 1
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/square_missing_cross.S",
+      "recognizer_refusal": {
+        "code": "IncompleteLattice",
+        "detail": {
+          "kind": "square",
+          "missing_count": 1
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "NumericEquivalenceFailed",
+        "detail": {
+          "kind": "sink_or_output_mismatch",
+          "trial": 1
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/square_missing_double.S",
+      "recognizer_refusal": {
+        "code": "NumericEquivalenceFailed",
+        "detail": {
+          "kind": "sink_or_output_mismatch",
+          "trial": 1
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "UnalignedLimbAccess",
+        "detail": {
+          "index": 7,
+          "offset": 4
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/unaligned_load.S",
+      "recognizer_refusal": {
+        "code": "UnalignedLimbAccess",
+        "detail": {
+          "index": 7,
+          "offset": 4
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "adapter_refusal": {
+        "code": "UnsupportedMnemonic",
+        "detail": {
+          "index": 8,
+          "mnemonic": "frobnicate"
+        }
+      },
+      "arch": "arm64",
+      "path": "research/dev-corpus/product-lattice/negative/unsupported_mnemonic.S",
+      "recognizer_refusal": {
+        "code": "UnsupportedMnemonic",
+        "detail": {
+          "index": 8,
+          "mnemonic": "frobnicate"
+        }
+      },
+      "status": "refused"
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 100,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "schoolbook",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n3_altreg.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 100,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "schoolbook",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/schoolbook_arm_n4.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 169,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 16,
+        "schedule_class": "schoolbook",
+        "signature_sha256": "b14894efb42ce864396688039cebc8f1ff012b57577546c487a5ed25917117c4",
+        "sizes": [
+          4,
+          4
+        ],
+        "status": "recognized",
+        "term_count": 16,
+        "weighted_term_count": 16
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/schoolbook_x86_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "x86_64",
+        "instructions_decoded": 95,
+        "kind": "rectangular",
+        "operation": "montmul",
+        "product_event_count": 9,
+        "schedule_class": "schoolbook",
+        "signature_sha256": "250a6f98ff31729fdf1347b7126b818a58a5a5ed6cbe0c30cbd3d6d2a38e7883",
+        "sizes": [
+          3,
+          3
+        ],
+        "status": "recognized",
+        "term_count": 9,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "product",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_right + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montmul",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/square_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 70,
+        "kind": "square",
+        "operation": "montsqr",
+        "product_event_count": 6,
+        "schedule_class": "comba",
+        "signature_sha256": "283a93734ac63cda23077408c93203e6e01c5f51f4d9eeec664e00fb87d69417",
+        "sizes": [
+          3
+        ],
+        "status": "recognized",
+        "term_count": 6,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "square",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_left + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montsqr",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    },
+    {
+      "path": "research/dev-corpus/product-lattice/square_ordered_arm_n3.S",
+      "recognition": {
+        "addend_count": 0,
+        "arch": "arm64",
+        "instructions_decoded": 82,
+        "kind": "square",
+        "operation": "montsqr",
+        "product_event_count": 9,
+        "schedule_class": "schoolbook",
+        "signature_sha256": "283a93734ac63cda23077408c93203e6e01c5f51f4d9eeec664e00fb87d69417",
+        "sizes": [
+          3
+        ],
+        "status": "recognized",
+        "term_count": 6,
+        "weighted_term_count": 9
+      },
+      "status": "recognized",
+      "wiring": {
+        "arithmetic_kind": "square",
+        "contract_correction": "conditional-subtract",
+        "contract_equality": "canonical",
+        "contract_guard": "guarded",
+        "correction_branches": 2,
+        "local_ir": "B * lattice_carry_out + lattice_result = lattice_left * lattice_left + lattice_carry_in",
+        "local_relation_present": true,
+        "obligations": [
+          "guarded",
+          "canonical",
+          "bounds",
+          "correction"
+        ],
+        "operation": "montsqr",
+        "quotient_ir": "lattice_value \u2261 lattice_remainder (mod N) [witness: lattice_value = lattice_remainder + N*lattice_quotient]",
+        "status": "wired"
+      }
+    }
+  ],
+  "rule": "No new standalone prototype until it is wired into a production/shared construction path and demonstrably useful.",
+  "schema": "tekmerion.product-lattice-wiring/v1",
+  "task": "T11.118.9"
+}

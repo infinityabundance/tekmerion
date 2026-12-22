@@ -1,0 +1,386 @@
+{
+  "checks": [
+    {
+      "detail": {
+        "parent_init_wall_s": 30.8199,
+        "ready": {
+          "arch": "arm",
+          "freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+          "inherited_fds_closed": "5",
+          "main_start": "1797951969.074379",
+          "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+          "max_workers": "4",
+          "memory_budget_mb": "8192",
+          "module_init_end": "1797951968.840353",
+          "per_worker_memory_mb": "1024",
+          "pid": "3648635",
+          "requested_max_workers": "4",
+          "socket": "/mnt/1tb_kingston/Tekmerion/.bench/t111118/parallel_selftest/batch.sock"
+        },
+        "worker_plan": {
+          "available_cores": 4,
+          "available_gb": 105,
+          "budget_workers": 8,
+          "core_workers": 4,
+          "hard_max_workers": 64,
+          "heavy_cap_gb": 8,
+          "max_workers": 4,
+          "memory_budget_gb": 8,
+          "memory_budget_mb": 8192,
+          "memory_safe_workers": 35,
+          "per_worker_gb": 1,
+          "per_worker_memory_mb": 1024,
+          "requested_workers": 4
+        }
+      },
+      "name": "server_ready_bounded_worker_config",
+      "ok": true
+    },
+    {
+      "detail": {
+        "serial_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+        "serial_wall_s": 1.716893,
+        "sum_child_wall_s": 1.707947
+      },
+      "name": "serial_reference_checked",
+      "ok": true
+    },
+    {
+      "detail": {
+        "parallel_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+        "parallel_wall_s": 0.444872,
+        "serial_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+        "serial_wall_s": 1.716893,
+        "speedup_serial_over_parallel": 3.859
+      },
+      "name": "parallel_batch_matches_serial_content_and_order",
+      "ok": true
+    },
+    {
+      "detail": {
+        "end": {
+          "_kind": "BATCH_END",
+          "batch_id": "selftest-par1",
+          "completed": "8",
+          "job_count": "8",
+          "max_active": "4",
+          "max_workers": "4",
+          "memory_budget_mb": "8192",
+          "per_worker_memory_mb": "1024"
+        },
+        "interval_overlap": 4,
+        "max_active": 4,
+        "max_workers": 4,
+        "parallel_wall_s": 0.444872
+      },
+      "name": "parallel_batch_was_actually_concurrent_and_bounded",
+      "ok": true
+    },
+    {
+      "detail": {
+        "job_count": 8,
+        "workdir_entries_after": {
+          "j0-mutate": [],
+          "j1-clean": [],
+          "j2-scratch-write": [],
+          "j3-scratch-probe": [],
+          "j4-decode-a": [],
+          "j5-decode-b": [],
+          "j6-decode-c": [],
+          "j7-decode-d": []
+        }
+      },
+      "name": "parallel_results_parent_unchanged_and_scratch_purged",
+      "ok": true
+    },
+    {
+      "detail": {
+        "child_pids": [
+          "3651509",
+          "3651510",
+          "3651513",
+          "3651514",
+          "3651519",
+          "3651521",
+          "3651522",
+          "3651523"
+        ],
+        "expected_rlimit_as_bytes": 1073741824,
+        "isolations": [
+          {
+            "id": "j0-mutate",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j1-clean",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j2-scratch-write",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j3-scratch-probe",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j4-decode-a",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j5-decode-b",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j6-decode-c",
+            "ok": true,
+            "rlimit": "1073741824"
+          },
+          {
+            "id": "j7-decode-d",
+            "ok": true,
+            "rlimit": "1073741824"
+          }
+        ],
+        "server_pid": "3648635"
+      },
+      "name": "parallel_isolation_fds_group_rlimit_and_distinct_pids",
+      "ok": true
+    },
+    {
+      "detail": {
+        "clean": "PLUGIN_CLEAN present=false sentinel=0\n===FORK_CHILD_DONE===",
+        "mutate": "PLUGIN_MUTATE present=true sentinel=12345\n===FORK_CHILD_DONE===",
+        "scratch_probe": "PLUGIN_SCRATCH_PROBE empty=true files=\n===FORK_CHILD_DONE===",
+        "scratch_write": "PLUGIN_SCRATCH_WRITE files=task_secret.txt\n===FORK_CHILD_DONE==="
+      },
+      "name": "no_cross_worker_definition_sentinel_or_scratch_leak",
+      "ok": true
+    },
+    {
+      "detail": {
+        "parallel1_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+        "parallel2_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+        "parallel2_wall_s": 0.447201
+      },
+      "name": "parallel_batch_repeat_digest_identical",
+      "ok": true
+    },
+    {
+      "detail": {
+        "alloc_target_bytes": 1610612736,
+        "response": {
+          "_kind": "RESULT",
+          "axioms_after": "3",
+          "axioms_before": "3",
+          "child_end_epoch": "1797951971.751443",
+          "child_pid": "3651586",
+          "child_start_epoch": "1797951971.747772",
+          "child_wall_s": "0.003671",
+          "constants_after": "1108",
+          "constants_before": "1108",
+          "definitions_after": "1050",
+          "definitions_before": "1050",
+          "id": "alloc",
+          "parent_unchanged": "yes",
+          "rc": "0",
+          "scratch_purged": "yes",
+          "sentinel_after": "0",
+          "sentinel_before": "0"
+        },
+        "rlimit_as_bytes": "1073741824",
+        "transcript": "PLUGIN_ALLOC_BLOCKED exn=Out of memory\n===FORK_CHILD_DONE==="
+      },
+      "name": "per_worker_memory_cap_enforced_in_child",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "REFUSED",
+          "raw": "REFUSED reason=job-1:plugin-sha256-mismatch",
+          "reason": "job-1:plugin-sha256-mismatch"
+        }
+      },
+      "name": "batch_refuses_wrong_sha_before_spawn",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "REFUSED",
+          "raw": "REFUSED reason=job-0:prohibited-plugin-token:Marshal.from_string",
+          "reason": "job-0:prohibited-plugin-token:Marshal.from_string"
+        }
+      },
+      "name": "batch_refuses_prohibited_plugin_token",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "REFUSED",
+          "raw": "REFUSED reason=job-0:arch-mismatch",
+          "reason": "job-0:arch-mismatch"
+        }
+      },
+      "name": "batch_refuses_wrong_arch",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "REFUSED",
+          "raw": "REFUSED reason=batch-duplicate-id:same",
+          "reason": "batch-duplicate-id:same"
+        }
+      },
+      "name": "batch_refuses_duplicate_id",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "REFUSED",
+          "raw": "REFUSED reason=batch-path-overlap",
+          "reason": "batch-path-overlap"
+        }
+      },
+      "name": "batch_refuses_path_overlap",
+      "ok": true
+    },
+    {
+      "detail": {
+        "reply": "REFUSED reason=job-count-out-of-range"
+      },
+      "name": "batch_refuses_bad_job_count",
+      "ok": true
+    },
+    {
+      "detail": {
+        "reply": "REFUSED reason=job-1:missing-key:id"
+      },
+      "name": "batch_refuses_missing_job_index",
+      "ok": true
+    },
+    {
+      "detail": {
+        "response": {
+          "_kind": "RESULT",
+          "axioms_after": "3",
+          "axioms_before": "3",
+          "child_end_epoch": "1797951971.762267",
+          "child_pid": "3651587",
+          "child_start_epoch": "1797951971.759020",
+          "child_wall_s": "0.003247",
+          "constants_after": "1108",
+          "constants_before": "1108",
+          "definitions_after": "1050",
+          "definitions_before": "1050",
+          "id": "clean-after",
+          "parent_unchanged": "yes",
+          "rc": "0",
+          "scratch_purged": "yes",
+          "sentinel_after": "0",
+          "sentinel_before": "0"
+        },
+        "transcript": "PLUGIN_CLEAN present=false sentinel=0\n===FORK_CHILD_DONE==="
+      },
+      "name": "parent_clean_after_adversarial_refusals",
+      "ok": true
+    },
+    {
+      "detail": {
+        "manifest_digest": "4122bf1f702a83939bf86dfaa430e47ebe6ec1c8a0a0ab045a82d6e7fdff0b0e",
+        "rc": 0,
+        "stderr_tail": [],
+        "stdout_tail": [
+          "SEALED_CLEAN_BATCH_PROGRESS phase=result index=0 id=cli-decode-0 status=checked rc=0 child_wall_s=0.422736",
+          "SEALED_CLEAN_BATCH_PROGRESS phase=result index=1 id=cli-decode-1 status=checked rc=0 child_wall_s=0.428840",
+          "SEALED_CLEAN_BATCH_RESULT batch_id=cli-demo job_count=2 status=checked results_digest=4122bf1f702a83939bf86dfaa430e47ebe6ec1c8a0a0ab045a82d6e7fdff0b0e batch_wall_s=0.431752 manifest=/mnt/1tb_kingston/Tekmerion/.bench/t111118/parallel_selftest/cli_batch/batch-manifest.deterministic.json"
+        ]
+      },
+      "name": "batch_cli_prebuilt_decode_manifest_ordered",
+      "ok": true
+    },
+    {
+      "detail": {
+        "stderr_tail": [],
+        "stdout": "sealed_clean_image: audit OK arch=arm freeze_digest=3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01 manifest_sha256=6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e files=16 external=27 preloaded_guard=allow\nSEALED_CLEAN_IMAGE_AUDIT_OK"
+      },
+      "name": "image_audit_clean_with_batch_server",
+      "ok": true
+    },
+    {
+      "detail": {
+        "rc": 3,
+        "stderr_tail": [
+          "sealed_clean_capture: refused: extra-module 'mont_help' is not in the sealed-clean allowlist (Mont_help/Dev_moduli can never be loaded in sealed-clean mode)"
+        ]
+      },
+      "name": "capture_driver_still_refuses_mont_help",
+      "ok": true
+    },
+    {
+      "detail": {
+        "rc": 3,
+        "stderr_tail": [
+          "sealed: refused: preloaded-image helper library/module detected; marshaled theorem values bypass kernel replay and are forbidden for sealed/admitted/official-evaluator/reserve captures. Use a kernel-replayed helper library; --allow-preloaded-image-dev-corpus is development-corpus only."
+        ]
+      },
+      "name": "trust_guard_still_refuses_preloaded_mont_help_library",
+      "ok": true
+    },
+    {
+      "detail": {
+        "lines": 0,
+        "path": "/mnt/1tb_kingston/Tekmerion/research/axis-a/proof-consultations.jsonl"
+      },
+      "name": "proof_exposure_log_zero",
+      "ok": true
+    },
+    {
+      "detail": {
+        "parent_lines": 28,
+        "parent_unchanged_yes": 28,
+        "progress_lines": 18
+      },
+      "name": "warm_server_log_all_parent_unchanged",
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "freeze_digest": "3dd9b87d8d715d67ea7e1386ed3a073402ef36b9521e52b0934a571dc32b4d01",
+  "image_dir": "/mnt/1tb_kingston/Tekmerion/.bench/sealed-clean/arm/image",
+  "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+  "ok": true,
+  "parallel2_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+  "parallel2_wall_s": 0.447201,
+  "parallel_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+  "parallel_wall_s": 0.444872,
+  "parent_init_wall_s": 30.8199,
+  "protocol": "tekmerion-sealed-clean-parallel-selftest/v1",
+  "serial_digest": "75975945ba503142864c1f1a980dcfa8d964c61ab22b552f5b8a6a9e0865499e",
+  "serial_wall_s": 1.716893,
+  "worker_plan": {
+    "available_cores": 4,
+    "available_gb": 105,
+    "budget_workers": 8,
+    "core_workers": 4,
+    "hard_max_workers": 64,
+    "heavy_cap_gb": 8,
+    "max_workers": 4,
+    "memory_budget_gb": 8,
+    "memory_budget_mb": 8192,
+    "memory_safe_workers": 35,
+    "per_worker_gb": 1,
+    "per_worker_memory_mb": 1024,
+    "requested_workers": 4
+  }
+}

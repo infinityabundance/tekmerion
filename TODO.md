@@ -19,6 +19,20 @@ audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
 without production wiring.
 
+*Progress note (2026-12-22; receipt
+`research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`,
+decision `research/decisions/0036-no-new-standalone-prototype-until-wired.md`):*
+native work landed for `.9` (typed product-lattice adapter wired into shared
+`MontConstructionCore`; additive v4 `MontOutputContract` report; rule recorded),
+`.11` (certified canonicalisation/equivalence with replayable certificates,
+knowledge-policy fence and additive `--canonical-preflight` emit flag; metrics
+and tests), `.12` (1 GiB per-worker default, core-aware worker plan, real bounded
+4-worker selftest recorded) and `.18` (additive private-witness entry-point
+reachability audit plus committed `--plan-only` rehearsal record). Remaining
+exact blockers: emitter decoded-program adapter/frozen parity for `.9`/`.16`,
+active OCaml T11.135.1 WIP for `.13`, and no protected evaluation/spend for
+`.19`/`.20`/`.21`. Checkboxes stay open until each acceptance is fully met.
+
 - [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
   and demonstrably useful.** Adopt and enforce the rule: no new prototype until
   an existing one is wired into the emitter and either closes a row or speeds a

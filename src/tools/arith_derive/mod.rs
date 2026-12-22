@@ -89,6 +89,7 @@ mod pass_close;
 mod pass_close_primitives;
 mod pass_conservation;
 mod positional;
+mod product_lattice_bridge;
 mod range;
 pub mod range_engine;
 mod relational_canonical;
@@ -105,6 +106,7 @@ mod solve;
 mod state_transition;
 mod structured_answer;
 mod sum;
+mod v4_contract;
 mod weighted_sum;
 
 pub use ablation::*;
@@ -189,6 +191,12 @@ pub use pass_close::{append_to_assembled_answer, PASS_CLOSE_TACTIC};
 pub use pass_close_primitives::{render_bindings, PassClosePrimitive};
 pub use pass_conservation::*;
 pub use positional::*;
+pub use product_lattice_bridge::{
+    parse_recognition as parse_product_lattice_recognition,
+    recognition_json as product_lattice_recognition_json,
+    recognize_file as recognize_product_lattice_file,
+    recognize_source as recognize_product_lattice_source, LatticeKind, ProductLatticeRecognition,
+};
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,
     RangeFact, RangeObligation, RangeRefusal, RangeReplay, SymbolTable, SymbolicExpr,
@@ -236,6 +244,10 @@ pub use structured_answer::{
     COMMITTED_LIBRARY_SPAN,
 };
 pub use sum::*;
+pub use v4_contract::{
+    derive_v4_mont_contract, validate_derivation as validate_v4_mont_derivation, V4MontDerivation,
+    V4MontRefusal,
+};
 pub use weighted_sum::*;
 
 #[cfg(test)]

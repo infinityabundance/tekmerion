@@ -1,0 +1,57 @@
+{
+  "$id": "tekmerion.product-lattice-wiring/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion product-lattice wiring report (v1)",
+  "description": "Deterministic T11.118.9 report that runs the product-lattice recogniser over committed fixtures and lowers every recognised lattice through the typed adapter into the shared Montgomery construction core. Refusals are preserved verbatim; no routine, modulus, register or literal is special-cased.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "task",
+    "rule",
+    "fixture_root",
+    "counts",
+    "rows",
+    "fixtures"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.product-lattice-wiring/1" },
+    "task": { "const": "T11.118.9" },
+    "rule": { "type": "string", "minLength": 1 },
+    "fixture_root": { "type": "string", "minLength": 1 },
+    "counts": {
+      "type": "object",
+      "required": ["fixtures", "recognized", "refused", "wired", "operations"],
+      "properties": {
+        "fixtures": { "type": "integer", "minimum": 0 },
+        "recognized": { "type": "integer", "minimum": 0 },
+        "refused": { "type": "integer", "minimum": 0 },
+        "wired": { "type": "integer", "minimum": 0 },
+        "operations": { "type": "object" }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "status"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["recognized", "refused"] }
+        }
+      }
+    },
+    "fixtures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "bytes", "sha256"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "sha256": { "type": "string", "minLength": 64, "maxLength": 64 }
+        }
+      }
+    }
+  }
+}

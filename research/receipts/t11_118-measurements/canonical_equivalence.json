@@ -1,0 +1,86 @@
+{
+  "algebraic": {
+    "a_fingerprint": "4178c22b216b0f9d783c2c549f8260b4942f65199577c696e4e625b36922d36f",
+    "a_render": "(* (+ y z) x)",
+    "b_fingerprint": "4178c22b216b0f9d783c2c549f8260b4942f65199577c696e4e625b36922d36f",
+    "correspondence_cost": {
+      "checks": 2000,
+      "checks_per_second_milli": 78737057,
+      "elapsed_micros": 25401
+    },
+    "equivalent": true,
+    "rewrite_steps": 2,
+    "structural_reuse": {
+      "expanded_bytes": 1528,
+      "expanded_nodes": 10,
+      "intern_hits": 5,
+      "intern_misses": 5,
+      "sharing_ratio_ppm": 2000000,
+      "stored_bytes": 764,
+      "unique_nodes": 5
+    }
+  },
+  "bounds": {
+    "const_interval_equivalent": true,
+    "const_render": "[5]",
+    "fact": {
+      "fingerprint": "97264a00e398403fa864a6dff76b2029cef39773fd58d4f3f822adad99e1bb17",
+      "lower": "[0]",
+      "quantity": "limb",
+      "render": "limb in [0]..[0, 18446744073709551615]",
+      "upper": "[0, 18446744073709551615]"
+    }
+  },
+  "construction_graph": {
+    "edges": 2,
+    "fingerprint": "71077903646a8d90edfc08dc918a7dae9c783d15eb5f3ecc2c581c5db225d309",
+    "isomorphic_canonical_equal": true,
+    "mapping": {
+      "left": "n2",
+      "right": "n0",
+      "root": "n1"
+    },
+    "nodes": 3
+  },
+  "limitations": [
+    "algebraic normal form covers associativity, commutativity, zero/one identities and double negation, not distribution or full equality saturation",
+    "construction graph canonicalisation is label-preserving with an original-id tie-break for fully symmetric nodes, not automorphism-invariant",
+    "canonicalisation is a pure preflight and recognition layer; it does not replace kernel adjudication"
+  ],
+  "machine": {
+    "a_fingerprint": "985015e2672d2d217d567d3f8b8b08959e4a8422f77c545f493eb6fd2c9addd8",
+    "a_schedule_obligations": 0,
+    "a_schedule_reordered": false,
+    "a_transition_sha256": "d11d7a3b54c77c327ef813ed8ef1657d2b64edf48a0e379d75484103ffa16400",
+    "b_fingerprint": "985015e2672d2d217d567d3f8b8b08959e4a8422f77c545f493eb6fd2c9addd8",
+    "c_fingerprint": "985015e2672d2d217d567d3f8b8b08959e4a8422f77c545f493eb6fd2c9addd8",
+    "correspondence_checks": 2,
+    "equivalent_under_register_rename_and_commutation": true
+  },
+  "obstruction": {
+    "credit": "class=missing-machine-state-relation rule=structural:atom-absent-from-facts:y target=[1*y] facts=[1*x] witness=[1*y] dot=1",
+    "fingerprint": "a0147098e1b47fdfd3520c96026fb9e877b4f0c283bbc34fcba667e0481e14e8",
+    "present": true
+  },
+  "policy_fence": {
+    "accel_policy_sha256": "82577964c0ba6221a2ccb1d1d2538e0a8914de7551b3d46071e42aa16568f95d",
+    "development_policy_valid": true,
+    "policy_file_sha256": "1c128f920a503f566cfb3487d4b77bdb40a52586141db7753ab6590de56cbf6e",
+    "policy_protocol": "tekmerion-math-state-snapshot-policy",
+    "policy_schema": "tekmerion.math-state-snapshot-policy/v1",
+    "prohibited_probe_refused": true,
+    "sealed_policy_valid": true
+  },
+  "relational": {
+    "equivalent": true,
+    "fingerprint": "17f39d381f04350165cc20a4315fc1f16474f1518eca6be38b11fd334608901b",
+    "lowered_equations": [
+      "1*a*b + -B*hi + -1*lo = 0",
+      "1*c*d + -B*hi2 + -1*lo2 = 0"
+    ],
+    "residue_direction_distinct": true,
+    "residue_fingerprint": "beb70f69443a6de34e9caf0b87fbf534b5dc73a57f22399ea08ce6291ef32f70"
+  },
+  "schema": "tekmerion.canonical-equivalence/v1",
+  "task": "T11.118.11"
+}

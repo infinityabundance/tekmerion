@@ -1,0 +1,52 @@
+{
+  "$id": "tekmerion.v4-mont-contract/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion v4 Montgomery output-contract derivation report (v1)",
+  "description": "Additive T11.118.9 report deriving typed MontOutputContract data from the committed v4 target public-query fields. Frozen reserve_v4_metadata emission is unchanged; classes without a named Montgomery operation are typed refusals.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema", "task", "source", "counts", "rows"],
+  "properties": {
+    "schema": { "const": "tekmerion.v4-mont-contract/1" },
+    "task": { "const": "T11.118.9" },
+    "source": {
+      "type": "object",
+      "required": ["path", "sha256", "bytes"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["total", "v4_supported", "derived_validated", "refused", "obligations"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "v4_supported": { "type": "integer", "minimum": 0 },
+        "derived_validated": { "type": "integer", "minimum": 0 },
+        "refused": { "type": "integer", "minimum": 0 },
+        "obligations": { "type": "object" }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["task", "v4_supported", "status"],
+        "properties": {
+          "task": { "type": "string", "minLength": 1 },
+          "v4_supported": { "type": "boolean" },
+          "status": {
+            "enum": [
+              "not_v4_supported",
+              "derived_validated",
+              "derived_validation_refused",
+              "refused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

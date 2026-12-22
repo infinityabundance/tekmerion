@@ -1,0 +1,257 @@
+{
+  "counts": {
+    "derived_validated": 3,
+    "obligations": {
+      "bounds": 3,
+      "canonical": 3,
+      "unguarded": 3
+    },
+    "refused": 2,
+    "total": 33,
+    "v4_supported": 5
+  },
+  "rows": [
+    {
+      "status": "not_v4_supported",
+      "task": "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "contract": {
+        "correction": "none",
+        "equality": "canonical",
+        "guard": "unguarded",
+        "input_guard_bound": false,
+        "intermediate_below_multiple": null,
+        "result_below_modulus": true
+      },
+      "guard_shape": "unguarded",
+      "limb_count": 6,
+      "matches_preset": true,
+      "obligations": [
+        "unguarded",
+        "canonical",
+        "bounds"
+      ],
+      "operation": "tomont",
+      "operation_class": "forward_montgomery_conversion",
+      "reduction_requirement": "forward_multiply_mod_reduction",
+      "status": "derived_validated",
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "v4_supported": true,
+      "validation": null
+    },
+    {
+      "contract": {
+        "correction": "none",
+        "equality": "canonical",
+        "guard": "unguarded",
+        "input_guard_bound": false,
+        "intermediate_below_multiple": null,
+        "result_below_modulus": true
+      },
+      "guard_shape": "unguarded",
+      "limb_count": 9,
+      "matches_preset": true,
+      "obligations": [
+        "unguarded",
+        "canonical",
+        "bounds"
+      ],
+      "operation": "tomont",
+      "operation_class": "forward_montgomery_conversion",
+      "reduction_requirement": "forward_multiply_mod_reduction",
+      "status": "derived_validated",
+      "task": "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+      "v4_supported": true,
+      "validation": null
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "operation_class": "constant_multiply_mod",
+      "refusal": {
+        "code": "V4NoMontgomeryOperation",
+        "detail": "operation_class `constant_multiply_mod` has no named Montgomery operation in the shared calculus"
+      },
+      "status": "refused",
+      "task": "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "operation_class": "constant_multiply_mod",
+      "refusal": {
+        "code": "V4NoMontgomeryOperation",
+        "detail": "operation_class `constant_multiply_mod` has no named Montgomery operation in the shared calculus"
+      },
+      "status": "refused",
+      "task": "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "contract": {
+        "correction": "none",
+        "equality": "canonical",
+        "guard": "unguarded",
+        "input_guard_bound": false,
+        "intermediate_below_multiple": null,
+        "result_below_modulus": true
+      },
+      "guard_shape": "unguarded",
+      "limb_count": 6,
+      "matches_preset": true,
+      "obligations": [
+        "unguarded",
+        "canonical",
+        "bounds"
+      ],
+      "operation": "tomont",
+      "operation_class": "forward_montgomery_conversion",
+      "reduction_requirement": "forward_multiply_mod_reduction",
+      "status": "derived_validated",
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "v4_supported": true,
+      "validation": null
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p521_jadd.P521_JADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "status": "not_v4_supported",
+      "task": "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    }
+  ],
+  "schema": "tekmerion.v4-mont-contract/v1",
+  "source": {
+    "bytes": 20679,
+    "path": "research/axis-a/reserve-target-contracts-v4.json",
+    "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+  },
+  "task": "T11.118.9"
+}

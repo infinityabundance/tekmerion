@@ -619,6 +619,7 @@ struct Args {
     memory_budget_gb: i64,
     per_worker_memory_gb: i64,
     heavy_cap_gb: i64,
+    available_cores: i64,
     cap: String,
     timeout: i64,
     plan_only: bool,
@@ -637,8 +638,9 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
         batch_id: String::new(),
         workers: 0,
         memory_budget_gb: 16,
-        per_worker_memory_gb: 4,
+        per_worker_memory_gb: scc::DEFAULT_PER_WORKER_MEMORY_GB,
         heavy_cap_gb: 16,
+        available_cores: 0,
         cap: scc::CAP_DEFAULT.to_string(),
         timeout: 300,
         plan_only: false,
@@ -674,6 +676,9 @@ fn parse_args(argv: &[String]) -> Result<Args, String> {
             }
             "--heavy-cap-gb" => {
                 args.heavy_cap_gb = take()?.parse().map_err(|_| "invalid int".to_string())?
+            }
+            "--available-cores" => {
+                args.available_cores = take()?.parse().map_err(|_| "invalid int".to_string())?
             }
             "--cap" => args.cap = take()?,
             "--timeout" => args.timeout = take()?.parse().map_err(|_| "invalid int".to_string())?,
@@ -798,8 +803,14 @@ pub fn run_cli(argv: &[String]) -> i32 {
             }
         }
     };
-    let worker_plan = match scc::compute_worker_plan(
+    let cores = if args.available_cores > 0 {
+        args.available_cores
+    } else {
+        scc::available_cores()
+    };
+    let worker_plan = match scc::compute_worker_plan_with_cores(
         available_gb,
+        cores,
         args.workers,
         args.memory_budget_gb,
         args.per_worker_memory_gb,

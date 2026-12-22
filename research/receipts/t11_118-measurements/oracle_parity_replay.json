@@ -1,0 +1,4645 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--json-out",
+        "/tmp/tek-replay-t11118.bUhHS5/sealed_report/out.json",
+        "--md-out",
+        "/tmp/tek-replay-t11118.bUhHS5/sealed_report/out.md"
+      ],
+      "artifacts": [
+        {
+          "equal": true,
+          "label": "json",
+          "native_bytes": 46264,
+          "native_exists": true,
+          "native_raw": "sealed_report/native.json",
+          "native_sha256": "de549d07b6d24fc900ba22301f49cbc5725e59e7eb036e35ab779ec9c541cf09",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/sealed_report/out.json",
+          "python_bytes": 46264,
+          "python_exists": true,
+          "python_raw": "sealed_report/python.json",
+          "python_sha256": "de549d07b6d24fc900ba22301f49cbc5725e59e7eb036e35ab779ec9c541cf09"
+        },
+        {
+          "equal": true,
+          "label": "md",
+          "native_bytes": 21449,
+          "native_exists": true,
+          "native_raw": "sealed_report/native.md",
+          "native_sha256": "4340999625804be27f16366e3f75823aa242716a3d0422c2f2c53e436115211b",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/sealed_report/out.md",
+          "python_bytes": 21449,
+          "python_exists": true,
+          "python_raw": "sealed_report/python.md",
+          "python_sha256": "4340999625804be27f16366e3f75823aa242716a3d0422c2f2c53e436115211b"
+        }
+      ],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "crashed": 0,
+        "emitted": 0,
+        "expectation_correct": 0,
+        "populations": 2,
+        "refused": 47,
+        "rows": 47,
+        "sources": 11,
+        "targets": 47
+      },
+      "counts_summary": "rows=47 targets=47 populations=2 emitted=0 refused=47 crashed=0 expectation_correct=0 sources=11",
+      "inputs": [
+        {
+          "bytes": 4579,
+          "exists": true,
+          "path": "research/axis-a/sealed-results.csv",
+          "sha256": "5de486648b48ec4fd66caddf52f94be212694e838f0ced3136a97853c5ef9043"
+        },
+        {
+          "bytes": 13257,
+          "exists": true,
+          "path": "research/axis-a/sealed-results-population2.csv",
+          "sha256": "f98d7855f0ea7449044806622bd76206f763bfc4c93994da4c391a35e494378e"
+        },
+        {
+          "bytes": 13393,
+          "exists": true,
+          "path": "research/axis-a/sealed-results-population2-sealedguard2.csv",
+          "sha256": "68775fd8ba6d6bf2d4b1cc1e0954b618e8788084166d3f08513dd56ed614aa53"
+        },
+        {
+          "bytes": 13741,
+          "exists": true,
+          "path": "research/axis-a/sealed-refusals.json",
+          "sha256": "cba58d2024c647b64217c48e82dd9c34a27cb8ebab37a439b1d8cc052929ac48"
+        },
+        {
+          "bytes": 17059,
+          "exists": true,
+          "path": "research/sealed/population2/sealed-refusals-sealedguard2.json",
+          "sha256": "4a58e3b70c99026215de797999ffb30a143b953fc55de46efadb76539ad1012d"
+        },
+        {
+          "bytes": 12858,
+          "exists": true,
+          "path": "research/receipts/xcii481-sealed-pilot.md",
+          "sha256": "d556d54504ae193c195cebe4dc6cd2733ef07d27119d3a11afcdd0da29a75d79"
+        },
+        {
+          "bytes": 16717,
+          "exists": true,
+          "path": "research/receipts/xcii486-sealed-refusals.md",
+          "sha256": "bd75cc9ae988e037be2a3f4f47a83a8ed2cfbc3fa729633095a5605a677376df"
+        },
+        {
+          "bytes": 27967,
+          "exists": true,
+          "path": "research/receipts/xcii527-sealed-population2-run.md",
+          "sha256": "749e2cb4cf5f931d3d14c9d3f60507d4d740006eb939ea13957d98e9fe78fa97"
+        },
+        {
+          "bytes": 27987,
+          "exists": true,
+          "path": "research/receipts/xcii529-guard-grammar.md",
+          "sha256": "8c31dd4034de609c43cbd49c95320927512a7dda3baaf4875f857e54ee8c2f1d"
+        },
+        {
+          "bytes": 24435,
+          "exists": true,
+          "path": "research/sealed/population2/harness-manifest.json",
+          "sha256": "6d345fab10b63ec9092a089fcb64b6db2462663258aa887c8a76ebdc3ad48919"
+        },
+        {
+          "bytes": 110228,
+          "exists": true,
+          "path": "research/axis-a/coverage.csv",
+          "sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "sealed_report",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "sealed_report/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 334,
+        "stdout_raw": "sealed_report/native.stdout",
+        "stdout_sha256": "45e1139b1328cf6382db275e141fbe55b6a657e30e40fe8ba5c3a87b9fd5d786",
+        "timed_out": false
+      },
+      "notes": "generated JSON and Markdown compared byte-for-byte at identical output paths",
+      "oracle": {
+        "bytes": 47195,
+        "path": "tools/sealed_report.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "948dd10d051c33265be158a5a286f802011bd55e334a259628dc31c1907d4144"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "sealed_report/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 334,
+        "stdout_raw": "sealed_report/python.stdout",
+        "stdout_sha256": "45e1139b1328cf6382db275e141fbe55b6a657e30e40fe8ba5c3a87b9fd5d786",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "sealed_report"
+    },
+    {
+      "argv": [
+        "--root",
+        "."
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "distinct_unbound_identifiers": 12,
+        "official_accepted": 279,
+        "pending_repair_unbound": 33,
+        "self_contained_accepted": 246,
+        "unbound_identifier_occurrences": 37
+      },
+      "counts_summary": "official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37",
+      "inputs": [
+        {
+          "bytes": 110228,
+          "exists": true,
+          "path": "research/axis-a/coverage.csv",
+          "sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4"
+        },
+        {
+          "bytes": 192514,
+          "exists": true,
+          "path": "research/axis-a/answer-self-containment.json",
+          "sha256": "190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f"
+        },
+        {
+          "bytes": 7111,
+          "exists": true,
+          "path": "tools/answer_self_containment_allowlist.json",
+          "sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "self_containment_status_summary",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "self_containment_status_summary/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 233,
+        "stdout_raw": "self_containment_status_summary/native.stdout",
+        "stdout_sha256": "6004f5cb89fa12114ad2655d8c41e1f24b7882caef81c84464d34ef7f54a7a5c",
+        "timed_out": false
+      },
+      "notes": "default summary over all 279 official_accepted rows; reads no answer text",
+      "oracle": {
+        "bytes": 22461,
+        "path": "tools/self_containment_status.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "260f6894de202b63328b5a88b9d0b740e1df083c3a0fae5e7db9dff9f082dca3"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "self_containment_status_summary/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 233,
+        "stdout_raw": "self_containment_status_summary/python.stdout",
+        "stdout_sha256": "6004f5cb89fa12114ad2655d8c41e1f24b7882caef81c84464d34ef7f54a7a5c",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "self_containment_status"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--write",
+        "--json",
+        "/tmp/tek-replay-t11118.bUhHS5/self_containment_status_write/status.json",
+        "--md",
+        "/tmp/tek-replay-t11118.bUhHS5/self_containment_status_write/status.md"
+      ],
+      "artifacts": [
+        {
+          "equal": true,
+          "label": "json",
+          "native_bytes": 165427,
+          "native_exists": true,
+          "native_raw": "self_containment_status_write/native.json",
+          "native_sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/self_containment_status_write/status.json",
+          "python_bytes": 165427,
+          "python_exists": true,
+          "python_raw": "self_containment_status_write/python.json",
+          "python_sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0"
+        },
+        {
+          "equal": true,
+          "label": "md",
+          "native_bytes": 54684,
+          "native_exists": true,
+          "native_raw": "self_containment_status_write/native.md",
+          "native_sha256": "ef4837963058d0690ba173948f8b1bec093efd1fed0083f9ac56278a57483761",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/self_containment_status_write/status.md",
+          "python_bytes": 54684,
+          "python_exists": true,
+          "python_raw": "self_containment_status_write/python.md",
+          "python_sha256": "ef4837963058d0690ba173948f8b1bec093efd1fed0083f9ac56278a57483761"
+        }
+      ],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "official_accepted": 279,
+        "pending_repair_unbound": 33,
+        "rows": 279,
+        "self_contained_accepted": 246
+      },
+      "counts_summary": "official_accepted=279 self_contained_accepted=246 pending_repair_unbound=33 rows=279",
+      "inputs": [
+        {
+          "bytes": 110228,
+          "exists": true,
+          "path": "research/axis-a/coverage.csv",
+          "sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4"
+        },
+        {
+          "bytes": 192514,
+          "exists": true,
+          "path": "research/axis-a/answer-self-containment.json",
+          "sha256": "190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f"
+        },
+        {
+          "bytes": 7111,
+          "exists": true,
+          "path": "tools/answer_self_containment_allowlist.json",
+          "sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "self_containment_status_write",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "self_containment_status_write/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 346,
+        "stdout_raw": "self_containment_status_write/native.stdout",
+        "stdout_sha256": "8956cd03d890964abe264e76f73f7a11f53b68c79b585aa461a38b2533648035",
+        "timed_out": false
+      },
+      "notes": "full 279-row status JSON and Markdown compared byte-for-byte at identical output paths",
+      "oracle": {
+        "bytes": 22461,
+        "path": "tools/self_containment_status.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "260f6894de202b63328b5a88b9d0b740e1df083c3a0fae5e7db9dff9f082dca3"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "self_containment_status_write/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 346,
+        "stdout_raw": "self_containment_status_write/python.stdout",
+        "stdout_sha256": "8956cd03d890964abe264e76f73f7a11f53b68c79b585aa461a38b2533648035",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "self_containment_status"
+    },
+    {
+      "argv": [
+        "--out",
+        "/tmp/tek-replay-t11118.bUhHS5/select_sealed_targets/targets.json"
+      ],
+      "artifacts": [
+        {
+          "equal": true,
+          "label": "manifest",
+          "native_bytes": 50878,
+          "native_exists": true,
+          "native_raw": "select_sealed_targets/native.manifest",
+          "native_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/select_sealed_targets/targets.json",
+          "python_bytes": 50878,
+          "python_exists": true,
+          "python_raw": "select_sealed_targets/python.manifest",
+          "python_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+        }
+      ],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "candidate_count": 230,
+        "exclusions": 218,
+        "selected": 12,
+        "targets": 12,
+        "touched_ops": 66
+      },
+      "counts_summary": "candidate_count=230 selected=12 targets=12 touched_ops=66 exclusions=218",
+      "inputs": [
+        {
+          "bytes": 110228,
+          "exists": true,
+          "path": "research/axis-a/coverage.csv",
+          "sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4"
+        },
+        {
+          "bytes": 108197,
+          "exists": true,
+          "path": "research/sealed/coverage-at-freeze.csv",
+          "sha256": "85db59de6aaab47ae1fb5e0ca140fa876c86c1b89914f5401e5c15d1233108d9"
+        },
+        {
+          "bytes": 3537,
+          "exists": true,
+          "path": "research/sealed/freeze-epoch-evidence.json",
+          "sha256": "9a9a2c23d8c3b6814dada836321e9075c569d2839527ad5d1052cd05cbc278f9"
+        },
+        {
+          "bytes": 1453,
+          "exists": true,
+          "path": "research/sealed/proof-spec-digests.json",
+          "sha256": "0bb8ff43aea794c0d3ad78399f85c516fb6d83071b2d5b5f980ff68f56283f3d"
+        },
+        {
+          "bytes": 50878,
+          "exists": true,
+          "path": "research/sealed/targets.json",
+          "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "select_sealed_targets",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "select_sealed_targets/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 177,
+        "stdout_raw": "select_sealed_targets/native.stdout",
+        "stdout_sha256": "40f774cbb107b176ffbed2284ba9bb76cc8ee3dc4b54c4ff759cc045759cc4d9",
+        "timed_out": false
+      },
+      "notes": "deterministic selection artifact compared byte-for-byte; committed objects read only",
+      "oracle": {
+        "bytes": 33681,
+        "path": "tools/select_sealed_targets.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "4d6309e670394de3b2d6ead37cd71f33ae9ded20f359c3d7b971947d2dc4dce9"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "select_sealed_targets/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 177,
+        "stdout_raw": "select_sealed_targets/python.stdout",
+        "stdout_sha256": "40f774cbb107b176ffbed2284ba9bb76cc8ee3dc4b54c4ff759cc045759cc4d9",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "select_sealed_targets"
+    },
+    {
+      "argv": [
+        "--out",
+        "/tmp/tek-replay-t11118.bUhHS5/classify_sealed_targets/strata.json"
+      ],
+      "artifacts": [
+        {
+          "equal": true,
+          "label": "strata",
+          "native_bytes": 98203,
+          "native_exists": true,
+          "native_raw": "classify_sealed_targets/native.strata",
+          "native_sha256": "9250e4d4bd7580cba003df1680bb8d822376addeb2938602f01484333b94192d",
+          "path": "/tmp/tek-replay-t11118.bUhHS5/classify_sealed_targets/strata.json",
+          "python_bytes": 98203,
+          "python_exists": true,
+          "python_raw": "classify_sealed_targets/python.strata",
+          "python_sha256": "9250e4d4bd7580cba003df1680bb8d822376addeb2938602f01484333b94192d"
+        }
+      ],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+        "stratum_S1": 0,
+        "stratum_S2": 3,
+        "stratum_S3": 7,
+        "stratum_S4": 2,
+        "targets": 12
+      },
+      "counts_summary": "targets=12 stratum_S1=0 stratum_S2=3 stratum_S3=7 stratum_S4=2 manifest_sha256=4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+      "inputs": [
+        {
+          "bytes": 50878,
+          "exists": true,
+          "path": "research/sealed/targets.json",
+          "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "classify_sealed_targets",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "classify_sealed_targets/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 1394,
+        "stdout_raw": "classify_sealed_targets/native.stdout",
+        "stdout_sha256": "dd5f16ea0e8bbd0ee15237f2d948bdf0160cd1faf3941503284e19d8c56b7716",
+        "timed_out": false
+      },
+      "notes": "llvm-objdump runs on committed objects named by the frozen manifest; never proof files",
+      "oracle": {
+        "bytes": 35980,
+        "path": "tools/classify_sealed_targets.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "a6dcd69c5dfe606309a415a32499341134590f6ba00aa08ee17ce2d2fcf77770"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "classify_sealed_targets/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 1394,
+        "stdout_raw": "classify_sealed_targets/python.stdout",
+        "stdout_sha256": "dd5f16ea0e8bbd0ee15237f2d948bdf0160cd1faf3941503284e19d8c56b7716",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "classify_sealed_targets"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 4,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 1,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "spent_excluded": 1
+        },
+        "total": 33,
+        "v4_eligible": 4,
+        "v4_ineligible": 29,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__live__live",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__live__live/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__live__live/native.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "notes": "live reserve/spent state",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__live__live/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__live__live/python.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "reserve_snapshot": null,
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__live__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": null,
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": null,
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__live__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": null,
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 4,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 1,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "spent_excluded": 1
+        },
+        "total": 33,
+        "v4_eligible": 4,
+        "v4_ineligible": 29,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__live__sealed-reserve-spent",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__live__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__live__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "reserve_snapshot": null,
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 3418,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v1.json",
+          "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v1__live",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__live/native.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__live/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__live/python.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__live/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v1.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v1.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 3418,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v1.json",
+          "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v1.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v1.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 3418,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v1.json",
+          "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v1.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v1.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 3418,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v1.json",
+          "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v1.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v1.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 3418,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v1.json",
+          "sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "95faa1f15cbe4b16edabf8875976d83cf50835cf10e146dfca9d6a1b0b852691",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v1__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v1.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4040,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v2.json",
+          "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v2__live",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__live/native.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__live/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__live/python.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__live/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v2.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v2.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4040,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v2.json",
+          "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v2.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v2.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4040,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v2.json",
+          "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v2.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v2.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4040,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v2.json",
+          "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v2.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v2.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4040,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v2.json",
+          "sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 104,
+        "stderr_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "621b2ed52eb05651fe28d005b265760b1b88b1910915ee17ad34ec54fc213600",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v2__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v2.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4524,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v3.json",
+          "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v3__live",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__live/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__live/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__live/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__live/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v3.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v3.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 5,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 0,
+        "states": {
+          "eligible_in_active_reserve": 5,
+          "ineligible": 28
+        },
+        "total": 33,
+        "v4_eligible": 5,
+        "v4_ineligible": 28,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=5 v4_ineligible=28 v4_witness_eligible=5 eligible_in_active_reserve=5 spent_excluded=0 voided_but_restored=0 states={2}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4524,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v3.json",
+          "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50325,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "847979469f2c9e09732a1ecf0ee15faa76d2e53578d59241f19a96f6cec5ee1f",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50325,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "847979469f2c9e09732a1ecf0ee15faa76d2e53578d59241f19a96f6cec5ee1f",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v3.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v3.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4524,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v3.json",
+          "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v3.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v3.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4524,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v3.json",
+          "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v3.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v3.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 4524,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v3.json",
+          "sha256": "656c65d939f2285dfcbba7e9a5c725376daa4358d5454fbed3d936149dd5105b"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v3__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v3.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v4.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 5003,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v4.json",
+          "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v4__live",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__live/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__live/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__live/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__live/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v4.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v4.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 5003,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v4.json",
+          "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v4.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v4.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 5003,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v4.json",
+          "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v4.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v4.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 4,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 1,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "spent_excluded": 1
+        },
+        "total": 33,
+        "v4_eligible": 4,
+        "v4_ineligible": 29,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 5003,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v4.json",
+          "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50444,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "bb37d78fd182b3677678d72d1ee985c90b05c377043f56f1fc07fbbe3d53ce52",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50444,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "bb37d78fd182b3677678d72d1ee985c90b05c377043f56f1fc07fbbe3d53ce52",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v4.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v4.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 5003,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v4.json",
+          "sha256": "a8e59edb0fda5b13703bcd239f0628604059325bc47e494b0e45df14192b5624"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v4__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v4.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v5.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6150,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v5.json",
+          "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v5__live",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__live/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__live/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__live/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__live/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v5.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v5.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6150,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v5.json",
+          "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v5.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v5.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 5,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 0,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "voided_but_restored": 1
+        },
+        "total": 33,
+        "v4_eligible": 5,
+        "v4_ineligible": 28,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 1
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=5 v4_ineligible=28 v4_witness_eligible=5 eligible_in_active_reserve=5 spent_excluded=0 voided_but_restored=1 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6150,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v5.json",
+          "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50720,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "b10b7fa855dd909f826bc060be56e1d468b30a0a7906d1c83acf893cfccadfe3",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50720,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "b10b7fa855dd909f826bc060be56e1d468b30a0a7906d1c83acf893cfccadfe3",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v5.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v5.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6150,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v5.json",
+          "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v5.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve-v5.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6150,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-v5.json",
+          "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 109,
+        "stderr_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "11a85164bd8fe09dc44ec8500ffce7385e0de35487734bf5c370bedb9fb9ecf1",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve-v5__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve-v5.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 4,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 1,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "spent_excluded": 1
+        },
+        "total": 33,
+        "v4_eligible": 4,
+        "v4_ineligible": 29,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve__live",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve__live/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__sealed-reserve__live/native.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve__live/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__sealed-reserve__live/python.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve.json",
+      "spent_snapshot": null,
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 3402,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+          "sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 7087,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+          "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2/native.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 65,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2/python.stderr",
+        "stderr_sha256": "79f42f7765b440eafccf4a58fc4b9a0e6b0f89d61fb2fde36c4d0b31686dae3d",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-pre-reserve3-attempt2/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "pair_valid": false,
+        "refused": true,
+        "rows": 0
+      },
+      "counts_summary": "pair_valid=false refused=true rows=0",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 4266,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+          "sha256": "a8c0fde6840958ee28b47f91c64e16b1684e00bf79eb5809c5868883d9c3a9f4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1/native.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1/native.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 83,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1/python.stderr",
+        "stderr_sha256": "b16fd03f9b8fb78b8f4c68e760798a46d1dcc2862f9b08f45b9ae74ac9025a20",
+        "stdout_bytes": 0,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent-reserve3-attempt1/python.stdout",
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [
+        "--root",
+        ".",
+        "--rederive-v4-report",
+        "-",
+        "--reserve-snapshot",
+        "research/axis-a/sealed-reserve.json",
+        "--spent-snapshot",
+        "research/axis-a/sealed-reserve-spent.json"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible_in_active_reserve": 4,
+        "pair_valid": true,
+        "refused": false,
+        "rows": 33,
+        "spent_excluded": 1,
+        "states": {
+          "eligible_in_active_reserve": 4,
+          "ineligible": 28,
+          "spent_excluded": 1
+        },
+        "total": 33,
+        "v4_eligible": 4,
+        "v4_ineligible": 29,
+        "v4_witness_eligible": 5,
+        "voided_but_restored": 0
+      },
+      "counts_summary": "pair_valid=true refused=false rows=33 total=33 v4_eligible=4 v4_ineligible=29 v4_witness_eligible=5 eligible_in_active_reserve=4 spent_excluded=1 voided_but_restored=0 states={3}",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 99476,
+          "exists": true,
+          "path": "research/sealed/reserve-populations-v4.json",
+          "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 9039,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve-spent.json",
+          "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_populations__sealed-reserve__sealed-reserve-spent",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent/native.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "notes": "recorded reserve/spent snapshot pair; both success and identical refusal are replayed",
+      "oracle": {
+        "bytes": 106384,
+        "path": "tools/reserve_populations.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "6a1d2bcdea520e35f4b5fe6387dd6732015fccc812bd8ca169aac0cfd7b4fb15"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 50779,
+        "stdout_raw": "reserve_populations__sealed-reserve__sealed-reserve-spent/python.stdout",
+        "stdout_sha256": "db90feebc70d43863f77a889e905b108df418007cbf6024f161d3a6b0f901f78",
+        "timed_out": false
+      },
+      "reserve_snapshot": "research/axis-a/sealed-reserve.json",
+      "spent_snapshot": "research/axis-a/sealed-reserve-spent.json",
+      "status": "pass",
+      "tool": "reserve_populations"
+    },
+    {
+      "argv": [],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "classes": 9,
+        "classes_with_witness": 3,
+        "valid_witnesses": 18
+      },
+      "counts_summary": "classes=9 classes_with_witness=3 valid_witnesses=18",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 2253,
+          "exists": true,
+          "path": "research/axis-a/public-modulus-definitions.json",
+          "sha256": "016388453bfac2488e399c1ec33c9e71f2469f337533e18de330ce13164c12a3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_scope",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_scope/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 4302,
+        "stdout_raw": "reserve_scope/native.stdout",
+        "stdout_sha256": "c21e25337dd7c82d1057afbc5f0eec453c0b4e96e113b2d90fdcef5273794b18",
+        "timed_out": false
+      },
+      "notes": "default witness-scope class summary",
+      "oracle": {
+        "bytes": 38344,
+        "path": "tools/reserve_scope.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "8c362b6762c0fce40b01b4ee99302db7778a74ae2d74e82fcb664a3a9e336006"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_scope/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 4302,
+        "stdout_raw": "reserve_scope/python.stdout",
+        "stdout_sha256": "c21e25337dd7c82d1057afbc5f0eec453c0b4e96e113b2d90fdcef5273794b18",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "reserve_scope"
+    },
+    {
+      "argv": [
+        "--schema-version",
+        "v4"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "eligible": 5,
+        "eligible_ids": 5,
+        "rows": 33,
+        "total": 33
+      },
+      "counts_summary": "rows=33 total=33 eligible=5 eligible_ids=5",
+      "inputs": [
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 2253,
+          "exists": true,
+          "path": "research/axis-a/public-modulus-definitions.json",
+          "sha256": "016388453bfac2488e399c1ec33c9e71f2469f337533e18de330ce13164c12a3"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_scope_v4",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_scope_v4/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 35366,
+        "stdout_raw": "reserve_scope_v4/native.stdout",
+        "stdout_sha256": "044f7d8fc023b70ccc96428773855f3fa563a5da525016a4a6ff6b16fe1ce05f",
+        "timed_out": false
+      },
+      "notes": "v4 eligibility over the 33-id contract universe",
+      "oracle": {
+        "bytes": 38344,
+        "path": "tools/reserve_scope.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "8c362b6762c0fce40b01b4ee99302db7778a74ae2d74e82fcb664a3a9e336006"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_scope_v4/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 35366,
+        "stdout_raw": "reserve_scope_v4/python.stdout",
+        "stdout_sha256": "044f7d8fc023b70ccc96428773855f3fa563a5da525016a4a6ff6b16fe1ce05f",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "reserve_scope"
+    },
+    {
+      "argv": [
+        "--check"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "check_ok": true,
+        "contracts_rows": 33,
+        "witness_classes": 9,
+        "witnesses_annotated": 18
+      },
+      "counts_summary": "check_ok=true contracts_rows=33 witness_classes=9 witnesses_annotated=18",
+      "inputs": [
+        {
+          "bytes": 6832,
+          "exists": true,
+          "path": "research/axis-a/sealed-reserve.json",
+          "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba"
+        },
+        {
+          "bytes": 53147,
+          "exists": true,
+          "path": "research/axis-a/reserve-shape-witnesses.json",
+          "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+        },
+        {
+          "bytes": 20679,
+          "exists": true,
+          "path": "research/axis-a/reserve-target-contracts-v4.json",
+          "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+        },
+        {
+          "bytes": 2253,
+          "exists": true,
+          "path": "research/axis-a/public-modulus-definitions.json",
+          "sha256": "016388453bfac2488e399c1ec33c9e71f2469f337533e18de330ce13164c12a3"
+        },
+        {
+          "bytes": 25665,
+          "exists": true,
+          "path": "research/experiments/xcii678/reserve-classification.json",
+          "sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a"
+        },
+        {
+          "bytes": 43805343,
+          "exists": true,
+          "path": ".bench/problems.json",
+          "sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "reserve_v4_metadata_check",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_v4_metadata_check/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 75,
+        "stdout_raw": "reserve_v4_metadata_check/native.stdout",
+        "stdout_sha256": "9fef16bd03eec296d1396456146095424ec4a0cf522afbbad51c12be06b817f9",
+        "timed_out": false
+      },
+      "notes": "deterministic contracts/witness metadata check; no proof paths opened",
+      "oracle": {
+        "bytes": 18035,
+        "path": "tools/reserve_v4_metadata.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "47e35484295f9f0a1f32f57e4caf4e2c958778f59b2d2f7bf503ee616946435e"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "reserve_v4_metadata_check/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 75,
+        "stdout_raw": "reserve_v4_metadata_check/python.stdout",
+        "stdout_sha256": "9fef16bd03eec296d1396456146095424ec4a0cf522afbbad51c12be06b817f9",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "reserve_v4_metadata"
+    },
+    {
+      "argv": [
+        "--repo",
+        "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_unlocked/repo",
+        "status"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "content_read": false,
+        "dirs": 3,
+        "files": 3,
+        "locked": false,
+        "roots": 2,
+        "state_manifest_used_for_locked": false,
+        "status_rc": 1
+      },
+      "counts_summary": "locked=false roots=2 files=3 dirs=3 status_rc=1 content_read=false state_manifest_used_for_locked=false",
+      "inputs": [
+        {
+          "bytes": 55,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_unlocked/repo/.bench/s2n-bignum/arm/proofs/top.ml",
+          "role": "synthetic-fixture",
+          "sha256": "9680e8793a662cf03e5c6e794cc0713790bd9c199b237c0d6395b97bb6866d0e"
+        },
+        {
+          "bytes": 62,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_unlocked/repo/.bench/s2n-bignum/arm/proofs/sub/inner.ml",
+          "role": "synthetic-fixture",
+          "sha256": "37f8fac666b37843608fbd0b6403f258ba90865393a3791cf08bdcdd1ea3c8c9"
+        },
+        {
+          "bytes": 45,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_unlocked/repo/.bench/ml_files/note.txt",
+          "role": "synthetic-fixture",
+          "sha256": "75fb7321dbfdcf46c7671f9917479e6593694d6565cfbcdd30fbd8977f3a5233"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "proof_access_status_unlocked",
+      "native": {
+        "rc": 1,
+        "stderr_bytes": 0,
+        "stderr_raw": "proof_access_status_unlocked/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 851,
+        "stdout_raw": "proof_access_status_unlocked/native.stdout",
+        "stdout_sha256": "9016cc9068ee183a5e12576cdf397f20fe2bab211965cde39206ba97bd643f35",
+        "timed_out": false
+      },
+      "notes": "synthetic unlocked proof-root fixture; status only, fixture removed after replay",
+      "oracle": {
+        "bytes": 25093,
+        "path": "tools/proof_access.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "101ee5e7ca2dc43400aec9385b151fe3f6e1d63c157bf2d991f05e68a3a9830c"
+      },
+      "python": {
+        "rc": 1,
+        "stderr_bytes": 0,
+        "stderr_raw": "proof_access_status_unlocked/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 851,
+        "stdout_raw": "proof_access_status_unlocked/python.stdout",
+        "stdout_sha256": "9016cc9068ee183a5e12576cdf397f20fe2bab211965cde39206ba97bd643f35",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "proof_access"
+    },
+    {
+      "argv": [
+        "--repo",
+        "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_locked/repo",
+        "status"
+      ],
+      "artifacts": [],
+      "comparison": {
+        "artifacts_equal": true,
+        "byte_identical": true,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": true,
+        "timed_out": false
+      },
+      "counts": {
+        "content_read": false,
+        "dirs": null,
+        "files": null,
+        "locked": true,
+        "roots": 2,
+        "state_manifest_used_for_locked": false,
+        "status_rc": 0
+      },
+      "counts_summary": "locked=true roots=2 files=null dirs=null status_rc=0 content_read=false state_manifest_used_for_locked=false",
+      "inputs": [
+        {
+          "bytes": 55,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_locked/repo/.bench/s2n-bignum/arm/proofs/top.ml",
+          "role": "synthetic-fixture",
+          "sha256": "9680e8793a662cf03e5c6e794cc0713790bd9c199b237c0d6395b97bb6866d0e"
+        },
+        {
+          "bytes": 62,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_locked/repo/.bench/s2n-bignum/arm/proofs/sub/inner.ml",
+          "role": "synthetic-fixture",
+          "sha256": "37f8fac666b37843608fbd0b6403f258ba90865393a3791cf08bdcdd1ea3c8c9"
+        },
+        {
+          "bytes": 45,
+          "path": "/tmp/tek-replay-t11118.bUhHS5/proof_access_status_locked/repo/.bench/ml_files/note.txt",
+          "role": "synthetic-fixture",
+          "sha256": "75fb7321dbfdcf46c7671f9917479e6593694d6565cfbcdd30fbd8977f3a5233"
+        }
+      ],
+      "kind": "byte-identical",
+      "mismatches": [],
+      "name": "proof_access_status_locked",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "proof_access_status_locked/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 864,
+        "stdout_raw": "proof_access_status_locked/native.stdout",
+        "stdout_sha256": "fb6f0bd1ef4b4352540c97d74f9be2ee327521e7a7cb58629fa7aa423870b73a",
+        "timed_out": false
+      },
+      "notes": "synthetic locked proof-root fixture; status only, modes restored and fixture removed after replay",
+      "oracle": {
+        "bytes": 25093,
+        "path": "tools/proof_access.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "101ee5e7ca2dc43400aec9385b151fe3f6e1d63c157bf2d991f05e68a3a9830c"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "proof_access_status_locked/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 864,
+        "stdout_raw": "proof_access_status_locked/python.stdout",
+        "stdout_sha256": "fb6f0bd1ef4b4352540c97d74f9be2ee327521e7a7cb58629fa7aa423870b73a",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "proof_access"
+    },
+    {
+      "argv": [
+        "--json"
+      ],
+      "comparison": {
+        "attack_order_equal": true,
+        "command_diffs": 30,
+        "counts_equal": true,
+        "decision_canonical_equal": true,
+        "decision_fields": [
+          "id",
+          "category",
+          "target",
+          "attack",
+          "expected_refusal",
+          "actual_rc",
+          "actual_outcome",
+          "refused"
+        ],
+        "diff_entries": 32,
+        "documented_exception_ids": [
+          "rx-cap-memory-exhaustion"
+        ],
+        "evidence_sha256_diffs": 1,
+        "excerpt_documented": 1,
+        "excerpt_exact": 29,
+        "native_decision_sha256": "c55be976e63bd24b42982e771fe9fde31e1d7f967f2b3da907d8a911ca2570bb",
+        "python_decision_sha256": "c55be976e63bd24b42982e771fe9fde31e1d7f967f2b3da907d8a911ca2570bb",
+        "raw_byte_identical": false,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": false,
+        "timed_out": false,
+        "top_level_equal": true
+      },
+      "counts": {
+        "attacks": 30,
+        "categories_covered": 12,
+        "categories_required": 12,
+        "command_diffs": 30,
+        "diff_entries": 32,
+        "evidence_sha256_diffs": 1,
+        "excerpt_documented": 1,
+        "excerpt_exact": 29,
+        "not_refused": 0,
+        "refused": 30,
+        "reported_total": 30
+      },
+      "counts_summary": "attacks=30 refused=30 not_refused=0 command_diffs=30 excerpt_exact=29 excerpt_documented=1 evidence_sha256_diffs=1 diff_entries=32 categories_covered=12 categories_required=12 reported_total=30",
+      "inputs": [
+        {
+          "bytes": 70640,
+          "exists": true,
+          "path": "tools/redteam_corpus.py",
+          "sha256": "dec36633410b59b08dc62d1067ba2474d14f1f809afcb762e121eb8728352dd0"
+        }
+      ],
+      "kind": "redteam-decision-canonical",
+      "mismatches": [],
+      "name": "redteam_corpus",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "redteam_corpus/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 39167,
+        "stdout_raw": "redteam_corpus/native.stdout",
+        "stdout_sha256": "7c7645f8883b72b6cebb5f4cd4f9dcb2a964d2432aaf2c5439f4878fe3d8bd52",
+        "timed_out": false
+      },
+      "notes": "canonical decision records compared byte-for-byte; raw differences recorded exactly in the diff ledger",
+      "oracle": {
+        "bytes": 70640,
+        "path": "tools/redteam_corpus.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "dec36633410b59b08dc62d1067ba2474d14f1f809afcb762e121eb8728352dd0"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "redteam_corpus/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 39736,
+        "stdout_raw": "redteam_corpus/python.stdout",
+        "stdout_sha256": "44c90e5dea343793a9f20aae55e31086d202cfe506eced5eff32eb37a9fdd492",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "redteam_corpus"
+    },
+    {
+      "argv": [
+        "--json"
+      ],
+      "comparison": {
+        "attack_order_equal": true,
+        "command_diffs": 109,
+        "counts_equal": true,
+        "decision_canonical_equal": true,
+        "decision_fields": [
+          "id",
+          "category",
+          "target",
+          "attack",
+          "expected_refusal",
+          "actual_rc",
+          "actual_outcome",
+          "refused"
+        ],
+        "diff_entries": 111,
+        "documented_exception_ids": [
+          "ch-malicious-extra-argument"
+        ],
+        "evidence_sha256_diffs": 1,
+        "excerpt_documented": 1,
+        "excerpt_exact": 108,
+        "native_decision_sha256": "5c7acd2bb30618bb79ec959fe6f83e2b9e0fdd3f36f4fcd297974089f4072ed5",
+        "python_decision_sha256": "5c7acd2bb30618bb79ec959fe6f83e2b9e0fdd3f36f4fcd297974089f4072ed5",
+        "raw_byte_identical": false,
+        "rc_equal": true,
+        "stderr_equal": true,
+        "stdout_equal": false,
+        "timed_out": false,
+        "top_level_equal": true
+      },
+      "counts": {
+        "attacks": 109,
+        "command_diffs": 109,
+        "diff_entries": 111,
+        "evidence_sha256_diffs": 1,
+        "excerpt_documented": 1,
+        "excerpt_exact": 108,
+        "not_refused": 0,
+        "refused": 109,
+        "reported_total": 109
+      },
+      "counts_summary": "attacks=109 refused=109 not_refused=0 command_diffs=109 excerpt_exact=108 excerpt_documented=1 evidence_sha256_diffs=1 diff_entries=111 reported_total=109",
+      "inputs": [
+        {
+          "bytes": 93634,
+          "exists": true,
+          "path": "tools/redteam_pipeline.py",
+          "sha256": "e38a684a20b4c48db4e6cb08dfb678dcbb663b3ad5c6d6ff32b0101cb6a5d205"
+        }
+      ],
+      "kind": "redteam-decision-canonical",
+      "mismatches": [],
+      "name": "redteam_pipeline",
+      "native": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "redteam_pipeline/native.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 106708,
+        "stdout_raw": "redteam_pipeline/native.stdout",
+        "stdout_sha256": "7adbfc269b79b29094a729a85b0ac713beb554a2067ea140f1f4e3c6c956ac30",
+        "timed_out": false
+      },
+      "notes": "canonical decision records compared byte-for-byte; raw differences recorded exactly in the diff ledger",
+      "oracle": {
+        "bytes": 93634,
+        "path": "tools/redteam_pipeline.py",
+        "retention": "frozen-oracle-permanent",
+        "sha256": "e38a684a20b4c48db4e6cb08dfb678dcbb663b3ad5c6d6ff32b0101cb6a5d205"
+      },
+      "python": {
+        "rc": 0,
+        "stderr_bytes": 0,
+        "stderr_raw": "redteam_pipeline/python.stderr",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 108667,
+        "stdout_raw": "redteam_pipeline/python.stdout",
+        "stdout_sha256": "c793893f4c737edcfc40e06c1a9dacde3555ac29f0ccec46991e89b851c29985",
+        "timed_out": false
+      },
+      "status": "pass",
+      "tool": "redteam_pipeline"
+    }
+  ],
+  "honest_limits": [
+    "No kernel, HOL Light proof, cargo proof, live compiler or full sealed capture was run; classify_sealed_targets only runs llvm-objdump on the committed objects named by the frozen manifest.",
+    "tools/answer_self_containment.py and tools/self_containment_replay.py are listed as frozen oracles but are not replayed against the real repository because they read answer text (answer.fed).",
+    "proof_access is replayed only as status on bounded synthetic unlocked/locked temporary roots; the harness never locks, unlocks, lists or opens the real proof tree or .bench/ml_files.",
+    "The real .bench/s2n-bignum proof trees and answer text are never opened by the harness; reserve_scope/reserve_v4_metadata/reserve_populations read only committed metadata and receipts. The harness does not hash or walk the object tree.",
+    "redteam_corpus and redteam_pipeline raw outputs differ only in command-surface strings and one documented exception excerpt per suite; canonical decision records are compared byte-for-byte and the exact raw diff ledger is stored, not silently normalized.",
+    "Processes are run sequentially (one at a time), without network access, under bounded subprocess timeouts; no shell is used to launch the implementations."
+  ],
+  "ledger_path": "/tmp/oracle_replay_t11118-ledger.json",
+  "manifest": {
+    "bytes": 25306,
+    "oracles": 29,
+    "path": "research/rust-oracle-manifest.json",
+    "sha256": "791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe"
+  },
+  "mismatch_ledger": [],
+  "raw_dir": "/tmp/t11118_oracle_raw.Eim8Fu",
+  "schema": "tekmerion.oracle-parity-replay/1",
+  "summary": {
+    "byte_identical_cases": 45,
+    "cases_failed": 0,
+    "cases_passed": 47,
+    "cases_total": 47,
+    "decision_canonical_cases": 2,
+    "mismatches": 0,
+    "redteam_diff_entries": 143,
+    "reserve_pair_cases": 35,
+    "reserve_pair_refused": 28,
+    "reserve_pair_valid": 7
+  },
+  "task": "T11.132.2"
+}
