@@ -46,18 +46,22 @@ for wanted in fwd_int_arith_guard_limit fwd_guarded_int_arith \
   fi
 done
 
-for wanted in FWD_WC_TEL_2 FWD_WC_TEL_3 FWD_VAL_WORD_NOT_ZERO \
+for wanted in FWD_VAL_WORD_NOT_ZERO \
               FWD_VAL_WORD_NOT_CONST FWD_VAL_WORD_AND_BINARY \
               FWD_BITVAL_TRUE FWD_BITVAL_FALSE \
               FWD_INT_QUOTIENT_NONNEG FWD_MASK_AND_EQ \
-              FWD_VAL_DIVMOD_SUBWORD FWD_VAL_SHL_LOW \
+              FWD_VAL_DIVMOD_SUBWORD FWD_WORD_AND_MASK_SUBWORD \
+              FWD_VAL_MASK_LOW_HALF FWD_VAL_MASK_LOW_HALF_SYM \
+              FWD_VAL_SHL_LOW \
               FWD_VAL_SUBWORD_JOIN_SPLIT FWD_VAL_WORD_SUB_ZERO \
               FWD_VAL_USHR_HI_INT FWD_MASK_AND_WORD_SYM \
               FWD_INT_BINARY_CASES fwd_split_limit \
               fwd_split_plan fwd_word_op_shape \
               fwd_eliminate_binary_rows fwd_elim_max_columns \
               fwd_elim_max_rows fwd_elim_max_added fwd_elim_max_rounds \
-              FWD_ELIM_MUL_CANCEL fwd_elim_normalize_row; do
+              FWD_ELIM_MUL_CANCEL fwd_elim_normalize_row \
+              fwd_elim_pair_atoms fwd_elim_target_order \
+              fwd_elim_mask_exponent; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2
     exit 1

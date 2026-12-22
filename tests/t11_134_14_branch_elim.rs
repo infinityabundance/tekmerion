@@ -323,3 +323,264 @@ fn t11_134_14_caps_are_bounded_and_fail_closed() {
     assert!(!bin_source.contains("Command::new"));
     assert!(!bin_source.contains("python3"));
 }
+
+#[test]
+fn t11_135_1_run11_joint_elimination_records_derived_rows_and_split_criterion() {
+    let out = run(&["--mode", "joint", RUN11]);
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    let doc = parse_json(&out.stdout);
+    assert_eq!(str_field(&doc, "mode"), Some("joint_binary"));
+    let derived = doc.get("derived_word_rows").expect("derived_word_rows");
+    assert_eq!(u64_field(derived, "word_width"), Some(64));
+    assert_eq!(u64_field(derived, "rows_added"), Some(24));
+    let entries = derived
+        .get("entries")
+        .and_then(Json::as_array)
+        .expect("derived entries");
+    assert_eq!(entries.len(), 18);
+    let mask63 = entries
+        .iter()
+        .find(|entry| {
+            str_field(entry, "kind") == Some("low_half_mask_remainder")
+                && entry.get("mask_atom").and_then(|m| u64_field(m, "atom")) == Some(63)
+        })
+        .expect("atom 63 low-half mask entry");
+    assert_eq!(bool_field(mask63, "added"), Some(true));
+    assert_eq!(str_field(mask63, "mask"), Some("4294967295"));
+    assert_eq!(u64_field(mask63, "mask_exponent"), Some(32));
+    assert_eq!(
+        bool_field(mask63, "quotient_remainder_row_added"),
+        Some(true)
+    );
+    let rem_bounds = mask63.get("remainder_bounds").expect("remainder bounds");
+    assert_eq!(str_field(rem_bounds, "lo"), Some("0"));
+    assert_eq!(str_field(rem_bounds, "hi"), Some("4294967295"));
+    let quo_bounds = mask63.get("quotient_bounds").expect("quotient bounds");
+    assert_eq!(str_field(quo_bounds, "lo"), Some("0"));
+    assert_eq!(str_field(quo_bounds, "hi"), Some("4294967295"));
+    let mask_row = mask63.get("row").expect("mask row");
+    let mask_terms = mask_row
+        .get("terms")
+        .and_then(Json::as_array)
+        .expect("mask terms");
+    assert_eq!(mask_terms.len(), 2);
+    assert_eq!(u64_field(&mask_terms[0], "atom"), Some(63));
+    assert_eq!(str_field(&mask_terms[0], "coefficient"), Some("1"));
+    assert_eq!(str_field(&mask_terms[1], "coefficient"), Some("-1"));
+
+    let rounds = doc
+        .get("joint_elimination_rounds")
+        .and_then(Json::as_array)
+        .expect("joint_elimination_rounds");
+    assert_eq!(rounds.len(), 2);
+    assert_eq!(str_field(&rounds[0], "status"), Some("added_rows"));
+    assert_eq!(u64_field(&rounds[0], "target_column_count"), Some(18));
+    let la0 = rounds[0].get("linear_algebra").expect("linear_algebra");
+    assert_eq!(u64_field(la0, "relevant_rows"), Some(44));
+    assert_eq!(u64_field(la0, "columns"), Some(18));
+    assert_eq!(u64_field(la0, "rank"), Some(18));
+    assert_eq!(u64_field(la0, "left_nullity"), Some(26));
+    assert_eq!(u64_field(&rounds[0], "basis_emitted"), Some(26));
+    assert_eq!(u64_field(&rounds[0], "rows_added_this_round"), Some(26));
+    let combos = rounds[0]
+        .get("combinations")
+        .and_then(Json::as_array)
+        .expect("combinations");
+    assert_eq!(combos.len(), 26);
+    for combo in combos {
+        assert_eq!(bool_field(combo, "binary_columns_zero"), Some(true));
+        assert_eq!(
+            bool_field(combo, "exact_recomputation_identity"),
+            Some(true)
+        );
+        assert_eq!(bool_field(combo, "normalization_verified"), Some(true));
+        assert_eq!(bool_field(combo, "integer_inconsistent"), Some(false));
+        assert_eq!(bool_field(combo, "added"), Some(true));
+    }
+    assert_eq!(str_field(&rounds[1], "status"), Some("no_bad_binary_atoms"));
+    assert_eq!(u64_field(&rounds[1], "residual_binary_bad_count"), Some(0));
+    assert_eq!(u64_field(&rounds[1], "residual_bad_count"), Some(2));
+    assert_eq!(bool_field(&rounds[1], "residual_constant_bad"), Some(false));
+    let rem_bad = rounds[1]
+        .get("residual_bad_atoms")
+        .and_then(Json::as_array)
+        .expect("residual_bad_atoms");
+    let residual_names: Vec<&str> = rem_bad
+        .iter()
+        .filter_map(|atom| str_field(atom, "name"))
+        .collect();
+    assert_eq!(
+        residual_names,
+        vec!["&synthetic rem_32(sum_s157)", "&synthetic quo_32(sum_s157)"]
+    );
+
+    let final_residual = doc.get("final_residual").expect("final_residual");
+    assert_eq!(
+        final_residual
+            .get("bad_binary_atoms")
+            .and_then(Json::as_array)
+            .map(|v| v.len()),
+        Some(0)
+    );
+    assert_eq!(bool_field(final_residual, "constant_bad"), Some(false));
+    assert_eq!(bool_field(final_residual, "divisible"), Some(false));
+    let criterion = doc.get("criterion").expect("criterion");
+    assert_eq!(bool_field(criterion, "met"), Some(true));
+    assert_eq!(
+        bool_field(criterion, "unsplit_zero_bad_binary_atoms"),
+        Some(true)
+    );
+    assert_eq!(
+        bool_field(criterion, "unsplit_constant_divisible_by_modulus"),
+        Some(true)
+    );
+    assert_eq!(
+        bool_field(criterion, "flag_split_criterion_met"),
+        Some(true)
+    );
+    assert!(doc
+        .get("pin_forcing_events")
+        .and_then(Json::as_array)
+        .map(|v| v.is_empty())
+        .unwrap_or(false));
+    let splits = doc
+        .get("flag_split_cases")
+        .and_then(Json::as_array)
+        .expect("flag_split_cases");
+    assert_eq!(splits.len(), 5);
+    let active: Vec<&Json> = splits
+        .iter()
+        .filter(|case| bool_field(case, "active") == Some(true))
+        .collect();
+    assert_eq!(active.len(), 4);
+    for case in active {
+        assert_eq!(u64_field(case, "final_residual_bad_binary_count"), Some(0));
+        assert_eq!(bool_field(case, "final_residual_constant_bad"), Some(false));
+        assert_eq!(bool_field(case, "zero_bad_binary_atoms"), Some(true));
+        assert_eq!(
+            bool_field(case, "constant_divisible_by_modulus"),
+            Some(true)
+        );
+        assert_eq!(bool_field(case, "criterion_met"), Some(true));
+    }
+    // No derived word rows: the residual binary atom remains and the
+    // criterion is not claimed.
+    let raw = parse_json(&run(&["--mode", "joint", "--no-joint-word-rows", RUN11]).stdout);
+    assert_eq!(
+        bool_field(raw.get("criterion").unwrap(), "met"),
+        Some(false)
+    );
+    let raw_final = raw.get("final_residual").expect("raw final_residual");
+    assert_eq!(
+        raw_final
+            .get("bad_binary_atoms")
+            .and_then(Json::as_array)
+            .map(|v| v.len()),
+        Some(1)
+    );
+}
+
+#[test]
+fn t11_135_1_branch19_and_run7_joint_results_and_determinism() {
+    let branch19 = parse_json(&run(&["--mode", "joint", BRANCH19]).stdout);
+    assert_eq!(
+        bool_field(branch19.get("criterion").unwrap(), "met"),
+        Some(true)
+    );
+    let b19_rounds = branch19
+        .get("joint_elimination_rounds")
+        .and_then(Json::as_array)
+        .unwrap();
+    assert_eq!(b19_rounds.len(), 2);
+    assert_eq!(u64_field(&b19_rounds[0], "target_column_count"), Some(20));
+    let la = b19_rounds[0].get("linear_algebra").unwrap();
+    assert_eq!(u64_field(la, "relevant_rows"), Some(51));
+    assert_eq!(u64_field(la, "columns"), Some(20));
+    assert_eq!(u64_field(la, "rank"), Some(20));
+    assert_eq!(u64_field(la, "left_nullity"), Some(31));
+    assert_eq!(u64_field(&b19_rounds[0], "rows_added_this_round"), Some(31));
+    assert_eq!(str_field(&b19_rounds[1], "status"), Some("bounded_row_cap"));
+    assert_eq!(u64_field(&b19_rounds[1], "rows_added_total"), Some(32));
+    let forcing = branch19
+        .get("pin_forcing_events")
+        .and_then(Json::as_array)
+        .unwrap();
+    assert_eq!(forcing.len(), 2);
+    assert_eq!(
+        forcing[0].get("atom").and_then(|a| str_field(a, "name")),
+        Some("&(bitval carry_s138)")
+    );
+    assert_eq!(str_field(&forcing[0], "forced_value"), Some("0"));
+    assert_eq!(
+        forcing[1].get("atom").and_then(|a| str_field(a, "name")),
+        Some("&(bitval carry_s48)")
+    );
+    assert_eq!(str_field(&forcing[1], "forced_value"), Some("0"));
+    let b19_final = branch19.get("final_residual").unwrap();
+    assert_eq!(
+        b19_final
+            .get("bad_binary_atoms")
+            .and_then(Json::as_array)
+            .map(|v| v.len()),
+        Some(0)
+    );
+    assert_eq!(
+        b19_final
+            .get("bad_atoms")
+            .and_then(Json::as_array)
+            .map(|v| v.len()),
+        Some(4)
+    );
+    let b19_splits: Vec<&Json> = branch19
+        .get("flag_split_cases")
+        .and_then(Json::as_array)
+        .unwrap()
+        .iter()
+        .filter(|c| bool_field(c, "active") == Some(true))
+        .collect();
+    assert_eq!(b19_splits.len(), 4);
+    for case in b19_splits {
+        assert_eq!(bool_field(case, "criterion_met"), Some(true));
+    }
+
+    let run7 = parse_json(&run(&["--mode", "joint", RUN7]).stdout);
+    assert_eq!(
+        bool_field(run7.get("criterion").unwrap(), "met"),
+        Some(true)
+    );
+    let r7_rounds = run7
+        .get("joint_elimination_rounds")
+        .and_then(Json::as_array)
+        .unwrap();
+    assert_eq!(r7_rounds.len(), 2);
+    assert_eq!(u64_field(&r7_rounds[0], "target_column_count"), Some(14));
+    assert_eq!(u64_field(&r7_rounds[0], "rows_added_this_round"), Some(25));
+    assert_eq!(
+        str_field(&r7_rounds[1], "status"),
+        Some("no_bad_binary_atoms")
+    );
+    let r7_splits: Vec<&Json> = run7
+        .get("flag_split_cases")
+        .and_then(Json::as_array)
+        .unwrap()
+        .iter()
+        .filter(|c| bool_field(c, "active") == Some(true))
+        .collect();
+    assert_eq!(r7_splits.len(), 2);
+    for case in r7_splits {
+        assert_eq!(bool_field(case, "criterion_met"), Some(true));
+    }
+
+    let a = parse_json(&run(&["--mode", "joint", RUN11]).stdout);
+    let b = parse_json(&run(&["--mode", "joint", RUN11_FIXTURE]).stdout);
+    assert_eq!(
+        a.get("joint_elimination_rounds").unwrap(),
+        b.get("joint_elimination_rounds").unwrap()
+    );
+    assert_eq!(a.get("result").unwrap(), b.get("result").unwrap());
+    assert_eq!(a.get("criterion").unwrap(), b.get("criterion").unwrap());
+    assert_eq!(
+        a.get("final_residual").unwrap(),
+        b.get("final_residual").unwrap()
+    );
+}

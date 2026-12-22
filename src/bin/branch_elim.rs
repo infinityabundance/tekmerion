@@ -12,7 +12,7 @@ use tekmerion::tools::branch_explain::{
 use tekmerion::tools::json;
 
 fn usage() -> String {
-    "usage: branch_elim <dump-path> [--mode rows|affine|modular] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
+    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
 }
 
 fn main() -> ExitCode {
@@ -36,6 +36,7 @@ fn main() -> ExitCode {
                     "rows" | "rows_homogeneous" => EliminationMode::RowsHomogeneous,
                     "affine" | "residual_affine" => EliminationMode::ResidualAffine,
                     "modular" | "modular_closure" => EliminationMode::ModularClosure,
+                    "joint" | "joint_binary" => EliminationMode::JointBinary,
                     other => {
                         eprintln!("branch_elim: unknown mode {other}");
                         return ExitCode::from(2);
@@ -66,6 +67,18 @@ fn main() -> ExitCode {
             }
             "--include-nonbitval-binary" => {
                 config.binary_target_includes_non_bitval = true;
+                index += 1;
+            }
+            "--no-joint-pin-forcing" => {
+                config.joint_pin_forcing = false;
+                index += 1;
+            }
+            "--no-joint-flag-splits" => {
+                config.joint_flag_splits = false;
+                index += 1;
+            }
+            "--no-joint-word-rows" => {
+                config.joint_derive_word_rows = false;
                 index += 1;
             }
             "--max-basis" => {

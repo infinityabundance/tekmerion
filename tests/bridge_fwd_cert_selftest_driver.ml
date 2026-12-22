@@ -447,8 +447,6 @@ let rec find_val_word name tm =
 
 let () =
   let word_lemmas = [
-    ("FWD_WC_TEL_2", FWD_WC_TEL_2);
-    ("FWD_WC_TEL_3", FWD_WC_TEL_3);
     ("FWD_VAL_WORD_NOT_ZERO", FWD_VAL_WORD_NOT_ZERO);
     ("FWD_VAL_WORD_NOT", FWD_VAL_WORD_NOT);
     ("FWD_VAL_WORD_NOT_CONST", FWD_VAL_WORD_NOT_CONST);
@@ -458,6 +456,9 @@ let () =
     ("FWD_MASK_AND_EQ", FWD_MASK_AND_EQ);
     ("FWD_MASK_AND_WORD", FWD_MASK_AND_WORD);
     ("FWD_VAL_DIVMOD_SUBWORD", FWD_VAL_DIVMOD_SUBWORD);
+    ("FWD_WORD_AND_MASK_SUBWORD", FWD_WORD_AND_MASK_SUBWORD);
+    ("FWD_VAL_MASK_LOW_HALF", FWD_VAL_MASK_LOW_HALF);
+    ("FWD_VAL_MASK_LOW_HALF_SYM", FWD_VAL_MASK_LOW_HALF_SYM);
     ("FWD_VAL_SHL_LOW", FWD_VAL_SHL_LOW);
     ("FWD_VAL_SUBWORD_JOIN_SPLIT", FWD_VAL_SUBWORD_JOIN_SPLIT);
     ("FWD_VAL_WORD_SUB_ZERO", FWD_VAL_WORD_SUB_ZERO);
@@ -621,6 +622,33 @@ let () =
           for n = 2 to 9 do check_chain kind n with_select done)
         [false; true])
     ["add"; "sub"];
+
+  (* Structural select-pair detection and target ordering (carries first,
+     select flags last), plus generic power-of-two mask exponent detection. *)
+  let s1 = bit_atom "sel_t1" and s2 = bit_atom "sel_t2"
+  and s3 = bit_atom "sel_t3" and s4 = bit_atom "sel_t4" in
+  let pair_rows = [
+    (TRUTH, ([(s1, one); (s2, one)], minus_one));
+    (TRUTH, ([(s3, minus_one); (s4, minus_one)], one));
+    (TRUTH, ([(s1, one); (s2, minus_one)], fwd_zero));
+  ] in
+  let pairs = fwd_elim_pair_atoms pair_rows in
+  check "select: structural one-hot pairs detected in row order"
+    (List.length pairs = 4 &&
+     List.for_all2 aconv pairs [s1; s2; s3; s4]);
+  let ordered = fwd_elim_target_order [s1; s3] [s2; s4] in
+  check "select: target ordering puts carries before select flags"
+    (List.length ordered = 4 &&
+     List.for_all2 aconv ordered [s1; s3; s2; s4]);
+  let ordered2 = fwd_elim_target_order [s1; s2; s3] [s2; s4] in
+  check "select: target ordering removes duplicate select atoms"
+    (List.length ordered2 = 4 &&
+     List.for_all2 aconv ordered2 [s1; s3; s2; s4]);
+  check "mask: power-of-two-minus-one exponents detected"
+    (fwd_elim_mask_exponent (Num.num_of_int 3) 64 = Some 2 &&
+     fwd_elim_mask_exponent (Num.num_of_int 4294967295) 64 = Some 32 &&
+     fwd_elim_mask_exponent (Num.num_of_int 5) 64 = None &&
+     fwd_elim_mask_exponent (Num.num_of_int 3) 1 = None);
 
   (* Bounded cap refusals and primitive normalization. *)
   let (rows3, targets3, _) = make_chain "add" 3 true in

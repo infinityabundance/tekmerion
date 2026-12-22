@@ -1,0 +1,557 @@
+=== run11_joint ===
+{
+  "result": {
+    "result": {
+      "criterion_met": true,
+      "final_residual_bad_atoms_count": 2,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_split_criterion_met": true,
+      "residual_depends_only_on_select_flags": false,
+      "rounds_run": 2,
+      "rows_added_total": 26,
+      "status": "no_bad_binary_atoms",
+      "unsplit_met": true
+    },
+    "termination_debug": {
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 2,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "fixed_point_round": null,
+      "mode": "joint_binary",
+      "rounds_run": 2,
+      "rows_added_total": 26,
+      "termination": "no_bad_binary_atoms"
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "status": "added_rows",
+      "rows_added_this_round": 26,
+      "linear_algebra": {
+        "basis_dimension": 26,
+        "columns": 18,
+        "left_nullity": 26,
+        "rank": 18,
+        "relevant_rows": 44
+      },
+      "combinations_capped": false
+    },
+    {
+      "round": 1,
+      "status": "no_bad_binary_atoms",
+      "rows_added_this_round": null,
+      "linear_algebra": null,
+      "combinations_capped": null
+    }
+  ],
+  "rows_summary": {
+    "initial_dump_rows": 305,
+    "final_rows": 355,
+    "derived_rows_added": 24,
+    "elimination_rows_added": 26
+  },
+  "pin_forcing_events": [],
+  "final_residual": {
+    "bad_atoms": [
+      {
+        "atom": 1297,
+        "name": "&synthetic rem_32(sum_s157)"
+      },
+      {
+        "atom": 1298,
+        "name": "&synthetic quo_32(sum_s157)"
+      }
+    ],
+    "bad_binary_atoms": [],
+    "constant_bad": false,
+    "divisible": false
+  },
+  "modular_closure_direct": {
+    "available": true,
+    "closed": false,
+    "basis_dimension": 258,
+    "rows": 355,
+    "remainder_nonzero_count": 1,
+    "status": "not_in_row_span_mod_candidate_modulus"
+  },
+  "split_cases": [
+    {
+      "pair_row_index": 275,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 0,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 275,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 1,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 276,
+      "active": false,
+      "flag_atom": "&(bitval carry_s108)",
+      "partner_atom": "&(bitval carry_s97)",
+      "flag_value": null,
+      "final_residual_bad_binary_count": null,
+      "final_residual_constant_bad": null,
+      "zero_bad_binary_atoms": null,
+      "constant_divisible_by_modulus": null,
+      "criterion_met": null,
+      "status": "skipped_fixed_pair"
+    },
+    {
+      "pair_row_index": 277,
+      "active": true,
+      "flag_atom": "&(bitval carry_s37)",
+      "partner_atom": "&(bitval carry_s48)",
+      "flag_value": 0,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 277,
+      "active": true,
+      "flag_atom": "&(bitval carry_s37)",
+      "partner_atom": "&(bitval carry_s48)",
+      "flag_value": 1,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    }
+  ]
+}
+=== branch19_joint ===
+{
+  "result": {
+    "result": {
+      "criterion_met": true,
+      "final_residual_bad_atoms_count": 4,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_split_criterion_met": true,
+      "residual_depends_only_on_select_flags": false,
+      "rounds_run": 2,
+      "rows_added_total": 32,
+      "status": "no_bad_binary_atoms",
+      "unsplit_met": true
+    },
+    "termination_debug": {
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1301,
+          "name": "&synthetic rem_32(sum_s127)"
+        },
+        {
+          "atom": 1302,
+          "name": "&synthetic quo_32(sum_s127)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1311,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 4,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "fixed_point_round": null,
+      "mode": "joint_binary",
+      "rounds_run": 1,
+      "rows_added_total": 0,
+      "termination": "no_bad_binary_atoms"
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "status": "added_rows",
+      "rows_added_this_round": 31,
+      "linear_algebra": {
+        "basis_dimension": 31,
+        "columns": 20,
+        "left_nullity": 31,
+        "rank": 20,
+        "relevant_rows": 51
+      },
+      "combinations_capped": false
+    },
+    {
+      "round": 1,
+      "status": "bounded_row_cap",
+      "rows_added_this_round": 1,
+      "linear_algebra": {
+        "basis_dimension": 24,
+        "columns": 10,
+        "left_nullity": 24,
+        "rank": 10,
+        "relevant_rows": 34
+      },
+      "combinations_capped": true
+    }
+  ],
+  "rows_summary": {
+    "initial_dump_rows": 264,
+    "final_rows": 322,
+    "derived_rows_added": 24,
+    "elimination_rows_added": 32
+  },
+  "pin_forcing_events": [
+    {
+      "atom": "&(bitval carry_s138)",
+      "forced_value": "0",
+      "added_row": true,
+      "method": "bounded interval propagation contradiction on a binary bound 0..1 atom"
+    },
+    {
+      "atom": "&(bitval carry_s48)",
+      "forced_value": "0",
+      "added_row": true,
+      "method": "bounded interval propagation contradiction on a binary bound 0..1 atom"
+    }
+  ],
+  "final_residual": {
+    "bad_atoms": [
+      {
+        "atom": 1301,
+        "name": "&synthetic rem_32(sum_s127)"
+      },
+      {
+        "atom": 1302,
+        "name": "&synthetic quo_32(sum_s127)"
+      },
+      {
+        "atom": 1310,
+        "name": "&synthetic rem_32(sum_s37)"
+      },
+      {
+        "atom": 1311,
+        "name": "&synthetic quo_32(sum_s37)"
+      }
+    ],
+    "bad_binary_atoms": [],
+    "constant_bad": false,
+    "divisible": false
+  },
+  "modular_closure_direct": {
+    "available": true,
+    "closed": false,
+    "basis_dimension": 237,
+    "rows": 322,
+    "remainder_nonzero_count": 2,
+    "status": "not_in_row_span_mod_candidate_modulus"
+  },
+  "split_cases": [
+    {
+      "pair_row_index": 244,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 0,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 244,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 1,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 245,
+      "active": true,
+      "flag_atom": "&(bitval carry_s157)",
+      "partner_atom": "&(bitval carry_s168)",
+      "flag_value": 0,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 245,
+      "active": true,
+      "flag_atom": "&(bitval carry_s157)",
+      "partner_atom": "&(bitval carry_s168)",
+      "flag_value": 1,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 246,
+      "active": false,
+      "flag_atom": "&(bitval carry_s108)",
+      "partner_atom": "&(bitval carry_s97)",
+      "flag_value": null,
+      "final_residual_bad_binary_count": null,
+      "final_residual_constant_bad": null,
+      "zero_bad_binary_atoms": null,
+      "constant_divisible_by_modulus": null,
+      "criterion_met": null,
+      "status": "skipped_fixed_pair"
+    },
+    {
+      "pair_row_index": 247,
+      "active": false,
+      "flag_atom": "&(bitval carry_s78)",
+      "partner_atom": "&(bitval carry_s67)",
+      "flag_value": null,
+      "final_residual_bad_binary_count": null,
+      "final_residual_constant_bad": null,
+      "zero_bad_binary_atoms": null,
+      "constant_divisible_by_modulus": null,
+      "criterion_met": null,
+      "status": "skipped_fixed_pair"
+    }
+  ]
+}
+=== run7_joint ===
+{
+  "result": {
+    "result": {
+      "criterion_met": true,
+      "final_residual_bad_atoms_count": 4,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_split_criterion_met": true,
+      "residual_depends_only_on_select_flags": false,
+      "rounds_run": 2,
+      "rows_added_total": 25,
+      "status": "no_bad_binary_atoms",
+      "unsplit_met": true
+    },
+    "termination_debug": {
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 4,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "fixed_point_round": null,
+      "mode": "joint_binary",
+      "rounds_run": 2,
+      "rows_added_total": 25,
+      "termination": "no_bad_binary_atoms"
+    }
+  },
+  "rounds": [
+    {
+      "round": 0,
+      "status": "added_rows",
+      "rows_added_this_round": 25,
+      "linear_algebra": {
+        "basis_dimension": 25,
+        "columns": 14,
+        "left_nullity": 25,
+        "rank": 14,
+        "relevant_rows": 39
+      },
+      "combinations_capped": false
+    },
+    {
+      "round": 1,
+      "status": "no_bad_binary_atoms",
+      "rows_added_this_round": null,
+      "linear_algebra": null,
+      "combinations_capped": null
+    }
+  ],
+  "rows_summary": {
+    "initial_dump_rows": 301,
+    "final_rows": 350,
+    "derived_rows_added": 24,
+    "elimination_rows_added": 25
+  },
+  "pin_forcing_events": [],
+  "final_residual": {
+    "bad_atoms": [
+      {
+        "atom": 1297,
+        "name": "&synthetic rem_32(sum_s157)"
+      },
+      {
+        "atom": 1298,
+        "name": "&synthetic quo_32(sum_s157)"
+      },
+      {
+        "atom": 1309,
+        "name": "&synthetic rem_32(sum_s37)"
+      },
+      {
+        "atom": 1310,
+        "name": "&synthetic quo_32(sum_s37)"
+      }
+    ],
+    "bad_binary_atoms": [],
+    "constant_bad": false,
+    "divisible": false
+  },
+  "modular_closure_direct": {
+    "available": true,
+    "closed": false,
+    "basis_dimension": 253,
+    "rows": 350,
+    "remainder_nonzero_count": 2,
+    "status": "not_in_row_span_mod_candidate_modulus"
+  },
+  "split_cases": [
+    {
+      "pair_row_index": 277,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 0,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 277,
+      "active": true,
+      "flag_atom": "&(bitval carry_s187)",
+      "partner_atom": "&(bitval carry_s198)",
+      "flag_value": 1,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "zero_bad_binary_atoms": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "status": null
+    },
+    {
+      "pair_row_index": 278,
+      "active": false,
+      "flag_atom": "&(bitval carry_s108)",
+      "partner_atom": "&(bitval carry_s97)",
+      "flag_value": null,
+      "final_residual_bad_binary_count": null,
+      "final_residual_constant_bad": null,
+      "zero_bad_binary_atoms": null,
+      "constant_divisible_by_modulus": null,
+      "criterion_met": null,
+      "status": "skipped_fixed_pair"
+    },
+    {
+      "pair_row_index": 279,
+      "active": false,
+      "flag_atom": "&(bitval carry_s78)",
+      "partner_atom": "&(bitval carry_s67)",
+      "flag_value": null,
+      "final_residual_bad_binary_count": null,
+      "final_residual_constant_bad": null,
+      "zero_bad_binary_atoms": null,
+      "constant_divisible_by_modulus": null,
+      "criterion_met": null,
+      "status": "skipped_fixed_pair"
+    }
+  ]
+}
+=== run11_joint_no_word_rows ===
+{
+  "result": {
+    "criterion_met": false,
+    "final_residual_bad_atoms_count": 1,
+    "final_residual_bad_binary_count": 1,
+    "final_residual_constant_bad": false,
+    "final_residual_divisible": false,
+    "flag_split_criterion_met": false,
+    "residual_depends_only_on_select_flags": false,
+    "rounds_run": 3,
+    "rows_added_total": 32,
+    "status": "bounded_row_cap",
+    "unsplit_met": false
+  },
+  "final_bad_atoms": [
+    {
+      "atom": 63,
+      "name": "&(val (word_and (word 4294967295) sum_s157))"
+    }
+  ],
+  "final_bad_binary_atoms": [
+    {
+      "atom": 63,
+      "name": "&(val (word_and (word 4294967295) sum_s157))"
+    }
+  ],
+  "rounds": 3
+}

@@ -4300,11 +4300,12 @@
         "research/receipts/t11_131_8d-python-test-batch.md",
         "research/receipts/t11_131_8d_8e-parity-map.md",
         "research/receipts/t11_134_14-branch53-bridge-experiment.md",
+        "research/receipts/t11_135_1-root-elimination.md",
         "research/rust-port-acceptance-matrix.json",
         "research/rust-port-acceptance-matrix.md",
         "tests/t11_131_8d_batch/bridge_fwd_cert.rs"
       ],
-      "callers_total": 17,
+      "callers_total": 18,
       "callers_truncated": false,
       "category": "tests",
       "interface": "test",

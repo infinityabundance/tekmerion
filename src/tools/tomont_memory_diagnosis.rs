@@ -198,6 +198,11 @@ pub fn solve_trace_patches() -> Vec<(&'static str, &'static str, &'static str)> 
             "        let hi_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] hi_goal in\n          MP imp eqth in",
             "        Tek_mem_probe.trace_stage \"bridge:update_tbl:hi:entry\";\n        let hi_th = let imp = fwd_prove_imps \"update_tbl_eq\" [eqth] hi_goal in\n          MP imp eqth in\n        Tek_mem_probe.trace_stage \"bridge:update_tbl:hi:exit\";",
         ),
+        (
+            "trace_split_node",
+            "                                 split_req := Some (a, lo_th, hi_th);\n                                 failwith \"FWD_SPLIT_BLOCKED\"",
+            "                                 Tek_mem_probe.trace_stage \"bridge:split:node\";\n                                 split_req := Some (a, lo_th, hi_th);\n                                 failwith \"FWD_SPLIT_BLOCKED\"",
+        ),
     ]
 }
 
@@ -793,6 +798,49 @@ fn mtime_epoch(path: &Path) -> Option<f64> {
         .map(|duration| duration.as_secs_f64())
 }
 
+fn summarize_tree_counters(markers: &[PValue]) -> PValue {
+    let mut outer_branches: i64 = 0;
+    let mut branch_completions: i64 = 0;
+    let mut split_nodes: i64 = 0;
+    let mut max_binary_atoms_per_branch: i64 = 0;
+    let mut current_branch_max: i64 = 0;
+    for marker in markers {
+        let Some(label) = marker.get_str("label") else {
+            continue;
+        };
+        if label == "bridge:entry" {
+            outer_branches += 1;
+            current_branch_max = 0;
+        } else if label == "bridge:done" {
+            branch_completions += 1;
+            if current_branch_max > max_binary_atoms_per_branch {
+                max_binary_atoms_per_branch = current_branch_max;
+            }
+            current_branch_max = 0;
+        } else if label == "bridge:split:node" {
+            split_nodes += 1;
+        } else if let Some(rest) = label.strip_prefix("bridge:solve_residual:bad_nonempty:") {
+            if let Ok(value) = rest.parse::<i64>() {
+                if value > current_branch_max {
+                    current_branch_max = value;
+                }
+                if value > max_binary_atoms_per_branch {
+                    max_binary_atoms_per_branch = value;
+                }
+            }
+        }
+    }
+    PValue::obj(vec![
+        ("outer_branches", PValue::Int(outer_branches)),
+        ("branch_completions", PValue::Int(branch_completions)),
+        ("split_nodes", PValue::Int(split_nodes)),
+        (
+            "max_binary_atoms_per_branch",
+            PValue::Int(max_binary_atoms_per_branch),
+        ),
+    ])
+}
+
 pub fn parse_capture(workdir: &Path, capture_dir: &Path) -> PValue {
     let mut transcript = capture_dir.join("verdict.transcript");
     let alt = capture_dir.join("verdict.attempt1.transcript");
@@ -884,7 +932,8 @@ pub fn parse_capture(workdir: &Path, capture_dir: &Path) -> PValue {
             PValue::str(transcript.to_string_lossy().into_owned()),
         ),
         ("transcript_sha256", transcript_sha),
-        ("markers", PValue::Arr(mem)),
+        ("markers", PValue::Arr(mem.clone())),
+        ("tree_counters", summarize_tree_counters(&mem)),
         ("objects", PValue::Arr(objs)),
         ("rss_summary", rss_summary.unwrap_or(PValue::Null)),
         (
@@ -2101,6 +2150,15 @@ pub fn run(argv: &[String]) -> i32 {
         );
     }
     let checked = parsed.get_bool("checked").unwrap_or(false);
+    if let Some(tree) = parsed.get("tree_counters") {
+        println!(
+            "tomont_memory_diagnosis: tree_counters=outer_branches={} branch_completions={} split_nodes={} max_binary_atoms_per_branch={}",
+            py_value_str(tree.get("outer_branches")),
+            py_value_str(tree.get("branch_completions")),
+            py_value_str(tree.get("split_nodes")),
+            py_value_str(tree.get("max_binary_atoms_per_branch"))
+        );
+    }
     let run_rc = report
         .get("meta")
         .and_then(|m| m.get("run"))
@@ -2120,6 +2178,27 @@ pub fn run(argv: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tree_counters_from_markers_are_derived_not_invented() {
+        let mk = |label: &str| PValue::obj(vec![("label", PValue::str(label))]);
+        let markers = vec![
+            mk("bridge:entry"),
+            mk("bridge:solve_residual:bad_nonempty:12"),
+            mk("bridge:solve_residual:bad_nonempty:3"),
+            mk("bridge:split:node"),
+            mk("bridge:done"),
+            mk("bridge:entry"),
+            mk("bridge:solve_residual:bad_nonempty:5"),
+            mk("bridge:split:node"),
+            mk("bridge:done"),
+        ];
+        let summary = summarize_tree_counters(&markers);
+        assert_eq!(summary.get_i64("outer_branches"), Some(2));
+        assert_eq!(summary.get_i64("branch_completions"), Some(2));
+        assert_eq!(summary.get_i64("split_nodes"), Some(2));
+        assert_eq!(summary.get_i64("max_binary_atoms_per_branch"), Some(12));
+    }
 
     #[test]
     fn parses_tek_lines() {

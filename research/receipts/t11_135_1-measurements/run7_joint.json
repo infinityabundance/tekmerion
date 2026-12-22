@@ -1,0 +1,4255 @@
+{
+  "authority": "bounded exact BigInt/rational joint binary elimination over a read-only committed branch dump; diagnostic only, not on the verdict path",
+  "candidate_modulus": {
+    "available": true,
+    "source": "gcd of recorded residual coefficients on non-bad atoms",
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "config": {
+    "joint_derive_word_rows": true,
+    "joint_flag_splits": true,
+    "joint_pin_forcing": true,
+    "max_added": 32,
+    "max_columns": 24,
+    "max_forced": 16,
+    "max_rounds": 6,
+    "max_rows": 128,
+    "max_total_rows": 4096
+  },
+  "criterion": {
+    "blocker": null,
+    "flag_split_criterion_met": true,
+    "met": true,
+    "statement": "joint elimination over every binary atom (carries first, select flags last); success requires 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)",
+    "unsplit_constant_divisible_by_modulus": true,
+    "unsplit_zero_bad_binary_atoms": true
+  },
+  "derived_word_rows": {
+    "entries": [
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 21,
+          "name": "&(val (word_and (word 4294967295) sum_s187))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1295,
+          "name": "&synthetic quo_32(sum_s187)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1294,
+          "name": "&synthetic rem_32(sum_s187)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 21,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s187))"
+            },
+            {
+              "atom": 1294,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s187)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 3,
+          "name": "&(val sum_s187)"
+        },
+        "x_bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 37,
+          "name": "&(val (word_ushr sum_s173 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1296,
+          "name": "&synthetic rem_32(sum_s173)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 37,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s173 32))"
+            },
+            {
+              "atom": 44,
+              "coefficient": "1",
+              "name": "&(val sum_s173)"
+            },
+            {
+              "atom": 1296,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s173)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 44,
+          "name": "&(val sum_s173)"
+        }
+      },
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 63,
+          "name": "&(val (word_and (word 4294967295) sum_s157))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 63,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s157))"
+            },
+            {
+              "atom": 1297,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s157)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 50,
+          "name": "&(val sum_s157)"
+        },
+        "x_bounds": {
+          "hi": "1",
+          "lo": "0"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 79,
+          "name": "&(val (word_ushr sum_s143 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "4294967295"
+        },
+        "r_atom": {
+          "atom": 1299,
+          "name": "&synthetic rem_32(sum_s143)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 79,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s143 32))"
+            },
+            {
+              "atom": 86,
+              "coefficient": "1",
+              "name": "&(val sum_s143)"
+            },
+            {
+              "atom": 1299,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s143)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 86,
+          "name": "&(val sum_s143)"
+        }
+      },
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 105,
+          "name": "&(val (word_and (word 4294967295) sum_s127))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1301,
+          "name": "&synthetic quo_32(sum_s127)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1300,
+          "name": "&synthetic rem_32(sum_s127)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 105,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s127))"
+            },
+            {
+              "atom": 1300,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s127)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 92,
+          "name": "&(val sum_s127)"
+        },
+        "x_bounds": {
+          "hi": "0",
+          "lo": "0"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 120,
+          "name": "&(val (word_ushr sum_s113 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "4294967295"
+        },
+        "r_atom": {
+          "atom": 1302,
+          "name": "&synthetic rem_32(sum_s113)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 120,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s113 32))"
+            },
+            {
+              "atom": 127,
+              "coefficient": "1",
+              "name": "&(val sum_s113)"
+            },
+            {
+              "atom": 1302,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s113)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 127,
+          "name": "&(val sum_s113)"
+        }
+      },
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 146,
+          "name": "&(val (word_and (word 4294967295) sum_s97))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1304,
+          "name": "&synthetic quo_32(sum_s97)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1303,
+          "name": "&synthetic rem_32(sum_s97)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 146,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s97))"
+            },
+            {
+              "atom": 1303,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s97)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 133,
+          "name": "&(val sum_s97)"
+        },
+        "x_bounds": {
+          "hi": "18446744073709551615",
+          "lo": "18446744073709551615"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 161,
+          "name": "&(val (word_ushr sum_s83 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1305,
+          "name": "&synthetic rem_32(sum_s83)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 161,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s83 32))"
+            },
+            {
+              "atom": 168,
+              "coefficient": "1",
+              "name": "&(val sum_s83)"
+            },
+            {
+              "atom": 1305,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s83)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 168,
+          "name": "&(val sum_s83)"
+        }
+      },
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 187,
+          "name": "&(val (word_and (word 4294967295) sum_s67))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1307,
+          "name": "&synthetic quo_32(sum_s67)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1306,
+          "name": "&synthetic rem_32(sum_s67)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 187,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s67))"
+            },
+            {
+              "atom": 1306,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s67)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 174,
+          "name": "&(val sum_s67)"
+        },
+        "x_bounds": {
+          "hi": "18446744073709551615",
+          "lo": "18446744073709551615"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 202,
+          "name": "&(val (word_ushr sum_s53 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1308,
+          "name": "&synthetic rem_32(sum_s53)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 202,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s53 32))"
+            },
+            {
+              "atom": 209,
+              "coefficient": "1",
+              "name": "&(val sum_s53)"
+            },
+            {
+              "atom": 1308,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s53)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 209,
+          "name": "&(val sum_s53)"
+        }
+      },
+      {
+        "added": true,
+        "kind": "low_half_mask_remainder",
+        "mask": "4294967295",
+        "mask_atom": {
+          "atom": 228,
+          "name": "&(val (word_and (word 4294967295) sum_s37))"
+        },
+        "mask_exponent": 32,
+        "quotient_atom": {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        },
+        "quotient_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "quotient_remainder_row_added": true,
+        "remainder_atom": {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        "remainder_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 228,
+              "coefficient": "1",
+              "name": "&(val (word_and (word 4294967295) sum_s37))"
+            },
+            {
+              "atom": 1309,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s37)"
+            }
+          ]
+        },
+        "semantics": "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k",
+        "x_atom": {
+          "atom": 215,
+          "name": "&(val sum_s37)"
+        },
+        "x_bounds": {
+          "hi": "1",
+          "lo": "0"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 243,
+          "name": "&(val (word_ushr sum_s23 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "4294967295"
+        },
+        "r_atom": {
+          "atom": 1311,
+          "name": "&synthetic rem_32(sum_s23)"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 243,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr sum_s23 32))"
+            },
+            {
+              "atom": 250,
+              "coefficient": "1",
+              "name": "&(val sum_s23)"
+            },
+            {
+              "atom": 1311,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32(sum_s23)"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 250,
+          "name": "&(val sum_s23)"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 273,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s111) 32))"
+        },
+        "q_bounds": {
+          "hi": "0",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1312,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s111))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 272,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s111))"
+            },
+            {
+              "atom": 273,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s111) 32))"
+            },
+            {
+              "atom": 1312,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s111))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 272,
+          "name": "&(val (word_sub (word 0) sum_s111))"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 276,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s141) 32))"
+        },
+        "q_bounds": {
+          "hi": "0",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1313,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s141))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 275,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s141))"
+            },
+            {
+              "atom": 276,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s141) 32))"
+            },
+            {
+              "atom": 1313,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s141))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 275,
+          "name": "&(val (word_sub (word 0) sum_s141))"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 279,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s171) 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1314,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s171))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 278,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s171))"
+            },
+            {
+              "atom": 279,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s171) 32))"
+            },
+            {
+              "atom": 1314,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s171))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 278,
+          "name": "&(val (word_sub (word 0) sum_s171))"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 282,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s21) 32))"
+        },
+        "q_bounds": {
+          "hi": "0",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1315,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s21))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 281,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s21))"
+            },
+            {
+              "atom": 282,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s21) 32))"
+            },
+            {
+              "atom": 1315,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s21))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 281,
+          "name": "&(val (word_sub (word 0) sum_s21))"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 285,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s51) 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1316,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s51))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 284,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s51))"
+            },
+            {
+              "atom": 285,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s51) 32))"
+            },
+            {
+              "atom": 1316,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s51))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 284,
+          "name": "&(val (word_sub (word 0) sum_s51))"
+        }
+      },
+      {
+        "added": true,
+        "base": "4294967296",
+        "base_exponent": 32,
+        "kind": "quotient_remainder",
+        "q_atom": {
+          "atom": 288,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s81) 32))"
+        },
+        "q_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "r_atom": {
+          "atom": 1317,
+          "name": "&synthetic rem_32((word_sub (word 0) sum_s81))"
+        },
+        "r_bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "role": "q_ushr",
+        "row": {
+          "constant": "0",
+          "terms": [
+            {
+              "atom": 287,
+              "coefficient": "1",
+              "name": "&(val (word_sub (word 0) sum_s81))"
+            },
+            {
+              "atom": 288,
+              "coefficient": "-4294967296",
+              "name": "&(val (word_ushr (word_sub (word 0) sum_s81) 32))"
+            },
+            {
+              "atom": 1317,
+              "coefficient": "-1",
+              "name": "&synthetic rem_32((word_sub (word 0) sum_s81))"
+            }
+          ]
+        },
+        "semantics": "q = sum div 4294967296; r = sum mod 4294967296; sum = 4294967296 * q + r; 0 <= r < 4294967296",
+        "sum_atom": {
+          "atom": 287,
+          "name": "&(val (word_sub (word 0) sum_s81))"
+        }
+      }
+    ],
+    "rows_added": 24,
+    "word_width": 64
+  },
+  "final_residual": {
+    "atom_count": 16,
+    "bad_atoms": [
+      {
+        "atom": 1297,
+        "name": "&synthetic rem_32(sum_s157)"
+      },
+      {
+        "atom": 1298,
+        "name": "&synthetic quo_32(sum_s157)"
+      },
+      {
+        "atom": 1309,
+        "name": "&synthetic rem_32(sum_s37)"
+      },
+      {
+        "atom": 1310,
+        "name": "&synthetic quo_32(sum_s37)"
+      }
+    ],
+    "bad_binary_atoms": [],
+    "constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222855592182516980840103276960438048717319328944784543658568518213373485685397702217529822211128413381791168987077279744",
+    "constant_bad": false,
+    "divisible": false,
+    "terms": [
+      {
+        "atom": 235,
+        "bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        },
+        "coefficient": "-13407807929942597099574024998205846127479365820592393377723561443721764030073431184712610022024812706065229964765182751858965887849853824698356856430526464",
+        "name": "&(val a_2)"
+      },
+      {
+        "atom": 238,
+        "bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        },
+        "coefficient": "-726838724295606890549323807888004534353641360687318060281490199180639288113391646224454202531362398868421189483179855112664001495957504",
+        "name": "&(val a_1)"
+      },
+      {
+        "atom": 241,
+        "bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        },
+        "coefficient": "-39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(val a_0)"
+      },
+      {
+        "atom": 233,
+        "bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        },
+        "coefficient": "-247330401473104534060502521019647190035131349101211839914063056092897225106529731183279982827924240181249373451600050687526967205720330004483533900877225806086607916261965824",
+        "name": "&(val a_3)"
+      },
+      {
+        "atom": 231,
+        "bounds": {
+          "hi": "18446744073709551615",
+          "lo": "0"
+        },
+        "coefficient": "-4562440617622195218641171605700291324893228507248559930579192517899275167208637984499707242843695160452496219999444413218207971080803539830208557010836113363869001292285953662142631681755971584",
+        "name": "&(val a_4)"
+      },
+      {
+        "atom": 0,
+        "bounds": {
+          "hi": "1",
+          "lo": "0"
+        },
+        "coefficient": "-39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s198)"
+      },
+      {
+        "atom": 1297,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "726838724295606890509921801691610055139226333551253536393899646114766973135423354414579988264466043356860395061561145711953024712179712",
+        "name": "&synthetic rem_32(sum_s157)"
+      },
+      {
+        "atom": 1298,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "3121748550315992231212366901782862664407733829344621478616144753968897612277553886325238275171945455120233454027045027537128877427091675914698752",
+        "name": "&synthetic quo_32(sum_s157)"
+      },
+      {
+        "atom": 1309,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "84162174424773976111293397508459863429916934837997385893005355612901564751039395261819971727191195411212325071897222519028594520427947467511250616332757010129467163873069715080385503194149278147844754452284178432",
+        "name": "&synthetic rem_32(sum_s37)"
+      },
+      {
+        "atom": 1310,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "361473786714651839589890398559562996760119623125761830543949757510262256272940584657134136007930818230302207895919419392462551154082838297366843909209034812020802194740707121398293747291374688187000673257710938863668559872",
+        "name": "&synthetic quo_32(sum_s37)"
+      },
+      {
+        "atom": 279,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-169230328010303641331690318856389386196071598838855992136870091590247882556494243029610766687281988297687189067522961439719424",
+        "name": "&(val (word_ushr (word_sub (word 0) sum_s171) 32))"
+      },
+      {
+        "atom": 1314,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&synthetic rem_32((word_sub (word 0) sum_s171))"
+      },
+      {
+        "atom": 1316,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-4562440617622195218641171605700291324893228507248559930579192517899275167208637984499707242843695160452496219999444413218207971080803539830208557010836113363869001292285953662142631681755971584",
+        "name": "&synthetic rem_32((word_sub (word 0) sum_s51))"
+      },
+      {
+        "atom": 285,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-19595533242629369747791401605606558418088927130487463844933662202465281465266031752129597529588000753936943826461234892942113347518564976971779145220892624513565908578549908059074036360515377805985316864",
+        "name": "&(val (word_ushr (word_sub (word 0) sum_s51) 32))"
+      },
+      {
+        "atom": 1317,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-247330401473104534060502521019647190035131349101211839914063056092897225106529731183279982827924240181249373451600050687526967205720330004483533900877225806086607916261965824",
+        "name": "&synthetic rem_32((word_sub (word 0) sum_s81))"
+      },
+      {
+        "atom": 288,
+        "bounds": {
+          "hi": "4294967295",
+          "lo": "0"
+        },
+        "coefficient": "-1062275985633534197379176413104937254659186235454063846398888276400807119721695311483858908257376207144115171395112856574870639266633321491584311474774990548349218743919849782749691904",
+        "name": "&(val (word_ushr (word_sub (word 0) sum_s81) 32))"
+      }
+    ]
+  },
+  "flag_split_cases": [
+    {
+      "active": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "elimination_rounds": 1,
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 4,
+      "final_residual_constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222816190176320586360890997920337905103514249205514078211900569919969239963626205347200774945040154443789307380104167425",
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_atom": {
+        "atom": 22,
+        "name": "&(bitval carry_s187)"
+      },
+      "flag_value": 0,
+      "forced_atoms": [],
+      "modular_closure_direct": {
+        "available": true,
+        "basis_dimension": 254,
+        "closed": false,
+        "remainder_entries": [
+          {
+            "atom": 1297,
+            "name": "<unknown atom 1297>"
+          },
+          {
+            "atom": 1309,
+            "name": "<unknown atom 1309>"
+          }
+        ],
+        "remainder_entries_emitted": 2,
+        "remainder_nonzero_count": 2,
+        "row_reduction_failures": 0,
+        "rows": 351,
+        "status": "not_in_row_span_mod_candidate_modulus"
+      },
+      "pair_row_index": 277,
+      "partner_atom": {
+        "atom": 0,
+        "name": "&(bitval carry_s198)"
+      },
+      "pin_forcing_events": [],
+      "rounds": [
+        {
+          "bounds_of_bad_atoms": [
+            {
+              "atom": 1297,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic rem_32(sum_s157)"
+            },
+            {
+              "atom": 1298,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic quo_32(sum_s157)"
+            },
+            {
+              "atom": 1309,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic rem_32(sum_s37)"
+            },
+            {
+              "atom": 1310,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic quo_32(sum_s37)"
+            }
+          ],
+          "constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222816190176320586360890997920337905103514249205514078211900569919969239963626205347200774945040154443789307380104167425",
+          "residual_atom_count": 15,
+          "residual_bad_atoms": [
+            {
+              "atom": 1297,
+              "name": "&synthetic rem_32(sum_s157)"
+            },
+            {
+              "atom": 1298,
+              "name": "&synthetic quo_32(sum_s157)"
+            },
+            {
+              "atom": 1309,
+              "name": "&synthetic rem_32(sum_s37)"
+            },
+            {
+              "atom": 1310,
+              "name": "&synthetic quo_32(sum_s37)"
+            }
+          ],
+          "residual_bad_count": 4,
+          "residual_binary_bad_atoms": [],
+          "residual_binary_bad_count": 0,
+          "residual_binary_bitval_bad_atoms": [],
+          "residual_binary_bitval_bad_count": 0,
+          "residual_binary_domain_bad_atoms": [],
+          "residual_binary_domain_bad_count": 0,
+          "residual_constant_bad": false,
+          "residual_divisible": false,
+          "residual_select_flag_bad_atoms": [],
+          "round": 0,
+          "rows_count": 351,
+          "status": "no_bad_binary_atoms",
+          "target_column_count": 6,
+          "target_columns_ordered_carries_then_select_flags": [
+            {
+              "atom": 22,
+              "name": "&(bitval carry_s187)"
+            },
+            {
+              "atom": 0,
+              "name": "&(bitval carry_s198)"
+            },
+            {
+              "atom": 131,
+              "name": "&(bitval carry_s108)"
+            },
+            {
+              "atom": 147,
+              "name": "&(bitval carry_s97)"
+            },
+            {
+              "atom": 172,
+              "name": "&(bitval carry_s78)"
+            },
+            {
+              "atom": 188,
+              "name": "&(bitval carry_s67)"
+            }
+          ]
+        }
+      ],
+      "rows_added": 0,
+      "rows_count": 351,
+      "zero_bad_binary_atoms": true
+    },
+    {
+      "active": true,
+      "constant_divisible_by_modulus": true,
+      "criterion_met": true,
+      "elimination_rounds": 1,
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 4,
+      "final_residual_constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222855592182516980840103276960438048717319328944784543658568518213373485685397702217529822211128413381791168987077279744",
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_atom": {
+        "atom": 22,
+        "name": "&(bitval carry_s187)"
+      },
+      "flag_value": 1,
+      "forced_atoms": [],
+      "modular_closure_direct": {
+        "available": true,
+        "basis_dimension": 254,
+        "closed": false,
+        "remainder_entries": [
+          {
+            "atom": 1297,
+            "name": "<unknown atom 1297>"
+          },
+          {
+            "atom": 1309,
+            "name": "<unknown atom 1309>"
+          }
+        ],
+        "remainder_entries_emitted": 2,
+        "remainder_nonzero_count": 2,
+        "row_reduction_failures": 0,
+        "rows": 351,
+        "status": "not_in_row_span_mod_candidate_modulus"
+      },
+      "pair_row_index": 277,
+      "partner_atom": {
+        "atom": 0,
+        "name": "&(bitval carry_s198)"
+      },
+      "pin_forcing_events": [],
+      "rounds": [
+        {
+          "bounds_of_bad_atoms": [
+            {
+              "atom": 1297,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic rem_32(sum_s157)"
+            },
+            {
+              "atom": 1298,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic quo_32(sum_s157)"
+            },
+            {
+              "atom": 1309,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic rem_32(sum_s37)"
+            },
+            {
+              "atom": 1310,
+              "bounds": {
+                "hi": "4294967295",
+                "lo": "0"
+              },
+              "name": "&synthetic quo_32(sum_s37)"
+            }
+          ],
+          "constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222855592182516980840103276960438048717319328944784543658568518213373485685397702217529822211128413381791168987077279744",
+          "residual_atom_count": 15,
+          "residual_bad_atoms": [
+            {
+              "atom": 1297,
+              "name": "&synthetic rem_32(sum_s157)"
+            },
+            {
+              "atom": 1298,
+              "name": "&synthetic quo_32(sum_s157)"
+            },
+            {
+              "atom": 1309,
+              "name": "&synthetic rem_32(sum_s37)"
+            },
+            {
+              "atom": 1310,
+              "name": "&synthetic quo_32(sum_s37)"
+            }
+          ],
+          "residual_bad_count": 4,
+          "residual_binary_bad_atoms": [],
+          "residual_binary_bad_count": 0,
+          "residual_binary_bitval_bad_atoms": [],
+          "residual_binary_bitval_bad_count": 0,
+          "residual_binary_domain_bad_atoms": [],
+          "residual_binary_domain_bad_count": 0,
+          "residual_constant_bad": false,
+          "residual_divisible": false,
+          "residual_select_flag_bad_atoms": [],
+          "round": 0,
+          "rows_count": 351,
+          "status": "no_bad_binary_atoms",
+          "target_column_count": 6,
+          "target_columns_ordered_carries_then_select_flags": [
+            {
+              "atom": 22,
+              "name": "&(bitval carry_s187)"
+            },
+            {
+              "atom": 0,
+              "name": "&(bitval carry_s198)"
+            },
+            {
+              "atom": 131,
+              "name": "&(bitval carry_s108)"
+            },
+            {
+              "atom": 147,
+              "name": "&(bitval carry_s97)"
+            },
+            {
+              "atom": 172,
+              "name": "&(bitval carry_s78)"
+            },
+            {
+              "atom": 188,
+              "name": "&(bitval carry_s67)"
+            }
+          ]
+        }
+      ],
+      "rows_added": 0,
+      "rows_count": 351,
+      "zero_bad_binary_atoms": true
+    },
+    {
+      "active": false,
+      "flag_atom": {
+        "atom": 131,
+        "name": "&(bitval carry_s108)"
+      },
+      "pair_row_index": 278,
+      "partner_atom": {
+        "atom": 147,
+        "name": "&(bitval carry_s97)"
+      },
+      "status": "skipped_fixed_pair"
+    },
+    {
+      "active": false,
+      "flag_atom": {
+        "atom": 172,
+        "name": "&(bitval carry_s78)"
+      },
+      "pair_row_index": 279,
+      "partner_atom": {
+        "atom": 188,
+        "name": "&(bitval carry_s67)"
+      },
+      "status": "skipped_fixed_pair"
+    }
+  ],
+  "initial_residual": {
+    "atom_count": 23,
+    "constant": "13407807933064345649163178504784145482652895388279869539183500594334051996340708310081650377065157889571279583633304910742801934838973793440038355835289602",
+    "terms": [
+      {
+        "atom": 24,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s186)"
+      },
+      {
+        "atom": 51,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s167)"
+      },
+      {
+        "atom": 66,
+        "coefficient": "-2135987035920910082510813795406868310019998405628492495399485182513528333359771398849369810665473",
+        "name": "&(bitval carry_s156)"
+      },
+      {
+        "atom": 68,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s155)"
+      },
+      {
+        "atom": 111,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s124)"
+      },
+      {
+        "atom": 138,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s105)"
+      },
+      {
+        "atom": 154,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s90)"
+      },
+      {
+        "atom": 155,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s93)"
+      },
+      {
+        "atom": 182,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s72)"
+      },
+      {
+        "atom": 199,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s62)"
+      },
+      {
+        "atom": 202,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(val (word_ushr sum_s53 32))"
+      },
+      {
+        "atom": 204,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s59)"
+      },
+      {
+        "atom": 216,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s47)"
+      },
+      {
+        "atom": 231,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(val a_4)"
+      },
+      {
+        "atom": 232,
+        "coefficient": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+        "name": "&(bitval carry_s35)"
+      },
+      {
+        "atom": 175,
+        "coefficient": "3121748550315992231043136573733157016888823025735641364295028327977789971863274805935978382577657172451310807708245143100008481441858692579328000",
+        "name": "&(bitval carry_s77)"
+      },
+      {
+        "atom": 177,
+        "coefficient": "-169230328010303641313342329926332827067264121593812690725853387171451787074223888233773454527808140638977141870379525132517375",
+        "name": "&(bitval carry_s76)"
+      },
+      {
+        "atom": 191,
+        "coefficient": "3121748550315992231043136573733157016888823025735641364295028327977789971863274805935978382577657172451310807708245143100008481441858692579328000",
+        "name": "&(bitval carry_s65)"
+      },
+      {
+        "atom": 193,
+        "coefficient": "-169230328010303641313342329926332827067264121593812690725853387171451787074223888233773454527808140638977141870379525132517375",
+        "name": "&(bitval carry_s64)"
+      },
+      {
+        "atom": 220,
+        "coefficient": "-169230328010303641313342329926332827067264121593812690725853387171451787074223888233773454527808140638977141870379525132517375",
+        "name": "&(bitval carry_s45)"
+      },
+      {
+        "atom": 234,
+        "coefficient": "3121748550315992231043136573733157016888823025735641364295028327977789971863274805935978382577657172451310807708245143100008481441858692579328000",
+        "name": "&(bitval carry_s34)"
+      },
+      {
+        "atom": 235,
+        "coefficient": "-169230328010303641313342329926332827067264121593812690725853387171451787074223888233773454527808140638977141870379525132517375",
+        "name": "&(val a_2)"
+      },
+      {
+        "atom": 237,
+        "coefficient": "-169230328010303641313342329926332827067264121593812690725853387171451787074223888233773454527808140638977141870379525132517375",
+        "name": "&(bitval carry_s33)"
+      }
+    ]
+  },
+  "joint_elimination_rounds": [
+    {
+      "basis_emitted": 25,
+      "bounds_of_bad_atoms": [
+        {
+          "atom": 66,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 235,
+          "bounds": {
+            "hi": "18446744073709551615",
+            "lo": "0"
+          },
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 237,
+          "bounds": {
+            "hi": "1",
+            "lo": "0"
+          },
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "combinations": [
+        {
+          "added": true,
+          "basis_index": 0,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 49,
+                "coefficient": "1",
+                "name": "&(val sum_s156)"
+              },
+              {
+                "atom": 50,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s157)"
+              },
+              {
+                "atom": 64,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(bitval carry_s157)"
+              },
+              {
+                "atom": 65,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val (word_not (word 18446744073709551615)))"
+              },
+              {
+                "atom": 67,
+                "coefficient": "-1",
+                "name": "&(val sum_s137)"
+              },
+              {
+                "atom": 68,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s155)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 325,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 49,
+              "coefficient": "1",
+              "name": "&(val sum_s156)"
+            },
+            {
+              "atom": 50,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s157)"
+            },
+            {
+              "atom": 64,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(bitval carry_s157)"
+            },
+            {
+              "atom": 65,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val (word_not (word 18446744073709551615)))"
+            },
+            {
+              "atom": 67,
+              "coefficient": "-1",
+              "name": "&(val sum_s137)"
+            },
+            {
+              "atom": 68,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s155)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:24",
+              "row_id": 24
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:25",
+              "row_id": 25
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 1,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 173,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(val sum_s66)"
+              },
+              {
+                "atom": 176,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s65)"
+              },
+              {
+                "atom": 178,
+                "coefficient": "1",
+                "name": "&(val sum_s64)"
+              },
+              {
+                "atom": 189,
+                "coefficient": "6277101735386680763835789423207666416102355444464034512896",
+                "name": "&(bitval carry_s66)"
+              },
+              {
+                "atom": 190,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(val sum_s47)"
+              },
+              {
+                "atom": 192,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val sum_s46)"
+              },
+              {
+                "atom": 194,
+                "coefficient": "-1",
+                "name": "&(val sum_s45)"
+              },
+              {
+                "atom": 195,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s60)"
+              },
+              {
+                "atom": 196,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s63)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 326,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 173,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(val sum_s66)"
+            },
+            {
+              "atom": 176,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s65)"
+            },
+            {
+              "atom": 178,
+              "coefficient": "1",
+              "name": "&(val sum_s64)"
+            },
+            {
+              "atom": 189,
+              "coefficient": "6277101735386680763835789423207666416102355444464034512896",
+              "name": "&(bitval carry_s66)"
+            },
+            {
+              "atom": 190,
+              "coefficient": "-340282366920938463463374607431768211456",
+              "name": "&(val sum_s47)"
+            },
+            {
+              "atom": 192,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val sum_s46)"
+            },
+            {
+              "atom": 194,
+              "coefficient": "-1",
+              "name": "&(val sum_s45)"
+            },
+            {
+              "atom": 195,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s60)"
+            },
+            {
+              "atom": 196,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s63)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "340282366920938463463374607431768211456",
+              "origin": "dump_row:79",
+              "row_id": 79
+            },
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:80",
+              "row_id": 80
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:81",
+              "row_id": 81
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 2,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 192,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s46)"
+              },
+              {
+                "atom": 194,
+                "coefficient": "1",
+                "name": "&(val sum_s45)"
+              },
+              {
+                "atom": 215,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val sum_s37)"
+              },
+              {
+                "atom": 218,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(bitval carry_s46)"
+              },
+              {
+                "atom": 219,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val sum_s34)"
+              },
+              {
+                "atom": 221,
+                "coefficient": "-1",
+                "name": "&(val sum_s33)"
+              },
+              {
+                "atom": 222,
+                "coefficient": "-1",
+                "name": "&(val (word_and (word 18446744073709551614) sum_s37))"
+              },
+              {
+                "atom": 223,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s42)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 327,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 192,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s46)"
+            },
+            {
+              "atom": 194,
+              "coefficient": "1",
+              "name": "&(val sum_s45)"
+            },
+            {
+              "atom": 215,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val sum_s37)"
+            },
+            {
+              "atom": 218,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(bitval carry_s46)"
+            },
+            {
+              "atom": 219,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val sum_s34)"
+            },
+            {
+              "atom": 221,
+              "coefficient": "-1",
+              "name": "&(val sum_s33)"
+            },
+            {
+              "atom": 222,
+              "coefficient": "-1",
+              "name": "&(val (word_and (word 18446744073709551614) sum_s37))"
+            },
+            {
+              "atom": 223,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s42)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:92",
+              "row_id": 92
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:93",
+              "row_id": 93
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 3,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 217,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(val sum_s35)"
+              },
+              {
+                "atom": 219,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s34)"
+              },
+              {
+                "atom": 221,
+                "coefficient": "1",
+                "name": "&(val sum_s33)"
+              },
+              {
+                "atom": 232,
+                "coefficient": "6277101735386680763835789423207666416102355444464034512896",
+                "name": "&(bitval carry_s35)"
+              },
+              {
+                "atom": 233,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(val a_3)"
+              },
+              {
+                "atom": 235,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val a_2)"
+              },
+              {
+                "atom": 236,
+                "coefficient": "-18446744073709551616",
+                "name": "&(bitval carry_s30)"
+              },
+              {
+                "atom": 238,
+                "coefficient": "-1",
+                "name": "&(val a_1)"
+              },
+              {
+                "atom": 239,
+                "coefficient": "-1",
+                "name": "&(val sum_s30)"
+              },
+              {
+                "atom": 240,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s32)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 328,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 217,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(val sum_s35)"
+            },
+            {
+              "atom": 219,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s34)"
+            },
+            {
+              "atom": 221,
+              "coefficient": "1",
+              "name": "&(val sum_s33)"
+            },
+            {
+              "atom": 232,
+              "coefficient": "6277101735386680763835789423207666416102355444464034512896",
+              "name": "&(bitval carry_s35)"
+            },
+            {
+              "atom": 233,
+              "coefficient": "-340282366920938463463374607431768211456",
+              "name": "&(val a_3)"
+            },
+            {
+              "atom": 235,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val a_2)"
+            },
+            {
+              "atom": 236,
+              "coefficient": "-18446744073709551616",
+              "name": "&(bitval carry_s30)"
+            },
+            {
+              "atom": 238,
+              "coefficient": "-1",
+              "name": "&(val a_1)"
+            },
+            {
+              "atom": 239,
+              "coefficient": "-1",
+              "name": "&(val sum_s30)"
+            },
+            {
+              "atom": 240,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s32)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "340282366920938463463374607431768211456",
+              "origin": "dump_row:98",
+              "row_id": 98
+            },
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:99",
+              "row_id": 99
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:100",
+              "row_id": 100
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 4,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 3,
+                "coefficient": "1",
+                "name": "&(val sum_s187)"
+              },
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 24,
+                "coefficient": "18446744073709551615",
+                "name": "&(bitval carry_s186)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 329,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 3,
+              "coefficient": "1",
+              "name": "&(val sum_s187)"
+            },
+            {
+              "atom": 23,
+              "coefficient": "-1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 24,
+              "coefficient": "18446744073709551615",
+              "name": "&(bitval carry_s186)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:6",
+              "row_id": 6
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:122",
+              "row_id": 122
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 5,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "340282366920938463444927863358058659840",
+            "terms": [
+              {
+                "atom": 3,
+                "coefficient": "-1",
+                "name": "&(val sum_s187)"
+              },
+              {
+                "atom": 23,
+                "coefficient": "-18446744073709551615",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 24,
+                "coefficient": "-18446744073709551615",
+                "name": "&(bitval carry_s186)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 330,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-340282366920938463444927863358058659840",
+          "normalized_terms": [
+            {
+              "atom": 3,
+              "coefficient": "1",
+              "name": "&(val sum_s187)"
+            },
+            {
+              "atom": 23,
+              "coefficient": "18446744073709551615",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 24,
+              "coefficient": "18446744073709551615",
+              "name": "&(bitval carry_s186)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "18446744073709551615",
+              "origin": "dump_row:6",
+              "row_id": 6
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:123",
+              "row_id": 123
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 6,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 64,
+                "coefficient": "18446744073709551616",
+                "name": "&(bitval carry_s157)"
+              },
+              {
+                "atom": 65,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 18446744073709551615)))"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 331,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 64,
+              "coefficient": "18446744073709551616",
+              "name": "&(bitval carry_s157)"
+            },
+            {
+              "atom": 65,
+              "coefficient": "-1",
+              "name": "&(val (word_not (word 18446744073709551615)))"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:24",
+              "row_id": 24
+            },
+            {
+              "multiplier": "-1",
+              "origin": "dump_row:125",
+              "row_id": 125
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 7,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 133,
+                "coefficient": "1",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 148,
+                "coefficient": "18446744073709551615",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 332,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 133,
+              "coefficient": "-1",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 148,
+              "coefficient": "-18446744073709551615",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:128",
+              "row_id": 128
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 8,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "340282366920938463444927863358058659840",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-18446744073709551615",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 133,
+                "coefficient": "-1",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 148,
+                "coefficient": "-18446744073709551615",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 333,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-340282366920938463444927863358058659840",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "18446744073709551615",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 133,
+              "coefficient": "1",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 148,
+              "coefficient": "18446744073709551615",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "18446744073709551615",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:129",
+              "row_id": 129
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 9,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 174,
+                "coefficient": "1",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 189,
+                "coefficient": "18446744073709551615",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 334,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 174,
+              "coefficient": "-1",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 189,
+              "coefficient": "-18446744073709551615",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:130",
+              "row_id": 130
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 10,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "340282366920938463444927863358058659840",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-18446744073709551615",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 174,
+                "coefficient": "-1",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 189,
+                "coefficient": "-18446744073709551615",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 335,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-340282366920938463444927863358058659840",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "18446744073709551615",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 174,
+              "coefficient": "1",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 189,
+              "coefficient": "18446744073709551615",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "18446744073709551615",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:131",
+              "row_id": 131
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 11,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "170141183460469231713240559642174554112",
+            "terms": [
+              {
+                "atom": 3,
+                "coefficient": "9223372036854775807",
+                "name": "&(val sum_s187)"
+              },
+              {
+                "atom": 13,
+                "coefficient": "-9223372036854775808",
+                "name": "&(val (word_and (word 18446744073709551614) sum_s187))"
+              },
+              {
+                "atom": 23,
+                "coefficient": "-9223372036854775807",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 24,
+                "coefficient": "-9223372036854775807",
+                "name": "&(bitval carry_s186)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 336,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "170141183460469231713240559642174554112",
+          "normalized_terms": [
+            {
+              "atom": 3,
+              "coefficient": "9223372036854775807",
+              "name": "&(val sum_s187)"
+            },
+            {
+              "atom": 13,
+              "coefficient": "-9223372036854775808",
+              "name": "&(val (word_and (word 18446744073709551614) sum_s187))"
+            },
+            {
+              "atom": 23,
+              "coefficient": "-9223372036854775807",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 24,
+              "coefficient": "-9223372036854775807",
+              "name": "&(bitval carry_s186)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "9223372036854775807",
+              "origin": "dump_row:6",
+              "row_id": 6
+            },
+            {
+              "multiplier": "-9223372036854775808",
+              "origin": "dump_row:136",
+              "row_id": 136
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 12,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "170141183460469231713240559642174554112",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-9223372036854775807",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 174,
+                "coefficient": "9223372036854775807",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 181,
+                "coefficient": "-9223372036854775808",
+                "name": "&(val (word_and (word 18446744073709551614) sum_s67))"
+              },
+              {
+                "atom": 189,
+                "coefficient": "-9223372036854775807",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 337,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-170141183460469231713240559642174554112",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "9223372036854775807",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 174,
+              "coefficient": "-9223372036854775807",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 181,
+              "coefficient": "9223372036854775808",
+              "name": "&(val (word_and (word 18446744073709551614) sum_s67))"
+            },
+            {
+              "atom": 189,
+              "coefficient": "9223372036854775807",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "9223372036854775807",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-9223372036854775808",
+              "origin": "dump_row:138",
+              "row_id": 138
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 13,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "170141183460469231713240559642174554112",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-9223372036854775807",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 133,
+                "coefficient": "9223372036854775807",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 140,
+                "coefficient": "-9223372036854775808",
+                "name": "&(val (word_and (word 18446744073709551614) sum_s97))"
+              },
+              {
+                "atom": 148,
+                "coefficient": "-9223372036854775807",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 338,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-170141183460469231713240559642174554112",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "9223372036854775807",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 133,
+              "coefficient": "-9223372036854775807",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 140,
+              "coefficient": "9223372036854775808",
+              "name": "&(val (word_and (word 18446744073709551614) sum_s97))"
+            },
+            {
+              "atom": 148,
+              "coefficient": "9223372036854775807",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "9223372036854775807",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-9223372036854775808",
+              "origin": "dump_row:139",
+              "row_id": 139
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 14,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 50,
+                "coefficient": "1",
+                "name": "&(val sum_s157)"
+              },
+              {
+                "atom": 63,
+                "coefficient": "-1",
+                "name": "&(val (word_and (word 4294967295) sum_s157))"
+              },
+              {
+                "atom": 64,
+                "coefficient": "18446744073709551616",
+                "name": "&(bitval carry_s157)"
+              },
+              {
+                "atom": 65,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 18446744073709551615)))"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 339,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 50,
+              "coefficient": "1",
+              "name": "&(val sum_s157)"
+            },
+            {
+              "atom": 63,
+              "coefficient": "-1",
+              "name": "&(val (word_and (word 4294967295) sum_s157))"
+            },
+            {
+              "atom": 64,
+              "coefficient": "18446744073709551616",
+              "name": "&(bitval carry_s157)"
+            },
+            {
+              "atom": 65,
+              "coefficient": "-1",
+              "name": "&(val (word_not (word 18446744073709551615)))"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:24",
+              "row_id": 24
+            },
+            {
+              "multiplier": "-1",
+              "origin": "dump_row:141",
+              "row_id": 141
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 15,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "79228162495817593519834398720",
+            "terms": [
+              {
+                "atom": 3,
+                "coefficient": "4294967295",
+                "name": "&(val sum_s187)"
+              },
+              {
+                "atom": 21,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val (word_and (word 4294967295) sum_s187))"
+              },
+              {
+                "atom": 23,
+                "coefficient": "-4294967295",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 24,
+                "coefficient": "-4294967295",
+                "name": "&(bitval carry_s186)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 340,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "79228162495817593519834398720",
+          "normalized_terms": [
+            {
+              "atom": 3,
+              "coefficient": "4294967295",
+              "name": "&(val sum_s187)"
+            },
+            {
+              "atom": 21,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val (word_and (word 4294967295) sum_s187))"
+            },
+            {
+              "atom": 23,
+              "coefficient": "-4294967295",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 24,
+              "coefficient": "-4294967295",
+              "name": "&(bitval carry_s186)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "4294967295",
+              "origin": "dump_row:6",
+              "row_id": 6
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:142",
+              "row_id": 142
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 16,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "79228162495817593519834398720",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-4294967295",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 174,
+                "coefficient": "4294967295",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 187,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val (word_and (word 4294967295) sum_s67))"
+              },
+              {
+                "atom": 189,
+                "coefficient": "-4294967295",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 341,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-79228162495817593519834398720",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "4294967295",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 174,
+              "coefficient": "-4294967295",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 187,
+              "coefficient": "18446744073709551616",
+              "name": "&(val (word_and (word 4294967295) sum_s67))"
+            },
+            {
+              "atom": 189,
+              "coefficient": "4294967295",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "4294967295",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:144",
+              "row_id": 144
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 17,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "79228162495817593519834398720",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-4294967295",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 133,
+                "coefficient": "4294967295",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 146,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val (word_and (word 4294967295) sum_s97))"
+              },
+              {
+                "atom": 148,
+                "coefficient": "-4294967295",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 342,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-79228162495817593519834398720",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "4294967295",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 133,
+              "coefficient": "-4294967295",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 146,
+              "coefficient": "18446744073709551616",
+              "name": "&(val (word_and (word 4294967295) sum_s97))"
+            },
+            {
+              "atom": 148,
+              "coefficient": "4294967295",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "4294967295",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:145",
+              "row_id": 145
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 18,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "18446744073709551616",
+            "terms": [
+              {
+                "atom": 1,
+                "coefficient": "1",
+                "name": "&(val sum_s198)"
+              },
+              {
+                "atom": 2,
+                "coefficient": "-1",
+                "name": "&(val sum_s186)"
+              },
+              {
+                "atom": 4,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s197)"
+              },
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 24,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s186)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 343,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "18446744073709551616",
+          "normalized_terms": [
+            {
+              "atom": 1,
+              "coefficient": "1",
+              "name": "&(val sum_s198)"
+            },
+            {
+              "atom": 2,
+              "coefficient": "-1",
+              "name": "&(val sum_s186)"
+            },
+            {
+              "atom": 4,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s197)"
+            },
+            {
+              "atom": 23,
+              "coefficient": "-1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 24,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s186)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:0",
+              "row_id": 0
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:6",
+              "row_id": 6
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:277",
+              "row_id": 277
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 19,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "18446744073709551616",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 130,
+                "coefficient": "1",
+                "name": "&(val sum_s108)"
+              },
+              {
+                "atom": 132,
+                "coefficient": "-1",
+                "name": "&(val sum_s96)"
+              },
+              {
+                "atom": 134,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s107)"
+              },
+              {
+                "atom": 148,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 344,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-18446744073709551616",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 130,
+              "coefficient": "-1",
+              "name": "&(val sum_s108)"
+            },
+            {
+              "atom": 132,
+              "coefficient": "1",
+              "name": "&(val sum_s96)"
+            },
+            {
+              "atom": 134,
+              "coefficient": "1",
+              "name": "&(bitval carry_s107)"
+            },
+            {
+              "atom": 148,
+              "coefficient": "1",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:54",
+              "row_id": 54
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:278",
+              "row_id": 278
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 20,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "6277101735386680763835789423207666416102355444464034512896",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 149,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s77)"
+              },
+              {
+                "atom": 151,
+                "coefficient": "1",
+                "name": "&(val sum_s76)"
+              },
+              {
+                "atom": 171,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(val sum_s78)"
+              },
+              {
+                "atom": 173,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(val sum_s66)"
+              },
+              {
+                "atom": 174,
+                "coefficient": "-18446744073709551617",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 176,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val sum_s65)"
+              },
+              {
+                "atom": 178,
+                "coefficient": "-1",
+                "name": "&(val sum_s64)"
+              },
+              {
+                "atom": 179,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s75)"
+              },
+              {
+                "atom": 189,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 345,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "-6277101735386680763835789423207666416102355444464034512896",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 149,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val sum_s77)"
+            },
+            {
+              "atom": 151,
+              "coefficient": "-1",
+              "name": "&(val sum_s76)"
+            },
+            {
+              "atom": 171,
+              "coefficient": "-340282366920938463463374607431768211456",
+              "name": "&(val sum_s78)"
+            },
+            {
+              "atom": 173,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(val sum_s66)"
+            },
+            {
+              "atom": 174,
+              "coefficient": "18446744073709551617",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 176,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s65)"
+            },
+            {
+              "atom": 178,
+              "coefficient": "1",
+              "name": "&(val sum_s64)"
+            },
+            {
+              "atom": 179,
+              "coefficient": "1",
+              "name": "&(bitval carry_s75)"
+            },
+            {
+              "atom": 189,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "340282366920938463463374607431768211456",
+              "origin": "dump_row:72",
+              "row_id": 72
+            },
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:73",
+              "row_id": 73
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:74",
+              "row_id": 74
+            },
+            {
+              "multiplier": "340282366920938463463374607431768211456",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-6277101735386680763835789423207666416102355444464034512896",
+              "origin": "dump_row:279",
+              "row_id": 279
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 21,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "18446744073709551616",
+            "terms": [
+              {
+                "atom": 130,
+                "coefficient": "1",
+                "name": "&(val sum_s108)"
+              },
+              {
+                "atom": 132,
+                "coefficient": "-1",
+                "name": "&(val sum_s96)"
+              },
+              {
+                "atom": 133,
+                "coefficient": "-1",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 134,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s107)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 346,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "18446744073709551616",
+          "normalized_terms": [
+            {
+              "atom": 130,
+              "coefficient": "1",
+              "name": "&(val sum_s108)"
+            },
+            {
+              "atom": 132,
+              "coefficient": "-1",
+              "name": "&(val sum_s96)"
+            },
+            {
+              "atom": 133,
+              "coefficient": "-1",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 134,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s107)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:54",
+              "row_id": 54
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:283",
+              "row_id": 283
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 22,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 133,
+                "coefficient": "1",
+                "name": "&(val sum_s97)"
+              },
+              {
+                "atom": 148,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s96)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 347,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 133,
+              "coefficient": "-1",
+              "name": "&(val sum_s97)"
+            },
+            {
+              "atom": 148,
+              "coefficient": "1",
+              "name": "&(bitval carry_s96)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:60",
+              "row_id": 60
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:285",
+              "row_id": 285
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 23,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "0",
+            "terms": [
+              {
+                "atom": 23,
+                "coefficient": "-1",
+                "name": "&(val (word_not (word 0)))"
+              },
+              {
+                "atom": 174,
+                "coefficient": "1",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 189,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s66)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 348,
+          "normalization_scale": "-1",
+          "normalization_verified": true,
+          "normalized_constant": "0",
+          "normalized_terms": [
+            {
+              "atom": 23,
+              "coefficient": "1",
+              "name": "&(val (word_not (word 0)))"
+            },
+            {
+              "atom": 174,
+              "coefficient": "-1",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 189,
+              "coefficient": "1",
+              "name": "&(bitval carry_s66)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "1",
+              "origin": "dump_row:78",
+              "row_id": 78
+            },
+            {
+              "multiplier": "-18446744073709551616",
+              "origin": "dump_row:293",
+              "row_id": 293
+            }
+          ]
+        },
+        {
+          "added": true,
+          "basis_index": 24,
+          "binary_columns_zero": true,
+          "coefficient_gcd": "1",
+          "combined": {
+            "constant": "6277101735386680763835789423207666416102355444464034512896",
+            "terms": [
+              {
+                "atom": 149,
+                "coefficient": "18446744073709551616",
+                "name": "&(val sum_s77)"
+              },
+              {
+                "atom": 151,
+                "coefficient": "1",
+                "name": "&(val sum_s76)"
+              },
+              {
+                "atom": 171,
+                "coefficient": "340282366920938463463374607431768211456",
+                "name": "&(val sum_s78)"
+              },
+              {
+                "atom": 173,
+                "coefficient": "-340282366920938463463374607431768211456",
+                "name": "&(val sum_s66)"
+              },
+              {
+                "atom": 174,
+                "coefficient": "-340282366920938463481821351505477763073",
+                "name": "&(val sum_s67)"
+              },
+              {
+                "atom": 176,
+                "coefficient": "-18446744073709551616",
+                "name": "&(val sum_s65)"
+              },
+              {
+                "atom": 178,
+                "coefficient": "-1",
+                "name": "&(val sum_s64)"
+              },
+              {
+                "atom": 179,
+                "coefficient": "-1",
+                "name": "&(bitval carry_s75)"
+              }
+            ]
+          },
+          "exact_recomputation_identity": true,
+          "integer_inconsistent": false,
+          "lcm_denominators": "1",
+          "new_row_id": 349,
+          "normalization_scale": "1",
+          "normalization_verified": true,
+          "normalized_constant": "6277101735386680763835789423207666416102355444464034512896",
+          "normalized_terms": [
+            {
+              "atom": 149,
+              "coefficient": "18446744073709551616",
+              "name": "&(val sum_s77)"
+            },
+            {
+              "atom": 151,
+              "coefficient": "1",
+              "name": "&(val sum_s76)"
+            },
+            {
+              "atom": 171,
+              "coefficient": "340282366920938463463374607431768211456",
+              "name": "&(val sum_s78)"
+            },
+            {
+              "atom": 173,
+              "coefficient": "-340282366920938463463374607431768211456",
+              "name": "&(val sum_s66)"
+            },
+            {
+              "atom": 174,
+              "coefficient": "-340282366920938463481821351505477763073",
+              "name": "&(val sum_s67)"
+            },
+            {
+              "atom": 176,
+              "coefficient": "-18446744073709551616",
+              "name": "&(val sum_s65)"
+            },
+            {
+              "atom": 178,
+              "coefficient": "-1",
+              "name": "&(val sum_s64)"
+            },
+            {
+              "atom": 179,
+              "coefficient": "-1",
+              "name": "&(bitval carry_s75)"
+            }
+          ],
+          "skipped_reason": null,
+          "source_rows": [
+            {
+              "multiplier": "340282366920938463463374607431768211456",
+              "origin": "dump_row:72",
+              "row_id": 72
+            },
+            {
+              "multiplier": "18446744073709551616",
+              "origin": "dump_row:73",
+              "row_id": 73
+            },
+            {
+              "multiplier": "1",
+              "origin": "dump_row:74",
+              "row_id": 74
+            },
+            {
+              "multiplier": "-6277101735386680763835789423207666416102355444464034512896",
+              "origin": "dump_row:294",
+              "row_id": 294
+            }
+          ]
+        }
+      ],
+      "combinations_capped": false,
+      "constant": "13407807933064345649163178504784145482652895388279869539183500594334051996340708310081650377065157889571279583633304910742801934838973793440038355835289602",
+      "duplicate_combinations": 0,
+      "integer_inconsistent_combinations": 0,
+      "linear_algebra": {
+        "basis_dimension": 25,
+        "columns": 14,
+        "left_nullity": 25,
+        "rank": 14,
+        "relevant_rows": 39
+      },
+      "residual_atom_count": 23,
+      "residual_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 235,
+          "name": "&(val a_2)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_bad_count": 9,
+      "residual_binary_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bad_count": 8,
+      "residual_binary_bitval_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_bitval_bad_count": 8,
+      "residual_binary_domain_bad_atoms": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        }
+      ],
+      "residual_binary_domain_bad_count": 8,
+      "residual_constant_bad": true,
+      "residual_divisible": false,
+      "residual_select_flag_bad_atoms": [],
+      "round": 0,
+      "rows_added_this_round": 25,
+      "rows_added_total": 25,
+      "rows_count": 350,
+      "status": "added_rows",
+      "target_column_count": 14,
+      "target_columns_ordered_carries_then_select_flags": [
+        {
+          "atom": 66,
+          "name": "&(bitval carry_s156)"
+        },
+        {
+          "atom": 175,
+          "name": "&(bitval carry_s77)"
+        },
+        {
+          "atom": 177,
+          "name": "&(bitval carry_s76)"
+        },
+        {
+          "atom": 191,
+          "name": "&(bitval carry_s65)"
+        },
+        {
+          "atom": 193,
+          "name": "&(bitval carry_s64)"
+        },
+        {
+          "atom": 220,
+          "name": "&(bitval carry_s45)"
+        },
+        {
+          "atom": 234,
+          "name": "&(bitval carry_s34)"
+        },
+        {
+          "atom": 237,
+          "name": "&(bitval carry_s33)"
+        },
+        {
+          "atom": 22,
+          "name": "&(bitval carry_s187)"
+        },
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        },
+        {
+          "atom": 131,
+          "name": "&(bitval carry_s108)"
+        },
+        {
+          "atom": 147,
+          "name": "&(bitval carry_s97)"
+        },
+        {
+          "atom": 172,
+          "name": "&(bitval carry_s78)"
+        },
+        {
+          "atom": 188,
+          "name": "&(bitval carry_s67)"
+        }
+      ],
+      "zero_combinations": 0
+    },
+    {
+      "bounds_of_bad_atoms": [
+        {
+          "atom": 1297,
+          "bounds": {
+            "hi": "4294967295",
+            "lo": "0"
+          },
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "bounds": {
+            "hi": "4294967295",
+            "lo": "0"
+          },
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "bounds": {
+            "hi": "4294967295",
+            "lo": "0"
+          },
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "bounds": {
+            "hi": "4294967295",
+            "lo": "0"
+          },
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "constant": "84162174424773976115855838126082058648805436845170781751972494449099714468752566315094199743222855592182516980840103276960438048717319328944784543658568518213373485685397702217529822211128413381791168987077279744",
+      "residual_atom_count": 16,
+      "residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "residual_bad_count": 4,
+      "residual_binary_bad_atoms": [],
+      "residual_binary_bad_count": 0,
+      "residual_binary_bitval_bad_atoms": [],
+      "residual_binary_bitval_bad_count": 0,
+      "residual_binary_domain_bad_atoms": [],
+      "residual_binary_domain_bad_count": 0,
+      "residual_constant_bad": false,
+      "residual_divisible": false,
+      "residual_select_flag_bad_atoms": [],
+      "round": 1,
+      "rows_count": 350,
+      "status": "no_bad_binary_atoms",
+      "target_column_count": 6,
+      "target_columns_ordered_carries_then_select_flags": [
+        {
+          "atom": 22,
+          "name": "&(bitval carry_s187)"
+        },
+        {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        },
+        {
+          "atom": 131,
+          "name": "&(bitval carry_s108)"
+        },
+        {
+          "atom": 147,
+          "name": "&(bitval carry_s97)"
+        },
+        {
+          "atom": 172,
+          "name": "&(bitval carry_s78)"
+        },
+        {
+          "atom": 188,
+          "name": "&(bitval carry_s67)"
+        }
+      ]
+    }
+  ],
+  "mode": "joint_binary",
+  "modular_closure_direct": {
+    "available": true,
+    "basis_dimension": 253,
+    "closed": false,
+    "remainder_entries": [
+      {
+        "atom": 1297,
+        "name": "<unknown atom 1297>"
+      },
+      {
+        "atom": 1309,
+        "name": "<unknown atom 1309>"
+      }
+    ],
+    "remainder_entries_emitted": 2,
+    "remainder_nonzero_count": 2,
+    "row_reduction_failures": 0,
+    "rows": 350,
+    "status": "not_in_row_span_mod_candidate_modulus"
+  },
+  "pin_forcing_events": [],
+  "result": {
+    "result": {
+      "criterion_met": true,
+      "final_residual_bad_atoms_count": 4,
+      "final_residual_bad_binary_count": 0,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "flag_split_criterion_met": true,
+      "residual_depends_only_on_select_flags": false,
+      "rounds_run": 2,
+      "rows_added_total": 25,
+      "status": "no_bad_binary_atoms",
+      "unsplit_met": true
+    },
+    "termination_debug": {
+      "final_residual_bad_atoms": [
+        {
+          "atom": 1297,
+          "name": "&synthetic rem_32(sum_s157)"
+        },
+        {
+          "atom": 1298,
+          "name": "&synthetic quo_32(sum_s157)"
+        },
+        {
+          "atom": 1309,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1310,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "final_residual_bad_binary_atoms": [],
+      "final_residual_bad_binary_count": 0,
+      "final_residual_bad_count": 4,
+      "final_residual_constant_bad": false,
+      "final_residual_divisible": false,
+      "fixed_point_round": null,
+      "mode": "joint_binary",
+      "rounds_run": 2,
+      "rows_added_total": 25,
+      "termination": "no_bad_binary_atoms"
+    }
+  },
+  "rows_summary": {
+    "derived_rows_added": 24,
+    "elimination_rows_added": 25,
+    "final_rows": 350,
+    "forced_rows": [],
+    "initial_dump_rows": 301
+  },
+  "schema": "tekmerion.branch-elimination-experiment/1",
+  "select_pairs": {
+    "detection": "structural one-hot rows: two unit-coefficient binary atoms with constant +-1",
+    "pair_atoms_ordered_for_elimination_carries_first_select_flags_last": [
+      {
+        "atom": 22,
+        "name": "&(bitval carry_s187)"
+      },
+      {
+        "atom": 0,
+        "name": "&(bitval carry_s198)"
+      },
+      {
+        "atom": 131,
+        "name": "&(bitval carry_s108)"
+      },
+      {
+        "atom": 147,
+        "name": "&(bitval carry_s97)"
+      },
+      {
+        "atom": 172,
+        "name": "&(bitval carry_s78)"
+      },
+      {
+        "atom": 188,
+        "name": "&(bitval carry_s67)"
+      }
+    ],
+    "pairs": [
+      {
+        "active": true,
+        "atom_a": {
+          "atom": 22,
+          "name": "&(bitval carry_s187)"
+        },
+        "atom_b": {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        },
+        "bounds_a": {
+          "hi": "1",
+          "lo": "0"
+        },
+        "bounds_b": {
+          "hi": "1",
+          "lo": "0"
+        },
+        "flag_atom": {
+          "atom": 22,
+          "name": "&(bitval carry_s187)"
+        },
+        "partner_atom": {
+          "atom": 0,
+          "name": "&(bitval carry_s198)"
+        },
+        "row_index": 277,
+        "statement": "one-hot binary pair row (x + y = 1 or -x - y = -1)"
+      },
+      {
+        "active": false,
+        "atom_a": {
+          "atom": 147,
+          "name": "&(bitval carry_s97)"
+        },
+        "atom_b": {
+          "atom": 131,
+          "name": "&(bitval carry_s108)"
+        },
+        "bounds_a": {
+          "hi": "0",
+          "lo": "0"
+        },
+        "bounds_b": {
+          "hi": "1",
+          "lo": "1"
+        },
+        "flag_atom": {
+          "atom": 131,
+          "name": "&(bitval carry_s108)"
+        },
+        "partner_atom": {
+          "atom": 147,
+          "name": "&(bitval carry_s97)"
+        },
+        "row_index": 278,
+        "statement": "one-hot binary pair row (x + y = 1 or -x - y = -1)"
+      },
+      {
+        "active": false,
+        "atom_a": {
+          "atom": 188,
+          "name": "&(bitval carry_s67)"
+        },
+        "atom_b": {
+          "atom": 172,
+          "name": "&(bitval carry_s78)"
+        },
+        "bounds_a": {
+          "hi": "0",
+          "lo": "0"
+        },
+        "bounds_b": {
+          "hi": "1",
+          "lo": "1"
+        },
+        "flag_atom": {
+          "atom": 172,
+          "name": "&(bitval carry_s78)"
+        },
+        "partner_atom": {
+          "atom": 188,
+          "name": "&(bitval carry_s67)"
+        },
+        "row_index": 279,
+        "statement": "one-hot binary pair row (x + y = 1 or -x - y = -1)"
+      }
+    ],
+    "select_atoms": [
+      {
+        "atom": 0,
+        "name": "&(bitval carry_s198)"
+      },
+      {
+        "atom": 22,
+        "name": "&(bitval carry_s187)"
+      },
+      {
+        "atom": 131,
+        "name": "&(bitval carry_s108)"
+      },
+      {
+        "atom": 147,
+        "name": "&(bitval carry_s97)"
+      },
+      {
+        "atom": 172,
+        "name": "&(bitval carry_s78)"
+      },
+      {
+        "atom": 188,
+        "name": "&(bitval carry_s67)"
+      }
+    ]
+  },
+  "source": {
+    "bytes": 42335,
+    "file": "tests/fixtures/t11_131_7i/run7_dump.txt",
+    "header": {
+      "bad": "9",
+      "forced": "116",
+      "n_atoms": "295",
+      "n_bounds": "590",
+      "n_rows": "301",
+      "split": "8",
+      "tag": "split_refuse"
+    },
+    "sha256": "682d10a5cf2957cf55b7d06fe7b7d2f9a3865aad1e42474c221fcc202fe39b78"
+  }
+}

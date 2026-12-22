@@ -1,0 +1,48 @@
+# Live run13 branch-53 marker evidence (actual outputs)
+# command: grep -a -n 'label=bridge:entry' .bench/t11_134_14/run13/capture.log | awk ... (52nd/53rd/54th)
+51 212751
+52 222860
+53 222896
+54 232831
+
+# markers between 53rd bridge:entry (line 222896) and 54th (232831), filtered
+entry solve_residual:1  solve_residual:bad_nonempty:27 solve_residual:progressed:0:278 solve_residual:2  solve_residual:bad_nonempty:26 solve_residual:progressed:0:279 solve_residual:3  solve_residual:bad_nonempty:17 solve_residual:progressed:0:304 solve_residual:4  solve_residual:bad_nonempty:16 solve_residual:progressed:0:305 solve_residual:5  solve_residual:bad_nonempty:10 solve_residual:progressed:0:314 solve_residual:6  solve_residual:bad_nonempty:1 solve_residual:progressed:0:318 solve_residual:1  solve_residual:bad_nonempty:25 solve_residual:progressed:0:288 solve_residual:2  solve_residual:bad_nonempty:16 solve_residual:progressed:0:313 solve_residual:3  solve_residual:bad_nonempty:15 solve_residual:progressed:0:314 solve_residual:4  solve_residual:1  solve_residual:bad_nonempty:2 solve_residual:progressed:0:343 solve_residual:1  solve_residual:bad_nonempty:1 solve_residual:progressed:0:345 solve_residual:1  done 
+
+# attempt/bad summary from same range
+224027: bad=[27,26,17,16,10,1,
+225465: bad=[25,16,15,
+228302: bad=[2,
+230158: bad=[1,
+232051: bad=[] DONE@232830
+
+# total outer entries / completions
+bridge:entry=59 bridge:done=58
+
+# term names in marker labels? (grep for atom terms in run13 capture.log; expected 0)
+word_and_mask_hits=0 carry_s156_hits=0
+
+# exception lines in transcript:
+FWD_SPLIT_LIMIT=0 ANSWER_EXCEPTION=0 FWD_WORD_OP_REFUSED=0
+
+# code evidence from sealed.ml: solve_residual split candidate filter and split_req (marker labels carry counts only, no term)
+12353:  let () = Tek_mem_probe.stage_terms "bridge:entry"
+12565:                  let split_cands = List.filter (fun a ->
+12674:                                 split_req := Some (a, lo_th, hi_th);
+
+# dump diag lines about candidate atoms (from committed run11_dump.txt tail)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 0..4294967295)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s32)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 0..18446744073709551615)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s42)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s63)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s94)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s106)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s125)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s33)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s30)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 0..18446744073709551615)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s34)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s45)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s46)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target is not certified binary (range 0..18446744073709551614)
+diag refused=FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1 for &(bitval carry_s156)

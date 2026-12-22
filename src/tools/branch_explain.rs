@@ -3130,6 +3130,12 @@ pub enum EliminationMode {
     /// multipliers making the residual's every coefficient and constant
     /// divisible by the modulus. Generic closure check.
     ModularClosure,
+    /// T11.135.1 joint binary elimination over every binary atom column at
+    /// once (residual carries, downstream reduction carries, select-pair
+    /// columns ordered carries first and select flags last), with generic
+    /// quotient/remainder rows, exact low-half mask rows, optional bounded
+    /// pin-contradiction forcing and select-flag split cases.
+    JointBinary,
 }
 
 impl EliminationMode {
@@ -3138,6 +3144,7 @@ impl EliminationMode {
             EliminationMode::RowsHomogeneous => "rows_homogeneous",
             EliminationMode::ResidualAffine => "residual_affine",
             EliminationMode::ModularClosure => "modular_closure",
+            EliminationMode::JointBinary => "joint_binary",
         }
     }
 }
@@ -3157,6 +3164,9 @@ pub struct EliminationConfig {
     pub max_linear_rows: usize,
     pub round_zero_uses_dump_residual: bool,
     pub binary_target_includes_non_bitval: bool,
+    pub joint_pin_forcing: bool,
+    pub joint_flag_splits: bool,
+    pub joint_derive_word_rows: bool,
 }
 
 impl Default for EliminationConfig {
@@ -3175,6 +3185,9 @@ impl Default for EliminationConfig {
             max_linear_rows: 2048,
             round_zero_uses_dump_residual: false,
             binary_target_includes_non_bitval: false,
+            joint_pin_forcing: true,
+            joint_flag_splits: true,
+            joint_derive_word_rows: true,
         }
     }
 }
@@ -4752,6 +4765,2088 @@ fn run_residual_affine(
 }
 
 /// Run one bounded elimination experiment mode on a committed branch dump.
+// ---------------------------------------------------------------------------
+// T11.135.1 joint binary-column elimination over every binary atom together
+// ---------------------------------------------------------------------------
+
+const JOINT_MAX_COLUMNS: usize = 24;
+const JOINT_MAX_ROWS: usize = 128;
+const JOINT_MAX_ADDED: usize = 32;
+const JOINT_MAX_TOTAL_ROWS: usize = 4096;
+const JOINT_MAX_ROUNDS: usize = 6;
+const JOINT_MAX_FORCED: usize = 16;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum SExpr {
+    Sym(String),
+    List(Vec<SExpr>),
+}
+
+struct SExprParser<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> SExprParser<'a> {
+    fn new(text: &'a str) -> Self {
+        SExprParser {
+            bytes: text.as_bytes(),
+            pos: 0,
+        }
+    }
+
+    fn skip_ws(&mut self) {
+        while self.pos < self.bytes.len() && (self.bytes[self.pos] as char).is_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn parse(&mut self) -> Option<SExpr> {
+        self.skip_ws();
+        if self.pos >= self.bytes.len() {
+            return None;
+        }
+        if self.bytes[self.pos] == b'(' {
+            self.pos += 1;
+            let mut items = Vec::new();
+            loop {
+                self.skip_ws();
+                if self.pos >= self.bytes.len() {
+                    return None;
+                }
+                if self.bytes[self.pos] == b')' {
+                    self.pos += 1;
+                    return Some(SExpr::List(items));
+                }
+                items.push(self.parse()?);
+            }
+        }
+        let start = self.pos;
+        while self.pos < self.bytes.len() {
+            let ch = self.bytes[self.pos] as char;
+            if ch.is_whitespace() || ch == '(' || ch == ')' {
+                break;
+            }
+            self.pos += 1;
+        }
+        if self.pos == start {
+            return None;
+        }
+        let token = String::from_utf8_lossy(&self.bytes[start..self.pos]).into_owned();
+        if token.contains(',') {
+            let parts: Vec<SExpr> = token
+                .split(',')
+                .filter(|part| !part.is_empty())
+                .map(|part| SExpr::Sym(part.to_string()))
+                .collect();
+            if parts.len() == 2 {
+                return Some(SExpr::List(parts));
+            }
+        }
+        Some(SExpr::Sym(token))
+    }
+
+    fn at_end(&mut self) -> bool {
+        self.skip_ws();
+        self.pos == self.bytes.len()
+    }
+}
+
+fn sexpr_canonical(expr: &SExpr) -> String {
+    match expr {
+        SExpr::Sym(name) => name.clone(),
+        SExpr::List(items) => {
+            let rendered: Vec<String> = items.iter().map(sexpr_canonical).collect();
+            format!("({})", rendered.join(" "))
+        }
+    }
+}
+
+fn parse_val_word_expr(raw: &str) -> Option<SExpr> {
+    let collapsed = display_expr(raw);
+    let inner = collapsed.strip_prefix("&(val ")?.strip_suffix(')')?;
+    let mut parser = SExprParser::new(inner);
+    let parsed = parser.parse()?;
+    if !parser.at_end() {
+        return None;
+    }
+    Some(parsed)
+}
+
+fn sexpr_uint(expr: &SExpr) -> Option<u64> {
+    match expr {
+        SExpr::Sym(text) => text.parse::<u64>().ok(),
+        SExpr::List(_) => None,
+    }
+}
+
+fn pow2_exponent(value: &BigInt) -> Option<u64> {
+    if value.sign() <= 0 {
+        return None;
+    }
+    let bits = value.bit_length();
+    if bits == 0 {
+        return None;
+    }
+    let power = BigInt::one().shl(bits - 1);
+    if *value == power {
+        Some(bits - 1)
+    } else {
+        None
+    }
+}
+
+fn joint_atom_name(names: &BTreeMap<i64, String>, atom: i64) -> String {
+    names
+        .get(&atom)
+        .cloned()
+        .unwrap_or_else(|| format!("<unknown atom {atom}>"))
+}
+
+fn joint_atom_ref(names: &BTreeMap<i64, String>, atom: i64) -> Json {
+    Json::object([
+        ("atom", Json::Int(atom)),
+        ("name", Json::Str(joint_atom_name(names, atom))),
+    ])
+}
+
+fn joint_bounds_pair(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atom: i64,
+) -> (Option<Frac>, Option<Frac>) {
+    bounds.get(&atom).cloned().unwrap_or((None, None))
+}
+
+fn joint_bounds_json(bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>, atom: i64) -> Json {
+    let (lo, hi) = joint_bounds_pair(bounds, atom);
+    Json::object([
+        ("lo", lo.as_ref().map(f_json).unwrap_or(Json::Null)),
+        ("hi", hi.as_ref().map(f_json).unwrap_or(Json::Null)),
+    ])
+}
+
+fn joint_tighten_lo(
+    bounds: &mut BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atom: i64,
+    value: Frac,
+) {
+    let entry = bounds.entry(atom).or_insert((None, None));
+    if entry.0.as_ref().map(|old| value > *old).unwrap_or(true) {
+        entry.0 = Some(value);
+    }
+}
+
+fn joint_tighten_hi(
+    bounds: &mut BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atom: i64,
+    value: Frac,
+) {
+    let entry = bounds.entry(atom).or_insert((None, None));
+    if entry.1.as_ref().map(|old| value < *old).unwrap_or(true) {
+        entry.1 = Some(value);
+    }
+}
+
+fn joint_is_binary_atom(
+    atom: i64,
+    names: &BTreeMap<i64, String>,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    select_atoms: &BTreeSet<i64>,
+) -> bool {
+    if select_atoms.contains(&atom) {
+        return true;
+    }
+    if is_bitval_expr(&joint_atom_name(names, atom)) {
+        return true;
+    }
+    let (lo, hi) = joint_bounds_pair(bounds, atom);
+    matches!((lo, hi), (Some(lo), Some(hi)) if lo.is_zero() && f_is_one(&hi))
+}
+
+fn joint_is_binary_bitval(names: &BTreeMap<i64, String>, atom: i64) -> bool {
+    is_bitval_expr(&joint_atom_name(names, atom))
+}
+
+fn joint_is_binary_domain(bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>, atom: i64) -> bool {
+    let (lo, hi) = joint_bounds_pair(bounds, atom);
+    match (lo, hi) {
+        (Some(lo), Some(hi)) => lo >= fzero() && hi <= fone(),
+        _ => false,
+    }
+}
+
+#[derive(Clone, Debug)]
+struct JointClass {
+    bad_atoms: Vec<i64>,
+    bad_binary_atoms: Vec<i64>,
+    bad_bitval_atoms: Vec<i64>,
+    bad_domain_atoms: Vec<i64>,
+    constant_bad: bool,
+    residual_divisible: bool,
+}
+
+fn joint_classify(
+    residual: &Row,
+    modulus: &BigInt,
+    names: &BTreeMap<i64, String>,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    select_atoms: &BTreeSet<i64>,
+) -> JointClass {
+    let mut bad_atoms = Vec::new();
+    let mut bad_binary_atoms = Vec::new();
+    let mut bad_bitval_atoms = Vec::new();
+    let mut bad_domain_atoms = Vec::new();
+    for (atom, coeff) in residual.0.iter() {
+        if !coeff_is_bad_mod(coeff, modulus) {
+            continue;
+        }
+        bad_atoms.push(*atom);
+        if joint_is_binary_atom(*atom, names, bounds, select_atoms) {
+            bad_binary_atoms.push(*atom);
+        }
+        if joint_is_binary_bitval(names, *atom) {
+            bad_bitval_atoms.push(*atom);
+        }
+        if joint_is_binary_domain(bounds, *atom) {
+            bad_domain_atoms.push(*atom);
+        }
+    }
+    let constant_bad = coeff_is_bad_mod(&residual.1, modulus);
+    let residual_divisible = bad_atoms.is_empty() && !constant_bad;
+    JointClass {
+        bad_atoms,
+        bad_binary_atoms,
+        bad_bitval_atoms,
+        bad_domain_atoms,
+        constant_bad,
+        residual_divisible,
+    }
+}
+
+#[derive(Clone)]
+struct JointPair {
+    row_index: usize,
+    flag: i64,
+    partner: i64,
+    active: bool,
+    json: Json,
+}
+
+fn joint_detect_pairs(
+    rows: &[Row],
+    names: &BTreeMap<i64, String>,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+) -> (Vec<JointPair>, BTreeSet<i64>) {
+    let mut pairs = Vec::new();
+    let mut select_atoms = BTreeSet::new();
+    for (row_index, (terms, constant)) in rows.iter().enumerate() {
+        if terms.len() != 2 {
+            continue;
+        }
+        let items: Vec<(i64, Frac)> = terms
+            .iter()
+            .map(|(atom, coeff)| (*atom, coeff.clone()))
+            .collect();
+        let binary = |atom: i64| {
+            is_bitval_expr(&joint_atom_name(names, atom)) || joint_is_binary_domain(bounds, atom)
+        };
+        if !items.iter().all(|(atom, _)| binary(*atom)) {
+            continue;
+        }
+        let (a, ka) = &items[0];
+        let (b, kb) = &items[1];
+        if a == b {
+            continue;
+        }
+        let one_hot = (f_is_one(ka) && f_is_one(kb) && f_is_minus_one(constant))
+            || (f_is_minus_one(ka) && f_is_minus_one(kb) && f_is_one(constant));
+        if !one_hot {
+            continue;
+        }
+        select_atoms.insert(*a);
+        select_atoms.insert(*b);
+        let singleton = |atom: i64| {
+            let (lo, hi) = joint_bounds_pair(bounds, atom);
+            matches!((lo, hi), (Some(lo), Some(hi)) if lo == hi)
+        };
+        let active = !(singleton(*a) && singleton(*b));
+        let flag = if singleton(*a) { *b } else { *a };
+        let partner = if flag == *a { *b } else { *a };
+        pairs.push(JointPair {
+            row_index,
+            flag,
+            partner,
+            active,
+            json: Json::object([
+                ("row_index", Json::UInt(row_index as u64)),
+                ("atom_a", joint_atom_ref(names, *a)),
+                ("atom_b", joint_atom_ref(names, *b)),
+                ("flag_atom", joint_atom_ref(names, flag)),
+                ("partner_atom", joint_atom_ref(names, partner)),
+                ("active", Json::Bool(active)),
+                ("bounds_a", joint_bounds_json(bounds, *a)),
+                ("bounds_b", joint_bounds_json(bounds, *b)),
+                (
+                    "statement",
+                    Json::Str("one-hot binary pair row (x + y = 1 or -x - y = -1)".to_string()),
+                ),
+            ]),
+        });
+    }
+    (pairs, select_atoms)
+}
+
+struct JointDerived {
+    rows: Vec<Row>,
+    origins: Vec<String>,
+    names: BTreeMap<i64, String>,
+    bounds: BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    existing_keys: BTreeSet<ElimRowKey>,
+    entries: Vec<Json>,
+    word_width: Option<u64>,
+    added_count: usize,
+}
+
+fn joint_row_json(row: &Row, names: &BTreeMap<i64, String>) -> Json {
+    Json::object([
+        ("constant", f_json(&row.1)),
+        (
+            "terms",
+            Json::Arr(
+                row.0
+                    .iter()
+                    .map(|(atom, coeff)| {
+                        Json::object([
+                            ("atom", Json::Int(*atom)),
+                            ("name", Json::Str(joint_atom_name(names, *atom))),
+                            ("coefficient", f_json(coeff)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+    ])
+}
+
+fn joint_derive_word_rows(parsed: &ParsedDump) -> JointDerived {
+    let mut names: BTreeMap<i64, String> = parsed
+        .atoms
+        .iter()
+        .map(|(atom, expr)| (*atom, display_expr(expr)))
+        .collect();
+    let mut bounds: BTreeMap<i64, (Option<Frac>, Option<Frac>)> = BTreeMap::new();
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(bound) = parsed.bounds.get(atom) {
+            bounds.insert(atom, (bound.lo.clone(), bound.hi.clone()));
+        }
+    }
+    let mut rows: Vec<Row> = parsed.rows.clone();
+    let mut origins: Vec<String> = (0..parsed.rows.len())
+        .map(|index| format!("dump_row:{index}"))
+        .collect();
+    let mut existing_keys: BTreeSet<ElimRowKey> = rows.iter().map(elim_row_key).collect();
+    let mut entries = Vec::new();
+    let word_width = {
+        let mut counts: BTreeMap<u64, usize> = BTreeMap::new();
+        for (_, (_, hi)) in bounds.iter() {
+            if let Some(hi) = hi {
+                if f_is_integer(hi) && hi > &fzero() {
+                    let plus = hi.numerator().add(&BigInt::one());
+                    if let Some(exp) = pow2_exponent(&plus) {
+                        if exp > 0 {
+                            *counts.entry(exp).or_insert(0) += 1;
+                        }
+                    }
+                }
+            }
+        }
+        let mut best: Option<(u64, usize)> = None;
+        for (exp, count) in counts {
+            match best {
+                None => best = Some((exp, count)),
+                Some((old_exp, old_count)) => {
+                    if count > old_count || (count == old_count && exp < old_exp) {
+                        best = Some((exp, count));
+                    }
+                }
+            }
+        }
+        best.map(|(exp, _)| exp)
+    };
+
+    let mut val_atoms: BTreeMap<String, i64> = BTreeMap::new();
+    let mut atom_ids: Vec<i64> = names.keys().copied().collect();
+    atom_ids.sort_unstable();
+    for atom in atom_ids {
+        if let Some(expr) = names.get(&atom) {
+            if let Some(parsed_expr) = parse_val_word_expr(expr) {
+                val_atoms
+                    .entry(sexpr_canonical(&parsed_expr))
+                    .or_insert(atom);
+            }
+        }
+    }
+    let next_synthetic = names.keys().max().copied().unwrap_or(0) + 1000;
+    let mut synthetic_next = next_synthetic;
+    let mut added_count = 0usize;
+    let mut synth_q: BTreeMap<(String, u64), i64> = BTreeMap::new();
+    let mut synth_r: BTreeMap<(String, u64), i64> = BTreeMap::new();
+    let mut qr_recorded: BTreeSet<(String, u64)> = BTreeSet::new();
+
+    let mut maybe_add = |rows: &mut Vec<Row>,
+                         origins: &mut Vec<String>,
+                         existing_keys: &mut BTreeSet<ElimRowKey>,
+                         constant: Frac,
+                         terms: &[(i64, Frac)],
+                         origin: String|
+     -> (bool, Row) {
+        let mut acc: BTreeMap<i64, Frac> = BTreeMap::new();
+        for (atom, coeff) in terms {
+            if coeff.is_zero() {
+                continue;
+            }
+            let next = match acc.get(atom) {
+                Some(old) => old.add(coeff),
+                None => coeff.clone(),
+            };
+            if next.is_zero() {
+                acc.remove(atom);
+            } else {
+                acc.insert(*atom, next);
+            }
+        }
+        let mut t = Terms::new();
+        for (atom, coeff) in acc {
+            t.set_raw(atom, coeff);
+        }
+        let row = (t, constant);
+        let key = elim_row_key(&row);
+        let added = if existing_keys.contains(&key) {
+            false
+        } else {
+            existing_keys.insert(key);
+            rows.push(row.clone());
+            origins.push(origin);
+            true
+        };
+        (added, row)
+    };
+    let mut new_atom = |label: &str,
+                        names: &mut BTreeMap<i64, String>,
+                        bounds: &mut BTreeMap<i64, (Option<Frac>, Option<Frac>)>|
+     -> i64 {
+        let id = synthetic_next;
+        synthetic_next += 1;
+        names.insert(id, format!("&synthetic {label}"));
+        bounds.insert(id, (Some(fzero()), None));
+        id
+    };
+    let parse_word_const = |expr: &SExpr| -> Option<BigInt> {
+        let SExpr::List(items) = expr else {
+            return None;
+        };
+        if items.len() != 2 {
+            return None;
+        }
+        let SExpr::Sym(head) = &items[0] else {
+            return None;
+        };
+        if head != "word" {
+            return None;
+        }
+        let SExpr::Sym(text) = &items[1] else {
+            return None;
+        };
+        BigInt::from_decimal(text)
+    };
+
+    let original_ids: Vec<i64> = {
+        let mut ids: Vec<i64> = parsed.atoms.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    };
+    for atom in original_ids {
+        let Some(expr_text) = names.get(&atom).cloned() else {
+            continue;
+        };
+        let Some(parsed_expr) = parse_val_word_expr(&expr_text) else {
+            continue;
+        };
+        let SExpr::List(items) = &parsed_expr else {
+            continue;
+        };
+        if items.len() != 3 {
+            continue;
+        }
+        let SExpr::Sym(head) = &items[0] else {
+            continue;
+        };
+        match head.as_str() {
+            "word_ushr" => {
+                let Some(k) = sexpr_uint(&items[2]) else {
+                    continue;
+                };
+                if k == 0 || word_width.map(|w| k > w).unwrap_or(false) {
+                    continue;
+                }
+                let xexpr = &items[1];
+                let xkey = sexpr_canonical(xexpr);
+                let Some(xa) = val_atoms.get(&xkey).copied() else {
+                    continue;
+                };
+                let qa = atom;
+                let rkey = (xkey.clone(), k);
+                let subword_key = sexpr_canonical(&SExpr::List(vec![
+                    SExpr::Sym("word_subword".to_string()),
+                    xexpr.clone(),
+                    SExpr::List(vec![SExpr::Sym("0".to_string()), SExpr::Sym(k.to_string())]),
+                ]));
+                let ra = if let Some(id) = val_atoms.get(&subword_key).copied() {
+                    id
+                } else if let Some(id) = synth_r.get(&rkey).copied() {
+                    id
+                } else {
+                    let id = new_atom(&format!("rem_{k}({xkey})"), &mut names, &mut bounds);
+                    synth_r.insert(rkey.clone(), id);
+                    id
+                };
+                let base = BigInt::one().shl(k);
+                let base_frac = fbig(&base);
+                joint_tighten_lo(&mut bounds, qa, fzero());
+                if let Some(width) = word_width {
+                    if width >= k {
+                        let qmax = BigInt::one().shl(width - k).sub(&BigInt::one());
+                        joint_tighten_hi(&mut bounds, qa, fbig(&qmax));
+                    }
+                }
+                joint_tighten_lo(&mut bounds, ra, fzero());
+                joint_tighten_hi(&mut bounds, ra, base_frac.sub(&fone()));
+                let q_bounds = joint_bounds_json(&bounds, qa);
+                let r_bounds = joint_bounds_json(&bounds, ra);
+                let (added, row) = if qr_recorded.insert(rkey.clone()) {
+                    let terms = [(xa, fone()), (qa, base_frac.neg()), (ra, fone().neg())];
+                    let (added, row) = maybe_add(
+                        &mut rows,
+                        &mut origins,
+                        &mut existing_keys,
+                        fzero(),
+                        &terms,
+                        format!("derived:quotient_remainder:ushr:{xkey}:div2^{k}"),
+                    );
+                    if added {
+                        added_count += 1;
+                    }
+                    (added, row)
+                } else {
+                    (false, (Terms::new(), fzero()))
+                };
+                entries.push(Json::object([
+                    ("kind", Json::Str("quotient_remainder".to_string())),
+                    ("role", Json::Str("q_ushr".to_string())),
+                    ("q_atom", joint_atom_ref(&names, qa)),
+                    ("r_atom", joint_atom_ref(&names, ra)),
+                    ("sum_atom", joint_atom_ref(&names, xa)),
+                    ("base", Json::Str(base.to_string())),
+                    ("base_exponent", Json::UInt(k)),
+                    ("q_bounds", q_bounds),
+                    ("r_bounds", r_bounds),
+                    (
+                        "semantics",
+                        Json::Str(format!(
+                            "q = sum div {base}; r = sum mod {base}; sum = {base} * q + r; 0 <= r < {base}"
+                        )),
+                    ),
+                    ("added", Json::Bool(added)),
+                    ("row", joint_row_json(&row, &names)),
+                ]));
+            }
+            "word_subword" => {
+                let Some(SExpr::List(range)) = items.get(2) else {
+                    continue;
+                };
+                if range.len() != 2 {
+                    continue;
+                }
+                let SExpr::Sym(zero) = &range[0] else {
+                    continue;
+                };
+                if zero != "0" {
+                    continue;
+                }
+                let Some(k) = sexpr_uint(&range[1]) else {
+                    continue;
+                };
+                if k == 0 || word_width.map(|w| k > w).unwrap_or(false) {
+                    continue;
+                }
+                let xexpr = &items[1];
+                let xkey = sexpr_canonical(xexpr);
+                let Some(xa) = val_atoms.get(&xkey).copied() else {
+                    continue;
+                };
+                let ra = atom;
+                let rkey = (xkey.clone(), k);
+                let ushr_key = sexpr_canonical(&SExpr::List(vec![
+                    SExpr::Sym("word_ushr".to_string()),
+                    xexpr.clone(),
+                    SExpr::Sym(k.to_string()),
+                ]));
+                let qa = if let Some(id) = val_atoms.get(&ushr_key).copied() {
+                    id
+                } else if let Some(id) = synth_q.get(&rkey).copied() {
+                    id
+                } else {
+                    let id = new_atom(&format!("quo_{k}({xkey})"), &mut names, &mut bounds);
+                    synth_q.insert(rkey.clone(), id);
+                    id
+                };
+                let base = BigInt::one().shl(k);
+                let base_frac = fbig(&base);
+                joint_tighten_lo(&mut bounds, ra, fzero());
+                joint_tighten_hi(&mut bounds, ra, base_frac.sub(&fone()));
+                joint_tighten_lo(&mut bounds, qa, fzero());
+                if let Some(width) = word_width {
+                    if width >= k {
+                        let qmax = BigInt::one().shl(width - k).sub(&BigInt::one());
+                        joint_tighten_hi(&mut bounds, qa, fbig(&qmax));
+                    }
+                }
+                let q_bounds = joint_bounds_json(&bounds, qa);
+                let r_bounds = joint_bounds_json(&bounds, ra);
+                let (added, row) = if qr_recorded.insert(rkey.clone()) {
+                    let terms = [(xa, fone()), (qa, base_frac.neg()), (ra, fone().neg())];
+                    let (added, row) = maybe_add(
+                        &mut rows,
+                        &mut origins,
+                        &mut existing_keys,
+                        fzero(),
+                        &terms,
+                        format!("derived:quotient_remainder:subword:{xkey}:div2^{k}"),
+                    );
+                    if added {
+                        added_count += 1;
+                    }
+                    (added, row)
+                } else {
+                    (false, (Terms::new(), fzero()))
+                };
+                entries.push(Json::object([
+                    ("kind", Json::Str("quotient_remainder".to_string())),
+                    ("role", Json::Str("r_subword".to_string())),
+                    ("q_atom", joint_atom_ref(&names, qa)),
+                    ("r_atom", joint_atom_ref(&names, ra)),
+                    ("sum_atom", joint_atom_ref(&names, xa)),
+                    ("base", Json::Str(base.to_string())),
+                    ("base_exponent", Json::UInt(k)),
+                    ("q_bounds", q_bounds),
+                    ("r_bounds", r_bounds),
+                    (
+                        "semantics",
+                        Json::Str(format!(
+                            "q = sum div {base}; r = sum mod {base}; sum = {base} * q + r; 0 <= r < {base}"
+                        )),
+                    ),
+                    ("added", Json::Bool(added)),
+                    ("row", joint_row_json(&row, &names)),
+                ]));
+            }
+            "word_and" => {
+                let (mask_val, xexpr) = if let Some(m) = parse_word_const(&items[1]) {
+                    (m, &items[2])
+                } else if let Some(m) = parse_word_const(&items[2]) {
+                    (m, &items[1])
+                } else {
+                    continue;
+                };
+                let plus_one = mask_val.add(&BigInt::one());
+                let Some(k) = pow2_exponent(&plus_one) else {
+                    continue;
+                };
+                if k == 0 || word_width.map(|w| k > w).unwrap_or(false) {
+                    continue;
+                }
+                let xkey = sexpr_canonical(xexpr);
+                let Some(xa) = val_atoms.get(&xkey).copied() else {
+                    continue;
+                };
+                let (xlo, _) = joint_bounds_pair(&bounds, xa);
+                match &xlo {
+                    Some(lo) if *lo >= fzero() => {}
+                    _ => continue,
+                }
+                let rkey = (xkey.clone(), k);
+                let subword_key = sexpr_canonical(&SExpr::List(vec![
+                    SExpr::Sym("word_subword".to_string()),
+                    xexpr.clone(),
+                    SExpr::List(vec![SExpr::Sym("0".to_string()), SExpr::Sym(k.to_string())]),
+                ]));
+                let ushr_key = sexpr_canonical(&SExpr::List(vec![
+                    SExpr::Sym("word_ushr".to_string()),
+                    xexpr.clone(),
+                    SExpr::Sym(k.to_string()),
+                ]));
+                let ra = if let Some(id) = val_atoms.get(&subword_key).copied() {
+                    id
+                } else if let Some(id) = synth_r.get(&rkey).copied() {
+                    id
+                } else {
+                    let id = new_atom(&format!("rem_{k}({xkey})"), &mut names, &mut bounds);
+                    synth_r.insert(rkey.clone(), id);
+                    id
+                };
+                let qa = if let Some(id) = val_atoms.get(&ushr_key).copied() {
+                    id
+                } else if let Some(id) = synth_q.get(&rkey).copied() {
+                    id
+                } else {
+                    let id = new_atom(&format!("quo_{k}({xkey})"), &mut names, &mut bounds);
+                    synth_q.insert(rkey.clone(), id);
+                    id
+                };
+                let base = BigInt::one().shl(k);
+                let base_frac = fbig(&base);
+                joint_tighten_lo(&mut bounds, qa, fzero());
+                if let Some(width) = word_width {
+                    if width >= k {
+                        let qmax = BigInt::one().shl(width - k).sub(&BigInt::one());
+                        joint_tighten_hi(&mut bounds, qa, fbig(&qmax));
+                    }
+                }
+                joint_tighten_lo(&mut bounds, ra, fzero());
+                joint_tighten_hi(&mut bounds, ra, base_frac.sub(&fone()));
+                joint_tighten_hi(&mut bounds, atom, fbig(&mask_val));
+                let qr_added = if qr_recorded.insert(rkey.clone()) {
+                    let terms = [(xa, fone()), (qa, base_frac.neg()), (ra, fone().neg())];
+                    let (added, _) = maybe_add(
+                        &mut rows,
+                        &mut origins,
+                        &mut existing_keys,
+                        fzero(),
+                        &terms,
+                        format!("derived:quotient_remainder:mask:{xkey}:div2^{k}"),
+                    );
+                    if added {
+                        added_count += 1;
+                    }
+                    added
+                } else {
+                    false
+                };
+                let mask_terms = [(atom, fone()), (ra, fone().neg())];
+                let (added, row) = maybe_add(
+                    &mut rows,
+                    &mut origins,
+                    &mut existing_keys,
+                    fzero(),
+                    &mask_terms,
+                    format!("derived:low_half_mask_relation:{atom}"),
+                );
+                if added {
+                    added_count += 1;
+                }
+                let x_bounds = joint_bounds_json(&bounds, xa);
+                let r_bounds = joint_bounds_json(&bounds, ra);
+                let q_bounds = joint_bounds_json(&bounds, qa);
+                entries.push(Json::object([
+                    ("kind", Json::Str("low_half_mask_remainder".to_string())),
+                    ("mask_atom", joint_atom_ref(&names, atom)),
+                    ("x_atom", joint_atom_ref(&names, xa)),
+                    ("remainder_atom", joint_atom_ref(&names, ra)),
+                    ("quotient_atom", joint_atom_ref(&names, qa)),
+                    ("mask", Json::Str(mask_val.to_string())),
+                    ("mask_exponent", Json::UInt(k)),
+                    ("x_bounds", x_bounds),
+                    ("remainder_bounds", r_bounds),
+                    ("quotient_bounds", q_bounds),
+                    ("quotient_remainder_row_added", Json::Bool(qr_added)),
+                    (
+                        "semantics",
+                        Json::Str(format!(
+                            "val(word_and (word (2^k-1)) x) = r = x mod 2^k with x = 2^k * q + r and 0 <= r < 2^k"
+                        )),
+                    ),
+                    ("added", Json::Bool(added)),
+                    ("row", joint_row_json(&row, &names)),
+                ]));
+            }
+            _ => {}
+        }
+    }
+    JointDerived {
+        rows,
+        origins,
+        names,
+        bounds,
+        existing_keys,
+        entries,
+        word_width,
+        added_count,
+    }
+}
+struct JointState {
+    rows: Vec<Row>,
+    origins: Vec<String>,
+    names: BTreeMap<i64, String>,
+    bounds: BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    existing_keys: BTreeSet<ElimRowKey>,
+    free: HashSet<i64>,
+    select_atoms: BTreeSet<i64>,
+    pair_atoms_order: Vec<i64>,
+    rounds_used: usize,
+    rows_added: usize,
+    basis_emitted: usize,
+    forced: Vec<Json>,
+}
+
+fn joint_target_columns(
+    state: &JointState,
+    base_residual: &Row,
+    modulus: &BigInt,
+    unit_residual: &Row,
+    include_base: bool,
+) -> (Vec<i64>, JointClass, JointClass) {
+    let base_class = joint_classify(
+        base_residual,
+        modulus,
+        &state.names,
+        &state.bounds,
+        &state.select_atoms,
+    );
+    let unit_class = joint_classify(
+        unit_residual,
+        modulus,
+        &state.names,
+        &state.bounds,
+        &state.select_atoms,
+    );
+    let mut carries: Vec<i64> = Vec::new();
+    let base_bad: &[i64] = if include_base {
+        &base_class.bad_binary_atoms
+    } else {
+        &[]
+    };
+    for atom in base_bad.iter().chain(unit_class.bad_binary_atoms.iter()) {
+        if state.select_atoms.contains(atom) {
+            continue;
+        }
+        if !carries.contains(atom) {
+            carries.push(*atom);
+        }
+    }
+    let mut columns = carries;
+    for atom in state.pair_atoms_order.iter() {
+        if !columns.contains(atom) {
+            columns.push(*atom);
+        }
+    }
+    (columns, base_class, unit_class)
+}
+
+fn joint_run_elimination_rounds(
+    state: &mut JointState,
+    base_residual: &Row,
+    modulus: &BigInt,
+    config: &EliminationConfig,
+    max_rounds: usize,
+    record_raw_first: bool,
+) -> Result<(Vec<Json>, Json), BranchExplainError> {
+    let mut rounds_json = Vec::new();
+    let max_rounds = max_rounds.min(JOINT_MAX_ROUNDS);
+    let mut final_status = "max_rounds".to_string();
+    let mut total_added = 0usize;
+    let mut fixed_round: Option<usize> = None;
+    for round in 0..max_rounds {
+        state.rounds_used += 1;
+        let unit_residual = unit_elim(base_residual, &state.rows, &state.free).0;
+        let reported = if round == 0 && record_raw_first {
+            base_residual.clone()
+        } else {
+            unit_residual.clone()
+        };
+        let reported_class = joint_classify(
+            &reported,
+            modulus,
+            &state.names,
+            &state.bounds,
+            &state.select_atoms,
+        );
+        let (columns, _base_class, _unit_class) = joint_target_columns(
+            state,
+            base_residual,
+            modulus,
+            &unit_residual,
+            round == 0 && record_raw_first,
+        );
+        let bad_non_select: Vec<i64> = reported_class
+            .bad_binary_atoms
+            .iter()
+            .copied()
+            .filter(|atom| !state.select_atoms.contains(atom))
+            .collect();
+        let mut extra: Vec<(&str, Json)> = vec![
+            (
+                "target_columns_ordered_carries_then_select_flags",
+                Json::Arr(
+                    columns
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                ),
+            ),
+            ("target_column_count", Json::UInt(columns.len() as u64)),
+        ];
+        if columns.len() > JOINT_MAX_COLUMNS {
+            extra.push(("status", Json::Str("cap_columns".to_string())));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = "cap_columns".to_string();
+            break;
+        }
+        if reported_class.bad_binary_atoms.is_empty() {
+            let status = if reported_class.residual_divisible {
+                "closed_residual_divisible".to_string()
+            } else {
+                "no_bad_binary_atoms".to_string()
+            };
+            extra.push(("status", Json::Str(status.clone())));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = status;
+            break;
+        }
+        if bad_non_select.is_empty() {
+            extra.push((
+                "status",
+                Json::Str("residual_depends_only_on_select_flags".to_string()),
+            ));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = "residual_depends_only_on_select_flags".to_string();
+            break;
+        }
+        if columns.is_empty() {
+            extra.push(("status", Json::Str("no_target_columns".to_string())));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = "no_target_columns".to_string();
+            break;
+        }
+        // Relevant rows containing at least one target column.
+        let relevant: Vec<usize> = (0..state.rows.len())
+            .filter(|&index| {
+                let row = &state.rows[index];
+                columns.iter().any(|atom| {
+                    row.0
+                        .get(*atom)
+                        .map(|coeff| !coeff.is_zero())
+                        .unwrap_or(false)
+                })
+            })
+            .collect();
+        if relevant.len() > JOINT_MAX_ROWS {
+            extra.push(("status", Json::Str("cap_rows".to_string())));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = "cap_rows".to_string();
+            break;
+        }
+        if state.rows.len() > JOINT_MAX_TOTAL_ROWS {
+            extra.push(("status", Json::Str("cap_total_rows".to_string())));
+            rounds_json.push(joint_round_json(
+                &state.names,
+                &state.bounds,
+                &state.select_atoms,
+                round,
+                &reported,
+                &reported_class,
+                state.rows.len(),
+                extra,
+            ));
+            final_status = "cap_total_rows".to_string();
+            break;
+        }
+        let equations: Vec<Vec<Frac>> = columns
+            .iter()
+            .map(|atom| {
+                relevant
+                    .iter()
+                    .map(|&row_index| {
+                        state.rows[row_index]
+                            .0
+                            .get(*atom)
+                            .cloned()
+                            .unwrap_or_else(fzero)
+                    })
+                    .collect()
+            })
+            .collect();
+        let rank = if relevant.is_empty() {
+            0
+        } else {
+            rank_of_rows(&equations, relevant.len())
+        };
+        let left_nullity = relevant.len().saturating_sub(rank);
+        let basis = if relevant.is_empty() {
+            Vec::new()
+        } else {
+            rational_nullspace_primitive(&equations, relevant.len())
+        };
+        let basis_dimension = basis.len();
+        extra.push((
+            "linear_algebra",
+            Json::object([
+                ("relevant_rows", Json::UInt(relevant.len() as u64)),
+                ("columns", Json::UInt(columns.len() as u64)),
+                ("rank", Json::UInt(rank as u64)),
+                ("left_nullity", Json::UInt(left_nullity as u64)),
+                ("basis_dimension", Json::UInt(basis_dimension as u64)),
+            ]),
+        ));
+        let mut entries = Vec::new();
+        let mut added_this_round = 0usize;
+        let mut duplicates = 0usize;
+        let mut zero_combos = 0usize;
+        let mut integer_inconsistent = 0usize;
+        let mut capped = false;
+        let mut emitted = 0usize;
+        let per_round_cap = config
+            .max_new_rows_per_round
+            .min(config.max_basis_per_round)
+            .max(1);
+        let global_added_cap = config.max_basis_emitted.min(JOINT_MAX_ADDED);
+        for (basis_index, vector) in basis.iter().enumerate() {
+            if emitted >= config.max_basis_emitted
+                || emitted >= config.max_basis_per_round
+                || added_this_round >= per_round_cap
+                || state.rows_added >= global_added_cap
+                || state.rows.len() >= JOINT_MAX_TOTAL_ROWS
+            {
+                capped = true;
+                break;
+            }
+            emitted += 1;
+            state.basis_emitted += 1;
+            let weights: Vec<(usize, Frac)> = relevant
+                .iter()
+                .zip(vector.iter())
+                .filter(|(_, multiplier)| !multiplier.is_zero())
+                .map(|(row_index, multiplier)| (*row_index, fbig(multiplier)))
+                .collect();
+            let combined = combine_rows(&weights, &state.rows);
+            let recomputed = combine_rows(&weights, &state.rows);
+            let exact_recomputation =
+                recomputed.0.eq_content(&combined.0) && recomputed.1 == combined.1;
+            let columns_zero = columns.iter().all(|atom| {
+                combined
+                    .0
+                    .get(*atom)
+                    .map(|coeff| coeff.is_zero())
+                    .unwrap_or(true)
+            });
+            let normalized = normalize_integer_row(&combined);
+            let norm_row = normalized_to_row(&normalized);
+            let scale = proportional_scale(&combined, &norm_row);
+            let normalization_verified = scale.is_some();
+            if normalized.integer_inconsistent {
+                integer_inconsistent += 1;
+            }
+            let exact_zero = norm_row.0.is_empty() && norm_row.1.is_zero();
+            let mut added = false;
+            let mut skipped_reason: Option<&str> = None;
+            if exact_zero {
+                zero_combos += 1;
+                skipped_reason = Some("zero_row");
+            } else {
+                let key = ElimRowKey {
+                    terms: normalized.terms.clone(),
+                    constant: normalized.constant.clone(),
+                };
+                if state.existing_keys.contains(&key) {
+                    duplicates += 1;
+                    skipped_reason = Some("duplicate_existing_row");
+                } else if added_this_round >= per_round_cap
+                    || state.rows_added >= global_added_cap
+                    || state.rows.len() >= JOINT_MAX_TOTAL_ROWS
+                {
+                    capped = true;
+                    skipped_reason = Some("cap");
+                } else {
+                    state.existing_keys.insert(key);
+                    state.rows.push(norm_row.clone());
+                    state
+                        .origins
+                        .push(format!("joint:round{round}:basis{basis_index}"));
+                    added = true;
+                    added_this_round += 1;
+                    state.rows_added += 1;
+                    total_added += 1;
+                }
+            }
+            let source_rows: Vec<Json> = weights
+                .iter()
+                .map(|(row_index, multiplier)| {
+                    let origin = state
+                        .origins
+                        .get(*row_index)
+                        .cloned()
+                        .unwrap_or_else(|| format!("row:{row_index}"));
+                    Json::object([
+                        ("row_id", Json::UInt(*row_index as u64)),
+                        ("origin", Json::Str(origin)),
+                        ("multiplier", f_json(multiplier)),
+                    ])
+                })
+                .collect();
+            entries.push(Json::object([
+                ("basis_index", Json::UInt(basis_index as u64)),
+                (
+                    "new_row_id",
+                    if added {
+                        Json::UInt((state.rows.len() - 1) as u64)
+                    } else {
+                        Json::Null
+                    },
+                ),
+                ("source_rows", Json::Arr(source_rows)),
+                ("binary_columns_zero", bool_json(columns_zero)),
+                (
+                    "exact_recomputation_identity",
+                    bool_json(exact_recomputation),
+                ),
+                (
+                    "normalization_scale",
+                    scale.as_ref().map(f_json).unwrap_or(Json::Null),
+                ),
+                ("normalization_verified", bool_json(normalization_verified)),
+                ("combined", joint_row_json(&combined, &state.names)),
+                (
+                    "normalized_terms",
+                    Json::Arr(
+                        normalized
+                            .terms
+                            .iter()
+                            .map(|(atom, coeff)| {
+                                Json::object([
+                                    ("atom", Json::Int(*atom)),
+                                    ("name", Json::Str(joint_atom_name(&state.names, *atom))),
+                                    ("coefficient", Json::Str(coeff.to_string())),
+                                ])
+                            })
+                            .collect(),
+                    ),
+                ),
+                (
+                    "normalized_constant",
+                    Json::Str(normalized.constant.to_string()),
+                ),
+                (
+                    "lcm_denominators",
+                    Json::Str(normalized.lcm_denominators.to_string()),
+                ),
+                (
+                    "coefficient_gcd",
+                    Json::Str(normalized.coefficient_gcd.to_string()),
+                ),
+                (
+                    "integer_inconsistent",
+                    bool_json(normalized.integer_inconsistent),
+                ),
+                ("added", bool_json(added)),
+                (
+                    "skipped_reason",
+                    skipped_reason
+                        .map(|s| Json::Str(s.to_string()))
+                        .unwrap_or(Json::Null),
+                ),
+            ]));
+        }
+        extra.push(("basis_emitted", Json::UInt(emitted as u64)));
+        extra.push(("rows_added_this_round", Json::UInt(added_this_round as u64)));
+        extra.push(("rows_added_total", Json::UInt(total_added as u64)));
+        extra.push(("duplicate_combinations", Json::UInt(duplicates as u64)));
+        extra.push(("zero_combinations", Json::UInt(zero_combos as u64)));
+        extra.push((
+            "integer_inconsistent_combinations",
+            Json::UInt(integer_inconsistent as u64),
+        ));
+        extra.push(("combinations_capped", bool_json(capped)));
+        extra.push(("combinations", Json::Arr(entries)));
+        let status = if capped {
+            "bounded_row_cap".to_string()
+        } else if added_this_round == 0 {
+            "fixed_point_no_new_rows".to_string()
+        } else {
+            "added_rows".to_string()
+        };
+        extra.push(("status", Json::Str(status.clone())));
+        rounds_json.push(joint_round_json(
+            &state.names,
+            &state.bounds,
+            &state.select_atoms,
+            round,
+            &reported,
+            &reported_class,
+            state.rows.len(),
+            extra,
+        ));
+        if capped {
+            final_status = "bounded_row_cap".to_string();
+            break;
+        }
+        if added_this_round == 0 {
+            fixed_round = Some(round);
+            final_status = "fixed_point_no_new_rows".to_string();
+            break;
+        }
+    }
+    let final_res = unit_elim(base_residual, &state.rows, &state.free).0;
+    let final_class = joint_classify(
+        &final_res,
+        modulus,
+        &state.names,
+        &state.bounds,
+        &state.select_atoms,
+    );
+    let summary = Json::object([
+        ("mode", Json::Str("joint_binary".to_string())),
+        ("rounds_run", Json::UInt(rounds_json.len() as u64)),
+        ("termination", Json::Str(final_status)),
+        (
+            "fixed_point_round",
+            fixed_round
+                .map(|r| Json::UInt(r as u64))
+                .unwrap_or(Json::Null),
+        ),
+        ("rows_added_total", Json::UInt(total_added as u64)),
+        (
+            "final_residual_bad_binary_count",
+            Json::UInt(final_class.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "final_residual_bad_binary_atoms",
+            Json::Arr(
+                final_class
+                    .bad_binary_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(&state.names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "final_residual_bad_count",
+            Json::UInt(final_class.bad_atoms.len() as u64),
+        ),
+        (
+            "final_residual_bad_atoms",
+            Json::Arr(
+                final_class
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(&state.names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "final_residual_constant_bad",
+            bool_json(final_class.constant_bad),
+        ),
+        (
+            "final_residual_divisible",
+            bool_json(final_class.residual_divisible),
+        ),
+    ]);
+    Ok((rounds_json, summary))
+}
+
+fn joint_round_json(
+    names: &BTreeMap<i64, String>,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    select_atoms: &BTreeSet<i64>,
+    round: usize,
+    residual: &Row,
+    class: &JointClass,
+    rows_count: usize,
+    extra: Vec<(&str, Json)>,
+) -> Json {
+    let mut members: Vec<(String, Json)> = vec![
+        ("round".to_string(), Json::UInt(round as u64)),
+        ("rows_count".to_string(), Json::UInt(rows_count as u64)),
+        (
+            "residual_atom_count".to_string(),
+            Json::UInt(residual.0.len() as u64),
+        ),
+        (
+            "residual_bad_count".to_string(),
+            Json::UInt(class.bad_atoms.len() as u64),
+        ),
+        (
+            "residual_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_binary_bad_count".to_string(),
+            Json::UInt(class.bad_binary_atoms.len() as u64),
+        ),
+        (
+            "residual_binary_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_binary_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_binary_bitval_bad_count".to_string(),
+            Json::UInt(class.bad_bitval_atoms.len() as u64),
+        ),
+        (
+            "residual_binary_bitval_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_bitval_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_binary_domain_bad_count".to_string(),
+            Json::UInt(class.bad_domain_atoms.len() as u64),
+        ),
+        (
+            "residual_binary_domain_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_domain_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_select_flag_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_binary_atoms
+                    .iter()
+                    .filter(|atom| select_atoms.contains(atom))
+                    .map(|atom| joint_atom_ref(names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_constant_bad".to_string(),
+            Json::Bool(class.constant_bad),
+        ),
+        (
+            "residual_divisible".to_string(),
+            Json::Bool(class.residual_divisible),
+        ),
+        ("constant".to_string(), f_json(&residual.1)),
+        (
+            "bounds_of_bad_atoms".to_string(),
+            Json::Arr(
+                class
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| {
+                        Json::object([
+                            ("atom", Json::Int(*atom)),
+                            ("name", Json::Str(joint_atom_name(names, *atom))),
+                            ("bounds", joint_bounds_json(bounds, *atom)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+    ];
+    for (key, value) in extra {
+        members.push((key.to_string(), value));
+    }
+    Json::object(members)
+}
+
+fn joint_bad_coeff_bounds_check(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atom: i64,
+) -> bool {
+    let (lo, hi) = joint_bounds_pair(bounds, atom);
+    matches!((lo, hi), (Some(lo), Some(hi)) if lo.is_zero() && f_is_one(&hi))
+}
+
+fn joint_pin_forcing(
+    state: &mut JointState,
+    base_residual: &Row,
+    modulus: &BigInt,
+    max_forced: usize,
+) -> Vec<Json> {
+    let mut events = Vec::new();
+    let mut forced_count = 0usize;
+    for _ in 0..JOINT_MAX_FORCED {
+        if forced_count >= max_forced {
+            break;
+        }
+        let residual = unit_elim(base_residual, &state.rows, &state.free).0;
+        let class = joint_classify(
+            &residual,
+            modulus,
+            &state.names,
+            &state.bounds,
+            &state.select_atoms,
+        );
+        let mut progressed = false;
+        for atom in class.bad_binary_atoms.iter().copied() {
+            if !joint_bad_coeff_bounds_check(&state.bounds, atom) {
+                continue;
+            }
+            for pin in [0i64, 1i64] {
+                let pin_frac = fint(pin);
+                let mut trial_bounds = state.bounds.clone();
+                trial_bounds.insert(atom, (Some(pin_frac.clone()), Some(pin_frac)));
+                if propagate_bounds(&state.rows, trial_bounds).is_none() {
+                    let value = fint(1 - pin);
+                    let mut terms_map: BTreeMap<i64, Frac> = BTreeMap::new();
+                    terms_map.insert(atom, fone());
+                    let mut terms = Terms::new();
+                    for (key, coeff) in terms_map {
+                        terms.set_raw(key, coeff);
+                    }
+                    let row = (terms, value.neg());
+                    let key = elim_row_key(&row);
+                    let added = if state.existing_keys.contains(&key) {
+                        false
+                    } else {
+                        state.existing_keys.insert(key);
+                        state.rows.push(row.clone());
+                        state
+                            .origins
+                            .push(format!("forced:{atom}={}", if pin == 0 { 1 } else { 0 }));
+                        true
+                    };
+                    state
+                        .bounds
+                        .insert(atom, (Some(value.clone()), Some(value.clone())));
+                    forced_count += 1;
+                    let event = Json::object([
+                        ("atom", joint_atom_ref(&state.names, atom)),
+                        ("pin_tried", Json::Int(pin)),
+                        ("pin_contradiction", Json::Bool(true)),
+                        ("forced_value", f_json(&value)),
+                        ("added_row", Json::Bool(added)),
+                        (
+                            "method",
+                            Json::Str("bounded interval propagation contradiction on a binary bound 0..1 atom".to_string()),
+                        ),
+                        ("row", joint_row_json(&row, &state.names)),
+                    ]);
+                    state.forced.push(event.clone());
+                    events.push(event);
+                    progressed = true;
+                    break;
+                }
+            }
+            if progressed {
+                break;
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+    events
+}
+
+fn joint_rebuild_state(parsed: &ParsedDump, derived: JointDerived) -> JointState {
+    let (pairs, _) = joint_detect_pairs(&derived.rows, &derived.names, &derived.bounds);
+    let _ = pairs;
+    let select_atoms: BTreeSet<i64> = {
+        let (_, select) = joint_detect_pairs(&derived.rows, &derived.names, &derived.bounds);
+        select
+    };
+    let pair_atoms_order: Vec<i64> = {
+        let (pairs, _) = joint_detect_pairs(&derived.rows, &derived.names, &derived.bounds);
+        let mut order = Vec::new();
+        for pair in pairs {
+            for atom in [pair.flag, pair.partner] {
+                if !order.contains(&atom) {
+                    order.push(atom);
+                }
+            }
+        }
+        order
+    };
+    let free = derive_input_free_atoms(parsed);
+    let existing_keys: BTreeSet<ElimRowKey> = derived.rows.iter().map(elim_row_key).collect();
+    let _ = derived.existing_keys;
+    JointState {
+        rows: derived.rows,
+        origins: derived.origins,
+        names: derived.names,
+        bounds: derived.bounds,
+        existing_keys,
+        free,
+        select_atoms,
+        pair_atoms_order,
+        rounds_used: 0,
+        rows_added: 0,
+        basis_emitted: 0,
+        forced: Vec::new(),
+    }
+}
+
+fn joint_split_cases(
+    parsed: &ParsedDump,
+    state: &JointState,
+    base_residual: &Row,
+    modulus: &BigInt,
+    config: &EliminationConfig,
+    pairs: &[JointPair],
+) -> Result<(Vec<Json>, bool), BranchExplainError> {
+    let mut cases = Vec::new();
+    let mut all_met = true;
+    let mut active_count = 0usize;
+    for pair in pairs {
+        if !pair.active {
+            cases.push(Json::object([
+                ("pair_row_index", Json::UInt(pair.row_index as u64)),
+                ("active", Json::Bool(false)),
+                ("status", Json::Str("skipped_fixed_pair".to_string())),
+                ("flag_atom", joint_atom_ref(&state.names, pair.flag)),
+                ("partner_atom", joint_atom_ref(&state.names, pair.partner)),
+            ]));
+            continue;
+        }
+        active_count += 1;
+        for value in [0i64, 1i64] {
+            let mut child = JointState {
+                rows: state.rows.clone(),
+                origins: state.origins.clone(),
+                names: state.names.clone(),
+                bounds: state.bounds.clone(),
+                existing_keys: state.existing_keys.clone(),
+                free: state.free.clone(),
+                select_atoms: state.select_atoms.clone(),
+                pair_atoms_order: state.pair_atoms_order.clone(),
+                rounds_used: 0,
+                rows_added: 0,
+                basis_emitted: 0,
+                forced: Vec::new(),
+            };
+            let value_frac = fint(value);
+            let mut terms = Terms::new();
+            terms.set_raw(pair.flag, fone());
+            child.rows.push((terms, value_frac.neg()));
+            child
+                .origins
+                .push(format!("split:flag{}={value}", pair.flag));
+            child.bounds.insert(
+                pair.flag,
+                (Some(value_frac.clone()), Some(value_frac.clone())),
+            );
+            let child_keys: BTreeSet<ElimRowKey> = child.rows.iter().map(elim_row_key).collect();
+            child.existing_keys.extend(child_keys);
+            let (rounds, _summary) =
+                joint_run_elimination_rounds(&mut child, base_residual, modulus, config, 4, false)?;
+            let mut forcing_events = Vec::new();
+            if config.joint_pin_forcing {
+                forcing_events =
+                    joint_pin_forcing(&mut child, base_residual, modulus, JOINT_MAX_FORCED);
+                if !forcing_events.is_empty() {
+                    let (rounds2, _) = joint_run_elimination_rounds(
+                        &mut child,
+                        base_residual,
+                        modulus,
+                        config,
+                        2,
+                        false,
+                    )?;
+                    let _ = rounds2;
+                }
+            }
+            let final_res = unit_elim(base_residual, &child.rows, &child.free).0;
+            let final_class = joint_classify(
+                &final_res,
+                modulus,
+                &child.names,
+                &child.bounds,
+                &child.select_atoms,
+            );
+            let met = final_class.bad_binary_atoms.is_empty() && !final_class.constant_bad;
+            let child_closure =
+                match modular_closure_solve(parsed, &child.rows, base_residual, modulus, config) {
+                    Ok(doc) => doc,
+                    Err(error) => Json::object([
+                        ("available", Json::Bool(false)),
+                        ("reason", Json::Str(error.message)),
+                    ]),
+                };
+            if !met {
+                all_met = false;
+            }
+            cases.push(Json::object([
+                ("pair_row_index", Json::UInt(pair.row_index as u64)),
+                ("active", Json::Bool(true)),
+                ("flag_atom", joint_atom_ref(&child.names, pair.flag)),
+                ("partner_atom", joint_atom_ref(&child.names, pair.partner)),
+                ("flag_value", Json::Int(value)),
+                ("elimination_rounds", Json::UInt(rounds.len() as u64)),
+                ("rounds", Json::Arr(rounds)),
+                ("modular_closure_direct", child_closure),
+                ("pin_forcing_events", Json::Arr(forcing_events)),
+                (
+                    "final_residual_bad_count",
+                    Json::UInt(final_class.bad_atoms.len() as u64),
+                ),
+                (
+                    "final_residual_bad_atoms",
+                    Json::Arr(
+                        final_class
+                            .bad_atoms
+                            .iter()
+                            .map(|atom| joint_atom_ref(&child.names, *atom))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "final_residual_bad_binary_count",
+                    Json::UInt(final_class.bad_binary_atoms.len() as u64),
+                ),
+                (
+                    "final_residual_bad_binary_atoms",
+                    Json::Arr(
+                        final_class
+                            .bad_binary_atoms
+                            .iter()
+                            .map(|atom| joint_atom_ref(&child.names, *atom))
+                            .collect(),
+                    ),
+                ),
+                (
+                    "final_residual_constant_bad",
+                    Json::Bool(final_class.constant_bad),
+                ),
+                (
+                    "final_residual_divisible",
+                    Json::Bool(final_class.residual_divisible),
+                ),
+                ("final_residual_constant", f_json(&final_res.1)),
+                (
+                    "zero_bad_binary_atoms",
+                    Json::Bool(final_class.bad_binary_atoms.is_empty()),
+                ),
+                (
+                    "constant_divisible_by_modulus",
+                    Json::Bool(!final_class.constant_bad),
+                ),
+                ("criterion_met", Json::Bool(met)),
+                ("rows_count", Json::UInt(child.rows.len() as u64)),
+                ("rows_added", Json::UInt(child.rows_added as u64)),
+                ("forced_atoms", Json::Arr(child.forced.clone())),
+            ]));
+        }
+    }
+    if active_count == 0 {
+        all_met = false;
+    }
+    Ok((cases, all_met))
+}
+
+fn run_joint_binary_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+    base_residual: &Row,
+    modulus: &BigInt,
+    config: &EliminationConfig,
+) -> Result<Json, BranchExplainError> {
+    let derived = if config.joint_derive_word_rows {
+        joint_derive_word_rows(parsed)
+    } else {
+        let mut names: BTreeMap<i64, String> = parsed
+            .atoms
+            .iter()
+            .map(|(atom, expr)| (*atom, display_expr(expr)))
+            .collect();
+        let mut bounds: BTreeMap<i64, (Option<Frac>, Option<Frac>)> = BTreeMap::new();
+        for atom in parsed.bounds.sorted_keys() {
+            if let Some(bound) = parsed.bounds.get(atom) {
+                bounds.insert(atom, (bound.lo.clone(), bound.hi.clone()));
+            }
+        }
+        let rows = parsed.rows.clone();
+        let origins = (0..rows.len())
+            .map(|index| format!("dump_row:{index}"))
+            .collect();
+        let existing_keys = rows.iter().map(elim_row_key).collect();
+        JointDerived {
+            rows,
+            origins,
+            names,
+            bounds,
+            existing_keys,
+            entries: Vec::new(),
+            word_width: None,
+            added_count: 0,
+        }
+    };
+    let derived_entries = derived.entries.clone();
+    let derived_added = derived.added_count;
+    let word_width = derived.word_width;
+    let mut state = joint_rebuild_state(parsed, derived);
+    let (pairs, _select_atoms) = joint_detect_pairs(&state.rows, &state.names, &state.bounds);
+    let pair_json: Vec<Json> = pairs.iter().map(|pair| pair.json.clone()).collect();
+    let pair_atoms_order = state.pair_atoms_order.clone();
+    let select_atoms = state.select_atoms.clone();
+    let (rounds_json, mut summary) = joint_run_elimination_rounds(
+        &mut state,
+        base_residual,
+        modulus,
+        config,
+        JOINT_MAX_ROUNDS,
+        true,
+    )?;
+    let mut forcing_events = Vec::new();
+    if config.joint_pin_forcing {
+        forcing_events = joint_pin_forcing(&mut state, base_residual, modulus, JOINT_MAX_FORCED);
+        if !forcing_events.is_empty() {
+            let (rounds_after, summary_after) =
+                joint_run_elimination_rounds(&mut state, base_residual, modulus, config, 2, false)?;
+            let _ = rounds_after;
+            summary = summary_after;
+        }
+    }
+    let final_res = unit_elim(base_residual, &state.rows, &state.free).0;
+    let final_class = joint_classify(
+        &final_res,
+        modulus,
+        &state.names,
+        &state.bounds,
+        &state.select_atoms,
+    );
+    let joint_closure_json = |rows: &[Row]| -> Json {
+        match modular_closure_solve(parsed, rows, base_residual, modulus, config) {
+            Ok(doc) => doc,
+            Err(error) => Json::object([
+                ("available", Json::Bool(false)),
+                ("reason", Json::Str(error.message)),
+            ]),
+        }
+    };
+    let modular_closure = joint_closure_json(&state.rows);
+    let (split_cases, flag_split_met) = if config.joint_flag_splits {
+        joint_split_cases(parsed, &state, base_residual, modulus, config, &pairs)?
+    } else {
+        (Vec::new(), false)
+    };
+    let unsplit_zero_bad_binary = final_class.bad_binary_atoms.is_empty();
+    let unsplit_constant_divisible = !final_class.constant_bad;
+    let unsplit_met = unsplit_zero_bad_binary && unsplit_constant_divisible;
+    let residual_only_select = !final_class.bad_binary_atoms.is_empty()
+        && final_class
+            .bad_binary_atoms
+            .iter()
+            .all(|atom| state.select_atoms.contains(atom));
+    let criterion_met = unsplit_met || (config.joint_flag_splits && flag_split_met);
+    let blocker = if criterion_met {
+        Json::Null
+    } else {
+        Json::object([
+            (
+                "statement",
+                Json::Str(
+                    "offline criterion (0 bad binary atoms and constant divisible by p in every active select-flag split case) not met"
+                        .to_string(),
+                ),
+            ),
+            (
+                "unsplit_bad_binary_atoms",
+                Json::Arr(
+                    final_class
+                        .bad_binary_atoms
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                ),
+            ),
+            ("unsplit_constant_bad", Json::Bool(final_class.constant_bad)),
+            (
+                "unsplit_bad_atoms",
+                Json::Arr(
+                    final_class
+                        .bad_atoms
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                ),
+            ),
+        ])
+    };
+    summary = Json::object([
+        (
+            "result",
+            Json::object([
+                (
+                    "status",
+                    summary.get("termination").cloned().unwrap_or(Json::Null),
+                ),
+                ("rounds_run", Json::UInt(rounds_json.len() as u64)),
+                ("rows_added_total", Json::UInt(state.rows_added as u64)),
+                (
+                    "final_residual_bad_binary_count",
+                    Json::UInt(final_class.bad_binary_atoms.len() as u64),
+                ),
+                (
+                    "final_residual_bad_atoms_count",
+                    Json::UInt(final_class.bad_atoms.len() as u64),
+                ),
+                (
+                    "final_residual_constant_bad",
+                    Json::Bool(final_class.constant_bad),
+                ),
+                (
+                    "final_residual_divisible",
+                    Json::Bool(final_class.residual_divisible),
+                ),
+                (
+                    "residual_depends_only_on_select_flags",
+                    Json::Bool(residual_only_select),
+                ),
+                ("unsplit_met", Json::Bool(unsplit_met)),
+                (
+                    "flag_split_criterion_met",
+                    Json::Bool(config.joint_flag_splits && flag_split_met),
+                ),
+                ("criterion_met", Json::Bool(criterion_met)),
+            ]),
+        ),
+        ("termination_debug", summary),
+    ]);
+    Ok(Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.branch-elimination-experiment/1".to_string()),
+        ),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::object(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(key, value)| (key.clone(), Json::Str(value.clone()))),
+                    ),
+                ),
+            ]),
+        ),
+        ("mode", Json::Str("joint_binary".to_string())),
+        (
+            "config",
+            Json::object([
+                ("joint_pin_forcing", Json::Bool(config.joint_pin_forcing)),
+                ("joint_flag_splits", Json::Bool(config.joint_flag_splits)),
+                (
+                    "joint_derive_word_rows",
+                    Json::Bool(config.joint_derive_word_rows),
+                ),
+                ("max_columns", Json::UInt(JOINT_MAX_COLUMNS as u64)),
+                ("max_rows", Json::UInt(JOINT_MAX_ROWS as u64)),
+                ("max_added", Json::UInt(JOINT_MAX_ADDED as u64)),
+                ("max_total_rows", Json::UInt(JOINT_MAX_TOTAL_ROWS as u64)),
+                ("max_rounds", Json::UInt(JOINT_MAX_ROUNDS as u64)),
+                ("max_forced", Json::UInt(JOINT_MAX_FORCED as u64)),
+            ]),
+        ),
+        (
+            "candidate_modulus",
+            Json::object([
+                ("available", Json::Bool(true)),
+                ("value", Json::Str(modulus.to_string())),
+                (
+                    "source",
+                    Json::Str("gcd of recorded residual coefficients on non-bad atoms".to_string()),
+                ),
+            ]),
+        ),
+        (
+            "derived_word_rows",
+            Json::object([
+                ("word_width", word_width.map(|w| Json::UInt(w)).unwrap_or(Json::Null)),
+                ("rows_added", Json::UInt(derived_added as u64)),
+                ("entries", Json::Arr(derived_entries)),
+            ]),
+        ),
+        (
+            "select_pairs",
+            Json::object([
+                ("detection", Json::Str("structural one-hot rows: two unit-coefficient binary atoms with constant +-1".to_string())),
+                (
+                    "pair_atoms_ordered_for_elimination_carries_first_select_flags_last",
+                    Json::Arr(
+                        pair_atoms_order
+                            .iter()
+                            .map(|atom| joint_atom_ref(&state.names, *atom))
+                            .collect(),
+                    ),
+                ),
+                ("select_atoms", Json::Arr(
+                    select_atoms
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                )),
+                ("pairs", Json::Arr(pair_json)),
+            ]),
+        ),
+        (
+            "initial_residual",
+            Json::object([
+                ("atom_count", Json::UInt(base_residual.0.len() as u64)),
+                ("constant", f_json(&base_residual.1)),
+                ("terms", terms_json(parsed, &terms_of_row(base_residual))),
+            ]),
+        ),
+        (
+            "joint_elimination_rounds",
+            Json::Arr(rounds_json),
+        ),
+        (
+            "pin_forcing_events",
+            Json::Arr(forcing_events),
+        ),
+        ("flag_split_cases", Json::Arr(split_cases)),
+        ("modular_closure_direct", modular_closure),
+        ("result", summary),
+        (
+            "criterion",
+            Json::object([
+                (
+                    "statement",
+                    Json::Str("joint elimination over every binary atom (carries first, select flags last); success requires 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)".to_string()),
+                ),
+                (
+                    "unsplit_zero_bad_binary_atoms",
+                    Json::Bool(unsplit_zero_bad_binary),
+                ),
+                (
+                    "unsplit_constant_divisible_by_modulus",
+                    Json::Bool(unsplit_constant_divisible),
+                ),
+                (
+                    "flag_split_criterion_met",
+                    Json::Bool(config.joint_flag_splits && flag_split_met),
+                ),
+                ("met", Json::Bool(criterion_met)),
+                ("blocker", blocker),
+            ]),
+        ),
+        (
+            "final_residual",
+            Json::object([
+                ("atom_count", Json::UInt(final_res.0.len() as u64)),
+                ("constant", f_json(&final_res.1)),
+                ("terms", Json::Arr(
+                    final_res
+                        .0
+                        .iter()
+                        .map(|(atom, coeff)| {
+                            Json::object([
+                                ("atom", Json::Int(*atom)),
+                                ("name", Json::Str(joint_atom_name(&state.names, *atom))),
+                                ("coefficient", f_json(coeff)),
+                                ("bounds", joint_bounds_json(&state.bounds, *atom)),
+                            ])
+                        })
+                        .collect(),
+                )),
+                ("bad_atoms", Json::Arr(
+                    final_class
+                        .bad_atoms
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                )),
+                ("bad_binary_atoms", Json::Arr(
+                    final_class
+                        .bad_binary_atoms
+                        .iter()
+                        .map(|atom| joint_atom_ref(&state.names, *atom))
+                        .collect(),
+                )),
+                ("constant_bad", Json::Bool(final_class.constant_bad)),
+                ("divisible", Json::Bool(final_class.residual_divisible)),
+            ]),
+        ),
+        (
+            "rows_summary",
+            Json::object([
+                ("initial_dump_rows", Json::UInt(parsed.rows.len() as u64)),
+                ("final_rows", Json::UInt(state.rows.len() as u64)),
+                ("derived_rows_added", Json::UInt(derived_added as u64)),
+                ("elimination_rows_added", Json::UInt(state.rows_added as u64)),
+                ("forced_rows", Json::Arr(state.forced.clone())),
+            ]),
+        ),
+        (
+            "authority",
+            Json::Str("bounded exact BigInt/rational joint binary elimination over a read-only committed branch dump; diagnostic only, not on the verdict path".to_string()),
+        ),
+    ]))
+}
+
 pub fn run_branch_elimination_experiment(
     path: &Path,
     config: &EliminationConfig,
@@ -4868,6 +6963,25 @@ pub fn run_branch_elimination_experiment(
             config,
             prepared.clone(),
         )?,
+        EliminationMode::JointBinary => {
+            let Some(p) = modulus.as_ref() else {
+                return Err(BranchExplainError::new(
+                    "refused",
+                    "joint-binary-no-modulus",
+                    "joint binary elimination requires a candidate modulus from the residual",
+                )
+                .with_file(path));
+            };
+            return run_joint_binary_experiment(
+                path,
+                &bytes,
+                &digest,
+                &parsed,
+                &base_residual,
+                p,
+                config,
+            );
+        }
         EliminationMode::ModularClosure => {
             let prepared_for_mod = prepared.clone();
             let mut rows = prepared_for_mod.rows;
@@ -5141,6 +7255,51 @@ pub fn render_branch_elimination_human(doc: &Json) -> String {
             .and_then(Json::as_str)
             .unwrap_or("?")
     ));
+    if json_str(doc.get("mode")) == "joint_binary" {
+        if let Some(result) = doc.get("result").and_then(|v| v.get("result")) {
+            out.push_str(&format!(
+                "  joint_binary: status={} rounds={} rows_added={} bad_binary={} bad_atoms={} constant_bad={} unsplit_met={} flag_split_met={} criterion_met={}\n",
+                json_str(result.get("status")),
+                json_str(result.get("rounds_run")),
+                json_str(result.get("rows_added_total")),
+                json_str(result.get("final_residual_bad_binary_count")),
+                json_str(result.get("final_residual_bad_atoms_count")),
+                json_str(result.get("final_residual_constant_bad")),
+                json_str(result.get("unsplit_met")),
+                json_str(result.get("flag_split_criterion_met")),
+                json_str(result.get("criterion_met"))
+            ));
+        }
+        if let Some(Json::Arr(rounds)) = doc.get("joint_elimination_rounds") {
+            for round in rounds {
+                out.push_str(&format!(
+                    "  round {}: bad_binary={} bad_bitval={} bad_domain={} bad={} constant_bad={} status={}\n",
+                    json_str(round.get("round")),
+                    json_str(round.get("residual_binary_bad_count")),
+                    json_str(round.get("residual_binary_bitval_bad_count")),
+                    json_str(round.get("residual_binary_domain_bad_count")),
+                    json_str(round.get("residual_bad_count")),
+                    json_str(round.get("residual_constant_bad")),
+                    json_str(round.get("status"))
+                ));
+            }
+        }
+        if let Some(Json::Arr(cases)) = doc.get("flag_split_cases") {
+            for case in cases {
+                out.push_str(&format!(
+                    "  split pair_row={} flag={} value={} bad_binary={} constant_bad={} met={} status={}\n",
+                    json_str(case.get("pair_row_index")),
+                    json_str(case.get("flag_atom").and_then(|v| v.get("name"))),
+                    json_str(case.get("flag_value")),
+                    json_str(case.get("final_residual_bad_binary_count")),
+                    json_str(case.get("final_residual_constant_bad")),
+                    json_str(case.get("criterion_met")),
+                    json_str(case.get("status"))
+                ));
+            }
+        }
+        return out;
+    }
     if let Some(initial) = doc.get("initial_state") {
         out.push_str(&format!(
             "  initial: rows={} binary_bad={} bad={} constant_bad={}\n",

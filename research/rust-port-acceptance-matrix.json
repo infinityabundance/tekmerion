@@ -153,7 +153,7 @@
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "7020db55b5bb3b0b1855afcb36983ca9b41072d1ac0b78f9f40fd3bb2fde5312",
+    "inventory_sha256": "9304b23e3137aa83048efb189d24e938036675180dd5564f841d078bcb52b324",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "e40656818fd5355382393e903e646dca26f7629abe6d03f592b2ea1492354523",
     "overrides_path": "research/rust-port-inventory.overrides.json",
@@ -1771,8 +1771,8 @@
       "exception_lines": 16,
       "ok": true,
       "scanned_files": 65,
-      "scanned_lines": 12500,
-      "summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=12500 exceptions=16"
+      "scanned_lines": 12504,
+      "summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=12504 exceptions=16"
     },
     "ready_for_retirement_after_acceptance": [
       "dev/assurance_lifecycle/lifecycle.py",

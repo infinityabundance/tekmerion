@@ -1714,6 +1714,35 @@ let FWD_VAL_DIVMOD_SUBWORD = prove
   REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN
   REWRITE_TAC[GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_MUL; INT_OF_NUM_EQ] THEN
   MATCH_ACCEPT_TAC (SYM (ISPECL [`val (x:N word)`; `2 EXP k`] FWD_DIVMOD_EQ)));;
+let FWD_WORD_AND_MASK_SUBWORD = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     word_and (word (2 EXP k - 1)) x = word_subword x (0,k)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[WORD_EQ_BITS_ALT] THEN X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[MIN; BIT_WORD_AND; BIT_MASK_WORD; BIT_WORD_SUBWORD;
+               ADD_CLAUSES]);;
+let FWD_VAL_MASK_LOW_HALF = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_and (word (2 EXP k - 1)) x)):int =
+     &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_and (word (2 EXP (k:num) - 1)) (x:N word) =
+                word_subword (x:N word) (0,k)` SUBST1_TAC THENL
+   [ MATCH_MP_TAC FWD_WORD_AND_MASK_SUBWORD THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  REFL_TAC);;
+let FWD_VAL_MASK_LOW_HALF_SYM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_and x (word (2 EXP k - 1)))):int =
+     &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_and (x:N word) (word (2 EXP (k:num) - 1):N word) =
+                word_and (word (2 EXP (k:num) - 1)) (x:N word)`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC
+       (ISPECL [`x:N word`; `word (2 EXP (k:num) - 1):N word`] WORD_AND_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC FWD_VAL_MASK_LOW_HALF THEN ASM_REWRITE_TAC[]);;
 let FWD_VAL_SUBWORD_LT = prove
  (`!(x:N word) k. k <= dimindex(:N) ==> val(word_subword x (0,k):N word) < 2 EXP k`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
@@ -1924,36 +1953,6 @@ let FWD_VAL_AND_WORD_LE = prove
  (`!(x:N word) n. &(val(word_and (word n:N word) x)):int <= &n`,
   REPEAT GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LE] THEN
   ACCEPT_TAC (SPECL [`x:N word`; `n:num`] (CONJUNCT2 VAL_WORD_AND_WORD_LE)));;
-let FWD_WC_TEL_2 = prove
- (`!(B:int) (v0:int) (v1:int) (u0:int) (u1:int) (c:int) (c0:int) (c1:int).
-     v0 + B * c0 = u0 + c /\ v1 + B * c1 = u1 + c0
-     ==> v0 + B * v1 + B * B * c1 = u0 + B * u1 + c`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  (SUBGOAL_THEN `(v0:int) = ((u0:int) + c) - B * c0` ASSUME_TAC THENL
-   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
-  (SUBGOAL_THEN `(v1:int) = ((u1:int) + c0) - B * c1` ASSUME_TAC THENL
-   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
-  SUBST1_TAC (ASSUME `(v0:int) = ((u0:int) + c) - B * c0`) THEN
-  SUBST1_TAC (ASSUME `(v1:int) = ((u1:int) + c0) - B * c1`) THEN
-  CONV_TAC INT_RING);;
-let FWD_WC_TEL_3 = prove
- (`!(B:int) (v0:int) (v1:int) (v2:int) (u0:int) (u1:int) (u2:int)
-    (c:int) (c0:int) (c1:int) (c2:int).
-     v0 + B * c0 = u0 + c /\ v1 + B * c1 = u1 + c0 /\
-     v2 + B * c2 = u2 + c1
-     ==> v0 + B * v1 + B * B * v2 + B * B * B * c2
-       = u0 + B * u1 + B * B * u2 + c`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  (SUBGOAL_THEN `(v0:int) = ((u0:int) + c) - B * c0` ASSUME_TAC THENL
-   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
-  (SUBGOAL_THEN `(v1:int) = ((u1:int) + c0) - B * c1` ASSUME_TAC THENL
-   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
-  (SUBGOAL_THEN `(v2:int) = ((u2:int) + c1) - B * c2` ASSUME_TAC THENL
-   [ REWRITE_TAC[INT_EQ_SUB_LADD] THEN ASM_REWRITE_TAC[] ; ALL_TAC ]) THEN
-  SUBST1_TAC (ASSUME `(v0:int) = ((u0:int) + c) - B * c0`) THEN
-  SUBST1_TAC (ASSUME `(v1:int) = ((u1:int) + c0) - B * c1`) THEN
-  SUBST1_TAC (ASSUME `(v2:int) = ((u2:int) + c1) - B * c2`) THEN
-  CONV_TAC INT_RING);;
 let FWD_VAL_USHR_HI_INT = prove
  (`!(x:N word) k. k <= dimindex(:N) ==>
      &(val(word_ushr x k)):int <= &(2 EXP (dimindex(:N) - k)) - &1`,
@@ -2374,11 +2373,55 @@ let fwd_eliminate_binary_rows ?(max_columns = fwd_elim_max_columns)
         | Some why -> ("refused_" ^ why, [])
         | None ->
             if !added = [] then ("none", [])
-            else if List.length !added > max_added then ("cap_added", [])
+            else if List.length !added > max_added then ("cap_added", []) 
             else ("added", !added)
       end
     end
   end;;
+
+(* Structural detection of one-hot binary select pairs and target ordering:
+   carries first, select flags last.  No atom names or literals inspected. *)
+let fwd_elim_term_is_bitval t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_),_)) -> true
+  | _ -> false;;
+
+let fwd_elim_one_hot_row ((xs,c):(term * Num.num) list * Num.num) =
+  match xs with
+  | [(a,ka);(b,kb)] when not (aconv a b) &&
+                         fwd_elim_term_is_bitval a &&
+                         fwd_elim_term_is_bitval b &&
+                         Num.eq_num (Num.abs_num ka) fwd_one &&
+                         Num.eq_num ka kb &&
+                         Num.eq_num c (Num.minus_num ka) -> Some [a;b]
+  | _ -> None;;
+
+let fwd_elim_pair_atoms rows =
+  List.fold_left (fun acc (_, form) ->
+      match fwd_elim_one_hot_row form with
+      | Some atoms ->
+          List.fold_left (fun acc a ->
+              if List.exists (aconv a) acc then acc else acc @ [a]) acc atoms
+      | None -> acc) [] rows;;
+
+let fwd_elim_target_order bad_atoms select_atoms =
+  let add_unique acc a =
+    if List.exists (aconv a) acc then acc else acc @ [a] in
+  let carries =
+    List.fold_left (fun acc a ->
+        if List.exists (aconv a) select_atoms then acc
+        else add_unique acc a) [] bad_atoms in
+  List.fold_left add_unique carries select_atoms;;
+
+let fwd_elim_mask_exponent n bits =
+  let rec go k =
+    if k > bits then None
+    else
+      let two_k =
+        Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+      if Num.eq_num n (Num.sub_num two_k fwd_one) then Some k
+      else go (k + 1) in
+  go 1;;
 
 (* END FWD_WORD_STANDALONE *)
 
@@ -3337,36 +3380,68 @@ let fwd_try_and_by_binary bits cb_in xw mnum a eq_th rows refused =
 
 let fwd_word_and_xor_linearise atoms mask_records binary_records =
   let out_rows = ref [] and refused = ref [] in
+  let add_row th = out_rows := fwd_row_add_row !out_rows th in
+  let add_generic bits const_is_left maskw xw mnum a =
+    match fwd_elim_mask_exponent mnum bits with
+    | None -> false
+    | Some k ->
+        (try
+           let ktm = mk_numeral (Num.num_of_int k) in
+           let lem = if const_is_left then FWD_VAL_MASK_LOW_HALF
+                     else FWD_VAL_MASK_LOW_HALF_SYM in
+           let th = fwd_norm_word_th (fwd_imp_inst bits lem [xw;ktm]) in
+           let (lhs,_) = dest_eq (concl th) in
+           if not (aconv lhs a) then false
+           else begin
+             add_row th;
+             let qr = fwd_norm_word_th
+               (fwd_imp_inst bits FWD_VAL_DIVMOD_SUBWORD [xw;ktm]) in
+             add_row qr;
+             ignore maskw;
+             true
+           end
+         with Failure _ -> false) in
   List.iter (fun a ->
     match fwd_dest_val_word_atom a with
     | Some w ->
         (match fwd_dest_word_binary "word_and" w with
-         | Some(maskw, xw) ->
-             let bits = bridge_word_width (type_of xw) in
-             (match fwd_dest_word_const maskw with
-              | Some mnum ->
+         | Some(w1, w2) ->
+             let bits = bridge_word_width (type_of w1) in
+             (match fwd_dest_word_const w1, fwd_dest_word_const w2 with
+              | Some mnum, _ ->
+                  let maskw = w1 and xw = w2 in
+                  let generic_ok = add_generic bits true maskw xw mnum a in
+                  let local = ref [] in
                   let m_tm = mk_numeral mnum in
                   (match fwd_mask_rec_find xw mask_records with
                    | Some(cb, _, _, _, mask_val_th, _) ->
                        fwd_try_and_by_mask bits cb xw m_tm mask_val_th
-                         a out_rows refused
+                         a out_rows local
                    | None ->
                        (match fwd_binary_rec_find xw binary_records with
                         | Some(_, _, _, cb_in, eq_th, _) ->
                             fwd_try_and_by_binary bits cb_in xw mnum a eq_th
-                              out_rows refused
+                              out_rows local
                         | None ->
                             (match fwd_neg_mask_info xw with
                              | Some b ->
                                  fwd_try_and_by_neg bits b xw maskw mnum
-                                   a out_rows refused
-                             | None -> refused := a :: !refused)))
-              | None ->
-                  (match fwd_neg_mask_info maskw, fwd_dest_word_const xw with
-                   | Some b, Some mnum ->
-                       fwd_try_and_by_neg_sym bits b maskw xw mnum
-                         a out_rows refused
-                   | _ -> refused := a :: !refused))
+                                   a out_rows local
+                             | None -> ()))) ;
+                  if not generic_ok then
+                    refused := !local @ !refused
+              | None, Some mnum ->
+                  let maskw = w2 and xw = w1 in
+                  let generic_ok = add_generic bits false maskw xw mnum a in
+                  let local = ref [] in
+                  (match fwd_neg_mask_info xw with
+                   | Some b ->
+                       fwd_try_and_by_neg_sym bits b xw maskw mnum
+                         a out_rows local
+                   | None -> if not generic_ok then local := a :: !local);
+                  if not generic_ok then
+                    refused := !local @ !refused
+              | None, None -> refused := a :: !refused)
          | None ->
              (match fwd_dest_word_binary "word_xor" w with
               | Some(x1,x2) ->
@@ -4083,15 +4158,26 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       | Some((lv,_)), Some((hv,_)) ->
                           Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
                       | _ -> false) bad_atoms in
+                  let is_binary_bad a =
+                    fwd_dest_bitval_atom a <> None ||
+                    (match fwd_tbl_find !tbl_ref a with
+                     | Some((lv,_)), Some((hv,_)) ->
+                         Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+                     | _ -> false) in
+                  let bad_binary = List.filter is_binary_bad bad_atoms in
+                  let select_atoms = fwd_elim_pair_atoms !rows_acc in
+                  let binary_targets =
+                    fwd_elim_target_order bad_binary select_atoms in
                   let try_binary_elimination () =
-                    if split_cands = [] || !elim_rounds_left <= 0 ||
+                    if bad_binary = [] || binary_targets = [] ||
+                       !elim_rounds_left <= 0 ||
                        !elim_rows_added >= fwd_elim_max_added then None
                     else begin
                       let budget = min fwd_elim_max_added
                           (fwd_elim_max_added - !elim_rows_added) in
                       let (status_unused, new_rows) =
                         fwd_eliminate_binary_rows ~max_added:budget
-                          !rows_acc split_cands in
+                          !rows_acc binary_targets in
                       ignore status_unused;
                       if new_rows = [] then None
                       else begin
@@ -4156,32 +4242,37 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       (List.length !refused) (List.length bad)
                       (String.concat ", " (List.map string_of_term bad_atoms))
                       (List.hd (List.rev !refused))) in
-                  (match fwd_split_plan fwd_split_limit bad_atoms with
+                  (match try_binary_elimination () with
+                   | Some res -> res
+                   | None ->
+                   match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            (match try_binary_elimination () with
-                             | Some res -> res
-                             | None ->
-                                 try_contra ();
-                                 failwith (Printf.sprintf
-                                   "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                                   n fwd_split_limit)))
+                            (try_contra ();
+                             failwith (Printf.sprintf
+                               "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                               n fwd_split_limit)))
                    | _ when List.length split_cands > fwd_split_limit ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            (match try_binary_elimination () with
-                             | Some res -> res
-                             | None ->
-                                 try_contra ();
-                                 failwith (Printf.sprintf
-                                   "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                                   (List.length split_cands) fwd_split_limit)))
+                            (try_contra ();
+                             failwith (Printf.sprintf
+                               "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                               (List.length split_cands) fwd_split_limit)))
                    | _ ->
-                       (match split_cands with
-                        | a :: _ ->
+                       let split_atom =
+                         match List.find_opt (fun a ->
+                             List.exists (aconv a) select_atoms) split_cands with
+                         | Some a -> Some a
+                         | None ->
+                             (match split_cands with
+                              | a :: _ -> Some a
+                              | [] -> None) in
+                       (match split_atom with
+                        | Some a ->
                             let (lo_opt, hi_opt) = fwd_tbl_find !tbl_ref a in
                             (match lo_opt, hi_opt with
                              | Some(lv,lo_th), Some(hv,hi_th)
@@ -4190,7 +4281,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                  split_req := Some (a, lo_th, hi_th);
                                  failwith "FWD_SPLIT_BLOCKED"
                              | _ -> uncertifiable ())
-                        | [] -> uncertifiable ()))
+                        | None -> uncertifiable ()))
             end else
               failwith "FWD_REAL: cannot force residual quotient atoms"
           end

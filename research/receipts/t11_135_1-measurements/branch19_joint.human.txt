@@ -1,0 +1,12 @@
+cap.sh: preflight memory available_gb=112 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+branch-elimination experiment: mode=joint_binary file=research/receipts/t11_126_11-measurements/branch19_dump.txt
+  joint_binary: status=no_bad_binary_atoms rounds=2 rows_added=32 bad_binary=0 bad_atoms=4 constant_bad=false unsplit_met=true flag_split_met=true criterion_met=true
+  round 0: bad_binary=12 bad_bitval=12 bad_domain=12 bad=13 constant_bad=true status=added_rows
+  round 1: bad_binary=2 bad_bitval=2 bad_domain=2 bad=6 constant_bad=false status=bounded_row_cap
+  split pair_row=244 flag=&(bitval carry_s187) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=244 flag=&(bitval carry_s187) value=1 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=245 flag=&(bitval carry_s157) value=0 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=245 flag=&(bitval carry_s157) value=1 bad_binary=0 constant_bad=false met=true status=null
+  split pair_row=246 flag=&(bitval carry_s108) value=null bad_binary=null constant_bad=null met=null status=skipped_fixed_pair
+  split pair_row=247 flag=&(bitval carry_s78) value=null bad_binary=null constant_bad=null met=null status=skipped_fixed_pair
+cap.sh: group=3453947 rc=0 sampled_group_peak_rss_kb=8248 max_process_vmhwm_kb=8384 elapsed_s=6.979
