@@ -629,7 +629,7 @@ fn convert_probe_metric(
     ]))
 }
 
-fn build_probe_run(
+pub fn build_probe_run(
     root: &Path,
     capture_rel: &str,
     run_index: usize,
@@ -864,7 +864,7 @@ fn validate_tool_availability(entries: &PValue) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_capture(root: &Path, capture: &PValue, _capture_rel: &str) -> Result<(), String> {
+pub fn validate_capture(root: &Path, capture: &PValue, _capture_rel: &str) -> Result<(), String> {
     if capture.get_str("schema") != Some(CAPTURE_SCHEMA) {
         return Err(format!(
             "capture schema mismatch: {} (expected {CAPTURE_SCHEMA})",

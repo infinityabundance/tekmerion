@@ -1044,6 +1044,9 @@ pub struct SnapshotStore {
     pub prohibited: Prohibited,
     pub layers: Vec<String>,
     pins_cache: RefCell<HashMap<String, J>>,
+    /// Test-only hook mirroring the Python prototype's `_store_fingerprint`
+    /// instance monkeypatch. Never set by the CLI or by production callers.
+    fingerprint_hook: RefCell<Option<Box<dyn Fn() -> String>>>,
 }
 
 pub fn default_repo_root() -> PathBuf {
@@ -1078,6 +1081,7 @@ impl SnapshotStore {
             },
             layers: Vec::new(),
             pins_cache: RefCell::new(HashMap::new()),
+            fingerprint_hook: RefCell::new(None),
         };
         store.validate_policy()?;
         let sources = store
@@ -3639,6 +3643,9 @@ impl SnapshotStore {
     }
 
     fn store_fingerprint(&self) -> String {
+        if let Some(hook) = self.fingerprint_hook.borrow().as_ref() {
+            return hook();
+        }
         let mut entries: Vec<J> = Vec::new();
         for directory in [
             self.objects_dir(),
@@ -3677,6 +3684,19 @@ impl SnapshotStore {
             }
         }
         j_sha(&J::Arr(entries))
+    }
+
+    /// Test-only hook equivalent to the Python prototype's `_store_fingerprint`
+    /// monkeypatch; used to exercise the parent-state-mutated refusal.
+    #[doc(hidden)]
+    pub fn set_store_fingerprint_hook_for_test(&self, hook: impl Fn() -> String + 'static) {
+        *self.fingerprint_hook.borrow_mut() = Some(Box::new(hook));
+    }
+
+    /// Remove the test-only store-fingerprint hook.
+    #[doc(hidden)]
+    pub fn clear_store_fingerprint_hook_for_test(&self) {
+        *self.fingerprint_hook.borrow_mut() = None;
     }
 
     // -- restore ------------------------------------------------------------
@@ -4278,14 +4298,20 @@ impl FiringControl {
                 Ok(state) => state,
                 Err(error) => {
                     self.failed_closed = true;
-                    return Err(error);
+                    return refusal(
+                        "firing-control-cold-failed",
+                        format!("{}: {}", error.reason, error.detail),
+                    );
                 }
             },
             None => match store.cold_replay_state(digest) {
                 Ok(state) => state,
                 Err(error) => {
                     self.failed_closed = true;
-                    return Err(error);
+                    return refusal(
+                        "firing-control-cold-failed",
+                        format!("{}: {}", error.reason, error.detail),
+                    );
                 }
             },
         };

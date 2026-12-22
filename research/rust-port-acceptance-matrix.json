@@ -1,100 +1,100 @@
 {
   "counts": {
-    "acceptance_gap_modules": 131,
+    "acceptance_gap_modules": 141,
     "acceptance_rows": 322,
     "criteria": {
       "all": {
         "adversarial_parity": {
-          "met": 174,
-          "not_recorded": 60,
-          "partial": 88
+          "met": 190,
+          "not_recorded": 41,
+          "partial": 91
         },
         "behavioural_parity": {
-          "met": 205,
-          "not_recorded": 51,
-          "partial": 66
+          "met": 224,
+          "not_recorded": 36,
+          "partial": 62
         },
         "evidence_parity": {
-          "met": 181,
-          "not_recorded": 51,
-          "partial": 90
+          "met": 191,
+          "not_recorded": 36,
+          "partial": 95
         },
         "measured_improvement": {
           "met": 7,
-          "not_recorded": 40,
-          "partial": 275
+          "not_recorded": 25,
+          "partial": 290
         },
         "retirement_state": {
-          "met": 124,
-          "not_recorded": 40,
-          "partial": 158
+          "met": 140,
+          "not_recorded": 25,
+          "partial": 157
         },
         "runtime_independence": {
-          "met": 258,
-          "not_recorded": 51,
+          "met": 273,
+          "not_recorded": 36,
           "partial": 13
         }
       },
       "pending": {
         "adversarial_parity": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         },
         "behavioural_parity": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         },
         "evidence_parity": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         },
         "measured_improvement": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         },
         "retirement_state": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         },
         "runtime_independence": {
           "met": 0,
-          "not_recorded": 40,
+          "not_recorded": 25,
           "partial": 0
         }
       },
       "ported": {
         "adversarial_parity": {
-          "met": 174,
-          "not_recorded": 20,
-          "partial": 88
+          "met": 190,
+          "not_recorded": 16,
+          "partial": 91
         },
         "behavioural_parity": {
-          "met": 205,
+          "met": 224,
           "not_recorded": 11,
-          "partial": 66
+          "partial": 62
         },
         "evidence_parity": {
-          "met": 181,
+          "met": 191,
           "not_recorded": 11,
-          "partial": 90
+          "partial": 95
         },
         "measured_improvement": {
           "met": 7,
           "not_recorded": 0,
-          "partial": 275
+          "partial": 290
         },
         "retirement_state": {
-          "met": 124,
+          "met": 140,
           "not_recorded": 0,
-          "partial": 158
+          "partial": 157
         },
         "runtime_independence": {
-          "met": 258,
+          "met": 273,
           "not_recorded": 11,
           "partial": 13
         }
@@ -103,18 +103,18 @@
     "frozen_oracles": 12,
     "inventory_files": 322,
     "inventory_status": {
-      "pending": 40,
-      "ported": 282
+      "pending": 25,
+      "ported": 297
     },
-    "pending": 40,
-    "ported": 282,
-    "ready_for_retirement": 112,
+    "pending": 25,
+    "ported": 297,
+    "ready_for_retirement": 128,
     "retirement_states": {
-      "blocked-pending-acceptance": 131,
-      "blocked-pending-python-test": 40,
-      "blocked-pending-python-tests": 27,
+      "blocked-pending-acceptance": 141,
+      "blocked-pending-python-test": 25,
+      "blocked-pending-python-tests": 16,
       "frozen-oracle-retained": 12,
-      "ready-for-retirement-after-acceptance": 112
+      "ready-for-retirement-after-acceptance": 128
     }
   },
   "criteria": [
@@ -153,11 +153,11 @@
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "3621f5f42e0b7d0db42716e748e3bb1bc3e1e33c137dbf994b364681f5a83e0a",
+    "inventory_sha256": "0e9a73564ad1371728b6cb9c7d1bee4c7ff1d196a7517aee149917e6e3ae2107",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "e40656818fd5355382393e903e646dca26f7629abe6d03f592b2ea1492354523",
     "overrides_path": "research/rust-port-inventory.overrides.json",
-    "overrides_sha256": "fd6c51b8551156ad8b78ec9f2752c646abe6df7468f94a4fcf58d9e553f1c7f9"
+    "overrides_sha256": "f5641e820a72cd0be979b2966df5f6c13dc361401b77023658dbc036e1ad86d4"
   },
   "phase_summary": [
     {
@@ -179,13 +179,13 @@
       "ready_for_retirement": 2
     },
     {
-      "blocked": 3,
+      "blocked": 2,
       "files": 3,
       "frozen_oracles": 0,
       "pending": 0,
       "phase": "T11.131.4",
       "ported": 3,
-      "ready_for_retirement": 0
+      "ready_for_retirement": 1
     },
     {
       "blocked": 8,
@@ -206,22 +206,22 @@
       "ready_for_retirement": 28
     },
     {
-      "blocked": 63,
+      "blocked": 58,
       "files": 121,
       "frozen_oracles": 2,
       "pending": 0,
       "phase": "T11.131.7",
       "ported": 121,
-      "ready_for_retirement": 56
+      "ready_for_retirement": 61
     },
     {
-      "blocked": 81,
+      "blocked": 71,
       "files": 100,
       "frozen_oracles": 0,
-      "pending": 40,
+      "pending": 25,
       "phase": "T11.131.8",
-      "ported": 60,
-      "ready_for_retirement": 19
+      "ported": 75,
+      "ready_for_retirement": 29
     }
   ],
   "retirement_plan": {
@@ -326,10 +326,22 @@
         },
         {
           "acceptance_gaps": [
+            "evidence_parity=partial"
+          ],
+          "path": "dev/assurance_lifecycle/test_lifecycle.py"
+        },
+        {
+          "acceptance_gaps": [
             "behavioural_parity=partial",
             "adversarial_parity=not-recorded"
           ],
           "path": "dev/dsfb_discovery/demo.py"
+        },
+        {
+          "acceptance_gaps": [
+            "adversarial_parity=partial"
+          ],
+          "path": "dev/dsfb_discovery/discovery.py"
         },
         {
           "acceptance_gaps": [
@@ -367,32 +379,43 @@
         },
         {
           "acceptance_gaps": [
-            "behavioural_parity=partial",
-            "adversarial_parity=partial"
+            "evidence_parity=partial"
           ],
-          "path": "dev/research_scheduler/schedule.py"
+          "path": "dev/test_research_scheduler.py"
         },
         {
           "acceptance_gaps": [
-            "behavioural_parity=partial",
-            "adversarial_parity=not-recorded"
+            "adversarial_parity=partial"
           ],
           "path": "dev/todo_tracker/parser.py"
         },
         {
           "acceptance_gaps": [
-            "behavioural_parity=partial",
-            "adversarial_parity=not-recorded"
+            "adversarial_parity=partial"
           ],
           "path": "dev/todo_tracker/review.py"
         },
         {
           "acceptance_gaps": [
             "behavioural_parity=partial",
-            "adversarial_parity=not-recorded",
+            "adversarial_parity=partial",
             "evidence_parity=partial"
           ],
           "path": "dev/todo_tracker/storage.py"
+        },
+        {
+          "acceptance_gaps": [
+            "evidence_parity=partial"
+          ],
+          "path": "dev/todo_tracker/tests/test_tracker.py"
+        },
+        {
+          "acceptance_gaps": [
+            "behavioural_parity=partial",
+            "adversarial_parity=partial",
+            "evidence_parity=partial"
+          ],
+          "path": "dev/todo_tracker/tracker.py"
         },
         {
           "acceptance_gaps": [
@@ -894,6 +917,18 @@
           "acceptance_gaps": [
             "evidence_parity=partial"
           ],
+          "path": "tests/test_lemma_cache.py"
+        },
+        {
+          "acceptance_gaps": [
+            "evidence_parity=partial"
+          ],
+          "path": "tests/test_mathematical_transaction.py"
+        },
+        {
+          "acceptance_gaps": [
+            "evidence_parity=partial"
+          ],
           "path": "tests/test_performance_ambitions_report.py"
         },
         {
@@ -1097,6 +1132,28 @@
         },
         {
           "acceptance_gaps": [
+            "behavioural_parity=partial",
+            "adversarial_parity=partial",
+            "evidence_parity=partial"
+          ],
+          "path": "tools/lifecycle_perf_receipt.py"
+        },
+        {
+          "acceptance_gaps": [
+            "adversarial_parity=partial"
+          ],
+          "path": "tools/marginal_cost.py"
+        },
+        {
+          "acceptance_gaps": [
+            "behavioural_parity=partial",
+            "adversarial_parity=partial",
+            "evidence_parity=partial"
+          ],
+          "path": "tools/math_state_snapshot.py"
+        },
+        {
+          "acceptance_gaps": [
             "adversarial_parity=partial"
           ],
           "path": "tools/mont_calculus_metrics.py"
@@ -1178,6 +1235,15 @@
         },
         {
           "acceptance_gaps": [
+            "behavioural_parity=not-recorded",
+            "adversarial_parity=partial",
+            "evidence_parity=not-recorded",
+            "runtime_independence=not-recorded"
+          ],
+          "path": "tools/tekmerion_api.py"
+        },
+        {
+          "acceptance_gaps": [
             "evidence_parity=partial"
           ],
           "path": "tools/test_hf_mirror_map.py"
@@ -1222,66 +1288,6 @@
         }
       ],
       "modules_blocked_by_pending_related_tests": [
-        {
-          "path": "dev/assurance_lifecycle/lifecycle.py",
-          "pending_related_tests": [
-            "dev/assurance_lifecycle/test_lifecycle.py"
-          ]
-        },
-        {
-          "path": "dev/dsfb_discovery/discovery.py",
-          "pending_related_tests": [
-            "dev/dsfb_discovery/test_discovery.py"
-          ]
-        },
-        {
-          "path": "dev/todo_tracker/tracker.py",
-          "pending_related_tests": [
-            "dev/todo_tracker/test_tracker.py"
-          ]
-        },
-        {
-          "path": "tools/instruction_sim_cache.py",
-          "pending_related_tests": [
-            "tests/test_instruction_sim_cache.py"
-          ]
-        },
-        {
-          "path": "tools/lemma_cache.py",
-          "pending_related_tests": [
-            "tests/test_lemma_cache.py"
-          ]
-        },
-        {
-          "path": "tools/lifecycle_perf_receipt.py",
-          "pending_related_tests": [
-            "tests/test_lifecycle_perf_receipt.py"
-          ]
-        },
-        {
-          "path": "tools/linear_bound_cert.py",
-          "pending_related_tests": [
-            "tests/test_linear_bound_cert.py"
-          ]
-        },
-        {
-          "path": "tools/marginal_cost.py",
-          "pending_related_tests": [
-            "tests/test_marginal_cost.py"
-          ]
-        },
-        {
-          "path": "tools/math_state_snapshot.py",
-          "pending_related_tests": [
-            "tests/test_math_state_snapshot.py"
-          ]
-        },
-        {
-          "path": "tools/mathematical_transaction.py",
-          "pending_related_tests": [
-            "tests/test_mathematical_transaction.py"
-          ]
-        },
         {
           "path": "tools/mem_policy.py",
           "pending_related_tests": [
@@ -1379,12 +1385,6 @@
           ]
         },
         {
-          "path": "tools/tekmerion_api.py",
-          "pending_related_tests": [
-            "dev/test_tekmerion_api.py"
-          ]
-        },
-        {
           "path": "tools/template_provenance.py",
           "pending_related_tests": [
             "tests/test_template_provenance.py"
@@ -1398,126 +1398,6 @@
         }
       ],
       "pending_python_tests": [
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/assurance_lifecycle/test_lifecycle.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/dsfb_discovery/test_discovery.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/test_failure_store.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/test_research_scheduler.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/test_tekmerion_api.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/todo_tracker/test_tracker.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test under dev/; port to Rust tests",
-          "path": "dev/todo_tracker/tests/test_tracker.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_incremental_dsfb.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_instruction_sim_cache.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_lemma_cache.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_lifecycle_perf_receipt.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_linear_bound_cert.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_marginal_cost.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_math_state_snapshot.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
-        {
-          "kind": "test",
-          "notes": "Python test suite; port to Rust test or retire when superseded",
-          "path": "tests/test_mathematical_transaction.py",
-          "phase": "T11.131.8",
-          "status": "pending",
-          "subsystem": "tests"
-        },
         {
           "kind": "test",
           "notes": "Python test suite; port to Rust test or retire when superseded",
@@ -1895,9 +1775,15 @@
       "summary": "PYTHON_RUNTIME_GATE_OK files=65 lines=12500 exceptions=16"
     },
     "ready_for_retirement_after_acceptance": [
+      "dev/assurance_lifecycle/lifecycle.py",
+      "dev/dsfb_discovery/test_discovery.py",
       "dev/failure_store/store.py",
+      "dev/research_scheduler/schedule.py",
       "dev/test_claim_assessment.py",
       "dev/test_claim_range.py",
+      "dev/test_failure_store.py",
+      "dev/test_tekmerion_api.py",
+      "dev/todo_tracker/test_tracker.py",
       "research/dev-corpus/mont/gen_mont_help_image.py",
       "research/dev-corpus/mont/gen_mont_help_widths.py",
       "research/dev-corpus/mont/gen_tactics.py",
@@ -1955,6 +1841,12 @@
       "tests/test_evidence_source_identity.py",
       "tests/test_evidence_store.py",
       "tests/test_generic_width_instantiation.py",
+      "tests/test_incremental_dsfb.py",
+      "tests/test_instruction_sim_cache.py",
+      "tests/test_lifecycle_perf_receipt.py",
+      "tests/test_linear_bound_cert.py",
+      "tests/test_marginal_cost.py",
+      "tests/test_math_state_snapshot.py",
       "tests/test_native_arith_check.py",
       "tests/test_redteam_corpus.py",
       "tests/test_redteam_pipeline.py",
@@ -1992,7 +1884,11 @@
       "tools/hand_choices.py",
       "tools/hf_direct_sync.py",
       "tools/incremental_dsfb_bench.py",
+      "tools/instruction_sim_cache.py",
+      "tools/lemma_cache.py",
+      "tools/linear_bound_cert.py",
       "tools/make_sealed_manifest.py",
+      "tools/mathematical_transaction.py",
       "tools/n25519_reduce_replay.py",
       "tools/performance_ambitions_report.py",
       "tools/product_lattice_fixtures.py",
@@ -2148,25 +2044,28 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/tools/dev_assurance_lifecycle_lifecycle.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_batch/assurance_lifecycle.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/tools/dev_assurance_lifecycle_lifecycle.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_batch/assurance_lifecycle.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"parity\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"parity\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/tools/dev_assurance_lifecycle_lifecycle.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_batch/assurance_lifecycle.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"parity\")",
           "status": "met"
@@ -2176,23 +2075,23 @@
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/tools/dev_assurance_lifecycle_lifecycle.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_batch/assurance_lifecycle.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "dev/assurance_lifecycle/test_lifecycle.py"
-          ],
-          "reason": "retirement blocked by pending Python test(s): dev/assurance_lifecycle/test_lifecycle.py",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/tools/dev_assurance_lifecycle_lifecycle.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_batch/assurance_lifecycle.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -2207,7 +2106,7 @@
       "related_tests": [
         "dev/assurance_lifecycle/test_lifecycle.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "dev-prototypes",
       "target_rust_owner": "src/tools/dev_assurance_lifecycle_lifecycle.rs"
@@ -2215,47 +2114,65 @@
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"invalid\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "receipt names the module but records no explicit authoritative output/verdict comparison marker",
+          "status": "partial"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md"
+          ],
+          "reason": "retirement blocked by acceptance gaps: evidence_parity=partial",
+          "status": "partial"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/assurance_lifecycle.rs (22 tests: lifecycle state machine, change/invalidate/record addressing, independent verification, snapshots, merges, determinism). Native src/tools/dev_assurance_lifecycle_lifecycle.rs; no Python runtime.",
       "path": "dev/assurance_lifecycle/test_lifecycle.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "blocked-pending-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_assurance_lifecycle_test_lifecycle.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
@@ -2325,23 +2242,26 @@
         "adversarial_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_dsfb_discovery_discovery.rs"
+            "src/tools/dev_dsfb_discovery_discovery.rs",
+            "tests/t11_131_8e_batch/dsfb_discovery.rs"
           ],
-          "reason": "no refusal/negative/malformed/boundary evidence found in notes, receipt row or referenced tests",
-          "status": "not-recorded"
+          "reason": "native tests contain negative/refusal assertions, but the receipt row does not explicitly record adversarial parity",
+          "status": "partial"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_dsfb_discovery_discovery.rs"
+            "src/tools/dev_dsfb_discovery_discovery.rs",
+            "tests/t11_131_8e_batch/dsfb_discovery.rs"
           ],
-          "reason": "port receipt records parity/behaviour evidence, but no direct native test reference was located",
-          "status": "partial"
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_dsfb_discovery_discovery.rs"
+            "src/tools/dev_dsfb_discovery_discovery.rs",
+            "tests/t11_131_8e_batch/dsfb_discovery.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -2350,22 +2270,24 @@
           "evidence": [
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_dsfb_discovery_discovery.rs"
+            "src/tools/dev_dsfb_discovery_discovery.rs",
+            "tests/t11_131_8e_batch/dsfb_discovery.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
           "evidence": [
-            "dev/dsfb_discovery/test_discovery.py"
+            "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): dev/dsfb_discovery/test_discovery.py",
+          "reason": "retirement blocked by acceptance gaps: adversarial_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_dsfb_discovery_discovery.rs"
+            "src/tools/dev_dsfb_discovery_discovery.rs",
+            "tests/t11_131_8e_batch/dsfb_discovery.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -2380,7 +2302,7 @@
       "related_tests": [
         "dev/dsfb_discovery/test_discovery.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "dev-prototypes",
       "target_rust_owner": "src/tools/dev_dsfb_discovery_discovery.rs"
@@ -2388,47 +2310,63 @@
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"stale\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"digest\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/dsfb_discovery.rs (24 tests: R-levels, classification, rule library/certificates, selection/split/coverage, store immutability, content id, discovery trace, manifest population). Manifest expectations updated to the current committed T11.90.19 manifest (all 150 variants checked with bound conclusion digests; the Python emitted-unchecked expectation is stale); no Python runtime.",
       "path": "dev/dsfb_discovery/test_discovery.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_dsfb_discovery_test_discovery.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
@@ -2576,9 +2514,11 @@
             "src/tools/failure_store.rs",
             "tests/t11_131_2a_reference_api_core.rs",
             "tests/t11_131_8c_batch/e2e_demo.rs",
-            "tests/t11_131_8c_batch/failure_memory.rs"
+            "tests/t11_131_8c_batch/failure_memory.rs",
+            "tests/t11_131_8e_batch/failure_store.rs",
+            "tests/t11_131_8e_batch/mathematical_transaction.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"negative\") and 3 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"negative\") and 5 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
@@ -2587,9 +2527,11 @@
             "src/tools/failure_store.rs",
             "tests/t11_131_2a_reference_api_core.rs",
             "tests/t11_131_8c_batch/e2e_demo.rs",
-            "tests/t11_131_8c_batch/failure_memory.rs"
+            "tests/t11_131_8c_batch/failure_memory.rs",
+            "tests/t11_131_8e_batch/failure_store.rs",
+            "tests/t11_131_8e_batch/mathematical_transaction.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 3 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 5 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
@@ -2598,7 +2540,9 @@
             "src/tools/failure_store.rs",
             "tests/t11_131_2a_reference_api_core.rs",
             "tests/t11_131_8c_batch/e2e_demo.rs",
-            "tests/t11_131_8c_batch/failure_memory.rs"
+            "tests/t11_131_8c_batch/failure_memory.rs",
+            "tests/t11_131_8e_batch/failure_store.rs",
+            "tests/t11_131_8e_batch/mathematical_transaction.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -2610,7 +2554,9 @@
             "src/tools/failure_store.rs",
             "tests/t11_131_2a_reference_api_core.rs",
             "tests/t11_131_8c_batch/e2e_demo.rs",
-            "tests/t11_131_8c_batch/failure_memory.rs"
+            "tests/t11_131_8c_batch/failure_memory.rs",
+            "tests/t11_131_8e_batch/failure_store.rs",
+            "tests/t11_131_8e_batch/mathematical_transaction.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_2a-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -2626,7 +2572,9 @@
             "src/tools/failure_store.rs",
             "tests/t11_131_2a_reference_api_core.rs",
             "tests/t11_131_8c_batch/e2e_demo.rs",
-            "tests/t11_131_8c_batch/failure_memory.rs"
+            "tests/t11_131_8c_batch/failure_memory.rs",
+            "tests/t11_131_8e_batch/failure_store.rs",
+            "tests/t11_131_8e_batch/mathematical_transaction.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -2850,23 +2798,26 @@
         "adversarial_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_research_scheduler_schedule.rs"
+            "src/tools/dev_research_scheduler_schedule.rs",
+            "tests/t11_131_8e_batch/research_scheduler.rs"
           ],
-          "reason": "negative/refusal coverage recorded in notes/receipt (marker: \"refus\") but no direct native test reference was located",
-          "status": "partial"
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_research_scheduler_schedule.rs"
+            "src/tools/dev_research_scheduler_schedule.rs",
+            "tests/t11_131_8e_batch/research_scheduler.rs"
           ],
-          "reason": "port receipt records parity/behaviour evidence, but no direct native test reference was located",
-          "status": "partial"
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_research_scheduler_schedule.rs"
+            "src/tools/dev_research_scheduler_schedule.rs",
+            "tests/t11_131_8e_batch/research_scheduler.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-identical\")",
           "status": "met"
@@ -2875,22 +2826,22 @@
           "evidence": [
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_research_scheduler_schedule.rs"
+            "src/tools/dev_research_scheduler_schedule.rs",
+            "tests/t11_131_8e_batch/research_scheduler.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
-          ],
-          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=partial",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_research_scheduler_schedule.rs"
+            "src/tools/dev_research_scheduler_schedule.rs",
+            "tests/t11_131_8e_batch/research_scheduler.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -2903,7 +2854,7 @@
       "priority": "P1",
       "receipt": "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-acceptance",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "dev-prototypes",
       "target_rust_owner": "src/tools/dev_research_scheduler_schedule.rs"
@@ -3033,160 +2984,213 @@
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"drift\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"parity\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"parity\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/failure_store.rs (17 tests: canonical addressing, append-only duplicates, provenance drift/missing, outcome classification, scheduling weights, diagnoses/supersession, real seed content addressing, epistemic discipline, five stories, verify/drift). The committed store predates the T11.134.5 xcii455 receipt correction; the test verifies exact parity after normalising that one recorded provenance digest and parent id (only the two n25519 events differ by content address) and that the committed index rebuilds exactly. Native src/tools/failure_store.rs + failure_store_seed.rs; no Python runtime.",
       "path": "dev/test_failure_store.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_test_failure_store.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "receipt names the module but records no explicit authoritative output/verdict comparison marker",
+          "status": "partial"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md"
+          ],
+          "reason": "retirement blocked by acceptance gaps: evidence_parity=partial",
+          "status": "partial"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/research_scheduler.rs (23 tests: counts/summary reconciliation, deterministic ranking, rarity quota, failure awareness, capability mapping/ranking, hypergraph/leverage, refusal graph, expected assignments, lifecycle boundary). Count expectations updated to the current committed coverage/summary (619 unsupported, 618 mapped, 335 arm / 284 x86, 238 family subclusters; the Python 642/641/343/299/248 constants predate later official closes) while keeping exact cross-checks. Native src/tools/dev_research_scheduler_schedule.rs; no Python runtime.",
       "path": "dev/test_research_scheduler.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "blocked-pending-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_test_research_scheduler.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"canonical\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/tekmerion_api.rs (27 tests: capabilities/schemas, claim checks, invalid inputs, path refusals, canonical output, task aggregation/validation, failure-store API reads/list/show/graph/negative/withholding, coverage summary, unknown/missing operations and option errors, no traceback leakage, every success response validates against its schema). Exercises the native target/debug/tekmerion_api binary plus native reference_api/schema validation; no Python runtime.",
       "path": "dev/test_tekmerion_api.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_test_tekmerion_api.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_parser.rs"
+            "src/tools/dev_todo_tracker_parser.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
-          "reason": "no refusal/negative/malformed/boundary evidence found in notes, receipt row or referenced tests",
-          "status": "not-recorded"
+          "reason": "native tests contain negative/refusal assertions, but the receipt row does not explicitly record adversarial parity",
+          "status": "partial"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_parser.rs"
+            "src/tools/dev_todo_tracker_parser.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
-          "reason": "port receipt records parity/behaviour evidence, but no direct native test reference was located",
-          "status": "partial"
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_parser.rs"
+            "src/tools/dev_todo_tracker_parser.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -3195,7 +3199,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_parser.rs"
+            "src/tools/dev_todo_tracker_parser.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -3204,13 +3209,14 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
           ],
-          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=not-recorded",
+          "reason": "retirement blocked by acceptance gaps: adversarial_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_parser.rs"
+            "src/tools/dev_todo_tracker_parser.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -3233,23 +3239,26 @@
         "adversarial_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_review.rs"
+            "src/tools/dev_todo_tracker_review.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
-          "reason": "no refusal/negative/malformed/boundary evidence found in notes, receipt row or referenced tests",
-          "status": "not-recorded"
+          "reason": "native tests contain negative/refusal assertions, but the receipt row does not explicitly record adversarial parity",
+          "status": "partial"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_review.rs"
+            "src/tools/dev_todo_tracker_review.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
-          "reason": "port receipt records parity/behaviour evidence, but no direct native test reference was located",
-          "status": "partial"
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_review.rs"
+            "src/tools/dev_todo_tracker_review.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -3258,7 +3267,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_review.rs"
+            "src/tools/dev_todo_tracker_review.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -3267,13 +3277,14 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
           ],
-          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=not-recorded",
+          "reason": "retirement blocked by acceptance gaps: adversarial_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_review.rs"
+            "src/tools/dev_todo_tracker_review.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -3296,15 +3307,17 @@
         "adversarial_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_storage.rs"
+            "src/tools/dev_todo_tracker_storage.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
-          "reason": "no refusal/negative/malformed/boundary evidence found in notes, receipt row or referenced tests",
-          "status": "not-recorded"
+          "reason": "negative/refusal evidence exists, but notes/receipt also record a limit (marker: \"normalised\")",
+          "status": "partial"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_storage.rs"
+            "src/tools/dev_todo_tracker_storage.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port notes/receipt record a parity limit (marker: \"normalised\"); full behavioural parity is not claimed",
           "status": "partial"
@@ -3312,7 +3325,8 @@
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_storage.rs"
+            "src/tools/dev_todo_tracker_storage.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "recorded output evidence exists, but notes/receipt record a limit (marker: \"normalised\"); full evidence parity is not claimed",
           "status": "partial"
@@ -3321,7 +3335,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_storage.rs"
+            "src/tools/dev_todo_tracker_storage.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -3330,13 +3345,14 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
           ],
-          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=not-recorded, evidence_parity=partial",
+          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=partial, evidence_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
-            "src/tools/dev_todo_tracker_storage.rs"
+            "src/tools/dev_todo_tracker_storage.rs",
+            "tests/t11_131_8e_batch/todo_tracker.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -3357,92 +3373,126 @@
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"negative\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"verdict\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/todo_tracker_cli.rs (9 tests: lint negative controls ticked-partial, in-progress, ticked-without-verdict, partial substring precision, open-with-done, count disagreement/agreement, CLI lint/strict scan exit codes). Native parser/tracker; no Python runtime.",
       "path": "dev/todo_tracker/test_tracker.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_todo_tracker_test_tracker.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"stale\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "receipt names the module but records no explicit authoritative output/verdict comparison marker",
+          "status": "partial"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md"
+          ],
+          "reason": "retirement blocked by acceptance gaps: evidence_parity=partial",
+          "status": "partial"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test under dev/; port to Rust tests",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/todo_tracker.rs (23 tests: document read/order/nesting, stable ids, duplicates, status separation, auditing, acceptance changes, blocked/newly-added, transaction/resume, aggregate counts, inconsistent state, verification promotion, historical unverified items, restore, prose review, migration, every CLI command, real census, real duplicate decisions). Current committed TODO.md has 0 duplicate ids while dev/todo_tracker/duplicates_review.json retains 47 historical decisions; the test asserts those exact current counts and validates every decision row instead of the stale equality the Python test would fail on. Native tracker/storage/review modules + target/debug/todo_tracker; no Python runtime.",
       "path": "dev/todo_tracker/tests/test_tracker.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "blocked-pending-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/dev_todo_tracker_tests_test_tracker.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
@@ -3450,7 +3500,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/bin/todo_tracker.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "negative/refusal evidence exists, but notes/receipt also record a limit (marker: \"normalized\")",
           "status": "partial"
@@ -3459,7 +3510,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/bin/todo_tracker.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port notes/receipt record a parity limit (marker: \"normalized\"); full behavioural parity is not claimed",
           "status": "partial"
@@ -3468,7 +3520,8 @@
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/bin/todo_tracker.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "recorded output evidence exists, but notes/receipt record a limit (marker: \"normalized\"); full evidence parity is not claimed",
           "status": "partial"
@@ -3478,23 +3531,25 @@
             "research/receipts/t11_131_7e-measurements",
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/bin/todo_tracker.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
           "evidence": [
-            "dev/todo_tracker/test_tracker.py"
+            "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): dev/todo_tracker/test_tracker.py",
+          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=partial, evidence_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7e-rust-boundary-access-dev-prototypes.md",
             "src/bin/todo_tracker.rs",
-            "tests/t11_131_7e_boundary_access_dev_prototypes.rs"
+            "tests/t11_131_7e_boundary_access_dev_prototypes.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -3509,7 +3564,7 @@
       "related_tests": [
         "dev/todo_tracker/test_tracker.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "dev-prototypes",
       "target_rust_owner": "src/bin/todo_tracker.rs"
@@ -11832,376 +11887,508 @@
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"fixture\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"replay\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/incremental_dsfb.rs (12 tests: rustc-compiled tool unit tests and CLI, committed fixture solves/cert byte identity, derived obstruction scenarios, elimination, rank/nullspace incremental vs full, replay digest, inconsistent target, cost schedule and output determinism, tampered-certificate refusal, adversarial malformed inputs, bench operations, task-local isolation). Uses native Rust tools/incremental_dsfb.rs and tools/native_arith_check.rs compiled with rustc; decimal increment for large fold4 coefficient; no Python runtime.",
       "path": "tests/test_incremental_dsfb.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_incremental_dsfb.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"match\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/instruction_sim_cache.rs (9 tests: effect hit/miss/decode-once, prefix reuse equivalence, context invalidation, corrupt/tampered/poisoned/symlink refusals, namespace immutability, sealed cross-task and prohibited provenance refusals, CLI measure, sealed CLI, effect model shapes). Copy helper matches shutil.copyfile permissions; uncached reference uses the same decoder effects; native library/CLI; no Python runtime.",
       "path": "tests/test_instruction_sim_cache.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/instruction_sim_cache.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_instruction_sim_cache.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "receipt names the module but records no explicit authoritative output/verdict comparison marker",
+          "status": "partial"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md"
+          ],
+          "reason": "retirement blocked by acceptance gaps: evidence_parity=partial",
+          "status": "partial"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/lemma_cache.rs (6 tests: cache identity/immutability, corrupt/tampered/poisoned/symlink/wrong-schema refusals, sealed policy, deterministic incremental impact report, invalidated-entry admission refusal, CLI recheck/context/demo). Native lib supports local_rechecker equivalent; no Python runtime.",
       "path": "tests/test_lemma_cache.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/lemma_cache.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "blocked-pending-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_lemma_cache.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"parity\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/lifecycle_perf_receipt.rs (17 tests: schema constants, byte-for-byte regeneration, determinism/no timestamp, check pass/drift, validate accept/mutated/missing/invalid, build missing inputs, capture mutation refusals, probe build bad stage/input hash). Library helpers made pub for test parity; native binary and library; no Python runtime.",
       "path": "tests/test_lifecycle_perf_receipt.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/lifecycle_perf_receipt.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_lifecycle_perf_receipt.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"fixture\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"replay\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/linear_bound_cert.rs (14 tests: folded-correction fixture/report verification, independent rational replay, CLI run/check/verify-report, bench report operations/timing, malformed/refusal cases). Native linear_bound_cert library + target/debug binary; no Python runtime.",
       "path": "tests/test_linear_bound_cert.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/linear_bound_cert.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_linear_bound_cert.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"fixture\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"digest\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/marginal_cost.rs (7 tests: footer parsing sums, template/demo skips, erratum correction parsing, fixture-derived metric not hand-entered, bad hand-choices digest fail-closed, committed artifact freshness/determinism, CLI refusals). Native marginal_cost library + target/debug binary; no Python runtime.",
       "path": "tests/test_marginal_cost.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/marginal_cost.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_marginal_cost.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt records authoritative output/verdict parity (marker: \"replay\")",
+          "status": "met"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
           "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/math_state_snapshot.rs (29 tests: content-addressed layers, policy/image pins, immutable transitions, branch/merge/conflict/requires, verify/replay/diff, restore kernel-fingerprint and firing-control fail-closed checks, inherited-fd/temp isolation, forged objects, restore refusal cases, CLI/bench). Added a #[doc(hidden)] test hook mirroring the Python `_store_fingerprint` monkeypatch; FiringControl wraps cold/provider errors as firing-control-cold-failed; fd probe marks inherited fds CLOEXEC like Python close_fds; kernel fingerprint object comparison is order-insensitive; no Python runtime.",
       "path": "tests/test_math_state_snapshot.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/math_state_snapshot.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "ready-for-retirement-after-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_math_state_snapshot.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
         "adversarial_parity": {
-          "evidence": [],
-          "reason": "pending port: no native adversarial parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "behavioural_parity": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is not yet ported to Rust",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port receipt names this module and records parity evidence (marker: \"tests\"); 1 native test file(s) reference the owner",
+          "status": "met"
         },
         "evidence_parity": {
-          "evidence": [],
-          "reason": "pending port: no authoritative output/verdict parity record",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "receipt names the module but records no explicit authoritative output/verdict comparison marker",
+          "status": "partial"
         },
         "measured_improvement": {
-          "evidence": [],
-          "reason": "pending port: no measured improvement",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-measurements",
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "port measurement directory research/receipts/t11_131_8e-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
+          "status": "partial"
         },
         "retirement_state": {
-          "evidence": [],
-          "reason": "inventory status pending: Python test/fixture is pending port; retirement cannot be considered",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md"
+          ],
+          "reason": "retirement blocked by acceptance gaps: evidence_parity=partial",
+          "status": "partial"
         },
         "runtime_independence": {
-          "evidence": [],
-          "reason": "pending port: no native runtime to assess",
-          "status": "not-recorded"
+          "evidence": [
+            "research/receipts/t11_131_8e-python-test-batch.md",
+            "tests/t11_131_8e_python_test_batch.rs"
+          ],
+          "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
+          "status": "met"
         }
       },
       "frozen_oracle": false,
-      "notes": "Python test suite; port to Rust test or retire when superseded",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/mathematical_transaction.rs (9 tests: transaction create/read/write/checkpoint/rollback/restore, obstruction accounting and diagnostics, witness verification refusals, bounded cache/interner counts, ledger/report integration, benchmark invariants, nested transaction invariants, CLI flows). Native library + target/debug binary; no Python runtime.",
       "path": "tests/test_mathematical_transaction.py",
       "phase": "T11.131.8",
       "priority": "P0",
-      "receipt": null,
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
       "related_tests": [
         "tools/mathematical_transaction.py"
       ],
-      "retirement_state": "blocked-pending-python-test",
-      "status": "pending",
+      "retirement_state": "blocked-pending-acceptance",
+      "status": "ported",
       "subsystem": "tests",
-      "target_rust_owner": "tests/test_mathematical_transaction.rs"
+      "target_rust_owner": "tests/t11_131_8e_python_test_batch.rs"
     },
     {
       "criteria": {
@@ -17949,25 +18136,28 @@
           "evidence": [
             "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
             "src/bin/incremental_dsfb_bench.rs",
-            "tests/t11_131_7b_report_benchmark_tools.rs"
+            "tests/t11_131_7b_report_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
             "src/bin/incremental_dsfb_bench.rs",
-            "tests/t11_131_7b_report_benchmark_tools.rs"
+            "tests/t11_131_7b_report_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
             "src/bin/incremental_dsfb_bench.rs",
-            "tests/t11_131_7b_report_benchmark_tools.rs"
+            "tests/t11_131_7b_report_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-identical\")",
           "status": "met"
@@ -17977,7 +18167,8 @@
             "research/receipts/t11_131_7b-measurements",
             "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
             "src/bin/incremental_dsfb_bench.rs",
-            "tests/t11_131_7b_report_benchmark_tools.rs"
+            "tests/t11_131_7b_report_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7b-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -17992,7 +18183,8 @@
             "research/receipts/t11_131_7b-rust-cache-benchmark-report-tools.md",
             "src/bin/incremental_dsfb_bench.rs",
             "src/tools/incremental_dsfb_bench.rs",
-            "tests/t11_131_7b_report_benchmark_tools.rs"
+            "tests/t11_131_7b_report_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18016,25 +18208,28 @@
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/instruction_sim_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/instruction_sim_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/instruction_sim_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -18044,24 +18239,24 @@
             "research/receipts/t11_131_7d-measurements",
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/instruction_sim_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7d-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "tests/test_instruction_sim_cache.py"
-          ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_instruction_sim_cache.py",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/instruction_sim_cache.rs",
             "src/tools/instruction_sim_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18076,7 +18271,7 @@
       "related_tests": [
         "tests/test_instruction_sim_cache.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "arithmetic-proof-experiments",
       "target_rust_owner": "src/bin/instruction_sim_cache.rs"
@@ -18087,25 +18282,28 @@
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/lemma_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/lemma_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/lemma_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-identical\")",
           "status": "met"
@@ -18115,24 +18313,24 @@
             "research/receipts/t11_131_7d-measurements",
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/lemma_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7d-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "tests/test_lemma_cache.py"
-          ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_lemma_cache.py",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/lemma_cache.rs",
             "src/tools/lemma_cache.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18147,7 +18345,7 @@
       "related_tests": [
         "tests/test_lemma_cache.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "arithmetic-proof-experiments",
       "target_rust_owner": "src/bin/lemma_cache.rs"
@@ -18232,7 +18430,8 @@
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/lifecycle_perf_receipt.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "negative/refusal evidence exists, but notes/receipt also record a limit (marker: \"not run in bounded\")",
           "status": "partial"
@@ -18241,7 +18440,8 @@
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/lifecycle_perf_receipt.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port notes/receipt record a parity limit (marker: \"not run in bounded\"); full behavioural parity is not claimed",
           "status": "partial"
@@ -18250,7 +18450,8 @@
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/lifecycle_perf_receipt.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "recorded output evidence exists, but notes/receipt record a limit (marker: \"not run in bounded\"); full evidence parity is not claimed",
           "status": "partial"
@@ -18260,16 +18461,17 @@
             "research/receipts/t11_131_3-measurements",
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/lifecycle_perf_receipt.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_3-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
           "evidence": [
-            "tests/test_lifecycle_perf_receipt.py"
+            "research/receipts/t11_131_3-rust-measurement-tools.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_lifecycle_perf_receipt.py",
+          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=partial, evidence_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
@@ -18277,7 +18479,8 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/lifecycle_perf_receipt.rs",
             "src/tools/lifecycle_perf_receipt.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18292,7 +18495,7 @@
       "related_tests": [
         "tests/test_lifecycle_perf_receipt.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "measurement",
       "target_rust_owner": "src/bin/lifecycle_perf_receipt.rs"
@@ -18303,25 +18506,28 @@
           "evidence": [
             "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
             "src/bin/linear_bound_cert.rs",
-            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs"
+            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
             "src/bin/linear_bound_cert.rs",
-            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs"
+            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
             "src/bin/linear_bound_cert.rs",
-            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs"
+            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-identical\")",
           "status": "met"
@@ -18331,24 +18537,24 @@
             "research/receipts/t11_131_7c-measurements",
             "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
             "src/bin/linear_bound_cert.rs",
-            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs"
+            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7c-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "tests/test_linear_bound_cert.py"
-          ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_linear_bound_cert.py",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_7c-rust-arithmetic-lattice-policy-tools.md",
             "src/bin/linear_bound_cert.rs",
             "src/tools/linear_bound_cert.rs",
-            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs"
+            "tests/t11_131_7c_arithmetic_lattice_policy_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18363,7 +18569,7 @@
       "related_tests": [
         "tests/test_linear_bound_cert.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "arithmetic-proof-experiments",
       "target_rust_owner": "src/bin/linear_bound_cert.rs"
@@ -18440,7 +18646,8 @@
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/marginal_cost.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native tests contain negative/refusal assertions, but the receipt row does not explicitly record adversarial parity",
           "status": "partial"
@@ -18449,16 +18656,18 @@
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/marginal_cost.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/marginal_cost.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-identical\")",
           "status": "met"
@@ -18468,16 +18677,17 @@
             "research/receipts/t11_131_3-measurements",
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/marginal_cost.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_3-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
           "evidence": [
-            "tests/test_marginal_cost.py"
+            "research/receipts/t11_131_3-rust-measurement-tools.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_marginal_cost.py",
+          "reason": "retirement blocked by acceptance gaps: adversarial_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
@@ -18485,7 +18695,8 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/marginal_cost.rs",
             "src/tools/marginal_cost.rs",
-            "tests/t11_131_3_measurement_tools.rs"
+            "tests/t11_131_3_measurement_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18500,7 +18711,7 @@
       "related_tests": [
         "tests/test_marginal_cost.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "measurement",
       "target_rust_owner": "src/bin/marginal_cost.rs"
@@ -18511,7 +18722,8 @@
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/math_state_snapshot.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "negative/refusal evidence exists, but notes/receipt also record a limit (marker: \"normalised\")",
           "status": "partial"
@@ -18520,7 +18732,8 @@
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/math_state_snapshot.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port notes/receipt record a parity limit (marker: \"normalised\"); full behavioural parity is not claimed",
           "status": "partial"
@@ -18529,7 +18742,8 @@
           "evidence": [
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/math_state_snapshot.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "recorded output evidence exists, but notes/receipt record a limit (marker: \"normalised\"); full evidence parity is not claimed",
           "status": "partial"
@@ -18539,16 +18753,17 @@
             "research/receipts/t11_131_7d-measurements",
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/math_state_snapshot.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_7d-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
           "evidence": [
-            "tests/test_math_state_snapshot.py"
+            "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_math_state_snapshot.py",
+          "reason": "retirement blocked by acceptance gaps: behavioural_parity=partial, adversarial_parity=partial, evidence_parity=partial",
           "status": "partial"
         },
         "runtime_independence": {
@@ -18556,7 +18771,8 @@
             "research/receipts/t11_131_7d-rust-cache-prediction-snapshot-report-tools.md",
             "src/bin/math_state_snapshot.rs",
             "src/tools/math_state_snapshot.rs",
-            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs"
+            "tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18571,7 +18787,7 @@
       "related_tests": [
         "tests/test_math_state_snapshot.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "arithmetic-proof-experiments",
       "target_rust_owner": "src/bin/math_state_snapshot.rs"
@@ -18582,25 +18798,28 @@
           "evidence": [
             "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
             "src/bin/mathematical_transaction.rs",
-            "tests/t11_131_4_evidence_benchmark_tools.rs"
+            "tests/t11_131_4_evidence_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 1 native test file(s) reference the owner",
+          "reason": "notes/receipt record negative/refusal coverage (marker: \"refus\") and 2 native test file(s) reference the owner",
           "status": "met"
         },
         "behavioural_parity": {
           "evidence": [
             "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
             "src/bin/mathematical_transaction.rs",
-            "tests/t11_131_4_evidence_benchmark_tools.rs"
+            "tests/t11_131_4_evidence_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 1 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
           "evidence": [
             "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
             "src/bin/mathematical_transaction.rs",
-            "tests/t11_131_4_evidence_benchmark_tools.rs"
+            "tests/t11_131_4_evidence_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"byte-for-byte\")",
           "status": "met"
@@ -18610,24 +18829,24 @@
             "research/receipts/t11_131_4-measurements",
             "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
             "src/bin/mathematical_transaction.rs",
-            "tests/t11_131_4_evidence_benchmark_tools.rs"
+            "tests/t11_131_4_evidence_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_4-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
         },
         "retirement_state": {
-          "evidence": [
-            "tests/test_mathematical_transaction.py"
-          ],
-          "reason": "retirement blocked by pending Python test(s): tests/test_mathematical_transaction.py",
-          "status": "partial"
+          "evidence": [],
+          "reason": "six-part acceptance recorded (measured_improvement=partial); Python source may be retired after the orchestrator runs the retirement gate and confirms no live callers",
+          "status": "met"
         },
         "runtime_independence": {
           "evidence": [
             "research/receipts/t11_131_4-rust-evidence-benchmark-tools.md",
             "src/bin/mathematical_transaction.rs",
             "src/tools/mathematical_transaction.rs",
-            "tests/t11_131_4_evidence_benchmark_tools.rs"
+            "tests/t11_131_4_evidence_benchmark_tools.rs",
+            "tests/t11_131_8e_support/mod.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"
@@ -18642,7 +18861,7 @@
       "related_tests": [
         "tests/test_mathematical_transaction.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "ready-for-retirement-after-acceptance",
       "status": "ported",
       "subsystem": "evidence-benchmark",
       "target_rust_owner": "src/bin/mathematical_transaction.rs"
@@ -22018,9 +22237,9 @@
         },
         "retirement_state": {
           "evidence": [
-            "dev/test_tekmerion_api.py"
+            "research/receipts/t11_131_2a-reference-api-core.md"
           ],
-          "reason": "retirement blocked by pending Python test(s): dev/test_tekmerion_api.py",
+          "reason": "retirement blocked by acceptance gaps: behavioural_parity=not-recorded, adversarial_parity=partial, evidence_parity=not-recorded, runtime_independence=not-recorded",
           "status": "partial"
         },
         "runtime_independence": {
@@ -22040,7 +22259,7 @@
       "related_tests": [
         "dev/test_tekmerion_api.py"
       ],
-      "retirement_state": "blocked-pending-python-tests",
+      "retirement_state": "blocked-pending-acceptance",
       "status": "ported",
       "subsystem": "reference-api",
       "target_rust_owner": "src/bin/tekmerion_api.rs (+ src/tools/reference_api.rs)"

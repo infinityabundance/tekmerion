@@ -1479,6 +1479,96 @@
       "receipt": "research/receipts/t11_131_8d-python-test-batch.md",
       "target_owner": "tests/t11_131_8d_python_test_batch.rs",
       "notes": "T11.131.8d fourth batch: ported to tests/t11_131_8d_batch/hf_direct_sync.rs (10 tests: remote-ref parsing, preflight size/LFS checks, verify OK/failures, push-command guard, local bare-repo fast-forward/force-with-lease transitions, blocked-preflight refusals and CLI check exit codes). Bounded local git repositories only; no network and no Python runtime."
+    },
+    "dev/assurance_lifecycle/test_lifecycle.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/assurance_lifecycle.rs (22 tests: lifecycle state machine, change/invalidate/record addressing, independent verification, snapshots, merges, determinism). Native src/tools/dev_assurance_lifecycle_lifecycle.rs; no Python runtime."
+    },
+    "dev/dsfb_discovery/test_discovery.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/dsfb_discovery.rs (24 tests: R-levels, classification, rule library/certificates, selection/split/coverage, store immutability, content id, discovery trace, manifest population). Manifest expectations updated to the current committed T11.90.19 manifest (all 150 variants checked with bound conclusion digests; the Python emitted-unchecked expectation is stale); no Python runtime."
+    },
+    "dev/test_failure_store.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/failure_store.rs (17 tests: canonical addressing, append-only duplicates, provenance drift/missing, outcome classification, scheduling weights, diagnoses/supersession, real seed content addressing, epistemic discipline, five stories, verify/drift). The committed store predates the T11.134.5 xcii455 receipt correction; the test verifies exact parity after normalising that one recorded provenance digest and parent id (only the two n25519 events differ by content address) and that the committed index rebuilds exactly. Native src/tools/failure_store.rs + failure_store_seed.rs; no Python runtime."
+    },
+    "dev/test_research_scheduler.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/research_scheduler.rs (23 tests: counts/summary reconciliation, deterministic ranking, rarity quota, failure awareness, capability mapping/ranking, hypergraph/leverage, refusal graph, expected assignments, lifecycle boundary). Count expectations updated to the current committed coverage/summary (619 unsupported, 618 mapped, 335 arm / 284 x86, 238 family subclusters; the Python 642/641/343/299/248 constants predate later official closes) while keeping exact cross-checks. Native src/tools/dev_research_scheduler_schedule.rs; no Python runtime."
+    },
+    "dev/test_tekmerion_api.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/tekmerion_api.rs (27 tests: capabilities/schemas, claim checks, invalid inputs, path refusals, canonical output, task aggregation/validation, failure-store API reads/list/show/graph/negative/withholding, coverage summary, unknown/missing operations and option errors, no traceback leakage, every success response validates against its schema). Exercises the native target/debug/tekmerion_api binary plus native reference_api/schema validation; no Python runtime."
+    },
+    "dev/todo_tracker/test_tracker.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/todo_tracker_cli.rs (9 tests: lint negative controls ticked-partial, in-progress, ticked-without-verdict, partial substring precision, open-with-done, count disagreement/agreement, CLI lint/strict scan exit codes). Native parser/tracker; no Python runtime."
+    },
+    "dev/todo_tracker/tests/test_tracker.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/todo_tracker.rs (23 tests: document read/order/nesting, stable ids, duplicates, status separation, auditing, acceptance changes, blocked/newly-added, transaction/resume, aggregate counts, inconsistent state, verification promotion, historical unverified items, restore, prose review, migration, every CLI command, real census, real duplicate decisions). Current committed TODO.md has 0 duplicate ids while dev/todo_tracker/duplicates_review.json retains 47 historical decisions; the test asserts those exact current counts and validates every decision row instead of the stale equality the Python test would fail on. Native tracker/storage/review modules + target/debug/todo_tracker; no Python runtime."
+    },
+    "tests/test_incremental_dsfb.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/incremental_dsfb.rs (12 tests: rustc-compiled tool unit tests and CLI, committed fixture solves/cert byte identity, derived obstruction scenarios, elimination, rank/nullspace incremental vs full, replay digest, inconsistent target, cost schedule and output determinism, tampered-certificate refusal, adversarial malformed inputs, bench operations, task-local isolation). Uses native Rust tools/incremental_dsfb.rs and tools/native_arith_check.rs compiled with rustc; decimal increment for large fold4 coefficient; no Python runtime."
+    },
+    "tests/test_instruction_sim_cache.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/instruction_sim_cache.rs (9 tests: effect hit/miss/decode-once, prefix reuse equivalence, context invalidation, corrupt/tampered/poisoned/symlink refusals, namespace immutability, sealed cross-task and prohibited provenance refusals, CLI measure, sealed CLI, effect model shapes). Copy helper matches shutil.copyfile permissions; uncached reference uses the same decoder effects; native library/CLI; no Python runtime."
+    },
+    "tests/test_lemma_cache.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/lemma_cache.rs (6 tests: cache identity/immutability, corrupt/tampered/poisoned/symlink/wrong-schema refusals, sealed policy, deterministic incremental impact report, invalidated-entry admission refusal, CLI recheck/context/demo). Native lib supports local_rechecker equivalent; no Python runtime."
+    },
+    "tests/test_lifecycle_perf_receipt.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/lifecycle_perf_receipt.rs (17 tests: schema constants, byte-for-byte regeneration, determinism/no timestamp, check pass/drift, validate accept/mutated/missing/invalid, build missing inputs, capture mutation refusals, probe build bad stage/input hash). Library helpers made pub for test parity; native binary and library; no Python runtime."
+    },
+    "tests/test_linear_bound_cert.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/linear_bound_cert.rs (14 tests: folded-correction fixture/report verification, independent rational replay, CLI run/check/verify-report, bench report operations/timing, malformed/refusal cases). Native linear_bound_cert library + target/debug binary; no Python runtime."
+    },
+    "tests/test_marginal_cost.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/marginal_cost.rs (7 tests: footer parsing sums, template/demo skips, erratum correction parsing, fixture-derived metric not hand-entered, bad hand-choices digest fail-closed, committed artifact freshness/determinism, CLI refusals). Native marginal_cost library + target/debug binary; no Python runtime."
+    },
+    "tests/test_math_state_snapshot.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/math_state_snapshot.rs (29 tests: content-addressed layers, policy/image pins, immutable transitions, branch/merge/conflict/requires, verify/replay/diff, restore kernel-fingerprint and firing-control fail-closed checks, inherited-fd/temp isolation, forged objects, restore refusal cases, CLI/bench). Added a #[doc(hidden)] test hook mirroring the Python `_store_fingerprint` monkeypatch; FiringControl wraps cold/provider errors as firing-control-cold-failed; fd probe marks inherited fds CLOEXEC like Python close_fds; kernel fingerprint object comparison is order-insensitive; no Python runtime."
+    },
+    "tests/test_mathematical_transaction.py": {
+      "status": "ported",
+      "receipt": "research/receipts/t11_131_8e-python-test-batch.md",
+      "target_owner": "tests/t11_131_8e_python_test_batch.rs",
+      "notes": "T11.131.8e fifth batch: ported to tests/t11_131_8e_batch/mathematical_transaction.rs (9 tests: transaction create/read/write/checkpoint/rollback/restore, obstruction accounting and diagnostics, witness verification refusals, bounded cache/interner counts, ledger/report integration, benchmark invariants, nested transaction invariants, CLI flows). Native library + target/debug binary; no Python runtime."
     }
   }
 }

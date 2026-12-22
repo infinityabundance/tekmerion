@@ -47,7 +47,7 @@ impl Refusal {
     }
 }
 
-type R<T> = Result<T, Refusal>;
+pub type R<T> = Result<T, Refusal>;
 
 fn ref_js(code: &str, detail: J) -> Refusal {
     Refusal {
@@ -64,7 +64,7 @@ fn refusal(code: &str, detail: J) -> R<()> {
     Err(ref_js(code, detail))
 }
 
-fn guard_path(path: &Path) -> R<()> {
+pub fn guard_path(path: &Path) -> R<()> {
     if let Some(reason) = guard_path_reason(path) {
         return Err(ref_js(
             "ForbiddenInputPath",
@@ -134,7 +134,7 @@ fn canonical_json(value: &J) -> String {
     value.dumps_canonical(true)
 }
 
-fn canonical_pretty(value: &J) -> String {
+pub fn canonical_pretty(value: &J) -> String {
     format!("{}\n", value.dumps_pretty(2, true, true))
 }
 
@@ -576,7 +576,7 @@ fn parse_constraint_line(
 }
 
 #[derive(Debug, Clone)]
-struct BoundSystem {
+pub struct BoundSystem {
     vars: Vec<String>,
     equalities: Vec<Constraint>,
     inequalities: Vec<Constraint>,
@@ -622,7 +622,7 @@ fn system_lines(system: &BoundSystem) -> Vec<String> {
     lines
 }
 
-fn parse_system_text(text: &str) -> R<BoundSystem> {
+pub fn parse_system_text(text: &str) -> R<BoundSystem> {
     let lines = check_lf_document(text, 5)?;
     if lines[0] != SCHEMA_SYSTEM {
         return refusal("UnsupportedHeader", obj(vec![("found", J::str(&lines[0]))]))
@@ -1721,7 +1721,7 @@ fn parse_certificate_text(text: &str) -> R<ParsedCertificate> {
     })
 }
 
-fn verify_certificate_text(text: &str) -> R<J> {
+pub fn verify_certificate_text(text: &str) -> R<J> {
     let parsed = parse_certificate_text(text)?;
     verify_witness(&parsed.system, &parsed.witness)?;
     let derived = verify_multipliers(&parsed.system, &parsed.lambda, &parsed.mu)?;
@@ -1771,7 +1771,7 @@ fn verify_certificate_text(text: &str) -> R<J> {
     ]))
 }
 
-fn solve_system(system: &BoundSystem) -> R<J> {
+pub fn solve_system(system: &BoundSystem) -> R<J> {
     let (n, m, k) = cardinality(system);
     let (witness_opt, primal_stats) = find_primal_witness(system)?;
     let mut stats_members: Vec<(String, J)> = vec![(
@@ -1986,7 +1986,7 @@ fn lcm_big(a: &BigInt, b: &BigInt) -> BigInt {
     a.mul(b).abs().div_rem_floor(&g).0
 }
 
-fn native_equality_certificate(text: &str) -> R<String> {
+pub fn native_equality_certificate(text: &str) -> R<String> {
     let parsed = parse_certificate_text(text)?;
     verify_witness(&parsed.system, &parsed.witness)?;
     verify_multipliers(&parsed.system, &parsed.lambda, &parsed.mu)?;
@@ -2281,7 +2281,7 @@ fn summarize_entries(entries: &[J]) -> J {
     ])
 }
 
-fn build_report(root: &Path, fixture_rel: &str) -> R<J> {
+pub fn build_report(root: &Path, fixture_rel: &str) -> R<J> {
     let fixture_path = if Path::new(fixture_rel).is_absolute() {
         PathBuf::from(fixture_rel)
     } else {
@@ -2462,7 +2462,7 @@ fn verify_entry(entry: &J) -> R<()> {
     Ok(())
 }
 
-fn verify_report(report: &J, root: Option<&Path>) -> R<()> {
+pub fn verify_report(report: &J, root: Option<&Path>) -> R<()> {
     let report = expect_keys(
         report,
         &["schema", "task", "receipt", "fixture", "summary", "cases"],

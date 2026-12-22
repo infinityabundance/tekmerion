@@ -5,32 +5,32 @@ Generated deterministically by `port_acceptance --write` from the committed `res
 ## Summary
 
 - Inventory files: 322
-- Ported: 282; pending: 40; acceptance rows: 322
+- Ported: 297; pending: 25; acceptance rows: 322
 - Frozen reference oracles retained permanently: 12
-- Ready for retirement after acceptance: 112
-- Modules blocked by acceptance gaps: 131
-- Status counts in inventory: 282 ported, 40 pending (derived)
+- Ready for retirement after acceptance: 128
+- Modules blocked by acceptance gaps: 141
+- Status counts in inventory: 297 ported, 25 pending (derived)
 
 ### Criteria status counts
 
 | criterion | all met | all partial | all not-recorded | ported met | ported partial | ported not-recorded |
 |---|---:|---:|---:|---:|---:|---:|
-| `behavioural_parity` | 205 | 66 | 51 | 205 | 66 | 11 |
-| `adversarial_parity` | 174 | 88 | 60 | 174 | 88 | 20 |
-| `evidence_parity` | 181 | 90 | 51 | 181 | 90 | 11 |
-| `runtime_independence` | 258 | 13 | 51 | 258 | 13 | 11 |
-| `measured_improvement` | 7 | 275 | 40 | 7 | 275 | 0 |
-| `retirement_state` | 124 | 158 | 40 | 124 | 158 | 0 |
+| `behavioural_parity` | 224 | 62 | 36 | 224 | 62 | 11 |
+| `adversarial_parity` | 190 | 91 | 41 | 190 | 91 | 16 |
+| `evidence_parity` | 191 | 95 | 36 | 191 | 95 | 11 |
+| `runtime_independence` | 273 | 13 | 36 | 273 | 13 | 11 |
+| `measured_improvement` | 7 | 290 | 25 | 7 | 290 | 0 |
+| `retirement_state` | 140 | 157 | 25 | 140 | 157 | 0 |
 
 ### Retirement states
 
 | state | modules |
 |---|---:|
-| `blocked-pending-acceptance` | 131 |
-| `blocked-pending-python-test` | 40 |
-| `blocked-pending-python-tests` | 27 |
+| `blocked-pending-acceptance` | 141 |
+| `blocked-pending-python-test` | 25 |
+| `blocked-pending-python-tests` | 16 |
 | `frozen-oracle-retained` | 12 |
-| `ready-for-retirement-after-acceptance` | 112 |
+| `ready-for-retirement-after-acceptance` | 128 |
 
 ## Retirement plan
 
@@ -59,9 +59,15 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 
 ### Ready for retirement after acceptance
 
+- `dev/assurance_lifecycle/lifecycle.py`
+- `dev/dsfb_discovery/test_discovery.py`
 - `dev/failure_store/store.py`
+- `dev/research_scheduler/schedule.py`
 - `dev/test_claim_assessment.py`
 - `dev/test_claim_range.py`
+- `dev/test_failure_store.py`
+- `dev/test_tekmerion_api.py`
+- `dev/todo_tracker/test_tracker.py`
 - `research/dev-corpus/mont/gen_mont_help_image.py`
 - `research/dev-corpus/mont/gen_mont_help_widths.py`
 - `research/dev-corpus/mont/gen_tactics.py`
@@ -119,6 +125,12 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 - `tests/test_evidence_source_identity.py`
 - `tests/test_evidence_store.py`
 - `tests/test_generic_width_instantiation.py`
+- `tests/test_incremental_dsfb.py`
+- `tests/test_instruction_sim_cache.py`
+- `tests/test_lifecycle_perf_receipt.py`
+- `tests/test_linear_bound_cert.py`
+- `tests/test_marginal_cost.py`
+- `tests/test_math_state_snapshot.py`
 - `tests/test_native_arith_check.py`
 - `tests/test_redteam_corpus.py`
 - `tests/test_redteam_pipeline.py`
@@ -156,7 +168,11 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 - `tools/hand_choices.py`
 - `tools/hf_direct_sync.py`
 - `tools/incremental_dsfb_bench.py`
+- `tools/instruction_sim_cache.py`
+- `tools/lemma_cache.py`
+- `tools/linear_bound_cert.py`
 - `tools/make_sealed_manifest.py`
+- `tools/mathematical_transaction.py`
 - `tools/n25519_reduce_replay.py`
 - `tools/performance_ambitions_report.py`
 - `tools/product_lattice_fixtures.py`
@@ -174,11 +190,11 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 
 ### Remaining blockers
 
-- Pending Python tests/fixtures: 40
+- Pending Python tests/fixtures: 25
 - Python-spawning Rust tests: 11
 - Inline Python exception lines in active shell/CI surfaces: 16
-- Modules blocked by pending related Python tests: 29
-- Modules blocked by acceptance gaps: 131
+- Modules blocked by pending related Python tests: 18
+- Modules blocked by acceptance gaps: 141
 
 #### Python-spawning Rust tests
 
@@ -221,21 +237,6 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 
 | path | status | phase | kind |
 |---|---|---|---|
-| `dev/assurance_lifecycle/test_lifecycle.py` | pending | T11.131.8 | test |
-| `dev/dsfb_discovery/test_discovery.py` | pending | T11.131.8 | test |
-| `dev/test_failure_store.py` | pending | T11.131.8 | test |
-| `dev/test_research_scheduler.py` | pending | T11.131.8 | test |
-| `dev/test_tekmerion_api.py` | pending | T11.131.8 | test |
-| `dev/todo_tracker/test_tracker.py` | pending | T11.131.8 | test |
-| `dev/todo_tracker/tests/test_tracker.py` | pending | T11.131.8 | test |
-| `tests/test_incremental_dsfb.py` | pending | T11.131.8 | test |
-| `tests/test_instruction_sim_cache.py` | pending | T11.131.8 | test |
-| `tests/test_lemma_cache.py` | pending | T11.131.8 | test |
-| `tests/test_lifecycle_perf_receipt.py` | pending | T11.131.8 | test |
-| `tests/test_linear_bound_cert.py` | pending | T11.131.8 | test |
-| `tests/test_marginal_cost.py` | pending | T11.131.8 | test |
-| `tests/test_math_state_snapshot.py` | pending | T11.131.8 | test |
-| `tests/test_mathematical_transaction.py` | pending | T11.131.8 | test |
 | `tests/test_mem_policy.py` | pending | T11.131.8 | test |
 | `tests/test_memory_ledger.py` | pending | T11.131.8 | test |
 | `tests/test_modular_arith.py` | pending | T11.131.8 | test |
@@ -268,11 +269,11 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 |---|---:|---:|---:|---:|---:|---:|
 | T11.131.2 | 9 | 9 | 0 | 3 | 0 | 6 |
 | T11.131.3 | 12 | 12 | 0 | 2 | 0 | 10 |
-| T11.131.4 | 3 | 3 | 0 | 0 | 0 | 3 |
+| T11.131.4 | 3 | 3 | 0 | 1 | 0 | 2 |
 | T11.131.5 | 12 | 12 | 0 | 4 | 0 | 8 |
 | T11.131.6 | 65 | 65 | 0 | 28 | 10 | 27 |
-| T11.131.7 | 121 | 121 | 0 | 56 | 2 | 63 |
-| T11.131.8 | 100 | 60 | 40 | 19 | 0 | 81 |
+| T11.131.7 | 121 | 121 | 0 | 61 | 2 | 58 |
+| T11.131.8 | 100 | 75 | 25 | 29 | 0 | 71 |
 
 ## Per-module acceptance rows
 
@@ -280,29 +281,29 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 |---|---|---|---|---|---|---|---|---|---|---|
 | `dev/agent_workflow_demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/assurance_lifecycle/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/assurance_lifecycle/lifecycle.py` | ported | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `dev/assurance_lifecycle/test_lifecycle.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
+| `dev/assurance_lifecycle/lifecycle.py` | ported | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `dev/assurance_lifecycle/test_lifecycle.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/dsfb_discovery/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/dsfb_discovery/discovery.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | partial | `blocked-pending-python-tests` |
-| `dev/dsfb_discovery/test_discovery.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
+| `dev/dsfb_discovery/discovery.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/dsfb_discovery/test_discovery.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `dev/e2e_demo/demo.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/e2e_demo/test_demo.py` | ported | `tests` | T11.131.8 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/failure_store/store.py` | ported | `reference-api` | T11.131.2 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `dev/invariant_placement/demo.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/invariant_placement/placement.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
 | `dev/invariant_placement/test_placement.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/research_scheduler/schedule.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | met | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/research_scheduler/schedule.py` | ported | `dev-prototypes` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `dev/test_claim_assessment.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `dev/test_claim_range.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `dev/test_failure_store.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `dev/test_research_scheduler.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `dev/test_tekmerion_api.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `dev/todo_tracker/parser.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/review.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/storage.py` | ported | `dev-prototypes` | T11.131.7 | partial | not-recorded | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `dev/todo_tracker/test_tracker.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `dev/todo_tracker/tests/test_tracker.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `dev/todo_tracker/tracker.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
+| `dev/test_failure_store.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `dev/test_research_scheduler.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/test_tekmerion_api.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `dev/todo_tracker/parser.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/todo_tracker/review.py` | ported | `dev-prototypes` | T11.131.7 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/todo_tracker/storage.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/todo_tracker/test_tracker.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `dev/todo_tracker/tests/test_tracker.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `dev/todo_tracker/tracker.py` | ported | `dev-prototypes` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `research/dev-corpus/ct-loop/gen_loop_select.py` | ported | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
 | `research/dev-corpus/mont/gen_layout.py` | ported | `corpus-mutation-sealed` | T11.131.6 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
 | `research/dev-corpus/mont/gen_mont_help_image.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
@@ -430,14 +431,14 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 | `tests/test_failure_memory.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `tests/test_generic_width_instantiation.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tests/test_hf_direct_sync.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tests/test_incremental_dsfb.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_instruction_sim_cache.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_lemma_cache.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_lifecycle_perf_receipt.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_linear_bound_cert.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_marginal_cost.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_math_state_snapshot.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
-| `tests/test_mathematical_transaction.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
+| `tests/test_incremental_dsfb.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_instruction_sim_cache.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_lemma_cache.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `tests/test_lifecycle_perf_receipt.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_linear_bound_cert.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_marginal_cost.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_math_state_snapshot.py` | ported | `tests` | T11.131.8 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tests/test_mathematical_transaction.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `tests/test_mem_policy.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
 | `tests/test_memory_ledger.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
 | `tests/test_modular_arith.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |
@@ -530,15 +531,15 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 | `tools/hf_direct_sync.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/hf_mirror_map.py` | ported | `governance` | T11.131.5 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
 | `tools/incremental_dsfb_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/instruction_sim_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/lemma_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/instruction_sim_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
+| `tools/lemma_cache.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/library_trust_guard.py` | ported | `governance` | T11.131.5 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/lifecycle_perf_receipt.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/linear_bound_cert.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/lifecycle_perf_receipt.py` | ported | `measurement` | T11.131.3 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `tools/linear_bound_cert.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/make_sealed_manifest.py` | ported | `corpus-mutation-sealed` | T11.131.6 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
-| `tools/marginal_cost.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/math_state_snapshot.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
-| `tools/mathematical_transaction.py` | ported | `evidence-benchmark` | T11.131.4 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
+| `tools/marginal_cost.py` | ported | `measurement` | T11.131.3 | met | partial | met | met | partial | partial | `blocked-pending-acceptance` |
+| `tools/math_state_snapshot.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | partial | partial | partial | met | partial | partial | `blocked-pending-acceptance` |
+| `tools/mathematical_transaction.py` | ported | `evidence-benchmark` | T11.131.4 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/mem_policy.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
 | `tools/memory_ledger.py` | ported | `measurement` | T11.131.3 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
 | `tools/modular_arith.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | partial | `blocked-pending-python-tests` |
@@ -585,7 +586,7 @@ No Python file is deleted until all acceptance criteria are met, blockers clear,
 | `tools/sparse_linear_bench.py` | ported | `arithmetic-proof-experiments` | T11.131.7 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/strict_endpoint.py` | ported | `governance` | T11.131.5 | met | met | met | met | partial | met | `ready-for-retirement-after-acceptance` |
 | `tools/supersession.py` | ported | `reference-api` | T11.131.2 | partial | not-recorded | met | met | partial | partial | `blocked-pending-acceptance` |
-| `tools/tekmerion_api.py` | ported | `reference-api` | T11.131.2 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-python-tests` |
+| `tools/tekmerion_api.py` | ported | `reference-api` | T11.131.2 | not-recorded | partial | not-recorded | not-recorded | partial | partial | `blocked-pending-acceptance` |
 | `tools/template_provenance.py` | ported | `corpus-mutation-sealed` | T11.131.6 | partial | partial | partial | met | partial | partial | `blocked-pending-python-tests` |
 | `tools/test_hf_mirror_map.py` | ported | `tests` | T11.131.8 | met | met | partial | met | partial | partial | `blocked-pending-acceptance` |
 | `tools/test_research_dashboard.py` | pending | `tests` | T11.131.8 | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | not-recorded | `blocked-pending-python-test` |

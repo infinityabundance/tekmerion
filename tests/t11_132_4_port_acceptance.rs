@@ -358,8 +358,8 @@ fn real_matrix_is_schema_valid_deterministic_and_matches_inventory() {
         counts.get("acceptance_rows").and_then(Json::as_u64),
         Some(files.len() as u64)
     );
-    assert_eq!(actual_ported, 282, "current inventory ported count");
-    assert_eq!(actual_pending, 40, "current inventory pending count");
+    assert_eq!(actual_ported, 297, "current inventory ported count");
+    assert_eq!(actual_pending, 25, "current inventory pending count");
 
     let rows = doc.get("rows").and_then(Json::as_array).unwrap();
     assert_eq!(rows.len(), files.len());

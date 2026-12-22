@@ -1,0 +1,15 @@
+     22 assurance_lifecycle
+     24 dsfb_discovery
+     17 failure_store
+     12 incremental_dsfb
+      9 instruction_sim_cache
+      6 lemma_cache
+     17 lifecycle_perf_receipt
+     14 linear_bound_cert
+      7 marginal_cost
+      9 mathematical_transaction
+     29 math_state_snapshot
+     23 research_scheduler
+     27 tekmerion_api
+     23 todo_tracker
+      9 todo_tracker_cli
