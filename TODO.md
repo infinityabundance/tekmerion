@@ -1167,6 +1167,20 @@ and proving capabilities are discovered rather than human-supplied.
   select lemma, allows splits only on remaining chain-out/select flags, and
   refuses beyond 4. *Acceptance:* generic implementation/tests/measurements or
   exact blocker; pushed/mirrored.
+  Progress (native worktree): `src/tools/conditional_select.rs` +
+  `schemas/tekmerion.conditional-select.v1.json` + `t11_127 conditional-select`
+  + `tests/t11_127_part2_select.rs` + committed decoded fixtures under
+  `tests/fixtures/t11_127_part2/`. Symbolic induction lemma (`val R = if b then
+  X else D`) checked with base/step flags and 18 concrete instances (widths
+  2..9,12); binary-product four-inequality linearisation checked for 8 cases
+  and refused on non-binary/out-of-range/tampered inputs; compression over
+  decoded fixtures compresses 2 chains (lengths 4,3; 5 intermediate carries
+  cancelled) and 1 select, and refuses 5 split flags beyond the explicit <=4
+  cap; telescope certificate bytes 1,781. OCaml wiring into
+  `fwd_linearise_decoded` is blocked by active T11.135.1 WIP
+  (`tools/bridge_fwd_mont.ml` not touched). Receipt
+  `research/receipts/t11_127_select_obstructions_propagation_metrics.md`; box
+  open pending orchestrator verification/publication.
 
 - [ ] **T11.127.8 (P0) Domain-aware DSFB obstruction classification.** Classify
   residual obstructions by the mathematical information needed to eliminate
@@ -1177,6 +1191,16 @@ and proving capabilities are discovered rather than human-supplied.
   with DSFB/defeater ledgers and separate rational obstructions from true
   domain obstructions. *Acceptance:* classifier/ledger integration/tests +
   measured discovery or exact blocker; pushed/mirrored.
+  Progress (native worktree): `src/tools/obstruction_domains.rs` + schema/CLI
+  + `tests/t11_127_part2_obstruction_domains.rs`. Nine classes with candidate
+  resolutions; deterministic fail-closed classifier (unknown token/feature and
+  malformed input refused); rational (`linear_underdetermination`) separated
+  from domain classes; all 9 classes tested synthetically; additive
+  `defeater_ledger_addendum` entries (committed ledger file not edited). Over
+  committed fixtures: 54 items classified (8 rational, 46 domain), 23 skipped
+  as non-obstructions; counts binary 32, iterative 5, linear 8, range 4,
+  nonlinear 2, modular 1, quotient 1, conditional 1, integer 0 (integer not
+  observed over committed fixtures, covered by synthetic test). Box open.
 
 - [ ] **T11.127.9 (P0) Unified certified constraint-propagation engine.**
   Propagate newly established facts incrementally to a fixed point or exact
@@ -1186,6 +1210,16 @@ and proving capabilities are discovered rather than human-supplied.
   variables before expensive analysis and integrate with DSFB. *Acceptance:*
   generic propagation/calculus/tests + measured reduction or exact blocker;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/constraint_propagation.rs` + schema/CLI
+  + `tests/t11_127_part2_propagation.rs`. Exact certified fixed-point engine
+  over 8 domains with independently checkable derivation rules
+  (`certificate_ir::IrNodeKind` mapping, `quotient_calculus` floor-division
+  certificates), DSFB classification hook on exact obstructions, fail-closed
+  malformed/uncertifiable-step refusal and derivation tamper refusal.
+  Synthetic hard system: 22 declared constraints -> 60 facts, 38 derived,
+  4 iterations, 12 determined variables eliminated, 0 remaining affine
+  constraints; 8 domain obstruction cases classified with hook agreement.
+  Synthetic prototype only, not HOL wiring; box open.
 
 - [ ] **T11.127.10 (P0) Mathematical liveness as an invariant and memory-aware
   schedule.** Distinguish foundational immutable state, established task
@@ -1196,6 +1230,16 @@ and proving capabilities are discovered rather than human-supplied.
   register allocation; demonstrate lifetime properties with repeated tests.
   *Acceptance:* liveness/scheduler prototype/report/tests or exact blockers;
   pushed/mirrored.
+  Progress (native worktree): `src/tools/memory_efficiency/liveness.rs` extended
+  with four state classes, frontier formula checks, repeated-run invariance
+  and report builder + schema/CLI + tests
+  `tests/t11_127_part2_liveness_amplification.rs`. Four-class fixture 6 nodes /
+  104 bytes: class totals foundational 8, established 56, speculative 32,
+  replay 8; peak live 72 bytes, formula/frontier/replay checks hold, 8
+  repeated runs single digest. Schedule comparison on
+  `unbalanced_branch_pair(1,8,4,16)`: declaration peak 40 -> scheduled 32
+  (200,000 ppm reduction, exact scheduler; Sethi-Ullman/greedy 40). Structural
+  node-byte accounting only; no HOL integration claimed. Box open.
 
 - [ ] **T11.127.11 (P1) Permanent computational amplification metrics.**
   Track structural (total/unique nodes), allocation (allocated/peak live),
@@ -1214,6 +1258,14 @@ and proving capabilities are discovered rather than human-supplied.
   ambitions only on completed equivalent workloads (not the incomplete 22.82
   GiB run as denominator). *Acceptance:* population/growth measurement/report/
   tests + measured result or exact blocker; pushed/mirrored.
+  Progress (native worktree): honest plan/blocker recorded (no fabricated
+  measurement): controlled admissible populations varying width, instruction
+  count, relationship density, coefficient size, dependency depth and
+  speculative count require large repeated controlled runs and a completed
+  equivalent workload denominator; the incomplete 22.82 GiB run is not used as
+  a denominator. Existing structural hooks (`memory_efficiency` bench scaling,
+  `liveness`) provide the measurement substrate but population and growth-fit
+  measurement are not yet performed. Box open.
 
 - [ ] **T11.127.13 (P0) Coverage leverage and production integration.** Tie
   every new primitive to the coverage frontier; compute prospective marginal
@@ -1222,6 +1274,12 @@ and proving capabilities are discovered rather than human-supplied.
   capabilities and translate improvements into strict authoritative admissions
   toward 898/898. *Acceptance:* leverage report + prospective evaluation/tests
   + admission progress or exact blocker; pushed/mirrored.
+  Progress (native worktree): honest plan/blocker recorded: prospective
+  leverage L(c)=Delta accepted/C_engineering toward 898/898 requires
+  end-to-end strict admissions on admissible workloads and the active
+  T11.135.1/protected-target boundaries; no new admission or leverage number
+  is claimed here. Native primitives and schemas exist for later attribution;
+  box open.
 
 - [ ] **T11.127.14 (P1) Separate implementation-isolated from end-to-end
   architectural comparisons.** Extend the measurement gate to distinguish
@@ -1233,6 +1291,25 @@ and proving capabilities are discovered rather than human-supplied.
   not require identical intermediate representations where that would block
   evaluating better algorithms; never compare different theorem semantics.
   *Acceptance:* gate/schema/report/tests; pushed/mirrored.
+  Progress (native worktree): honest plan/blocker recorded: separating
+  implementation-isolated from end-to-end architectural comparisons requires
+  extending the existing measurement gate with identical-workload/policy vs
+  architectural-comparison classes and physical/managed/representation/
+  execution/certificate/assurance/provenance/reproducibility dimensions;
+  current native work adds structural metrics and a regression gate only and
+  does not claim the extended gate is implemented. Box open.
+  Progress (native worktree): `src/tools/amplification_metrics.rs` + schema/CLI
+  + tests in `tests/t11_127_part2_liveness_amplification.rs`. Deterministic
+  structural metrics from committed memory-efficiency report, memory ledger
+  (40 declared boundaries: 5 workloads x 8) and DSFB benchmark plus a small
+  declared fixture; regression gate rejects replay regression and limit
+  breach. Measured: sharing 180,374,644 ppm (2047 expanded vs 11 unique nodes;
+  stored 1759 vs expanded 317,279 bytes); allocation amplification 5,462,732
+  ppm (1759/322); replay amplification 1,260,914 ppm (28,160/22,333 model
+  bytes), replay retention amplification 62,036,111 ppm; committed boundary
+  max 48,123,870 ppm; failure retention 0 bytes; discovery work 8,600,000 ppm
+  (172 evaluations / 20 useful). Explicitly structural accounting, not process
+  RSS. Box open.
 
 ## T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
 

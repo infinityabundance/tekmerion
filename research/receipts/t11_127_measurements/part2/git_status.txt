@@ -1,0 +1,21 @@
+ M TODO.md
+ M src/bin/t11_127.rs
+ M src/tools/memory_efficiency/liveness.rs
+ M src/tools/mod.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/receipts/t11_127_measurements/part2/
+?? research/receipts/t11_127_select_obstructions_propagation_metrics.md
+?? schemas/tekmerion.amplification-metrics.v1.json
+?? schemas/tekmerion.conditional-select.v1.json
+?? schemas/tekmerion.constraint-propagation.v1.json
+?? schemas/tekmerion.liveness-invariant.v1.json
+?? schemas/tekmerion.obstruction-domains.v1.json
+?? src/tools/amplification_metrics.rs
+?? src/tools/conditional_select.rs
+?? src/tools/constraint_propagation.rs
+?? src/tools/obstruction_domains.rs
+?? tests/fixtures/t11_127_part2/
+?? tests/t11_127_part2_liveness_amplification.rs
+?? tests/t11_127_part2_obstruction_domains.rs
+?? tests/t11_127_part2_propagation.rs
+?? tests/t11_127_part2_select.rs

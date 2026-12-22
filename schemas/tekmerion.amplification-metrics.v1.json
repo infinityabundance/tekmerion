@@ -1,0 +1,40 @@
+{
+  "$id": "tekmerion.amplification-metrics/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion computational amplification metrics report (v1)",
+  "description": "Deterministic structural amplification accounting from committed memory-efficiency, memory-ledger and DSFB benchmark data plus a small declared fixture, with a regression gate. Structural accounting, not process RSS and not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "authority",
+    "metric_definitions",
+    "structural_sharing",
+    "allocation_and_liveness",
+    "replay_and_certificate",
+    "representation_amplification",
+    "failure_retention",
+    "discovery",
+    "gate",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.amplification-metrics/1" },
+    "task": { "const": "T11.127.11" },
+    "authority": { "type": "string", "minLength": 1 },
+    "metric_definitions": { "type": "object" },
+    "structural_sharing": { "type": "object" },
+    "allocation_and_liveness": { "type": "object" },
+    "replay_and_certificate": { "type": "object" },
+    "representation_amplification": { "type": "object" },
+    "failure_retention": { "type": "object" },
+    "discovery": { "type": "object" },
+    "gate": { "type": "object" },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

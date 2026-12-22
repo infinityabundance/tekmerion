@@ -1,0 +1,102 @@
+{
+  "schema": "tekmerion.decoded-relations/1",
+  "base": "10",
+  "split_limit": 4,
+  "relations": [
+    {
+      "id": "add0",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "7",
+      "right": "8",
+      "result": "5",
+      "carry_in": null,
+      "carry_out": "c1",
+      "carry_in_value": "0",
+      "carry_out_value": "1"
+    },
+    {
+      "id": "add1",
+      "kind": "add_carry",
+      "limb": 1,
+      "left": "6",
+      "right": "5",
+      "result": "2",
+      "carry_in": "c1",
+      "carry_out": "c2",
+      "carry_in_value": "1",
+      "carry_out_value": "1"
+    },
+    {
+      "id": "add2",
+      "kind": "add_carry",
+      "limb": 2,
+      "left": "4",
+      "right": "4",
+      "result": "9",
+      "carry_in": "c2",
+      "carry_out": "c3",
+      "carry_in_value": "1",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "add3",
+      "kind": "add_carry",
+      "limb": 3,
+      "left": "2",
+      "right": "3",
+      "result": "5",
+      "carry_in": "c3",
+      "carry_out": "c4",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "sub0",
+      "kind": "sub_borrow",
+      "limb": 0,
+      "left": "3",
+      "right": "5",
+      "result": "8",
+      "carry_in": null,
+      "carry_out": "b1",
+      "carry_in_value": "0",
+      "carry_out_value": "1"
+    },
+    {
+      "id": "sub1",
+      "kind": "sub_borrow",
+      "limb": 1,
+      "left": "4",
+      "right": "2",
+      "result": "1",
+      "carry_in": "b1",
+      "carry_out": "b2",
+      "carry_in_value": "1",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "sub2",
+      "kind": "sub_borrow",
+      "limb": 2,
+      "left": "7",
+      "right": "9",
+      "result": "8",
+      "carry_in": "b2",
+      "carry_out": "b3",
+      "carry_in_value": "0",
+      "carry_out_value": "1"
+    },
+    {
+      "id": "sel0",
+      "kind": "limb_select",
+      "limb": 0,
+      "width": 3,
+      "flag": "flag",
+      "chosen": ["9", "4", "7"],
+      "alternate": ["1", "2", "3"],
+      "result": ["9", "4", "7"],
+      "flag_value": "1"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 
+use crate::tools::json::{self, Json};
 use crate::tools::measurement_util::{read_json_str_py_loose, PValue};
 use crate::tools::sha256;
 
@@ -1480,4 +1481,710 @@ pub fn load_recorded_baselines(root: &Path) -> Vec<AnchoredBaseline> {
         });
     }
     out
+}
+
+// ---------------------------------------------------------------------------
+// T11.127.10 — mathematical liveness as an invariant and memory-aware schedule
+// ---------------------------------------------------------------------------
+
+pub const LIVENESS_INVARIANT_SCHEMA: &str = "tekmerion.liveness-invariant/1";
+pub const LIVENESS_INVARIANT_TASK: &str = "T11.127.10";
+
+/// The four distinguished state classes in the liveness invariant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum StateClass {
+    FoundationalImmutable,
+    EstablishedTask,
+    Speculative,
+    ReplayFrontier,
+}
+
+pub const STATE_CLASSES: [StateClass; 4] = [
+    StateClass::FoundationalImmutable,
+    StateClass::EstablishedTask,
+    StateClass::Speculative,
+    StateClass::ReplayFrontier,
+];
+
+impl StateClass {
+    pub fn token(self) -> &'static str {
+        match self {
+            StateClass::FoundationalImmutable => "foundational_immutable",
+            StateClass::EstablishedTask => "established_task",
+            StateClass::Speculative => "speculative",
+            StateClass::ReplayFrontier => "replay_frontier",
+        }
+    }
+
+    pub fn index(self) -> usize {
+        match self {
+            StateClass::FoundationalImmutable => 0,
+            StateClass::EstablishedTask => 1,
+            StateClass::Speculative => 2,
+            StateClass::ReplayFrontier => 3,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InvariantCheck {
+    pub name: &'static str,
+    pub passed: bool,
+    pub detail: String,
+}
+
+impl InvariantCheck {
+    pub fn to_json(&self) -> Json {
+        Json::object([
+            ("name", Json::Str(self.name.to_string())),
+            ("passed", Json::Bool(self.passed)),
+            ("detail", Json::Str(self.detail.clone())),
+        ])
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FrontierSnapshot {
+    pub step: usize,
+    pub live_bytes: u64,
+    pub frontier_after_bytes: u64,
+    pub by_class: [u64; 4],
+}
+
+impl FrontierSnapshot {
+    pub fn to_json(&self) -> Json {
+        Json::object([
+            ("step", Json::UInt(self.step as u64)),
+            ("live_bytes", Json::UInt(self.live_bytes)),
+            (
+                "frontier_after_bytes",
+                Json::UInt(self.frontier_after_bytes),
+            ),
+            (
+                "by_class",
+                Json::object([
+                    ("foundational_immutable", Json::UInt(self.by_class[0])),
+                    ("established_task", Json::UInt(self.by_class[1])),
+                    ("speculative", Json::UInt(self.by_class[2])),
+                    ("replay_frontier", Json::UInt(self.by_class[3])),
+                ]),
+            ),
+        ])
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClassifiedLivenessReport {
+    pub order: Vec<usize>,
+    pub peak_live_bytes: u64,
+    pub formula_peak_bytes: u64,
+    pub formula_peak_step: usize,
+    pub peak_step_matches: bool,
+    pub formula_peak_matches: bool,
+    pub frontier_formula_matches: bool,
+    pub frontier_min_bytes: u64,
+    pub frontier_min_formula_bytes: u64,
+    pub frontier_min_matches: bool,
+    pub peak_by_class: [u64; 4],
+    pub final_by_class: [u64; 4],
+    pub total_by_class: [u64; 4],
+    pub speculative_retained_final: u64,
+    pub outputs_not_speculative: bool,
+    pub replay_peak_matches: bool,
+    pub replay_final_retained_bytes: u64,
+    pub trace: Vec<FrontierSnapshot>,
+    pub invariant_checks: Vec<InvariantCheck>,
+    pub all_invariants_hold: bool,
+}
+
+impl ClassifiedLivenessReport {
+    pub fn to_json(&self) -> Json {
+        let class_json = |values: [u64; 4]| {
+            Json::object([
+                ("foundational_immutable", Json::UInt(values[0])),
+                ("established_task", Json::UInt(values[1])),
+                ("speculative", Json::UInt(values[2])),
+                ("replay_frontier", Json::UInt(values[3])),
+            ])
+        };
+        Json::object([
+            (
+                "order",
+                Json::Arr(self.order.iter().map(|n| Json::UInt(*n as u64)).collect()),
+            ),
+            ("peak_live_bytes", Json::UInt(self.peak_live_bytes)),
+            ("formula_peak_bytes", Json::UInt(self.formula_peak_bytes)),
+            (
+                "formula_peak_step",
+                Json::UInt(self.formula_peak_step as u64),
+            ),
+            ("peak_step_matches", Json::Bool(self.peak_step_matches)),
+            (
+                "formula_peak_matches",
+                Json::Bool(self.formula_peak_matches),
+            ),
+            (
+                "frontier_formula_matches",
+                Json::Bool(self.frontier_formula_matches),
+            ),
+            ("frontier_min_bytes", Json::UInt(self.frontier_min_bytes)),
+            (
+                "frontier_min_formula_bytes",
+                Json::UInt(self.frontier_min_formula_bytes),
+            ),
+            (
+                "frontier_min_matches",
+                Json::Bool(self.frontier_min_matches),
+            ),
+            ("peak_by_class", class_json(self.peak_by_class)),
+            ("final_by_class", class_json(self.final_by_class)),
+            ("total_by_class", class_json(self.total_by_class)),
+            (
+                "speculative_retained_final",
+                Json::UInt(self.speculative_retained_final),
+            ),
+            (
+                "outputs_not_speculative",
+                Json::Bool(self.outputs_not_speculative),
+            ),
+            ("replay_peak_matches", Json::Bool(self.replay_peak_matches)),
+            (
+                "replay_final_retained_bytes",
+                Json::UInt(self.replay_final_retained_bytes),
+            ),
+            (
+                "trace",
+                Json::Arr(self.trace.iter().map(FrontierSnapshot::to_json).collect()),
+            ),
+            (
+                "invariant_checks",
+                Json::Arr(
+                    self.invariant_checks
+                        .iter()
+                        .map(InvariantCheck::to_json)
+                        .collect(),
+                ),
+            ),
+            ("all_invariants_hold", Json::Bool(self.all_invariants_hold)),
+        ])
+    }
+
+    pub fn to_summary_json(&self) -> Json {
+        Json::object([
+            ("peak_live_bytes", Json::UInt(self.peak_live_bytes)),
+            ("formula_peak_bytes", Json::UInt(self.formula_peak_bytes)),
+            (
+                "formula_peak_matches",
+                Json::Bool(self.formula_peak_matches),
+            ),
+            (
+                "frontier_formula_matches",
+                Json::Bool(self.frontier_formula_matches),
+            ),
+            ("frontier_min_bytes", Json::UInt(self.frontier_min_bytes)),
+            (
+                "frontier_min_matches",
+                Json::Bool(self.frontier_min_matches),
+            ),
+            (
+                "speculative_retained_final",
+                Json::UInt(self.speculative_retained_final),
+            ),
+            (
+                "outputs_not_speculative",
+                Json::Bool(self.outputs_not_speculative),
+            ),
+            ("replay_peak_matches", Json::Bool(self.replay_peak_matches)),
+            ("all_invariants_hold", Json::Bool(self.all_invariants_hold)),
+        ])
+    }
+}
+
+/// Verify the four-class liveness invariant, the live dependency frontier
+/// formula `M_pi = max_t sum_{v in L_pi(t)} s(v)`, and replay frontier
+/// consistency against the existing liveness and streaming replay analysis.
+pub fn check_liveness_invariants(
+    graph: &DepGraph,
+    order: &[usize],
+    classes: &[StateClass],
+) -> MemResult<ClassifiedLivenessReport> {
+    graph.validate_order(order)?;
+    let n = graph.nodes.len();
+    if classes.len() != n {
+        return err(
+            "class-length",
+            format!(
+                "state-class vector length {} does not match graph size {n}",
+                classes.len()
+            ),
+        );
+    }
+    let liveness = analyze_liveness(graph, order)?;
+    let replay = replay_streaming(graph, order)?;
+    let position = {
+        let mut pos = vec![usize::MAX; n];
+        for (t, &node) in order.iter().enumerate() {
+            pos[node] = t;
+        }
+        pos
+    };
+    let mut last_use = vec![0usize; n];
+    for (t, &node) in order.iter().enumerate() {
+        last_use[node] = last_use[node].max(t);
+        for &dep in &graph.nodes[node].deps {
+            last_use[dep] = last_use[dep].max(t);
+        }
+    }
+    for &output in &graph.outputs {
+        last_use[output] = last_use[output].max(n.saturating_sub(1));
+    }
+    let mut trace = Vec::with_capacity(n);
+    let mut peak_by_class = [0u64; 4];
+    let mut total_by_class = [0u64; 4];
+    for (v, node) in graph.nodes.iter().enumerate() {
+        total_by_class[classes[v].index()] += node.size;
+    }
+    let mut formula_peak = 0u64;
+    let mut formula_peak_step = 0usize;
+    let mut live_set_formula_ok = true;
+    let mut frontier_formula_ok = true;
+    let mut partition_ok = true;
+    let mut final_by_class = [0u64; 4];
+    for t in 0..n {
+        let mut live_bytes = 0u64;
+        let mut by_class = [0u64; 4];
+        for v in 0..n {
+            if position[v] <= t && last_use[v] >= t {
+                let size = graph.nodes[v].size;
+                live_bytes = live_bytes.saturating_add(size);
+                by_class[classes[v].index()] = by_class[classes[v].index()].saturating_add(size);
+            }
+        }
+        if live_bytes != liveness.live_bytes_at_step[t] {
+            live_set_formula_ok = false;
+        }
+        let by_class_sum: u64 = by_class.iter().sum();
+        if by_class_sum != live_bytes {
+            partition_ok = false;
+        }
+        for index in 0..4 {
+            if by_class[index] > peak_by_class[index] {
+                peak_by_class[index] = by_class[index];
+            }
+        }
+        if live_bytes > formula_peak {
+            formula_peak = live_bytes;
+            formula_peak_step = t;
+        }
+        let mut after_bytes = 0u64;
+        let mut after_by_class = [0u64; 4];
+        for v in 0..n {
+            if position[v] <= t && last_use[v] > t {
+                let size = graph.nodes[v].size;
+                after_bytes = after_bytes.saturating_add(size);
+                after_by_class[classes[v].index()] =
+                    after_by_class[classes[v].index()].saturating_add(size);
+            }
+        }
+        if after_bytes != liveness.live_bytes_after_step[t] {
+            frontier_formula_ok = false;
+        }
+        if t + 1 == n {
+            final_by_class = after_by_class;
+        }
+        trace.push(FrontierSnapshot {
+            step: t,
+            live_bytes,
+            frontier_after_bytes: after_bytes,
+            by_class,
+        });
+    }
+    let (frontier_min_formula, _) = if n >= 2 {
+        let mut min_bytes = u64::MAX;
+        let mut min_step = None;
+        for t in 0..n - 1 {
+            let bytes = trace[t].frontier_after_bytes;
+            if bytes < min_bytes {
+                min_bytes = bytes;
+                min_step = Some(t);
+            }
+        }
+        (min_bytes, min_step)
+    } else {
+        (0, None)
+    };
+    let formula_peak_matches = live_set_formula_ok
+        && formula_peak == liveness.peak_live_bytes
+        && formula_peak == replay.peak_live_bytes;
+    let peak_step_matches = formula_peak_step == liveness.peak_step;
+    let frontier_min_matches = frontier_min_formula == liveness.frontier_min_bytes;
+    let outputs_not_speculative = graph
+        .outputs
+        .iter()
+        .all(|&node| classes[node] != StateClass::Speculative);
+    let speculative_retained_final = final_by_class[StateClass::Speculative.index()];
+    let total_by_class_sum: u64 = total_by_class.iter().sum();
+    let foundational_accounted =
+        total_by_class_sum == graph.total_allocated_bytes() && partition_ok;
+    let replay_final_retained_bytes = replay.final_retained_bytes;
+    let mut checks = Vec::new();
+    checks.push(InvariantCheck {
+        name: "dependency_order_preserved",
+        passed: true,
+        detail: "graph.validate_order accepted the schedule".to_string(),
+    });
+    checks.push(InvariantCheck {
+        name: "live_dependency_frontier_formula",
+        passed: formula_peak_matches,
+        detail: format!(
+            "formula peak {formula_peak} vs liveness {} vs replay {}",
+            liveness.peak_live_bytes, replay.peak_live_bytes
+        ),
+    });
+    checks.push(InvariantCheck {
+        name: "peak_step_formula",
+        passed: peak_step_matches,
+        detail: format!(
+            "formula peak step {formula_peak_step} vs liveness peak step {}",
+            liveness.peak_step
+        ),
+    });
+    checks.push(InvariantCheck {
+        name: "replay_frontier_formula",
+        passed: frontier_formula_ok && frontier_min_matches,
+        detail: format!(
+            "frontier minimum formula {frontier_min_formula} vs liveness {}",
+            liveness.frontier_min_bytes
+        ),
+    });
+    checks.push(InvariantCheck {
+        name: "live_set_class_partition",
+        passed: partition_ok,
+        detail: "live bytes partition into the four state classes at every step".to_string(),
+    });
+    checks.push(InvariantCheck {
+        name: "foundational_immutable_accounted",
+        passed: foundational_accounted,
+        detail: format!(
+            "sum of class totals {total_by_class_sum} vs allocated {}",
+            graph.total_allocated_bytes()
+        ),
+    });
+    checks.push(InvariantCheck {
+        name: "speculative_state_reclaimed",
+        passed: speculative_retained_final == 0,
+        detail: format!(
+            "speculative bytes retained after final step: {speculative_retained_final}"
+        ),
+    });
+    checks.push(InvariantCheck {
+        name: "outputs_not_speculative",
+        passed: outputs_not_speculative,
+        detail: "no output node is classified speculative".to_string(),
+    });
+    checks.push(InvariantCheck {
+        name: "replay_streaming_matches",
+        passed: replay.matches_liveness_peak,
+        detail: format!(
+            "replay peak {} vs liveness peak {}; final retained {}",
+            replay.peak_live_bytes, liveness.peak_live_bytes, replay.final_retained_bytes
+        ),
+    });
+    let all_invariants_hold = checks.iter().all(|check| check.passed);
+    Ok(ClassifiedLivenessReport {
+        order: order.to_vec(),
+        peak_live_bytes: liveness.peak_live_bytes,
+        formula_peak_bytes: formula_peak,
+        formula_peak_step,
+        peak_step_matches,
+        formula_peak_matches,
+        frontier_formula_matches: frontier_formula_ok && frontier_min_matches,
+        frontier_min_bytes: liveness.frontier_min_bytes,
+        frontier_min_formula_bytes: frontier_min_formula,
+        frontier_min_matches,
+        peak_by_class,
+        final_by_class,
+        total_by_class,
+        speculative_retained_final,
+        outputs_not_speculative,
+        replay_peak_matches: replay.matches_liveness_peak,
+        replay_final_retained_bytes,
+        trace,
+        invariant_checks: checks,
+        all_invariants_hold,
+    })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RepeatedInvariance {
+    pub repeats: usize,
+    pub distinct_digests: usize,
+    pub invariant: bool,
+    pub digest: String,
+}
+
+impl RepeatedInvariance {
+    pub fn to_json(&self) -> Json {
+        Json::object([
+            ("repeats", Json::UInt(self.repeats as u64)),
+            ("distinct_digests", Json::UInt(self.distinct_digests as u64)),
+            ("invariant", Json::Bool(self.invariant)),
+            ("digest", Json::Str(self.digest.clone())),
+        ])
+    }
+}
+
+/// Run the liveness invariant check `repeats` times and require byte-identical
+/// canonical JSON digests and all invariants to hold each time.
+pub fn repeated_run_invariance(
+    graph: &DepGraph,
+    order: &[usize],
+    classes: &[StateClass],
+    repeats: usize,
+) -> MemResult<RepeatedInvariance> {
+    if repeats == 0 {
+        return err("invalid-repeats", "repeats must be positive");
+    }
+    let mut digests: BTreeSet<String> = BTreeSet::new();
+    let mut all_hold = true;
+    let mut last_digest = String::new();
+    for _ in 0..repeats {
+        let report = check_liveness_invariants(graph, order, classes)?;
+        all_hold &= report.all_invariants_hold;
+        let encoded = json::encode(&report.to_json());
+        last_digest = sha256::hex(encoded.as_bytes());
+        digests.insert(last_digest.clone());
+    }
+    Ok(RepeatedInvariance {
+        repeats,
+        distinct_digests: digests.len(),
+        invariant: all_hold && digests.len() == 1,
+        digest: last_digest,
+    })
+}
+
+/// Structural classification used only for accounting on unlabelled benchmark
+/// DAGs: source nodes are foundational immutable, outputs are the replay
+/// frontier, and all other nodes are established task state.
+pub fn classify_structural(graph: &DepGraph) -> Vec<StateClass> {
+    graph
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(index, node)| {
+            if graph.outputs.contains(&index) {
+                StateClass::ReplayFrontier
+            } else if node.deps.is_empty() {
+                StateClass::FoundationalImmutable
+            } else {
+                StateClass::EstablishedTask
+            }
+        })
+        .collect()
+}
+
+fn classified_four_class_fixture() -> MemResult<(DepGraph, Vec<StateClass>)> {
+    let graph = DepGraph::new(
+        vec![
+            DepNode {
+                deps: vec![],
+                size: 8,
+            },
+            DepNode {
+                deps: vec![0],
+                size: 16,
+            },
+            DepNode {
+                deps: vec![1],
+                size: 32,
+            },
+            DepNode {
+                deps: vec![1],
+                size: 24,
+            },
+            DepNode {
+                deps: vec![2, 3],
+                size: 16,
+            },
+            DepNode {
+                deps: vec![4],
+                size: 8,
+            },
+        ],
+        vec![5],
+    )?;
+    let classes = vec![
+        StateClass::FoundationalImmutable,
+        StateClass::EstablishedTask,
+        StateClass::Speculative,
+        StateClass::EstablishedTask,
+        StateClass::EstablishedTask,
+        StateClass::ReplayFrontier,
+    ];
+    Ok((graph, classes))
+}
+
+/// Build the deterministic liveness-invariant report with repeated-run
+/// invariance and schedule peak reductions, connected to the existing
+/// pebbling/Sethi-Ullman scheduler.
+pub fn build_liveness_invariant_report() -> MemResult<Json> {
+    let (fixture_graph, fixture_classes) = classified_four_class_fixture()?;
+    let fixture_order = fixture_graph.declaration_order()?;
+    let fixture_report =
+        check_liveness_invariants(&fixture_graph, &fixture_order, &fixture_classes)?;
+    let fixture_repeat =
+        repeated_run_invariance(&fixture_graph, &fixture_order, &fixture_classes, 8)?;
+
+    let unbalanced = DepGraph::unbalanced_branch_pair(1, 8, 4, 16)?;
+    let classes = classify_structural(&unbalanced);
+    let plan = schedule_order(&unbalanced)?;
+    let declaration_order = unbalanced.declaration_order()?;
+    let declaration_report = check_liveness_invariants(&unbalanced, &declaration_order, &classes)?;
+    let scheduled_report = check_liveness_invariants(&unbalanced, &plan.order, &classes)?;
+    let scheduled_repeat = repeated_run_invariance(&unbalanced, &plan.order, &classes, 8)?;
+    let reduction_ppm = if declaration_report.peak_live_bytes == 0 {
+        0
+    } else {
+        declaration_report
+            .peak_live_bytes
+            .saturating_sub(scheduled_report.peak_live_bytes)
+            .saturating_mul(1_000_000)
+            / declaration_report.peak_live_bytes
+    };
+
+    Ok(Json::object([
+        ("schema", Json::Str(LIVENESS_INVARIANT_SCHEMA.to_string())),
+        ("task", Json::Str(LIVENESS_INVARIANT_TASK.to_string())),
+        (
+            "authority",
+            Json::Str(
+                "native Rust exact owned-byte liveness/pebbling accounting; structural node-byte model, not process RSS and not HOL integration"
+                    .to_string(),
+            ),
+        ),
+        (
+            "state_classes",
+            Json::Arr(
+                STATE_CLASSES
+                    .iter()
+                    .map(|class| Json::Str(class.token().to_string()))
+                    .collect(),
+            ),
+        ),
+        (
+            "four_class_fixture",
+            Json::object([
+                (
+                    "nodes",
+                    Json::UInt(fixture_graph.nodes.len() as u64),
+                ),
+                (
+                    "total_allocated_bytes",
+                    Json::UInt(fixture_graph.total_allocated_bytes()),
+                ),
+                ("report", fixture_report.to_summary_json()),
+                (
+                    "class_totals",
+                    Json::object([
+                        (
+                            "foundational_immutable",
+                            Json::UInt(fixture_report.total_by_class[0]),
+                        ),
+                        (
+                            "established_task",
+                            Json::UInt(fixture_report.total_by_class[1]),
+                        ),
+                        ("speculative", Json::UInt(fixture_report.total_by_class[2])),
+                        (
+                            "replay_frontier",
+                            Json::UInt(fixture_report.total_by_class[3]),
+                        ),
+                    ]),
+                ),
+                ("repeated", fixture_repeat.to_json()),
+            ]),
+        ),
+        (
+            "schedule_comparison",
+            Json::object([
+                ("fixture", Json::Str("unbalanced_branch_pair(1,8,4,16)".to_string())),
+                ("nodes", Json::UInt(unbalanced.nodes.len() as u64)),
+                (
+                    "declaration_peak_bytes",
+                    Json::UInt(declaration_report.peak_live_bytes),
+                ),
+                (
+                    "scheduled_peak_bytes",
+                    Json::UInt(scheduled_report.peak_live_bytes),
+                ),
+                ("scheduler_method", Json::Str(plan.method.clone())),
+                ("reduction_ppm", Json::UInt(reduction_ppm)),
+                (
+                    "candidates",
+                    Json::Arr(
+                        plan.candidates
+                            .iter()
+                            .map(|candidate| {
+                                Json::object([
+                                    ("method", Json::Str(candidate.method.clone())),
+                                    (
+                                        "peak_live_bytes",
+                                        Json::UInt(candidate.peak_live_bytes),
+                                    ),
+                                ])
+                            })
+                            .collect(),
+                    ),
+                ),
+                (
+                    "declaration_invariants_hold",
+                    Json::Bool(declaration_report.all_invariants_hold),
+                ),
+                (
+                    "scheduled_invariants_hold",
+                    Json::Bool(scheduled_report.all_invariants_hold),
+                ),
+                ("repeated", scheduled_repeat.to_json()),
+            ]),
+        ),
+        (
+            "measurements",
+            Json::object([
+                ("repeated_runs", Json::UInt(8)),
+                (
+                    "fixture_distinct_digests",
+                    Json::UInt(fixture_repeat.distinct_digests as u64),
+                ),
+                (
+                    "schedule_distinct_digests",
+                    Json::UInt(scheduled_repeat.distinct_digests as u64),
+                ),
+                (
+                    "peak_reduction_ppm",
+                    Json::UInt(reduction_ppm),
+                ),
+                (
+                    "repeated_invariance_holds",
+                    Json::Bool(fixture_repeat.invariant && scheduled_repeat.invariant),
+                ),
+            ]),
+        ),
+        (
+            "limitations",
+            Json::Arr(vec![
+                Json::Str(
+                    "All byte values are exact structural node-size accounting under the declared graph model; they are not process RSS measurements."
+                        .to_string(),
+                ),
+                Json::Str(
+                    "No HOL Light integration or emitted-script ordering is claimed; this is a native liveness/scheduler invariant prototype."
+                        .to_string(),
+                ),
+                Json::Str(
+                    "The schedule comparison uses one small committed-style fixture graph within the exact schedule node limit; the four-class fixture is synthetic."
+                        .to_string(),
+                ),
+            ]),
+        ),
+    ]))
 }

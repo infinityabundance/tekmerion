@@ -1,0 +1,67 @@
+{
+  "schema": "tekmerion.decoded-relations/1",
+  "base": "10",
+  "split_limit": 4,
+  "relations": [
+    {
+      "id": "chain0",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "1",
+      "right": "2",
+      "result": "3",
+      "carry_in": null,
+      "carry_out": "k0",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "chain1",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "2",
+      "right": "3",
+      "result": "5",
+      "carry_in": null,
+      "carry_out": "k1",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "chain2",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "3",
+      "right": "4",
+      "result": "7",
+      "carry_in": null,
+      "carry_out": "k2",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "chain3",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "4",
+      "right": "5",
+      "result": "9",
+      "carry_in": null,
+      "carry_out": "k3",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    },
+    {
+      "id": "chain4",
+      "kind": "add_carry",
+      "limb": 0,
+      "left": "5",
+      "right": "2",
+      "result": "7",
+      "carry_in": null,
+      "carry_out": "k4",
+      "carry_in_value": "0",
+      "carry_out_value": "0"
+    }
+  ]
+}
