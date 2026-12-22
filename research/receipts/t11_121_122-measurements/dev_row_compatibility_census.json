@@ -1,0 +1,3981 @@
+{
+  "all_rows_eligible_for_evidence_reuse": false,
+  "all_rows_reemitted": false,
+  "compatibility_counts": {
+    "compatible_with_current_engine": {
+      "no": 11,
+      "unknown": 0,
+      "yes": 44
+    },
+    "constructible_under_original_specification": {
+      "no": 0,
+      "unknown": 0,
+      "yes": 55
+    },
+    "eligible_for_evidence_reuse": {
+      "no": 11,
+      "unknown": 39,
+      "yes": 5
+    },
+    "independently_checkable": {
+      "no": 0,
+      "unknown": 50,
+      "yes": 5
+    },
+    "reproducible_under_original_engine": {
+      "no": 0,
+      "unknown": 50,
+      "yes": 5
+    },
+    "rows_total": 55
+  },
+  "counts": {
+    "all_rows_reemitted": false,
+    "drifted": 11,
+    "errors": 0,
+    "input_drift": 0,
+    "reemitted": 44,
+    "rows_total": 55
+  },
+  "emitters": {
+    "arm": {
+      "path": "target/release/emit",
+      "sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
+    },
+    "frozen": {
+      "path": "research/sealed/frozen.json",
+      "sha256": "ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0"
+    },
+    "mode": "frozen",
+    "x86": {
+      "path": "target/release/emit_x86",
+      "sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e"
+    }
+  },
+  "extends": "T11.120.7",
+  "inputs": [
+    {
+      "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json",
+      "sha256": "03168a782d7764fb71bae2f1b028ed3df24a6b03e8eda0709b05fda00ddc3d37"
+    },
+    {
+      "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json",
+      "sha256": "d30ba45409a5c5ace215242f23cd01b249813338623f0d928802bdafec1aceb6"
+    },
+    {
+      "path": "research/dev-corpus/cmul-real/manifest.json",
+      "sha256": "9fe8ec6781657f25cba141e053395cd8c89efce3e0abc3a09ab81804e6cf1c07"
+    },
+    {
+      "path": "research/dev-corpus/cmul-real/sealed-manifest.json",
+      "sha256": "7d0b569a45894a2b030e48de38eeb78937779f968a383a9fbff8d2304cbbb9eb"
+    },
+    {
+      "path": "research/dev-corpus/cmul/manifest.json",
+      "sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6"
+    },
+    {
+      "path": "research/dev-corpus/cmul/sealed-manifest.json",
+      "sha256": "067210f871a7a074c56b1bdeba4ac043841bb4488c121a7d964e681f6c5d1cb3"
+    },
+    {
+      "path": "research/dev-corpus/mod/manifest.json",
+      "sha256": "36ebf4a941bb30e906d9ddb546c6aaf551d3759662a23386310b0e205672f310"
+    },
+    {
+      "path": "research/dev-corpus/mont/manifest.json",
+      "sha256": "2b8a2221dd03c2c92015b5ae5a8419e5e6fff3a93fce68db24cebfbd510fdcb6"
+    },
+    {
+      "path": "research/dev-corpus/mont/sealed-manifest.json",
+      "sha256": "3a5948a01f0fcc1965acb129cf86d8a8a0ac8f06b364da93b00071dc117010cc"
+    },
+    {
+      "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json",
+      "sha256": "1d2626db309229ebdfb2ac99db72349883844d99f67253db73fc069a3646eae9"
+    },
+    {
+      "path": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json",
+      "sha256": "5f3e70a3e63a2f07d042c9ab0161ca9af09e708763fdb5ff37bd4e380abd83cc"
+    },
+    {
+      "path": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json",
+      "sha256": "f24b6eb2faf049e3f6e7b47c4b27964ebeb00181c481668ee025ecf41cd380df"
+    },
+    {
+      "path": "research/dev-corpus/tomont-real/manifest.json",
+      "sha256": "6b243037a4b67542e69e8b771581a88948a7cbf1b93965236bd43f06d6fa76d3"
+    },
+    {
+      "path": "research/dev-corpus/tomont-real/sealed-manifest.json",
+      "sha256": "37fcc3e781dba81c7844f066a281ee152da8167a2e7ace64b8b68df75d907285"
+    },
+    {
+      "path": "research/dev-corpus/tomont/manifest.json",
+      "sha256": "5b12eacaebb6973af449837ac72cef966ec5ed1789772083399cea8273067fe8"
+    },
+    {
+      "path": "research/dev-corpus/tomont/sealed-manifest.json",
+      "sha256": "67c48684e1f259c19490335a2fe29932f05042813bbb480bf58f2d4ca55c8ed7"
+    },
+    {
+      "path": "research/sealed/frozen.json",
+      "sha256": "ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0"
+    }
+  ],
+  "rows": [
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+        "--theorem",
+        "P_CMUL_DEV_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "cmul",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/cmul/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
+      "object_sha256_actual": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+      "object_sha256_expected": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+      "query_sha256_actual": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+      "query_sha256_expected": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
+      "returncode": 1,
+      "row_id": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n6.S",
+      "source_sha256_actual": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
+      "source_sha256_expected": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
+      "status": "drifted",
+      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\n",
+      "stdout": "",
+      "symbol": "bignum_cmul_dev_n6",
+      "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
+      "theorem": "P_CMUL_DEV_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul/query_cmul_dev_n9.txt",
+        "--theorem",
+        "P_CMUL_DEV_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul/bignum_cmul_dev_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "cmul",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/cmul/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul/bignum_cmul_dev_n9.o",
+      "object_sha256_actual": "5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
+      "object_sha256_expected": "5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul/query_cmul_dev_n9.txt",
+      "query_sha256_actual": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
+      "query_sha256_expected": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
+      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
+      "returncode": 1,
+      "row_id": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n9.S",
+      "source_sha256_actual": "06c53f4ba0d2f88183d240500bfb4f227502255ca6ec2d2d03dda659fa80c3b9",
+      "source_sha256_expected": "06c53f4ba0d2f88183d240500bfb4f227502255ca6ec2d2d03dda659fa80c3b9",
+      "status": "drifted",
+      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []\n",
+      "stdout": "",
+      "symbol": "bignum_cmul_dev_n9",
+      "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
+      "theorem": "P_CMUL_DEV_N9_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n4.P_DEV_N4_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n4.txt",
+        "--theorem",
+        "P_DEV_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n4.o",
+      "object_sha256_actual": "cb096323781707c52fa6eecf6bdfd36d031e495a5a73efb42d3aa25fc3baaa6a",
+      "object_sha256_expected": "cb096323781707c52fa6eecf6bdfd36d031e495a5a73efb42d3aa25fc3baaa6a",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n4.txt",
+      "query_sha256_actual": "86fa09873487b2ff425233cc0060f265cd3b1a964cb2fd101c1371c0cf87dede",
+      "query_sha256_expected": "86fa09873487b2ff425233cc0060f265cd3b1a964cb2fd101c1371c0cf87dede",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n4.P_DEV_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n4.S",
+      "source_sha256_actual": "f5537cc139466e857c8fc9f4c5923cd228af211ac2461b4a781066d32a2b6c6b",
+      "source_sha256_expected": "f5537cc139466e857c8fc9f4c5923cd228af211ac2461b4a781066d32a2b6c6b",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N4_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n4",
+      "task": "arm.bignum_demont_dev_n4.P_DEV_N4_CORRECT",
+      "theorem": "P_DEV_N4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n5.P_DEV_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n5.txt",
+        "--theorem",
+        "P_DEV_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n5.o",
+      "object_sha256_actual": "b0d39871230ee87177b8c1c097c7d9e13226dec6a7bf1bbf1c8ad7b815d9b596",
+      "object_sha256_expected": "b0d39871230ee87177b8c1c097c7d9e13226dec6a7bf1bbf1c8ad7b815d9b596",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n5.txt",
+      "query_sha256_actual": "77c987f697a925143a01e1cf8a907060af34a43968967ea2338dd07780015e57",
+      "query_sha256_expected": "77c987f697a925143a01e1cf8a907060af34a43968967ea2338dd07780015e57",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n5.P_DEV_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n5.S",
+      "source_sha256_actual": "ce2bfe1065c0916dea57a3b40a8ea704faf7eb18bf6cb189291704df46b696af",
+      "source_sha256_expected": "ce2bfe1065c0916dea57a3b40a8ea704faf7eb18bf6cb189291704df46b696af",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n5",
+      "task": "arm.bignum_demont_dev_n5.P_DEV_N5_CORRECT",
+      "theorem": "P_DEV_N5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n6.P_DEV_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n6.txt",
+        "--theorem",
+        "P_DEV_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n6.o",
+      "object_sha256_actual": "a3beb44eb433cbb73e66b5d5f237a0a8162e7a59656fd1cd2afc6372a4b4463c",
+      "object_sha256_expected": "a3beb44eb433cbb73e66b5d5f237a0a8162e7a59656fd1cd2afc6372a4b4463c",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n6.txt",
+      "query_sha256_actual": "babafbe52575913373b2a4f76d37884dc0001e9166cfc028423dd546905d60e3",
+      "query_sha256_expected": "babafbe52575913373b2a4f76d37884dc0001e9166cfc028423dd546905d60e3",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n6.P_DEV_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n6.S",
+      "source_sha256_actual": "8070e90f5f4197adb08da5feaaa3a468279afe1e5d22a0aa269ce63439eeeb9e",
+      "source_sha256_expected": "8070e90f5f4197adb08da5feaaa3a468279afe1e5d22a0aa269ce63439eeeb9e",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n6",
+      "task": "arm.bignum_demont_dev_n6.P_DEV_N6_CORRECT",
+      "theorem": "P_DEV_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n7.P_DEV_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n7.txt",
+        "--theorem",
+        "P_DEV_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n7.o",
+      "object_sha256_actual": "ef0c4db6315de7bc20cfb63367247e6e5a197955150828951b9f84e48ddf3463",
+      "object_sha256_expected": "ef0c4db6315de7bc20cfb63367247e6e5a197955150828951b9f84e48ddf3463",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n7.txt",
+      "query_sha256_actual": "bb4818340a62a37d92eef321487985127b8ea70b5c9bab02d0cb825f5e319656",
+      "query_sha256_expected": "bb4818340a62a37d92eef321487985127b8ea70b5c9bab02d0cb825f5e319656",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n7.P_DEV_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n7.S",
+      "source_sha256_actual": "e410d607ff4c80924bee855dc60dacf55ede570bc33243ba7add45cc21ab78a8",
+      "source_sha256_expected": "e410d607ff4c80924bee855dc60dacf55ede570bc33243ba7add45cc21ab78a8",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n7",
+      "task": "arm.bignum_demont_dev_n7.P_DEV_N7_CORRECT",
+      "theorem": "P_DEV_N7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n8.P_DEV_N8_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n8.txt",
+        "--theorem",
+        "P_DEV_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n8.o",
+      "object_sha256_actual": "b4c704415a15a3e07eed10e064b28ace63f6b3cf4767cd7fd4215194870b84a8",
+      "object_sha256_expected": "b4c704415a15a3e07eed10e064b28ace63f6b3cf4767cd7fd4215194870b84a8",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n8.txt",
+      "query_sha256_actual": "d7a5ff3bdadf208fa9c878d9669e0fcdda9a8908afc4e0d97defc76003800f46",
+      "query_sha256_expected": "d7a5ff3bdadf208fa9c878d9669e0fcdda9a8908afc4e0d97defc76003800f46",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n8.P_DEV_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n8.S",
+      "source_sha256_actual": "c4ae061fa21c863efe489afb8614f5570012d190631d2c837594919c649a9e87",
+      "source_sha256_expected": "c4ae061fa21c863efe489afb8614f5570012d190631d2c837594919c649a9e87",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N8_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n8",
+      "task": "arm.bignum_demont_dev_n8.P_DEV_N8_CORRECT",
+      "theorem": "P_DEV_N8_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_dev_n9.P_DEV_N9_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_dev_n9.txt",
+        "--theorem",
+        "P_DEV_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_dev_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/mont/bignum_demont_dev_n9.o",
+      "object_sha256_actual": "b51271cb5c8de855de67aa56af8040eab2fc58d936867b7470d601ca57056e7d",
+      "object_sha256_expected": "b51271cb5c8de855de67aa56af8040eab2fc58d936867b7470d601ca57056e7d",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_dev_n9.txt",
+      "query_sha256_actual": "4c055c195c287549751edd243f73a51830005af9767ce481034f42c64577b635",
+      "query_sha256_expected": "4c055c195c287549751edd243f73a51830005af9767ce481034f42c64577b635",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_dev_n9.P_DEV_N9_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_dev_n9.S",
+      "source_sha256_actual": "f1f71d2edd3dea80d6f9d6d0950cf02317675dc08c43442fb90eb3c0edd5efdc",
+      "source_sha256_expected": "f1f71d2edd3dea80d6f9d6d0950cf02317675dc08c43442fb90eb3c0edd5efdc",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_N9_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_dev_n9",
+      "task": "arm.bignum_demont_dev_n9.P_DEV_N9_CORRECT",
+      "theorem": "P_DEV_N9_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs15_n5.P_DEV_SFS15_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs15_n5.txt",
+        "--theorem",
+        "P_DEV_SFS15_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs15_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs15_n5.o",
+      "object_sha256_actual": "99fa79fa0f44290844eade6af56c4f067e47755230693357c55dc61b23da69e1",
+      "object_sha256_expected": "99fa79fa0f44290844eade6af56c4f067e47755230693357c55dc61b23da69e1",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs15_n5.txt",
+      "query_sha256_actual": "a43c8a88a7b9e3b3a3c5aa752359748b7d144101181eb1b884e1e33a88118a18",
+      "query_sha256_expected": "a43c8a88a7b9e3b3a3c5aa752359748b7d144101181eb1b884e1e33a88118a18",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs15_n5.P_DEV_SFS15_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs15_n5.S",
+      "source_sha256_actual": "1cceae1c932260326f24f6794c67fc1c9ab4b7509b70d0b839a8b11cff1d9c65",
+      "source_sha256_expected": "1cceae1c932260326f24f6794c67fc1c9ab4b7509b70d0b839a8b11cff1d9c65",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS15_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs15_n5",
+      "task": "arm.bignum_demont_sfs15_n5.P_DEV_SFS15_N5_CORRECT",
+      "theorem": "P_DEV_SFS15_N5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs15_n6.P_DEV_SFS15_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs15_n6.txt",
+        "--theorem",
+        "P_DEV_SFS15_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs15_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs15_n6.o",
+      "object_sha256_actual": "3644d2d1e40c6a06312d2796f56b5035e5c86365732823ba0ef786ff0f2b3e92",
+      "object_sha256_expected": "3644d2d1e40c6a06312d2796f56b5035e5c86365732823ba0ef786ff0f2b3e92",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs15_n6.txt",
+      "query_sha256_actual": "451d2aecfab1c557e3d62c276e4e1d56336ab20a48d51f83c7390bdc76705bd9",
+      "query_sha256_expected": "451d2aecfab1c557e3d62c276e4e1d56336ab20a48d51f83c7390bdc76705bd9",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs15_n6.P_DEV_SFS15_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs15_n6.S",
+      "source_sha256_actual": "56dfd30d60ac4cf6a14a8b2d3e8c7e39d145c7e1623c776277cdbe9faf9f4f55",
+      "source_sha256_expected": "56dfd30d60ac4cf6a14a8b2d3e8c7e39d145c7e1623c776277cdbe9faf9f4f55",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS15_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs15_n6",
+      "task": "arm.bignum_demont_sfs15_n6.P_DEV_SFS15_N6_CORRECT",
+      "theorem": "P_DEV_SFS15_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs15_n7.P_DEV_SFS15_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs15_n7.txt",
+        "--theorem",
+        "P_DEV_SFS15_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs15_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs15_n7.o",
+      "object_sha256_actual": "089f0c1a353495e0688a8c6f39ab4bcb1ebc24300d4c23d94e3f34813dab8496",
+      "object_sha256_expected": "089f0c1a353495e0688a8c6f39ab4bcb1ebc24300d4c23d94e3f34813dab8496",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs15_n7.txt",
+      "query_sha256_actual": "f51522af7ab1316d523af022b29b02e148677f9eb012f2a0be3214e95621cbcd",
+      "query_sha256_expected": "f51522af7ab1316d523af022b29b02e148677f9eb012f2a0be3214e95621cbcd",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs15_n7.P_DEV_SFS15_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs15_n7.S",
+      "source_sha256_actual": "68bab2a85dcd77dc4c7ba65c1cbd0a03f805d8fcbc9526909a87590071ea0225",
+      "source_sha256_expected": "68bab2a85dcd77dc4c7ba65c1cbd0a03f805d8fcbc9526909a87590071ea0225",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS15_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs15_n7",
+      "task": "arm.bignum_demont_sfs15_n7.P_DEV_SFS15_N7_CORRECT",
+      "theorem": "P_DEV_SFS15_N7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs32_n5.P_DEV_SFS32_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs32_n5.txt",
+        "--theorem",
+        "P_DEV_SFS32_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs32_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs32_n5.o",
+      "object_sha256_actual": "529df3b959239ce77a054946d649af808c39efd8917e56cdc100d311bf62c1cc",
+      "object_sha256_expected": "529df3b959239ce77a054946d649af808c39efd8917e56cdc100d311bf62c1cc",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs32_n5.txt",
+      "query_sha256_actual": "93d78503be37437b0b2eff1ebe9f66edb4faa2b980f12cb16320dbf6ff209f1e",
+      "query_sha256_expected": "93d78503be37437b0b2eff1ebe9f66edb4faa2b980f12cb16320dbf6ff209f1e",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs32_n5.P_DEV_SFS32_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs32_n5.S",
+      "source_sha256_actual": "3e4a019a2f2e1390654a1af6f22ee98d053da7c8018aad5d3edb8486bbe8843e",
+      "source_sha256_expected": "3e4a019a2f2e1390654a1af6f22ee98d053da7c8018aad5d3edb8486bbe8843e",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS32_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs32_n5",
+      "task": "arm.bignum_demont_sfs32_n5.P_DEV_SFS32_N5_CORRECT",
+      "theorem": "P_DEV_SFS32_N5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs32_n6.P_DEV_SFS32_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs32_n6.txt",
+        "--theorem",
+        "P_DEV_SFS32_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs32_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs32_n6.o",
+      "object_sha256_actual": "3676fd4076c13d49d40b3db17cc154ffa16befd04d2753e2d5a7f35238b25fbd",
+      "object_sha256_expected": "3676fd4076c13d49d40b3db17cc154ffa16befd04d2753e2d5a7f35238b25fbd",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs32_n6.txt",
+      "query_sha256_actual": "653e776e48ee7e79f16b7a421405067e92340438ef0d9420da7a375055082b42",
+      "query_sha256_expected": "653e776e48ee7e79f16b7a421405067e92340438ef0d9420da7a375055082b42",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs32_n6.P_DEV_SFS32_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs32_n6.S",
+      "source_sha256_actual": "1a7ec6c9892e39306417dd3d3c5c237189e86d717d10905140484fbe4e0a65ef",
+      "source_sha256_expected": "1a7ec6c9892e39306417dd3d3c5c237189e86d717d10905140484fbe4e0a65ef",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS32_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs32_n6",
+      "task": "arm.bignum_demont_sfs32_n6.P_DEV_SFS32_N6_CORRECT",
+      "theorem": "P_DEV_SFS32_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_demont_sfs32_n7.P_DEV_SFS32_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_sfs32_n7.txt",
+        "--theorem",
+        "P_DEV_SFS32_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_sfs32_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "special_form",
+      "object": "research/dev-corpus/mont/bignum_demont_sfs32_n7.o",
+      "object_sha256_actual": "949ddba90bab0fa8514ac7fbccac99fc1acbe2d52312a6d558f2d56587556493",
+      "object_sha256_expected": "949ddba90bab0fa8514ac7fbccac99fc1acbe2d52312a6d558f2d56587556493",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_sfs32_n7.txt",
+      "query_sha256_actual": "546f6a3d6508bc2369bb758b9844926c58ccce8525cf2b039ba6c8e15d6d7613",
+      "query_sha256_expected": "546f6a3d6508bc2369bb758b9844926c58ccce8525cf2b039ba6c8e15d6d7613",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_demont_sfs32_n7.P_DEV_SFS32_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_sfs32_n7.S",
+      "source_sha256_actual": "3b9454f9368b2a7ccbf7e796a85cb041a74cf33a845131d56c0c75fc5f011194",
+      "source_sha256_expected": "3b9454f9368b2a7ccbf7e796a85cb041a74cf33a845131d56c0c75fc5f011194",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=arm task=P_DEV_SFS32_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_sfs32_n7",
+      "task": "arm.bignum_demont_sfs32_n7.P_DEV_SFS32_N7_CORRECT",
+      "theorem": "P_DEV_SFS32_N7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT",
+        "--op",
+        "madd",
+        "--query",
+        "research/dev-corpus/mont/query_madd_n4.txt",
+        "--theorem",
+        "BIGNUM_MADD_DEV_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_madd_dev_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: unrecognised postcondition equality shape",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: unrecognised postcondition equality shape); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "madd.widths",
+      "object": "research/dev-corpus/mont/bignum_madd_dev_n4.o",
+      "object_sha256_actual": "29c05a9a3d974c917956134d729198054f4aea9d175d745b923b8427e47f64ff",
+      "object_sha256_expected": "29c05a9a3d974c917956134d729198054f4aea9d175d745b923b8427e47f64ff",
+      "op": "madd",
+      "query": "research/dev-corpus/mont/query_madd_n4.txt",
+      "query_sha256_actual": "7914ecfd565b69f9b7a2e876931076b9dd65c4a840ecd0bdcc11398976f05ff9",
+      "query_sha256_expected": "7914ecfd565b69f9b7a2e876931076b9dd65c4a840ecd0bdcc11398976f05ff9",
+      "reason": "unrecognised postcondition equality shape",
+      "returncode": 1,
+      "row_id": "arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_madd_dev_n4.S",
+      "source_sha256_actual": "0810b2beb61c5d3f1a777283f32f2a3ff5a049e6c81435bd1a78ecac59417f8b",
+      "source_sha256_expected": "0810b2beb61c5d3f1a777283f32f2a3ff5a049e6c81435bd1a78ecac59417f8b",
+      "status": "drifted",
+      "stderr": "unrecognised postcondition equality shape\n",
+      "stdout": "",
+      "symbol": "bignum_madd_dev_n4",
+      "task": "arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT",
+      "theorem": "BIGNUM_MADD_DEV_N4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n4.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n4.o",
+      "object_sha256_actual": "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+      "object_sha256_expected": "81a432bf8f380a89511770687f92b493b12c678805c081a8b7ef854d89ff862b",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n4.txt",
+      "query_sha256_actual": "3b2f1d1e179643d3d5158e2e716a525f3f57491db4d0ae6af838446e973e54ab",
+      "query_sha256_expected": "3b2f1d1e179643d3d5158e2e716a525f3f57491db4d0ae6af838446e973e54ab",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n4.S",
+      "source_sha256_actual": "a3f3644b5473fbe51ef0aa99081e059c2491896718f3a4b611ae1304e48f509e",
+      "source_sha256_expected": "a3f3644b5473fbe51ef0aa99081e059c2491896718f3a4b611ae1304e48f509e",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-no-nprime-multiply op=montmul limbs=4\n",
+      "symbol": "bignum_montmul_dev_n4",
+      "task": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n5.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n5.o",
+      "object_sha256_actual": "5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699",
+      "object_sha256_expected": "5d996ebed31ce045308b2ec21f217d2324fc5a23c5197d4dd09542b944659699",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n5.txt",
+      "query_sha256_actual": "ca721845a2b0974d96e5f871c59e6f8fcdbd2a02bbe5f7d4a9ef211bb7bd70be",
+      "query_sha256_expected": "ca721845a2b0974d96e5f871c59e6f8fcdbd2a02bbe5f7d4a9ef211bb7bd70be",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n5.S",
+      "source_sha256_actual": "555649ffa36fc69631ea7ae7b452a91ccff79b90f5ecb019ee757153a41c8601",
+      "source_sha256_expected": "555649ffa36fc69631ea7ae7b452a91ccff79b90f5ecb019ee757153a41c8601",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-limb-count op=montmul limbs=5\n",
+      "symbol": "bignum_montmul_dev_n5",
+      "task": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N5_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n6.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n6.o",
+      "object_sha256_actual": "4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1",
+      "object_sha256_expected": "4337f75c6610a25a76d2fcf4e0c7b80dee9d3ef3375a9cbea567ea1c142bb0f1",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n6.txt",
+      "query_sha256_actual": "de1f357b3f20f3878c58b1f606ea8564a4d50e944f5522ca0bbdf8f82dfab5ef",
+      "query_sha256_expected": "de1f357b3f20f3878c58b1f606ea8564a4d50e944f5522ca0bbdf8f82dfab5ef",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n6.S",
+      "source_sha256_actual": "1fb8da2299ee73f6af4c5e0d7908c2fc58fc32daa0d35615e3fdb71f58d0b825",
+      "source_sha256_expected": "1fb8da2299ee73f6af4c5e0d7908c2fc58fc32daa0d35615e3fdb71f58d0b825",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-no-nprime-multiply)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-no-nprime-multiply op=montmul limbs=6\n",
+      "symbol": "bignum_montmul_dev_n6",
+      "task": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n7.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n7.o",
+      "object_sha256_actual": "aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e",
+      "object_sha256_expected": "aa46f09e64c9d8bff6d0f83ece08de9ed7da275ab0c6fa1bdc51a0612407a16e",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n7.txt",
+      "query_sha256_actual": "df25e98c06ca381d945ccedc637d3788740ad299fcc40c21fe3782d0e062cbcd",
+      "query_sha256_expected": "df25e98c06ca381d945ccedc637d3788740ad299fcc40c21fe3782d0e062cbcd",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n7.S",
+      "source_sha256_actual": "58a1e14cf01a2c2e6ffe9cfcb1390030f16dc7109bdff412cdd2ddf232ae15da",
+      "source_sha256_expected": "58a1e14cf01a2c2e6ffe9cfcb1390030f16dc7109bdff412cdd2ddf232ae15da",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-limb-count op=montmul limbs=7\n",
+      "symbol": "bignum_montmul_dev_n7",
+      "task": "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N7_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n8.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n8.o",
+      "object_sha256_actual": "f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d",
+      "object_sha256_expected": "f00dfb60056f477a9aa4fefb8ffefd719d4ae2d3dc8d998b2a373eae071dc30d",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n8.txt",
+      "query_sha256_actual": "70e1f31e9b03eb11dda4482b2601c6f0ffc99c02d38712279ea2c485168496e7",
+      "query_sha256_expected": "70e1f31e9b03eb11dda4482b2601c6f0ffc99c02d38712279ea2c485168496e7",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n8.S",
+      "source_sha256_actual": "29d34b86489957ab2ed7f265749c8e712182b9881140cbe2d7206d040c66bde8",
+      "source_sha256_expected": "29d34b86489957ab2ed7f265749c8e712182b9881140cbe2d7206d040c66bde8",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-limb-count op=montmul limbs=8\n",
+      "symbol": "bignum_montmul_dev_n8",
+      "task": "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N8_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+        "--op",
+        "montmul",
+        "--query",
+        "research/dev-corpus/mont/query_montmul_n9.txt",
+        "--theorem",
+        "BIGNUM_MONTMUL_DEV_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_montmul_dev_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: REFUSED by structure: \"arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "montmul.widths",
+      "object": "research/dev-corpus/mont/bignum_montmul_dev_n9.o",
+      "object_sha256_actual": "393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da",
+      "object_sha256_expected": "393d46756262c058a4628130affc0f7fb9b09e33f86345a78788273838ac20da",
+      "op": "montmul",
+      "query": "research/dev-corpus/mont/query_montmul_n9.txt",
+      "query_sha256_actual": "69779b14bce4f9e1a93a2d426c0309bcfe826a89925c07c27b0e320aa8876255",
+      "query_sha256_expected": "69779b14bce4f9e1a93a2d426c0309bcfe826a89925c07c27b0e320aa8876255",
+      "reason": "REFUSED by structure: \"arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)",
+      "returncode": 1,
+      "row_id": "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+      "sealed_manifest": "research/dev-corpus/mont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/mont/bignum_montmul_dev_n9.S",
+      "source_sha256_actual": "e8008cd3eb6050dbec2966460bb12f263a5b3824499b927aee9e5a5bacaa78f4",
+      "source_sha256_expected": "e8008cd3eb6050dbec2966460bb12f263a5b3824499b927aee9e5a5bacaa78f4",
+      "status": "drifted",
+      "stderr": "REFUSED by structure: \"arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT\" (montmul) is a Montgomery statement whose decoded plan has no sound close (reason=montgomery-word-limb-count)\n",
+      "stdout": "ROUTE_REASON reason=montgomery-word-limb-count op=montmul limbs=9\n",
+      "symbol": "bignum_montmul_dev_n9",
+      "task": "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+      "theorem": "BIGNUM_MONTMUL_DEV_N9_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont/query_tomont_dev_n6.txt",
+        "--theorem",
+        "P_TOMONT_DEV_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont/bignum_tomont_dev_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "tomont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/tomont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont/bignum_tomont_dev_n6.o",
+      "object_sha256_actual": "04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e",
+      "object_sha256_expected": "04b3571a737780fe0444be83bfad979d9503186c6c91f2c290ccbb6477e42a4e",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont/query_tomont_dev_n6.txt",
+      "query_sha256_actual": "85347c6fb07396cd8afa878770176c7e9524fe93405677fc55b6cbb35f3e168d",
+      "query_sha256_expected": "85347c6fb07396cd8afa878770176c7e9524fe93405677fc55b6cbb35f3e168d",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont/bignum_tomont_dev_n6.S",
+      "source_sha256_actual": "e531bbcd28ceea7376f4fa6118b104c2f2e2f6f18e58caf662bcdf187d6cc974",
+      "source_sha256_expected": "e531bbcd28ceea7376f4fa6118b104c2f2e2f6f18e58caf662bcdf187d6cc974",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=6 last=70\nPLAN_ONLY arch=arm task=arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_dev_n6",
+      "task": "arm.bignum_tomont_dev_n6.P_TOMONT_DEV_N6_CORRECT",
+      "theorem": "P_TOMONT_DEV_N6_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont/query_tomont_dev_n9.txt",
+        "--theorem",
+        "P_TOMONT_DEV_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont/bignum_tomont_dev_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "tomont",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/tomont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont/bignum_tomont_dev_n9.o",
+      "object_sha256_actual": "56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70",
+      "object_sha256_expected": "56e97e635f5ffd38e963d5210331d1c408347997080e669b7487593a77ef8d70",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont/query_tomont_dev_n9.txt",
+      "query_sha256_actual": "000c7e22fa2f04dd052759f1f86e837a0a16f2c43579541f5b1d093963a5246d",
+      "query_sha256_expected": "000c7e22fa2f04dd052759f1f86e837a0a16f2c43579541f5b1d093963a5246d",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont/bignum_tomont_dev_n9.S",
+      "source_sha256_actual": "9e584c6126909fb62cccf091e5e12fc9067360e92228a4337a59116c620c3af4",
+      "source_sha256_expected": "9e584c6126909fb62cccf091e5e12fc9067360e92228a4337a59116c620c3af4",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=9 last=100\nPLAN_ONLY arch=arm task=arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_dev_n9",
+      "task": "arm.bignum_tomont_dev_n9.P_TOMONT_DEV_N9_CORRECT",
+      "theorem": "P_TOMONT_DEV_N9_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+        "--theorem",
+        "P_TOMONT_REAL_P384_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont-real",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "all-semantic-compatibility-dimensions-yes",
+          "status": "yes"
+        },
+        "independently_checkable": {
+          "reason": "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence",
+          "status": "yes"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "construction-record-emitter-reproduces=true",
+          "status": "yes"
+        }
+      },
+      "construction_record": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT.construction.json",
+      "construction_record_sha256": "1d2626db309229ebdfb2ac99db72349883844d99f67253db73fc069a3646eae9",
+      "construction_record_verdict_status": "CHECKED",
+      "corpus": "tomont-real",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/tomont-real/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+      "object_sha256_actual": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+      "object_sha256_expected": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+      "query_sha256_actual": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0",
+      "query_sha256_expected": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont-real/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont-real/bignum_tomont_real_p384.S",
+      "source_sha256_actual": "441da355778a24e8652c921efca19536af179238597f4ccb786fd75d1f5d3c58",
+      "source_sha256_expected": "441da355778a24e8652c921efca19536af179238597f4ccb786fd75d1f5d3c58",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=6 last=224\nPLAN_ONLY arch=arm task=arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_real_p384",
+      "task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "theorem": "P_TOMONT_REAL_P384_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "command": [
+        "target/release/emit",
+        "--task",
+        "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+        "--theorem",
+        "P_TOMONT_REAL_P521_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont-real",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "all-semantic-compatibility-dimensions-yes",
+          "status": "yes"
+        },
+        "independently_checkable": {
+          "reason": "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence",
+          "status": "yes"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "construction-record-emitter-reproduces=true",
+          "status": "yes"
+        }
+      },
+      "construction_record": "research/dev-corpus/tomont-real/construction-records/arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT.construction.json",
+      "construction_record_sha256": "5f3e70a3e63a2f07d042c9ab0161ca9af09e708763fdb5ff37bd4e380abd83cc",
+      "construction_record_verdict_status": "CHECKED",
+      "corpus": "tomont-real",
+      "emitter": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "manifest": "research/dev-corpus/tomont-real/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+      "object_sha256_actual": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+      "object_sha256_expected": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+      "query_sha256_actual": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
+      "query_sha256_expected": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont-real/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont-real/bignum_tomont_real_p521.S",
+      "source_sha256_actual": "665fae9d3c98d08d59cbdc839667ae35bf6c8705869c045d7a97fc3e377daa76",
+      "source_sha256_expected": "665fae9d3c98d08d59cbdc839667ae35bf6c8705869c045d7a97fc3e377daa76",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=9 last=167\nPLAN_ONLY arch=arm task=arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_real_p521",
+      "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "theorem": "P_TOMONT_REAL_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p384.txt",
+        "--theorem",
+        "P_CMUL_REAL_X86_P384_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p384.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul-real",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "all-semantic-compatibility-dimensions-yes",
+          "status": "yes"
+        },
+        "independently_checkable": {
+          "reason": "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence",
+          "status": "yes"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "construction-record-emitter-reproduces=true",
+          "status": "yes"
+        }
+      },
+      "construction_record": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json",
+      "construction_record_sha256": "03168a782d7764fb71bae2f1b028ed3df24a6b03e8eda0709b05fda00ddc3d37",
+      "construction_record_verdict_status": "CHECKED",
+      "corpus": "cmul-real",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/cmul-real/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p384.o",
+      "object_sha256_actual": "fba2f67a45bfcd16c596d5216c62ccd76645b8be5ca47158f8068027ca7346d1",
+      "object_sha256_expected": "fba2f67a45bfcd16c596d5216c62ccd76645b8be5ca47158f8068027ca7346d1",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p384.txt",
+      "query_sha256_actual": "0ab1682f37e880770a254ef7d2f349cb94c708edf7c3c4f3690738c5293c80c2",
+      "query_sha256_expected": "0ab1682f37e880770a254ef7d2f349cb94c708edf7c3c4f3690738c5293c80c2",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul-real/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p384.S",
+      "source_sha256_actual": "10ededb1fee940ecd6092c25c704d5639ee3533f110ebdd84cbd6fc00973f395",
+      "source_sha256_expected": "10ededb1fee940ecd6092c25c704d5639ee3533f110ebdd84cbd6fc00973f395",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod-x86 limbs=6 last=216\nPLAN_ONLY arch=x86 task=x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT op=cmul out=unwritten\n",
+      "symbol": "bignum_cmul_real_x86_p384",
+      "task": "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT",
+      "theorem": "P_CMUL_REAL_X86_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p521.txt",
+        "--theorem",
+        "P_CMUL_REAL_X86_P521_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p521.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul-real",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "all-semantic-compatibility-dimensions-yes",
+          "status": "yes"
+        },
+        "independently_checkable": {
+          "reason": "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence",
+          "status": "yes"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "construction-record-emitter-reproduces=true",
+          "status": "yes"
+        }
+      },
+      "construction_record": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT.construction.json",
+      "construction_record_sha256": "d30ba45409a5c5ace215242f23cd01b249813338623f0d928802bdafec1aceb6",
+      "construction_record_verdict_status": "CHECKED",
+      "corpus": "cmul-real",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/cmul-real/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p521.o",
+      "object_sha256_actual": "c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8",
+      "object_sha256_expected": "c5d1a0cdec83f9b5951696d831479a15e018399e17ede50c37f217b21c90c2a8",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul-real/query_bignum_cmul_real_x86_p521.txt",
+      "query_sha256_actual": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f",
+      "query_sha256_expected": "99c372e73b929c845d738fb481d2221c977e5dc0869840c929b27030ca34f40f",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul-real/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul-real/bignum_cmul_real_x86_p521.S",
+      "source_sha256_actual": "cc91c7e9e8849e4b1b90354351a2d8d5cf949f9fb0f330e459be00616a61351c",
+      "source_sha256_expected": "cc91c7e9e8849e4b1b90354351a2d8d5cf949f9fb0f330e459be00616a61351c",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod-x86 limbs=9 last=209\nPLAN_ONLY arch=x86 task=x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT op=cmul out=unwritten\n",
+      "symbol": "bignum_cmul_real_x86_p521",
+      "task": "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT",
+      "theorem": "P_CMUL_REAL_X86_P521_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul/query_x86_cmul_n6.txt",
+        "--theorem",
+        "P_CMUL_X86_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul/bignum_cmul_x86_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "cmul",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/cmul/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul/bignum_cmul_x86_n6.o",
+      "object_sha256_actual": "b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
+      "object_sha256_expected": "b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul/query_x86_cmul_n6.txt",
+      "query_sha256_actual": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
+      "query_sha256_expected": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
+      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
+      "returncode": 1,
+      "row_id": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n6.S",
+      "source_sha256_actual": "d29dde6001f386f907a1bf329c9d952cc16b46e9f632279a570679e8d8a428da",
+      "source_sha256_expected": "d29dde6001f386f907a1bf329c9d952cc16b46e9f632279a570679e8d8a428da",
+      "status": "drifted",
+      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\n",
+      "stdout": "",
+      "symbol": "bignum_cmul_x86_n6",
+      "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
+      "theorem": "P_CMUL_X86_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
+        "--op",
+        "cmul",
+        "--query",
+        "research/dev-corpus/cmul/query_x86_cmul_n9.txt",
+        "--theorem",
+        "P_CMUL_X86_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/cmul/bignum_cmul_x86_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/cmul",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
+          "status": "no"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "no"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "cmul",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/cmul/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/cmul/bignum_cmul_x86_n9.o",
+      "object_sha256_actual": "1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
+      "object_sha256_expected": "1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
+      "op": "cmul",
+      "query": "research/dev-corpus/cmul/query_x86_cmul_n9.txt",
+      "query_sha256_actual": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
+      "query_sha256_expected": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
+      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
+      "returncode": 1,
+      "row_id": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
+      "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n9.S",
+      "source_sha256_actual": "2b7c82066778b5bf1bd8c044b6a9c9695cb1137f9b926576a8710dc9e1140b97",
+      "source_sha256_expected": "2b7c82066778b5bf1bd8c044b6a9c9695cb1137f9b926576a8710dc9e1140b97",
+      "status": "drifted",
+      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []\n",
+      "stdout": "",
+      "symbol": "bignum_cmul_x86_n9",
+      "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
+      "theorem": "P_CMUL_X86_N9_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n4.BIGNUM_DEMONT_X86_ADX_N4_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n4.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n4.o",
+      "object_sha256_actual": "db42ed9ed5026a996ee140b4f461b2fff7633e20fea092e24bdd703f753e24ac",
+      "object_sha256_expected": "db42ed9ed5026a996ee140b4f461b2fff7633e20fea092e24bdd703f753e24ac",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n4.txt",
+      "query_sha256_actual": "19ea20553160d79e7234c0f9b07052d7541bf152b10d3102de641f99696eb79b",
+      "query_sha256_expected": "19ea20553160d79e7234c0f9b07052d7541bf152b10d3102de641f99696eb79b",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n4.BIGNUM_DEMONT_X86_ADX_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n4.S",
+      "source_sha256_actual": "2468dd850cf1e9b13596a6bd8479a652bba84596d71821db83f0a4479b763350",
+      "source_sha256_expected": "2468dd850cf1e9b13596a6bd8479a652bba84596d71821db83f0a4479b763350",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N4_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n4",
+      "task": "x86.bignum_demont_x86_adx_n4.BIGNUM_DEMONT_X86_ADX_N4_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n5.BIGNUM_DEMONT_X86_ADX_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n5.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n5.o",
+      "object_sha256_actual": "85239869f71b183d4dea693b8b4f36c76747def45c720f2def0a26506fbaaf1a",
+      "object_sha256_expected": "85239869f71b183d4dea693b8b4f36c76747def45c720f2def0a26506fbaaf1a",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n5.txt",
+      "query_sha256_actual": "4d716b8c01f2e3fbd48cf58c0aebb8d7b357f803237c08467ebe29bff2949f62",
+      "query_sha256_expected": "4d716b8c01f2e3fbd48cf58c0aebb8d7b357f803237c08467ebe29bff2949f62",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n5.BIGNUM_DEMONT_X86_ADX_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n5.S",
+      "source_sha256_actual": "c3739af32587740ea14f11852a7a89ae2ec734f07e6774b294605bfa50f2a837",
+      "source_sha256_expected": "c3739af32587740ea14f11852a7a89ae2ec734f07e6774b294605bfa50f2a837",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n5",
+      "task": "x86.bignum_demont_x86_adx_n5.BIGNUM_DEMONT_X86_ADX_N5_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N5_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n6.BIGNUM_DEMONT_X86_ADX_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n6.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n6.o",
+      "object_sha256_actual": "673e3c250fbb7c4fbc498511bf6581cdfe58b08e0102944f1c5ceb05a64fee60",
+      "object_sha256_expected": "673e3c250fbb7c4fbc498511bf6581cdfe58b08e0102944f1c5ceb05a64fee60",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n6.txt",
+      "query_sha256_actual": "10c9305e2530edec4b683f68728e87d9e00d777ac98c37947da21ad0989638c1",
+      "query_sha256_expected": "10c9305e2530edec4b683f68728e87d9e00d777ac98c37947da21ad0989638c1",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n6.BIGNUM_DEMONT_X86_ADX_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n6.S",
+      "source_sha256_actual": "350f9268fe3ddd70b6125628fe1422f3ed08bd3b2011d55e78b03e2c613c2471",
+      "source_sha256_expected": "350f9268fe3ddd70b6125628fe1422f3ed08bd3b2011d55e78b03e2c613c2471",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n6",
+      "task": "x86.bignum_demont_x86_adx_n6.BIGNUM_DEMONT_X86_ADX_N6_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n7.BIGNUM_DEMONT_X86_ADX_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n7.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n7.o",
+      "object_sha256_actual": "6e03906fc8cb34f5340d72a78c9b9c52308902ce1a805a297cff0a9f4fecc2b6",
+      "object_sha256_expected": "6e03906fc8cb34f5340d72a78c9b9c52308902ce1a805a297cff0a9f4fecc2b6",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n7.txt",
+      "query_sha256_actual": "e88a359d1da419df61f2275e270d86369346b6c8bd3472f5d9e7960dbfa5e23e",
+      "query_sha256_expected": "e88a359d1da419df61f2275e270d86369346b6c8bd3472f5d9e7960dbfa5e23e",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n7.BIGNUM_DEMONT_X86_ADX_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n7.S",
+      "source_sha256_actual": "b6562983b9ad1051ffdf379204057e1511d09c13b5efe21af3aacad65b73befc",
+      "source_sha256_expected": "b6562983b9ad1051ffdf379204057e1511d09c13b5efe21af3aacad65b73befc",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n7",
+      "task": "x86.bignum_demont_x86_adx_n7.BIGNUM_DEMONT_X86_ADX_N7_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N7_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n8.BIGNUM_DEMONT_X86_ADX_N8_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n8.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n8.o",
+      "object_sha256_actual": "66cf1cdbb197d2f99381d37635f5e9fcbf299fb306b2293ad216b22c001d1ea3",
+      "object_sha256_expected": "66cf1cdbb197d2f99381d37635f5e9fcbf299fb306b2293ad216b22c001d1ea3",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n8.txt",
+      "query_sha256_actual": "5314fce86b7c9a6285e8b731a4940131b44c2cebc3fd425949c6fd3a8c289a65",
+      "query_sha256_expected": "5314fce86b7c9a6285e8b731a4940131b44c2cebc3fd425949c6fd3a8c289a65",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n8.BIGNUM_DEMONT_X86_ADX_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n8.S",
+      "source_sha256_actual": "51d450ab8a98328eebe95c619772c6aacf6b52d27ba241fb32d3b88f03c612a7",
+      "source_sha256_expected": "51d450ab8a98328eebe95c619772c6aacf6b52d27ba241fb32d3b88f03c612a7",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N8_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n8",
+      "task": "x86.bignum_demont_x86_adx_n8.BIGNUM_DEMONT_X86_ADX_N8_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N8_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_adx_n9.BIGNUM_DEMONT_X86_ADX_N9_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_adx_n9.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_ADX_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_adx_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_adx_n9.o",
+      "object_sha256_actual": "1189a347912c005c683fcf939e5998c604f004541f87cc7c5295ff41b9cabed1",
+      "object_sha256_expected": "1189a347912c005c683fcf939e5998c604f004541f87cc7c5295ff41b9cabed1",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_adx_n9.txt",
+      "query_sha256_actual": "b48d7425ffdb51556529d7e0ab21d8e8fd590dea9b1699acfbc06dd8a88d02c8",
+      "query_sha256_expected": "b48d7425ffdb51556529d7e0ab21d8e8fd590dea9b1699acfbc06dd8a88d02c8",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_adx_n9.BIGNUM_DEMONT_X86_ADX_N9_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_adx_n9.S",
+      "source_sha256_actual": "33368ffc27fb9cd7318c124782eb3f0ad13141fb5f8a667da493e405ad7ad517",
+      "source_sha256_expected": "33368ffc27fb9cd7318c124782eb3f0ad13141fb5f8a667da493e405ad7ad517",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_ADX_N9_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_adx_n9",
+      "task": "x86.bignum_demont_x86_adx_n9.BIGNUM_DEMONT_X86_ADX_N9_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_ADX_N9_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n4.BIGNUM_DEMONT_X86_LG_N4_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n4.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n4.o",
+      "object_sha256_actual": "f89c485f7550d4ff98f09b85f5bfcec53502dc349c0a1314029e3d408a68b928",
+      "object_sha256_expected": "f89c485f7550d4ff98f09b85f5bfcec53502dc349c0a1314029e3d408a68b928",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n4.txt",
+      "query_sha256_actual": "41e8e49c3e5bb5d38a2c525bd250d53d705a47125409c1c65fa3d41c636ba2cf",
+      "query_sha256_expected": "41e8e49c3e5bb5d38a2c525bd250d53d705a47125409c1c65fa3d41c636ba2cf",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n4.BIGNUM_DEMONT_X86_LG_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n4.S",
+      "source_sha256_actual": "99a65bb9387227b6b11b599b1814a2e6f235c4337c6f3142a34cd28111f990fb",
+      "source_sha256_expected": "99a65bb9387227b6b11b599b1814a2e6f235c4337c6f3142a34cd28111f990fb",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N4_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n4",
+      "task": "x86.bignum_demont_x86_lg_n4.BIGNUM_DEMONT_X86_LG_N4_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n5.BIGNUM_DEMONT_X86_LG_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n5.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n5.o",
+      "object_sha256_actual": "bda2538c0c03fcfdf976ebe1b8cae4763992efade4ff090f57ed4a7966450a40",
+      "object_sha256_expected": "bda2538c0c03fcfdf976ebe1b8cae4763992efade4ff090f57ed4a7966450a40",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n5.txt",
+      "query_sha256_actual": "a2bef72e33ef6ac8d56bc2f0c04980bb1c053196d020e68f1b75c5cf37a16f9c",
+      "query_sha256_expected": "a2bef72e33ef6ac8d56bc2f0c04980bb1c053196d020e68f1b75c5cf37a16f9c",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n5.BIGNUM_DEMONT_X86_LG_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n5.S",
+      "source_sha256_actual": "b6e50233e4ef580d9abedc68479459e0b121c443dccf5a3cac989b002aa006e3",
+      "source_sha256_expected": "b6e50233e4ef580d9abedc68479459e0b121c443dccf5a3cac989b002aa006e3",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n5",
+      "task": "x86.bignum_demont_x86_lg_n5.BIGNUM_DEMONT_X86_LG_N5_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N5_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n6.BIGNUM_DEMONT_X86_LG_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n6.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n6.o",
+      "object_sha256_actual": "43d61f7c69cd8962dd2d53eabc1db270ca1fe508060888fd09fff0d457ff871c",
+      "object_sha256_expected": "43d61f7c69cd8962dd2d53eabc1db270ca1fe508060888fd09fff0d457ff871c",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n6.txt",
+      "query_sha256_actual": "9908b5cfdd30293d9626f90e22ee7c7987ba4f5049424471a36ee0185baf7403",
+      "query_sha256_expected": "9908b5cfdd30293d9626f90e22ee7c7987ba4f5049424471a36ee0185baf7403",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n6.BIGNUM_DEMONT_X86_LG_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n6.S",
+      "source_sha256_actual": "1fa653324848714ea53bc88e25ee7cb3354530bdc962cfc81bdbcb46a07497d7",
+      "source_sha256_expected": "1fa653324848714ea53bc88e25ee7cb3354530bdc962cfc81bdbcb46a07497d7",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n6",
+      "task": "x86.bignum_demont_x86_lg_n6.BIGNUM_DEMONT_X86_LG_N6_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n7.BIGNUM_DEMONT_X86_LG_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n7.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n7.o",
+      "object_sha256_actual": "9387bb9668c9305c0966973ed385f3d0034a258b69a85e81d87db1c6dc755825",
+      "object_sha256_expected": "9387bb9668c9305c0966973ed385f3d0034a258b69a85e81d87db1c6dc755825",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n7.txt",
+      "query_sha256_actual": "e8d67be21ac6623c19968497389a0014e8f5f26ec7479a3ae5f3802ee52d0428",
+      "query_sha256_expected": "e8d67be21ac6623c19968497389a0014e8f5f26ec7479a3ae5f3802ee52d0428",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n7.BIGNUM_DEMONT_X86_LG_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n7.S",
+      "source_sha256_actual": "6667afdf06594dff009d2b04b20f8038de9c11be91be5109bdb29da95a746a74",
+      "source_sha256_expected": "6667afdf06594dff009d2b04b20f8038de9c11be91be5109bdb29da95a746a74",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n7",
+      "task": "x86.bignum_demont_x86_lg_n7.BIGNUM_DEMONT_X86_LG_N7_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N7_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n8.BIGNUM_DEMONT_X86_LG_N8_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n8.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n8.o",
+      "object_sha256_actual": "db916cec49850b9fdf5c4fa4994d3db0705718cc23d116f578a695023936ed4b",
+      "object_sha256_expected": "db916cec49850b9fdf5c4fa4994d3db0705718cc23d116f578a695023936ed4b",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n8.txt",
+      "query_sha256_actual": "219468e74d9df842c8a3d08f381fbbb4b2fdb0e744b72fea29d5b29543322c7f",
+      "query_sha256_expected": "219468e74d9df842c8a3d08f381fbbb4b2fdb0e744b72fea29d5b29543322c7f",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n8.BIGNUM_DEMONT_X86_LG_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n8.S",
+      "source_sha256_actual": "8ede11a57538694a745a58b92055f6ad264b1f99fa2eb18baa5a0dfecca933f0",
+      "source_sha256_expected": "8ede11a57538694a745a58b92055f6ad264b1f99fa2eb18baa5a0dfecca933f0",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N8_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n8",
+      "task": "x86.bignum_demont_x86_lg_n8.BIGNUM_DEMONT_X86_LG_N8_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N8_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_lg_n9.BIGNUM_DEMONT_X86_LG_N9_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_lg_n9.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_LG_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_lg_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_lg_n9.o",
+      "object_sha256_actual": "3ef1fba36a62cefd2ff8ce71f1898cd78049b073200cbec4a85884a7bec7a39d",
+      "object_sha256_expected": "3ef1fba36a62cefd2ff8ce71f1898cd78049b073200cbec4a85884a7bec7a39d",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_lg_n9.txt",
+      "query_sha256_actual": "db1f0b5eea3cab30d119777a49590c80a05390beb46a7aab1089ab2d683d471a",
+      "query_sha256_expected": "db1f0b5eea3cab30d119777a49590c80a05390beb46a7aab1089ab2d683d471a",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_lg_n9.BIGNUM_DEMONT_X86_LG_N9_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_lg_n9.S",
+      "source_sha256_actual": "e68e67e51058172fc653baed752fb27930a40e098ac3b3b8ba9f2cab9746372f",
+      "source_sha256_expected": "e68e67e51058172fc653baed752fb27930a40e098ac3b3b8ba9f2cab9746372f",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_LG_N9_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_lg_n9",
+      "task": "x86.bignum_demont_x86_lg_n9.BIGNUM_DEMONT_X86_LG_N9_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_LG_N9_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n4.BIGNUM_DEMONT_X86_SF_N4_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n4.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n4.o",
+      "object_sha256_actual": "f0da4fb3b46414a4d938f35926cb7f0dd94844ff4abb5a2c9ada380573c42e23",
+      "object_sha256_expected": "f0da4fb3b46414a4d938f35926cb7f0dd94844ff4abb5a2c9ada380573c42e23",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n4.txt",
+      "query_sha256_actual": "1c3d98dcb9cc69e6f66101ead67c64728a5e746b0eab7c9b43879d40fcf48623",
+      "query_sha256_expected": "1c3d98dcb9cc69e6f66101ead67c64728a5e746b0eab7c9b43879d40fcf48623",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n4.BIGNUM_DEMONT_X86_SF_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n4.S",
+      "source_sha256_actual": "eff60b56b0de06ecd91564b493beb5db8d325a6538379b39b1d022f979cdbd13",
+      "source_sha256_expected": "eff60b56b0de06ecd91564b493beb5db8d325a6538379b39b1d022f979cdbd13",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N4_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n4",
+      "task": "x86.bignum_demont_x86_sf_n4.BIGNUM_DEMONT_X86_SF_N4_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n5.BIGNUM_DEMONT_X86_SF_N5_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n5.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N5_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n5.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n5.o",
+      "object_sha256_actual": "ed110576329919e9c847c178d5065a8c4b6809ca9f62397b80eeb93dd8651ea6",
+      "object_sha256_expected": "ed110576329919e9c847c178d5065a8c4b6809ca9f62397b80eeb93dd8651ea6",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n5.txt",
+      "query_sha256_actual": "3aecf15cdcb9015839fa6773fa61ea981bdf911c04a9cf5aa694cb985b1c4696",
+      "query_sha256_expected": "3aecf15cdcb9015839fa6773fa61ea981bdf911c04a9cf5aa694cb985b1c4696",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n5.BIGNUM_DEMONT_X86_SF_N5_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n5.S",
+      "source_sha256_actual": "a62b62c2b432c97c4218da16763937b27e4a8289eb28e10744d7866013b0e9d6",
+      "source_sha256_expected": "a62b62c2b432c97c4218da16763937b27e4a8289eb28e10744d7866013b0e9d6",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N5_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n5",
+      "task": "x86.bignum_demont_x86_sf_n5.BIGNUM_DEMONT_X86_SF_N5_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N5_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n6.BIGNUM_DEMONT_X86_SF_N6_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n6.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n6.o",
+      "object_sha256_actual": "b97b740e24b014bedc41079f3683f73f37d3f0511711ac6fd860bdc234096e6a",
+      "object_sha256_expected": "b97b740e24b014bedc41079f3683f73f37d3f0511711ac6fd860bdc234096e6a",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n6.txt",
+      "query_sha256_actual": "119f928a427fab9d046d0aa911fe89d0e5344e789dc2dd8b8e1c4ef04ba9d92a",
+      "query_sha256_expected": "119f928a427fab9d046d0aa911fe89d0e5344e789dc2dd8b8e1c4ef04ba9d92a",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n6.BIGNUM_DEMONT_X86_SF_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n6.S",
+      "source_sha256_actual": "e5a94796949a83d4dd56555df281117666d91803092ca883efeb132fd0ae403b",
+      "source_sha256_expected": "e5a94796949a83d4dd56555df281117666d91803092ca883efeb132fd0ae403b",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N6_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n6",
+      "task": "x86.bignum_demont_x86_sf_n6.BIGNUM_DEMONT_X86_SF_N6_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n7.BIGNUM_DEMONT_X86_SF_N7_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n7.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N7_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n7.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n7.o",
+      "object_sha256_actual": "ca2a930d1f4416bcb42933903dc750f822445e0208140e220889340c0cf48a02",
+      "object_sha256_expected": "ca2a930d1f4416bcb42933903dc750f822445e0208140e220889340c0cf48a02",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n7.txt",
+      "query_sha256_actual": "82d10ec89c546806135e094bfdb0865c280f7726779f5d39b8a604a2e69d5b8f",
+      "query_sha256_expected": "82d10ec89c546806135e094bfdb0865c280f7726779f5d39b8a604a2e69d5b8f",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n7.BIGNUM_DEMONT_X86_SF_N7_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n7.S",
+      "source_sha256_actual": "cf8577f817ef84dad7ff3769ff224188f366f76c02180c116b15e3f91f67275c",
+      "source_sha256_expected": "cf8577f817ef84dad7ff3769ff224188f366f76c02180c116b15e3f91f67275c",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N7_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n7",
+      "task": "x86.bignum_demont_x86_sf_n7.BIGNUM_DEMONT_X86_SF_N7_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N7_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n8.BIGNUM_DEMONT_X86_SF_N8_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n8.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n8.o",
+      "object_sha256_actual": "04678269e257706d315685e3600b1d401cc0f798f69c1b26650d4f7124512a4d",
+      "object_sha256_expected": "04678269e257706d315685e3600b1d401cc0f798f69c1b26650d4f7124512a4d",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n8.txt",
+      "query_sha256_actual": "08b95a655443b8471138f7b9e7c5e414859c277709550e20af35d3caab87470f",
+      "query_sha256_expected": "08b95a655443b8471138f7b9e7c5e414859c277709550e20af35d3caab87470f",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n8.BIGNUM_DEMONT_X86_SF_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n8.S",
+      "source_sha256_actual": "ecc7e096fa0e1bb64261709a1822b256ed85b694fb3c2b74577b3cf3245a99ea",
+      "source_sha256_expected": "ecc7e096fa0e1bb64261709a1822b256ed85b694fb3c2b74577b3cf3245a99ea",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N8_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n8",
+      "task": "x86.bignum_demont_x86_sf_n8.BIGNUM_DEMONT_X86_SF_N8_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N8_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_demont_x86_sf_n9.BIGNUM_DEMONT_X86_SF_N9_CORRECT",
+        "--op",
+        "demont",
+        "--query",
+        "research/dev-corpus/mont/query_x86_sf_n9.txt",
+        "--theorem",
+        "BIGNUM_DEMONT_X86_SF_N9_CORRECT",
+        "--object",
+        "research/dev-corpus/mont/bignum_demont_x86_sf_n9.o",
+        "--dev-object-root",
+        "research/dev-corpus/mont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mont/manifest.json",
+      "manifest_section": "x86.routines",
+      "object": "research/dev-corpus/mont/bignum_demont_x86_sf_n9.o",
+      "object_sha256_actual": "74b431cb2ed15f9132fe60e6e9c0493af726a46378da4387e81ffba2fa1abfc4",
+      "object_sha256_expected": "74b431cb2ed15f9132fe60e6e9c0493af726a46378da4387e81ffba2fa1abfc4",
+      "op": "demont",
+      "query": "research/dev-corpus/mont/query_x86_sf_n9.txt",
+      "query_sha256_actual": "c5156d994f4fda793df366a13e43453b47aef7e734b4f733e4b590af8d9df5d6",
+      "query_sha256_expected": "c5156d994f4fda793df366a13e43453b47aef7e734b4f733e4b590af8d9df5d6",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_demont_x86_sf_n9.BIGNUM_DEMONT_X86_SF_N9_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mont/bignum_demont_x86_sf_n9.S",
+      "source_sha256_actual": "3b6ed6f9214dcf8e5137e255cf6111ae2f28eab72d90d433755a32d441357b00",
+      "source_sha256_expected": "3b6ed6f9214dcf8e5137e255cf6111ae2f28eab72d90d433755a32d441357b00",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "PLAN_ONLY arch=x86 task=BIGNUM_DEMONT_X86_SF_N9_CORRECT op=demont out=unwritten\n",
+      "symbol": "bignum_demont_x86_sf_n9",
+      "task": "x86.bignum_demont_x86_sf_n9.BIGNUM_DEMONT_X86_SF_N9_CORRECT",
+      "theorem": "BIGNUM_DEMONT_X86_SF_N9_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c1_n4.BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n4.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n4.o",
+      "object_sha256_actual": "5ab06f0bb4adcddcbf8bc08cce33361fb407611d570c888b3cd05a5e664d1d37",
+      "object_sha256_expected": "5ab06f0bb4adcddcbf8bc08cce33361fb407611d570c888b3cd05a5e664d1d37",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n4.txt",
+      "query_sha256_actual": "832e64a86aefa14ddc56cc512a4ee8aa53f9f8436a58a3c8299b64ca94b36a73",
+      "query_sha256_expected": "832e64a86aefa14ddc56cc512a4ee8aa53f9f8436a58a3c8299b64ca94b36a73",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c1_n4.BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n4.S",
+      "source_sha256_actual": "ba06d862acc3c2a070bdb3c36ed9275b4e0c8b778ac27fbd1b06a6af24c578fe",
+      "source_sha256_expected": "ba06d862acc3c2a070bdb3c36ed9275b4e0c8b778ac27fbd1b06a6af24c578fe",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=4 chain=[9, 10, 11, 12] flag=12 mask=13 restore=[16, 17, 18, 19] head=22 test=49 tail=49 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c1_n4.BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c1_n4",
+      "task": "x86.bignum_mod_varlen_dev_c1_n4.BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C1_N4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c1_n6.BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n6.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n6.o",
+      "object_sha256_actual": "0d1c2d08db4158baf28823e5dece4b2a9ba683909a3f0eeef4c7284838b56407",
+      "object_sha256_expected": "0d1c2d08db4158baf28823e5dece4b2a9ba683909a3f0eeef4c7284838b56407",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n6.txt",
+      "query_sha256_actual": "240cc47b67ba5dc3e71a23b512a04e8f5b2a7d099a23f82ab520911ca330bf54",
+      "query_sha256_expected": "240cc47b67ba5dc3e71a23b512a04e8f5b2a7d099a23f82ab520911ca330bf54",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c1_n6.BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n6.S",
+      "source_sha256_actual": "18fa5e75a5edd84c746562a3c6ed3de3f8ad96190662f9b9994332397281ec97",
+      "source_sha256_expected": "18fa5e75a5edd84c746562a3c6ed3de3f8ad96190662f9b9994332397281ec97",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=6 chain=[11, 12, 13, 14, 15, 16] flag=16 mask=17 restore=[20, 21, 22, 23, 24, 25] head=28 test=65 tail=65 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\", \"RBX\", \"R12\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c1_n6.BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c1_n6",
+      "task": "x86.bignum_mod_varlen_dev_c1_n6.BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C1_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c1_n8.BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n8.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n8.o",
+      "object_sha256_actual": "9da5c8e79d7992c8732954d64a6c6fabb5d8e5c6d032a0afa4eca5a16fc4e7b1",
+      "object_sha256_expected": "9da5c8e79d7992c8732954d64a6c6fabb5d8e5c6d032a0afa4eca5a16fc4e7b1",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c1_n8.txt",
+      "query_sha256_actual": "2d806bee4bda3a7f33bf8d1c03155b6eb3fb35cb8f3a7751c18b9f5e04f166fd",
+      "query_sha256_expected": "2d806bee4bda3a7f33bf8d1c03155b6eb3fb35cb8f3a7751c18b9f5e04f166fd",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c1_n8.BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c1_n8.S",
+      "source_sha256_actual": "aad54c7f586e789e679c66737fe8a6455b7d25ade72dad61d4cf8ebe41814a6e",
+      "source_sha256_expected": "aad54c7f586e789e679c66737fe8a6455b7d25ade72dad61d4cf8ebe41814a6e",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=8 chain=[13, 14, 15, 16, 17, 18, 19, 20] flag=20 mask=21 restore=[24, 25, 26, 27, 28, 29, 30, 31] head=34 test=81 tail=81 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\", \"RBX\", \"R12\", \"R13\", \"R14\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c1_n8.BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c1_n8",
+      "task": "x86.bignum_mod_varlen_dev_c1_n8.BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C1_N8_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c3_n4.BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n4.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n4.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n4.o",
+      "object_sha256_actual": "f02737feaa709b4e6292660ebe30f78b39babc5bd389d68b87b1ecf9174059e6",
+      "object_sha256_expected": "f02737feaa709b4e6292660ebe30f78b39babc5bd389d68b87b1ecf9174059e6",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n4.txt",
+      "query_sha256_actual": "ac1ed867fd188f5e55fa37e161e5e207d07fc432204cfea9f200344c8df12142",
+      "query_sha256_expected": "ac1ed867fd188f5e55fa37e161e5e207d07fc432204cfea9f200344c8df12142",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c3_n4.BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n4.S",
+      "source_sha256_actual": "d255a249be2f505cf6b0d411b25aa8e95a28f263cadc4791fab93490eceed8e7",
+      "source_sha256_expected": "d255a249be2f505cf6b0d411b25aa8e95a28f263cadc4791fab93490eceed8e7",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=4 chain=[9, 10, 11, 12] flag=12 mask=13 restore=[16, 17, 18, 19] head=22 test=54 tail=54 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c3_n4.BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c3_n4",
+      "task": "x86.bignum_mod_varlen_dev_c3_n4.BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C3_N4_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c3_n6.BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n6.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n6.o",
+      "object_sha256_actual": "a087de5ed76230f5581d8e2113f98dfa5878db2765aa09d1c94a0dfb43d7ca14",
+      "object_sha256_expected": "a087de5ed76230f5581d8e2113f98dfa5878db2765aa09d1c94a0dfb43d7ca14",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n6.txt",
+      "query_sha256_actual": "4317dc6500991abef8c5bf22a462aa0da1dc982ee396b7d1f3ad1501f15d6097",
+      "query_sha256_expected": "4317dc6500991abef8c5bf22a462aa0da1dc982ee396b7d1f3ad1501f15d6097",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c3_n6.BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n6.S",
+      "source_sha256_actual": "ece7432a3c14709ec2a80e4b7e1f571536e224ac45fff350b67c09b25d50a90c",
+      "source_sha256_expected": "ece7432a3c14709ec2a80e4b7e1f571536e224ac45fff350b67c09b25d50a90c",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=6 chain=[11, 12, 13, 14, 15, 16] flag=16 mask=17 restore=[20, 21, 22, 23, 24, 25] head=28 test=70 tail=70 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\", \"RBX\", \"R12\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c3_n6.BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c3_n6",
+      "task": "x86.bignum_mod_varlen_dev_c3_n6.BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C3_N6_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_mod_varlen_dev_c3_n8.BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT",
+        "--op",
+        "mod",
+        "--query",
+        "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n8.txt",
+        "--theorem",
+        "BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT",
+        "--object",
+        "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n8.o",
+        "--dev-object-root",
+        "research/dev-corpus/mod",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "mod",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/mod/manifest.json",
+      "manifest_section": "routines",
+      "object": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n8.o",
+      "object_sha256_actual": "4e299d8eb7fa821dbecfa8fc5d069048c39a7c6933150a0f8e80c231b7368a64",
+      "object_sha256_expected": "4e299d8eb7fa821dbecfa8fc5d069048c39a7c6933150a0f8e80c231b7368a64",
+      "op": "mod",
+      "query": "research/dev-corpus/mod/query_bignum_mod_varlen_dev_c3_n8.txt",
+      "query_sha256_actual": "45c29ffb747b4bb2e1bfc459d2a52bcef26e2778e2edd4b572e460e2b5063749",
+      "query_sha256_expected": "45c29ffb747b4bb2e1bfc459d2a52bcef26e2778e2edd4b572e460e2b5063749",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_mod_varlen_dev_c3_n8.BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT",
+      "sealed_manifest": null,
+      "sealed_status": null,
+      "source": "research/dev-corpus/mod/bignum_mod_varlen_dev_c3_n8.S",
+      "source_sha256_actual": "3592aa4059a5448315f60102c68ff3b963025d72474a2a035f654a93364ea0f0",
+      "source_sha256_expected": "3592aa4059a5448315f60102c68ff3b963025d72474a2a035f654a93364ea0f0",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=mod-varlen-digit-serial\nROUTE_REASON reason=varlen-mod-x86 limbs=8 chain=[13, 14, 15, 16, 17, 18, 19, 20] flag=20 mask=21 restore=[24, 25, 26, 27, 28, 29, 30, 31] head=34 test=86 tail=86 counter=RSI result=[\"R8\", \"R9\", \"R10\", \"R11\", \"RBX\", \"R12\", \"R13\", \"R14\"] input=RCX\nPLAN_ONLY arch=x86 task=x86.bignum_mod_varlen_dev_c3_n8.BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT op=mod out=unwritten\n",
+      "symbol": "bignum_mod_varlen_dev_c3_n8",
+      "task": "x86.bignum_mod_varlen_dev_c3_n8.BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT",
+      "theorem": "BIGNUM_MOD_VARLEN_DEV_C3_N8_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",
+        "--theorem",
+        "P_TOMONT_REAL_X86_P384_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont-real/bignum_tomont_real_x86_p384.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont-real",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "all-semantic-compatibility-dimensions-yes",
+          "status": "yes"
+        },
+        "independently_checkable": {
+          "reason": "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence",
+          "status": "yes"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "construction-record-emitter-reproduces=true",
+          "status": "yes"
+        }
+      },
+      "construction_record": "research/dev-corpus/tomont-real/construction-records/x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT.construction.json",
+      "construction_record_sha256": "f24b6eb2faf049e3f6e7b47c4b27964ebeb00181c481668ee025ecf41cd380df",
+      "construction_record_verdict_status": "CHECKED",
+      "corpus": "tomont-real",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/tomont-real/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont-real/bignum_tomont_real_x86_p384.o",
+      "object_sha256_actual": "5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
+      "object_sha256_expected": "5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",
+      "query_sha256_actual": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18",
+      "query_sha256_expected": "aff04fd85149356bf489ae530f5621bdec0f73a17ee60144e32079ed87519d18",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont-real/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont-real/bignum_tomont_real_x86_p384.S",
+      "source_sha256_actual": "44c8511875bedd0e7537270219401c34d9c95d32ce2f588bd1c3d45b0770e985",
+      "source_sha256_expected": "44c8511875bedd0e7537270219401c34d9c95d32ce2f588bd1c3d45b0770e985",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont-x86 limbs=6 last=340\nPLAN_ONLY arch=x86 task=x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_real_x86_p384",
+      "task": "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "theorem": "P_TOMONT_REAL_X86_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "command": [
+        "target/release/emit_x86",
+        "--task",
+        "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
+        "--op",
+        "tomont",
+        "--query",
+        "research/dev-corpus/tomont/query_x86_tomont_n6.txt",
+        "--theorem",
+        "P_TOMONT_X86_N6_CORRECT",
+        "--object",
+        "research/dev-corpus/tomont/bignum_tomont_x86_n6.o",
+        "--dev-object-root",
+        "research/dev-corpus/tomont",
+        "--plan-only"
+      ],
+      "compatibility": {
+        "compatible_with_current_engine": {
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
+        },
+        "constructible_under_original_specification": {
+          "reason": "manifest-source-query-object-and-sealed/construction bindings match",
+          "status": "yes"
+        },
+        "eligible_for_evidence_reuse": {
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
+        },
+        "independently_checkable": {
+          "reason": "no-committed-independent-verdict-evidence",
+          "status": "unknown"
+        },
+        "reproducible_under_original_engine": {
+          "reason": "no-original-engine-reproduction-record-committed",
+          "status": "unknown"
+        }
+      },
+      "construction_record": null,
+      "construction_record_sha256": null,
+      "construction_record_verdict_status": null,
+      "corpus": "tomont",
+      "emitter": "target/release/emit_x86",
+      "emitter_sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e",
+      "manifest": "research/dev-corpus/tomont/manifest.json",
+      "manifest_section": "widths",
+      "object": "research/dev-corpus/tomont/bignum_tomont_x86_n6.o",
+      "object_sha256_actual": "778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff",
+      "object_sha256_expected": "778f3beec6d2afcbea69ac9e9bf34231fa360b8b5d77f774cadd93b301a266ff",
+      "op": "tomont",
+      "query": "research/dev-corpus/tomont/query_x86_tomont_n6.txt",
+      "query_sha256_actual": "a718e0f8a09e36ee36ea5c3f2e29613d4f1181412be1bde80aa5004240074668",
+      "query_sha256_expected": "a718e0f8a09e36ee36ea5c3f2e29613d4f1181412be1bde80aa5004240074668",
+      "reason": "",
+      "returncode": 0,
+      "row_id": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
+      "sealed_manifest": "research/dev-corpus/tomont/sealed-manifest.json",
+      "sealed_status": "valid",
+      "source": "research/dev-corpus/tomont/bignum_tomont_x86_n6.S",
+      "source_sha256_actual": "e5dee78a1c9bcb18d0990bfb7edf9056cfb498da115e98da9fbd3411b4a1c8ad",
+      "source_sha256_expected": "e5dee78a1c9bcb18d0990bfb7edf9056cfb498da115e98da9fbd3411b4a1c8ad",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont-x86 limbs=6 last=111\nPLAN_ONLY arch=x86 task=x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT op=tomont out=unwritten\n",
+      "symbol": "bignum_tomont_x86_n6",
+      "task": "x86.bignum_tomont_x86_n6.P_TOMONT_X86_N6_CORRECT",
+      "theorem": "P_TOMONT_X86_N6_CORRECT"
+    }
+  ],
+  "schema": "tekmerion.dev-row-freeze-census/2",
+  "scope": "Every row in the six committed research/dev-corpus manifests is checked with the frozen emitter in --plan-only mode. Only committed metadata, queries and objects are read; no .bench proof path and no answer text is opened. Plan-only writes no answer.",
+  "task": "T11.121.6"
+}

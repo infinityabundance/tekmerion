@@ -20,8 +20,8 @@ use crate::tools::measurement_util::PValue;
 use crate::tools::sha256;
 use crate::tools::subprocess::{self, SubprocessOptions};
 
-pub const SCHEMA: &str = "tekmerion.dev-row-freeze-census/1";
-pub const TASK: &str = "T11.120.7";
+pub const SCHEMA: &str = "tekmerion.dev-row-freeze-census/2";
+pub const TASK: &str = "T11.121.6";
 pub const DEFAULT_FROZEN_REL: &str = "research/sealed/frozen.json";
 pub const DEFAULT_REPORT_REL: &str =
     "research/receipts/t11_120-measurements/dev_row_freeze_census.json";
@@ -60,8 +60,17 @@ pub struct Row {
     pub manifest_section: String,
     pub object_rel: String,
     pub query_rel: String,
+    pub source_rel: String,
+    pub source_sha256_expected: Option<String>,
     pub object_sha256_expected: String,
     pub query_sha256_expected: String,
+    pub sealed_manifest_rel: Option<String>,
+    pub sealed_status: Option<String>,
+    pub sealed_object_sha256_expected: Option<String>,
+    pub sealed_statement_sha256_expected: Option<String>,
+    pub construction_record_rel: Option<String>,
+    pub construction_record_sha256: Option<String>,
+    pub construction_record: Option<PValue>,
 }
 
 #[derive(Debug, Clone)]
@@ -181,6 +190,17 @@ fn walk_rows(
                 };
                 let source = get("source")?;
                 let theorem = get("theorem")?;
+                let source_sha256 = row
+                    .get_str("source_sha256")
+                    .map(str::to_string)
+                    .filter(|s| !s.trim().is_empty());
+                if let Some(sha) = &source_sha256 {
+                    if !is_hex64(sha) {
+                        return Err(format!(
+                            "{manifest_rel}: row {theorem} has malformed source digest"
+                        ));
+                    }
+                }
                 let query = get("query")?;
                 let object = get("object")?;
                 let object_sha = get("object_sha256")?;
@@ -221,8 +241,17 @@ fn walk_rows(
                     manifest_section: section.to_string(),
                     object_rel: format!("research/dev-corpus/{corpus}/{object}"),
                     query_rel: format!("research/dev-corpus/{corpus}/{query}"),
+                    source_rel: format!("research/dev-corpus/{corpus}/{source}"),
+                    source_sha256_expected: source_sha256,
                     object_sha256_expected: object_sha,
                     query_sha256_expected: query_sha,
+                    sealed_manifest_rel: None,
+                    sealed_status: None,
+                    sealed_object_sha256_expected: None,
+                    sealed_statement_sha256_expected: None,
+                    construction_record_rel: None,
+                    construction_record_sha256: None,
+                    construction_record: None,
                 });
             } else {
                 for (key, child) in members {
@@ -278,11 +307,60 @@ pub fn collect_rows(root: &Path) -> Result<(Vec<Row>, Vec<InputDigest>), String>
             let task = task_row
                 .get_str("task")
                 .ok_or_else(|| format!("{rel_path}: tasks[{index}].task is missing"))?;
-            if !rows.iter().any(|row| row.task == task) {
+            let Some(row) = rows.iter_mut().find(|row| row.task == task) else {
                 return Err(format!(
                     "{rel_path}: sealed task {task} is not present in {corpus}/manifest.json"
                 ));
+            };
+            row.sealed_manifest_rel = Some(rel_path.clone());
+            row.sealed_status = task_row.get_str("status").map(str::to_string);
+            row.sealed_object_sha256_expected =
+                task_row.get_str("object_sha256").map(str::to_string);
+            row.sealed_statement_sha256_expected =
+                task_row.get_str("statement_sha256").map(str::to_string);
+        }
+    }
+    // Committed construction records, when present, are additional admissible
+    // evidence inputs. Never read `.bench` proofs or answer texts here.
+    for corpus in CORPUS_DIRS {
+        let dir_rel = format!("research/dev-corpus/{corpus}/construction-records");
+        let dir = root.join(&dir_rel);
+        if !dir.is_dir() {
+            continue;
+        }
+        let mut entries: Vec<(String, PathBuf)> = Vec::new();
+        for entry in
+            fs::read_dir(&dir).map_err(|error| format!("unreadable-input: {dir_rel}: {error}"))?
+        {
+            let entry = entry.map_err(|error| format!("unreadable-input: {dir_rel}: {error}"))?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.ends_with(".construction.json") {
+                entries.push((name, entry.path()));
             }
+        }
+        entries.sort_by(|a, b| a.0.cmp(&b.0));
+        for (name, path) in entries {
+            let rel_path = format!("{dir_rel}/{name}");
+            let bytes =
+                fs::read(&path).map_err(|error| format!("missing-input: {rel_path}: {error}"))?;
+            inputs.push(InputDigest {
+                path: rel_path.clone(),
+                sha256: sha256::hex(&bytes),
+            });
+            let doc = json::parse_exact(&bytes)
+                .map_err(|error| format!("{rel_path}: invalid JSON: {error}"))?;
+            let pv = PValue::from_json(&doc);
+            let task = pv
+                .get_str("task")
+                .ok_or_else(|| format!("{rel_path}: construction record is missing task"))?;
+            let Some(row) = rows.iter_mut().find(|row| row.task == task) else {
+                return Err(format!(
+                    "{rel_path}: construction record task {task} is not a committed dev row"
+                ));
+            };
+            row.construction_record_rel = Some(rel_path.clone());
+            row.construction_record_sha256 = Some(sha256::hex(&bytes));
+            row.construction_record = Some(pv);
         }
     }
     rows.sort_by(|a, b| a.task.cmp(&b.task));
@@ -422,11 +500,20 @@ fn field<'a>(fields: &'a [(String, String)], key: &str) -> Option<&'a str> {
         .map(|(_, v)| v.as_str())
 }
 
+fn compat_dim(status: &str, reasons: &[String]) -> PValue {
+    PValue::obj(vec![
+        ("status", PValue::str(status)),
+        ("reason", PValue::str(reasons.join("; "))),
+    ])
+}
+
 fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64) -> PValue {
     let object_path = root.join(&row.object_rel);
     let query_path = root.join(&row.query_rel);
+    let source_path = root.join(&row.source_rel);
     let object_actual = fs::read(&object_path).ok().map(|b| sha256::hex(&b));
     let query_actual = fs::read(&query_path).ok().map(|b| sha256::hex(&b));
+    let source_actual = fs::read(&source_path).ok().map(|b| sha256::hex(&b));
     let mut status = "reemitted".to_string();
     let mut reason = String::new();
     let mut returncode = PValue::Null;
@@ -535,6 +622,237 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
             }
         }
     }
+
+    // T11.121.6 semantic compatibility dimensions. Every dimension is derived
+    // only from committed metadata, source/query/object bytes, the committed
+    // construction record (when present), and the frozen-emitter plan-only
+    // result. Absent evidence is reported as unknown/no with an exact reason;
+    // no protected proof path or answer text is ever opened.
+    let mut constructible_reasons: Vec<String> = Vec::new();
+    match (&row.source_sha256_expected, &source_actual) {
+        (Some(expected), Some(got)) if expected == got => {}
+        (Some(expected), Some(got)) => constructible_reasons.push(format!(
+            "source-sha256-mismatch: expected={expected} actual={got}"
+        )),
+        (Some(_), None) => {
+            constructible_reasons.push(format!("source-missing: {}", row.source_rel))
+        }
+        (None, Some(_)) => constructible_reasons.push("manifest-missing-source-sha256".to_string()),
+        (None, None) => constructible_reasons.push(format!(
+            "source-missing-and-manifest-missing-sha256: {}",
+            row.source_rel
+        )),
+    }
+    match &object_actual {
+        Some(got) if *got == row.object_sha256_expected => {}
+        Some(got) => constructible_reasons.push(format!(
+            "object-sha256-mismatch: expected={} actual={got}",
+            row.object_sha256_expected
+        )),
+        None => constructible_reasons.push(format!("object-missing: {}", row.object_rel)),
+    }
+    match &query_actual {
+        Some(got) if *got == row.query_sha256_expected => {}
+        Some(got) => constructible_reasons.push(format!(
+            "query-sha256-mismatch: expected={} actual={got}",
+            row.query_sha256_expected
+        )),
+        None => constructible_reasons.push(format!("query-missing: {}", row.query_rel)),
+    }
+    if let Some(sealed_rel) = &row.sealed_manifest_rel {
+        match row.sealed_status.as_deref() {
+            Some("valid") => {}
+            Some(status) => constructible_reasons
+                .push(format!("sealed-status-invalid: {status} in {sealed_rel}")),
+            None => constructible_reasons.push(format!("sealed-status-missing: {sealed_rel}")),
+        }
+        if let Some(expected) = &row.sealed_object_sha256_expected {
+            if expected != &row.object_sha256_expected {
+                constructible_reasons.push(format!(
+                    "sealed-object-digest-mismatch: sealed={expected} manifest={}",
+                    row.object_sha256_expected
+                ));
+            }
+        } else {
+            constructible_reasons.push(format!("sealed-object-digest-missing: {sealed_rel}"));
+        }
+        if let Some(expected) = &row.sealed_statement_sha256_expected {
+            if expected != &row.query_sha256_expected {
+                constructible_reasons.push(format!(
+                    "sealed-statement-digest-mismatch: sealed={expected} manifest={}",
+                    row.query_sha256_expected
+                ));
+            }
+        } else {
+            constructible_reasons.push(format!("sealed-statement-digest-missing: {sealed_rel}"));
+        }
+    }
+    let mut reproducible_reasons: Vec<String> = Vec::new();
+    let mut reproducible_status = "unknown".to_string();
+    let mut independent_reasons: Vec<String> = Vec::new();
+    let mut independent_status = "unknown".to_string();
+    let mut record_verdict_status: Option<String> = None;
+    if let Some(record) = &row.construction_record {
+        let record_rel = row
+            .construction_record_rel
+            .clone()
+            .unwrap_or_else(|| "<construction-record>".to_string());
+        if let Some(record_obj_sha) = record.get("object").and_then(|v| v.get_str("sha256")) {
+            if record_obj_sha != row.object_sha256_expected {
+                constructible_reasons.push(format!(
+                    "construction-record-object-mismatch: record={record_obj_sha} manifest={}",
+                    row.object_sha256_expected
+                ));
+            }
+        } else {
+            constructible_reasons.push(format!("construction-record-object-missing: {record_rel}"));
+        }
+        if let Some(record_stmt_sha) = record
+            .get("statement")
+            .and_then(|v| v.get_str("frozen_sha256"))
+        {
+            if record_stmt_sha != row.query_sha256_expected {
+                constructible_reasons.push(format!(
+                    "construction-record-statement-mismatch: record={record_stmt_sha} manifest={}",
+                    row.query_sha256_expected
+                ));
+            }
+        } else {
+            constructible_reasons.push(format!(
+                "construction-record-statement-missing: {record_rel}"
+            ));
+        }
+        match record.get_bool("emitter_reproduces") {
+            Some(true) => {
+                reproducible_status = "yes".to_string();
+                reproducible_reasons
+                    .push("construction-record-emitter-reproduces=true".to_string());
+            }
+            Some(false) => {
+                reproducible_status = "no".to_string();
+                reproducible_reasons
+                    .push("construction-record-emitter-reproduces=false".to_string());
+            }
+            None => reproducible_reasons.push(format!(
+                "construction-record-emitter-reproduces-missing: {record_rel}"
+            )),
+        }
+        let verdict = record.get("sealed_verdict");
+        let verdict_status = verdict.and_then(|v| v.get_str("status"));
+        record_verdict_status = verdict_status.map(str::to_string);
+        match verdict_status {
+            Some("CHECKED") => {
+                let bound = verdict
+                    .and_then(|v| v.get_str("object_sha256"))
+                    .map(|s| s == row.object_sha256_expected)
+                    .unwrap_or(false);
+                let has_conclusion = verdict
+                    .and_then(|v| v.get_str("conclusion_sha256"))
+                    .map(|s| is_hex64(s))
+                    .unwrap_or(false);
+                let evidence_count = record
+                    .get("evidence")
+                    .and_then(PValue::as_arr)
+                    .map(|a| a.len())
+                    .unwrap_or(0);
+                if bound && has_conclusion && evidence_count > 0 {
+                    independent_status = "yes".to_string();
+                    independent_reasons.push(
+                        "construction-record-sealed-verdict=CHECKED with bound object/statement and committed evidence"
+                            .to_string(),
+                    );
+                } else {
+                    independent_status = "no".to_string();
+                    independent_reasons.push(format!(
+                        "construction-record-sealed-verdict-unbound: bound_object={bound} conclusion={has_conclusion} evidence_items={evidence_count}"
+                    ));
+                }
+            }
+            Some(status) => {
+                independent_status = "no".to_string();
+                independent_reasons.push(format!(
+                    "construction-record-sealed-verdict-status={status} in {record_rel}"
+                ));
+            }
+            None => independent_reasons.push(format!(
+                "construction-record-sealed-verdict-missing: {record_rel}"
+            )),
+        }
+    } else {
+        reproducible_reasons.push("no-original-engine-reproduction-record-committed".to_string());
+        independent_reasons.push("no-committed-independent-verdict-evidence".to_string());
+    }
+    let constructible_status = if constructible_reasons.is_empty() {
+        "yes".to_string()
+    } else {
+        "no".to_string()
+    };
+    if constructible_reasons.is_empty() {
+        constructible_reasons.push(
+            "manifest-source-query-object-and-sealed/construction bindings match".to_string(),
+        );
+    }
+    let mut compatible_reasons: Vec<String> = Vec::new();
+    let compatible_status = if status == "reemitted" {
+        compatible_reasons.push("frozen-emitter-plan-only-reemitted".to_string());
+        "yes".to_string()
+    } else if status == "input-drift" {
+        compatible_reasons.push(format!("input-drift: {reason}"));
+        "no".to_string()
+    } else if status == "drifted" {
+        compatible_reasons.push(format!("frozen-emitter-plan-only-drifted: {reason}"));
+        "no".to_string()
+    } else if status == "error" {
+        compatible_reasons.push(format!("frozen-emitter-launch-error: {reason}"));
+        "no".to_string()
+    } else {
+        compatible_reasons.push(format!("unexpected-status: {status}: {reason}"));
+        "no".to_string()
+    };
+    let dims = [
+        (
+            "constructible",
+            &constructible_status,
+            &constructible_reasons,
+        ),
+        (
+            "reproducible_original_engine",
+            &reproducible_status,
+            &reproducible_reasons,
+        ),
+        (
+            "compatible_current_engine",
+            &compatible_status,
+            &compatible_reasons,
+        ),
+        (
+            "independently_checkable",
+            &independent_status,
+            &independent_reasons,
+        ),
+    ];
+    let mut eligible_reasons: Vec<String> = Vec::new();
+    let mut any_no = false;
+    let mut any_unknown = false;
+    for (name, st, why) in dims.iter() {
+        if *st == "no" {
+            any_no = true;
+            eligible_reasons.push(format!("{name}=no({})", why.join(", ")));
+        } else if *st == "unknown" {
+            any_unknown = true;
+            eligible_reasons.push(format!("{name}=unknown({})", why.join(", ")));
+        }
+    }
+    let eligible_status = if any_no {
+        "no".to_string()
+    } else if any_unknown {
+        "unknown".to_string()
+    } else {
+        "yes".to_string()
+    };
+    if eligible_reasons.is_empty() {
+        eligible_reasons.push("all-semantic-compatibility-dimensions-yes".to_string());
+    }
     PValue::obj(vec![
         ("row_id", PValue::str(row.task.clone())),
         ("task", PValue::str(row.task.clone())),
@@ -550,6 +868,53 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
         ),
         ("object", PValue::str(row.object_rel.clone())),
         ("query", PValue::str(row.query_rel.clone())),
+        ("source", PValue::str(row.source_rel.clone())),
+        (
+            "source_sha256_expected",
+            match &row.source_sha256_expected {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "source_sha256_actual",
+            source_actual.map(PValue::Str).unwrap_or(PValue::Null),
+        ),
+        (
+            "sealed_manifest",
+            match &row.sealed_manifest_rel {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "sealed_status",
+            match &row.sealed_status {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "construction_record",
+            match &row.construction_record_rel {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "construction_record_sha256",
+            match &row.construction_record_sha256 {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "construction_record_verdict_status",
+            match &record_verdict_status {
+                Some(v) => PValue::str(v.clone()),
+                None => PValue::Null,
+            },
+        ),
         (
             "object_sha256_expected",
             PValue::str(row.object_sha256_expected.clone()),
@@ -568,6 +933,31 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
         ),
         ("status", PValue::str(status)),
         ("reason", PValue::str(reason)),
+        (
+            "compatibility",
+            PValue::obj(vec![
+                (
+                    "constructible_under_original_specification",
+                    compat_dim(&constructible_status, &constructible_reasons),
+                ),
+                (
+                    "reproducible_under_original_engine",
+                    compat_dim(&reproducible_status, &reproducible_reasons),
+                ),
+                (
+                    "compatible_with_current_engine",
+                    compat_dim(&compatible_status, &compatible_reasons),
+                ),
+                (
+                    "independently_checkable",
+                    compat_dim(&independent_status, &independent_reasons),
+                ),
+                (
+                    "eligible_for_evidence_reuse",
+                    compat_dim(&eligible_status, &eligible_reasons),
+                ),
+            ]),
+        ),
         ("emitter", PValue::str(emitter_rel.clone())),
         ("emitter_sha256", PValue::str(emitter_sha.clone())),
         ("returncode", returncode),
@@ -611,9 +1001,22 @@ pub fn build_report(
     let input_drift = count_status("input-drift");
     let errors = count_status("error");
     let all_reemitted = total > 0 && reemitted == total;
+    let compat_count = |field: &str, wanted: &str| -> i64 {
+        row_values
+            .iter()
+            .filter(|r| {
+                r.get("compatibility")
+                    .and_then(|c| c.get(field))
+                    .and_then(|d| d.get_str("status"))
+                    == Some(wanted)
+            })
+            .count() as i64
+    };
+    let all_eligible = total > 0 && compat_count("eligible_for_evidence_reuse", "yes") == total;
     Ok(PValue::obj(vec![
         ("schema", PValue::str(SCHEMA)),
         ("task", PValue::str(TASK)),
+        ("extends", PValue::str("T11.120.7")),
         (
             "scope",
             PValue::str(
@@ -646,7 +1049,57 @@ pub fn build_report(
                 ("all_rows_reemitted", PValue::Bool(all_reemitted)),
             ]),
         ),
+        (
+            "compatibility_counts",
+            PValue::obj(vec![
+                ("rows_total", PValue::int(total)),
+                (
+                    "constructible_under_original_specification",
+                    PValue::obj(vec![
+                        ("yes", PValue::int(compat_count("constructible_under_original_specification", "yes"))),
+                        ("no", PValue::int(compat_count("constructible_under_original_specification", "no"))),
+                        ("unknown", PValue::int(compat_count("constructible_under_original_specification", "unknown"))),
+                    ]),
+                ),
+                (
+                    "reproducible_under_original_engine",
+                    PValue::obj(vec![
+                        ("yes", PValue::int(compat_count("reproducible_under_original_engine", "yes"))),
+                        ("no", PValue::int(compat_count("reproducible_under_original_engine", "no"))),
+                        ("unknown", PValue::int(compat_count("reproducible_under_original_engine", "unknown"))),
+                    ]),
+                ),
+                (
+                    "compatible_with_current_engine",
+                    PValue::obj(vec![
+                        ("yes", PValue::int(compat_count("compatible_with_current_engine", "yes"))),
+                        ("no", PValue::int(compat_count("compatible_with_current_engine", "no"))),
+                        ("unknown", PValue::int(compat_count("compatible_with_current_engine", "unknown"))),
+                    ]),
+                ),
+                (
+                    "independently_checkable",
+                    PValue::obj(vec![
+                        ("yes", PValue::int(compat_count("independently_checkable", "yes"))),
+                        ("no", PValue::int(compat_count("independently_checkable", "no"))),
+                        ("unknown", PValue::int(compat_count("independently_checkable", "unknown"))),
+                    ]),
+                ),
+                (
+                    "eligible_for_evidence_reuse",
+                    PValue::obj(vec![
+                        ("yes", PValue::int(compat_count("eligible_for_evidence_reuse", "yes"))),
+                        ("no", PValue::int(compat_count("eligible_for_evidence_reuse", "no"))),
+                        ("unknown", PValue::int(compat_count("eligible_for_evidence_reuse", "unknown"))),
+                    ]),
+                ),
+            ]),
+        ),
         ("all_rows_reemitted", PValue::Bool(all_reemitted)),
+        (
+            "all_rows_eligible_for_evidence_reuse",
+            PValue::Bool(all_eligible),
+        ),
         ("rows", PValue::Arr(row_values)),
     ]))
 }

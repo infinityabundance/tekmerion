@@ -1099,6 +1099,418 @@ fn scaling_section() -> MemResult<Json> {
     ]))
 }
 
+fn get_path<'a>(value: &'a Json, path: &[&str]) -> Option<&'a Json> {
+    let mut current = value;
+    for key in path {
+        current = current.get(key)?;
+    }
+    Some(current)
+}
+
+fn get_u64(value: &Json, path: &[&str]) -> Option<u64> {
+    get_path(value, path).and_then(Json::as_u64)
+}
+
+fn get_u64_in(value: &Json, path: &[&str]) -> Option<u64> {
+    get_u64(value, path)
+}
+
+fn push_pair(
+    pairs: &mut Vec<Json>,
+    mechanism: &str,
+    obligation: &str,
+    metric_kind: &str,
+    unit: &str,
+    baseline: u64,
+    candidate: u64,
+    status: &str,
+    source: &str,
+    note: &str,
+) -> MemResult<()> {
+    if baseline == 0 || candidate == 0 {
+        return Err(MemError::new(
+            "invalid-matched-pair",
+            format!("{mechanism}: baseline/candidate must be positive"),
+        ));
+    }
+    let ratio_ppm = baseline
+        .checked_mul(1_000_000)
+        .ok_or_else(|| MemError::new("pair-overflow", "matched ratio overflow"))?
+        / candidate;
+    let mut rungs = Vec::new();
+    let mut highest = 0u64;
+    for multiplier in [2u64, 10, 50, 100] {
+        let achieved = ratio_ppm >= multiplier * 1_000_000;
+        if achieved {
+            highest = multiplier;
+        }
+        rungs.push(obj(vec![
+            ("multiplier", ju(multiplier)),
+            ("achieved", jbool(achieved)),
+        ]));
+    }
+    let regression = check_regression_gate(
+        &super::liveness::RegressionBaseline {
+            fixture: obligation.to_string(),
+            peak_bytes: baseline,
+        },
+        candidate,
+    )?;
+    let label = if highest >= 100 {
+        "achieved-100x"
+    } else if highest >= 50 {
+        "achieved-50x"
+    } else if highest >= 10 {
+        "achieved-10x"
+    } else if highest >= 2 {
+        "achieved-2x"
+    } else {
+        "not-achieved-2x"
+    };
+    pairs.push(obj(vec![
+        ("mechanism", jstr(mechanism)),
+        ("matched_obligation", jstr(obligation)),
+        ("metric_kind", jstr(metric_kind)),
+        ("unit", jstr(unit)),
+        ("baseline_measured", ju(baseline)),
+        ("candidate_measured", ju(candidate)),
+        ("ratio_ppm", ju(ratio_ppm)),
+        ("ratio_decimal", jstr(&ppm_decimal(ratio_ppm))),
+        ("target_rungs", Json::Arr(rungs)),
+        ("highest_target_achieved", ju(highest)),
+        ("status", jstr(label)),
+        ("mechanism_status", jstr(status)),
+        (
+            "matched_regression_gate",
+            obj(vec![
+                ("pass", jbool(regression.pass)),
+                ("reason", jstr(&regression.reason)),
+                ("limit_bytes", ju(regression.limit_bytes)),
+                ("ratio_ppm", ju(regression.ratio_ppm)),
+            ]),
+        ),
+        ("rust_to_hol_pipeline", jstr("not-measured")),
+        ("source", jstr(source)),
+        ("note", jstr(note)),
+    ]));
+    Ok(())
+}
+
+fn target_ladder_section(
+    dag_sharing: &Json,
+    liveness: &Json,
+    symbolic: &Json,
+    proof_replay: &Json,
+    shared_kernel: &Json,
+    compact_arithmetic: &Json,
+) -> MemResult<Json> {
+    let mut pairs: Vec<Json> = Vec::new();
+
+    // Same shared DAG measured against its own fully expanded tree baseline.
+    if let (Some(stored), Some(expanded)) = (
+        get_u64(dag_sharing, &["shared_fixture", "stored_bytes"]),
+        get_u64(dag_sharing, &["shared_fixture", "expanded_bytes"]),
+    ) {
+        push_pair(
+            &mut pairs,
+            "hash-consed canonical DAG sharing",
+            "dag_sharing.shared_fixture (same DAG vs its own expanded tree)",
+            "stored_bytes",
+            "bytes",
+            expanded,
+            stored,
+            "implemented-native-measured",
+            "dag_sharing.shared_fixture",
+            "Baseline is the expanded_bytes value reported for the same fixture in the same report run.",
+        )?;
+    }
+
+    // Liveness vs naive retention on the identical matched workload.
+    if let Some(workloads) = get_path(liveness, &["workloads"]).and_then(Json::as_array) {
+        for workload in workloads {
+            let Some(name) = workload.get("name").and_then(Json::as_str) else {
+                continue;
+            };
+            let Some(naive) = workload
+                .get("naive_retention_peak_bytes")
+                .and_then(Json::as_u64)
+            else {
+                continue;
+            };
+            let Some(live) = workload.get("peak_live_bytes").and_then(Json::as_u64) else {
+                continue;
+            };
+            push_pair(
+                &mut pairs,
+                "mathematical liveness / dependency-aware reclamation",
+                &format!("liveness.{name} (same workload, naive retention vs peak live)"),
+                "peak_live_bytes",
+                "bytes",
+                naive,
+                live,
+                "implemented-native-measured",
+                &format!("liveness.workloads[name={name}]"),
+                "Baseline is naive_retention_peak_bytes on the same dependency graph.",
+            )?;
+        }
+    }
+
+    if let Some(naive) = get_u64(
+        symbolic,
+        &["compact_weighted_relationship", "naive_stored_bytes"],
+    ) {
+        if let Some(compact) = get_u64(
+            symbolic,
+            &["compact_weighted_relationship", "compact_stored_bytes"],
+        ) {
+            push_pair(
+                &mut pairs,
+                "compact weighted arithmetic relationship",
+                "symbolic_sharing.compact_weighted_relationship (16 repetitions, coefficient 3)",
+                "stored_bytes",
+                "bytes",
+                naive,
+                compact,
+                "implemented-native-prototype",
+                "symbolic_sharing.compact_weighted_relationship",
+                "Matched naive vs compact representation of the same weighted term.",
+            )?;
+        }
+    }
+    if let Some(expanded) = get_u64(symbolic, &["factored_product", "expanded_stored_bytes"]) {
+        if let Some(factored) = get_u64(symbolic, &["factored_product", "factored_stored_bytes"]) {
+            push_pair(
+                &mut pairs,
+                "factored product (no distribution over sums)",
+                "symbolic_sharing.factored_product (a+b)*(c+d)",
+                "stored_bytes",
+                "bytes",
+                expanded,
+                factored,
+                "implemented-native-prototype",
+                "symbolic_sharing.factored_product",
+                "Matched expanded vs factored representation of the same expression.",
+            )?;
+        }
+    }
+    if let Some(naive) = get_u64(symbolic, &["substitution", "naive_expanded_nodes"]) {
+        if let Some(shared) = get_u64(symbolic, &["substitution", "shared_nodes"]) {
+            push_pair(
+                &mut pairs,
+                "shared substitution",
+                "symbolic_sharing.substitution (same substitution)",
+                "nodes",
+                "nodes",
+                naive,
+                shared,
+                "implemented-native-prototype",
+                "symbolic_sharing.substitution",
+                "Matched node count; representation efficiency, not peak-memory bytes.",
+            )?;
+        }
+    }
+    if let Some(expanded) = get_u64(
+        symbolic,
+        &[
+            "existing_expr_subst_hotspot",
+            "depth10_term8",
+            "output_nodes_after_subst",
+        ],
+    ) {
+        if let Some(shared) = get_u64(
+            symbolic,
+            &[
+                "existing_expr_subst_hotspot",
+                "depth10_term8",
+                "shared_substitution_unique_nodes",
+            ],
+        ) {
+            push_pair(
+                &mut pairs,
+                "measured existing Expr::subst expansion hotspot vs shared substitution",
+                "symbolic_sharing.existing_expr_subst_hotspot.depth10_term8",
+                "nodes",
+                "nodes",
+                expanded,
+                shared,
+                "measured-defect-prototype-remedy",
+                "symbolic_sharing.existing_expr_subst_hotspot.depth10_term8",
+                "Existing Expr::subst was not edited; the shared substitution is the prototype remedy and this pair is not an emitter change.",
+            )?;
+        }
+    }
+    if let Some(full) = get_u64(
+        proof_replay,
+        &["compact_arithmetic_replay", "full_records_bytes_model"],
+    ) {
+        if let Some(streaming) = get_u64(
+            proof_replay,
+            &[
+                "compact_arithmetic_replay",
+                "streaming_retained_bytes_model",
+            ],
+        ) {
+            push_pair(
+                &mut pairs,
+                "streaming compact certificate replay",
+                "proof_replay.compact_arithmetic_replay (same width-8 certificate)",
+                "stored_bytes",
+                "bytes",
+                full,
+                streaming,
+                "implemented-native-prototype",
+                "proof_replay.compact_arithmetic_replay",
+                "Retained-model bytes vs streaming retained-model bytes on the same certificate replay.",
+            )?;
+        }
+    }
+    if let Some(certs) =
+        get_path(proof_replay, &["native_certificate_replay"]).and_then(Json::as_array)
+    {
+        for cert in certs {
+            if cert.get("name").and_then(Json::as_str) != Some("chain_64_valid") {
+                continue;
+            }
+            if let (Some(retained), Some(frontier)) = (
+                cert.get("retained_peak_live_bytes").and_then(Json::as_u64),
+                cert.get("frontier_peak_live_bytes").and_then(Json::as_u64),
+            ) {
+                push_pair(
+                    &mut pairs,
+                    "frontier certificate replay",
+                    "proof_replay.native_certificate_replay[chain_64_valid]",
+                    "peak_live_bytes",
+                    "bytes",
+                    retained,
+                    frontier,
+                    "implemented-native-prototype",
+                    "proof_replay.native_certificate_replay",
+                    "Retained vs frontier replay on the same valid chain certificate.",
+                )?;
+            }
+        }
+    }
+    if let Some(native) = get_u64(
+        shared_kernel,
+        &["sharing_stress", "native_model_retained_bytes"],
+    ) {
+        if let Some(shared) = get_u64(
+            shared_kernel,
+            &["sharing_stress", "shared_arena_bytes_with_table"],
+        ) {
+            push_pair(
+                &mut pairs,
+                "shared hash-consed term arena",
+                "shared_kernel.sharing_stress (same 64-step stress trace)",
+                "retained_bytes",
+                "bytes",
+                native,
+                shared,
+                "implemented-native-prototype-not-verdict-path",
+                "shared_kernel.sharing_stress",
+                "Same five-rule certificate calculus; prototype not on the verdict path.",
+            )?;
+        }
+    }
+    if let Some(before) = get_u64(compact_arithmetic, &["delayed_rational", "den_bits_before"]) {
+        if let Some(after) = get_u64(compact_arithmetic, &["delayed_rational", "den_bits_after"]) {
+            push_pair(
+                &mut pairs,
+                "delayed rational normalisation",
+                "compact_arithmetic.delayed_rational.denominator_bits (24 terms)",
+                "representation_bits",
+                "bits",
+                before,
+                after,
+                "implemented-native-prototype",
+                "compact_arithmetic.delayed_rational",
+                "Representation bit-width efficiency, not a peak-memory byte measurement.",
+            )?;
+        }
+    }
+
+    let summary = |rung: u64| -> i64 {
+        pairs
+            .iter()
+            .filter(|p| {
+                p.get("highest_target_achieved")
+                    .and_then(Json::as_u64)
+                    .unwrap_or(0)
+                    >= rung
+            })
+            .count() as i64
+    };
+    Ok(obj(vec![
+        ("targets", Json::Arr(vec![ju(2), ju(10), ju(50), ju(100)])),
+        (
+            "method",
+            jstr(
+                "Every pair is read from the same measured report run on matched equivalent obligations; no baseline is invented. ratio_ppm = baseline_measured * 1,000,000 / candidate_measured. Rungs label achieved vs not achieved; node/bit representation pairs are not peak-memory byte claims.",
+            ),
+        ),
+        (
+            "pairs",
+            Json::Arr(pairs.clone()),
+        ),
+        (
+            "summary",
+            obj(vec![
+                ("pairs_total", ji(pairs.len() as i64)),
+                ("achieved_2x", ji(summary(2))),
+                ("achieved_10x", ji(summary(10))),
+                ("achieved_50x", ji(summary(50))),
+                ("achieved_100x", ji(summary(100))),
+                (
+                    "peak_memory_pairs",
+                    ji(pairs
+                        .iter()
+                        .filter(|p| {
+                            matches!(
+                                p.get("metric_kind").and_then(Json::as_str),
+                                Some("peak_live_bytes" | "stored_bytes" | "retained_bytes")
+                            )
+                        })
+                        .count() as i64),
+                ),
+                (
+                    "representation_only_pairs",
+                    ji(pairs
+                        .iter()
+                        .filter(|p| {
+                            matches!(
+                                p.get("metric_kind").and_then(Json::as_str),
+                                Some("nodes" | "representation_bits")
+                            )
+                        })
+                        .count() as i64),
+                ),
+            ]),
+        ),
+        (
+            "hol_pipeline",
+            obj(vec![
+                ("measured", jbool(false)),
+                (
+                    "claim",
+                    jstr("none: no emitted HOL Light/OCaml proof was measured for these mechanisms"),
+                ),
+                (
+                    "statement",
+                    jstr(
+                        "Native Rust prototype/implementation gains are not claimed to survive the Rust-to-HOL pipeline. Existing anchored HOL receipts in constructor_gates remain baselines only; no HOL memory improvement is claimed.",
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "honest_limits",
+            jstr(
+                "All ratios are under the declared structural/owned-byte accounting model; allocator metadata, OCaml runtime and stock HOL Light kernel memory are excluded. Negative or small ratios are reported as measured.",
+            ),
+        ),
+    ]))
+}
+
 fn programme_status() -> Json {
     let rows = vec![
         ("T11.123.3", "implemented-native-measured", "src/tools/memory_efficiency/dag.rs: canonical hash-consed DAG, compact NodeId, persistent state, bounded interning/compaction, compact snapshot, certified transformations, exact accounting; tests and report rows present."),
@@ -1144,6 +1556,14 @@ pub fn run_benchmark(root: Option<&Path>) -> MemResult<Json> {
     let symbolic_sharing = super::symbolic::report_section()?;
     let proof_replay = super::replay::report_section()?;
     let shared_kernel = super::shared_kernel::report_section()?;
+    let target_ladder = target_ladder_section(
+        &dag_sharing,
+        &liveness,
+        &symbolic_sharing,
+        &proof_replay,
+        &shared_kernel,
+        &compact_arithmetic,
+    )?;
     let mut report = obj(vec![
         ("schema", jstr(REPORT_SCHEMA)),
         ("task", jstr(REPORT_TASK)),
@@ -1158,6 +1578,7 @@ pub fn run_benchmark(root: Option<&Path>) -> MemResult<Json> {
         ("symbolic_sharing", symbolic_sharing),
         ("proof_replay", proof_replay),
         ("shared_kernel", shared_kernel),
+        ("target_ladder", target_ladder),
         ("programme_status", programme_status()),
     ]);
     let digest = sha256::hex(json::encode(&report).as_bytes());
@@ -1719,6 +2140,71 @@ pub fn render_markdown(report: &Json) -> String {
             "- authoritative_path: {}\n- soundness_and_trusted_base: {}\n",
             scalar_text(field(section, "authoritative_path")),
             scalar_text(field(section, "soundness_and_trusted_base")),
+        ));
+    }
+
+    out.push_str("\n## Matched target-ladder assessment (T11.122.3)\n\n");
+    if let Some(section) = field(report, "target_ladder") {
+        out.push_str(&format!(
+            "- method: {}\n",
+            scalar_text(field(section, "method"))
+        ));
+        if let Some(summary) = field(section, "summary") {
+            out.push_str(&format!(
+                "- summary: pairs={} achieved_2x={} achieved_10x={} achieved_50x={} achieved_100x={} peak_memory_pairs={} representation_only_pairs={}\n",
+                scalar_text(field(summary, "pairs_total")),
+                scalar_text(field(summary, "achieved_2x")),
+                scalar_text(field(summary, "achieved_10x")),
+                scalar_text(field(summary, "achieved_50x")),
+                scalar_text(field(summary, "achieved_100x")),
+                scalar_text(field(summary, "peak_memory_pairs")),
+                scalar_text(field(summary, "representation_only_pairs")),
+            ));
+        }
+        if let Some(pairs) = field(section, "pairs").and_then(Json::as_array) {
+            let mut rows = Vec::new();
+            for pair in pairs {
+                rows.push(vec![
+                    scalar_text(field(pair, "mechanism")),
+                    scalar_text(field(pair, "metric_kind")),
+                    scalar_text(field(pair, "unit")),
+                    scalar_text(field(pair, "baseline_measured")),
+                    scalar_text(field(pair, "candidate_measured")),
+                    scalar_text(field(pair, "ratio_decimal")),
+                    scalar_text(field(pair, "highest_target_achieved")),
+                    scalar_text(field(pair, "status")),
+                    scalar_text(field(pair, "mechanism_status")),
+                    scalar_text(field(pair, "rust_to_hol_pipeline")),
+                ]);
+            }
+            out.push_str(&markdown_table(
+                &rows,
+                &[
+                    "mechanism",
+                    "metric",
+                    "unit",
+                    "baseline",
+                    "candidate",
+                    "ratio",
+                    "highest_rung",
+                    "status",
+                    "mechanism_status",
+                    "rust_to_hol",
+                ],
+            ));
+            out.push('\n');
+        }
+        if let Some(hol) = field(section, "hol_pipeline") {
+            out.push_str(&format!(
+                "- hol_pipeline: measured={} claim={} statement={}\n",
+                scalar_text(field(hol, "measured")),
+                scalar_text(field(hol, "claim")),
+                scalar_text(field(hol, "statement")),
+            ));
+        }
+        out.push_str(&format!(
+            "- honest_limits: {}\n",
+            scalar_text(field(section, "honest_limits"))
         ));
     }
 

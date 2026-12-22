@@ -1,0 +1,67 @@
+{
+  "schema": "tekmerion.existing-host-continuation-plan/1",
+  "task": "T11.122.6",
+  "decision": "research/decisions/0037-existing-host-exclusive-continuation-protocol.md",
+  "executed": false,
+  "verdict_claimed": false,
+  "extends": [
+    "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
+    "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md"
+  ],
+  "preserved_separately": [
+    "research/receipts/xcii773-attempt2-final-memory-run.md",
+    "research/sealed/reserve3/attempt2/reexecution/final/",
+    "research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json",
+    "research/receipts/xcii775-resource-corrected-continuation-prereg.md"
+  ],
+  "safe_cap_policy": {
+    "name": "reserve",
+    "formula": "floor((MemAvailable_bytes - reserve_bytes) / 1 GiB)",
+    "reserve_bytes": 8589934592,
+    "reserve_gib": 8,
+    "enforcement": "cgroup v2 memory.max only; memory.swap.max=0; OOMPolicy=continue; no nested RLIMIT_AS",
+    "source_tool": "src/bin/mem_policy.rs (target/debug/mem_policy)"
+  },
+  "measured_snapshot": {
+    "date": "2026-12-22",
+    "MemTotal_kB": 131564140,
+    "MemTotal_GiB": 125.469,
+    "MemAvailable_kB": 107421576,
+    "MemAvailable_GiB": 102.445,
+    "max_safe_cap_kB": 99032968,
+    "max_safe_cap_GiB": 94.445,
+    "max_safe_cap_floor_GiB": 94,
+    "mem_policy_audit_max_safe_cap_bytes": 101414977536,
+    "mem_policy_audit_max_safe_cap_gb": 94,
+    "files": [
+      "research/receipts/t11_121_122-measurements/host_meminfo_swap.txt",
+      "research/receipts/t11_121_122-measurements/safe_cap_calc.txt",
+      "research/receipts/t11_121_122-measurements/mem_policy_reserve_audit.txt",
+      "research/receipts/t11_121_122-measurements/mem_policy_exclusive_audit.txt"
+    ]
+  },
+  "exclusive_host_gates": {
+    "current_audit_verdict": "refuse",
+    "current_audit_reason": "swap_on",
+    "current_blockers": ["swap_on", "lock_not_held", "heavy_competitors"],
+    "swap_active": true,
+    "swap_devices": ["/dev/zram0"],
+    "required_before_launch": [
+      "swap off by operator",
+      "single heavy-session lock held by the launch",
+      "quiesced host or explicit declared baseline for processes above 1 GiB PSS",
+      "cgroup v2 memory controller and PSI gates pass",
+      "fresh reserve-policy audit re-derives max_safe_cap_gb from live MemAvailable"
+    ]
+  },
+  "protocol_steps": [
+    "create a new separately preregistered existing-host plan (do not modify the 200G continuation preregistration or XCII.773)",
+    "OTS-anchor the new preregistration and verify ots info hash before launch (not performed in this task)",
+    "turn swap off, quiesce/declare baseline, run the native reserve/exclusive audit",
+    "run the private p384 witness first under the same cgroup-only stack",
+    "run the preserved pinned proof once sequentially under cgroup-only memory.max with memory.swap.max=0 and OOMPolicy=continue",
+    "classify resource-limited no-verdict as no_verdict_resource; preserve all logs separately from XCII.773"
+  ],
+  "remaining_blocker": "NOT RUN (not authorized in this task); exclusive-host audit refuses with swap_on, lock_not_held, heavy_competitors; new existing-host preregistration/OTS not created; original XCII.773 evidence preserved and unchanged",
+  "better_algorithms_statement": "Better bounded-live-state/representation mechanisms reduce memory requirements for all 898 obligations; measured native matched-equivalent reductions do not constitute an HOL/OCaml memory measurement or a verdict claim."
+}

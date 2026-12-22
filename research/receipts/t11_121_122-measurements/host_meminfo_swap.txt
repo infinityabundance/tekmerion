@@ -1,0 +1,7 @@
+MemTotal:       131564140 kB
+MemAvailable:   107426396 kB
+SwapTotal:      131563516 kB
+SwapFree:       76863816 kB
+--- swapon --show
+NAME       TYPE        SIZE  USED PRIO
+/dev/zram0 partition 125.5G 52.2G  100

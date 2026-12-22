@@ -1011,6 +1011,66 @@ pub fn derive_spec(statement_text: &str) -> Result<Spec, Refusal> {
     if mux_m.is_some() && args == ["p", "z", "x", "y"] {
         return make_spec("mux", None, None, None, None);
     }
+    let sqr_m = re_find(
+        r"bignum_from_memory\s*\(\s*z\s*,\s*\d+\s*\)\s*s\s*=\s*a\s*EXP\s*2",
+        statement_text,
+    )
+    .map_err(|e| Refusal::new("regex-error", e))?;
+    if sqr_m.is_some() && args == ["z", "x"] {
+        let in_m = re_find(
+            r"bignum_from_memory\s*\(\s*x\s*,\s*(\d+)\s*\)",
+            statement_text,
+        )
+        .map_err(|e| Refusal::new("regex-error", e))?;
+        let Some(in_m) = in_m else {
+            return Err(refusal_json("statement-input-width-not-found", ""));
+        };
+        let in_width: i64 = in_m
+            .group(statement_text, 1)
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(0);
+        if width != 2 * in_width {
+            return Err(refusal_json(
+                "statement-sqr-width-mismatch",
+                &format!("output width {width} != 2 * input width {in_width}"),
+            ));
+        }
+        return make_spec("sqr", None, Some(in_width), None, None);
+    }
+    let sqrmod_m = re_find(
+        r"\(\s*n\s*<\s*p_521\s*==>\s*bignum_from_memory\s*\(\s*z\s*,\s*\d+\s*\)\s*s\s*=\s*\(\s*n\s*EXP\s*2\s*\)\s*MOD\s+([A-Za-z0-9_]+)",
+        statement_text,
+    )
+    .map_err(|e| Refusal::new("regex-error", e))?;
+    if let Some(m) = sqrmod_m {
+        if args == ["z", "x"] {
+            return make_spec(
+                "sqrmod",
+                m.group(statement_text, 1).map(|s| s.to_string()),
+                None,
+                None,
+                Some("n < p".to_string()),
+            );
+        }
+    }
+    let half_m = re_find(
+        r"inverse_mod\s+([A-Za-z0-9_]+)\s+2\s*\*\s*n\s*\)\s*MOD\s+([A-Za-z0-9_]+)",
+        statement_text,
+    )
+    .map_err(|e| Refusal::new("regex-error", e))?;
+    if let Some(m) = half_m {
+        let first = m.group(statement_text, 1).unwrap_or("");
+        let second = m.group(statement_text, 2).unwrap_or("");
+        if args == ["z", "x"] && first == second {
+            return make_spec(
+                "half",
+                Some(first.to_string()),
+                None,
+                None,
+                Some("n < p".to_string()),
+            );
+        }
+    }
     let mul_m = re_find(
         r"bignum_from_memory\s*\(\s*z\s*,\s*\d+\s*\)\s*s\s*=\s*a\s*\*\s*b",
         statement_text,
@@ -1189,6 +1249,23 @@ impl ConcreteSpecTask {
         instructions: &[String],
         name: &str,
     ) -> Result<ConcreteSpecTask, CcRefusal> {
+        Self::new_with_profile(spec, instructions, name, false)
+    }
+
+    pub fn new_legacy(
+        spec: &Spec,
+        instructions: &[String],
+        name: &str,
+    ) -> Result<ConcreteSpecTask, CcRefusal> {
+        Self::new_with_profile(spec, instructions, name, true)
+    }
+
+    fn new_with_profile(
+        spec: &Spec,
+        instructions: &[String],
+        name: &str,
+        legacy: bool,
+    ) -> Result<ConcreteSpecTask, CcRefusal> {
         if spec.arch != "arm" {
             return Err(CcRefusal::new(
                 "unsupported-arch",
@@ -1200,7 +1277,11 @@ impl ConcreteSpecTask {
         }
         let kind = spec.kind.clone();
         let width = spec.width;
-        let routine = cc::compile_routine(name, "arm", instructions)?;
+        let routine = if legacy {
+            cc::compile_routine_legacy(name, "arm", instructions)?
+        } else {
+            cc::compile_routine(name, "arm", instructions)?
+        };
         let (word_count, alias_modes, in_width) = match kind.as_str() {
             "add" | "sub" => (
                 2 * width as usize,
@@ -1224,6 +1305,11 @@ impl ConcreteSpecTask {
                     iw,
                 )
             }
+            "sqr" => {
+                let iw = spec.input_width.unwrap_or(0);
+                (iw as usize, vec!["disjoint", "exact_z_x"], iw)
+            }
+            "sqrmod" | "half" => (width as usize, vec!["disjoint", "exact_z_x"], 0),
             "word_max" | "word_min" => (2, vec!["disjoint"], 0),
             other => return Err(CcRefusal::new("unsupported-spec-kind", other.to_string())),
         };
@@ -1269,7 +1355,7 @@ impl ConcreteSpecTask {
                     && y.cmp(modulus) != std::cmp::Ordering::Greater
                     && y.cmp(modulus) != std::cmp::Ordering::Equal
             }
-            "double" | "optneg" | "demont" => {
+            "double" | "optneg" | "demont" | "sqrmod" | "half" => {
                 let offset = if self.kind == "optneg" { 1 } else { 0 };
                 let x = limbs_to_bigint(&values[offset..]);
                 x.cmp(modulus) == std::cmp::Ordering::Less
@@ -1366,7 +1452,7 @@ impl ConcreteTask for ConcreteSpecTask {
                 regs[1] = x_base;
                 regs[2] = y_base;
             }
-            "double" | "neg" | "mod" | "demont" => {
+            "double" | "neg" | "mod" | "demont" | "sqrmod" | "half" => {
                 let x = limbs_to_bigint(&values[..w]);
                 for (i, limb) in limbs_of(&x, w).into_iter().enumerate() {
                     cc::write_memory64(&mut memory, x_base + 8 * i as u64, limb);
@@ -1412,6 +1498,16 @@ impl ConcreteTask for ConcreteSpecTask {
                 regs[0] = z_base;
                 regs[1] = x_base;
                 regs[2] = y_base;
+                output_limbs = w;
+            }
+            "sqr" => {
+                let iw = self.in_width as usize;
+                let a = limbs_to_bigint(&values[..iw]);
+                for (i, limb) in limbs_of(&a, iw).into_iter().enumerate() {
+                    cc::write_memory64(&mut memory, x_base + 8 * i as u64, limb);
+                }
+                regs[0] = z_base;
+                regs[1] = x_base;
                 output_limbs = w;
             }
             _ => {}
@@ -1471,6 +1567,11 @@ impl ConcreteTask for ConcreteSpecTask {
             let b = limbs_to_bigint(&values[iw..]);
             return Ok(limbs_of(&a.mul(&b), w));
         }
+        if self.kind == "sqr" {
+            let iw = self.in_width as usize;
+            let a = limbs_to_bigint(&values[..iw]);
+            return Ok(limbs_of(&a.mul(&a), w));
+        }
         let value = match self.kind.as_str() {
             "add" | "sub" => {
                 let modulus = need_modulus(&self.kind)?;
@@ -1512,6 +1613,18 @@ impl ConcreteTask for ConcreteSpecTask {
                 let exponent = self.spec.exponent.unwrap_or(0);
                 let base = big_pow2(exponent as u64).floor_mod(modulus);
                 let inv = big_mod_inv(&base, modulus)
+                    .map_err(|e| CcRefusal::new("modular-inverse-failed", e))?;
+                inv.mul(&x).floor_mod(modulus)
+            }
+            "sqrmod" => {
+                let modulus = need_modulus(&self.kind)?;
+                let x = limbs_to_bigint(values);
+                x.mul(&x).floor_mod(modulus)
+            }
+            "half" => {
+                let modulus = need_modulus(&self.kind)?;
+                let x = limbs_to_bigint(values);
+                let inv = big_mod_inv(&BigInt::from_i64(2), modulus)
                     .map_err(|e| CcRefusal::new("modular-inverse-failed", e))?;
                 inv.mul(&x).floor_mod(modulus)
             }
@@ -1616,7 +1729,7 @@ impl ConcreteTask for ConcreteSpecTask {
                     }
                 }
             }
-            "double" | "neg" => {
+            "double" | "neg" | "half" | "sqrmod" => {
                 let mut vals = interesting_values(modulus, self.width, 80);
                 if let Some(m) = modulus {
                     if self.kind == "neg" && self.spec.precondition.as_deref() == Some("n <= p") {
@@ -1740,6 +1853,14 @@ impl ConcreteTask for ConcreteSpecTask {
                 values.extend(limbs_of(&max_in, iw));
                 cases.push(("max_max".to_string(), values));
             }
+            "sqr" => {
+                let iw = self.in_width as usize;
+                for a in [0u64, 1, 2, MASK64, 1u64 << 63] {
+                    cases.push((format!("a_{a}"), limbs_of(&big_u64(a), iw)));
+                }
+                let max_in = big_pow2(64 * iw as u64).sub(&BigInt::one());
+                cases.push(("max".to_string(), limbs_of(&max_in, iw)));
+            }
             "demont" => {
                 let vals: Vec<BigInt> = interesting_values(modulus, self.width, 80)
                     .into_iter()
@@ -1791,7 +1912,7 @@ impl ConcreteTask for ConcreteSpecTask {
                     }
                 }
             }
-            "double" | "neg" | "optneg" | "mod" | "demont" => {
+            "double" | "neg" | "optneg" | "mod" | "demont" | "half" | "sqrmod" => {
                 let Some(m) = modulus else {
                     return cases;
                 };
@@ -1830,6 +1951,11 @@ impl ConcreteTask for ConcreteSpecTask {
                 let mut values = limbs_of(&max_in, iw);
                 values.extend(limbs_of(&BigInt::one(), iw));
                 cases.push(("max_x_one".to_string(), values));
+            }
+            "sqr" => {
+                let iw = self.in_width as usize;
+                let max_in = big_pow2(64 * self.in_width as u64).sub(&BigInt::one());
+                cases.push(("max".to_string(), limbs_of(&max_in, iw)));
             }
             "mux" => {
                 for flag in [0u64, 1] {
@@ -1915,7 +2041,15 @@ impl ConcreteTask for ConcreteSpecTask {
                 values.extend((0..iw).map(|_| rng.getrandbits64()));
                 values
             }
+            "sqr" => {
+                let iw = self.in_width as usize;
+                (0..iw).map(|_| rng.getrandbits64()).collect()
+            }
             "demont" => {
+                let m = self.spec.modulus.as_ref().unwrap();
+                limbs_of(&rng.randbelow(m), w)
+            }
+            "sqrmod" | "half" => {
                 let m = self.spec.modulus.as_ref().unwrap();
                 limbs_of(&rng.randbelow(m), w)
             }
@@ -2484,6 +2618,24 @@ pub fn evaluate_instruction_mutation(
     statement_text: Option<&str>,
     inputs: &J,
 ) -> Result<J, Refusal> {
+    evaluate_instruction_mutation_with_profile(entry, statement_text, inputs, false)
+}
+
+/// Historical XCII.772 evaluation profile (legacy straight-line ARM subset).
+pub fn evaluate_instruction_mutation_legacy(
+    entry: &J,
+    statement_text: Option<&str>,
+    inputs: &J,
+) -> Result<J, Refusal> {
+    evaluate_instruction_mutation_with_profile(entry, statement_text, inputs, true)
+}
+
+fn evaluate_instruction_mutation_with_profile(
+    entry: &J,
+    statement_text: Option<&str>,
+    inputs: &J,
+    legacy: bool,
+) -> Result<J, Refusal> {
     let task = jstr(entry, "task").unwrap_or_default();
     let arch = jstr(entry, "arch").unwrap_or_default();
     let input_fields = J::obj(vec![
@@ -2562,7 +2714,12 @@ pub fn evaluate_instruction_mutation(
             return Ok(result);
         }
     };
-    if let Err(error) = cc::compile_routine("probe", "arm", &instructions) {
+    let compiled_probe = if legacy {
+        cc::compile_routine_legacy("probe", "arm", &instructions)
+    } else {
+        cc::compile_routine("probe", "arm", &instructions)
+    };
+    if let Err(error) = compiled_probe {
         result.insert(
             "refusal",
             J::obj(vec![
@@ -2605,7 +2762,11 @@ pub fn evaluate_instruction_mutation(
             ("proves_correct", J::Bool(false)),
         ]),
     );
-    let baseline_task = match ConcreteSpecTask::new(&spec, &instructions, &task) {
+    let baseline_task = match if legacy {
+        ConcreteSpecTask::new_legacy(&spec, &instructions, &task)
+    } else {
+        ConcreteSpecTask::new(&spec, &instructions, &task)
+    } {
         Ok(task) => task,
         Err(error) => {
             result.insert(
@@ -2687,11 +2848,19 @@ pub fn evaluate_instruction_mutation(
                 J::str(mutant.canonical_sha256.clone()),
             ),
         ]);
-        let task_mutant = ConcreteSpecTask::new(
-            &spec,
-            &mutant.instructions,
-            &format!("{task}:{}", mutant.id),
-        );
+        let task_mutant = if legacy {
+            ConcreteSpecTask::new_legacy(
+                &spec,
+                &mutant.instructions,
+                &format!("{task}:{}", mutant.id),
+            )
+        } else {
+            ConcreteSpecTask::new(
+                &spec,
+                &mutant.instructions,
+                &format!("{task}:{}", mutant.id),
+            )
+        };
         let raw = match task_mutant {
             Ok(task_mutant) => cc::search_counterexample_generic(&task_mutant, &config),
             Err(error) => Err(error),
@@ -3119,7 +3288,7 @@ pub fn build_results(sample: &J, work_dir: &Path) -> Result<J, Refusal> {
             }
         }
         let instruction_result =
-            evaluate_instruction_mutation(&entry, statement_text.as_deref(), &inputs)?;
+            evaluate_instruction_mutation_legacy(&entry, statement_text.as_deref(), &inputs)?;
         if jstr(&instruction_result, "status").as_deref() != Some("evaluated") {
             let refusal = jval(&instruction_result, "refusal");
             blockers.push(J::obj(vec![

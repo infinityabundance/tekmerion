@@ -1,0 +1,22 @@
+ M TODO.md
+ M research/receipts/t11_123_measurements/memory_efficiency_report.json
+ M research/receipts/t11_123_measurements/memory_efficiency_report.md
+ M schemas/tekmerion.memory-efficiency.v1.json
+ M src/tools/concrete_counterexample.rs
+ M src/tools/dev_row_freeze_census.rs
+ M src/tools/memory_efficiency/bench.rs
+ M src/tools/mod.rs
+ M src/tools/mutation_harness.rs
+ M src/tools/sampled_mutation.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/axis-a/priority-order-ledger.json
+?? research/axis-a/priority-order-ledger.md
+?? research/decisions/0037-existing-host-exclusive-continuation-protocol.md
+?? research/receipts/t11_121_122-measurements/
+?? research/receipts/t11_121_122_semantics_targets_plan.md
+?? research/sealed/reserve3/attempt2/reexecution/continuation-existing-host/
+?? src/bin/concrete_model_coverage.rs
+?? src/bin/priority_order_ledger.rs
+?? src/tools/concrete_model_coverage.rs
+?? src/tools/priority_order_ledger.rs
+?? tests/t11_121_122_semantics_targets_plan.rs

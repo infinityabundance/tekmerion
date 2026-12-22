@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=102 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+concrete_model_coverage: wrote research/receipts/t11_121_122-measurements/concrete_model_coverage.json
+concrete_model_coverage: wrote research/receipts/t11_121_122-measurements/concrete_model_coverage.md
+concrete_model_coverage: rows=48 evaluated=13 refused=35 score=1602/1681
+cap.sh: group=169401 rc=0 sampled_group_peak_rss_kb=28304 max_process_vmhwm_kb=28304 elapsed_s=23.261

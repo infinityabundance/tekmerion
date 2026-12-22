@@ -1,0 +1,1 @@
+dev_row_freeze_census: check=FAILED drift rows=55 reemitted=44 drifted=11 input_drift=0 errors=0 all_rows_reemitted=false

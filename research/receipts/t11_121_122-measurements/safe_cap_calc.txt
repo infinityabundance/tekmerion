@@ -1,0 +1,6 @@
+MemTotal_kB=131564140 MemTotal_GiB=125.469
+MemAvailable_kB=107421576 MemAvailable_GiB=102.445
+reserve=4GiB max_safe_cap_kB=103227272 max_safe_cap_GiB=98.445 floor_GiB=98
+reserve=8GiB max_safe_cap_kB=99032968 max_safe_cap_GiB=94.445 floor_GiB=94
+reserve=12GiB max_safe_cap_kB=94838664 max_safe_cap_GiB=90.445 floor_GiB=90
+reserve=16GiB max_safe_cap_kB=90644360 max_safe_cap_GiB=86.445 floor_GiB=86

@@ -17,6 +17,16 @@ pub const SUPPORTED_CONDS: &[&str] = &[
 ];
 pub const SUPPORTED_MNEMONICS: &[&str] = &[
     "nop", "ret", "mov", "movz", "movk", "add", "adds", "adc", "adcs", "sub", "subs", "sbc",
+    "sbcs", "mul", "umulh", "umull", "and", "orr", "eor", "neg", "cmp", "cmn", "csel", "cset",
+    "csetm", "cneg", "cinv", "mvn", "clz", "ldr", "str", "ldrb", "strb", "ldp", "stp", "lsl",
+    "lsr", "extr",
+];
+
+/// Historical straight-line ARM subset used when regenerating the committed
+/// XCII.772 sampled-mutation evidence. The current model extends this set, but
+/// historical reproducibility checks must keep the original refusals.
+pub const SUPPORTED_MNEMONICS_LEGACY: &[&str] = &[
+    "nop", "ret", "mov", "movz", "movk", "add", "adds", "adc", "adcs", "sub", "subs", "sbc",
     "sbcs", "mul", "umulh", "and", "orr", "eor", "neg", "cmp", "cmn", "csel", "ldr", "str", "ldp",
     "stp",
 ];
@@ -102,7 +112,7 @@ fn split_operands(text: &str) -> Result<Vec<String>, Refusal> {
 fn parse_reg(token: &str) -> Result<usize, Refusal> {
     let token = token.trim();
     if token == "xzr" {
-        return Ok(31);
+        return Ok(32);
     }
     if token.starts_with('w') && token.len() <= 3 {
         return Err(unsupported(
@@ -111,6 +121,12 @@ fn parse_reg(token: &str) -> Result<usize, Refusal> {
                 "32-bit register {} is not modelled",
                 gov_util::py_repr(token)
             ),
+        ));
+    }
+    if token == "sp" {
+        return Err(unsupported(
+            "unsupported-register",
+            "sp is modelled only as a memory base register",
         ));
     }
     let valid = if let Some(rest) = token.strip_prefix('x') {
@@ -134,6 +150,37 @@ fn parse_reg(token: &str) -> Result<usize, Refusal> {
     Ok(token[1..].parse::<usize>().unwrap_or(0))
 }
 
+/// Parse an X/W register for instructions where a 32-bit view is meaningful.
+/// Returns (register index, is_32_bit). `xzr`/`wzr` map to the zero sentinel.
+fn parse_wide_reg(token: &str) -> Result<(usize, bool), Refusal> {
+    let token = token.trim();
+    if token == "xzr" || token == "wzr" {
+        return Ok((32, token == "wzr"));
+    }
+    if let Some(rest) = token.strip_prefix('w') {
+        if !rest.is_empty()
+            && rest.chars().all(|c| c.is_ascii_digit())
+            && rest.parse::<usize>().map(|n| n <= 30).unwrap_or(false)
+            && rest.parse::<usize>().unwrap().to_string() == rest
+        {
+            return Ok((rest.parse::<usize>().unwrap(), true));
+        }
+        return Err(malformed_routine(
+            "malformed-register",
+            format!("bad register {}", gov_util::py_repr(token)),
+        ));
+    }
+    parse_reg(token).map(|index| (index, false))
+}
+
+fn parse_base_reg(token: &str) -> Result<usize, Refusal> {
+    let token = token.trim();
+    if token == "sp" {
+        return Ok(31);
+    }
+    parse_reg(token)
+}
+
 fn int_regex_ok(token: &str) -> bool {
     let rest = token
         .strip_prefix('+')
@@ -146,10 +193,63 @@ fn int_regex_ok(token: &str) -> bool {
     }
 }
 
+fn parse_mem_legacy(token: &str, arch_offset: i64) -> Result<MemArg, Refusal> {
+    let token = token.trim();
+    if !(token.starts_with('[') && token.ends_with(']')) {
+        return Err(malformed_routine(
+            "malformed-memory",
+            format!("bad memory operand {}", gov_util::py_repr(token)),
+        ));
+    }
+    let inner = token[1..token.len() - 1].trim();
+    let (base, offset) = if inner.contains(',') {
+        let pieces: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
+        if pieces.len() != 2 {
+            return Err(malformed_routine(
+                "malformed-memory",
+                format!("bad memory operand {}", gov_util::py_repr(token)),
+            ));
+        }
+        let base = parse_reg(pieces[0])?;
+        if !pieces[1].starts_with('#') {
+            return Err(malformed_routine(
+                "malformed-memory",
+                format!("bad offset {}", gov_util::py_repr(pieces[1])),
+            ));
+        }
+        let raw = parse_imm(pieces[1])?;
+        (base, raw as i64)
+    } else {
+        (parse_reg(inner)?, 0i64)
+    };
+    if offset % arch_offset != 0 {
+        return Err(malformed_routine(
+            "malformed-memory",
+            format!("offset {offset} is not a multiple of {arch_offset}"),
+        ));
+    }
+    if offset < -(1i64 << 31) || offset > (1i64 << 31) {
+        return Err(malformed_routine(
+            "malformed-memory",
+            format!("offset out of range: {offset}"),
+        ));
+    }
+    Ok(MemArg {
+        base,
+        offset,
+        index: None,
+        writeback: None,
+    })
+}
+
 fn parse_imm(token: &str) -> Result<u64, Refusal> {
     let mut token = token.trim();
     if let Some(rest) = token.strip_prefix('#') {
         token = rest.trim();
+    }
+    if let Some(rest) = token.strip_prefix('~') {
+        let inner = parse_imm(rest)?;
+        return Ok(!inner);
     }
     if !int_regex_ok(token) {
         return Err(malformed_routine(
@@ -246,35 +346,99 @@ fn parse_shifted_imm(ops: &[String], index: usize) -> Result<u64, Refusal> {
     Ok(shift)
 }
 
-fn parse_mem(token: &str, arch_offset: i64) -> Result<(usize, i64), Refusal> {
-    let token = token.trim();
+#[derive(Debug, Clone)]
+pub struct MemArg {
+    pub base: usize,
+    pub offset: i64,
+    pub index: Option<(usize, u8)>,
+    pub writeback: Option<i64>,
+}
+
+fn parse_mem(token: &str, arch_offset: i64) -> Result<MemArg, Refusal> {
+    let original = token.trim();
+    let mut token = original;
+    let mut writeback: Option<i64> = None;
+    if let Some(stripped) = token.strip_suffix('!') {
+        token = stripped.trim();
+        // Pre-index writeback: the offset is both the access displacement and
+        // the base-register update.
+    }
+    let mut post_delta: Option<i64> = None;
+    if !token.ends_with(']') {
+        if let Some(close) = token.find(']') {
+            let rest = token[close + 1..].trim();
+            if !rest.starts_with(',') {
+                return Err(malformed_routine(
+                    "malformed-memory",
+                    format!("bad memory operand {}", gov_util::py_repr(original)),
+                ));
+            }
+            let raw = parse_imm(rest[1..].trim())?;
+            post_delta = Some(raw as i64);
+            token = token[..=close].trim();
+        }
+    }
     if !(token.starts_with('[') && token.ends_with(']')) {
         return Err(malformed_routine(
             "malformed-memory",
-            format!("bad memory operand {}", gov_util::py_repr(token)),
+            format!("bad memory operand {}", gov_util::py_repr(original)),
         ));
     }
     let inner = token[1..token.len() - 1].trim();
-    let (base, offset) = if inner.contains(',') {
+    let mut base = 0usize;
+    let mut offset = 0i64;
+    let mut index: Option<(usize, u8)> = None;
+    if inner.contains(',') {
         let pieces: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
-        if pieces.len() != 2 {
+        if pieces.len() != 2 && pieces.len() != 3 {
             return Err(malformed_routine(
                 "malformed-memory",
-                format!("bad memory operand {}", gov_util::py_repr(token)),
+                format!("bad memory operand {}", gov_util::py_repr(original)),
             ));
         }
-        let base = parse_reg(pieces[0])?;
-        if !pieces[1].starts_with('#') {
-            return Err(malformed_routine(
-                "malformed-memory",
-                format!("bad offset {}", gov_util::py_repr(pieces[1])),
-            ));
+        base = parse_base_reg(pieces[0])?;
+        let second = pieces[1];
+        if second.starts_with('#') {
+            if pieces.len() != 2 {
+                return Err(malformed_routine(
+                    "malformed-memory",
+                    format!("bad memory operand {}", gov_util::py_repr(original)),
+                ));
+            }
+            offset = parse_imm(second)? as i64;
+        } else {
+            let idx = parse_reg(second)?;
+            let shift = if pieces.len() == 3 {
+                let text = pieces[2].trim().to_lowercase();
+                if !text.starts_with("lsl") {
+                    return Err(malformed_routine(
+                        "malformed-memory",
+                        format!("unsupported index shift {}", gov_util::py_repr(pieces[2])),
+                    ));
+                }
+                let rest = text[3..].trim();
+                if !rest.starts_with('#') {
+                    return Err(malformed_routine(
+                        "malformed-memory",
+                        format!("bad index shift {}", gov_util::py_repr(pieces[2])),
+                    ));
+                }
+                let amount = parse_imm(rest)? as u8;
+                if amount > 63 {
+                    return Err(malformed_routine(
+                        "malformed-memory",
+                        format!("index shift out of range: {amount}"),
+                    ));
+                }
+                amount
+            } else {
+                0
+            };
+            index = Some((idx, shift));
         }
-        let raw = parse_imm(pieces[1])?;
-        (base, raw as i64)
     } else {
-        (parse_reg(inner)?, 0i64)
-    };
+        base = parse_base_reg(inner)?;
+    }
     if offset % arch_offset != 0 {
         return Err(malformed_routine(
             "malformed-memory",
@@ -287,7 +451,54 @@ fn parse_mem(token: &str, arch_offset: i64) -> Result<(usize, i64), Refusal> {
             format!("offset out of range: {offset}"),
         ));
     }
-    Ok((base, offset))
+    if let Some(delta) = post_delta {
+        if delta % arch_offset != 0 {
+            return Err(malformed_routine(
+                "malformed-memory",
+                format!("post-index offset {delta} is not a multiple of {arch_offset}"),
+            ));
+        }
+        if delta < -(1i64 << 31) || delta > (1i64 << 31) {
+            return Err(malformed_routine(
+                "malformed-memory",
+                format!("post-index offset out of range: {delta}"),
+            ));
+        }
+        writeback = Some(delta);
+    } else if original.ends_with('!') {
+        writeback = Some(offset);
+    }
+    Ok(MemArg {
+        base,
+        offset,
+        index,
+        writeback,
+    })
+}
+
+fn parse_lsl_shift(token: &str) -> Result<u8, Refusal> {
+    let text = token.trim().to_lowercase();
+    if !text.starts_with("lsl") {
+        return Err(malformed_routine(
+            "malformed-shift",
+            format!("unsupported shift {}", gov_util::py_repr(token)),
+        ));
+    }
+    let rest = text[3..].trim();
+    if !rest.starts_with('#') {
+        return Err(malformed_routine(
+            "malformed-shift",
+            format!("bad shift {}", gov_util::py_repr(token)),
+        ));
+    }
+    let amount = parse_imm(rest)?;
+    if amount > 63 {
+        return Err(malformed_routine(
+            "malformed-shift",
+            format!("shift out of range: {amount}"),
+        ));
+    }
+    Ok(amount as u8)
 }
 
 fn parse_reg_or_imm(token: &str) -> Result<(bool, u64), Refusal> {
@@ -306,19 +517,24 @@ pub enum Op {
     MovImm(usize, u64),
     Movk(usize, u64, u64),
     AddReg(usize, usize, usize),
+    AddRegShift(usize, usize, usize, u8),
     AddImm(usize, usize, u64),
     AddsReg(usize, usize, usize),
+    AddsRegShift(usize, usize, usize, u8),
     AddsImm(usize, usize, u64),
     Adc(usize, usize, usize),
     Adcs(usize, usize, usize),
     SubReg(usize, usize, usize),
+    SubRegShift(usize, usize, usize, u8),
     SubImm(usize, usize, u64),
     SubsReg(usize, usize, usize),
+    SubsRegShift(usize, usize, usize, u8),
     SubsImm(usize, usize, u64),
     Sbc(usize, usize, usize),
     Sbcs(usize, usize, usize),
     Mul(usize, usize, usize),
     Umulh(usize, usize, usize),
+    Umull(usize, usize, usize),
     AndReg(usize, usize, usize),
     AndImm(usize, usize, u64),
     OrrReg(usize, usize, usize),
@@ -331,13 +547,26 @@ pub enum Op {
     CmnReg(usize, usize),
     CmnImm(usize, u64),
     Csel(usize, usize, usize, String),
-    Ldr(usize, usize, i64),
-    Str(usize, usize, i64),
-    Ldp(usize, usize, usize, i64),
-    Stp(usize, usize, usize, i64),
+    Cset(usize, String),
+    Csetm(usize, String),
+    Cneg(usize, usize, String),
+    Cinv(usize, usize, String),
+    Mvn(usize, usize),
+    Clz(usize, usize),
+    LslImm(usize, usize, u8),
+    LsrImm(usize, usize, u8),
+    LslReg(usize, usize, usize),
+    LsrReg(usize, usize, usize),
+    Extr(usize, usize, usize, u8),
+    Ldr(usize, MemArg),
+    Str(usize, MemArg),
+    Ldrb(usize, MemArg),
+    Strb(usize, MemArg),
+    Ldp(usize, usize, MemArg),
+    Stp(usize, usize, MemArg),
 }
 
-fn compile_one(line: &str, line_no: usize) -> Result<Op, Refusal> {
+fn compile_one(line: &str, line_no: usize, legacy: bool) -> Result<Op, Refusal> {
     let text = strip_comment(line);
     if text.is_empty() {
         return Err(malformed_routine(
@@ -355,7 +584,12 @@ fn compile_one(line: &str, line_no: usize) -> Result<Op, Refusal> {
             format!("line {line_no}: label {}", gov_util::py_repr(&mnemonic)),
         ));
     }
-    if !SUPPORTED_MNEMONICS.contains(&mnemonic.as_str()) {
+    let allowed = if legacy {
+        SUPPORTED_MNEMONICS_LEGACY
+    } else {
+        SUPPORTED_MNEMONICS
+    };
+    if !allowed.contains(&mnemonic.as_str()) {
         return Err(unsupported(
             "unsupported-instruction",
             format!(
@@ -367,7 +601,28 @@ fn compile_one(line: &str, line_no: usize) -> Result<Op, Refusal> {
     let ops = if operand_text.is_empty() {
         Vec::new()
     } else {
-        split_operands(operand_text)?
+        let raw = split_operands(operand_text)?;
+        // Re-join post-index memory operands such as `[sp], #16`, whose
+        // separating comma is between the closing bracket and the immediate.
+        let mut merged: Vec<String> = Vec::new();
+        let mut index = 0usize;
+        while index < raw.len() {
+            if index + 1 < raw.len()
+                && raw[index].trim_end().ends_with(']')
+                && raw[index + 1].trim_start().starts_with('#')
+            {
+                merged.push(format!(
+                    "{}, {}",
+                    raw[index].trim_end(),
+                    raw[index + 1].trim_start()
+                ));
+                index += 2;
+            } else {
+                merged.push(raw[index].clone());
+                index += 1;
+            }
+        }
+        merged
     };
     let need = |count: usize| -> Result<(), Refusal> {
         if ops.len() != count {
@@ -438,10 +693,33 @@ fn compile_one(line: &str, line_no: usize) -> Result<Op, Refusal> {
             Ok(Op::Movk(d, imm, shift))
         }
         "add" | "adds" | "sub" | "subs" => {
-            need(3)?;
+            if ops.len() != 3 && ops.len() != 4 {
+                return Err(malformed_routine(
+                    "malformed-operand-count",
+                    format!(
+                        "line {line_no}: {mnemonic} expects 3 or 4 operand(s), got {}",
+                        ops.len()
+                    ),
+                ));
+            }
             let d = reg(0)?;
             let n = reg(1)?;
             let (is_reg, value) = parse_reg_or_imm(&ops[2])?;
+            if ops.len() == 4 {
+                if !is_reg {
+                    return Err(malformed_routine(
+                        "malformed-operand",
+                        format!("line {line_no}: shifted {mnemonic} requires a register source"),
+                    ));
+                }
+                let shift = parse_lsl_shift(&ops[3])?;
+                return Ok(match mnemonic.as_str() {
+                    "add" => Op::AddRegShift(d, n, value as usize, shift),
+                    "adds" => Op::AddsRegShift(d, n, value as usize, shift),
+                    "sub" => Op::SubRegShift(d, n, value as usize, shift),
+                    _ => Op::SubsRegShift(d, n, value as usize, shift),
+                });
+            }
             Ok(match (mnemonic.as_str(), is_reg) {
                 ("add", true) => Op::AddReg(d, n, value as usize),
                 ("add", false) => Op::AddImm(d, n, value),
@@ -510,25 +788,137 @@ fn compile_one(line: &str, line_no: usize) -> Result<Op, Refusal> {
             }
             Ok(Op::Csel(d, n, m, cond))
         }
+        "cset" | "csetm" => {
+            need(2)?;
+            let d = reg(0)?;
+            let cond = ops[1].trim().to_lowercase();
+            if !SUPPORTED_CONDS.contains(&cond.as_str()) {
+                return Err(unsupported(
+                    "unsupported-condition",
+                    format!("line {line_no}: condition {}", gov_util::py_repr(&cond)),
+                ));
+            }
+            Ok(if mnemonic == "cset" {
+                Op::Cset(d, cond)
+            } else {
+                Op::Csetm(d, cond)
+            })
+        }
+        "cneg" | "cinv" => {
+            need(3)?;
+            let d = reg(0)?;
+            let n = reg(1)?;
+            let cond = ops[2].trim().to_lowercase();
+            if !SUPPORTED_CONDS.contains(&cond.as_str()) {
+                return Err(unsupported(
+                    "unsupported-condition",
+                    format!("line {line_no}: condition {}", gov_util::py_repr(&cond)),
+                ));
+            }
+            Ok(if mnemonic == "cneg" {
+                Op::Cneg(d, n, cond)
+            } else {
+                Op::Cinv(d, n, cond)
+            })
+        }
+        "mvn" => {
+            need(2)?;
+            Ok(Op::Mvn(reg(0)?, reg(1)?))
+        }
+        "clz" => {
+            need(2)?;
+            Ok(Op::Clz(reg(0)?, reg(1)?))
+        }
+        "lsl" | "lsr" => {
+            need(3)?;
+            let d = reg(0)?;
+            let n = reg(1)?;
+            let raw = &ops[2];
+            let (is_imm, value) = parse_reg_or_imm(raw)?;
+            if is_imm {
+                Ok(if mnemonic == "lsl" {
+                    Op::LslReg(d, n, value as usize)
+                } else {
+                    Op::LsrReg(d, n, value as usize)
+                })
+            } else {
+                if value > 63 {
+                    return Err(malformed_routine(
+                        "malformed-shift",
+                        format!("line {line_no}: shift out of range: {value}"),
+                    ));
+                }
+                Ok(if mnemonic == "lsl" {
+                    Op::LslImm(d, n, value as u8)
+                } else {
+                    Op::LsrImm(d, n, value as u8)
+                })
+            }
+        }
+        "extr" => {
+            need(4)?;
+            let d = reg(0)?;
+            let n = reg(1)?;
+            let m = reg(2)?;
+            let lsb = parse_imm(&ops[3])?;
+            if lsb > 63 {
+                return Err(malformed_routine(
+                    "malformed-shift",
+                    format!("line {line_no}: extr lsb out of range: {lsb}"),
+                ));
+            }
+            Ok(Op::Extr(d, n, m, lsb as u8))
+        }
+        "umull" => {
+            need(3)?;
+            let d = reg(0)?;
+            let (n, n_w) = parse_wide_reg(&ops[1])?;
+            let (m, m_w) = parse_wide_reg(&ops[2])?;
+            if !n_w || !m_w {
+                return Err(unsupported(
+                    "unsupported-operand-form",
+                    format!("line {line_no}: umull requires 32-bit w source registers"),
+                ));
+            }
+            Ok(Op::Umull(d, n, m))
+        }
         "ldr" | "str" => {
             need(2)?;
             let d = reg(0)?;
-            let (base, offset) = parse_mem(&ops[1], 8)?;
-            Ok(if mnemonic == "ldr" {
-                Op::Ldr(d, base, offset)
+            let mem = if legacy {
+                parse_mem_legacy(&ops[1], 8)?
             } else {
-                Op::Str(d, base, offset)
+                parse_mem(&ops[1], 8)?
+            };
+            Ok(if mnemonic == "ldr" {
+                Op::Ldr(d, mem)
+            } else {
+                Op::Str(d, mem)
+            })
+        }
+        "ldrb" | "strb" => {
+            need(2)?;
+            let d = parse_wide_reg(&ops[0])?.0;
+            let mem = parse_mem(&ops[1], 1)?;
+            Ok(if mnemonic == "ldrb" {
+                Op::Ldrb(d, mem)
+            } else {
+                Op::Strb(d, mem)
             })
         }
         "ldp" | "stp" => {
             need(3)?;
             let d1 = reg(0)?;
             let d2 = reg(1)?;
-            let (base, offset) = parse_mem(&ops[2], 8)?;
-            Ok(if mnemonic == "ldp" {
-                Op::Ldp(d1, d2, base, offset)
+            let mem = if legacy {
+                parse_mem_legacy(&ops[2], 8)?
             } else {
-                Op::Stp(d1, d2, base, offset)
+                parse_mem(&ops[2], 8)?
+            };
+            Ok(if mnemonic == "ldp" {
+                Op::Ldp(d1, d2, mem)
+            } else {
+                Op::Stp(d1, d2, mem)
             })
         }
         _ => Err(unsupported(
@@ -570,6 +960,25 @@ pub fn compile_routine(
     arch: &str,
     instructions: &[String],
 ) -> Result<Routine, Refusal> {
+    compile_routine_with_profile(name, arch, instructions, false)
+}
+
+/// Compile with the historical subset used to regenerate committed XCII.772
+/// evidence. New mnemonics/memory forms are refused exactly as before.
+pub fn compile_routine_legacy(
+    name: &str,
+    arch: &str,
+    instructions: &[String],
+) -> Result<Routine, Refusal> {
+    compile_routine_with_profile(name, arch, instructions, true)
+}
+
+fn compile_routine_with_profile(
+    name: &str,
+    arch: &str,
+    instructions: &[String],
+    legacy: bool,
+) -> Result<Routine, Refusal> {
     if name.trim().is_empty() {
         return Err(malformed_routine(
             "malformed-routine",
@@ -586,7 +995,7 @@ pub fn compile_routine(
             continue;
         }
         cleaned.push(text.to_string());
-        ops.push(compile_one(text, line_no)?);
+        ops.push(compile_one(text, line_no, legacy)?);
     }
     if ops.is_empty() {
         return Err(malformed_routine(
@@ -699,6 +1108,8 @@ pub fn execute(
             "registers list must have 31 or 32 entries",
         ));
     };
+    // Index 31 is the stack pointer (SP), initialised to zero for the
+    // straight-line concrete model; index 32 is the XZR/WZR zero sentinel.
     regs[31] = 0;
     let mut mem = memory.clone();
     let mut flags = BTreeMap::new();
@@ -724,16 +1135,23 @@ pub fn execute(
     }
     let limit = (routine.ops.len() + 1).max(max_steps.unwrap_or(0));
     let get = |reg: usize, regs: &Vec<u64>| -> u64 {
-        if reg == 31 {
+        if reg == 32 {
             0
         } else {
             regs[reg]
         }
     };
     let put = |reg: usize, value: u64, regs: &mut Vec<u64>| {
-        if reg != 31 {
+        if reg != 32 {
             regs[reg] = value;
         }
+    };
+    let mem_address = |m: &MemArg, regs: &Vec<u64>| -> u64 {
+        let mut addr = get(m.base, regs).wrapping_add(m.offset as u64);
+        if let Some((index_reg, shift)) = m.index {
+            addr = addr.wrapping_add(get(index_reg, regs) << shift);
+        }
+        addr
     };
     let set_add_flags =
         |flags: &mut BTreeMap<String, u8>, lhs: u64, rhs: u64, result: u64, full: u128| {
@@ -796,6 +1214,10 @@ pub fn execute(
                 let v = get(*n, &regs).wrapping_add(get(*m, &regs));
                 put(*d, v, &mut regs);
             }
+            Op::AddRegShift(d, n, m, shift) => {
+                let v = get(*n, &regs).wrapping_add(get(*m, &regs) << *shift);
+                put(*d, v, &mut regs);
+            }
             Op::AddImm(d, n, imm) => {
                 let v = get(*n, &regs).wrapping_add(*imm);
                 put(*d, v, &mut regs);
@@ -803,6 +1225,14 @@ pub fn execute(
             Op::AddsReg(d, n, m) => {
                 let lhs = get(*n, &regs);
                 let rhs = get(*m, &regs);
+                let full = lhs as u128 + rhs as u128;
+                let result = full as u64;
+                set_add_flags(&mut flags, lhs, rhs, result, full);
+                put(*d, result, &mut regs);
+            }
+            Op::AddsRegShift(d, n, m, shift) => {
+                let lhs = get(*n, &regs);
+                let rhs = get(*m, &regs) << *shift;
                 let full = lhs as u128 + rhs as u128;
                 let result = full as u64;
                 set_add_flags(&mut flags, lhs, rhs, result, full);
@@ -834,6 +1264,10 @@ pub fn execute(
                 let v = get(*n, &regs).wrapping_sub(get(*m, &regs));
                 put(*d, v, &mut regs);
             }
+            Op::SubRegShift(d, n, m, shift) => {
+                let v = get(*n, &regs).wrapping_sub(get(*m, &regs) << *shift);
+                put(*d, v, &mut regs);
+            }
             Op::SubImm(d, n, imm) => {
                 let v = get(*n, &regs).wrapping_sub(*imm);
                 put(*d, v, &mut regs);
@@ -841,6 +1275,13 @@ pub fn execute(
             Op::SubsReg(d, n, m) => {
                 let lhs = get(*n, &regs);
                 let rhs = get(*m, &regs);
+                let result = lhs.wrapping_sub(rhs);
+                set_sub_flags(&mut flags, lhs, rhs, 0, result);
+                put(*d, result, &mut regs);
+            }
+            Op::SubsRegShift(d, n, m, shift) => {
+                let lhs = get(*n, &regs);
+                let rhs = get(*m, &regs) << *shift;
                 let result = lhs.wrapping_sub(rhs);
                 set_sub_flags(&mut flags, lhs, rhs, 0, result);
                 put(*d, result, &mut regs);
@@ -882,6 +1323,11 @@ pub fn execute(
             Op::Umulh(d, n, m) => {
                 let v = ((get(*n, &regs) as u128 * get(*m, &regs) as u128) >> 64) as u64;
                 put(*d, v, &mut regs);
+            }
+            Op::Umull(d, n, m) => {
+                let lhs = get(*n, &regs) & 0xFFFF_FFFF;
+                let rhs = get(*m, &regs) & 0xFFFF_FFFF;
+                put(*d, lhs.wrapping_mul(rhs), &mut regs);
             }
             Op::AndReg(d, n, m) => {
                 let v = get(*n, &regs) & get(*m, &regs);
@@ -942,29 +1388,118 @@ pub fn execute(
                 };
                 put(*d, v, &mut regs);
             }
-            Op::Ldr(d, base, offset) => {
-                let addr = get(*base, &regs).wrapping_add(*offset as u64);
-                let v = read64(&mem, addr);
+            Op::Cset(d, cond) => {
+                let v = if cond_holds(cond, &flags) { 1 } else { 0 };
                 put(*d, v, &mut regs);
             }
-            Op::Str(t, base, offset) => {
-                let addr = get(*base, &regs).wrapping_add(*offset as u64);
+            Op::Csetm(d, cond) => {
+                let v = if cond_holds(cond, &flags) { MASK64 } else { 0 };
+                put(*d, v, &mut regs);
+            }
+            Op::Cneg(d, n, cond) => {
+                let v = get(*n, &regs);
+                let out = if cond_holds(cond, &flags) {
+                    0u64.wrapping_sub(v)
+                } else {
+                    v
+                };
+                put(*d, out, &mut regs);
+            }
+            Op::Cinv(d, n, cond) => {
+                let v = get(*n, &regs);
+                let out = if cond_holds(cond, &flags) { !v } else { v };
+                put(*d, out, &mut regs);
+            }
+            Op::Mvn(d, n) => put(*d, !get(*n, &regs), &mut regs),
+            Op::Clz(d, n) => put(*d, get(*n, &regs).leading_zeros() as u64, &mut regs),
+            Op::LslImm(d, n, shift) => {
+                let v = get(*n, &regs);
+                let out = if *shift == 0 { v } else { v << *shift };
+                put(*d, out, &mut regs);
+            }
+            Op::LsrImm(d, n, shift) => {
+                let v = get(*n, &regs);
+                let out = if *shift == 0 { v } else { v >> *shift };
+                put(*d, out, &mut regs);
+            }
+            Op::LslReg(d, n, m) => {
+                let v = get(*n, &regs);
+                let shift = (get(*m, &regs) & 63) as u32;
+                let out = if shift == 0 { v } else { v << shift };
+                put(*d, out, &mut regs);
+            }
+            Op::LsrReg(d, n, m) => {
+                let v = get(*n, &regs);
+                let shift = (get(*m, &regs) & 63) as u32;
+                let out = if shift == 0 { v } else { v >> shift };
+                put(*d, out, &mut regs);
+            }
+            Op::Extr(d, n, m, lsb) => {
+                let high = get(*n, &regs);
+                let low = get(*m, &regs);
+                let out = if *lsb == 0 {
+                    low
+                } else {
+                    (high << (64 - *lsb)) | (low >> *lsb)
+                };
+                put(*d, out, &mut regs);
+            }
+            Op::Ldr(d, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
+                let v = read64(&mem, addr);
+                put(*d, v, &mut regs);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
+            }
+            Op::Str(t, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
                 let v = get(*t, &regs);
                 write64(&mut mem, addr, v);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
             }
-            Op::Ldp(d1, d2, base, offset) => {
-                let addr = get(*base, &regs).wrapping_add(*offset as u64);
+            Op::Ldrb(d, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
+                let v = *mem.get(&addr).unwrap_or(&0) as u64;
+                put(*d, v, &mut regs);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
+            }
+            Op::Strb(t, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
+                mem.insert(addr, (get(*t, &regs) & 0xFF) as u8);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
+            }
+            Op::Ldp(d1, d2, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
                 let v1 = read64(&mem, addr);
                 let v2 = read64(&mem, addr.wrapping_add(8));
                 put(*d1, v1, &mut regs);
                 put(*d2, v2, &mut regs);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
             }
-            Op::Stp(t1, t2, base, offset) => {
-                let addr = get(*base, &regs).wrapping_add(*offset as u64);
+            Op::Stp(t1, t2, m) => {
+                let addr = mem_address(m, &regs);
+                let base_old = get(m.base, &regs);
                 let v1 = get(*t1, &regs);
                 let v2 = get(*t2, &regs);
                 write64(&mut mem, addr, v1);
                 write64(&mut mem, addr.wrapping_add(8), v2);
+                if let Some(delta) = m.writeback {
+                    put(m.base, base_old.wrapping_add(delta as u64), &mut regs);
+                }
             }
         }
     }

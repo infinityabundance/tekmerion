@@ -605,10 +605,10 @@ pub fn flip_instruction(inst: &str, width: i64) -> Result<Option<String>, Refusa
     let replaced: Option<(&str, Vec<String>)> = match mnemonic.as_str() {
         "mul" if operands.len() == 3 => Some(("umulh", operands.clone())),
         "umulh" if operands.len() == 3 => Some(("mul", operands.clone())),
-        "adds" if operands.len() == 3 => Some(("subs", operands.clone())),
-        "subs" if operands.len() == 3 => Some(("adds", operands.clone())),
-        "add" if operands.len() == 3 => Some(("sub", operands.clone())),
-        "sub" if operands.len() == 3 => Some(("add", operands.clone())),
+        "adds" if operands.len() == 3 || operands.len() == 4 => Some(("subs", operands.clone())),
+        "subs" if operands.len() == 3 || operands.len() == 4 => Some(("adds", operands.clone())),
+        "add" if operands.len() == 3 || operands.len() == 4 => Some(("sub", operands.clone())),
+        "sub" if operands.len() == 3 || operands.len() == 4 => Some(("add", operands.clone())),
         "adc" if operands.len() == 3 => Some(("add", operands.clone())),
         "adcs" if operands.len() == 3 => Some(("adds", operands.clone())),
         "sbc" if operands.len() == 3 => Some(("sub", operands.clone())),
@@ -623,6 +623,30 @@ pub fn flip_instruction(inst: &str, width: i64) -> Result<Option<String>, Refusa
             new_ops[3] = opposite.to_string();
             Some(("csel", new_ops))
         }
+        "cset" | "csetm" if operands.len() == 2 => {
+            let Some(opposite) = condition_opposite(&operands[1].trim().to_lowercase()) else {
+                return Ok(None);
+            };
+            Some((
+                mnemonic.as_str(),
+                vec![operands[0].clone(), opposite.to_string()],
+            ))
+        }
+        "cneg" | "cinv" if operands.len() == 3 => {
+            let Some(opposite) = condition_opposite(&operands[2].trim().to_lowercase()) else {
+                return Ok(None);
+            };
+            Some((
+                mnemonic.as_str(),
+                vec![
+                    operands[0].clone(),
+                    operands[1].clone(),
+                    opposite.to_string(),
+                ],
+            ))
+        }
+        "lsl" if operands.len() == 3 => Some(("lsr", operands.clone())),
+        "lsr" if operands.len() == 3 => Some(("lsl", operands.clone())),
         "and" if operands.len() == 3 => Some(("orr", operands.clone())),
         "orr" if operands.len() == 3 => Some(("eor", operands.clone())),
         "eor" if operands.len() == 3 => Some(("and", operands.clone())),
@@ -670,7 +694,8 @@ fn register_tokens(operands: &[String]) -> BTreeSet<String> {
         let chars: Vec<char> = operand.chars().collect();
         let mut i = 0usize;
         while i < chars.len() {
-            if chars[i] == 'x' {
+            if chars[i] == 'x' || chars[i] == 'w' {
+                let prefix = chars[i];
                 let mut matched: Option<(usize, String)> = None;
                 if i + 1 < chars.len() {
                     if i + 2 < chars.len()
@@ -704,6 +729,7 @@ fn register_tokens(operands: &[String]) -> BTreeSet<String> {
                     }
                 }
                 if let Some((end, token)) = matched {
+                    let _ = prefix;
                     if token != "xzr" {
                         regs.insert(token);
                     }
@@ -715,6 +741,19 @@ fn register_tokens(operands: &[String]) -> BTreeSet<String> {
         }
     }
     regs
+}
+
+fn canonical_register_token(token: &str) -> String {
+    let token = token.trim();
+    if let Some(rest) = token.strip_prefix('w') {
+        if rest == "zr" {
+            return "xzr".to_string();
+        }
+        if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()) {
+            return format!("x{rest}");
+        }
+    }
+    token.to_string()
 }
 
 #[derive(Debug, Clone)]
@@ -815,13 +854,14 @@ pub fn instruction_effects(inst: &str) -> Result<InstructionEffects, Refusal> {
         reads.extend(register_tokens(&operands));
         flag_write = true;
     } else if mnemonic == "csel" && operands.len() == 4 {
-        if operands[0] != "xzr" {
-            writes.insert(operands[0].clone());
+        let dest = canonical_register_token(&operands[0]);
+        if dest != "xzr" {
+            writes.insert(dest);
         }
         reads.extend(register_tokens(&operands[1..3]));
         flag_read = true;
     } else if !operands.is_empty() {
-        let dest = operands[0].trim().to_string();
+        let dest = canonical_register_token(&operands[0]);
         if dest != "xzr" {
             writes.insert(dest.clone());
         }
@@ -833,7 +873,10 @@ pub fn instruction_effects(inst: &str) -> Result<InstructionEffects, Refusal> {
         if matches!(mnemonic.as_str(), "adds" | "subs" | "adcs" | "sbcs") {
             flag_write = true;
         }
-        if matches!(mnemonic.as_str(), "adc" | "sbcs" | "csel") {
+        if matches!(
+            mnemonic.as_str(),
+            "adc" | "sbcs" | "csel" | "cset" | "csetm" | "cneg" | "cinv"
+        ) {
             flag_read = true;
         }
     }

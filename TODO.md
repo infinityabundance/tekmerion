@@ -370,6 +370,18 @@ resource exhaustion is never treated as mathematical refutation.
   current engine, independently checkable, and eligible for evidence reuse,
   with automatic drift detection and exact per-row reasons. *Acceptance:*
   deterministic tool/check/tests/report/receipt; pushed/mirrored.
+  **Progress (2026-12-22):** `src/tools/dev_row_freeze_census.rs` extended
+  (schema `/2`, `extends=T11.120.7`) with per-row compatibility dimensions
+  (constructible under original specification, reproducible under original
+  engine, compatible with current engine, independently checkable, eligible
+  for evidence reuse) with exact reasons, construction-record/sealed-manifest
+  inputs, source digests and compatibility counts; new tests in
+  `tests/t11_121_122_semantics_targets_plan.rs`; report under
+  `research/receipts/t11_121_122-measurements/`; receipt
+  `research/receipts/t11_121_122_semantics_targets_plan.md`. Honest limits:
+  only the 5 committed construction records provide original-engine and
+  independent-verdict evidence; other rows report `unknown` with exact reasons.
+  Checkbox remains open pending orchestrator verification/publication.
 
 - [ ] **T11.121.7 (P1) Expand the concrete semantic model beyond 6/48 sampled
   rows.** Extend the instruction/concrete model to support more ARM/x86
@@ -377,6 +389,14 @@ resource exhaustion is never treated as mathematical refutation.
   falsification gain leverage; keep unsupported rows explicit and honest.
   *Acceptance:* supported-set expansion, score table/tests/receipt;
   pushed/mirrored.
+  **Progress (2026-12-22):** ARM straight-line concrete model expanded
+  (`ldrb`/`strb`, `lsl`/`lsr`, `extr`, `umull`, `cset`/`csetm`, `cneg`/`cinv`,
+  `mvn`, `clz`, shifted add/sub, register-indexed and pre/post-index writeback
+  memory, SP base, logical-not immediate) with new spec templates
+  (`sqr`, `sqrmod`, `half`); new `concrete_model_coverage` tool reports
+  before/after supported-set and score table; branch/loop rows and x86 remain
+  explicit refusals. New tests and receipt in
+  `research/receipts/t11_121_122_semantics_targets_plan.md`. Checkbox open.
 
 - [ ] **T11.121.8 (P0) Production snapshot integration as a research objective.**
   The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no
@@ -396,6 +416,13 @@ resource exhaustion is never treated as mathematical refutation.
   task, evidence or named blocker; get the mathematical verdict first and
   optimise memory afterwards; never confuse resource failure with mathematical
   failure.
+  **Progress (2026-12-22):** new native `priority_order_ledger` tool/report
+  (`research/axis-a/priority-order-ledger.json/.md`) maps all 9 directions and
+  the 2 continuous foundations to tasks/evidence/named blockers and records
+  the mathematical-verdict-first / resource-failure-is-not-mathematical-failure
+  principles; deterministic check plus tests in
+  `tests/t11_121_122_semantics_targets_plan.rs`; receipt
+  `research/receipts/t11_121_122_semantics_targets_plan.md`. Checkbox open.
 
 ---
 
@@ -430,6 +457,14 @@ verdict remains separate from optimising memory:
   verified citations. *Acceptance:* per-mechanism implementation/prototype or
   measured defect, matched baselines/regression gates, literature note, tests/
   receipt; pushed/mirrored.
+  **Progress (2026-12-22):** `memory_efficiency` report extended with
+  `target_ladder`: measured matched-equivalent pairs, 2x/10x/50x/100x achieved
+  vs not achieved, per-mechanism status, matched regression gates, and
+  `rust_to_hol_pipeline=not-measured` / no HOL memory claim; schema extended
+  additively and baseline regenerated; report regenerated under
+  `research/receipts/t11_123_measurements/`; tests in
+  `tests/t11_121_122_semantics_targets_plan.rs`; receipt
+  `research/receipts/t11_121_122_semantics_targets_plan.md`. Checkbox open.
 
 - [ ] **T11.122.4 (P0) Resource-corrected continuation within the existing-host
   safe budget.** Replace the external-hardware prerequisite: use the justified
@@ -461,6 +496,16 @@ verdict remains separate from optimising memory:
   continuation prereg remains immutable and must be superseded by a separately
   registered existing-host plan (T11.122.4) after exclusive-host blockers are
   resolved.
+  **Progress (2026-12-22):** decision 0037
+  (`research/decisions/0037-existing-host-exclusive-continuation-protocol.md`)
+  and `research/sealed/reserve3/attempt2/reexecution/continuation-existing-host/plan.json`
+  tie continuation to the measured existing-host reserve-policy safe cap
+  (8 GiB reserve; snapshot MemAvailable 102.445 GiB -> 94 GiB), witness-first,
+  cgroup-only, swap-off, prereg/OTS protocol, preserving XCII.773 separately
+  and stating that better algorithms reduce requirements for all 898
+  obligations. Not executed: exclusive-host audit refuses on active swap and
+  competitor gates; new preregistration/OTS not created; exact blocker
+  recorded. Checkbox open.
 
 - [ ] **T11.122.7 (P1) Provenance/third-headline follow-through.** Keep the
   third headline (**1/898** post-lock clean-provenance self-contained) separate

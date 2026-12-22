@@ -2,7 +2,7 @@
 
 - Schema: `tekmerion.memory-efficiency/1`
 - Task: `T11.123`
-- Report digest: `c3eaa8f40754d85265895a8537660da85c0b1b8eab5675de597508c648bf6e17`
+- Report digest: `41e91ee131b41244dd075a1f06744a234d575cd9576c9b804d8865531058d783`
 
 ## Methodology
 
@@ -456,6 +456,30 @@ Regression gate: at_1x_pass=true at_2x_pass=true at_2x_plus_1_pass=false reason=
   - `dangling_reference_certificate_new_refused`: true
 - authoritative_path: NOT on the verdict path: src/native/check.rs and src/native/cert.rs were not modified; no admission or verdict code calls this module; no new axiom, rule or trusted-base entry was added.
 - soundness_and_trusted_base: The shared kernel checks the same five rules over an independently implemented hash-consed term arena. refl/sym/trans/congr are implemented in this module; bitblast delegates to the existing crate::native::bitblast, Cnf::parse_dimacs and crate::native::check_lrat primitives, so it is not a fully independent second implementation of bit-blasting or LRAT. It returns its own SharedTheorem, which cannot be converted to crate::native::Theorem and is not consulted for admission or verdicts. No decision record is proposed because no admission/trusted-base change is made. Agreement is measured only on the finite corpus; this is a prototype, not a proof of equivalence.
+
+## Matched target-ladder assessment (T11.122.3)
+
+- method: Every pair is read from the same measured report run on matched equivalent obligations; no baseline is invented. ratio_ppm = baseline_measured * 1,000,000 / candidate_measured. Rungs label achieved vs not achieved; node/bit representation pairs are not peak-memory byte claims.
+- summary: pairs=14 achieved_2x=12 achieved_10x=9 achieved_50x=5 achieved_100x=3 peak_memory_pairs=11 representation_only_pairs=3
+| mechanism | metric | unit | baseline | candidate | ratio | highest_rung | status | mechanism_status | rust_to_hol |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| hash-consed canonical DAG sharing | stored_bytes | bytes | 317279 | 1759 | 180.374644 | 100 | achieved-100x | implemented-native-measured | not-measured |
+| mathematical liveness / dependency-aware reclamation | peak_live_bytes | bytes | 16384 | 512 | 32.000000 | 10 | achieved-10x | implemented-native-measured | not-measured |
+| mathematical liveness / dependency-aware reclamation | peak_live_bytes | bytes | 32512 | 2048 | 15.875000 | 10 | achieved-10x | implemented-native-measured | not-measured |
+| mathematical liveness / dependency-aware reclamation | peak_live_bytes | bytes | 2048 | 1536 | 1.333333 | 0 | not-achieved-2x | implemented-native-measured | not-measured |
+| mathematical liveness / dependency-aware reclamation | peak_live_bytes | bytes | 2560 | 2304 | 1.111111 | 0 | not-achieved-2x | implemented-native-measured | not-measured |
+| mathematical liveness / dependency-aware reclamation | peak_live_bytes | bytes | 4288 | 2048 | 2.093750 | 2 | achieved-2x | implemented-native-measured | not-measured |
+| compact weighted arithmetic relationship | stored_bytes | bytes | 7574 | 65 | 116.523076 | 100 | achieved-100x | implemented-native-prototype | not-measured |
+| factored product (no distribution over sums) | stored_bytes | bytes | 1698 | 93 | 18.258064 | 10 | achieved-10x | implemented-native-prototype | not-measured |
+| shared substitution | nodes | nodes | 23 | 8 | 2.875000 | 2 | achieved-2x | implemented-native-prototype | not-measured |
+| measured existing Expr::subst expansion hotspot vs shared substitution | nodes | nodes | 16383 | 25 | 655.320000 | 100 | achieved-100x | measured-defect-prototype-remedy | not-measured |
+| streaming compact certificate replay | stored_bytes | bytes | 28160 | 360 | 78.222222 | 50 | achieved-50x | implemented-native-prototype | not-measured |
+| frontier certificate replay | peak_live_bytes | bytes | 6272 | 294 | 21.333333 | 10 | achieved-10x | implemented-native-prototype | not-measured |
+| shared hash-consed term arena | retained_bytes | bytes | 107136 | 1113 | 96.258760 | 50 | achieved-50x | implemented-native-prototype-not-verdict-path | not-measured |
+| delayed rational normalisation | representation_bits | bits | 52 | 8 | 6.500000 | 2 | achieved-2x | implemented-native-prototype | not-measured |
+
+- hol_pipeline: measured=false claim=none: no emitted HOL Light/OCaml proof was measured for these mechanisms statement=Native Rust prototype/implementation gains are not claimed to survive the Rust-to-HOL pipeline. Existing anchored HOL receipts in constructor_gates remain baselines only; no HOL memory improvement is claimed.
+- honest_limits: All ratios are under the declared structural/owned-byte accounting model; allocator metadata, OCaml runtime and stock HOL Light kernel memory are excluded. Negative or small ratios are reported as measured.
 
 ## Programme status and blockers (T11.123.17)
 
