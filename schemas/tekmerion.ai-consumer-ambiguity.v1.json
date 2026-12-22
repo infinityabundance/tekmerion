@@ -1,0 +1,70 @@
+{
+  "$id": "tekmerion.ai-consumer-ambiguity/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion semantic ambiguity resolution result (v1)",
+  "description": "T11.129.6 candidate formal interpretations, concrete discriminating inputs and the smallest necessary clarifying question instead of silently selecting semantics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "requirement",
+    "candidates",
+    "resolved",
+    "ambiguity_present",
+    "selected_semantics",
+    "discriminating_inputs",
+    "questions_needed",
+    "minimal_question_set",
+    "smallest_question",
+    "all_pairs_discriminated",
+    "remaining_ambiguous_pairs",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-ambiguity/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "ambiguity" },
+    "ok": { "type": "boolean" },
+    "requirement": { "type": "string" },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "semantics", "semantics_sha256"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "semantics": { "type": "object" },
+          "semantics_sha256": { "type": "string" }
+        }
+      }
+    },
+    "resolved": { "type": "boolean" },
+    "ambiguity_present": { "type": "boolean" },
+    "selected_semantics": { "type": ["string", "null"] },
+    "discriminating_inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["inputs", "inputs_label", "outputs", "separates"],
+        "properties": {
+          "inputs": { "type": "array", "items": { "type": "number" } },
+          "inputs_label": { "type": "string" },
+          "outputs": { "type": "object" },
+          "separates": { "type": "array", "items": { "type": "array" } }
+        }
+      }
+    },
+    "questions_needed": { "type": "integer", "minimum": 0 },
+    "minimal_question_set": { "type": "array", "items": { "type": "object" } },
+    "smallest_question": { "type": ["object", "null"] },
+    "all_pairs_discriminated": { "type": "boolean" },
+    "remaining_ambiguous_pairs": { "type": "array", "items": { "type": "array" } },
+    "selection_policy": { "type": "string" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

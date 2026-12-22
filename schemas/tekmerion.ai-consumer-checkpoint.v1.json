@@ -1,0 +1,100 @@
+{
+  "$id": "tekmerion.ai-consumer-checkpoint/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion verifiable reasoning checkpoint result (v1)",
+  "description": "T11.129.3 incomplete derivations with explicit holes, sound/depends-on-hole step classification, minimal repair obligations and untrusted DSFB bridge proposals.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "derivations",
+    "batch_summary",
+    "dsfb",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-checkpoint/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "checkpoint" },
+    "ok": { "type": "boolean" },
+    "derivations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "assumptions",
+          "root",
+          "root_status",
+          "status",
+          "usable",
+          "partially_usable",
+          "complete",
+          "has_holes",
+          "native_check",
+          "sound_steps",
+          "depends_on_hole_steps",
+          "hole_steps",
+          "invalid_steps",
+          "repair_obligations",
+          "dsfb_bridge_proposals",
+          "blocked_by_dependency"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "root": { "type": "string" },
+          "root_status": { "type": "string" },
+          "status": { "type": "string" },
+          "usable": { "type": "boolean" },
+          "partially_usable": { "type": "boolean" },
+          "complete": { "type": "boolean" },
+          "has_holes": { "type": "boolean" },
+          "blocked_by_dependency": { "type": "array", "items": { "type": "string" } },
+          "native_check": {
+            "type": "object",
+            "required": ["attempted", "accepted", "reason"],
+            "properties": {
+              "attempted": { "type": "boolean" },
+              "accepted": { "type": "boolean" },
+              "proposition": { "type": "string" },
+              "theorem_digest": { "type": "string" },
+              "reason": { "type": ["string", "null"] }
+            }
+          },
+          "sound_steps": { "type": "array", "items": { "type": "object" } },
+          "depends_on_hole_steps": { "type": "array", "items": { "type": "object" } },
+          "hole_steps": { "type": "array", "items": { "type": "object" } },
+          "invalid_steps": { "type": "array", "items": { "type": "object" } },
+          "repair_obligations": { "type": "array", "items": { "type": "object" } },
+          "dsfb_bridge_proposals": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "batch_summary": {
+      "type": "object",
+      "required": ["total", "usable", "partially_usable", "blocked_by_dependency", "independent_branches_usable"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "usable": { "type": "integer", "minimum": 0 },
+        "partially_usable": { "type": "integer", "minimum": 0 },
+        "blocked_by_dependency": { "type": "integer", "minimum": 0 },
+        "independent_branches_usable": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "dsfb": {
+      "type": "object",
+      "required": ["trusted", "policy", "premise_notes", "evidence_cache"],
+      "properties": {
+        "trusted": { "const": false },
+        "policy": { "type": "string" },
+        "premise_notes": { "type": "array", "items": { "type": "object" } },
+        "evidence_cache": { "type": "object" }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

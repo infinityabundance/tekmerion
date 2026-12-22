@@ -1,0 +1,91 @@
+{
+  "$id": "tekmerion.ai-consumer-strongest/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion strongest certified answer result (v1)",
+  "description": "T11.129.5 finite declared-candidate search for strongest minimal-assumption conditional results and useful weaker certified conclusions; never claims global optimality.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "goal",
+    "context",
+    "outcome",
+    "direct_established",
+    "selected",
+    "best_direct",
+    "ranked_direct",
+    "best_conditional",
+    "ranked_conditional",
+    "best_weaker_conclusion",
+    "ranked_weaker_conclusion",
+    "rejected",
+    "refused_evidence_rejected_count",
+    "optimality",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-strongest/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "strongest" },
+    "ok": { "type": "boolean" },
+    "goal": {
+      "type": "object",
+      "required": ["proposition", "digest"],
+      "properties": {
+        "proposition": { "type": "string" },
+        "digest": { "type": "string" }
+      }
+    },
+    "context": {
+      "type": "object",
+      "required": ["assumptions"],
+      "properties": {
+        "assumptions": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "established_direct",
+        "strongest_available_conditional",
+        "weaker_conclusion_available",
+        "unresolved"
+      ]
+    },
+    "direct_established": { "type": "boolean" },
+    "selected": { "type": ["object", "null"] },
+    "best_direct": { "type": ["object", "null"] },
+    "ranked_direct": { "type": "array", "items": { "type": "object" } },
+    "best_conditional": { "type": ["object", "null"] },
+    "ranked_conditional": { "type": "array", "items": { "type": "object" } },
+    "best_weaker_conclusion": { "type": ["object", "null"] },
+    "ranked_weaker_conclusion": { "type": "array", "items": { "type": "object" } },
+    "rejected": { "type": "array", "items": { "type": "object" } },
+    "refused_evidence_rejected_count": { "type": "integer", "minimum": 0 },
+    "optimality": {
+      "type": "object",
+      "required": [
+        "scope",
+        "declared_candidate_count",
+        "ranked_conditional_count",
+        "ranked_weaker_count",
+        "bounded_optimal",
+        "globally_optimal_claimed",
+        "statement"
+      ],
+      "properties": {
+        "scope": { "const": "finite_declared_candidate_set" },
+        "declared_candidate_count": { "type": "integer", "minimum": 0 },
+        "ranked_conditional_count": { "type": "integer", "minimum": 0 },
+        "ranked_weaker_count": { "type": "integer", "minimum": 0 },
+        "bounded_optimal": { "type": "boolean" },
+        "globally_optimal_claimed": { "const": false },
+        "statement": { "type": "string", "minLength": 1 }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

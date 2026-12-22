@@ -1,0 +1,125 @@
+{
+  "$id": "tekmerion.ai-consumer-proof-answer/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion proof-carrying answer result (v1)",
+  "description": "T11.129.1 assurance manifest for a proof-carrying answer. A claim is established only when native::check accepts a parsed certificate whose theorem proposition is exactly the claim proposition and the answer span binding is valid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "answer_sha256",
+    "bindings_valid",
+    "manifest",
+    "claim_count",
+    "claims",
+    "evidence_refs",
+    "evidence_refused_count",
+    "evidence_mismatch_count",
+    "invalid_established_count",
+    "zero_invalid_establishment",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-proof-answer/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "proof_answer" },
+    "ok": { "type": "boolean" },
+    "answer_sha256": { "type": "string", "minLength": 1 },
+    "bindings_valid": { "type": "boolean" },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["established", "conditional", "empirical", "unresolved"],
+      "properties": {
+        "established": { "type": "integer", "minimum": 0 },
+        "conditional": { "type": "integer", "minimum": 0 },
+        "empirical": { "type": "integer", "minimum": 0 },
+        "unresolved": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "claim_count": { "type": "integer", "minimum": 0 },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "proposition",
+          "proposition_digest",
+          "status",
+          "reason",
+          "binding",
+          "evidence",
+          "assurance"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "statement": { "type": ["string", "null"] },
+          "proposition": { "type": "string" },
+          "proposition_digest": { "type": "string" },
+          "status": { "type": "string", "enum": ["established", "conditional", "empirical", "unresolved"] },
+          "reason": { "type": "string" },
+          "binding": {
+            "type": "object",
+            "required": ["start", "end", "expected_sha256", "observed_sha256", "valid", "reason"],
+            "properties": {
+              "start": { "type": "integer", "minimum": 0 },
+              "end": { "type": "integer", "minimum": 0 },
+              "expected_sha256": { "type": ["string", "null"] },
+              "observed_sha256": { "type": ["string", "null"] },
+              "valid": { "type": "boolean" },
+              "reason": { "type": "string" }
+            }
+          },
+          "evidence": { "type": "array", "items": { "type": "object" } },
+          "assurance": {
+            "type": "object",
+            "required": [
+              "level",
+              "basis",
+              "certificate_sha256",
+              "theorem_digest",
+              "proposition_match",
+              "used_evidence_refs",
+              "assumptions"
+            ],
+            "properties": {
+              "level": { "type": "string", "enum": ["established", "conditional", "empirical", "unresolved"] },
+              "basis": { "type": "string" },
+              "certificate_sha256": { "type": ["string", "null"] },
+              "theorem_digest": { "type": ["string", "null"] },
+              "proposition_match": { "type": ["boolean", "null"] },
+              "used_evidence_refs": { "type": "array", "items": { "type": "string" } },
+              "assumptions": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "ref", "kind", "status", "resolvable"],
+        "properties": {
+          "claim": { "type": "string" },
+          "ref": { "type": "string" },
+          "kind": { "type": "string" },
+          "status": { "type": "string" },
+          "locator": { "type": ["string", "null"] },
+          "certificate_sha256": { "type": ["string", "null"] },
+          "theorem_digest": { "type": ["string", "null"] },
+          "resolvable": { "type": "boolean" }
+        }
+      }
+    },
+    "evidence_refused_count": { "type": "integer", "minimum": 0 },
+    "evidence_mismatch_count": { "type": "integer", "minimum": 0 },
+    "invalid_established_count": { "type": "integer", "minimum": 0 },
+    "zero_invalid_establishment": { "type": "boolean" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$id": "tekmerion.ai-consumer-context-retrieval/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion mathematical context retrieval result (v1)",
+  "description": "T11.129.4 permission- and knowledge-policy-gated checkpoint retrieval; decompression recovers declared state with canonical digest equality or refuses fail-closed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "operation", "task", "ok", "refused", "policy_decision", "digest_matches", "lossless", "limitations"],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-context-retrieval/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "context_retrieve" },
+    "ok": { "type": "boolean" },
+    "refused": { "type": "boolean" },
+    "refusal_reason": { "type": ["string", "null"] },
+    "refusal_detail": { "type": ["string", "null"] },
+    "policy_decision": {
+      "type": "object",
+      "required": ["allowed", "reason", "mode", "origin", "consumer"],
+      "properties": {
+        "allowed": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "mode": { "type": "string" },
+        "origin": { "type": ["object", "null"] },
+        "consumer": { "type": ["object", "null"] },
+        "permissions": { "type": "array", "items": { "type": "string" } },
+        "checks": { "type": "object" },
+        "policy_digest": { "type": "string" }
+      }
+    },
+    "checkpoint_digest": { "type": ["string", "null"] },
+    "declared_state_sha256": { "type": ["string", "null"] },
+    "digest_matches": { "type": "boolean" },
+    "lossless": { "type": "boolean" },
+    "declared_state": { "type": ["object", "null"] },
+    "avoided_recomputation": { "type": "object" },
+    "retrieval_accuracy": { "type": "object" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

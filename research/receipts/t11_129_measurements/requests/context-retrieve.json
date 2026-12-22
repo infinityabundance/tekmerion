@@ -1,0 +1,73 @@
+{
+  "checkpoint": {
+    "declared_state_sha256": "f3e821c660f8d0ff9b11f73157b52cce169785526960b7b36536a59cf6592cd5",
+    "knowledge_policy": {
+      "allow_cross_agent": true,
+      "allow_cross_conversation": true,
+      "allow_cross_model": true,
+      "allowed_agents": [
+        "agent-a",
+        "agent-b"
+      ],
+      "allowed_models": [
+        "model-a",
+        "model-b"
+      ],
+      "mode": "production",
+      "prohibited_knowledge_included": false
+    },
+    "knowledge_policy_sha256": "0b6ef512aff4715c0b73e77410dcd3d5da07e4993231bab9d8d451da77959fef",
+    "origin": {
+      "agent": "agent-a",
+      "conversation_id": "conv-a",
+      "model": "model-a"
+    },
+    "roundtrip": {
+      "canonical_digest_equal": true,
+      "lossless_with_respect_to_declared_state": true
+    },
+    "schema": "tekmerion.ai-consumer-context-checkpoint/1",
+    "snapshot_policy_alignment": {
+      "layers_declared_elsewhere": true,
+      "mode": "production",
+      "policy_rel": "research/sealed/math-state-snapshot-policy.json"
+    },
+    "state": {
+      "assumptions": [
+        {
+          "name": "A",
+          "value": "declared"
+        }
+      ],
+      "dependency_frontier": [
+        "thm:refl-x"
+      ],
+      "open_obligations": [
+        {
+          "goal": "(eq bv1 (var bv1 x) (var bv1 x))",
+          "id": "ob:next",
+          "prerequisites": [
+            "thm:refl-x"
+          ]
+        }
+      ],
+      "verified_theorem_refs": [
+        {
+          "evidence_ref": "inline#refl-x",
+          "id": "thm:refl-x",
+          "proposition": "(eq bv1 (var bv1 x) (var bv1 x))",
+          "status": "established",
+          "theorem_digest": "0fdb1df8cdcd326b1746ac7265ef2457ba54a1e8fed49c9fa0159ecf55968d4e"
+        }
+      ]
+    }
+  },
+  "consumer": {
+    "model": "model-b",
+    "agent": "agent-b",
+    "conversation_id": "conv-b"
+  },
+  "permissions": [
+    "read"
+  ]
+}

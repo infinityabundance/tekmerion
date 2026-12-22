@@ -1,0 +1,57 @@
+{
+  "$id": "tekmerion.ai-consumer-benchmark/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion AI consumer measured benchmark result (v1)",
+  "description": "T11.129.9 measured latency/token/zero-invalid-acceptance results. Timings are host- and profile-dependent observations, not formal performance guarantees.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "all_targets_met",
+    "environment",
+    "targets",
+    "measurements",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-benchmark/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "benchmark" },
+    "ok": { "type": "boolean" },
+    "all_targets_met": { "type": "boolean" },
+    "environment": {
+      "type": "object",
+      "required": ["profile_label", "os", "arch", "network_used", "python_invoked", "timing_note"],
+      "properties": {
+        "profile_label": { "type": "string" },
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "network_used": { "type": "boolean" },
+        "python_invoked": { "type": "boolean" },
+        "timing_note": { "type": "string" }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": ["target_id", "metric", "target", "measured", "met", "method"],
+        "properties": {
+          "target_id": { "type": "string" },
+          "metric": { "type": "string" },
+          "target": { "type": "number", "minimum": 0 },
+          "measured": { "type": "number", "minimum": 0 },
+          "met": { "type": "boolean" },
+          "method": { "type": "string" }
+        }
+      }
+    },
+    "measurements": { "type": "object" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

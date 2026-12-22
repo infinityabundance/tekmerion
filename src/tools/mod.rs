@@ -6,6 +6,7 @@
 
 pub mod acceleration_policy;
 pub mod agent_usability;
+pub mod ai_consumer;
 pub mod answer_self_containment;
 pub mod answer_version;
 pub mod argv;

@@ -1,0 +1,84 @@
+{
+  "$id": "tekmerion.ai-consumer-contract/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion AI consumer six-operation contract (v1)",
+  "description": "T11.129.9 mapping of AI consumer extensions onto reason/check/discover/generalize/retrieve/inspect with exported integration point and latency targets.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "operations",
+    "capabilities",
+    "schemas",
+    "latency_targets",
+    "integration_point",
+    "authority",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-contract/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "contract" },
+    "ok": { "type": "boolean" },
+    "operations": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "tasks", "capabilities"],
+        "properties": {
+          "name": { "type": "string", "enum": ["reason", "check", "discover", "generalize", "retrieve", "inspect"] },
+          "description": { "type": "string" },
+          "tasks": { "type": "array", "items": { "type": "string" } },
+          "capabilities": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "primary_operation", "primary_task", "operations", "schema_path", "implementation", "verdict_authority"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "primary_operation": { "type": "string" },
+          "primary_task": { "type": "string" },
+          "operations": { "type": "array", "items": { "type": "string" } },
+          "schema_path": { "type": "string" },
+          "implementation": { "type": "string" },
+          "verdict_authority": { "type": "string" }
+        }
+      }
+    },
+    "schemas": { "type": "array", "items": { "type": "string" } },
+    "latency_targets": { "type": "array", "items": { "type": "object" } },
+    "integration_point": {
+      "type": "object",
+      "required": ["binary", "library", "existing_command_tables_modified", "note"],
+      "properties": {
+        "binary": { "type": "string" },
+        "library": { "type": "string" },
+        "existing_command_tables_modified": { "const": false },
+        "note": { "type": "string" }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "required": ["implementation", "python_invoked", "network_used", "nondeterministic_fields_in_capability_results", "benchmark_timing_note"],
+      "properties": {
+        "implementation": { "type": "string" },
+        "python_invoked": { "type": "boolean" },
+        "network_used": { "type": "boolean" },
+        "nondeterministic_fields_in_capability_results": { "type": "boolean" },
+        "benchmark_timing_note": { "type": "string" }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

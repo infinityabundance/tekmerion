@@ -1,0 +1,124 @@
+{
+  "$id": "tekmerion.ai-consumer-reconciliation/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion multi-agent mathematical reconciliation result (v1)",
+  "description": "T11.129.8 formal reconciliation of independent derivations through canonical propositions and native certificate verdicts, distinguishing syntactic from certified equivalence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "method",
+    "derivations",
+    "pairs",
+    "summary",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-reconciliation/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "reconciliation" },
+    "ok": { "type": "boolean" },
+    "method": { "type": "string", "minLength": 1 },
+    "derivations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "agent",
+          "conclusion",
+          "conclusion_digest",
+          "status",
+          "certified",
+          "assumptions",
+          "reasons",
+          "certificate_sha256",
+          "theorem_digest",
+          "evidence"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "agent": { "type": "string" },
+          "conclusion": { "type": "string" },
+          "conclusion_digest": { "type": "string" },
+          "status": { "type": "string" },
+          "certified": { "type": "boolean" },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "reasons": { "type": "array", "items": { "type": "string" } },
+          "certificate_sha256": { "type": ["string", "null"] },
+          "theorem_digest": { "type": ["string", "null"] },
+          "evidence": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "left",
+          "right",
+          "syntactic_equal",
+          "normalized_equal",
+          "equivalence_status",
+          "certified_equivalence",
+          "contradiction_status",
+          "genuine_contradiction",
+          "assumptions",
+          "combinable",
+          "combinability_status",
+          "basis"
+        ],
+        "properties": {
+          "left": { "type": "string" },
+          "right": { "type": "string" },
+          "syntactic_equal": { "type": "boolean" },
+          "normalized_equal": { "type": "boolean" },
+          "equivalence_status": { "type": "string" },
+          "certified_equivalence": { "type": "boolean" },
+          "contradiction_status": { "type": "string" },
+          "genuine_contradiction": { "type": "boolean" },
+          "assumptions": { "type": "object" },
+          "combinable": { "type": "boolean" },
+          "combinability_status": { "type": "string" },
+          "basis": { "type": "string" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "derivations_count",
+        "certified_count",
+        "unresolved_count",
+        "invalid_evidence_count",
+        "syntactic_equivalence_pairs",
+        "certified_equivalence_pairs",
+        "genuine_contradictions",
+        "combinable",
+        "combinability_status",
+        "contradictions",
+        "assumption_differences",
+        "unresolved_obligations"
+      ],
+      "properties": {
+        "derivations_count": { "type": "integer", "minimum": 0 },
+        "certified_count": { "type": "integer", "minimum": 0 },
+        "unresolved_count": { "type": "integer", "minimum": 0 },
+        "invalid_evidence_count": { "type": "integer", "minimum": 0 },
+        "syntactic_equivalence_pairs": { "type": "integer", "minimum": 0 },
+        "certified_equivalence_pairs": { "type": "integer", "minimum": 0 },
+        "genuine_contradictions": { "type": "integer", "minimum": 0 },
+        "combinable": { "type": "boolean" },
+        "combinability_status": { "type": "string" },
+        "contradictions": { "type": "array", "items": { "type": "object" } },
+        "assumption_differences": { "type": "array", "items": { "type": "object" } },
+        "unresolved_obligations": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "$id": "tekmerion.ai-consumer-context-checkpoint/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion mathematical context checkpoint result (v1)",
+  "description": "T11.129.4 compact checkpoint lossless with respect to declared mathematical state (verified theorem refs, dependency frontier, open obligations, assumptions).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "operation", "task", "ok", "refused", "limitations"],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-context-checkpoint/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "context_compress" },
+    "ok": { "type": "boolean" },
+    "refused": { "type": "boolean" },
+    "refusal_reason": { "type": ["string", "null"] },
+    "refusal_detail": { "type": ["string", "null"] },
+    "checkpoint": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "declared_state_sha256",
+        "state",
+        "knowledge_policy",
+        "knowledge_policy_sha256",
+        "origin",
+        "snapshot_policy_alignment",
+        "roundtrip"
+      ],
+      "properties": {
+        "schema": { "const": "tekmerion.ai-consumer-context-checkpoint/1" },
+        "declared_state_sha256": { "type": "string" },
+        "state": { "type": "object" },
+        "knowledge_policy": { "type": "object" },
+        "knowledge_policy_sha256": { "type": "string" },
+        "origin": { "type": "object" },
+        "snapshot_policy_alignment": { "type": "object" },
+        "roundtrip": { "type": "object" }
+      }
+    },
+    "checkpoint_digest": { "type": ["string", "null"] },
+    "declared_state_sha256": { "type": ["string", "null"] },
+    "lossless": { "type": "boolean" },
+    "compression_metrics": {
+      "type": ["object", "null"],
+      "required": [
+        "baseline_kind",
+        "baseline_bytes",
+        "checkpoint_core_bytes",
+        "bytes_saved",
+        "baseline_tokens_estimate",
+        "checkpoint_tokens_estimate",
+        "tokens_saved_estimate",
+        "token_estimator"
+      ],
+      "properties": {
+        "baseline_kind": { "type": "string" },
+        "baseline_bytes": { "type": "integer", "minimum": 0 },
+        "checkpoint_core_bytes": { "type": "integer", "minimum": 0 },
+        "bytes_saved": { "type": "integer" },
+        "baseline_tokens_estimate": { "type": "integer", "minimum": 0 },
+        "checkpoint_tokens_estimate": { "type": "integer", "minimum": 0 },
+        "tokens_saved_estimate": { "type": "integer" },
+        "token_estimator": { "type": "string" }
+      }
+    },
+    "avoided_recomputation": { "type": "object" },
+    "knowledge_policy": { "type": "object" },
+    "knowledge_policy_sha256": { "type": "string" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "$id": "tekmerion.ai-consumer-counterfactual/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion certified counterfactual reasoning result (v1)",
+  "description": "T11.129.2 content-addressed counterfactual worlds with reuse accounting for unchanged verified relationships.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "semantics",
+    "base_world",
+    "base_snapshot_digest",
+    "worlds",
+    "queries",
+    "reuse",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-counterfactual/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "counterfactual" },
+    "ok": { "type": "boolean" },
+    "semantics": { "type": "string", "minLength": 1 },
+    "base_world": {
+      "type": "object",
+      "required": ["snapshot_digest", "assumptions", "parameters", "relationships"],
+      "properties": {
+        "snapshot_digest": { "type": "string" },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "parameters": { "type": "object" },
+        "relationships": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "base_snapshot_digest": { "type": "string", "minLength": 1 },
+    "worlds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["snapshot_digest", "parent_snapshot_digest", "delta", "assumptions", "parameters", "relationships"],
+        "properties": {
+          "snapshot_digest": { "type": "string" },
+          "parent_snapshot_digest": { "type": ["string", "null"] },
+          "delta": { "type": "object" },
+          "assumptions": { "type": "array", "items": { "type": "string" } },
+          "parameters": { "type": "object" },
+          "relationships": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["query_id", "kind"],
+        "properties": {
+          "query_id": { "type": "string" },
+          "kind": { "type": "string" },
+          "delta": { "type": "object" },
+          "parent_snapshot_digest": { "type": "string" },
+          "world_snapshot_digest": { "type": "string" },
+          "changes": { "type": "object" },
+          "proposition": { "type": "string" },
+          "opposite_proposition": { "type": "string" },
+          "found": { "type": "boolean" },
+          "conditions": { "type": "array", "items": { "type": "object" } },
+          "semantics": { "type": "string" }
+        }
+      }
+    },
+    "reuse": {
+      "type": "object",
+      "required": [
+        "relationships_total",
+        "reused_verified_relationships",
+        "avoided_native_rechecks",
+        "native_certificate_verifications",
+        "evidence_cache_hits",
+        "evidence_cache_misses",
+        "snapshot_reuse_hits",
+        "snapshot_inserts",
+        "worlds_created",
+        "measurement_note"
+      ],
+      "properties": {
+        "relationships_total": { "type": "integer", "minimum": 0 },
+        "reused_verified_relationships": { "type": "integer", "minimum": 0 },
+        "avoided_native_rechecks": { "type": "integer", "minimum": 0 },
+        "native_certificate_verifications": { "type": "integer", "minimum": 0 },
+        "evidence_cache_hits": { "type": "integer", "minimum": 0 },
+        "evidence_cache_misses": { "type": "integer", "minimum": 0 },
+        "snapshot_reuse_hits": { "type": "integer", "minimum": 0 },
+        "snapshot_inserts": { "type": "integer", "minimum": 0 },
+        "worlds_created": { "type": "integer", "minimum": 0 },
+        "measurement_note": { "type": "string" }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

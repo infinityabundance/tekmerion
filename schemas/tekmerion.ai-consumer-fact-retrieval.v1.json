@@ -1,0 +1,20 @@
+{
+  "$id": "tekmerion.ai-consumer-fact-retrieval/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion declared known-fact retrieval result (v1)",
+  "description": "T11.129.9 declared catalog lookup used for the retrieve-known-fact latency target; returns the declared record verbatim without upgrading evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "operation", "task", "ok", "found", "query_id", "fact", "method", "limitations"],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-fact-retrieval/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "fact" },
+    "ok": { "type": "boolean" },
+    "found": { "type": "boolean" },
+    "query_id": { "type": "string" },
+    "fact": { "type": ["object", "null"] },
+    "method": { "type": "string" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}

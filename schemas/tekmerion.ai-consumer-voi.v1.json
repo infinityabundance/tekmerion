@@ -1,0 +1,102 @@
+{
+  "$id": "tekmerion.ai-consumer-voi/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion value-of-information query planning result (v1)",
+  "description": "T11.129.7 deterministic heuristic V(q)=sum_i w_i*Pr(q unlocks O_i)/ExpectedCost(q) ranking with zero-cost handling and separation of predicted unlocks from certified dependency implications.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "operation",
+    "task",
+    "ok",
+    "formula",
+    "obligations",
+    "ranking",
+    "zero_cost_policy",
+    "separation",
+    "limitations"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.ai-consumer-voi/1" },
+    "operation": { "type": "string", "minLength": 1 },
+    "task": { "const": "voi" },
+    "ok": { "type": "boolean" },
+    "formula": { "type": "string", "minLength": 1 },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "weight", "index"],
+        "properties": {
+          "id": { "type": "string" },
+          "weight": { "type": "number", "minimum": 0 },
+          "index": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "ranking": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "query_id",
+          "rank",
+          "question",
+          "expected_cost",
+          "zero_cost",
+          "numerator",
+          "score",
+          "score_kind",
+          "infinite_value",
+          "predicted_unlocks",
+          "certified_implications",
+          "prediction_and_certification_separation"
+        ],
+        "properties": {
+          "query_id": { "type": "string" },
+          "rank": { "type": "integer", "minimum": 1 },
+          "question": { "type": "string" },
+          "expected_cost": { "type": "number", "minimum": 0 },
+          "zero_cost": { "type": "boolean" },
+          "numerator": { "type": "number", "minimum": 0 },
+          "score": { "type": ["number", "null"] },
+          "score_kind": { "type": "string" },
+          "infinite_value": { "type": "boolean" },
+          "predicted_unlocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["obligation", "weight", "probability", "weighted_value", "basis", "certified"],
+              "properties": {
+                "obligation": { "type": "string" },
+                "weight": { "type": "number" },
+                "probability": { "type": "number" },
+                "weighted_value": { "type": "number" },
+                "basis": { "type": "string" },
+                "certified": { "const": false }
+              }
+            }
+          },
+          "certified_implications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["obligation", "basis", "certified", "proof_ref"],
+              "properties": {
+                "obligation": { "type": "string" },
+                "basis": { "type": "string" },
+                "certified": { "const": true },
+                "proof_ref": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "prediction_and_certification_separation": { "type": "object" }
+        }
+      }
+    },
+    "zero_cost_policy": { "type": "string" },
+    "separation": { "type": "object" },
+    "limitations": { "type": "array", "items": { "type": "string" } }
+  }
+}
