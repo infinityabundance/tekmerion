@@ -1163,49 +1163,6 @@ Python must be ported to Rust. No new Python is permitted; T11.130 must be
 implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
 schemas, add Rust tests, and remove Python only after its callers are ported.
 
-- [~] **T11.131.8 (P0) Port Python tests and remove Python runtime/tooling.**
-  Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or
-  retired where superseded by Rust parity tests; convert shell hooks/scripts
-  that invoke Python to Rust binaries; then delete Python modules only after a
-  dependency scan proves no live callers; add a lint/CI gate refusing new
-  `.py` files and Python invocations in production scripts. *Acceptance:* zero
-  production Python runtime dependencies + passing Rust tests + deletion
-  ledger/receipt; pushed/mirrored.
-  *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):*
-  live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native
-  `python_runtime_gate` (16 exact inline-Python exceptions) and
-  `script_support`; 15 Python test files ported to 103 Rust tests; inventory
-  `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still
-  spawning `python3`, 16 inline-Python exceptions, then deletion ledger and
-  final `.py` removal.
-  *Progress (8b, receipt `research/receipts/t11_131_8b-python-test-batch.md`):*
-  second batch of 15 Python test files ported to 85 native Rust tests in
-  `tests/t11_131_8b_python_test_batch.rs`; fixed `arith_boundary`
-  `find_mod_decls` to accept restricted visibility (`pub(crate) mod`);
-  inventory `252 ported / 70 pending`; remaining: 70 Python tests, 11 Rust
-  tests still spawning `python3`, 16 inline-Python exceptions, deletion
-  ledger and final `.py` removal.
-  *Progress (8c, receipt `research/receipts/t11_131_8c-python-test-batch.md`):*
-  third batch of 15 Python test files ported to 135 native Rust tests in
-  `tests/t11_131_8c_python_test_batch.rs`; inventory `267 ported / 55
-  pending`; remaining: 55 Python tests, 11 Rust tests still spawning
-  `python3`, 16 inline-Python exceptions, deletion ledger and final `.py`
-  removal.
-  *Progress (8d, receipt `research/receipts/t11_131_8d-python-test-batch.md`):*
-  fourth batch of 15 Python test files ported to 192 native Rust tests;
-  inventory `282 ported / 40 pending`.
-  *Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):*
-  fifth batch of 15 Python test files ported to 248 native Rust tests;
-  inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust
-  tests still spawning `python3`, 16 inline-Python exceptions, deletion
-  ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).
-
-- [ ] **T11.131.9 (P0) Port verification and regression gates.** For each
-  ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures
-  (generated while Python still exists), preserve deterministic ordering,
-  refusal classes and exit codes; benchmark parity; run full Rust test suite
-  with `tools/cap.sh` and offline cargo settings. *Acceptance:* parity matrix/
-  benchmarks/tests/receipt; pushed/mirrored.
 
 ## T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)
 
@@ -1214,27 +1171,6 @@ behavioural parity, keep assurance-boundary reference oracles, establish
 Python-independent gates, benchmark the consolidated system, then direct the
 resulting leverage to formal soundness closure and 898/898 coverage.
 
-- [~] **T11.132.9 (P1) Convert consolidation leverage into formal soundness and
-  coverage progress.** After parity and gates, resume the formal soundness
-  closure and 898/898 coverage programme (T11.127/T11.126 frontier work) using
-  the native architecture; do not introduce another major research axis.
-  *Acceptance:* updated priority plan + measured coverage/soundness progress or
-  exact blockers; pushed/mirrored.
-  *Progress:* consolidation items T11.132.1-8 are complete and archived in
-  `research/todo-archive/T11.132.md`; frozen Python gate oracles and the
-  47-case replay harness are committed, Python-independent clean-environment
-  gates pass, acceptance/retirement matrix and consolidated benchmark are
-  recorded, and the idiomatic Rust audit applied targeted safe fixes. Current
-  measured baseline is unchanged by consolidation: accepted 279/898, strict
-  self-contained 246, clean-provenance 1 (committed `research/DASHBOARD.md`).
-  Next priority order: T11.127.1 branch-53/root carry-chain elimination toward
-  a development `tomont_p384` kernel-checked verdict; T11.127.2-3 proof-tree
-  tracking and construction-boundary decision; T11.127.6 measurable-progress
-  search; T11.127.8 domain-aware DSFB obstruction classification; T11.127.13
-  coverage leverage/production integration. Exact active blockers: 55 pending
-  Python test files, 11 existing Rust tests still spawning `python3`, 16
-  inline-Python exceptions (T11.131.8), and unresolved branch-19 binary atoms
-  exceeding the split limit of 4 (T11.127.1).
 
 ## T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
 
@@ -1287,7 +1223,7 @@ implementation first.
 
 ## T11.135 — Root elimination, parity fixes and review intake 2026-12-22
 
-- [ ] **T11.135.1 (P0) Root and per-split elimination for development
+- [~] **T11.135.1 (P0) Root and per-split elimination for development
   tomont_p384.** Run the explainer offline over every binary atom together
   (the 12 carries, downstream reduction carries and select-pair columns),
   eliminating carries first and select flags last; require in each case of a
@@ -1316,11 +1252,21 @@ implementation first.
   handled in the old live run by the non-bitval 0..1 fallback split; the new
   bridge derives its low-half row generically. General elimination now runs
   before split planning at root and every split point; `FWD_WC_TEL_2/3` were
-  removed; selftest `checks=276 failures=0`. The development `tomont_p384` run
-  dropped from 59 branches to 33 entries / 32 completions / 40 split nodes
-  and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms
-  (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and
-  analyse the branch-33 obstruction. Receipt:
+  removed; selftest `checks=276 failures=0`. Rooted elimination dropped the
+  development `tomont_p384` run from 59 branches to 33 branches / 32
+  completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to
+  split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak
+  4.26 GB). A cap/basis-filter WIP fix is committed at `5611422e` (decision
+  0033, row cap `fwd_elim_max_added` 32 -> 64 with filtered basis admission);
+  the branch-33 development run recorded in
+  `research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt`
+  ended with `FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not
+  decidable to 0/1; atoms: &(val sum_s160)` range `4294967295..4294967296`
+  (`branch33_fix_dev_run.out`: outer_branches=33 branch_completions=32
+  split_nodes=41 max_binary_atoms_per_branch=34 run_rc=5 verdict_checked=False;
+  selftest `checks=285 failures=0` in `branch33_fix_selftest.out`). The full
+  `t11_135_1-branch33-fix` receipt remains to be completed and orchestrator
+  re-verification is pending. Receipt:
   `research/receipts/t11_135_1-root-elimination.md`.
 
 
@@ -1340,13 +1286,5 @@ implementation first.
   claiming unverified cross-platform support, and correct cross-platform
   wording in subsequent receipts/docs. *Acceptance:* tests/audit/receipt;
   pushed/mirrored.
-
-- [ ] **T11.135.6 (P0) Resume the remaining 25 Python test files
-  (T11.131.8f/g) and deletion ledger.** Finish the pending batches with the
-  same parity discipline (Python-vs-Rust test count mapping, no `.py` edits,
-  inventory/acceptance gates green), then complete the deletion ledger and
-  final `.py` retirement subject to frozen oracle retention. This may wait
-  behind root elimination (T11.135.1). *Acceptance:* inventory pending 0 /
-  retired as decided + tests/receipt; pushed/mirrored.
 
 ---

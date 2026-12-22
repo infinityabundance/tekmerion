@@ -1,0 +1,1 @@
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=621835 markdown_bytes=51580

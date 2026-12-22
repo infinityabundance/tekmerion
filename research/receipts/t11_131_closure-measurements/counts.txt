@@ -1,0 +1,20 @@
+$ git ls-files "*.py" | wc -l
+29
+$ jq -r ".oracles | length" research/rust-oracle-manifest.json
+29
+$ jq -r "[.oracles[] | select(.support_module == true)] | length" research/rust-oracle-manifest.json
+17
+$ jq -r "[.oracles[] | select(.support_module != true)] | length" research/rust-oracle-manifest.json
+12
+$ jq -r ".deletions | length" research/rust-port-deletions.json
+293
+$ jq -r ".content_digest.value" research/rust-port-deletions.json
+f19386af6ddd1258b6c4e7242ac030c1577686f0b94bde4257fe95265a9ef014
+$ jq -c ".files | to_entries | map(.value.status) | group_by(.) | map({status: .[0], n: length})" research/rust-port-inventory.overrides.json
+[{"status":"ported","n":29},{"status":"retired","n":293}]
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+$ wc -c research/rust-oracle-manifest.json
+25306 research/rust-oracle-manifest.json
+$ git status --porcelain -- "*.py" | wc -l
+0

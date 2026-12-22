@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 106,
-    "archive": 1551,
+    "active": 102,
+    "archive": 1555,
     "blocked": 100,
-    "done": 1551,
-    "in_progress": 223,
-    "open": 2061,
+    "done": 1555,
+    "in_progress": 222,
+    "open": 2057,
     "open_backlog": 1955,
-    "todo": 1738,
+    "todo": 1735,
     "total": 3612
   },
   "duplicate_ids": [
@@ -12619,34 +12619,40 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.131",
       "id": "T11.131.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_131_8a-hooks-migration-test-port.md",
-        "research/receipts/t11_131_8b-python-test-batch.md",
-        "research/receipts/t11_131_8c-python-test-batch.md",
-        "research/receipts/t11_131_8d-python-test-batch.md",
-        "research/receipts/t11_131_8e-python-test-batch.md"
+        "research/receipts/t11_131_closure.md",
+        "research/receipts/t11_131_8f-python-test-batch.md",
+        "research/receipts/t11_131_8g-python-test-batch.md",
+        "research/receipts/t11_131_8_python_runtime_removal.md",
+        "research/receipts/t11_131_8_python_retirement.md",
+        "research/receipts/t11_131_9_oracle_closure_and_suite_fixes.md"
       ],
       "section": "T11.131 \u2014 Rust port of all Python tooling (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "in-progress",
-      "status_char": "~",
+      "source": "research/todo-archive/T11.131.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Port Python tests and remove Python runtime/tooling.** Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.131",
       "id": "T11.131.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_131_9-parity-matrix.json",
+        "research/receipts/t11_131_9_oracle_closure_and_suite_fixes.md",
+        "research/receipts/t11_131_closure.md",
+        "research/receipts/t11_131_9-port-verification-gates.md"
+      ],
       "section": "T11.131 \u2014 Rust port of all Python tooling (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.131.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Port verification and regression gates.** For each ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures (generated while Python still exists), preserve..."
     },
     {
@@ -12777,15 +12783,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.132",
       "id": "T11.132.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_132_9_priority_plan.md"
+      ],
       "section": "T11.132 \u2014 Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)",
-      "source": "TODO.md",
-      "status": "in-progress",
-      "status_char": "~",
+      "source": "research/todo-archive/T11.132.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Convert consolidation leverage into formal soundness and coverage progress.** After parity and gates, resume the formal soundness closure and 898/898 coverage programme (T1..."
     },
     {
@@ -13157,12 +13165,13 @@
       "kind": "active",
       "original_id_present": true,
       "receipts": [
+        "research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt",
         "research/receipts/t11_135_1-root-elimination.md"
       ],
       "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
       "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "status": "in-progress",
+      "status_char": "~",
       "title": "(P0) Root and per-split elimination for development tomont_p384.** Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and se..."
     },
     {
@@ -13223,15 +13232,21 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.135",
       "id": "T11.135.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_131_closure.md",
+        "research/receipts/t11_131_8f-python-test-batch.md",
+        "research/receipts/t11_131_8g-python-test-batch.md",
+        "research/receipts/t11_131_8_python_retirement.md",
+        "research/receipts/t11_131_9_oracle_closure_and_suite_fixes.md"
+      ],
       "section": "T11.135 \u2014 Root elimination, parity fixes and review intake 2026-12-22",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.135.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Resume the remaining 25 Python test files (T11.131.8f/g) and deletion ledger.** Finish the pending batches with the same parity discipline (Python-vs-Rust test count mappin..."
     },
     {

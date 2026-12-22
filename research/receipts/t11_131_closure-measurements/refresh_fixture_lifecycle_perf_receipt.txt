@@ -1,0 +1,1 @@
+lifecycle_perf_receipt: wrote json=tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json md=tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md runs=3 stages=10

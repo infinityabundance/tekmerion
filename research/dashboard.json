@@ -687,96 +687,6 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "zero production Python runtime dependencies + passing Rust tests + deletion ledger/receipt; pushed/mirrored. *Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):* live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native `python_runtime_gate` (16 exact inline-Python exceptions) and `script_support`; 15 Python test files ported to 103 Rust tests; inventory `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, then deletion ledger and final `.py` removal. *Progress (8b, receipt `research/receipts/t11_131_8b-python-test-batch.md`):* second batch of 15 Python test files ported to 85 native Rust tests in `tests/t11_131_8b_python_test_batch.rs`; fixed `arith_boundary` `find_mod_decls` to accept restricted visibility (`pub(crate) mod`); inventory `252 ported / 70 pending`; remaining: 70 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal. *Progress (8c, receipt `research/receipts/t11_131_8c-python-test-batch.md`):* third batch of 15 Python test files ported to 135 native Rust tests in `tests/t11_131_8c_python_test_batch.rs`; inventory `267 ported / 55 pending`; remaining: 55 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal. *Progress (8d, receipt `research/receipts/t11_131_8d-python-test-batch.md`):* fourth batch of 15 Python test files ported to 192 native Rust tests; inventory `282 ported / 40 pending`. *Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):* fifth batch of 15 Python test files ported to 248 native Rust tests; inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).",
-        "id": "T11.131.8",
-        "latest_progress": "*Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):* fifth batch of 15 Python test files ported to 248 native Rust tests; inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal (write review fixes tracked in T11.135.2–3).",
-        "priority": "P0",
-        "progress_notes": [
-          "*Progress (8a, receipt `research/receipts/t11_131_8a-hooks-migration-test-port.md`):* live hooks/scripts migrated to native Rust + `tools/run_native.sh`; native `python_runtime_gate` (16 exact inline-Python exceptions) and `script_support`; 15 Python test files ported to 103 Rust tests; inventory `237 ported / 85 pending`; remaining: 85 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, then deletion ledger and final `.py` removal.",
-          "*Progress (8b, receipt `research/receipts/t11_131_8b-python-test-batch.md`):* second batch of 15 Python test files ported to 85 native Rust tests in `tests/t11_131_8b_python_test_batch.rs`; fixed `arith_boundary` `find_mod_decls` to accept restricted visibility (`pub(crate) mod`); inventory `252 ported / 70 pending`; remaining: 70 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal.",
-          "*Progress (8c, receipt `research/receipts/t11_131_8c-python-test-batch.md`):* third batch of 15 Python test files ported to 135 native Rust tests in `tests/t11_131_8c_python_test_batch.rs`; inventory `267 ported / 55 pending`; remaining: 55 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal.",
-          "*Progress (8d, receipt `research/receipts/t11_131_8d-python-test-batch.md`):* fourth batch of 15 Python test files ported to 192 native Rust tests; inventory `282 ported / 40 pending`.",
-          "*Progress (8e, receipt `research/receipts/t11_131_8e-python-test-batch.md`):* fifth batch of 15 Python test files ported to 248 native Rust tests; inventory `297 ported / 25 pending`; remaining: 25 Python tests, 11 Rust tests still spawning `python3`, 16 inline-Python exceptions, deletion ledger and final `.py` removal (write review fixes tracked in T11.135.2–3)."
-        ],
-        "references": [
-          {
-            "to": "T11.135.2",
-            "to_status": "done"
-          }
-        ],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "in-progress",
-        "status_marker": "[~]",
-        "title": "Port Python tests and remove Python runtime/tooling. Port Python test suites (`tests/*.py`, `dev/test_*.py` etc.) to Rust tests or retired where superseded by Rust parity tests; convert shell hooks/scripts that invoke Python to Rust binaries; then delete Python modules only after a dependency scan proves no live callers; add a lint/CI gate refusing new `.py` files and Python invocations in production scripts"
-      },
-      {
-        "acceptance": "parity matrix/ benchmarks/tests/receipt; pushed/mirrored.",
-        "id": "T11.131.9",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [],
-        "section": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Port verification and regression gates. For each ported subsystem compare Rust vs Python outputs byte-for-byte on fixtures (generated while Python still exists), preserve deterministic ordering, refusal classes and exit codes; benchmark parity; run full Rust test suite with `tools/cap.sh` and offline cargo settings"
-      },
-      {
-        "acceptance": "updated priority plan + measured coverage/soundness progress or exact blockers; pushed/mirrored. *Progress:* consolidation items T11.132.1-8 are complete and archived in `research/todo-archive/T11.132.md`; frozen Python gate oracles and the 47-case replay harness are committed, Python-independent clean-environment gates pass, acceptance/retirement matrix and consolidated benchmark are recorded, and the idiomatic Rust audit applied targeted safe fixes. Current measured baseline is unchanged by consolidation: accepted 279/898, strict self-contained 246, clean-provenance 1 (committed `research/DASHBOARD.md`). Next priority order: T11.127.1 branch-53/root carry-chain elimination toward a development `tomont_p384` kernel-checked verdict; T11.127.2-3 proof-tree tracking and construction-boundary decision; T11.127.6 measurable-progress search; T11.127.8 domain-aware DSFB obstruction classification; T11.127.13 coverage leverage/production integration. Exact active blockers: 55 pending Python test files, 11 existing Rust tests still spawning `python3`, 16 inline-Python exceptions (T11.131.8), and unresolved branch-19 binary atoms exceeding the split limit of 4 (T11.127.1).",
-        "id": "T11.132.9",
-        "latest_progress": "*Progress:* consolidation items T11.132.1-8 are complete and archived in `research/todo-archive/T11.132.md`; frozen Python gate oracles and the 47-case replay harness are committed, Python-independent clean-environment gates pass, acceptance/retirement matrix and consolidated benchmark are recorded, and the idiomatic Rust audit applied targeted safe fixes. Current measured baseline is unchanged by consolidation: accepted 279/898, strict self-contained 246, clean-provenance 1 (committed `research/DASHBOARD.md`). Next priority order: T11.127.1 branch-53/root carry-chain elimination toward a development `tomont_p384` kernel-checked verdict; T11.127.2-3 proof-tree tracking and construction-boundary decision; T11.127.6 measurable-progress search; T11.127.8 domain-aware DSFB obstruction classification; T11.127.13 coverage leverage/production integration. Exact active blockers: 55 pending Python test files, 11 existing Rust tests still spawning `python3`, 16 inline-Python exceptions (T11.131.8), and unresolved branch-19 binary atoms exceeding the split limit of 4 (T11.127.1).",
-        "priority": "P1",
-        "progress_notes": [
-          "*Progress:* consolidation items T11.132.1-8 are complete and archived in `research/todo-archive/T11.132.md`; frozen Python gate oracles and the 47-case replay harness are committed, Python-independent clean-environment gates pass, acceptance/retirement matrix and consolidated benchmark are recorded, and the idiomatic Rust audit applied targeted safe fixes. Current measured baseline is unchanged by consolidation: accepted 279/898, strict self-contained 246, clean-provenance 1 (committed `research/DASHBOARD.md`). Next priority order: T11.127.1 branch-53/root carry-chain elimination toward a development `tomont_p384` kernel-checked verdict; T11.127.2-3 proof-tree tracking and construction-boundary decision; T11.127.6 measurable-progress search; T11.127.8 domain-aware DSFB obstruction classification; T11.127.13 coverage leverage/production integration. Exact active blockers: 55 pending Python test files, 11 existing Rust tests still spawning `python3`, 16 inline-Python exceptions (T11.131.8), and unresolved branch-19 binary atoms exceeding the split limit of 4 (T11.127.1)."
-        ],
-        "references": [
-          {
-            "to": "T11.126",
-            "to_status": "not found"
-          },
-          {
-            "to": "T11.127",
-            "to_status": "not found"
-          },
-          {
-            "to": "T11.127.1",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.127.13",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.127.2",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.127.6",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.127.8",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.131.8",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.132",
-            "to_status": "not found"
-          },
-          {
-            "to": "T11.132.1",
-            "to_status": "done"
-          }
-        ],
-        "section": "T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)",
-        "status": "in-progress",
-        "status_marker": "[~]",
-        "title": "Convert consolidation leverage into formal soundness and coverage"
-      },
-      {
         "acceptance": "explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (stages A/B):* native `tekmerion explain --branch-dump <path>` classifies the 12 residual branch-53 `bitval` atoms, carry components, select-flag rows and exact carry-column left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact iterative row elimination reduces branch-53 residual binary bad bitvals `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom). Generic bounded binary-row elimination with kernel certificate replay was wired into the existing over-limit refusal path (no new axiom, no target/ modulus/literal/atom-name special case, `fwd_split_limit = 4` and fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The development `tomont_p384` run now passes branch 53 and reaches 59 branch entries / 58 completions with zero exceptions before the documented 2800 s inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8; no `.py` edits permitted here), and a longer bounded run or further generalisation is needed for a `tomont_p384` verdict. Receipt: `research/receipts/t11_134_14-branch53-bridge-experiment.md`.",
         "id": "T11.134.14",
         "latest_progress": "*Progress (stages A/B):* native `tekmerion explain --branch-dump <path>` classifies the 12 residual branch-53 `bitval` atoms, carry components, select-flag rows and exact carry-column left-nullspace combinations (`research/receipts/t11_134_14-branch53-obstruction-explainer.md`). Exact iterative row elimination reduces branch-53 residual binary bad bitvals `12 -> 6 -> 0` (criterion met; branch still has one non-binary bad atom). Generic bounded binary-row elimination with kernel certificate replay was wired into the existing over-limit refusal path (no new axiom, no target/ modulus/literal/atom-name special case, `fwd_split_limit = 4` and fail-closed refusal unchanged); add/sub chain fixtures lengths 2-9 with and without select pass (`BRIDGE_FWD_CERT_OK checks=270 failures=0`). The development `tomont_p384` run now passes branch 53 and reaches 59 branch entries / 58 completions with zero exceptions before the documented 2800 s inner timeout; no kernel verdict yet. Private witness `dev_real_p384` remains kernel-checked. Remaining: `FWD_WC_TEL_2`/`FWD_WC_TEL_3` removal is blocked by the pending Python structural test `tests/test_bridge_fwd_cert.py` (T11.131.8; no `.py` edits permitted here), and a longer bounded run or further generalisation is needed for a `tomont_p384` verdict. Receipt: `research/receipts/t11_134_14-branch53-bridge-experiment.md`.",
@@ -791,7 +701,7 @@
           },
           {
             "to": "T11.131.8",
-            "to_status": "open"
+            "to_status": "done"
           }
         ],
         "section": "T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
@@ -800,17 +710,17 @@
         "title": "Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker"
       },
       {
-        "acceptance": "offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. The development `tomont_p384` run dropped from 59 branches to 33 entries / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and analyse the branch-33 obstruction. Receipt: `research/receipts/t11_135_1-root-elimination.md`.",
+        "acceptance": "offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. Rooted elimination dropped the development `tomont_p384` run from 59 branches to 33 branches / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). A cap/basis-filter WIP fix is committed at `5611422e` (decision 0033, row cap `fwd_elim_max_added` 32 -> 64 with filtered basis admission); the branch-33 development run recorded in `research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt` ended with `FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not decidable to 0/1; atoms: &(val sum_s160)` range `4294967295..4294967296` (`branch33_fix_dev_run.out`: outer_branches=33 branch_completions=32 split_nodes=41 max_binary_atoms_per_branch=34 run_rc=5 verdict_checked=False; selftest `checks=285 failures=0` in `branch33_fix_selftest.out`). The full `t11_135_1-branch33-fix` receipt remains to be completed and orchestrator re-verification is pending. Receipt: `research/receipts/t11_135_1-root-elimination.md`.",
         "id": "T11.135.1",
-        "latest_progress": "*Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. The development `tomont_p384` run dropped from 59 branches to 33 entries / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and analyse the branch-33 obstruction. Receipt: `research/receipts/t11_135_1-root-elimination.md`.",
+        "latest_progress": "*Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. Rooted elimination dropped the development `tomont_p384` run from 59 branches to 33 branches / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). A cap/basis-filter WIP fix is committed at `5611422e` (decision 0033, row cap `fwd_elim_max_added` 32 -> 64 with filtered basis admission); the branch-33 development run recorded in `research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt` ended with `FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not decidable to 0/1; atoms: &(val sum_s160)` range `4294967295..4294967296` (`branch33_fix_dev_run.out`: outer_branches=33 branch_completions=32 split_nodes=41 max_binary_atoms_per_branch=34 run_rc=5 verdict_checked=False; selftest `checks=285 failures=0` in `branch33_fix_selftest.out`). The full `t11_135_1-branch33-fix` receipt remains to be completed and orchestrator re-verification is pending. Receipt: `research/receipts/t11_135_1-root-elimination.md`.",
         "priority": "P0",
         "progress_notes": [
-          "*Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. The development `tomont_p384` run dropped from 59 branches to 33 entries / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). Next: capture and analyse the branch-33 obstruction. Receipt: `research/receipts/t11_135_1-root-elimination.md`."
+          "*Progress:* offline joint-binary elimination (`--mode joint`) over all 18 binary columns plus exact 2^32 quotient/remainder and low-half mask rows reaches 0 bad binary atoms and a divisible constant in every active select-flag split case on branch 53, branch 19 and run7 (full modular closure remains open: synthetic quotient/remainder atoms remain). Atom 63 was handled in the old live run by the non-bitval 0..1 fallback split; the new bridge derives its low-half row generically. General elimination now runs before split planning at root and every split point; `FWD_WC_TEL_2/3` were removed; selftest `checks=276 failures=0`. Rooted elimination dropped the development `tomont_p384` run from 59 branches to 33 branches / 32 completions / 40 split nodes and ended in `FWD_SPLIT_LIMIT: refusing to split 5 residual binary atoms (limit 4)` at 2458.5 s (no verdict yet; peak 4.26 GB). A cap/basis-filter WIP fix is committed at `5611422e` (decision 0033, row cap `fwd_elim_max_added` 32 -> 64 with filtered basis admission); the branch-33 development run recorded in `research/receipts/t11_135_1-measurements/branch33_fix_run1_exception.txt` ended with `FWD_UNCERTIFIABLE_ATOM: 1 of 1 residual quotient atoms not decidable to 0/1; atoms: &(val sum_s160)` range `4294967295..4294967296` (`branch33_fix_dev_run.out`: outer_branches=33 branch_completions=32 split_nodes=41 max_binary_atoms_per_branch=34 run_rc=5 verdict_checked=False; selftest `checks=285 failures=0` in `branch33_fix_selftest.out`). The full `t11_135_1-branch33-fix` receipt remains to be completed and orchestrator re-verification is pending. Receipt: `research/receipts/t11_135_1-root-elimination.md`."
         ],
         "references": [],
         "section": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
-        "status": "todo",
-        "status_marker": "[ ]",
+        "status": "in-progress",
+        "status_marker": "[~]",
         "title": "Root and per-split elimination for development tomont_p384. Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and select-pair columns), eliminating carries first and select flags last; require in each case of a select-flag split 0 bad binary atoms and a constant divisible by p. Add exact quota/remainder rows and bounds for the 32-bit split (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63 (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask row. Re-run on branch 53 and branch 19 dumps (joint elimination including select pairs). Then move the generic elimination ahead of every split at the root and at each split point in `tools/bridge_fwd_mont.ml` (it currently runs only in the over-limit refusal path), split only on select flags where appropriate, and record outer branches, maximum binary atoms per branch and total split nodes in"
       },
       {
@@ -836,27 +746,6 @@
         "status": "todo",
         "status_marker": "[ ]",
         "title": "Widen preemption differential tests and make cross-platform claims honest. Run controlled and pure paths over every committed, malformed and red-team certificate; cancel at every checkpoint in turn and require no run ever returns accepted or refused; audit the 41 files still using Unix-only code, document/guard non-Unix fallbacks without claiming unverified cross-platform support, and correct cross-platform wording in subsequent receipts/docs"
-      },
-      {
-        "acceptance": "inventory pending 0 / retired as decided + tests/receipt; pushed/mirrored.",
-        "id": "T11.135.6",
-        "latest_progress": null,
-        "priority": "P0",
-        "progress_notes": [],
-        "references": [
-          {
-            "to": "T11.131.8",
-            "to_status": "open"
-          },
-          {
-            "to": "T11.135.1",
-            "to_status": "open"
-          }
-        ],
-        "section": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
-        "status": "todo",
-        "status_marker": "[ ]",
-        "title": "Resume the remaining 25 Python test files (T11.131.8f/g) and deletion ledger. Finish the pending batches with the same parity discipline (Python-vs-Rust test count mapping, no `.py` edits, inventory/acceptance gates green), then complete the deletion ledger and final `.py` retirement subject to frozen oracle retention. This may wait behind root elimination (T11.135.1)"
       }
     ],
     "current_window": [
@@ -867,61 +756,6 @@
     ],
     "dependency_edges": [
       {
-        "from": "T11.131.8",
-        "to": "T11.135.2",
-        "to_status": "done"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.126",
-        "to_status": "not found"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127",
-        "to_status": "not found"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127.1",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127.13",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127.2",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127.6",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.127.8",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.131.8",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.132",
-        "to_status": "not found"
-      },
-      {
-        "from": "T11.132.9",
-        "to": "T11.132.1",
-        "to_status": "done"
-      },
-      {
         "from": "T11.134.14",
         "to": "T11.127.1",
         "to_status": "open"
@@ -929,17 +763,7 @@
       {
         "from": "T11.134.14",
         "to": "T11.131.8",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.135.6",
-        "to": "T11.131.8",
-        "to_status": "open"
-      },
-      {
-        "from": "T11.135.6",
-        "to": "T11.135.1",
-        "to_status": "open"
+        "to_status": "done"
       }
     ],
     "intake_summaries": [
@@ -1036,19 +860,19 @@
       {
         "blocked": 0,
         "heading": "T11.131 — Rust port of all Python tooling (review intake 2026-12-20)",
-        "in_progress": 1,
-        "open": 2,
-        "p0": 2,
+        "in_progress": 0,
+        "open": 0,
+        "p0": 0,
         "p1": 0,
-        "todo": 1
+        "todo": 0
       },
       {
         "blocked": 0,
         "heading": "T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)",
-        "in_progress": 1,
-        "open": 1,
+        "in_progress": 0,
+        "open": 0,
         "p0": 0,
-        "p1": 1,
+        "p1": 0,
         "todo": 0
       },
       {
@@ -1063,14 +887,14 @@
       {
         "blocked": 0,
         "heading": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
-        "in_progress": 0,
-        "open": 4,
-        "p0": 2,
+        "in_progress": 1,
+        "open": 3,
+        "p0": 1,
         "p1": 2,
-        "todo": 4
+        "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 211,
+    "open_items_in_review_intakes": 207,
     "priority_ordering": {
       "items": [
         {
@@ -1175,6 +999,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3612,
-    "total_open_items": 2061
+    "total_open_items": 2057
   }
 }
