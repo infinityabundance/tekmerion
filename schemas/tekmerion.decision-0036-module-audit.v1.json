@@ -1,0 +1,119 @@
+{
+  "$id": "tekmerion.decision-0036-module-audit/1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tekmerion decision 0036 compliance audit ledger (v1)",
+  "description": "Checked ledger for T11.136.14: every src/tools Rust module added by the T11.118–T11.128 commits with purpose, status, checked production/shared wiring evidence or exact blocker plus integration plan. Not on the verdict path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "decision",
+    "scope",
+    "audited_tasks",
+    "status_definitions",
+    "audited_commits",
+    "modules",
+    "summary"
+  ],
+  "properties": {
+    "schema": { "const": "tekmerion.decision-0036-module-audit/1" },
+    "task": { "const": "T11.136.14" },
+    "decision": { "const": "research/decisions/0036-no-new-standalone-prototype-until-wired.md" },
+    "scope": { "type": "string", "minLength": 1 },
+    "audited_tasks": {
+      "type": "array",
+      "minItems": 11,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "status_definitions": {
+      "type": "object",
+      "required": [
+        "wired_production_path",
+        "wired_shared_path",
+        "prototype_awaiting_integration",
+        "diagnostic_tool"
+      ],
+      "properties": {
+        "wired_production_path": { "type": "string", "minLength": 1 },
+        "wired_shared_path": { "type": "string", "minLength": 1 },
+        "prototype_awaiting_integration": { "type": "string", "minLength": 1 },
+        "diagnostic_tool": { "type": "string", "minLength": 1 }
+      }
+    },
+    "audited_commits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["commit", "task"],
+        "properties": {
+          "commit": { "type": "string", "minLength": 40, "maxLength": 40 },
+          "task": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "task",
+          "introduced_by_commit",
+          "purpose",
+          "status",
+          "wiring_evidence",
+          "blocker",
+          "integration_plan"
+        ],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "task": { "type": "string", "minLength": 1 },
+          "introduced_by_commit": { "type": "string", "minLength": 40, "maxLength": 40 },
+          "purpose": { "type": "string", "minLength": 1 },
+          "status": {
+            "type": "string",
+            "enum": [
+              "wired_production_path",
+              "wired_shared_path",
+              "prototype_awaiting_integration",
+              "diagnostic_tool"
+            ]
+          },
+          "wiring_evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "needle"],
+              "properties": {
+                "path": { "type": "string", "minLength": 1 },
+                "needle": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "blocker": { "type": "string", "minLength": 1 },
+          "integration_plan": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total",
+        "wired_production_path",
+        "wired_shared_path",
+        "prototype_awaiting_integration",
+        "diagnostic_tool"
+      ],
+      "properties": {
+        "total": { "type": "integer", "minimum": 1 },
+        "wired_production_path": { "type": "integer", "minimum": 0 },
+        "wired_shared_path": { "type": "integer", "minimum": 0 },
+        "prototype_awaiting_integration": { "type": "integer", "minimum": 0 },
+        "diagnostic_tool": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

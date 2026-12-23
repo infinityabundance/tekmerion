@@ -22,6 +22,8 @@ use crate::tools::json::{self, Json};
 
 pub const SCHEMA: &str = "tekmerion.construction-boundary/1";
 pub const TASK: &str = "T11.127.3";
+pub const BRIDGE_PATH: &str = "tools/bridge_fwd_mont.ml";
+pub const BRIDGE_CHAIN_TOKENS: [&str; 2] = ["FWD_WC_TEL_2", "FWD_WC_TEL_3"];
 
 /// A primitive that is written once and carries no domain content.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,6 +192,15 @@ pub enum BoundaryError {
     MissingRequiredViolation {
         path: String,
     },
+    StaleResolvedViolation {
+        id: String,
+        token: String,
+        path: String,
+    },
+    StalePendingViolation {
+        id: String,
+        path: String,
+    },
     Schema {
         detail: String,
     },
@@ -265,6 +276,18 @@ impl fmt::Display for BoundaryError {
                 write!(
                     f,
                     "required recorded boundary violation for {path:?} is missing"
+                )
+            }
+            BoundaryError::StaleResolvedViolation { id, token, path } => {
+                write!(
+                    f,
+                    "resolved boundary violation {id:?} is stale: token {token:?} is still present in {path}"
+                )
+            }
+            BoundaryError::StalePendingViolation { id, path } => {
+                write!(
+                    f,
+                    "pending boundary violation {id:?} is stale: its tracked tokens are already absent from {path}"
                 )
             }
             BoundaryError::Schema { detail } => write!(f, "schema validation failed: {detail}"),
@@ -698,11 +721,11 @@ pub fn validate_declaration(doc: &Json) -> Result<BoundarySummary, BoundaryError
             });
         }
         let status = require_nonempty_string(object, &pointer, "status")?;
-        if status != "recorded_wrong_side_of_boundary" {
+        if !matches!(status, "recorded_wrong_side_of_boundary" | "resolved") {
             return err(BoundaryError::RecordedViolationInvalid {
                 id: id.to_string(),
                 detail: format!(
-                    "status must be \"recorded_wrong_side_of_boundary\", got {status:?}"
+                    "status must be \"recorded_wrong_side_of_boundary\" or \"resolved\", got {status:?}"
                 ),
             });
         }
@@ -714,8 +737,113 @@ pub fn validate_declaration(doc: &Json) -> Result<BoundarySummary, BoundaryError
                 detail: "removal_plan must state the planned removal".to_string(),
             });
         }
-        if path == "tools/bridge_fwd_mont.ml" {
+        if path == BRIDGE_PATH {
             recorded_bridge_path = true;
+            let tokens = require_array(
+                object.get("bridge_tokens").ok_or_else(|| {
+                    BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: "bridge violation requires bridge_tokens".to_string(),
+                    }
+                })?,
+                &format!("{pointer}.bridge_tokens"),
+            )?;
+            if tokens.is_empty() {
+                return err(BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: "bridge_tokens must be non-empty".to_string(),
+                });
+            }
+            for (token_index, token) in tokens.iter().enumerate() {
+                let text = token
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: format!("bridge_tokens[{token_index}] must be a non-empty string"),
+                    })?;
+                let _ = text;
+            }
+        }
+        if status == "resolved" {
+            let resolution_pointer = format!("{pointer}.resolution");
+            let resolution_value = object.get("resolution").ok_or_else(|| {
+                BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: "resolved violation requires resolution evidence".to_string(),
+                }
+            })?;
+            let resolution = require_object(resolution_value, &resolution_pointer)?;
+            let _summary = require_nonempty_string(resolution, &resolution_pointer, "summary")?;
+            let evidence = require_array(
+                resolution.get("evidence").ok_or_else(|| {
+                    BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: "resolution requires evidence".to_string(),
+                    }
+                })?,
+                &format!("{resolution_pointer}.evidence"),
+            )?;
+            if evidence.is_empty() {
+                return err(BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: "resolution evidence must be non-empty".to_string(),
+                });
+            }
+            for (evidence_index, item) in evidence.iter().enumerate() {
+                let text = item
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: format!(
+                            "resolution.evidence[{evidence_index}] must be a non-empty string"
+                        ),
+                    })?;
+                let _ = text;
+            }
+            let resolved_tokens = require_array(
+                resolution.get("resolved_tokens").ok_or_else(|| {
+                    BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: "resolution requires resolved_tokens".to_string(),
+                    }
+                })?,
+                &format!("{resolution_pointer}.resolved_tokens"),
+            )?;
+            if resolved_tokens.is_empty() {
+                return err(BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: "resolution.resolved_tokens must be non-empty".to_string(),
+                });
+            }
+            let declared: BTreeSet<&str> = object
+                .get("bridge_tokens")
+                .and_then(Json::as_array)
+                .map(|items| items.iter().filter_map(Json::as_str).collect())
+                .unwrap_or_default();
+            for (token_index, token) in resolved_tokens.iter().enumerate() {
+                let text = token
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|value| !value.is_empty())
+                    .ok_or_else(|| BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: format!(
+                            "resolution.resolved_tokens[{token_index}] must be a non-empty string"
+                        ),
+                    })?;
+                if path == BRIDGE_PATH && !declared.contains(text) {
+                    return err(BoundaryError::RecordedViolationInvalid {
+                        id: id.to_string(),
+                        detail: format!(
+                            "resolution.resolved_tokens token {text:?} is not declared in bridge_tokens"
+                        ),
+                    });
+                }
+            }
         }
     }
     if !recorded_bridge_path {
@@ -730,6 +858,97 @@ pub fn validate_declaration(doc: &Json) -> Result<BoundarySummary, BoundaryError
         discovered_capability_count: discovered_count,
         recorded_violation_count: violation_ids.len(),
     })
+}
+
+/// Check the declared bridge violations against the current bridge source.
+/// A `resolved` entry fails if any tracked token is still present; a pending
+/// `recorded_wrong_side_of_boundary` entry fails as stale if all tracked
+/// tokens are already absent. This is what makes an obsolete pending violation
+/// fail closed instead of surviving as a stale claim.
+pub fn validate_bridge_resolution(root: &std::path::Path, doc: &Json) -> Result<(), BoundaryError> {
+    let root_obj = require_object(doc, "$")?;
+    let violations = require_array(
+        root_obj
+            .get("recorded_boundary_violations")
+            .ok_or_else(|| BoundaryError::MissingField {
+                pointer: "$".to_string(),
+                field: "recorded_boundary_violations",
+            })?,
+        "$.recorded_boundary_violations",
+    )?;
+    let bridge_path = root.join(BRIDGE_PATH);
+    let mut bridge_text: Option<String> = None;
+    for (index, item) in violations.iter().enumerate() {
+        let pointer = format!("$.recorded_boundary_violations[{index}]");
+        let object = require_object(item, &pointer)?;
+        let path = require_nonempty_string(object, &pointer, "path")?;
+        if path != BRIDGE_PATH {
+            continue;
+        }
+        let id = require_nonempty_string(object, &pointer, "id")?;
+        let status = require_nonempty_string(object, &pointer, "status")?;
+        let tokens = require_array(
+            object
+                .get("bridge_tokens")
+                .ok_or_else(|| BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: "bridge violation requires bridge_tokens".to_string(),
+                })?,
+            &format!("{pointer}.bridge_tokens"),
+        )?;
+        let mut token_list: Vec<String> = Vec::new();
+        for (token_index, token) in tokens.iter().enumerate() {
+            let text = token
+                .as_str()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: format!("bridge_tokens[{token_index}] must be a non-empty string"),
+                })?;
+            token_list.push(text.to_string());
+        }
+        if bridge_text.is_none() {
+            let text = std::fs::read_to_string(&bridge_path).map_err(|error| {
+                BoundaryError::WrongValue {
+                    pointer: bridge_path.display().to_string(),
+                    detail: format!("cannot read bridge source: {error}"),
+                }
+            })?;
+            bridge_text = Some(text);
+        }
+        let source = bridge_text.as_deref().unwrap_or("");
+        let present: Vec<&String> = token_list
+            .iter()
+            .filter(|token| source.contains(token.as_str()))
+            .collect();
+        match status {
+            "resolved" => {
+                if let Some(token) = present.first() {
+                    return err(BoundaryError::StaleResolvedViolation {
+                        id: id.to_string(),
+                        token: (*token).clone(),
+                        path: path.to_string(),
+                    });
+                }
+            }
+            "recorded_wrong_side_of_boundary" => {
+                if present.is_empty() {
+                    return err(BoundaryError::StalePendingViolation {
+                        id: id.to_string(),
+                        path: path.to_string(),
+                    });
+                }
+            }
+            other => {
+                return err(BoundaryError::RecordedViolationInvalid {
+                    id: id.to_string(),
+                    detail: format!("unknown status {other:?}"),
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -878,43 +1097,46 @@ pub fn default_declaration() -> Json {
             ]),
         ),
     ]);
+    let bridge_tokens = Json::array(BRIDGE_CHAIN_TOKENS.iter().map(|token| str_json(token)));
+    let resolution_evidence = Json::array([
+        str_json("commit:40a334d0 (T11.135.1: root and per-split elimination with refined low-half/32-bit rows)"),
+        str_json("receipt:research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md"),
+        str_json("checker:src/tools/construction_boundary.rs::validate_bridge_resolution"),
+    ]);
+    let violation = |id: &str, kind: &str, detail: &str, removal_plan: &str, summary: &str| {
+        Json::object([
+            ("id", str_json(id)),
+            ("path", str_json(BRIDGE_PATH)),
+            ("kind", str_json(kind)),
+            ("status", str_json("resolved")),
+            ("detail", str_json(detail)),
+            ("removal_plan", str_json(removal_plan)),
+            ("bridge_tokens", bridge_tokens.clone()),
+            (
+                "resolution",
+                Json::object([
+                    ("summary", str_json(summary)),
+                    ("resolved_tokens", bridge_tokens.clone()),
+                    ("evidence", resolution_evidence.clone()),
+                ]),
+            ),
+        ])
+    };
     let violations = vec![
-        Json::object([
-            ("id", str_json("forward_montgomery_bridge_hand_written_lines")),
-            ("path", str_json("tools/bridge_fwd_mont.ml")),
-            ("kind", str_json("hand_written_chain_specific_lines")),
-            ("status", str_json("recorded_wrong_side_of_boundary")),
-            (
-                "detail",
-                str_json(
-                    "hand-written chain-specific lines and telescoping advice in the forward-Montgomery bridge are human-supplied family/operation knowledge; they are on the wrong side of this boundary",
-                ),
-            ),
-            (
-                "removal_plan",
-                str_json(
-                    "remove chain-specific code (FWD_WC_TEL_2, FWD_WC_TEL_3 and related hand-written lines) under T11.127.1/T11.127.7 and re-derive the capability through the frozen primitives plus a discovery-logged general lemma; this task does not edit tools/bridge_fwd_mont.ml or the active OCaml WIP",
-                ),
-            ),
-        ]),
-        Json::object([
-            ("id", str_json("forward_montgomery_telescoping_advice")),
-            ("path", str_json("tools/bridge_fwd_mont.ml")),
-            ("kind", str_json("hand_written_telescoping_advice")),
-            ("status", str_json("recorded_wrong_side_of_boundary")),
-            (
-                "detail",
-                str_json(
-                    "telescoping advice that encodes a particular carry-chain proof is disallowed human-supplied knowledge, not a written-once general algorithm",
-                ),
-            ),
-            (
-                "removal_plan",
-                str_json(
-                    "replace the chain-specific advice with the discovered weighted-carry telescope lemma (discovery log discovery-0001-weighted-carry-telescope) once T11.127.1 wires branch-53 carry chains; tracked in TODO.md, no OCaml edit here",
-                ),
-            ),
-        ]),
+        violation(
+            "forward_montgomery_bridge_hand_written_lines",
+            "hand_written_chain_specific_lines",
+            "hand-written chain-specific lines and telescoping advice in the forward-Montgomery bridge were human-supplied family/operation knowledge on the wrong side of this boundary; they were removed from the current bridge",
+            "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1); this boundary task neither edited nor reads tools/bridge_fwd_mont.ml for modification, and the checker verifies the current bridge text no longer contains FWD_WC_TEL_2 or FWD_WC_TEL_3",
+            "resolved: the current tools/bridge_fwd_mont.ml source contains neither FWD_WC_TEL_2 nor FWD_WC_TEL_3 after generic root/per-split elimination",
+        ),
+        violation(
+            "forward_montgomery_telescoping_advice",
+            "hand_written_telescoping_advice",
+            "telescoping advice that encoded a particular carry-chain proof was disallowed human-supplied knowledge, not a written-once general algorithm; the chain-specific advice is no longer present in the bridge",
+            "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope discovery log discovery-0001-weighted-carry-telescope; this boundary task did not edit the bridge",
+            "resolved: the current tools/bridge_fwd_mont.ml source no longer contains the chain-specific telescoping tokens",
+        ),
     ];
     Json::object([
         ("schema", str_json(SCHEMA)),
@@ -962,7 +1184,7 @@ pub fn default_declaration() -> Json {
                     "this checker validates declarations and discovery-log structure; it does not prove that a discovered capability is mathematically sound beyond its referenced certificate checker",
                 ),
                 str_json(
-                    "no OCaml or HOL Light source was read or modified; the recorded forward-Montgomery bridge finding is a boundary declaration and planned removal only",
+                    "the boundary checker validates resolved bridge tokens against the current tools/bridge_fwd_mont.ml source; the historical removal was completed by T11.135.1 (commit 40a334d0) and this boundary task only updates the checked declaration, checker and tests",
                 ),
             ]),
         ),

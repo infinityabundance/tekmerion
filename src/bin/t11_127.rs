@@ -27,7 +27,7 @@ fn usage() -> &'static str {
     "usage: t11_127 <subcommand> [options]\n\
      subcommands:\n\
        proof-tree-metrics [--root DIR] [--json|--markdown]\n\
-       construction-boundary [--json|--check] [--file PATH]\n\
+       construction-boundary [--root DIR] [--json|--check] [--file PATH]\n\
        theory-exploration [--json]\n\
        instruction-corpus [--json]\n\
        progress-search [--json]\n\
@@ -114,6 +114,7 @@ fn proof_tree_metrics_cli(args: &[String]) -> ExitCode {
 
 fn construction_boundary_cli(args: &[String]) -> ExitCode {
     let mut file: Option<PathBuf> = None;
+    let mut root = PathBuf::from(".");
     let mut check = false;
     let mut index = 0usize;
     while index < args.len() {
@@ -124,6 +125,14 @@ fn construction_boundary_cli(args: &[String]) -> ExitCode {
                     return ExitCode::from(2);
                 };
                 file = Some(PathBuf::from(value));
+                index += 2;
+            }
+            "--root" => {
+                let Some(value) = args.get(index + 1) else {
+                    eprintln!("t11_127 construction-boundary: --root needs a directory");
+                    return ExitCode::from(2);
+                };
+                root = PathBuf::from(value);
                 index += 2;
             }
             "--json" => {
@@ -141,32 +150,48 @@ fn construction_boundary_cli(args: &[String]) -> ExitCode {
         }
     }
     if let Some(path) = file {
-        return match construction_boundary::validate_declaration_file(&path) {
-            Ok(summary) => {
-                println!("{}", construction_boundary::summary_line(&summary));
-                ExitCode::SUCCESS
-            }
+        let doc = match std::fs::read(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|bytes| json::parse(&bytes).map_err(|error| format!("invalid JSON: {error}")))
+        {
+            Ok(doc) => doc,
             Err(error) => {
                 eprintln!("t11_127 construction-boundary: REFUSED {error}");
-                ExitCode::from(1)
+                return ExitCode::from(1);
             }
         };
+        let summary = match construction_boundary::validate_declaration(&doc) {
+            Ok(summary) => summary,
+            Err(error) => {
+                eprintln!("t11_127 construction-boundary: REFUSED {error}");
+                return ExitCode::from(1);
+            }
+        };
+        if let Err(error) = construction_boundary::validate_bridge_resolution(&root, &doc) {
+            eprintln!("t11_127 construction-boundary: REFUSED {error}");
+            return ExitCode::from(1);
+        }
+        println!("{}", construction_boundary::summary_line(&summary));
+        return ExitCode::SUCCESS;
     }
     let doc = construction_boundary::default_declaration();
-    match construction_boundary::validate_declaration(&doc) {
-        Ok(summary) => {
-            if check {
-                println!("{}", construction_boundary::summary_line(&summary));
-            } else {
-                println!("{}", json::encode(&doc));
-            }
-            ExitCode::SUCCESS
-        }
+    let summary = match construction_boundary::validate_declaration(&doc) {
+        Ok(summary) => summary,
         Err(error) => {
             eprintln!("t11_127 construction-boundary: REFUSED {error}");
-            ExitCode::from(1)
+            return ExitCode::from(1);
         }
+    };
+    if let Err(error) = construction_boundary::validate_bridge_resolution(&root, &doc) {
+        eprintln!("t11_127 construction-boundary: REFUSED {error}");
+        return ExitCode::from(1);
     }
+    if check {
+        println!("{}", construction_boundary::summary_line(&summary));
+    } else {
+        println!("{}", json::encode(&doc));
+    }
+    ExitCode::SUCCESS
 }
 
 fn theory_exploration_cli(args: &[String]) -> ExitCode {

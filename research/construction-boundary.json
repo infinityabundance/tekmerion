@@ -91,21 +91,41 @@
       "id": "forward_montgomery_bridge_hand_written_lines",
       "path": "tools/bridge_fwd_mont.ml",
       "kind": "hand_written_chain_specific_lines",
-      "status": "recorded_wrong_side_of_boundary",
-      "detail": "hand-written chain-specific lines and telescoping advice in the forward-Montgomery bridge are human-supplied family/operation knowledge; they are on the wrong side of this boundary",
-      "removal_plan": "remove chain-specific code (FWD_WC_TEL_2, FWD_WC_TEL_3 and related hand-written lines) under T11.127.1/T11.127.7 and re-derive the capability through the frozen primitives plus a discovery-logged general lemma; this task does not edit tools/bridge_fwd_mont.ml or the active OCaml WIP"
+      "status": "resolved",
+      "detail": "hand-written chain-specific lines and telescoping advice in the forward-Montgomery bridge were human-supplied family/operation knowledge on the wrong side of this boundary; they were removed from the current bridge",
+      "removal_plan": "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1); this boundary task neither edited nor reads tools/bridge_fwd_mont.ml for modification, and the checker verifies the current bridge text no longer contains FWD_WC_TEL_2 or FWD_WC_TEL_3",
+      "bridge_tokens": ["FWD_WC_TEL_2", "FWD_WC_TEL_3"],
+      "resolution": {
+        "summary": "resolved: the current tools/bridge_fwd_mont.ml source contains neither FWD_WC_TEL_2 nor FWD_WC_TEL_3 after generic root/per-split elimination",
+        "resolved_tokens": ["FWD_WC_TEL_2", "FWD_WC_TEL_3"],
+        "evidence": [
+          "commit:40a334d0 (T11.135.1: root and per-split elimination with refined low-half/32-bit rows)",
+          "receipt:research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md",
+          "checker:src/tools/construction_boundary.rs::validate_bridge_resolution"
+        ]
+      }
     },
     {
       "id": "forward_montgomery_telescoping_advice",
       "path": "tools/bridge_fwd_mont.ml",
       "kind": "hand_written_telescoping_advice",
-      "status": "recorded_wrong_side_of_boundary",
-      "detail": "telescoping advice that encodes a particular carry-chain proof is disallowed human-supplied knowledge, not a written-once general algorithm",
-      "removal_plan": "replace the chain-specific advice with the discovered weighted-carry telescope lemma (discovery log discovery-0001-weighted-carry-telescope) once T11.127.1 wires branch-53 carry chains; tracked in TODO.md, no OCaml edit here"
+      "status": "resolved",
+      "detail": "telescoping advice that encoded a particular carry-chain proof was disallowed human-supplied knowledge, not a written-once general algorithm; the chain-specific advice is no longer present in the bridge",
+      "removal_plan": "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope discovery log discovery-0001-weighted-carry-telescope; this boundary task did not edit the bridge",
+      "bridge_tokens": ["FWD_WC_TEL_2", "FWD_WC_TEL_3"],
+      "resolution": {
+        "summary": "resolved: the current tools/bridge_fwd_mont.ml source no longer contains the chain-specific telescoping tokens",
+        "resolved_tokens": ["FWD_WC_TEL_2", "FWD_WC_TEL_3"],
+        "evidence": [
+          "commit:40a334d0 (T11.135.1: root and per-split elimination with refined low-half/32-bit rows)",
+          "receipt:research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md",
+          "checker:src/tools/construction_boundary.rs::validate_bridge_resolution"
+        ]
+      }
     }
   ],
   "limitations": [
     "this checker validates declarations and discovery-log structure; it does not prove that a discovered capability is mathematically sound beyond its referenced certificate checker",
-    "no OCaml or HOL Light source was read or modified; the recorded forward-Montgomery bridge finding is a boundary declaration and planned removal only"
+    "the boundary checker validates resolved bridge tokens against the current tools/bridge_fwd_mont.ml source; the historical removal was completed by T11.135.1 (commit 40a334d0) and this boundary task only updates the checked declaration, checker and tests"
   ]
 }

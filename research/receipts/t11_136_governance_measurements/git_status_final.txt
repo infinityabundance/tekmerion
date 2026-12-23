@@ -1,0 +1,54 @@
+ M CHANGELOG.md
+ M SOUNDNESS.md
+ M TODO.md
+ M research/DASHBOARD.md
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/math-dependency-compression-metrics.md
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/construction-boundary.json
+ M research/dashboard.json
+ M research/decisions/0036-no-new-standalone-prototype-until-wired.md
+ M research/receipts/t11_131_9-parity-matrix.json
+ M research/release-checklist.md
+ M research/rust-port-acceptance-matrix.json
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/schema-compatibility-policy.md
+ M research/todo-index.json
+ M research/todo-index.md
+ M schemas/tekmerion.construction-boundary.v1.json
+ M src/bin/t11_127.rs
+ M src/tools/construction_boundary.rs
+ M src/tools/coverage_frontier_metamorphic.rs
+ M src/tools/math_dependency_metrics.rs
+ M src/tools/mod.rs
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/t11_120_math_dependency_metrics.rs
+ M tests/t11_127_construction_boundary.rs
+ M tests/t11_134_8_support/schema_baseline.json
+?? research/decision-0036-module-audit.json
+?? research/decision-0036-module-audit.md
+?? research/fixture-refresh-manifest-t11_136_governance.json
+?? research/fixture-refresh-manifest.json
+?? research/receipts/t11_136_3_7_8_11_13_14_governance_fixes.md
+?? research/receipts/t11_136_governance_measurements/
+?? schemas/tekmerion.decision-0036-module-audit.v1.json
+?? src/bin/decision_0036_audit.rs
+?? src/bin/fixture_refresh.rs
+?? src/tools/decision_0036_audit.rs
+?? src/tools/fixture_refresh.rs
+?? tests/fixtures/t11_136_7_refresh_sources/
+?? tests/t11_136_14_decision_0036_audit.rs
+?? tests/t11_136_7_fixture_refresh.rs

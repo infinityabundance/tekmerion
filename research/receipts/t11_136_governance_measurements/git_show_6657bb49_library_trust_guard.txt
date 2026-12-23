@@ -1,0 +1,107 @@
+commit 6657bb49987baa5043ed458b4ca71619957ebf3d
+Author: Riaan de Beer <rdebeer.infinityabundance@gmail.com>
+Date:   Mon Dec 21 05:54:20 2026 +0000
+
+    T11.131.6g: port sealed clean and red-team tooling to Rust
+
+diff --git a/src/tools/library_trust_guard.rs b/src/tools/library_trust_guard.rs
+index 34ddc885..a87dc735 100644
+--- a/src/tools/library_trust_guard.rs
++++ b/src/tools/library_trust_guard.rs
+@@ -365,49 +365,42 @@ fn parse_cli(args: &[String]) -> Result<GuardArgs, i32> {
+     })
+ }
+ 
+-pub fn run_cli(args: &[String]) -> i32 {
+-    let parsed = match parse_cli(args) {
+-        Ok(values) => values,
+-        Err(code) => return code,
+-    };
+-    let args = parsed;
++pub fn evaluate_guard(args: &GuardArgs) -> (i32, String, String) {
+     let library = args.library_dir.as_path();
+     let findings = detect_preloaded(library, &args.extra_modules);
+     if findings.is_empty() {
+-        println!(
+-            "library_trust_guard: task={} verdict=allow reason=no-preloaded-image-marker library={}",
+-            args.task,
+-            realpath_string(library)
++        return (
++            0,
++            format!(
++                "library_trust_guard: task={} verdict=allow reason=no-preloaded-image-marker library={}\n",
++                args.task,
++                realpath_string(library)
++            ),
++            String::new(),
+         );
+-        return 0;
+     }
+     if !args.allow_preloaded_image_dev_corpus {
+-        eprintln!(
+-            "library_trust_guard: task={} verdict=refuse reason=preloaded-image-forbidden library={}",
++        let mut err = format!(
++            "library_trust_guard: task={} verdict=refuse reason=preloaded-image-forbidden library={}\n",
+             args.task,
+             realpath_string(library)
+         );
+         for finding in &findings {
+-            eprintln!("library_trust_guard: preloaded-evidence={finding}");
++            err.push_str(&format!("library_trust_guard: preloaded-evidence={finding}\n"));
+         }
+-        eprintln!(
+-            "sealed: refused: preloaded-image helper library/module detected; marshaled theorem values bypass kernel replay and are forbidden for sealed/admitted/official-evaluator/reserve captures. Use a kernel-replayed helper library; --allow-preloaded-image-dev-corpus is development-corpus only."
+-        );
+-        return 3;
++        err.push_str("sealed: refused: preloaded-image helper library/module detected; marshaled theorem values bypass kernel replay and are forbidden for sealed/admitted/official-evaluator/reserve captures. Use a kernel-replayed helper library; --allow-preloaded-image-dev-corpus is development-corpus only.\n");
++        return (3, String::new(), err);
+     }
+-    if let Some(reason) = validate_dev_scope(&args, &args.repo_root) {
+-        eprintln!(
+-            "library_trust_guard: task={} verdict=refuse reason=dev-opt-in-rejected detail={reason} library={}",
++    if let Some(reason) = validate_dev_scope(args, &args.repo_root) {
++        let err = format!(
++            "library_trust_guard: task={} verdict=refuse reason=dev-opt-in-rejected detail={reason} library={}\nsealed: refused: --allow-preloaded-image-dev-corpus rejected ({reason}); the opt-in requires task/object/statement/manifest under research/dev-corpus/ and not a benchmark or reserve id.\n",
+             args.task,
+             realpath_string(library)
+         );
+-        eprintln!(
+-            "sealed: refused: --allow-preloaded-image-dev-corpus rejected ({reason}); the opt-in requires task/object/statement/manifest under research/dev-corpus/ and not a benchmark or reserve id."
+-        );
+-        return 3;
++        return (3, String::new(), err);
+     }
+-    println!(
+-        "library_trust_guard: task={} verdict=allow reason=preloaded-image-dev-corpus-opt-in library={} object={} statement={} manifest={}",
++    let mut out = format!(
++        "library_trust_guard: task={} verdict=allow reason=preloaded-image-dev-corpus-opt-in library={} object={} statement={} manifest={}\n",
+         args.task,
+         realpath_string(library),
+         realpath_string(Path::new(&args.object)),
+@@ -415,9 +408,24 @@ pub fn run_cli(args: &[String]) -> i32 {
+         realpath_string(Path::new(&args.manifest))
+     );
+     for finding in &findings {
+-        println!("library_trust_guard: preloaded-evidence={finding}");
++        out.push_str(&format!("library_trust_guard: preloaded-evidence={finding}\n"));
++    }
++    (0, out, String::new())
++}
++
++pub fn run_cli(args: &[String]) -> i32 {
++    let parsed = match parse_cli(args) {
++        Ok(values) => values,
++        Err(code) => return code,
++    };
++    let (code, out, err) = evaluate_guard(&parsed);
++    if !out.is_empty() {
++        print!("{out}");
++    }
++    if !err.is_empty() {
++        eprint!("{err}");
+     }
+-    0
++    code
+ }
+ 
+ #[cfg(test)]

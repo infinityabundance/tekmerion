@@ -34,7 +34,7 @@ Receipts `XCII.687`–`XCII.763`.
   kernel-checked witnesses; width-generic selection/correction instantiation;
   constant-time loop selection and relational constant-time work; shared scalar
   arithmetic calculus, product-lattice recognition and unified Montgomery
-  calculus; DSFB obstruction-directed discovery; general modular
+  calculus; residual-directed discovery (DSFB) obstruction-directed discovery; general modular
   reduction/inversion; tiered exact arithmetic; a certified linear-inequality
   bound synthesis prototype with exact certificates; a native arithmetic
   certificate check; concrete-counterexample failure memory; the adaptive sparse

@@ -1,0 +1,2 @@
+decision_0036_audit: OK modules=45 wired_production=1 wired_shared=1 prototypes=28 diagnostic=15
+rc=0

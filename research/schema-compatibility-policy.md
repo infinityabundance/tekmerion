@@ -51,6 +51,19 @@ Additive changes still require: schema update, capability/schema-list
 consistency, conformance baseline update (`schema_conformance --write-baseline
 ...`), and tests asserting both the old and new documents validate.
 
+Recorded additive changes:
+
+- **T11.136.13 (2026-12-23):** `tekmerion.construction-boundary.v1.json` adds
+  optional `bridge_tokens` and optional `resolution` (`summary`,
+  `resolved_tokens`, `evidence`) fields on recorded boundary violations. The
+  semantic checker requires resolution fields when `status` is `resolved`; the
+  JSON Schema itself adds only optional properties, so old documents remain
+  valid.
+- **T11.136.14 (2026-12-23):** new schema file
+  `tekmerion.decision-0036-module-audit.v1.json` (`$id`
+  `tekmerion.decision-0036-module-audit/1`) for the checked T11.118–T11.128
+  module audit ledger; added to the baseline manifest as a new `/1` contract.
+
 ## 3. Breaking major changes (new `/N+1` file required)
 
 The conformance checker treats any of the following as breaking and fails until

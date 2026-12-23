@@ -1,0 +1,2 @@
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162285 markdown_bytes=56278
+rc=0

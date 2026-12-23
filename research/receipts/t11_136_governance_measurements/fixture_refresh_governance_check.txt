@@ -1,0 +1,9 @@
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK entries=7 manifest=./research/fixture-refresh-manifest-t11_136_governance.json
+rc=0

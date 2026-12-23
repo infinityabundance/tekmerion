@@ -117,11 +117,26 @@ fn derived_metrics_have_honest_denominators_and_committed_report_matches() {
     assert_eq!(strict.get_i64("strict_self_contained_accepted"), Some(246));
     assert_eq!(strict.get_i64("coverage_total"), Some(898));
     assert_eq!(strict.get_str("percent_over_total"), Some("27.394209%"));
-    let unfamiliar = metrics_doc
+    let private_corpus = metrics_doc.get("private_corpus_success").unwrap();
+    assert_eq!(private_corpus.get_i64("num"), Some(5));
+    assert_eq!(private_corpus.get_i64("den"), Some(5));
+    assert_eq!(
+        private_corpus.get_i64("outside_private_corpus_success"),
+        Some(0)
+    );
+    assert!(metrics_doc
         .get("unfamiliar_implementation_success")
-        .unwrap();
-    assert_eq!(unfamiliar.get_i64("num"), Some(5));
-    assert_eq!(unfamiliar.get_i64("den"), Some(5));
+        .is_none());
+    assert!(report
+        .get("definitions")
+        .unwrap()
+        .get("private_corpus_success")
+        .is_some());
+    assert!(report
+        .get("definitions")
+        .unwrap()
+        .get("unfamiliar_implementation_success")
+        .is_none());
 
     let committed_json = root.join(metrics::DEFAULT_JSON_REL);
     let committed_md = root.join(metrics::DEFAULT_MD_REL);
@@ -155,6 +170,11 @@ fn missing_renamed_or_inconsistent_inputs_fail_closed() {
         metrics::render_json(&report),
         metrics::render_json(&metrics::build_report(&repo_root()).unwrap())
     );
+
+    // Renamed metric key uses private-corpus wording; no old unfamiliar key.
+    let doc_text = metrics::render_json(&metrics::build_report(&repo_root()).unwrap());
+    assert!(!doc_text.contains("unfamiliar_implementation_success"));
+    assert!(doc_text.contains("private_corpus_success"));
 
     // Missing input.
     let coverage = tmp.path.join("research/axis-a/coverage.csv");

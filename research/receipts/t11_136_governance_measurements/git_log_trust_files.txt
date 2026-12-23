@@ -1,0 +1,4 @@
+890b4364 Add T11.118 lattice wiring, canonicalisation, worker scaling and reachability
+abd6a14f T11.134.1-4-7: fence reused verdicts with distinct class and checker binding
+6657bb49 T11.131.6g: port sealed clean and red-team tooling to Rust
+62e77b6a T11.131.5: port governance tooling to Rust

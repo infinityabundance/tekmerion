@@ -53,3 +53,27 @@ shared arithmetic-derivation path.
   complete.
 - Frozen-oracle parity is preserved by adding reports/schemas rather than
   changing frozen parity-emitting modules.
+
+## Appendix — T11.136.14 compliance audit (2026-12-23)
+
+The new `src/tools` Rust modules added by the T11.118–T11.128 commits are
+recorded in the checked deterministic ledger
+`research/decision-0036-module-audit.json` (rendered
+`research/decision-0036-module-audit.md`, schema
+`schemas/tekmerion.decision-0036-module-audit.v1.json`). The checker is
+`src/tools/decision_0036_audit.rs` (`decision_0036_audit --root . --check
+--git-check`), with tests in `tests/t11_136_14_decision_0036_audit.rs`.
+
+Audited universe: 45 modules added under `src/tools` by the recorded 11
+commits for T11.118, T11.120–T11.125, T11.127 and T11.128 (T11.119 and
+T11.126 added no new `src/tools` modules). Checked statuses at audit time are:
+1 `wired_production_path` (`canonical_equivalence`, opt-in `--canonical-preflight`
+in `src/tools/emit.rs`), 1 `wired_shared_path` (`rehearsal_path_guard`, called
+from `src/tools/sealed_spend_gate.rs`), 28
+`prototype_awaiting_integration`, and 15 `diagnostic_tool` report/checker
+modules. Each non-wired prototype records its exact blocker and integration
+plan; diagnostic tools are explicitly not construction prototypes and not on
+the verdict path. The `--git-check` mode re-derives the added-module universe
+from the recorded commits and fails closed on any unlisted relevant module or
+wrong commit attribution. No production or verdict claim is made beyond the
+checked wiring evidence.

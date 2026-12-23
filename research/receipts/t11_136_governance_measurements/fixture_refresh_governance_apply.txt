@@ -1,0 +1,16 @@
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json bytes=98738 sha256=f310b545f6dc5837c0d1c91e25c6f3be3565e77c6aee5c24a64fc8f430688b15
+fixture_refresh: reason=Regenerate the T11.131.3 performance_ambitions_report parity fixture after T11.136 governance changed TODO.md provenance and refreshed research/axis-a/lifecycle-perf-receipt.json (sha256 a5fe64c2afe247d2dd67940f6a52b8161ba76629dd35b9988fd2288f23bcc360); produced by the native tool on the current tree and no metric values changed.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md bytes=45402 sha256=5841af88ddf8a55f80540086d3a7e0ec3450ae1bca08bf6563dff461ab6e0a89
+fixture_refresh: reason=Regenerate the matching T11.131.3 performance_ambitions_report markdown parity fixture for the refreshed lifecycle-perf-receipt hash and TODO.md provenance; produced by the native tool on the current tree.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json bytes=58290 sha256=5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa
+fixture_refresh: reason=Regenerate the T11.131.3 memory_ledger parity ledger because provenance.lifecycle_perf_receipt.sha256 moved to a5fe64c2afe247d2dd67940f6a52b8161ba76629dd35b9988fd2288f23bcc360 after the governance report refresh; workload counts and byte sizes stayed unchanged.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md bytes=12388 sha256=cee17a0d36e32d3b15cab3a4643eb277312456a63ed8bad33aa0c2daa5385dab
+fixture_refresh: reason=Regenerate the matching T11.131.3 memory_ledger markdown parity fixture for the refreshed lifecycle-perf-receipt provenance hash.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/memory_ledger/build.stdout bytes=129 sha256=8edac135824da5a00e9858f4b92a2127116ae76e6b4fad077cdc9b07055238d5
+fixture_refresh: reason=Regenerate the recorded memory_ledger build stdout digest after the lifecycle-perf-receipt provenance hash refresh; bytes=58290 and workloads=2 inputs=2 unchanged.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/memory_ledger/check.stdout bytes=108 sha256=cef61d808415fe2c1bc24bfb737cc3cafc4fdb0d04102a1bf0d94ed7385a2404
+fixture_refresh: reason=Regenerate the recorded memory_ledger check stdout digest after the lifecycle-perf-receipt provenance hash refresh; check remains ok with ledger sha256 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa and bytes=58290.
+fixture_refresh: unchanged target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout bytes=120 sha256=cecc7942718d78264daa85490b990249a98dd2e7d356d18cd06abe4c73c15cb7
+fixture_refresh: reason=Regenerate the recorded memory_ledger adjudicate stdout digest after the lifecycle-perf-receipt provenance hash refresh; adjudication remains ok with ledger_sha256 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa and workloads=2.
+fixture_refresh: applied entries=7 updated=0 unchanged=7 manifest=./research/fixture-refresh-manifest-t11_136_governance.json
+rc=0

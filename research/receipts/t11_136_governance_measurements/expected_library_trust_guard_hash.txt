@@ -1,0 +1,3 @@
+323:    "library_trust_guard": {
+324-      "path": "src/tools/library_trust_guard.rs",
+325-      "sha256": "44d3da631279436c87c963b94ba2f45295edef19ea58ca3e12cc43ef45be93ec"

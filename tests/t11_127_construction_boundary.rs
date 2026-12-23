@@ -56,6 +56,17 @@ fn committed_declaration_matches_default_and_validates() {
     let committed = json::parse(committed_text.as_bytes()).expect("json");
     validate_ok(&committed);
     assert_eq!(json::encode(&doc), json::encode(&committed));
+    cb::validate_bridge_resolution(&repo_root(), &committed).expect("bridge resolution");
+    let bridge_text = fs::read_to_string(repo_root().join("tools/bridge_fwd_mont.ml"))
+        .expect("read bridge source");
+    assert!(
+        !bridge_text.contains("FWD_WC_TEL_2"),
+        "stale token in bridge"
+    );
+    assert!(
+        !bridge_text.contains("FWD_WC_TEL_3"),
+        "stale token in bridge"
+    );
 
     let summary_from_file = cb::validate_declaration_file(&committed_path).expect("file");
     assert_eq!(summary_from_file, summary);
@@ -405,4 +416,63 @@ fn refuses_unrecorded_or_planless_bridge_violations_and_schema_drift() {
     let mut doc = default_doc();
     obj_mut(&mut doc).insert("schema".to_string(), Json::Str("bad/1".to_string()));
     assert!(cb::validate_document_schema(&doc, &schema_path()).is_err());
+}
+
+#[test]
+fn resolved_bridge_entries_pass_and_stale_or_present_tokens_fail() {
+    let root = repo_root();
+    let doc = default_doc();
+    cb::validate_declaration(&doc).expect("default declaration");
+    cb::validate_bridge_resolution(&root, &doc).expect("resolved bridge tokens absent");
+
+    // A resolved entry missing its resolution evidence fails declaration validation.
+    let mut missing_resolution = default_doc();
+    {
+        let violations = array_mut(&mut missing_resolution, "recorded_boundary_violations");
+        violations[0].as_obj_mut().unwrap().remove("resolution");
+    }
+    let error = cb::validate_declaration(&missing_resolution).unwrap_err();
+    assert!(
+        matches!(error, cb::BoundaryError::RecordedViolationInvalid { .. }),
+        "{error}"
+    );
+
+    // Reverting a resolved entry to a pending status while the bridge already
+    // lacks the tokens is a stale pending violation and fails closed.
+    let mut stale_pending = default_doc();
+    {
+        let violations = array_mut(&mut stale_pending, "recorded_boundary_violations");
+        violations[0].as_obj_mut().unwrap().insert(
+            "status".to_string(),
+            Json::Str("recorded_wrong_side_of_boundary".to_string()),
+        );
+    }
+    cb::validate_declaration(&stale_pending).expect("pending shape is syntactically valid");
+    let error = cb::validate_bridge_resolution(&root, &stale_pending).unwrap_err();
+    assert!(
+        matches!(error, cb::BoundaryError::StalePendingViolation { .. }),
+        "{error}"
+    );
+
+    // A bridge source that still contains a tracked token fails a resolved entry.
+    let tmp = std::env::temp_dir().join(format!(
+        "tekmerion-construction-boundary-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    fs::create_dir_all(tmp.join("tools")).unwrap();
+    fs::write(
+        tmp.join("tools/bridge_fwd_mont.ml"),
+        "let FWD_WC_TEL_2 = prove (True)",
+    )
+    .unwrap();
+    let error = cb::validate_bridge_resolution(&tmp, &doc).unwrap_err();
+    assert!(
+        matches!(error, cb::BoundaryError::StaleResolvedViolation { .. }),
+        "{error}"
+    );
+    let _ = fs::remove_dir_all(&tmp);
 }

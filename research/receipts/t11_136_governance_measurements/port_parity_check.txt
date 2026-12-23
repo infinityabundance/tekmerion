@@ -1,0 +1,2 @@
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1025844 markdown_bytes=70569
+rc=0

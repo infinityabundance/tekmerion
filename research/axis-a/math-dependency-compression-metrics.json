@@ -3,11 +3,11 @@
     "construction_effort_per_obligation": "Aggregate: measured_sessions_total in research/axis-a/marginal-cost.json divided by N_supported_obligations. Construction-linked sample: summed construction_linked elapsed_s / kernel_sessions of windows with linked_rows > 0 divided by summed linked_rows.",
     "general_certified_primitives": "The three committed inventories in marginal-cost.json: pub const NAME: &str declarations in src/tools/arith_derive/pass_close_primitives.rs plus lemmas[].id in research/axis-a/kernel-lemmas.json plus lemmas[].name in research/axis-a/conservation-lemmas.json. mul_library lemmas are reported separately and not in this denominator.",
     "obligations_per_primitive": "N_supported_obligations / N_general_certified_primitives.",
+    "private_corpus_success": "Committed private dev-corpus construction records with emitter_reproduces == true divided by all committed dev-corpus construction records. The denominator is the 5 private-corpus records only; success outside the sealed/private corpus remains 0 and no broader unfamiliar-population or external-generalisation claim is made.",
     "routine_specific_proof_text": "Sum of hand_choices.routine_specific_hand_authored_texts in the committed construction records, reported separately for the 7 official accepted records and the 5 dev-corpus records.",
     "specialised_construction_rules": "Count of templates_total in research/axis-a/template-provenance.json (const + dynamic named emitter templates). templates_with_accepted_rows is reported as a sensitivity denominator.",
     "strictly_admissible_coverage": "answer-self-containment.json self_contained_rows divided by coverage.csv total rows (primary) and by official_accepted rows (secondary). clean-provenance-status included_rows is reported separately.",
-    "supported_obligations": "Count of research/axis-a/coverage.csv rows with status == official_accepted.",
-    "unfamiliar_implementation_success": "Committed dev-corpus construction records with emitter_reproduces == true divided by all committed dev-corpus construction records. The denominator is the 5 records only; no broader unfamiliar-population claim is made."
+    "supported_obligations": "Count of research/axis-a/coverage.csv rows with status == official_accepted."
   },
   "desired_trajectories": {
     "L_math": {
@@ -30,6 +30,11 @@
       "direction": "increase",
       "mechanical_projection_at_898_holding_26_primitives": "34.538462"
     },
+    "private_corpus_success": {
+      "current_committed_dev_construction_records": "5/5",
+      "direction": "measure on a broader private corpus without claiming external unfamiliar success",
+      "note": "Bounded to 5 private dev-corpus construction records; success outside the sealed/private corpus remains 0; not a generalisation claim."
+    },
     "routine_specific_proof_text": {
       "current_official_records": 3,
       "direction": "decrease to zero for new constructions",
@@ -44,12 +49,7 @@
       "current_percent": "27.394209%",
       "direction": "increase toward 898/898 strict self-contained"
     },
-    "target_coverage": "898/898 official_accepted tasks (current 279/898)",
-    "unfamiliar_implementation_success": {
-      "current_committed_dev_construction_records": "5/5",
-      "direction": "measure on a broader committed unfamiliar population",
-      "note": "Bounded to 5 dev-corpus construction records; not a generalisation claim."
-    }
+    "target_coverage": "898/898 official_accepted tasks (current 279/898)"
   },
   "inputs": [
     {
@@ -147,7 +147,7 @@
     "Routine-specific proof text is inventoried only for the 7 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record.",
     "General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted.",
     "Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows.",
-    "Unfamiliar-implementation success is 5/5 over committed dev-corpus construction records only; no independent unfamiliar-population claim is made.",
+    "Private-corpus success is 5/5 over committed dev-corpus construction records only; success outside the sealed/private corpus remains 0 and no independent unfamiliar-population or external-generalisation claim is made.",
     "Strictly admissible coverage is the committed self-containment status (246/898) and is separate from the 279/898 historical accepted ledger."
   ],
   "metrics": {
@@ -191,6 +191,15 @@
       "total_count": 26
     },
     "obligations_per_primitive": "10.730769",
+    "private_corpus_success": {
+      "den": 5,
+      "num": 5,
+      "official_construction_records_den": 7,
+      "official_construction_records_num": 7,
+      "outside_private_corpus_note": "No success outside the sealed/private corpus is measured or claimed; external unfamiliar-implementation success remains 0.",
+      "outside_private_corpus_success": 0,
+      "value": "1.000000"
+    },
     "routine_specific_proof_text": {
       "dev_corpus_records": {
         "hand_choice_count_sum": 18,
@@ -229,13 +238,6 @@
       "unbound_accepted": 33,
       "value_over_accepted": "0.881720",
       "value_over_total": "0.273942"
-    },
-    "unfamiliar_implementation_success": {
-      "den": 5,
-      "num": 5,
-      "official_construction_records_den": 7,
-      "official_construction_records_num": 7,
-      "value": "1.000000"
     }
   },
   "schema": "tekmerion.math-dependency-compression-metrics/1",

@@ -1,0 +1,42 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "Written reasons for the T11.131.3 parity fixtures refreshed by the T11.136 governance changes (TODO.md provenance and refreshed lifecycle-perf-receipt.json). Apply only through fixture_refresh; missing/empty reasons fail closed.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_perf_out.json",
+      "reason": "Regenerate the T11.131.3 performance_ambitions_report parity fixture after T11.136 governance changed TODO.md provenance and refreshed research/axis-a/lifecycle-perf-receipt.json (sha256 a5fe64c2afe247d2dd67940f6a52b8161ba76629dd35b9988fd2288f23bcc360); produced by the native tool on the current tree and no metric values changed."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_perf_out.md",
+      "reason": "Regenerate the matching T11.131.3 performance_ambitions_report markdown parity fixture for the refreshed lifecycle-perf-receipt hash and TODO.md provenance; produced by the native tool on the current tree."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_memory_ledger.json",
+      "reason": "Regenerate the T11.131.3 memory_ledger parity ledger because provenance.lifecycle_perf_receipt.sha256 moved to a5fe64c2afe247d2dd67940f6a52b8161ba76629dd35b9988fd2288f23bcc360 after the governance report refresh; workload counts and byte sizes stayed unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_memory_ledger.md",
+      "reason": "Regenerate the matching T11.131.3 memory_ledger markdown parity fixture for the refreshed lifecycle-perf-receipt provenance hash."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_memory_ledger_build.stdout",
+      "reason": "Regenerate the recorded memory_ledger build stdout digest after the lifecycle-perf-receipt provenance hash refresh; bytes=58290 and workloads=2 inputs=2 unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_memory_ledger_check.stdout",
+      "reason": "Regenerate the recorded memory_ledger check stdout digest after the lifecycle-perf-receipt provenance hash refresh; check remains ok with ledger sha256 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa and bytes=58290."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
+      "source": "tests/fixtures/t11_136_7_refresh_sources/governance_memory_ledger_adjudicate.stdout",
+      "reason": "Regenerate the recorded memory_ledger adjudicate stdout digest after the lifecycle-perf-receipt provenance hash refresh; adjudication remains ok with ledger_sha256 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa and workloads=2."
+    }
+  ]
+}

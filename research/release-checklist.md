@@ -82,6 +82,20 @@ actual output (stored under `research/receipts/`).
       (required checks recorded in `research/protocols/adversarial-corpus-release-gate.json`;
       every catalogued path exercised and every case refused on every path).
 
+## 7b. Fixture refresh process (T11.136.7)
+
+- [ ] Never edit a recorded fixture silently. Record the target, a committed
+      deterministic `source` (or inline `content`) and a non-empty written
+      `reason` in `research/fixture-refresh-manifest.json` (or a task-specific
+      manifest with schema `tekmerion.fixture-refresh-manifest/1`).
+- [ ] Run `./target/debug/fixture_refresh --root . --check` (read-only drift
+      check), then `./target/debug/fixture_refresh --root . --apply` only after
+      the reasons are recorded. The tool refuses missing/empty reasons,
+      missing or ambiguous source/content, protected paths (`.bench/**`, answer
+      texts, proof-consultations) and `.py` paths, and plans every entry before
+      the first write. Without `--apply` or `--check` it refuses and writes
+      nothing.
+
 ## 8. Release mechanics
 
 - [ ] Version bumped in `Cargo.toml`; `CHANGELOG.md` `[Unreleased]` promoted to the new version.

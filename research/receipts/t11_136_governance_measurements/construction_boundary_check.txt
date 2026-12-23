@@ -1,0 +1,2 @@
+construction_boundary: OK primitives=11 frozen=11 discovered_capabilities=1 recorded_violations=2
+rc=0

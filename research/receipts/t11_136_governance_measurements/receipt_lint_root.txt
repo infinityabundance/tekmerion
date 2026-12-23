@@ -1,0 +1,4 @@
+receipt_lint: 1 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected TODO.md
+receipt_lint: 0 offender(s), 1 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion
+rc=0

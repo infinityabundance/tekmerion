@@ -1,0 +1,39 @@
+receipt_lint: 36 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected ix52-two-guard-modes.md
+  corrected t11_131_8b-python-test-batch.md
+  corrected t11_131_8c-python-test-batch.md
+  corrected t11_132_1_oracle_parity.md
+  corrected t11_132_4-5-7_acceptance_independence_benchmark.md
+  corrected t11_132_6_rust_quality_audit.md
+  corrected t11_133_4_ai_contract.md
+  corrected t11_133_6_plan_estimator.md
+  corrected t11_133_7_obstruction_intelligence.md
+  corrected t11_133_8_flight_recorder.md
+  corrected t11_133_9_evidence_intelligence.md
+  corrected t11_134_1-4-7_reuse_safety.md
+  corrected t11_134_5-6_receipt_lint_observability.md
+  corrected xcii184-representation.md
+  corrected xcii1b-structure-dispatch.md
+  corrected xcii259-semantic-ordering.md
+  corrected xcii267-carry-graph.md
+  corrected xcii364-bound-adjudication.md
+  corrected xcii364-coefficient-parameters.md
+  corrected xcii364-go-assembly.md
+  corrected xcii364-mont-discovery.md
+  corrected xcii365-go-addmulvvw-concrete-gate.md
+  corrected xcii453-modular-madd.md
+  corrected xcii455-modular-close.md
+  corrected xcii488-source-identity.md
+  corrected xcii572-x86-p384.md
+  corrected xcii576-p384-witness.md
+  corrected xcii582-dev-recurrence.md
+  corrected xcii583-benchmark-folds.md
+  corrected xcii589-montmul-core.md
+  corrected xcii612-bridge-v2-live.md
+  corrected xcii618-n25519-reduce-step.md
+  corrected xcii640-preflight-fixes.md
+  corrected xcii641-reserve-run.md
+  corrected xcii646-n25519-five-round.md
+  corrected xcii679-reserve2-run.md
+receipt_lint: 0 offender(s), 36 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+rc=0

@@ -11,7 +11,7 @@
 - general certified primitives: 26 (three committed inventories; mul_library lemmas reported separately)
 - obligations per primitive: `279 / 26 = 10.730769`
 - routine-specific proof text: 3 across 7 official accepted construction records
-- unfamiliar-implementation success: 5/5 committed dev-corpus construction records
+- private-corpus success: 5/5 committed private dev-corpus construction records; success outside the sealed/private corpus remains 0
 - construction effort per obligation: aggregate 10.017921 kernel sessions and 380.649014 s per accepted obligation; construction-linked sample (5 rows) 199.479000 s per obligation
 - strictly admissible coverage: 246/898 = 27.394209% of all tasks (and 0.881720 of official_accepted)
 
@@ -23,7 +23,7 @@
 - `specialised_mathematical_rules`: {"direction": "sublinear growth relative to accepted obligations", "current": 81}
 - `general_certified_primitives`: {"direction": "increase by certified reusable lemmas/constructions", "current": 26}
 - `obligations_per_primitive`: {"direction": "increase", "current": "10.730769", "mechanical_projection_at_898_holding_26_primitives": "34.538462"}
-- `unfamiliar_implementation_success`: {"direction": "measure on a broader committed unfamiliar population", "current_committed_dev_construction_records": "5/5", "note": "Bounded to 5 dev-corpus construction records; not a generalisation claim."}
+- `private_corpus_success`: {"direction": "measure on a broader private corpus without claiming external unfamiliar success", "current_committed_dev_construction_records": "5/5", "note": "Bounded to 5 private dev-corpus construction records; success outside the sealed/private corpus remains 0; not a generalisation claim."}
 - `construction_effort_per_obligation`: {"direction": "decrease", "current_aggregate_elapsed_s_per_obligation": "380.649014", "current_construction_linked_elapsed_s_per_obligation": "199.479000"}
 - `strictly_admissible_coverage`: {"direction": "increase toward 898/898 strict self-contained", "current_fraction": "0.273942", "current_percent": "27.394209%"}
 
@@ -34,5 +34,5 @@
 - Routine-specific proof text is inventoried only for the 7 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record.
 - General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted.
 - Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows.
-- Unfamiliar-implementation success is 5/5 over committed dev-corpus construction records only; no independent unfamiliar-population claim is made.
+- Private-corpus success is 5/5 over committed dev-corpus construction records only; success outside the sealed/private corpus remains 0 and no independent unfamiliar-population or external-generalisation claim is made.
 - Strictly admissible coverage is the committed self-containment status (246/898) and is separate from the 279/898 historical accepted ledger.

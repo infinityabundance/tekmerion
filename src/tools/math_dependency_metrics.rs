@@ -588,8 +588,8 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                     PValue::str("N_supported_obligations / N_general_certified_primitives."),
                 ),
                 (
-                    "unfamiliar_implementation_success",
-                    PValue::str("Committed dev-corpus construction records with emitter_reproduces == true divided by all committed dev-corpus construction records. The denominator is the 5 records only; no broader unfamiliar-population claim is made."),
+                    "private_corpus_success",
+                    PValue::str("Committed private dev-corpus construction records with emitter_reproduces == true divided by all committed dev-corpus construction records. The denominator is the 5 private-corpus records only; success outside the sealed/private corpus remains 0 and no broader unfamiliar-population or external-generalisation claim is made."),
                 ),
                 (
                     "construction_effort_per_obligation",
@@ -724,7 +724,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                     PValue::str(obligations_per_primitive.clone()),
                 ),
                 (
-                    "unfamiliar_implementation_success",
+                    "private_corpus_success",
                     PValue::obj(vec![
                         (
                             "num",
@@ -738,6 +738,11 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                                 dev_record_summary.records as i128,
                                 6,
                             )?),
+                        ),
+                        ("outside_private_corpus_success", PValue::int(0)),
+                        (
+                            "outside_private_corpus_note",
+                            PValue::str("No success outside the sealed/private corpus is measured or claimed; external unfamiliar-implementation success remains 0."),
                         ),
                         (
                             "official_construction_records_num",
@@ -905,9 +910,12 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                     ]),
                 ),
                 (
-                    "unfamiliar_implementation_success",
+                    "private_corpus_success",
                     PValue::obj(vec![
-                        ("direction", PValue::str("measure on a broader committed unfamiliar population")),
+                        (
+                            "direction",
+                            PValue::str("measure on a broader private corpus without claiming external unfamiliar success"),
+                        ),
                         (
                             "current_committed_dev_construction_records",
                             PValue::str(format!(
@@ -918,7 +926,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                         ),
                         (
                             "note",
-                            PValue::str("Bounded to 5 dev-corpus construction records; not a generalisation claim."),
+                            PValue::str("Bounded to 5 private dev-corpus construction records; success outside the sealed/private corpus remains 0; not a generalisation claim."),
                         ),
                     ]),
                 ),
@@ -960,7 +968,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                 PValue::str("Routine-specific proof text is inventoried only for the 7 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record."),
                 PValue::str("General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted."),
                 PValue::str("Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows."),
-                PValue::str("Unfamiliar-implementation success is 5/5 over committed dev-corpus construction records only; no independent unfamiliar-population claim is made."),
+                PValue::str("Private-corpus success is 5/5 over committed dev-corpus construction records only; success outside the sealed/private corpus remains 0 and no independent unfamiliar-population or external-generalisation claim is made."),
                 PValue::str("Strictly admissible coverage is the committed self-containment status (246/898) and is separate from the 279/898 historical accepted ledger."),
             ]),
         ),
@@ -1042,12 +1050,15 @@ pub fn render_markdown(report: &PValue) -> String {
         .and_then(|v| v.get("records_total"))
         .and_then(PValue::as_i64)
         .unwrap_or(0);
-    let unfamiliar = metrics
-        .get("unfamiliar_implementation_success")
+    let private_corpus = metrics
+        .get("private_corpus_success")
         .cloned()
         .unwrap_or(PValue::Null);
-    let unfamiliar_num = unfamiliar.get_i64("num").unwrap_or(0);
-    let unfamiliar_den = unfamiliar.get_i64("den").unwrap_or(0);
+    let private_corpus_num = private_corpus.get_i64("num").unwrap_or(0);
+    let private_corpus_den = private_corpus.get_i64("den").unwrap_or(0);
+    let outside_private_corpus_success = private_corpus
+        .get_i64("outside_private_corpus_success")
+        .unwrap_or(0);
     let rules = metrics
         .get("specialised_mathematical_rules")
         .cloned()
@@ -1082,7 +1093,7 @@ pub fn render_markdown(report: &PValue) -> String {
         "- routine-specific proof text: {official_texts} across {official_records} official accepted construction records\n"
     ));
     out.push_str(&format!(
-        "- unfamiliar-implementation success: {unfamiliar_num}/{unfamiliar_den} committed dev-corpus construction records\n"
+        "- private-corpus success: {private_corpus_num}/{private_corpus_den} committed private dev-corpus construction records; success outside the sealed/private corpus remains {outside_private_corpus_success}\n"
     ));
     out.push_str(&format!(
         "- construction effort per obligation: aggregate {agg_sessions} kernel sessions and {agg_elapsed} s per accepted obligation; construction-linked sample ({linked_rows} rows) {linked_elapsed} s per obligation\n"

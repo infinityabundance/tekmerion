@@ -106,6 +106,8 @@
   },
   "proof_checks_pass": true,
   "protected_aggregate_changed": true,
+  "protected_changed_explanation": "protected_changed=True is expected: the mutation is applied only to temporary fixture copies under the system temp directory (prepare_fixture and mutate_protected_membership); the protected aggregate projection changed while every development projection is identical and all sentinel-privacy checks pass. No repository protected path was opened for writing or modified.",
+  "repository_protected_paths_modified": false,
   "schema": "tekmerion.coverage-frontier-metamorphic/v1",
   "scope": "temporary_fixture_public_metadata_only",
   "task": "T11.118.15",
