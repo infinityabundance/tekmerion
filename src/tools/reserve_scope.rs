@@ -678,6 +678,39 @@ fn classify_residue(residue: &BigNat) -> Result<String, String> {
     Ok("multi_limb".to_string())
 }
 
+/// Validate the public-query v4 contract fields against the shared
+/// `MontOutputContract` derivation in [`crate::tools::arith_derive`].  This is
+/// the single source of truth for v4 emission ([`derive_target_contract_from_query`])
+/// and eligibility ([`load_target_contracts_v4`], [`evaluate_candidate_v4`]):
+/// the public-query fields and the shared Montgomery calculus cannot diverge.
+///
+/// `constant_multiply_mod` is a deliberate typed refusal in the shared
+/// calculus (no named constant-multiply Montgomery operation); it remains a
+/// valid v4 public-query contract and returns `Ok(None)`.
+pub fn validate_v4_contract_fields(
+    operation_class: &str,
+    guard_shape: &str,
+    limb_count: u64,
+    reduction_requirement: &str,
+) -> Result<Option<crate::tools::arith_derive::V4MontDerivation>, String> {
+    match crate::tools::arith_derive::derive_v4_mont_contract(
+        operation_class,
+        guard_shape,
+        limb_count,
+        reduction_requirement,
+    ) {
+        Ok(derivation) => {
+            crate::tools::arith_derive::validate_v4_mont_derivation(&derivation)
+                .map_err(|error| format!("shared MontOutputContract refused: {error}"))?;
+            Ok(Some(derivation))
+        }
+        Err(crate::tools::arith_derive::V4MontRefusal::NoMontgomeryOperation {
+            operation_class,
+        }) if operation_class == "constant_multiply_mod" => Ok(None),
+        Err(error) => Err(format!("shared MontOutputContract refused: {error}")),
+    }
+}
+
 pub fn derive_target_contract_from_query(
     query_shape_class: &str,
     query: &str,
@@ -816,6 +849,13 @@ pub fn derive_target_contract_from_query(
     } else {
         "montgomery_reduction"
     };
+    validate_v4_contract_fields(
+        query_shape_class,
+        &guard_shape,
+        limb_count,
+        &reduction_requirement,
+    )
+    .map_err(|error| format!("v4 derivation: {error}"))?;
     Ok(PValue::obj(vec![
         ("operation_class", PValue::str(query_shape_class)),
         (
@@ -1004,6 +1044,20 @@ pub fn load_target_contracts_v4(root: &Path, path: Option<&Path>) -> Result<PVal
                     "v4 target contract lacks word_boundary_mersenne: {task}"
                 ));
             }
+            let guard_shape = pre.get_str("guard_shape").unwrap_or("");
+            let limb_count = pre.get_i64("limb_count").unwrap_or(0).max(0) as u64;
+            let reduction_requirement = pre.get_str("reduction_requirement").unwrap_or("");
+            validate_v4_contract_fields(
+                op_class.unwrap_or(""),
+                guard_shape,
+                limb_count,
+                reduction_requirement,
+            )
+            .map_err(|error| {
+                format!(
+                    "v4 target contract {task} diverges from shared MontOutputContract: {error}"
+                )
+            })?;
         }
     }
     Ok(document)
@@ -1255,6 +1309,26 @@ pub fn evaluate_candidate_v4(
                 py_repr(contract.get("query_shape_class"))
             ),
         );
+    }
+    {
+        let op_class = contract.get_str("operation_class").unwrap_or("");
+        let pre = contract.get("preconditions");
+        let guard_shape = pre.and_then(|p| p.get_str("guard_shape")).unwrap_or("");
+        let limb_count = pre
+            .and_then(|p| p.get_i64("limb_count"))
+            .unwrap_or(0)
+            .max(0) as u64;
+        let reduction_requirement = pre
+            .and_then(|p| p.get_str("reduction_requirement"))
+            .unwrap_or("");
+        if let Err(error) =
+            validate_v4_contract_fields(op_class, guard_shape, limb_count, reduction_requirement)
+        {
+            return make_base(
+                Some(contract),
+                format!("v4 target contract diverges from shared MontOutputContract: {error}"),
+            );
+        }
     }
     let arch = row.get("arch");
     if arch.and_then(PValue::as_str) != contract.get("arch").and_then(PValue::as_str) {

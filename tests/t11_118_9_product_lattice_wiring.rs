@@ -6,11 +6,13 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use tekmerion::tools::arith_derive::{
-    derive_v4_mont_contract, parse_product_lattice_recognition, validate_v4_mont_derivation,
-    LatticeKind, MontBounds, MontCorrection, MontEqualityForm, MontGuard, MontOperation,
-    MontOutputContract, ProductLatticeRecognition, V4MontRefusal,
+    derive_v4_mont_contract, parse_product_lattice_recognition, recognize_decoded_instructions,
+    validate_v4_mont_derivation, DecodedInstruction, LatticeKind, MontBounds, MontCorrection,
+    MontEqualityForm, MontGuard, MontOperation, MontOutputContract, ProductLatticeRecognition,
+    V4MontRefusal,
 };
 use tekmerion::tools::product_lattice_wiring as wiring;
 use tekmerion::tools::py_json::{self, J};
@@ -508,6 +510,311 @@ fn v4_derivation_rules_fail_closed_and_validate_shared_contract() {
         ),
         Err(V4MontRefusal::UnsupportedGuardShape { .. })
     ));
+}
+
+fn decoded_fixture_instructions(rel: &str) -> Vec<DecodedInstruction> {
+    let text = fs::read_to_string(repo_root().join(rel)).expect("fixture source");
+    let mut out = Vec::new();
+    for raw in text.lines() {
+        let line = raw.split("//").next().unwrap_or("").trim();
+        if line.is_empty() || line.starts_with('.') || line.ends_with(':') {
+            continue;
+        }
+        if !line
+            .chars()
+            .next()
+            .map(|c| c.is_ascii_alphabetic())
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let mut parts = line.splitn(2, char::is_whitespace);
+        let mnemonic = parts.next().unwrap().to_lowercase();
+        let operands = parts
+            .next()
+            .map(tekmerion::tools::disasm::split_operands)
+            .unwrap_or_default();
+        out.push(DecodedInstruction { mnemonic, operands });
+    }
+    out
+}
+
+#[test]
+fn decoded_adapter_recognizes_pure_product_and_lowers_through_shared_contract() {
+    let rectangular =
+        decoded_fixture_instructions("research/dev-corpus/product-lattice/schoolbook_arm_n3.S");
+    let rec = recognize_decoded_instructions("arm64", &rectangular)
+        .expect("decoded rectangular lattice recognized");
+    assert_eq!(rec.kind, LatticeKind::Rectangular);
+    assert_eq!(rec.sizes, vec![3, 3]);
+    assert_eq!(rec.mont_operation(), MontOperation::MontMul);
+    for operation in [MontOperation::MontMul, MontOperation::AMontMul] {
+        let construction = rec
+            .build_construction_for(operation, operation.preset_contract())
+            .expect("shared construction");
+        assert_eq!(construction.operation, operation);
+        assert!(construction.local_relation.is_some());
+        assert!(construction.local_ir().unwrap().is_some());
+        assert!(construction.quotient_ir().is_ok());
+        assert!(construction.correction_cases().unwrap().is_some());
+    }
+    assert_eq!(
+        rec.build_construction_for(
+            MontOperation::MontSqr,
+            MontOperation::MontSqr.preset_contract()
+        )
+        .unwrap_err()
+        .code,
+        "LatticeOperationMismatch"
+    );
+
+    let square =
+        decoded_fixture_instructions("research/dev-corpus/product-lattice/square_arm_n3.S");
+    let sq = recognize_decoded_instructions("arm64", &square)
+        .expect("decoded square lattice recognized");
+    assert_eq!(sq.kind, LatticeKind::Square);
+    assert_eq!(sq.sizes, vec![3]);
+    assert_eq!(sq.mont_operation(), MontOperation::MontSqr);
+    for operation in [MontOperation::MontSqr, MontOperation::AMontSqr] {
+        let construction = sq
+            .build_construction_for(operation, operation.preset_contract())
+            .expect("shared square construction");
+        assert_eq!(construction.operation, operation);
+        assert!(construction.local_relation.is_some());
+    }
+
+    // The decoded-plan constructor carries an emitter plan shape through the
+    // same adapter without a source text or routine literal.
+    for operation in [
+        MontOperation::MontMul,
+        MontOperation::AMontMul,
+        MontOperation::MontSqr,
+        MontOperation::AMontSqr,
+    ] {
+        let plan = ProductLatticeRecognition::from_decoded_plan("arm64", operation, 4)
+            .expect("decoded plan recognition");
+        let construction = plan
+            .build_construction_for(operation, operation.preset_contract())
+            .expect("decoded plan lowers");
+        assert_eq!(construction.operation, operation);
+        assert!(construction.local_relation.is_some());
+        assert!(construction.local_ir().unwrap().is_some());
+        assert!(construction.quotient_ir().is_ok());
+    }
+    assert_eq!(
+        ProductLatticeRecognition::from_decoded_plan("arm64", MontOperation::ToMont, 4)
+            .unwrap_err()
+            .code,
+        "UnsupportedLatticeOperation"
+    );
+    assert_eq!(
+        ProductLatticeRecognition::from_decoded_plan("arm64", MontOperation::MontMul, 0)
+            .unwrap_err()
+            .code,
+        "LatticeReportMalformed"
+    );
+}
+
+#[test]
+fn v4_emission_and_eligibility_validate_against_shared_mont_output_contract() {
+    let root = repo_root();
+    let report = v4::build_report(&root).expect("v4 report");
+    let report_rows = report.get("rows").and_then(J::as_arr).unwrap();
+    let raw = fs::read_to_string(root.join("research/axis-a/reserve-target-contracts-v4.json"))
+        .expect("v4 contracts");
+    let contracts = py_json::parse(&raw, py_json::ParseOptions::relaxed()).expect("parse");
+    let mut checked = 0usize;
+    for row in contracts.get("rows").and_then(J::as_arr).unwrap() {
+        if row.get("v4_supported").and_then(J::as_bool) != Some(true) {
+            continue;
+        }
+        checked += 1;
+        let task = row.get("task").and_then(J::as_str).unwrap();
+        let class = row.get("operation_class").and_then(J::as_str).unwrap();
+        let pre = row.get("preconditions").unwrap();
+        let guard = pre.get("guard_shape").and_then(J::as_str).unwrap();
+        let limbs = pre.get("limb_count").and_then(J::as_i64).unwrap() as u64;
+        let reduction = pre
+            .get("reduction_requirement")
+            .and_then(J::as_str)
+            .unwrap();
+        let report_row = report_rows
+            .iter()
+            .find(|r| r.get("task").and_then(J::as_str) == Some(task))
+            .expect("report row");
+        let validated = tekmerion::tools::reserve_scope::validate_v4_contract_fields(
+            class, guard, limbs, reduction,
+        )
+        .expect("v4 contract valid under shared MontOutputContract");
+        if class == "constant_multiply_mod" {
+            assert!(validated.is_none(), "{task}");
+            assert_eq!(
+                derive_v4_mont_contract(class, guard, limbs, reduction),
+                Err(V4MontRefusal::NoMontgomeryOperation {
+                    operation_class: class.to_string()
+                })
+            );
+            assert_eq!(
+                report_row.get("status").and_then(J::as_str),
+                Some("refused")
+            );
+            assert_eq!(
+                report_row
+                    .get("refusal")
+                    .and_then(|r| r.get("code"))
+                    .and_then(J::as_str),
+                Some("V4NoMontgomeryOperation")
+            );
+        } else {
+            let derivation = validated.expect("shared derivation");
+            assert_eq!(derivation.operation_class, class);
+            assert_eq!(derivation.guard_shape, guard);
+            assert_eq!(derivation.limb_count, limbs);
+            assert_eq!(derivation.reduction_requirement, reduction);
+            assert_eq!(derivation.obligations, derivation.contract.obligations());
+            assert_eq!(
+                report_row.get("status").and_then(J::as_str),
+                Some("derived_validated")
+            );
+            assert_eq!(
+                report_row.get("operation").and_then(J::as_str),
+                Some(derivation.operation.token())
+            );
+            let contract = report_row.get("contract").unwrap();
+            assert_eq!(
+                contract.get("guard").and_then(J::as_str),
+                Some(derivation.contract.guard.token())
+            );
+            assert_eq!(
+                contract.get("equality").and_then(J::as_str),
+                Some(derivation.contract.equality.token())
+            );
+            assert_eq!(
+                contract.get("correction").and_then(J::as_str),
+                Some(derivation.contract.correction.token())
+            );
+        }
+    }
+    assert_eq!(checked, 5);
+
+    // Eligibility loader accepts the committed emission and refuses drift.
+    tekmerion::tools::reserve_scope::load_target_contracts_v4(&root, None)
+        .expect("committed v4 target contracts validated");
+    let emitted_contracts = tekmerion::tools::reserve_v4_metadata::build_contracts_document(&root)
+        .expect("v4 contract emission");
+    let emitted_text = format!("{}\n", emitted_contracts.dumps_pretty(2, true, true));
+    assert_eq!(
+        emitted_text, raw,
+        "frozen v4 contract emission bytes changed"
+    );
+    let tampered = raw.replacen(
+        "\"reduction_requirement\": \"forward_multiply_mod_reduction\"",
+        "\"reduction_requirement\": \"montgomery_reduction\"",
+        1,
+    );
+    assert_ne!(tampered, raw);
+    let tmp = std::env::temp_dir().join(format!("tek-v4-tampered-{}.json", std::process::id()));
+    fs::write(&tmp, tampered).expect("write tampered");
+    let err = tekmerion::tools::reserve_scope::load_target_contracts_v4(&root, Some(&tmp))
+        .expect_err("tampered v4 contract must diverge and refuse");
+    let _ = fs::remove_file(&tmp);
+    assert!(
+        err.contains("diverges from shared MontOutputContract"),
+        "unexpected refusal: {err}"
+    );
+}
+
+#[test]
+fn production_emitter_mont_route_uses_lattice_adapter_and_contract() {
+    let root = repo_root();
+    for (binary, arch, task, theorem) in [
+        (
+            env!("CARGO_BIN_EXE_emit"),
+            "arm",
+            "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+            "BIGNUM_MONTMUL_P256_ALT_CORRECT",
+        ),
+        (
+            env!("CARGO_BIN_EXE_emit_x86"),
+            "x86",
+            "x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT",
+            "BIGNUM_MONTMUL_P256_ALT_CORRECT",
+        ),
+    ] {
+        let dir = root.join("tests/fixtures/t11_118_9").join(arch);
+        let query = dir.join("query_montmul_p256_alt.txt");
+        let object = dir.join("bignum_montmul_p256_alt.o");
+        let base = vec![
+            "--task".to_string(),
+            task.to_string(),
+            "--query".to_string(),
+            query.to_string_lossy().to_string(),
+            "--object".to_string(),
+            object.to_string_lossy().to_string(),
+            "--theorem".to_string(),
+            theorem.to_string(),
+            "--dev-object-root".to_string(),
+            dir.to_string_lossy().to_string(),
+            "--plan-only".to_string(),
+        ];
+        let plain = Command::new(binary)
+            .args(&base)
+            .current_dir(&root)
+            .output()
+            .expect("run emitter");
+        assert!(
+            plain.status.success(),
+            "{arch} plan-only failed: {}",
+            String::from_utf8_lossy(&plain.stderr)
+        );
+        let plain_stdout = String::from_utf8_lossy(&plain.stdout).to_string();
+        let mut with_flag = base.clone();
+        with_flag.push("--lattice-preflight".to_string());
+        let checked = Command::new(binary)
+            .args(&with_flag)
+            .current_dir(&root)
+            .output()
+            .expect("run emitter with lattice preflight");
+        assert!(
+            checked.status.success(),
+            "{arch} lattice preflight failed: {}",
+            String::from_utf8_lossy(&checked.stderr)
+        );
+        let checked_stdout = String::from_utf8_lossy(&checked.stdout).to_string();
+        let filtered: Vec<&str> = checked_stdout
+            .lines()
+            .filter(|line| !line.starts_with("LATTICE_PREFLIGHT "))
+            .collect();
+        assert_eq!(
+            filtered.join("\n"),
+            plain_stdout.trim_end(),
+            "{arch}: --lattice-preflight must be additive"
+        );
+        let line = checked_stdout
+            .lines()
+            .find(|line| line.starts_with("LATTICE_PREFLIGHT "))
+            .unwrap_or_else(|| panic!("{arch}: missing LATTICE_PREFLIGHT line"));
+        assert!(line.contains(&format!("arch={arch}")), "{line}");
+        assert!(line.contains(&format!("task={task}")), "{line}");
+        assert!(line.contains("op=montmul"), "{line}");
+        assert!(
+            line.contains("basis=decoded-plan") || line.contains("basis=source-lattice"),
+            "{line}"
+        );
+        assert!(line.contains("contract_guard=guarded"), "{line}");
+        assert!(line.contains("contract_equality=canonical"), "{line}");
+        assert!(
+            line.contains("contract_correction=conditional-subtract"),
+            "{line}"
+        );
+        assert!(
+            line.contains("obligations=guarded,canonical,bounds,correction"),
+            "{line}"
+        );
+        assert!(line.contains("local_ir=true"), "{line}");
+        assert!(line.contains("quotient_ir=true"), "{line}");
+        assert!(line.contains("correction_branches=2"), "{line}");
+    }
 }
 
 #[allow(dead_code)]

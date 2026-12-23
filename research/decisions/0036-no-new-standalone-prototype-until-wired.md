@@ -42,6 +42,11 @@ shared arithmetic-derivation path.
    blocker. `bridge_fwd_mont.ml` and `bridge_cmul.ml` stay untouched while the
    active T11.135.1 OCaml root-elimination work is in flight; deliberate
    separation and the later migration plan are recorded in the receipt.
+   **Update 2026-12-23 (T11.118.9 production wiring):** the shared
+   decoded-program adapter is implemented and the ARM/x86 `montmul`/`montsqr`
+   routes now call the product-lattice adapter and validate the derived
+   `MontOutputContract` through `MontConstructionCore`; see the appendix and
+   `research/receipts/t11_118_9_production_wiring.md`.
 5. **Process check.** The wiring report's `rule` field records this rule and
    `tests/t11_118_9_product_lattice_wiring.rs` asserts that every recognised
    fixture is wired while refusals remain refused.
@@ -53,6 +58,43 @@ shared arithmetic-derivation path.
   complete.
 - Frozen-oracle parity is preserved by adding reports/schemas rather than
   changing frozen parity-emitting modules.
+
+## Appendix — T11.118.9 production wiring update (2026-12-23)
+
+- **Emitter route wiring.** `src/tools/emit.rs` calls
+  `mont_product_lattice_preflight` on the decoded `montmul`/`montsqr` route for
+  both ARM and x86.  The helper renders the decoded product region to the
+  explicit-architecture recogniser (`recognize_decoded_instructions`), falling
+  back to the emitter's decoded plan shape
+  (`ProductLatticeRecognition::from_decoded_plan`) only when the source-text
+  recogniser refuses a mixed product/reduction phase.  Both paths lower through
+  the same `ProductLatticeRecognition` -> `MontConstructionCore` adapter and
+  `MontOutputContract`; the additive `--lattice-preflight` flag records the
+  validated contract/obligations or returns its typed refusal.  With the flag
+  absent no emitted or stdout byte changes (verified by `tools_emit`).
+- **Exact remaining blocker.** The assembly-source product-lattice recogniser
+  requires a pure product phase; accepted Montgomery routines interleave
+  product and reduction (`product_last >= reduction_first`), so the source
+  recogniser refuses them until a product-phase splitter exists.  The decoded
+  plan lowerer is deliberately recorded as the sound fallback, not a claim that
+  the source recogniser parsed the mixed routine.
+- **v4 single source of truth.**
+  `reserve_scope::validate_v4_contract_fields` is called by
+  `derive_target_contract_from_query` (emission) and by
+  `load_target_contracts_v4`/`evaluate_candidate_v4` (eligibility), validating
+  every supported row through `derive_v4_mont_contract` and the shared
+  `MontOutputContract`.  `constant_multiply_mod` remains the shared calculus's
+  deliberate `V4NoMontgomeryOperation` typed refusal.  Frozen v4 contract bytes
+  are unchanged.
+- **OCaml bridges deliberate separation.** `tools/bridge_fwd_mont.ml`
+  (sha256 `070e4cd0176592ed8702b97cc2b14b49e31dcc3b217c9ffd97cb93e59510a423`)
+  and `tools/bridge_cmul.ml` (sha256
+  `afaba16b768fec63eb021aee018b44b63a0e617a3053c9ad252fca14175ff107`) were
+  not edited: active T11.135.1 root-elimination work is in flight and the
+  bridges carry discovered-level proof state.  Migration plan: after T11.135.1
+  lands, move the bridge output-contract selection to the shared
+  `MontOutputContract`/typed roles, prove byte-identical or deliberately
+  re-recorded emission, and add parity tests.
 
 ## Appendix — T11.136.14 compliance audit (2026-12-23)
 

@@ -193,9 +193,11 @@ pub use pass_conservation::*;
 pub use positional::*;
 pub use product_lattice_bridge::{
     parse_recognition as parse_product_lattice_recognition,
-    recognition_json as product_lattice_recognition_json,
+    recognition_json as product_lattice_recognition_json, recognize_decoded_instructions,
     recognize_file as recognize_product_lattice_file,
-    recognize_source as recognize_product_lattice_source, LatticeKind, ProductLatticeRecognition,
+    recognize_source as recognize_product_lattice_source,
+    recognize_source_for_arch as recognize_product_lattice_source_for_arch, DecodedInstruction,
+    LatticeKind, ProductLatticeRecognition,
 };
 pub use range::{
     assess_window, terminal_carry_max, AccumulatorDerivation, Bound as RangeBound, DiagonalExtent,

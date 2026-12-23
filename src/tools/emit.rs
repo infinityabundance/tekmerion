@@ -36476,7 +36476,7 @@ pub fn build_arm_with_spec(
     repo: &Path,
     spec_override: &SpecOverride,
 ) -> Result<ArmInfo> {
-    build_arm_with_spec_mode(op, task, policy, repo, spec_override, false)
+    build_arm_with_spec_mode(op, task, policy, repo, spec_override, false, false)
 }
 
 /// As [`build_arm_with_spec`], with the certified-recurrence selector.  The
@@ -36489,6 +36489,7 @@ fn build_arm_with_spec_mode(
     repo: &Path,
     spec_override: &SpecOverride,
     use_recurrence: bool,
+    lattice_preflight: bool,
 ) -> Result<ArmInfo> {
     let object_driven = spec_override.object.is_some();
     // When the object drives construction and no task id was supplied, the
@@ -37186,6 +37187,8 @@ fn build_arm_with_spec_mode(
             plan.selects,
             plan.interface()
         );
+        let operation = montgomery_operation(&spec.conclusion).expect("mont operation");
+        mont_product_lattice_preflight("arm", task, &steps, plan, operation, lattice_preflight)?;
         mont_tactic(plan, &exec_name).map_err(|reason| {
             println!(
                 "ROUTE_REASON reason={reason} idiom={} op={} limbs={}",
@@ -38466,6 +38469,142 @@ fn emit_route_selection(class: &str) {
     println!("ROUTE_SELECTION basis=conclusion class={class}");
 }
 
+/// T11.118.9 production wiring: lower the decoded product region of a
+/// recognised `montmul`/`montsqr` route through the product-lattice adapter
+/// into the shared [`arith_derive::MontOperation`] / `MontOutputContract` /
+/// `MontConstructionCore` path.
+///
+/// The inspectable result is recorded on stdout only when `strict` (the
+/// additive `--lattice-preflight` flag) is set; with the flag absent the route
+/// is still checked structurally but no byte of the emitted plan/answer
+/// changes, preserving frozen-oracle parity.  With `strict`, a recogniser or
+/// contract refusal is a typed refusal through the production entrypoint.
+fn mont_product_lattice_preflight(
+    arch: &str,
+    task: &str,
+    steps: &[derive::Step],
+    plan: &shape::MontPlan,
+    operation: arith_derive::MontOperation,
+    strict: bool,
+) -> Result<()> {
+    let instructions: Vec<arith_derive::DecodedInstruction> = steps
+        .iter()
+        .filter(|step| step.index >= plan.product_first && step.index <= plan.product_last)
+        .map(|step| arith_derive::DecodedInstruction {
+            mnemonic: step.mnemonic.clone(),
+            operands: step.operands.clone(),
+        })
+        .collect();
+    let refuse = |message: String| -> Result<()> {
+        if strict {
+            Err(EmitError::Other(format!(
+                "REFUSED by product-lattice preflight: {message}"
+            )))
+        } else {
+            Ok(())
+        }
+    };
+    if instructions.is_empty() {
+        return refuse(format!(
+            "empty product region for {task} (product={}..{})",
+            plan.product_first, plan.product_last
+        ));
+    }
+    let arch_token = match arch {
+        "arm" | "arm64" => "arm64",
+        "x86" | "x86_64" => "x86_64",
+        other => other,
+    };
+    let (recognition, basis) =
+        match arith_derive::recognize_decoded_instructions(arch_token, &instructions) {
+            Ok(recognition) => (recognition, "source-lattice"),
+            Err(refusal) => {
+                // The source-text recogniser requires a pure product phase;
+                // interleaved Montgomery routines (product+reduction) are
+                // lowered from the emitter's decoded plan through the same
+                // typed adapter and shared contract.  A decoded operation that
+                // is neither product nor square is still a typed refusal.
+                match arith_derive::ProductLatticeRecognition::from_decoded_plan(
+                    arch_token, operation, plan.limbs,
+                ) {
+                    Ok(recognition) => {
+                        let _ = refusal;
+                        (recognition, "decoded-plan")
+                    }
+                    Err(error) => {
+                        let detail = error
+                            .detail
+                            .as_ref()
+                            .map(|d| d.dumps_canonical(true))
+                            .unwrap_or_default();
+                        return refuse(format!("{} {detail}", error.code));
+                    }
+                }
+            }
+        };
+    let contract = operation.preset_contract();
+    let construction = match recognition.build_construction_for(operation, contract) {
+        Ok(construction) => construction,
+        Err(refusal) => {
+            let detail = refusal
+                .detail
+                .as_ref()
+                .map(|d| d.dumps_canonical(true))
+                .unwrap_or_default();
+            return refuse(format!("{} {detail}", refusal.code));
+        }
+    };
+    let local = construction.local_ir();
+    let quotient = construction.quotient_ir();
+    let correction = construction.correction_cases();
+    let mut failures: Vec<String> = Vec::new();
+    let local_present = match &local {
+        Ok(Some(_)) => true,
+        Ok(None) => false,
+        Err(error) => {
+            failures.push(format!("local-ir: {error}"));
+            false
+        }
+    };
+    let quotient_present = match &quotient {
+        Ok(_) => true,
+        Err(error) => {
+            failures.push(format!("quotient-ir: {error}"));
+            false
+        }
+    };
+    let correction_branches = match &correction {
+        Ok(Some(_)) => 2,
+        Ok(None) => 0,
+        Err(error) => {
+            failures.push(format!("correction: {error}"));
+            0
+        }
+    };
+    if !failures.is_empty() {
+        return refuse(failures.join("; "));
+    }
+    if strict {
+        let sizes: Vec<String> = recognition.sizes.iter().map(|n| n.to_string()).collect();
+        let obligations: Vec<&str> = construction.obligations.iter().map(|o| o.token()).collect();
+        println!(
+            "LATTICE_PREFLIGHT arch={arch} task={task} op={} basis={} lattice_kind={} sizes={} contract_guard={} contract_equality={} contract_correction={} obligations={} local_ir={} quotient_ir={} correction_branches={}",
+            operation.token(),
+            basis,
+            recognition.kind.token(),
+            sizes.join(","),
+            construction.contract.guard.token(),
+            construction.contract.equality.token(),
+            construction.contract.correction.token(),
+            obligations.join(","),
+            local_present,
+            quotient_present,
+            correction_branches
+        );
+    }
+    Ok(())
+}
+
 /// The doubling decision for a parsed postcondition.
 ///
 /// `Ok(true)` — a doubled operand (`NatMulN { k: 2, .. }`); `Ok(false)` — any
@@ -38752,6 +38891,17 @@ pub fn build_x86_with_spec(
     policy: &GuardPolicy,
     repo: &Path,
     spec_override: &SpecOverride,
+) -> Result<X86Info> {
+    build_x86_with_spec_mode(op, task, policy, repo, spec_override, false)
+}
+
+fn build_x86_with_spec_mode(
+    op: &str,
+    task: &str,
+    policy: &GuardPolicy,
+    repo: &Path,
+    spec_override: &SpecOverride,
+    lattice_preflight: bool,
 ) -> Result<X86Info> {
     let object_driven = spec_override.object.is_some();
     // When the object drives construction and no task id was supplied, the
@@ -39414,6 +39564,8 @@ pub fn build_x86_with_spec(
             plan.selects,
             plan.interface()
         );
+        let operation = montgomery_operation(&spec.conclusion).expect("mont operation");
+        mont_product_lattice_preflight("x86", task, &steps, plan, operation, lattice_preflight)?;
         mont_x86_tactic(plan, &exec_name).map_err(|reason| {
             println!(
                 "ROUTE_REASON reason={reason} idiom={} op={} limbs={}",
@@ -39808,6 +39960,10 @@ struct EmitArgs {
     /// T11.118.11: additive canonical preflight validated before emission.
     /// Absent means no extra validation and no emitted byte changes.
     canonical_preflight: bool,
+    /// T11.118.9: additive product-lattice preflight for the montmul/montsqr
+    /// route.  Absent preserves every emitted and stdout byte; present records
+    /// the shared MontOutputContract validation or returns its typed refusal.
+    lattice_preflight: bool,
     guard: guard::ModeArgs,
 }
 
@@ -39825,6 +39981,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
     let mut bridge_census_out = None;
     let mut plan_only = false;
     let mut canonical_preflight = false;
+    let mut lattice_preflight = false;
     let mut guard_args = guard::ModeArgs::default();
     let mut i = 0;
     while i < argv.len() {
@@ -39869,6 +40026,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
                 "--spent" => guard_args.spent = true,
                 "--plan-only" => plan_only = true,
                 "--canonical-preflight" => canonical_preflight = true,
+                "--lattice-preflight" => lattice_preflight = true,
                 other => return Err(format!("unrecognised argument {other:?}")),
             }
         }
@@ -39907,6 +40065,7 @@ fn parse_emit_args(argv: &[String]) -> std::result::Result<EmitArgs, String> {
         bridge_census_out,
         plan_only,
         canonical_preflight,
+        lattice_preflight,
         guard: guard_args,
     })
 }
@@ -40230,6 +40389,7 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
         repo,
         &spec,
         args.mode == "answer",
+        args.lattice_preflight,
     )?;
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
@@ -40474,12 +40634,13 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
             })?,
     };
     let spec = spec_override_from_args(args)?;
-    let info = build_x86_with_spec(
+    let info = build_x86_with_spec_mode(
         &op,
         args.task.as_deref().unwrap_or(""),
         &policy,
         repo,
         &spec,
+        args.lattice_preflight,
     )?;
     // Fail closed before any output is serialised: a tactic carrying the
     // unknown-operation placeholder is not a proof (see XCII.275).
@@ -41631,6 +41792,55 @@ mod backend_tests {
             "3bee1769f794691b25f6fe0892ae4bb8393406edfc7ec4e146bd98b47ae58d2f",
             "default madd answer sha256 changed"
         );
+    }
+
+    #[test]
+    fn mont_lattice_preflight_types_a_non_product_operation_refusal() {
+        let plan = shape::MontPlan {
+            op: shape::ModMulOp::Mul,
+            idiom: shape::MontIdiom::WordCarry,
+            limbs: 4,
+            product_first: 1,
+            product_last: 1,
+            reduction_first: 1,
+            reduction_last: 1,
+            correction_first: 1,
+            correction_last: 1,
+            rotation_first: None,
+            rotation_last: None,
+            last: 1,
+            selects: 4,
+            almost: false,
+        };
+        let steps = vec![derive::Step::new(
+            1,
+            "mul",
+            vec!["x1".into(), "x2".into(), "x3".into()],
+        )];
+        let err = mont_product_lattice_preflight(
+            "arm",
+            "arm.demo",
+            &steps,
+            &plan,
+            arith_derive::MontOperation::ToMont,
+            true,
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(
+            err.contains("REFUSED by product-lattice preflight"),
+            "unexpected refusal: {err}"
+        );
+        // Without the additive flag the existing route bytes are unchanged.
+        assert!(mont_product_lattice_preflight(
+            "arm",
+            "arm.demo",
+            &steps,
+            &plan,
+            arith_derive::MontOperation::ToMont,
+            false,
+        )
+        .is_ok());
     }
 }
 

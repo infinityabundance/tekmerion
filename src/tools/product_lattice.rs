@@ -250,37 +250,40 @@ fn is_arm_reg(text: &str) -> bool {
     !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit())
 }
 
+fn canonical_x86_reg(low: &str) -> Option<String> {
+    let canonical = match low {
+        "rax" | "eax" | "ax" => "rax",
+        "rbx" | "ebx" | "bx" => "rbx",
+        "rcx" | "ecx" | "cx" => "rcx",
+        "rdx" | "edx" | "dx" => "rdx",
+        "rsi" | "esi" | "sil" => "rsi",
+        "rdi" | "edi" | "dil" => "rdi",
+        "rbp" | "ebp" | "bpl" => "rbp",
+        "rsp" | "esp" | "spl" => "rsp",
+        _ => {
+            if let Some(rest) = low.strip_prefix('r') {
+                let digits_end = rest
+                    .bytes()
+                    .position(|b| !b.is_ascii_digit())
+                    .unwrap_or(rest.len());
+                if digits_end >= 1 {
+                    let digits = &rest[..digits_end];
+                    let width = &rest[digits_end..];
+                    if matches!(width, "" | "d" | "w" | "b")
+                        && digits.parse::<u8>().map(|n| n >= 8) == Ok(true)
+                    {
+                        return Some(format!("r{digits}"));
+                    }
+                }
+            }
+            return None;
+        }
+    };
+    Some(canonical.to_string())
+}
+
 fn is_x86_reg(low: &str) -> bool {
-    matches!(
-        low,
-        "rax"
-            | "rbx"
-            | "rcx"
-            | "rdx"
-            | "rsi"
-            | "rdi"
-            | "rbp"
-            | "rsp"
-            | "eax"
-            | "ebx"
-            | "ecx"
-            | "edx"
-            | "esi"
-            | "edi"
-            | "ebp"
-            | "esp"
-            | "ax"
-            | "bx"
-            | "cx"
-            | "dx"
-            | "sil"
-            | "dil"
-            | "spl"
-            | "bpl"
-    ) || (low.starts_with('r')
-        && low.len() >= 2
-        && low[1..].chars().all(|c| c.is_ascii_digit())
-        && !low[1..].is_empty())
+    canonical_x86_reg(low).is_some()
 }
 
 fn arm_operand(token: &str, index: usize, raw: &str) -> R<Operand> {
@@ -346,7 +349,19 @@ fn arm_operand(token: &str, index: usize, raw: &str) -> R<Operand> {
 }
 
 fn x86_operand(token: &str, index: usize, raw: &str) -> R<Operand> {
-    let t = token.trim();
+    let original = token.trim();
+    let lowered = original.to_lowercase();
+    let t = if let Some(rest) = lowered.strip_prefix("qword ptr ") {
+        rest.trim()
+    } else if let Some(rest) = lowered.strip_prefix("dword ptr ") {
+        rest.trim()
+    } else if let Some(rest) = lowered.strip_prefix("word ptr ") {
+        rest.trim()
+    } else if let Some(rest) = lowered.strip_prefix("byte ptr ") {
+        rest.trim()
+    } else {
+        original
+    };
     if t.starts_with('[') {
         if !t.ends_with(']') {
             return Err(ref_js(
@@ -397,8 +412,8 @@ fn x86_operand(token: &str, index: usize, raw: &str) -> R<Operand> {
         }));
     }
     let low = t.to_lowercase();
-    if is_x86_reg(&low) {
-        return Ok(Operand::Reg(low));
+    if let Some(canonical) = canonical_x86_reg(&low) {
+        return Ok(Operand::Reg(canonical));
     }
     if let Some(value) = parse_int_text(t) {
         return Ok(Operand::Imm(value));
@@ -483,6 +498,31 @@ fn decode_arm_line(line: &str, index: usize, raw: &str) -> R<Vec<Op>> {
         op.src = Some(reg_op);
         op.mem = Some(mem);
         return Ok(vec![op]);
+    }
+    if mn == "ldp" {
+        need(3, true)?;
+        let r1 = arm_operand(&toks[0], index, raw)?;
+        let r2 = arm_operand(&toks[1], index, raw)?;
+        let mem_op = arm_operand(&toks[2], index, raw)?;
+        if r1.kind() != "reg" || r2.kind() != "reg" || mem_op.kind() != "mem" {
+            return Err(bad());
+        }
+        let m = mem_op.mem().unwrap().clone();
+        let mut op1 = Op::new(index, "arm64", &mn, raw, "load");
+        op1.dst = r1.name().map(|s| s.to_string());
+        op1.mem = Some(MemRef {
+            base: m.base.clone(),
+            offset: m.offset,
+            width: 8,
+        });
+        let mut op2 = Op::new(index, "arm64", &mn, raw, "load");
+        op2.dst = r2.name().map(|s| s.to_string());
+        op2.mem = Some(MemRef {
+            base: m.base,
+            offset: m.offset + 8,
+            width: 8,
+        });
+        return Ok(vec![op1, op2]);
     }
     if mn == "stp" {
         need(3, true)?;
@@ -747,8 +787,13 @@ fn decode_x86_line(line: &str, index: usize, raw: &str) -> R<Vec<Op>> {
     ))
 }
 
-pub fn decode_text(text: &str, source: &str) -> R<DecodedProgram> {
-    let arch = detect_arch(text);
+/// Decode assembly text for an explicit architecture (`arm64` or `x86_64`).
+/// Production emitters already know the decoded instruction stream's
+/// architecture, so they must not rely on source-text auto-detection.
+pub fn decode_text_for_arch(text: &str, source: &str, arch: &str) -> R<DecodedProgram> {
+    if arch != "arm64" && arch != "x86_64" {
+        return Err(ref_js("UnsupportedArch", obj(vec![("arch", J::str(arch))])));
+    }
     let mut ops: Vec<Op> = Vec::new();
     let mut decoded_lines = 0usize;
     for (line_index, line) in text.lines().enumerate() {
@@ -770,10 +815,15 @@ pub fn decode_text(text: &str, source: &str) -> R<DecodedProgram> {
     }
     Ok(DecodedProgram {
         source: source.to_string(),
-        arch,
+        arch: arch.to_string(),
         instructions: decoded_lines,
         ops,
     })
+}
+
+pub fn decode_text(text: &str, source: &str) -> R<DecodedProgram> {
+    let arch = detect_arch(text);
+    decode_text_for_arch(text, source, &arch)
 }
 
 fn decode_file(path: &Path) -> R<DecodedProgram> {

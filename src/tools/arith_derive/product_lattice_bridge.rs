@@ -90,12 +90,92 @@ impl ProductLatticeRecognition {
         self.sizes.iter().sum()
     }
 
+    /// Build the typed recognition from an emitter-decoded Montgomery plan.
+    ///
+    /// The emitter's structural recogniser has already decoded the product or
+    /// square region from the machine instructions (operation and limb count).
+    /// Interleaved Montgomery routines are not a pure product phase, so the
+    /// source-text recogniser above may refuse them; carrying the decoded
+    /// shape into this same typed adapter still lowers the route through the
+    /// shared [`MontConstructionCore`] with no routine, modulus or register
+    /// special case.
+    pub fn from_decoded_plan(
+        arch: &str,
+        operation: MontOperation,
+        limbs: usize,
+    ) -> Result<ProductLatticeRecognition, Refusal> {
+        if limbs == 0 {
+            return Err(Refusal {
+                code: "LatticeReportMalformed".to_string(),
+                detail: Some(J::obj([
+                    ("field", J::str("limbs")),
+                    ("reason", J::str("non-positive limb count")),
+                ])),
+            });
+        }
+        let kind = match operation.arithmetic().kind() {
+            super::mont_calculus::MontArithmeticKind::Product => LatticeKind::Rectangular,
+            super::mont_calculus::MontArithmeticKind::Square => LatticeKind::Square,
+            _ => {
+                return Err(Refusal {
+                    code: "UnsupportedLatticeOperation".to_string(),
+                    detail: Some(J::obj([
+                        ("operation", J::str(operation.token())),
+                        (
+                            "reason",
+                            J::str("operation has no product/square lattice shape"),
+                        ),
+                    ])),
+                })
+            }
+        };
+        let (sizes, term_count, weighted_term_count) = match kind {
+            LatticeKind::Rectangular => {
+                let terms = limbs.saturating_mul(limbs);
+                (vec![limbs, limbs], terms, terms)
+            }
+            LatticeKind::Square => {
+                let diagonal = limbs;
+                let cross = limbs.saturating_mul(limbs.saturating_sub(1)) / 2;
+                (
+                    vec![limbs],
+                    diagonal.saturating_add(cross),
+                    diagonal.saturating_add(cross.saturating_mul(2)),
+                )
+            }
+        };
+        let signature_sha256 = crate::tools::sha256::hex(
+            format!(
+                "decoded-mont-plan:{}:{}:{}",
+                kind.token(),
+                limbs,
+                operation.token()
+            )
+            .as_bytes(),
+        );
+        Ok(ProductLatticeRecognition {
+            arch: arch.to_string(),
+            kind,
+            sizes,
+            term_count,
+            weighted_term_count,
+            product_event_count: weighted_term_count,
+            addend_count: 0,
+            schedule_class: "decoded-mont-plan".to_string(),
+            signature_sha256,
+            instructions_decoded: 0,
+        })
+    }
+
     /// The real project's typed shape-token result for the given operation.
-    /// Selecting a mismatched operation is a typed refusal, never a relabel.
+    /// The lattice shape selects an arithmetic kind (`Product` for rectangular,
+    /// `Square` for square); the reduced and almost-Montgomery operations
+    /// share that kind.  Selecting a different shape is a typed refusal, never
+    /// a relabel.
     pub fn operation_checked(&self, operation: MontOperation) -> Result<MontOperation, Refusal> {
         let expected = self.kind.operation();
-        if operation == expected {
-            Ok(expected)
+        if operation.arithmetic().kind() == expected.arithmetic().kind() {
+            Ok(operation)
         } else {
             Err(Refusal {
                 code: "LatticeOperationMismatch".to_string(),
@@ -370,6 +450,68 @@ pub fn parse_recognition(value: &J) -> Result<ProductLatticeRecognition, Refusal
         signature_sha256,
         instructions_decoded,
     })
+}
+
+/// One decoded instruction supplied by a production emitter's instruction
+/// stream (mnemonic and operands as the disassembler produced them).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodedInstruction {
+    pub mnemonic: String,
+    pub operands: Vec<String>,
+}
+
+impl DecodedInstruction {
+    /// Render one recogniser input line.  The recogniser's decoders accept the
+    /// same lowercase mnemonic plus comma-separated operand spelling the
+    /// disassembler emits.
+    pub fn render_line(&self) -> String {
+        if self.operands.is_empty() {
+            self.mnemonic.to_lowercase()
+        } else {
+            format!(
+                "{}\t{}",
+                self.mnemonic.to_lowercase(),
+                self.operands
+                    .iter()
+                    .map(|o| o.to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+    }
+}
+
+/// Recognise the product lattice of a decoded instruction span.
+///
+/// The production emitters already decode an ELF object into instructions, so
+/// this adapter renders those instructions back to the recogniser's canonical
+/// input text and decodes them under the explicit architecture.  It is the
+/// bridge the `montmul`/`montsqr` route consumes: recognition never reads a
+/// fixture name, routine, modulus or register literal.
+pub fn recognize_decoded_instructions(
+    arch: &str,
+    instructions: &[DecodedInstruction],
+) -> Result<ProductLatticeRecognition, Refusal> {
+    let text = instructions
+        .iter()
+        .map(DecodedInstruction::render_line)
+        .collect::<Vec<_>>()
+        .join("\n");
+    recognize_source_for_arch(&text, "<decoded-instructions>", arch)
+}
+
+/// Recognise assembly source text for an explicit architecture and parse the
+/// typed result.
+pub fn recognize_source_for_arch(
+    text: &str,
+    source: &str,
+    arch: &str,
+) -> Result<ProductLatticeRecognition, Refusal> {
+    let program: R<product_lattice::DecodedProgram> =
+        product_lattice::decode_text_for_arch(text, source, arch);
+    let program = program?;
+    let report = product_lattice::recognize_program(&program);
+    parse_recognition(&report)
 }
 
 /// Recognise assembly source text and parse the typed result.

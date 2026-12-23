@@ -76,6 +76,11 @@ without production wiring.
   and emission from the same `MontOutputContract` so definitions cannot diverge.
   *Acceptance:* production wiring + kernel/row-speed demonstration or precise
   blocker, rule documented/enforced in process, tests; pushed/mirrored.
+  *Progress (2026-12-23; receipt `research/receipts/t11_118_9_production_wiring.md`):*
+  emitter montmul/montsqr routes call the product-lattice adapter and shared
+  `MontOutputContract`; `--lattice-preflight` additive; v4 emission/eligibility
+  validate via `derive_v4_mont_contract`; OCaml separation recorded; remaining
+  blocker: mixed product/reduction source recognition needs a product-phase splitter.
 
 - [ ] **T11.118.11 (P0) Certified canonicalisation and proof-preserving
   equivalence recognition.** Canonicalise machine semantics/register names/
