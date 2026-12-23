@@ -61,11 +61,11 @@ fn committed_ledger_schema_fields_counts_and_git_universe() {
     schema_validate::validate_file(&schema_path, &doc).expect("ledger schema");
     let summary = audit::validate_ledger(&root, &doc).expect("ledger validation");
     assert_eq!(summary.total, 45);
-    assert_eq!(summary.counts.get("wired_production_path"), Some(&1));
+    assert_eq!(summary.counts.get("wired_production_path"), Some(&3));
     assert_eq!(summary.counts.get("wired_shared_path"), Some(&1));
     assert_eq!(
         summary.counts.get("prototype_awaiting_integration"),
-        Some(&28)
+        Some(&26)
     );
     assert_eq!(summary.counts.get("diagnostic_tool"), Some(&15));
     audit::validate_against_git(&root, &doc).expect("git universe check");
@@ -82,7 +82,7 @@ fn committed_ledger_schema_fields_counts_and_git_universe() {
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
     assert!(
-        stdout.contains("decision_0036_audit: OK modules=45 wired_production=1 wired_shared=1 prototypes=28 diagnostic=15"),
+        stdout.contains("decision_0036_audit: OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15"),
         "{stdout}"
     );
 }

@@ -9,9 +9,10 @@
  * standalone block uses from the surrounding bridge:
  *
  *   - tools/bridge.ml: BRIDGE_INT_LE (around 6c), bridge_int_* templates and
- *     bridge_int_lit, bridge_lf_coeff/addc/add/scale/neg/num/of_term, and
- *     bridge_mk_imps;
- *   - tools/bridge_fwd_mont.ml: fwd_zero and fwd_one.
+ *     bridge_int_lit, bridge_lf_coeff/addc/add/scale/neg/num/of_term,
+ *     bridge_mk_imps, bridge_word_width and bridge_finty;
+ *   - tools/bridge_fwd_mont.ml: fwd_zero, fwd_one, fwd_two, fwd_pow2 and
+ *     fwd_collect_atoms.
  *
  * They are copied rather than loaded because loading the full bridge needs
  * the full bignum X25 library.  If any copied definition changes in its
@@ -108,3 +109,16 @@ let bridge_lf_term (xs,c) =
 (* tools/bridge.ml *)
 let bridge_mk_imps sups goal =
   itlist (fun a b -> mk_imp(a,b)) (List.map concl sups) goal;;
+
+let bridge_word_width ty =
+  match ty with
+  | Tyapp("word",[n]) -> Num.int_of_num (dest_finty n)
+  | _ -> failwith "bridge_word_width: not a word type";;
+
+let bridge_finty k = mk_finty (Num.num_of_int k);;
+
+(* tools/bridge_fwd_mont.ml *)
+let fwd_two = Num.num_of_int 2;;
+let fwd_pow2 k = Num.power_num fwd_two (Num.num_of_int k);;
+let fwd_collect_atoms rows =
+  setify (List.concat (List.map (fun (_,(xs,_)) -> List.map fst xs) rows));;

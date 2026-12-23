@@ -2065,6 +2065,119 @@ let FWD_INT_BINARY_CASES = INT_ARITH
 let FWD_INT_ADJACENT_CASES = INT_ARITH
  (`!(a:int) (b:int) (x:int). b = a + &1 ==> a <= x /\ x <= b ==> x = a \/ x = b`);;
 
+(* T11.127.7: generic limb-wise select and binary-product linearisation. *)
+let FWD_BITVAL_INT_EQ_ONE = prove
+ (`!b:bool. (&(bitval b):int = &1) <=> b`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+let FWD_BITVAL_INT_EQ_ZERO = prove
+ (`!b:bool. (&(bitval b):int = &0) <=> ~b`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+let FWD_WORD_NE_01 = prove
+ (`~((word 0:N word) = word 1)`,
+  MESON_TAC[WORD_NE_10]);;
+
+(* Select by boolean [b] over a mask [word_neg(word(bitval b))]. *)
+let FWD_SELECT_WORD_BOOL = prove
+ (`!(x:N word) (y:N word) (b:bool).
+     val(word_or (word_and x (word_neg(word(bitval b))))
+                 (word_and y (word_not(word_neg(word(bitval b)))))) =
+     if b then val x else val y`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `b:bool` THENL
+   [ ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_1; WORD_NEG_0;
+                     WORD_AND_NOT0; WORD_AND_0; WORD_NOT_NOT; WORD_OR_0] ;
+     ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_1; WORD_NEG_0;
+                     WORD_AND_NOT0; WORD_AND_0; WORD_NOT_NOT; WORD_OR_0] ]);;
+
+(* Mask [word_sub (word 0) (word(bitval b))] form, with the bit value known. *)
+let FWD_SELECT_WORD_GEN = prove
+ (`!(x:N word) (y:N word) (b:N word).
+     (b = word 0 \/ b = word 1) ==>
+     val(word_or (word_and x (word_sub (word 0) b))
+                 (word_and y (word_not (word_sub (word 0) b)))) =
+     if b = word 1 then val x else val y`,
+  REPEAT GEN_TAC THEN DISCH_THEN DISJ_CASES_TAC THENL
+   [ ASM_REWRITE_TAC[WORD_SUB_REFL; WORD_OR_0; WORD_AND_0; WORD_AND_NOT0;
+                     FWD_WORD_NE_01; WORD_NOT_NOT] ;
+     ASM_REWRITE_TAC[WORD_SUB_LZERO; WORD_NEG_1; WORD_NEG_0; WORD_AND_NOT0;
+                     WORD_AND_0; WORD_NOT_NOT; WORD_OR_0] ]);;
+
+(* Same select with the word_neg mask spelling; derived from the word_sub
+   form by the defining equation word_neg b = word_sub (word 0) b. *)
+let FWD_SELECT_WORD_NEG_GEN = prove
+ (`!(x:N word) (y:N word) (b:N word).
+     (b = word 0 \/ b = word 1) ==>
+     val(word_or (word_and x (word_neg b))
+                 (word_and y (word_not (word_neg b)))) =
+     if b = word 1 then val x else val y`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[GSYM WORD_SUB_LZERO] THEN
+  MATCH_MP_TAC FWD_SELECT_WORD_GEN THEN ASM_REWRITE_TAC[]);;
+
+(* Word-level select identity, obtained from the proved val-level select
+   lemma by injectivity of val on words. *)
+let FWD_SELECT_WORD_EQ = prove
+ (`!b (x:N word) (y:N word).
+     (b = word 0 \/ b = word 1) ==>
+     word_or (word_and x (word_sub (word 0) b))
+             (word_and y (word_not (word_sub (word 0) b))) =
+     if b = word 1 then x else y`,
+  REPEAT GEN_TAC THEN DISCH_THEN DISJ_CASES_TAC THENL
+   [ ASM_REWRITE_TAC[WORD_SUB_REFL; WORD_OR_0; WORD_AND_0; WORD_AND_NOT0;
+                     FWD_WORD_NE_01; WORD_NOT_NOT] ;
+     ASM_REWRITE_TAC[WORD_SUB_LZERO; WORD_NEG_1; WORD_NEG_0; WORD_AND_NOT0;
+                     WORD_AND_0; WORD_NOT_NOT; WORD_OR_0] ]);;
+
+(* Limb-wise select lemma, proved once by induction on the limb list:
+   selecting every limb by the same binary flag selects the same whole list.
+   The statement is word-list level and generic over the limb width. *)
+let FWD_LIMB_SELECT_LEMMA = prove
+ (`!b:int64. (b = word 0 \/ b = word 1) ==>
+   !xs ds:int64 list. LENGTH xs = LENGTH ds ==>
+     MAP2 (\x d. word_or (word_and x (word_sub (word 0) b))
+                       (word_and d (word_not (word_sub (word 0) b)))) xs ds =
+     if b = word 1 then xs else ds`,
+  GEN_TAC THEN DISCH_TAC THEN
+  LIST_INDUCT_TAC THENL
+   [ LIST_INDUCT_TAC THENL
+      [ ASM_REWRITE_TAC[MAP2; LENGTH; COND_ID] ;
+        ASM_SIMP_TAC[MAP2; LENGTH; SUC_INJ; NOT_SUC; EQ_SYM_EQ] ] ;
+     LIST_INDUCT_TAC THENL
+      [ ASM_SIMP_TAC[MAP2; LENGTH; SUC_INJ; NOT_SUC; EQ_SYM_EQ] ;
+        ASM_SIMP_TAC[MAP2; LENGTH; SUC_INJ; FWD_SELECT_WORD_EQ] THEN
+        ASM_CASES_TAC `b:int64 = word 1` THEN ASM_REWRITE_TAC[] ] ]);;
+
+(* Exact binary-product linearisation: z = b*v with binary b and 0<=v<=m. *)
+let FWD_BINARY_PRODUCT_ZERO = prove
+ (`!v z m:int. &0 <= m /\ &0 <= v /\ v <= m /\ z = &0 * v ==>
+     &0 <= z /\ z <= v /\ z <= m * &0 /\ v - m * (&1 - &0) <= z`,
+  REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN ASSUME_TAC) THEN
+  SUBGOAL_THEN `z:int = &0` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[INT_MUL_LZERO] ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[INT_MUL_RZERO; INT_SUB_RZERO; INT_MUL_LID] THEN
+  ASM_INT_ARITH_TAC);;
+let FWD_BINARY_PRODUCT_ONE = prove
+ (`!v z m:int. &0 <= m /\ &0 <= v /\ v <= m /\ z = &1 * v ==>
+     &0 <= z /\ z <= v /\ z <= m * &1 /\ v - m * (&1 - &1) <= z`,
+  REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN ASSUME_TAC) THEN
+  SUBGOAL_THEN `z:int = v` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[INT_MUL_LID] ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[INT_MUL_RID; INT_SUB_REFL; INT_SUB_RZERO;
+                  INT_MUL_LID] THEN ASM_INT_ARITH_TAC);;
+let FWD_BINARY_PRODUCT_LEMMA = prove
+ (`!b v z m:int.
+     (b = &0 \/ b = &1) /\ &0 <= m /\ &0 <= v /\ v <= m /\ z = b * v ==>
+     &0 <= z /\ z <= v /\ z <= m * b /\ v - m * (&1 - b) <= z`,
+  REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN ASSUME_TAC) THEN
+  ASM_CASES_TAC `b:int = &0` THENL
+   [ ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FWD_BINARY_PRODUCT_ZERO THEN
+     ASM_REWRITE_TAC[] ;
+     SUBGOAL_THEN `b:int = &1` ASSUME_TAC THENL
+      [ ASM_MESON_TAC[] ;
+        ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FWD_BINARY_PRODUCT_ONE THEN
+        ASM_REWRITE_TAC[] ] ]);;
+
 (* Build the exact two-value disjunction `target = lit a \/ target = lit(a+1)`
    from the width-one bound theorems, using the proved adjacent case rule.
    This is the offset-binary split rule (z = target - a in {0,1}); the
@@ -2902,6 +3015,484 @@ let fwd_unit_elim target rows free =
   done;
   !cur;;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.127.1: exact modular closure over the current row system.             *)
+(*                                                                           *)
+(* Generic sparse Gaussian elimination over Z/modulus on the current rows.  *)
+(* On closure the residual minus an integer combination of rows has every   *)
+(* coefficient and constant divisible by the modulus; the found multipliers *)
+(* are replayed through the kernel equation combiner and the combination is *)
+(* independently recomputed before the reduced residual is returned.  Any    *)
+(* cap, non-invertible pivot, rational row coefficient or replay mismatch   *)
+(* refuses fail-closed by returning the original residual unchanged.         *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_mod_max_rows = 512;;
+let fwd_mod_max_columns = 512;;
+
+let fwd_mod_norm k p =
+  let r = Num.mod_num k p in
+  if Num.lt_num r fwd_zero then Num.add_num r p else r;;
+
+let fwd_mod_egcd a b =
+  let rec go r0 r1 s0 s1 t0 t1 =
+    if Num.eq_num r1 fwd_zero then (r0,s0,t0) else
+    let q = Num.quo_num r0 r1 in
+    let r2 = Num.sub_num r0 (Num.mult_num q r1) in
+    go r1 r2 s1 (Num.sub_num s0 (Num.mult_num q s1))
+       t1 (Num.sub_num t0 (Num.mult_num q t1)) in
+  go a b fwd_one fwd_zero fwd_zero fwd_one;;
+
+let fwd_mod_inv a p =
+  let a = fwd_mod_norm a p in
+  let (g,x,_) = fwd_mod_egcd a p in
+  if Num.eq_num g fwd_one then Some(fwd_mod_norm x p) else None;;
+
+(* Sparse modular vectors: sorted (index, residue) lists, residues in [0,p). *)
+let fwd_mod_vec_clean p v =
+  List.fold_left (fun acc (i,k) ->
+      let k = fwd_mod_norm k p in
+      if Num.eq_num k fwd_zero then acc else
+      if List.exists (fun (j,_) -> j = i) acc then
+        List.map (fun (j,k0) ->
+            if j = i then (j, fwd_mod_norm (Num.add_num k0 k) p) else (j,k0)) acc
+        |> List.filter (fun (_,x) -> not (Num.eq_num x fwd_zero))
+      else acc @ [(i,k)]) [] v;;
+
+let fwd_mod_vec_addc p acc i k =
+  let k = fwd_mod_norm k p in
+  if Num.eq_num k fwd_zero then acc else
+  let rec go done_ = function
+    | [] -> List.rev ((i,k) :: done_)
+    | (j,k0) :: rest when j < i -> go ((j,k0)::done_) rest
+    | (j,k0) :: rest when j = i ->
+        let k' = fwd_mod_norm (Num.add_num k0 k) p in
+        let acc' = if Num.eq_num k' fwd_zero then done_ else (j,k')::done_ in
+        List.rev_append acc' rest
+    | (j,k0) :: rest -> List.rev_append done_ ((i,k)::(j,k0)::rest) in
+  go [] acc;;
+
+let fwd_mod_vec_add p v w =
+  List.fold_left (fun acc (i,k) -> fwd_mod_vec_addc p acc i k) v w;;
+
+let fwd_mod_vec_scale p k v =
+  let k = fwd_mod_norm k p in
+  if Num.eq_num k fwd_zero then [] else
+  List.filter_map (fun (i,x) ->
+      let y = fwd_mod_norm (Num.mult_num k x) p in
+      if Num.eq_num y fwd_zero then None else Some(i,y)) v;;
+
+let fwd_mod_vec_sub_scaled p v w k =
+  let negk = fwd_mod_norm (Num.minus_num k) p in
+  fwd_mod_vec_add p v (fwd_mod_vec_scale p negk w);;
+
+let fwd_mod_vec_coeff v i =
+  match List.find_opt (fun (j,_) -> j = i) v with
+  | Some(_,k) -> k
+  | None -> fwd_zero;;
+
+let fwd_form_all_integer ((xs,c):(term*Num.num) list * Num.num) =
+  List.for_all (fun (_,k) -> Num.is_integer_num k) xs && Num.is_integer_num c;;
+
+let fwd_form_scale_integer ((xs,c):(term*Num.num) list * Num.num) =
+  let lcm = List.fold_left (fun acc k ->
+      let (_,d) = numdom k in
+      let d = Num.abs_num d in
+      if Num.eq_num d fwd_zero then acc else fwd_elim_lcm_num acc d)
+      fwd_one (c :: List.map snd xs) in
+  ((List.map (fun (a,k) -> (a, Num.mult_num lcm k)) xs,
+    Num.mult_num lcm c), lcm);;
+
+(* Standalone-local atom collection (the surrounding bridge defines the
+   same helper after the word block; the extracted answer must not depend on
+   that ordering). *)
+let fwd_word_collect_atoms rows =
+  List.fold_left (fun acc (_, (xs, _)) ->
+      List.fold_left (fun acc (a, _) ->
+          if List.exists (aconv a) acc then acc else acc @ [a]) acc xs)
+    [] rows;;
+
+let fwd_modular_reduce rows residual modulus =
+  let nrows = List.length rows in
+  let atoms = fwd_word_collect_atoms rows @ List.map fst (fst residual) in
+  let atoms = List.fold_left (fun acc a ->
+      if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
+  let natoms = List.length atoms in
+  let ncols = natoms + 1 in
+  if Num.le_num modulus fwd_zero || not (Num.is_integer_num modulus) then
+    ("refused_modulus", residual, 0)
+  else if nrows = 0 then ("not_in_span", residual, 0)
+  else if nrows > fwd_mod_max_rows then ("cap_rows", residual, 0)
+  else if natoms > fwd_mod_max_columns then ("cap_columns", residual, 0)
+  else if not (List.for_all (fun (_,f) -> fwd_form_all_integer f) rows) ||
+          not (fwd_form_all_integer residual) then
+    ("refused_non_integer", residual, 0)
+  else begin
+    let atom_index a =
+      let rec go i = function
+        | [] -> -1
+        | b::rest -> if aconv a b then i else go (i+1) rest in
+      go 0 atoms in
+    let vec_of_form ((xs,c):(term*Num.num) list * Num.num) =
+      let acc = ref [] in
+      List.iter (fun (a,k) ->
+          let i = atom_index a in
+          if i < 0 then failwith "FWD_MOD_ATOM";
+          acc := fwd_mod_vec_addc modulus !acc i k) xs;
+      acc := fwd_mod_vec_addc modulus !acc natoms c;
+      !acc in
+    let cleared_rows = Array.of_list (List.map (fun (th,form) ->
+        let (scaled, lcm) = fwd_form_scale_integer form in
+        (th, form, scaled, lcm, vec_of_form scaled)) rows) in
+    let basis = Array.make ncols None in
+    let failed = ref None in
+    for ri = 0 to nrows - 1 do
+      if !failed = None then begin
+        let (_,_,_,_,v0) = cleared_rows.(ri) in
+        let v = ref v0 and w = ref [(ri, fwd_one)] in
+        let changed = ref true in
+        while !changed && !failed = None do
+          changed := false;
+          let rec find_pivot = function
+            | [] -> None
+            | (i,_)::rest -> (match basis.(i) with
+                | Some entry -> Some(i,entry)
+                | None -> find_pivot rest) in
+          match find_pivot !v with
+          | None -> ()
+          | Some(i,(bvec,bw)) ->
+              let factor = fwd_mod_vec_coeff !v i in
+              v := fwd_mod_vec_sub_scaled modulus !v bvec factor;
+              w := fwd_mod_vec_sub_scaled modulus !w bw factor;
+              changed := true
+        done;
+        if !failed = None && !v <> [] then begin
+          let pivot = fst (List.hd !v) in
+          let coeff = fwd_mod_vec_coeff !v pivot in
+          match fwd_mod_inv coeff modulus with
+          | None -> failed := Some "not_invertible"
+          | Some inv ->
+              basis.(pivot) <- Some(fwd_mod_vec_scale modulus inv !v,
+                                    fwd_mod_vec_scale modulus inv !w)
+        end
+      end
+    done;
+    match !failed with
+    | Some why -> ("refused_" ^ why, residual, 0)
+    | None ->
+        let rem = ref (vec_of_form residual) in
+        let used = ref [] in
+        let changed = ref true in
+        while !changed do
+          changed := false;
+          let rec find_pivot = function
+            | [] -> None
+            | (i,_)::rest -> (match basis.(i) with
+                | Some entry -> Some(i,entry)
+                | None -> find_pivot rest) in
+          match find_pivot !rem with
+          | None -> ()
+          | Some(i,(bvec,bw)) ->
+              let factor = fwd_mod_vec_coeff !rem i in
+              rem := fwd_mod_vec_sub_scaled modulus !rem bvec factor;
+              used := fwd_mod_vec_add modulus !used
+                  (fwd_mod_vec_scale modulus factor bw);
+              changed := true
+        done;
+        if !rem <> [] then ("not_in_span", residual, 0) else begin
+          (* Multipliers on the original rows, centered modulo the modulus. *)
+          let half = Num.quo_num modulus (Num.num_of_int 2) in
+          let center k =
+            let k = fwd_mod_norm k modulus in
+            if Num.lt_num half k then Num.sub_num k modulus else k in
+          let multipliers = List.map (fun (ri,k) ->
+              let (_,_,_,lcm,_) = cleared_rows.(ri) in
+              (ri, center (Num.mult_num k lcm))) !used in
+          let multipliers = List.filter (fun (_,k) ->
+              not (Num.eq_num k fwd_zero)) multipliers in
+          (* Exact recomputation of residual - sum multiplier * row. *)
+          let comb = List.fold_left (fun acc (ri,k) ->
+              let form = snd (List.nth rows ri) in
+              bridge_lf_add acc (bridge_lf_scale k form)) ([], fwd_zero) multipliers in
+          let diff = bridge_lf_add residual (bridge_lf_neg comb) in
+          let divisible k = Num.eq_num (Num.mod_num k modulus) fwd_zero in
+          let ok = List.for_all (fun (_,k) -> divisible k) (fst diff) &&
+                   divisible (snd diff) in
+          if not ok then ("refused_divisibility", residual, 0) else begin
+            (* Kernel replay of the exact multipliers. *)
+            try
+              let weights = multipliers in
+              let replay = fwd_elim_combine_theorems rows weights in
+              match fwd_elim_row_form replay with
+              | Some replay_form when fwd_elim_form_eq replay_form comb ->
+                  ("closed", diff, List.length multipliers)
+              | _ -> ("refused_replay", residual, 0)
+            with _ -> ("refused_replay", residual, 0)
+          end
+        end
+  end;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.127.7: carry-dataflow compression and limb-select recognition.        *)
+(*                                                                           *)
+(* The carry graph is built from the shape of the current linear rows only:  *)
+(* a row with one bitval column of coefficient magnitude 2^64 and at most    *)
+(* one unit bitval column is a carry transition.  Maximal chains are         *)
+(* combined with exact rational weights so intermediate carries cancel,     *)
+(* cleared to integer weights, replayed through the kernel combiner and      *)
+(* normalized to a primitive telescope row.  Select words of the form        *)
+(* word_or (word_and X mask) (word_and D (word_not mask)) with a mask        *)
+(* word_neg(word(bitval b)) or word_sub (word 0) (word(bitval b)) are         *)
+(* recognised through the proved select lemma.  All dimensions are capped    *)
+(* and any failure refuses fail-closed (no rows added).                     *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_chain_base = fwd_pow2 64;;
+let fwd_chain_max_chains = 64;;
+let fwd_chain_max_length = 64;;
+let fwd_chain_max_added = 64;;
+
+let fwd_chain_bitbool a =
+  match a with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+
+let fwd_chain_parse_row idx (th, ((xs,c) as form)) =
+  let bit_terms = List.filter_map (fun (a,k) ->
+      if Num.eq_num k fwd_zero then None else
+      match fwd_chain_bitbool a with Some _ -> Some(a,k) | None -> None) xs in
+  let is_base k = Num.eq_num (Num.abs_num k) fwd_chain_base in
+  let is_unit k = Num.eq_num (Num.abs_num k) fwd_one in
+  let outs = List.filter (fun (_,k) -> is_base k) bit_terms in
+  let ins = List.filter (fun (_,k) -> is_unit k) bit_terms in
+  if List.length outs = 1 && List.length ins <= 1 &&
+     List.length outs + List.length ins = List.length bit_terms then
+    Some (idx, th, form,
+          (match ins with [(a,_)] -> Some a | _ -> None), fst (List.hd outs))
+  else None;;
+
+(* Returns None on any ambiguity/cycle/over-cap; Some chains in row order. *)
+let fwd_build_carry_chains rows =
+  let edges = List.filter_map (fun (i,r) -> fwd_chain_parse_row i r)
+      (List.mapi (fun i r -> (i,r)) rows) in
+  if edges = [] then Some []
+  else begin
+    let count p = List.length (List.filter p edges) in
+    let dup_prod = List.exists (fun (_,_,_,_,out) ->
+        count (fun (_,_,_,_,o2) -> aconv o2 out) > 1) edges in
+    let dup_cons = List.exists (fun (_,_,_,in_o,_) ->
+        match in_o with
+        | None -> false
+        | Some a -> count (fun (_,_,_,i2,_) ->
+            match i2 with Some b -> aconv a b | None -> false) > 1) edges in
+    if dup_prod || dup_cons then None else
+    let is_start (_,_,_,in_o,_) =
+      match in_o with
+      | None -> true
+      | Some a -> not (List.exists (fun (_,_,_,_,o2) -> aconv o2 a) edges) in
+    let starts = List.filter is_start edges in
+    if List.length starts > fwd_chain_max_chains then None else
+    try
+      let visited = ref [] in
+      let chains = ref [] in
+      List.iter (fun start ->
+          let rec walk edge acc =
+            let (idx,th,form,in_o,out) = edge in
+            if List.mem idx !visited then raise Exit;
+            if List.length acc >= fwd_chain_max_length then raise Exit;
+            visited := idx :: !visited;
+            let acc = acc @ [(idx,th,form,in_o,out)] in
+            let consumers = List.filter (fun (_,_,_,i2,_) ->
+                match i2 with Some a -> aconv a out | None -> false) edges in
+            match consumers with
+            | [] -> acc
+            | [nxt] -> walk nxt acc
+            | _ -> raise Exit in
+          chains := walk start [] :: !chains) starts;
+      if List.length !visited <> List.length edges then None
+      else Some (List.rev !chains)
+    with Exit -> None
+  end;;
+
+let fwd_chain_combine chain =
+  if List.length chain < 2 then None else begin
+    let rows_chain = List.map (fun (_,th,form,_,_) -> (th,form)) chain in
+    try
+      let (_,_,form0,_,_) = List.hd chain in
+      let acc = ref form0 in
+      let weights = ref [(0, fwd_one)] in
+      List.iteri (fun j (_,_,form,_,_) ->
+          if j > 0 then begin
+            let (_,_,_,_,prev_out) = List.nth chain (j-1) in
+            let p = bridge_lf_coeff prev_out (fst !acc) in
+            let q = bridge_lf_coeff prev_out (fst form) in
+            if Num.eq_num q fwd_zero then failwith "FWD_CHAIN_ZERO";
+            let w = Num.minus_num (Num.div_num p q) in
+            weights := !weights @ [(j,w)];
+            acc := bridge_lf_add !acc (bridge_lf_scale w form)
+          end) chain;
+      let lcm = List.fold_left (fun acc (_,w) ->
+          let (_,d) = numdom w in
+          fwd_elim_lcm_num acc (Num.abs_num d)) fwd_one !weights in
+      let int_weights = List.map (fun (j,w) ->
+          (j, Num.mult_num lcm w)) !weights in
+      let combined = fwd_elim_combine_theorems rows_chain int_weights in
+      match fwd_elim_normalize_row combined with
+      | Some(nth,nform) -> Some(nth,nform)
+      | None -> None
+    with _ -> None
+  end;;
+
+(* Returns (new_rows, chain_infos), where each info is
+   (length, initial_carry option, terminal_carry, internal_carries). *)
+let fwd_compress_carry_chains rows =
+  match fwd_build_carry_chains rows with
+  | None -> ([], [])
+  | Some chains ->
+      let existing = List.map snd rows in
+      let added = ref [] and infos = ref [] and failed = ref false in
+      List.iter (fun chain ->
+          let len = List.length chain in
+          let (_,_,_,first_in,_) = List.hd chain in
+          let (_,_,_,_,terminal) = List.nth chain (len - 1) in
+          let internals = List.filteri (fun i _ -> i < len - 1)
+              (List.map (fun (_,_,_,_,out) -> out) chain) in
+          infos := (len, first_in, terminal, internals) :: !infos;
+          if len >= 2 && not !failed then begin
+            if List.length !added >= fwd_chain_max_added then failed := true
+            else match fwd_chain_combine chain with
+              | Some (th,form) ->
+                  let dup = List.exists (fun f ->
+                      fwd_elim_forms_proportional f form ||
+                      fwd_elim_form_eq f form) (existing @ List.map snd !added) in
+                  if not dup then added := !added @ [(th,form)]
+              | None -> failed := true
+          end) chains;
+      if !failed then ([], []) else (List.rev !added, List.rev !infos);;
+
+(* Select-word recognition (mask word_neg(word(bitval b)) or
+   word_sub (word 0) (word(bitval b))). *)
+let fwd_select_mask_parts m =
+  let word_bool w =
+    match w with
+    | Comb(Const("word",_), Comb(Const("bitval",_), b)) -> Some b
+    | _ -> None in
+  match m with
+  | Comb(Const("word_neg",_), w) ->
+      (match word_bool w with Some b -> Some(b,w,"neg") | None -> None)
+  | Comb(Comb(Const("word_sub",_), a), w) ->
+      let zero = match a with
+        | Comb(Const("word",_), n) -> (try Num.eq_num (dest_numeral n) fwd_zero with _ -> false)
+        | _ -> false in
+      if zero then (match word_bool w with Some b -> Some(b,w,"sub") | None -> None)
+      else None
+  | _ -> None;;
+
+let fwd_select_word_parts w =
+  let and_parts tm = match tm with
+    | Comb(Comb(Const("word_and",_), a), b) -> Some(a,b)
+    | _ -> None in
+  let not_inner tm = match tm with
+    | Comb(Const("word_not",_), a) -> Some a
+    | _ -> None in
+  match w with
+  | Comb(Comb(Const("word_or",_), u), v) ->
+      (match and_parts u, and_parts v with
+       | Some(x,m), Some(y,nm) ->
+           (match fwd_select_mask_parts m with
+            | Some(b,bw,kind) ->
+                (match not_inner nm with
+                 | Some m2 when aconv m m2 -> Some(x,y,b,bw,kind)
+                 | _ -> None)
+            | None ->
+                (match fwd_select_mask_parts nm with
+                 | Some(b,bw,kind) ->
+                     (match not_inner m with
+                      | Some m2 when aconv nm m2 -> Some(y,x,b,bw,kind)
+                      | _ -> None)
+                 | None -> None))
+       | _ -> None)
+  | _ -> None;;
+
+(* Forced 0/1 value of a single-term atom from the current row system. *)
+let fwd_row_forced_value rows atom =
+  let vals = List.filter_map (fun (th, ((xs,c) as form)) ->
+      match xs with
+      | [(a,k)] when aconv a atom && Num.is_integer_num k &&
+                     not (Num.eq_num k fwd_zero) ->
+          let v = Num.div_num (Num.minus_num c) k in
+          if Num.eq_num v fwd_zero || Num.eq_num v fwd_one then
+            Some(v,th)
+          else None
+      | _ -> None) rows in
+  match vals with
+  | [] -> None
+  | (v,th) :: rest ->
+      if List.for_all (fun (v',_) -> Num.eq_num v v') rest then Some(v,th)
+      else None;;
+
+(* Resolve a recognised select word when its flag is already forced to 0/1,
+   using the proved select lemma; returns [(th,form)] rows. *)
+let fwd_select_resolve_rows rows atoms =
+  let out = ref [] and flags = ref [] in
+  List.iter (fun a ->
+      match a with
+      | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) ->
+          (match fwd_select_word_parts w with
+           | Some(x,d,b,bword,kind) ->
+               let flag_atom = mk_comb(bridge_int_of_num_tm,
+                   mk_comb(mk_const("bitval",[]), b)) in
+               if not (List.exists (aconv flag_atom) !flags) then
+                 flags := flag_atom :: !flags;
+               (match fwd_row_forced_value rows flag_atom with
+                | Some(v,th_row) ->
+                    (try
+                       let goal = mk_eq(flag_atom, bridge_int_lit v) in
+                       let imp = fwd_prove_imps "fwd_select_flag" [th_row] goal in
+                       let flag_eq = MP imp th_row in
+                       let bits = bridge_word_width (type_of x) in
+                       let iff_lem = if Num.eq_num v fwd_one then
+                           INST_TYPE [bridge_finty bits,`:N`] FWD_BITVAL_INT_EQ_ONE
+                         else INST_TYPE [bridge_finty bits,`:N`] FWD_BITVAL_INT_EQ_ZERO in
+                       let h_bool = EQ_MP (SPEC b iff_lem) flag_eq in
+                       let bitval_eq =
+                         if Num.eq_num v fwd_one then
+                           EQ_MP (SYM (SPEC b (INST_TYPE [bridge_finty bits,`:N`] WORD_BITVAL_EQ_1))) h_bool
+                         else
+                           EQ_MP (SYM (SPEC b (INST_TYPE [bridge_finty bits,`:N`] WORD_BITVAL_EQ_0))) h_bool in
+                       let word_rhs = rand (concl bitval_eq) in
+                       let other_num = if Num.eq_num v fwd_one then fwd_zero else fwd_one in
+                       let other_word = mk_comb(rator word_rhs, mk_numeral other_num) in
+                       let side =
+                         if Num.eq_num v fwd_one then
+                           DISJ2 (mk_eq(bword, other_word)) bitval_eq
+                         else
+                           DISJ1 bitval_eq (mk_eq(bword, other_word)) in
+                       let sel_base = if kind = "neg" then FWD_SELECT_WORD_NEG_GEN
+                         else FWD_SELECT_WORD_GEN in
+                       let sel_lem = SPECL [x; d; bword]
+                           (INST_TYPE [bridge_finty bits,`:N`] sel_base) in
+                       let sel_th = MP sel_lem side in
+                       let chosen_word = if Num.eq_num v fwd_one then x else d in
+                       let rhs = rand (concl sel_th) in
+                       let chosen_tm = mk_comb(
+                           mk_const("val",[bridge_finty bits,
+                               List.hd (tyvars (get_const_type "val"))]), chosen_word) in
+                       let branch_goal = mk_imp(concl bitval_eq, mk_eq(rhs, chosen_tm)) in
+                       let branch_imp = prove(branch_goal,
+                           DISCH_TAC THEN ASM_REWRITE_TAC[FWD_WORD_NE_01]) in
+                       let branch_eq = MP branch_imp bitval_eq in
+                       let val_eq = TRANS sel_th branch_eq in
+                       let row_th = AP_TERM bridge_int_of_num_tm val_eq in
+                       (match fwd_elim_row_form row_th with
+                        | Some form -> out := (row_th, form) :: !out
+                        | None -> ())
+                     with _ -> ())
+                | None -> ())
+           | None -> ())
+      | _ -> ()) atoms;
+  (List.rev !out, List.rev !flags);;
+
 (* END FWD_WORD_STANDALONE *)
 
 let FWD_OF_NUM_ADD = prove
@@ -3264,6 +3855,7 @@ let fwd_row_atoms (th, (xs, _)) =
    depth-limited closure of equalities and interval bounds.  No atom names or
    constants are inspected: the closure grows only by shared atoms. *)
 let fwd_extra_ineq_ths = ref ([] : thm list);;
+let fwd_linear_select_flags = ref ([] : term list);;
 
 (* Transaction-scoped scratch references (T11.126.4).  These refs belong to
    one close-attempt lifetime, not to the process: a completed or failed
@@ -3272,7 +3864,8 @@ let fwd_extra_ineq_ths = ref ([] : thm list);;
    forced major GC. *)
 let fwd_clear_attempt_refs () =
   fwd_contra_ref := None;
-  fwd_extra_ineq_ths := [];;
+  fwd_extra_ineq_ths := [];
+  fwd_linear_select_flags := [];;
 
 let fwd_try_force_atom rows tbl target max_rows =
   let max_rows = max max_rows 24 in
@@ -4210,6 +4803,17 @@ let fwd_linearise_decoded rows atoms tbl0 =
   let (rows, neg_refused) =
     fwd_resolve_neg_words atoms rows shl_bounds neg_reqs in
   let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  (* T11.127.7: recognise limb selects through the proved select lemma and
+     compress maximal carry/borrow chains with telescope rows.  Both passes
+     are generic, capped and fail-closed (no rows added on refusal). *)
+  let (sel_rows, sel_flags) = fwd_select_resolve_rows rows atoms in
+  let rows = rows @ sel_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (chain_rows, chain_infos) = fwd_compress_carry_chains rows in
+  ignore chain_infos;
+  let rows = rows @ chain_rows in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  fwd_linear_select_flags := sel_flags;
   let tbl_words = fwd_initial_tbl atoms in
   let tbl_tight = fwd_tighten_bounds atoms shl_bounds tbl_words in
   let tbl_final = fwd_propagate rows tbl_tight in
@@ -4519,6 +5123,20 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           | Some form -> form
           | None -> target_form in
         let residual = fwd_unit_elim target_form row_forms free_atoms in
+        (* T11.127.1: exact modular closure before any forcing or split.  Only
+           a verified closure replaces the residual; every cap or replay
+           failure leaves it unchanged (fail-closed). *)
+        let residual =
+          let divisible f =
+            List.for_all (fun (_,k) -> Num.eq_num (Num.mod_num k pnum) fwd_zero) (fst f) &&
+            Num.eq_num (Num.mod_num (snd f) pnum) fwd_zero in
+          if divisible residual then residual
+          else if List.length rows_acc <= fwd_mod_max_rows &&
+                  List.length (fwd_collect_atoms rows_acc) <= fwd_mod_max_columns then
+            (match fwd_modular_reduce rows_acc residual pnum with
+             | ("closed", r', _) -> r'
+             | _ -> residual)
+          else residual in
         let bad = List.filter (fun (a,k) ->
             not (Num.eq_num (Num.mod_num k pnum) fwd_zero)) (fst residual) in
         let bad = if not (Num.eq_num (Num.mod_num (snd residual) pnum) fwd_zero) then
@@ -4604,7 +5222,11 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                     fwd_elim_binary_targets !tbl_ref bad_atoms in
                   let bad_qr =
                     fwd_elim_qr_targets !rows_acc bad_atoms in
-                  let select_atoms = fwd_elim_pair_atoms !rows_acc in
+                  let select_atoms =
+                    let base = fwd_elim_pair_atoms !rows_acc in
+                    let extra = List.filter (fun a ->
+                        not (List.exists (aconv a) base)) !fwd_linear_select_flags in
+                    base @ extra in
                   let binary_targets =
                     fwd_elim_target_order (bad_binary @ bad_qr) select_atoms in
                   let try_binary_elimination () =

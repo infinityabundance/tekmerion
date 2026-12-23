@@ -26,6 +26,7 @@ use tekmerion::tools::arith_derive::{
     SolveStatus, SuppliedNonnegativityWitness, VerificationEvidence, VerificationOutcome,
 };
 use tekmerion::tools::checker_refinement;
+use tekmerion::tools::constraint_propagation as cp;
 use tekmerion::tools::construction_context::{CacheCapability, ConstructionContext};
 use tekmerion::tools::derive;
 use tekmerion::tools::disasm::parse_disassembly;
@@ -965,5 +966,42 @@ fn protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchang
     println!(
         "T11_118_19_COVERAGE {{\"official_accepted\":{},\"total\":{},\"new_admissions\":0,\"protected_target_evaluation\":\"blocked: private production-path validation/rehearsal prerequisite only; no protected target was probed and no spend was performed\",\"remaining_coverage_blockers\":\"no new kernel-checked admission; montmul dev widths n4..n9 and madd n4 remain drifted/re-fused in the committed census (T11.137.3); cmul kernel close requires an HOL build not performed here\"}}",
         accepted, total
+    );
+}
+
+#[test]
+fn t11_127_9_propagation_runs_on_decoded_madd_and_records_in_construction_context() {
+    let (summation, outer) = decoded_madd_chain();
+    let relations =
+        decoded_madd_relations(&outer, &summation).expect("decoded madd relations exist");
+    let outcome = cp::propagate_madd_relations(&relations).expect("madd propagation");
+    assert_eq!(outcome.status, "fixed_point");
+    assert!(outcome.obstruction.is_none());
+    assert_eq!(outcome.original_affine_count, 11);
+    assert!(outcome.remaining_affine_count <= outcome.original_affine_count);
+    assert!(outcome.facts.len() >= 22);
+    for fact in &outcome.facts {
+        cp::check_derivation(fact, &outcome.facts)
+            .unwrap_or_else(|error| panic!("derivation {} failed: {error}", fact.id));
+    }
+    let mut context = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+    cp::record_propagation_in_context(&mut context, "madd-relations", &outcome)
+        .expect("record propagation in context");
+    let summary = context.summary();
+    assert_eq!(summary.residual_open, 0);
+    assert!(summary.residual_discharged >= 1);
+    let semantics = context.canonical_semantics().entries();
+    assert!(semantics
+        .keys()
+        .any(|key| key.starts_with("propagation:madd-relations:")));
+    println!(
+        "T11_127_9_MADD facts={} derived={} iterations={} eliminated={} original_affine={} remaining_affine={} context_digest={}",
+        outcome.facts.len(),
+        outcome.derived_count,
+        outcome.iterations,
+        outcome.eliminated_variables.len(),
+        outcome.original_affine_count,
+        outcome.remaining_affine_count,
+        summary.digest
     );
 }

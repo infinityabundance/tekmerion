@@ -19466,6 +19466,44 @@ fn accumulator_driver(
     else {
         return template(false);
     };
+    // T11.127.9: the certified constraint-propagation engine runs on the actual
+    // decoded madd relation system during construction. Every derived fact was
+    // checked by the engine; an obstruction is a typed construction refusal.
+    match crate::tools::constraint_propagation::propagate_madd_relations(&relations) {
+        Ok(outcome) if outcome.status == "fixed_point" => {
+            if crate::tools::constraint_propagation::record_propagation_in_context(
+                &mut context,
+                "madd-relations",
+                &outcome,
+            )
+            .is_err()
+            {
+                return template(false);
+            }
+            if std::env::var_os("TEKMERION_PROP_TRACE").is_some() {
+                eprintln!(
+                    "PROPAGATION_TRACE target=accumulator-madd facts={} derived={} iterations={} eliminated={} original_affine={} remaining_affine={} status={}",
+                    outcome.facts.len(),
+                    outcome.derived_count,
+                    outcome.iterations,
+                    outcome.eliminated_variables.len(),
+                    outcome.original_affine_count,
+                    outcome.remaining_affine_count,
+                    outcome.status
+                );
+            }
+        }
+        Ok(outcome) => {
+            if std::env::var_os("TEKMERION_PROP_TRACE").is_some() {
+                eprintln!(
+                    "PROPAGATION_TRACE target=accumulator-madd status={} obstruction={:?}",
+                    outcome.status, outcome.obstruction
+                );
+            }
+            return template(false);
+        }
+        Err(_) => return template(false),
+    }
     // Trace hook only: gated on an env var and written to stderr, so the
     // default stdout and the emitted answer bytes are unchanged.
     if std::env::var_os("TEKMERION_CERT_TRACE").is_some() {
@@ -19504,6 +19542,102 @@ fn accumulator_driver(
         // discharge with `ALL_TAC`, leaving the accumulator's final conjuncts
         // open so the strict `THEN NO_TAC` raises.
         broken: matches!(break_acc_requested(), BreakMode::Negate | BreakMode::Noop),
+    }
+}
+
+/// Production construction preflight (T11.127.7 / T11.127.9). Runs the generic
+/// select/carry-chain preflight and the certified constraint-propagation engine
+/// on the actual decoded instruction stream during construction. The decoded
+/// carry graph is optional (an unsupported instruction keeps the caller's
+/// route); the verified select lemma, binary-product linearisation and every
+/// propagated derivation are mandatory and fail-closed. Emitted bytes are
+/// unchanged; a trace is printed only when TEKMERION_PROP_TRACE is set.
+pub(crate) fn production_construction_preflight(
+    arch: &str,
+    task_label: &str,
+    steps: &[derive::Step],
+    conclusion: &Conclusion,
+    limb_count: usize,
+) -> Result<()> {
+    let select = crate::tools::conditional_select::production_preflight(arch, steps, limb_count)
+        .map_err(|error| {
+            EmitError::Other(format!(
+                "REFUSED by select/chain preflight for {task_label}: {error}"
+            ))
+        })?;
+    let propagation = crate::tools::constraint_propagation::propagate_construction_steps(
+        arch, steps,
+    )
+    .map_err(|error| {
+        EmitError::Other(format!(
+            "REFUSED by constraint-propagation preflight for {task_label}: {error}"
+        ))
+    })?;
+    let mut forward_mont_summary: Option<String> = None;
+    if let Conclusion::NatForwardMont {
+        exponent, modulus, ..
+    } = conclusion
+    {
+        if let Some(value) = crate::tools::big_math::BigInt::from_decimal(modulus) {
+            let outcome = crate::tools::constraint_propagation::propagate_forward_mont_obligation(
+                *exponent, &value,
+            )
+            .map_err(|error| {
+                EmitError::Other(format!(
+                    "REFUSED by forward-Montgomery propagation preflight for {task_label}: {error}"
+                ))
+            })?;
+            if outcome.status != "fixed_point" {
+                return Err(EmitError::Other(format!(
+                    "REFUSED by forward-Montgomery propagation preflight for {task_label}: status={}",
+                    outcome.status
+                )));
+            }
+            forward_mont_summary = Some(format!(
+                "facts={} derived={} eliminated={} original_affine={} remaining_affine={}",
+                outcome.facts.len(),
+                outcome.derived_count,
+                outcome.eliminated_variables.len(),
+                outcome.original_affine_count,
+                outcome.remaining_affine_count
+            ));
+        }
+    }
+    match propagation {
+        Some(outcome) if outcome.status == "fixed_point" => {
+            if std::env::var_os("TEKMERION_PROP_TRACE").is_some() {
+                eprintln!(
+                    "PROPAGATION_TRACE target={task_label} arch={arch} facts={} derived={} iterations={} eliminated={} original_affine={} remaining_affine={} select_chains={} select_carries_cancelled={} select_lemma={} binary_product={} forward_mont={}",
+                    outcome.facts.len(),
+                    outcome.derived_count,
+                    outcome.iterations,
+                    outcome.eliminated_variables.len(),
+                    outcome.original_affine_count,
+                    outcome.remaining_affine_count,
+                    select.chains_symbolic_verified,
+                    select.intermediate_carries_cancelled,
+                    select.select_lemma_verified,
+                    select.binary_product_verified,
+                    forward_mont_summary.as_deref().unwrap_or("-")
+                );
+            }
+            Ok(())
+        }
+        Some(outcome) => Err(EmitError::Other(format!(
+            "REFUSED by constraint-propagation preflight for {task_label}: exact obstruction {outcome:?}"
+        ))),
+        None => {
+            if std::env::var_os("TEKMERION_PROP_TRACE").is_some() {
+                eprintln!(
+                    "PROPAGATION_TRACE target={task_label} arch={arch} carry_graph=unavailable select_chains={} select_lemma={} binary_product={} forward_mont={}",
+                    select.chains_symbolic_verified,
+                    select.select_lemma_verified,
+                    select.binary_product_verified,
+                    forward_mont_summary.as_deref().unwrap_or("-")
+                );
+            }
+            Ok(())
+        }
     }
 }
 
@@ -36877,6 +37011,7 @@ fn build_arm_with_spec_mode(
     let byte_exec = exec_name_from_object(&obj).unwrap_or_else(|| exec_name.clone());
 
     let steps = disasm::disassemble(&obj, None, None)?;
+    production_construction_preflight("arm", task, &steps, &spec.conclusion, spec.digits)?;
     let mut accumulate = derive::derive_accumulate(&steps);
     let mut last = steps
         .len()
@@ -40124,6 +40259,7 @@ fn build_x86_with_spec_mode(
     let (entry, end) = entry_and_end(&query)?;
     let full_steps = disasm::disassemble(&obj, None, Some("x86"))?;
     let steps = disasm::enter_at(full_steps, entry)?;
+    production_construction_preflight("x86", task, &steps, &spec.conclusion, spec.digits)?;
     let mul_class =
         if is_square_conclusion(&spec.conclusion) || is_product_conclusion(&spec.conclusion) {
             Some(shape::classify_mul_x86(&steps))

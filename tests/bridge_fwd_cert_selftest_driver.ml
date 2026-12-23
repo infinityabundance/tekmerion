@@ -1197,5 +1197,193 @@ let () =
     (n_before = 3 && n_after < n_before)
 ;;
 
+(* --- 12. T11.127.1/.7: modular closure before splitting, carry-chain
+       compression, limb-select resolution and exact binary products. ---- *)
+
+let () =
+  let one = fwd_one and zero = fwd_zero in
+  let minus_one = Num.minus_num one in
+  let row_of_form form =
+    let lhs = bridge_lf_term (fst form, zero) in
+    let rhs = bridge_int_lit (Num.minus_num (snd form)) in
+    (ASSUME (mk_eq(lhs, rhs)), form) in
+  let bit_atom name =
+    mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), mk_var(name, `:bool`))) in
+
+  (* Proved generic lemmas are kernel theorems with no hypotheses. *)
+  check "t127 lemmas: select word/limb and binary product are theorems"
+    (hyp FWD_SELECT_WORD_EQ = [] && hyp FWD_LIMB_SELECT_LEMMA = [] &&
+     hyp FWD_BINARY_PRODUCT_LEMMA = [] &&
+     is_forall (concl FWD_SELECT_WORD_EQ) &&
+     is_forall (concl FWD_LIMB_SELECT_LEMMA) &&
+     is_forall (concl FWD_BINARY_PRODUCT_LEMMA));
+
+  (* Exact modular reduction before any split: closed, outside span and
+     fail-closed refusals. *)
+  let mx = var "mod_x" and my = var "mod_y" and mz = var "mod_z" in
+  let r1 = row_of_form ([(mx, one); (my, one)], zero) in
+  let r2 = row_of_form ([(mx, one); (my, minus_one)], zero) in
+  let res = ([(mx, i 2)], i 7) in
+  let (tag, diff, nmult) = fwd_modular_reduce [r1; r2] res (i 7) in
+  check "modular: exact span mod 7 closes with verified multipliers"
+    (tag = "closed" && nmult > 0 &&
+     List.length (fst diff) = 0 &&
+     Num.eq_num (Num.mod_num (snd diff) (i 7)) zero);
+  let res_bad = ([(mz, one)], zero) in
+  let (tag_bad, diff_bad, n_bad) = fwd_modular_reduce [r1; r2] res_bad (i 7) in
+  check "modular: atom outside row span not closed"
+    (tag_bad = "not_in_span" && n_bad = 0 &&
+     fwd_elim_form_eq diff_bad res_bad);
+  let rfrac = row_of_form ([(mx, Num.div_num one (i 2))], zero) in
+  let (tag_frac, _, _) = fwd_modular_reduce [rfrac] res (i 7) in
+  check "modular: rational row coefficient refused fail-closed"
+    (tag_frac = "refused_non_integer");
+  let r_even = row_of_form ([(mx, i 2)], zero) in
+  let (tag_ni, _, _) = fwd_modular_reduce [r_even] res (i 6) in
+  check "modular: non-invertible pivot refused fail-closed"
+    (tag_ni = "refused_not_invertible");
+  let (tag_mod, _, _) = fwd_modular_reduce [r1] res zero in
+  check "modular: nonpositive modulus refused fail-closed"
+    (tag_mod = "refused_modulus");
+  let (tag_empty, _, _) = fwd_modular_reduce [] res (i 7) in
+  check "modular: empty row system is not in span"
+    (tag_empty = "not_in_span");
+
+  (* Generic carry-chain compression on add/sub fixtures of length 2..9, with
+     and without a final select row: one telescope row, internal carries
+     cancelled, theorem replayed from source hypotheses only. *)
+  let b64 = Num.power_num (i 2) (i 64) in
+  let make_chain kind n with_select =
+    let tag = Printf.sprintf "c127_%s_%d_%s" kind n
+        (if with_select then "sel" else "nosel") in
+    let carries = List.init (n + 1) (fun k ->
+        bit_atom (Printf.sprintf "%s_c%d" tag k)) in
+    let xs = List.init n (fun k -> var (Printf.sprintf "%s_x%d" tag k)) in
+    let ys = List.init n (fun k -> var (Printf.sprintf "%s_y%d" tag k)) in
+    let rows = List.init n (fun idx ->
+        let c_in = List.nth carries idx in
+        let c_out = List.nth carries (idx + 1) in
+        let x = List.nth xs idx and y = List.nth ys idx in
+        let form = if kind = "add" then
+            ([(c_out, b64); (x, one); (y, minus_one); (c_in, minus_one)],
+             zero)
+          else
+            ([(x, one); (c_in, one); (y, minus_one);
+              (c_out, Num.minus_num b64)], zero) in
+        row_of_form form) in
+    let rows = if with_select then begin
+        let c_n = List.nth carries n in
+        let sel = bit_atom (Printf.sprintf "%s_sel" tag) in
+        rows @ [row_of_form ([(c_n, one); (sel, one)], minus_one)]
+      end else rows in
+    (rows, carries) in
+  List.iter (fun kind ->
+      List.iter (fun with_select ->
+          for n = 2 to 9 do
+            let (rows, carries) = make_chain kind n with_select in
+            let (added, infos) = fwd_compress_carry_chains rows in
+            let label = Printf.sprintf "chain127: %s n=%d %s" kind n
+                (if with_select then "sel" else "nosel") in
+            let ok = match added, infos with
+              | [(th, form)], [(len, first_in, terminal, internals)] ->
+                  let internal = List.filteri (fun idx _ ->
+                      idx > 0 && idx < n) carries in
+                  len = n &&
+                  (match first_in with
+                   | Some a -> aconv a (List.nth carries 0)
+                   | None -> false) &&
+                  aconv terminal (List.nth carries n) &&
+                  List.length internals = n - 1 &&
+                  List.for_all (fun a ->
+                      List.exists (aconv a) internal) internals &&
+                  List.for_all (fun a ->
+                      Num.eq_num (bridge_lf_coeff a (fst form)) zero) internals &&
+                  (match fwd_elim_row_form th with
+                   | Some f -> fwd_elim_form_eq f form
+                   | None -> false) &&
+                  List.for_all (fun h ->
+                      List.exists (fun (rth, _) -> aconv h (concl rth)) rows)
+                    (hyp th)
+              | _ -> false in
+            check (label ^ " compresses to one replayed telescope") ok
+          done)
+        [false; true])
+    ["add"; "sub"];
+  let (rows1, _) = make_chain "add" 1 false in
+  let (added1, infos1) = fwd_compress_carry_chains rows1 in
+  check "chain127: single-row chain adds no telescope row"
+    (added1 = [] && List.length infos1 = 1 &&
+     (match infos1 with [(1, _, _, [])] -> true | _ -> false));
+  let dup_c = bit_atom "dup_c1" in
+  let dup_rows = [
+    row_of_form ([(dup_c, b64); (var "dup_a", one)], zero);
+    row_of_form ([(dup_c, b64); (var "dup_b", one)], zero);
+  ] in
+  let (added_dup, infos_dup) = fwd_compress_carry_chains dup_rows in
+  check "chain127: ambiguous carry producer refused fail-closed"
+    (added_dup = [] && infos_dup = []);
+
+  (* Limb-select resolution through the proved select lemma: flag forced to 1
+     selects the first list, flag forced to 0 selects the second. *)
+  let sel_word_tm =
+    `word_or (word_and (s127_x:int64) (word_neg (word (bitval s127_b))))
+             (word_and (s127_d:int64) (word_not (word_neg (word (bitval s127_b)))))` in
+  let tyv = List.hd (tyvars (get_const_type "val")) in
+  let val_const = mk_const("val", [bridge_finty 64, tyv]) in
+  let sel_atom = mk_comb(bridge_int_of_num_tm,
+      mk_comb(val_const, sel_word_tm)) in
+  let bvar = mk_var("s127_b", `:bool`) in
+  let flag_atom = mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), bvar)) in
+  let x_atom = mk_comb(bridge_int_of_num_tm,
+      mk_comb(val_const, mk_var("s127_x", `:int64`))) in
+  let d_atom = mk_comb(bridge_int_of_num_tm,
+      mk_comb(val_const, mk_var("s127_d", `:int64`))) in
+  let check_select v chosen rejected =
+    let flag_form = if Num.eq_num v one then ([(flag_atom, one)], minus_one)
+      else ([(flag_atom, one)], zero) in
+    let flag_row = row_of_form flag_form in
+    let (out_rows, flags) = fwd_select_resolve_rows [flag_row] [sel_atom] in
+    match out_rows with
+    | [(th, form)] ->
+        List.exists (aconv flag_atom) flags &&
+        Num.eq_num (bridge_lf_coeff sel_atom (fst form)) one &&
+        Num.eq_num (bridge_lf_coeff chosen (fst form))
+          (Num.minus_num one) &&
+        Num.eq_num (bridge_lf_coeff rejected (fst form)) zero &&
+        (match fwd_elim_row_form th with
+         | Some f -> fwd_elim_form_eq f form
+         | None -> false) &&
+        List.for_all (fun h -> aconv h (concl (fst flag_row))) (hyp th)
+    | _ -> false in
+  check "select127: forced flag 1 resolves select to first limb"
+    (check_select one x_atom d_atom);
+  check "select127: forced flag 0 resolves select to second limb"
+    (check_select zero d_atom x_atom);
+  let conflicting = [row_of_form ([(flag_atom, one)], zero);
+                     row_of_form ([(flag_atom, one)], minus_one)] in
+  check "select127: conflicting flag forces refuse resolution"
+    (let (out_rows, _) = fwd_select_resolve_rows conflicting [sel_atom] in
+     out_rows = []);
+  check "select127: unforced flag yields no derived select row"
+    (let (out_rows, _) = fwd_select_resolve_rows [] [sel_atom] in
+     out_rows = []);
+  let sel_word_sub_tm =
+    `word_or (word_and (s127_x:int64) (word_sub (word 0) (word (bitval s127_b))))
+             (word_and (s127_d:int64)
+                       (word_not (word_sub (word 0) (word (bitval s127_b)))))` in
+  let sel_atom_sub = mk_comb(bridge_int_of_num_tm,
+      mk_comb(val_const, sel_word_sub_tm)) in
+  let flag_row_one = row_of_form ([(flag_atom, one)], minus_one) in
+  check "select127: word_sub mask form and swapped operands recognised"
+    (match fwd_select_resolve_rows [flag_row_one] [sel_atom_sub] with
+     | ([(_, form)], _) ->
+         Num.eq_num (bridge_lf_coeff sel_atom_sub (fst form)) one &&
+         Num.eq_num (bridge_lf_coeff x_atom (fst form)) (Num.minus_num one) &&
+         Num.eq_num (bridge_lf_coeff d_atom (fst form)) zero
+     | _ -> false)
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

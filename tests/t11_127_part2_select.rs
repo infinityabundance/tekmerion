@@ -6,6 +6,8 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use tekmerion::tools::conditional_select as cs;
+use tekmerion::tools::derive;
+use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::schema_validate;
 
@@ -296,4 +298,59 @@ fn report_is_deterministic_schema_valid_and_has_measured_totals() {
     let parsed = json::parse_exact(&out.stdout).expect("cli json");
     validate_report(&parsed);
     assert_eq!(json::encode(&report), json::encode(&parsed));
+}
+
+fn carry_chain_steps() -> Vec<derive::Step> {
+    let text = "\
+0000000000000000 <carry_chain>:\n\
+   0: adds x6, x6, x8\n\
+   4: adcs x7, x7, xzr\n\
+   8: adc x8, xzr, xzr\n";
+    parse_disassembly(text)
+}
+
+#[test]
+fn production_preflight_verifies_select_binary_product_and_chain_telescopes() {
+    let steps = carry_chain_steps();
+    let first = cs::production_preflight("arm", &steps, 4).expect("preflight");
+    assert_eq!(first.limb_bits, 64);
+    assert!(first.select_lemma_verified);
+    assert!(first.binary_product_verified);
+    assert_eq!(first.limb_count, 4);
+    assert_eq!(first.limb_count_instances_verified, 2);
+    assert!(first.carry_graph_built);
+    assert_eq!(first.chains_checked, first.chains_symbolic_verified);
+    assert!(first.chains_checked > 0);
+    assert!(first.intermediate_carries_cancelled >= first.chains_checked);
+    println!(
+        "T11_127_7_PREFLIGHT carry_graph_built={} chains_checked={} chains_symbolic_verified={} intermediate_carries_cancelled={} select_lemma={} binary_product={} limb_count_instances={}",
+        first.carry_graph_built,
+        first.chains_checked,
+        first.chains_symbolic_verified,
+        first.intermediate_carries_cancelled,
+        first.select_lemma_verified,
+        first.binary_product_verified,
+        first.limb_count_instances_verified
+    );
+    let json = first.to_json();
+    assert_eq!(json.get_bool("select_lemma_verified"), Some(true));
+    assert_eq!(json.get_bool("binary_product_verified"), Some(true));
+    assert_eq!(json.get_u64("limb_count_instances_verified"), Some(2));
+    assert_eq!(
+        json.get_u64("chains_symbolic_verified"),
+        Some(first.chains_symbolic_verified as u64)
+    );
+
+    // Unsupported architecture still checks the generic lemma/product and
+    // never invents chain facts.
+    let unknown = cs::production_preflight("unknown", &steps, 4).expect("preflight");
+    assert!(unknown.select_lemma_verified);
+    assert!(unknown.binary_product_verified);
+    assert!(!unknown.carry_graph_built);
+    assert_eq!(unknown.chains_checked, 0);
+    assert_eq!(unknown.limb_count_instances_verified, 2);
+
+    // Deterministic repeated run (no state leakage between calls).
+    let second = cs::production_preflight("arm", &steps, 4).expect("preflight again");
+    assert_eq!(first, second);
 }

@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 95,
+    "active": 96,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2050,
+    "open": 2051,
     "open_backlog": 1955,
-    "todo": 1728,
-    "total": 3636
+    "todo": 1729,
+    "total": 3637
   },
   "duplicate_ids": [
     "A1",
@@ -11857,7 +11857,7 @@
       "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_125_127_128_completion_audit.md"
+        "research/receipts/t11_127_1_7_9_proper_completion.md"
       ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "research/todo-archive/T11.127.md",
@@ -12039,7 +12039,7 @@
       "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_125_127_128_completion_audit.md"
+        "research/receipts/t11_127_1_7_9_proper_completion.md"
       ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "research/todo-archive/T11.127.md",
@@ -12069,7 +12069,7 @@
       "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_125_127_128_completion_audit.md"
+        "research/receipts/t11_127_1_7_9_proper_completion.md"
       ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "research/todo-archive/T11.127.md",
@@ -13641,6 +13641,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Byte-order 16-row admission path and five failing tests.** Review: census refresh is authorised by the owner (do it when reaching this item); admission needs `arm/proofs/ba..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.8",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) `carry_s48` review follow-ups: no-pin facts, leftovers and offline case tests.** No-pin test removed two facts: keep the finding that `rem_32(sum_s37)=0` is equivalent to `..."
     },
     {
       "acceptance_present": false,

@@ -615,6 +615,32 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.127.1/.7/.9 proper production completion (2026-12-23).** Reopened
+  and completed the weakly archived items with production wiring, behaviour
+  tests, selftest and dev evidence (receipt
+  [`t11_127_1_7_9_proper_completion.md`](research/receipts/t11_127_1_7_9_proper_completion.md)).
+  OCaml bridge `tools/bridge_fwd_mont.ml`: generic modular closure
+  (`fwd_modular_reduce`, exact multipliers and kernel replay), carry-chain
+  telescoping/select resolution in `fwd_linearise_decoded`, proved limb-select
+  and exact binary-product lemmas, `FWD_WC_TEL_2/3` absent,
+  `fwd_split_limit=4`; selftest `checks=389 failures=0`. Rust: certified
+  constraint propagation runs in `accumulator_driver` and
+  `emit::production_construction_preflight` (decoded carry-graph facts,
+  forward-Montgomery quotient/remainder, `ConstructionContext` recording,
+  fail-closed obstructions); `conditional_select::production_preflight`
+  verifies the select lemma, binary product and chain telescopes during
+  production emit. Decision 0036 ledger promotes both modules to
+  `wired_production_path` (3 wired production/1 shared/26 prototype/15
+  diagnostic; audit tests 3 passed). Relevant Rust tests: part2 select 6,
+  part2 propagation 6, branch53 elimination 3, construction boundary 5,
+  modular closure 5, decision audit 3, decoded-madd convergence 1, emit
+  byte-identical ARM/x86 2. Dev: `dev_real_p384` kernel-checked (`hyp=0
+  frees=0 axiom_mask=1,2,3`; 4 outer branches, 4 completions, 0 split
+  nodes, 0 binary atoms/branch; 200.6 s, peak RSS 306,148 KB); development
+  `tomont_p384` fails closed at `FWD_SPLIT_LIMIT` (12 residual binary atoms,
+  limit 4) in 132.9 s, peak RSS 756,372 KB, no kernel verdict. **Limit:** no
+  coverage change; the development target has no kernel verdict; the `carry_s48`
+  follow-ups are queued as T11.137.8.
 - **T11.125/T11.127/T11.128 completion audit and root case-condition correction
   (2026-12-23).** Archived with per-item evidence: T11.125.1/.2/.3,
   T11.127.1/.2/.3/.5/.7/.8/.9/.10/.11 and T11.128.2/.3/.4/.6/.7. Remaining
@@ -658,8 +684,9 @@ sealed or blind result.
   independently verified exact rational certificate
   (`0 <= -1`, 10 equality rows, 19 bound inequalities; no certificate without
   the assumption). The forced rows still have no kernel proof (generic
-  343-check selftest passes only). Live solver wiring remains part of
-  T11.135.1. Receipts
+  selftest then 343 checks; live modular-closure/chain/select wiring and the
+  389-check selftest are recorded in the proper-completion receipt above).
+  Receipts
   [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md),
   [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md),
   [`t11_137_2_sum_s37_and_output_write_check.md`](research/receipts/t11_137_2_sum_s37_and_output_write_check.md)

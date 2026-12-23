@@ -30,10 +30,12 @@ use std::fmt;
 use std::fs;
 use std::path::Path;
 
+use crate::tools::arith_derive::CarryGraph;
 use crate::tools::big_math::BigInt;
 use crate::tools::certificate_generalisation::{
     GeneralisationRefusal, TelescopingLinearCertificate, WeightedCarryTelescopeCertificate,
 };
+use crate::tools::derive::Step;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
@@ -1916,4 +1918,122 @@ pub fn parse_bigint(text: &str) -> Option<BigInt> {
 /// Additive schema-compatible alias for the report's base helper.
 pub fn limb_base_2_64() -> BigInt {
     base_for_bits(LIMB_BITS).expect("64-bit limb base")
+}
+
+/// Result of the production select/chain preflight run during actual
+/// construction (T11.127.7 wiring).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProductionSelectPreflight {
+    pub limb_bits: u32,
+    pub select_lemma_verified: bool,
+    pub concrete_instances_verified: usize,
+    pub binary_product_verified: bool,
+    pub carry_graph_built: bool,
+    pub chains_checked: usize,
+    pub chains_symbolic_verified: usize,
+    pub intermediate_carries_cancelled: usize,
+    pub limb_count: usize,
+    pub limb_count_instances_verified: usize,
+}
+
+impl ProductionSelectPreflight {
+    pub fn to_json(&self) -> Json {
+        Json::object([
+            ("limb_bits", Json::UInt(self.limb_bits as u64)),
+            (
+                "select_lemma_verified",
+                Json::Bool(self.select_lemma_verified),
+            ),
+            (
+                "concrete_instances_verified",
+                Json::UInt(self.concrete_instances_verified as u64),
+            ),
+            (
+                "binary_product_verified",
+                Json::Bool(self.binary_product_verified),
+            ),
+            ("carry_graph_built", Json::Bool(self.carry_graph_built)),
+            ("chains_checked", Json::UInt(self.chains_checked as u64)),
+            (
+                "chains_symbolic_verified",
+                Json::UInt(self.chains_symbolic_verified as u64),
+            ),
+            (
+                "intermediate_carries_cancelled",
+                Json::UInt(self.intermediate_carries_cancelled as u64),
+            ),
+            ("limb_count", Json::UInt(self.limb_count as u64)),
+            (
+                "limb_count_instances_verified",
+                Json::UInt(self.limb_count_instances_verified as u64),
+            ),
+        ])
+    }
+}
+
+/// Run the select lemma, exact binary-product linearisation and carry/borrow
+/// chain telescope checks on the actual decoded construction instructions. The
+/// lemma and product identities are verified unconditionally; when the decoded
+/// carry graph builds, every maximal chain is replaced in the check by the
+/// symbolic telescope instance of its length (intermediate carries cancelled),
+/// and a concrete limb-count select instance is checked for the actual width.
+/// No routine, modulus, literal or atom name is inspected.
+pub fn production_preflight(
+    arch: &str,
+    steps: &[Step],
+    limb_count: usize,
+) -> Result<ProductionSelectPreflight, SelectError> {
+    let base = base_for_bits(LIMB_BITS)?;
+    let lemma = LimbSelectLemmaCertificate::derive(&base)?;
+    if !(lemma.base_case_verified && lemma.step_verified && lemma.symbolic_n) {
+        return err(SelectError::SymbolicBaseCaseMismatch {
+            detail: "limb select lemma did not verify".to_string(),
+        });
+    }
+    let max = max_limb_for(&base);
+    let product = prove_binary_product_linearisation(&max)?;
+    product.check()?;
+    let mut preflight = ProductionSelectPreflight {
+        limb_bits: LIMB_BITS,
+        select_lemma_verified: lemma.base_case_verified && lemma.step_verified && lemma.symbolic_n,
+        concrete_instances_verified: lemma.concrete_instances_verified,
+        binary_product_verified: product.symbolic_cases_verified && product.check().is_ok(),
+        carry_graph_built: false,
+        chains_checked: 0,
+        chains_symbolic_verified: 0,
+        intermediate_carries_cancelled: 0,
+        limb_count,
+        limb_count_instances_verified: 0,
+    };
+    let graph = match arch {
+        "arm" | "arm64" => CarryGraph::from_arm_steps(steps).ok(),
+        "x86" | "x86_64" => CarryGraph::from_x86_steps(steps).ok(),
+        _ => None,
+    };
+    if let Some(graph) = graph {
+        preflight.carry_graph_built = true;
+        for chain in graph.chains() {
+            let length = chain.segments.len();
+            if length == 0 {
+                continue;
+            }
+            let telescope = TelescopingLinearCertificate::derive(&base, &one(), length)?;
+            telescope.check()?;
+            preflight.chains_checked += 1;
+            preflight.chains_symbolic_verified += 1;
+            preflight.intermediate_carries_cancelled += length.saturating_sub(1);
+        }
+    }
+    let width = if (1..=32).contains(&limb_count) {
+        limb_count
+    } else {
+        2
+    };
+    let (x, d) = deterministic_limbs(width);
+    for flag in [0i64, 1i64] {
+        let (r, _) = derive_select_result(&bi(flag), &x, &d, &base)?;
+        check_select_instance(&bi(flag), &x, &d, &r, &base)?;
+        preflight.limb_count_instances_verified += 1;
+    }
+    Ok(preflight)
 }

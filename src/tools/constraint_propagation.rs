@@ -19,8 +19,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::tools::arith_derive::{BasePoly, CarryGraph, LinearEquation, MaddRelations};
 use crate::tools::big_math::BigInt;
 use crate::tools::certificate_ir::IrNodeKind;
+use crate::tools::construction_context::{sha256_hex, ConstructionContext};
+use crate::tools::derive::Step;
 use crate::tools::json::{self, Json};
 use crate::tools::obstruction_domains::{self, ClassifierError, DomainClass, ObstructionEvidence};
 use crate::tools::quotient_calculus::{self, DivisionCertificate};
@@ -3532,4 +3535,342 @@ pub fn build_report() -> Result<Json, PropagationError> {
 /// Convenience helper: encode a propagation outcome summary.
 pub fn outcome_json(outcome: &PropagationOutcome) -> Json {
     outcome_summary(outcome, false)
+}
+
+// ---------------------------------------------------------------------------
+// Production construction wiring (T11.127.9)
+// ---------------------------------------------------------------------------
+
+fn exact_to_bigint(value: &crate::tools::arith_derive::ExactInt) -> Option<BigInt> {
+    BigInt::from_decimal(&value.to_string())
+}
+
+fn base_poly_value(poly: &BasePoly, base: &BigInt) -> Option<BigInt> {
+    if !poly.is_parameter_free() {
+        return None;
+    }
+    let degree = match poly.degree().ok()? {
+        Some(degree) => degree,
+        None => return Some(zero()),
+    };
+    let mut total = zero();
+    let mut power = one();
+    for d in 0..=degree {
+        let coefficient = exact_to_bigint(&poly.coefficient(d).ok()?)?;
+        if !coefficient.is_zero() {
+            total = total.add(&coefficient.mul(&power));
+        }
+        if d < degree {
+            power = power.mul(base);
+        }
+    }
+    Some(total)
+}
+
+/// Convert a degree-1 linear equation whose coefficients are constant base
+/// polynomials into an exact affine equality fact (evaluated at `base`).
+/// Returns `None` for higher-degree terms, parameterised coefficients or
+/// duplicate variable names with zero sum, so callers refuse fail-closed.
+pub fn affine_from_linear_equation(eq: &LinearEquation, base: &BigInt) -> Option<DomainFact> {
+    let mut lhs: BTreeMap<String, BigInt> = BTreeMap::new();
+    for (monomial, coefficient) in eq.terms() {
+        let quantity = monomial.as_quantity()?;
+        let value = base_poly_value(coefficient, base)?;
+        if value.is_zero() {
+            continue;
+        }
+        let name = quantity.render();
+        if name.trim().is_empty() {
+            return None;
+        }
+        let next = match lhs.get(&name) {
+            Some(old) => old.add(&value),
+            None => value,
+        };
+        if next.is_zero() {
+            lhs.remove(&name);
+        } else {
+            lhs.insert(name, next);
+        }
+    }
+    if lhs.is_empty() {
+        return None;
+    }
+    Some(DomainFact::Affine {
+        lhs,
+        constant: zero(),
+        relation: AffineRel::Eq,
+    })
+}
+
+fn push_asserted_unique(
+    facts: &mut Vec<DerivedFact>,
+    ids: &mut BTreeSet<String>,
+    id: String,
+    fact: DomainFact,
+) {
+    if ids.insert(fact.signature()) {
+        facts.push(asserted(&id, fact));
+    }
+}
+
+/// Build the production fact system for decoded madd relations: every decoded
+/// relation contributes an exact affine equality, the decoded accumulator /
+/// carried register words carry their 64-bit interval, and the relabelled
+/// decoded symbols that originate from register or memory-word values inherit
+/// that interval.
+pub fn madd_relation_facts(
+    relations: &MaddRelations,
+) -> Result<Vec<DerivedFact>, PropagationError> {
+    let base = one().shl(64);
+    let max = base.sub(&one());
+    let mut facts = Vec::new();
+    let mut ids = BTreeSet::new();
+    let equations: [(&str, &LinearEquation); 11] = [
+        ("carrier_in", &relations.carrier_in),
+        ("carrier_out", &relations.carrier_out),
+        ("inner_summary", &relations.inner_summary),
+        ("step", &relations.step),
+        ("remainder_in", &relations.remainder_in),
+        ("remainder_out", &relations.remainder_out),
+        ("weighted", &relations.weighted),
+        ("decode_in", &relations.decode_in),
+        ("decode_out", &relations.decode_out),
+        ("decoded_step", &relations.decoded_step),
+        ("decoded_inner", &relations.decoded_inner),
+    ];
+    for (name, equation) in equations {
+        let Some(fact) = affine_from_linear_equation(equation, &base) else {
+            return err(PropagationError::MalformedInput {
+                id: format!("madd:{name}"),
+                detail: format!(
+                    "relation {name} is not a degree-1 constant-coefficient affine equation"
+                ),
+            });
+        };
+        push_asserted_unique(&mut facts, &mut ids, format!("madd-{name}-affine"), fact);
+    }
+    let mut interval_names: BTreeSet<String> = BTreeSet::new();
+    for quantity in &relations.accumulator {
+        interval_names.insert(quantity.render());
+    }
+    for quantity in &relations.carried {
+        interval_names.insert(quantity.render());
+    }
+    for name in &relations.carry_pair {
+        interval_names.insert(name.clone());
+    }
+    for (source, target) in &relations.derivation.relabelling {
+        let register_part = source.split('@').next().unwrap_or(source.as_str());
+        let prefix = register_part.split('[').next().unwrap_or(register_part);
+        if crate::tools::derive::is_general_register(prefix) {
+            interval_names.insert(target.clone());
+        }
+    }
+    for name in interval_names {
+        if name.trim().is_empty() {
+            continue;
+        }
+        push_asserted_unique(
+            &mut facts,
+            &mut ids,
+            format!("madd-interval-{name}"),
+            DomainFact::Interval {
+                var: name,
+                lo: zero(),
+                hi: max.clone(),
+            },
+        );
+    }
+    Ok(facts)
+}
+
+/// Run the certified propagation engine on the decoded madd relations.
+pub fn propagate_madd_relations(
+    relations: &MaddRelations,
+) -> Result<PropagationOutcome, PropagationError> {
+    propagate(madd_relation_facts(relations)?)
+}
+
+/// Build a production fact system from an actual decoded instruction stream via
+/// the architecture-neutral `CarryGraph`: word values carry their exact width
+/// interval, every carry segment contributes its decoded affine equation, carry
+/// flags are binary, and decoded widening products contribute their exact
+/// product relation and interval. Returns `Ok(None)` when the decoded stream
+/// contains an instruction the carry-graph adapter does not model (the caller
+/// keeps its existing route, never inventing facts).
+pub fn propagate_construction_steps(
+    arch: &str,
+    steps: &[Step],
+) -> Result<Option<PropagationOutcome>, PropagationError> {
+    let built = match arch {
+        "arm" | "arm64" => CarryGraph::from_arm_steps(steps).ok(),
+        "x86" | "x86_64" => CarryGraph::from_x86_steps(steps).ok(),
+        _ => None,
+    };
+    let Some(graph) = built else {
+        return Ok(None);
+    };
+    let mut facts = Vec::new();
+    let mut ids = BTreeSet::new();
+    for node in graph.values() {
+        if node.width == 0 || node.width > 128 {
+            continue;
+        }
+        let base = one().shl(node.width as u64);
+        let max = base.sub(&one());
+        push_asserted_unique(
+            &mut facts,
+            &mut ids,
+            format!("value-interval-{}", node.id),
+            DomainFact::Interval {
+                var: node.symbol.clone(),
+                lo: zero(),
+                hi: max,
+            },
+        );
+    }
+    for segment in graph.segments() {
+        let width = segment.width.max(1);
+        let base = one().shl(width as u64);
+        let equation = segment.equation.linear_over_labels();
+        let Some(fact) = affine_from_linear_equation(&equation, &base) else {
+            continue;
+        };
+        push_asserted_unique(
+            &mut facts,
+            &mut ids,
+            format!("segment-affine-{}", segment.id),
+            fact,
+        );
+        let mut labels = Vec::new();
+        if let Some((flag, version)) = segment.flag_in {
+            labels.push(format!("{}@{version}", flag.symbol()));
+        }
+        if let Some((flag, version)) = segment.flag_out {
+            labels.push(format!("{}@{version}", flag.symbol()));
+        }
+        for label in labels {
+            push_asserted_unique(
+                &mut facts,
+                &mut ids,
+                format!("flag-binary-{label}"),
+                DomainFact::Binary { var: label },
+            );
+        }
+    }
+    for product in graph.products() {
+        let width = product.width.max(1);
+        let base = one().shl(width as u64);
+        let product_var = format!("product@{}", product.id);
+        push_asserted_unique(
+            &mut facts,
+            &mut ids,
+            format!("product-interval-{}", product.id),
+            DomainFact::ProductInterval {
+                x: product.left.clone(),
+                y: product.right.clone(),
+                z: product_var.clone(),
+            },
+        );
+        let mut lhs = BTreeMap::new();
+        lhs.insert(product_var, one());
+        lhs.insert(product.low.clone(), zero().sub(&one()));
+        lhs.insert(product.high.clone(), base.neg());
+        push_asserted_unique(
+            &mut facts,
+            &mut ids,
+            format!("product-affine-{}", product.id),
+            DomainFact::Affine {
+                lhs,
+                constant: zero(),
+                relation: AffineRel::Eq,
+            },
+        );
+    }
+    Ok(Some(propagate(facts)?))
+}
+
+/// Exact reduction of the forward-Montgomery factor obligation
+/// `2^exponent = q*modulus + r` at the actual modulus. The quotient and
+/// remainder values and the determined-variable elimination are measured for
+/// the real target modulus.
+pub fn propagate_forward_mont_obligation(
+    exponent: u64,
+    modulus: &BigInt,
+) -> Result<PropagationOutcome, PropagationError> {
+    if exponent == 0 || modulus.sign() <= 0 {
+        return err(PropagationError::MalformedInput {
+            id: "forward-mont".to_string(),
+            detail: "exponent must be positive and modulus positive".to_string(),
+        });
+    }
+    let two_pow = one().shl(exponent);
+    let facts = vec![
+        asserted(
+            "fm:modulus",
+            DomainFact::Value {
+                var: "p".to_string(),
+                value: modulus.clone(),
+            },
+        ),
+        asserted(
+            "fm:two-pow-w",
+            DomainFact::Value {
+                var: "two_pow_w".to_string(),
+                value: two_pow,
+            },
+        ),
+        asserted(
+            "fm:factor-quotient",
+            DomainFact::QuotientRelation {
+                dividend: "two_pow_w".to_string(),
+                divisor: "p".to_string(),
+                quotient: "factor_q".to_string(),
+                remainder: "factor_r".to_string(),
+            },
+        ),
+    ];
+    propagate(facts)
+}
+
+/// Record a propagation outcome in the shared construction context. All
+/// derivations were checked by `propagate`; the outcome summary, counts and
+/// dependency are recorded and a fixed point discharges its residual.
+pub fn record_propagation_in_context(
+    context: &mut ConstructionContext,
+    label: &str,
+    outcome: &PropagationOutcome,
+) -> Result<(), crate::tools::construction_context::ContextRefusal> {
+    let summary = outcome.to_json(false);
+    let text = json::encode(&summary);
+    let digest = sha256_hex(text.as_bytes());
+    context.record_semantics(&format!("propagation:{label}:{digest}"), &text)?;
+    context.record_exact_int(
+        &format!("propagation.derived:{digest}"),
+        outcome.derived_count as i128,
+    )?;
+    context.record_exact_int(
+        &format!("propagation.eliminated:{digest}"),
+        outcome.eliminated_variables.len() as i128,
+    )?;
+    let node = format!("propagation:{label}:{digest}");
+    context.record_dependency(&node, "certified-constraint-propagation", &digest, &[])?;
+    let residual = format!("propagation:{label}:{digest}:residual");
+    context.open_residual(
+        &residual,
+        "certified-constraint-propagation",
+        &format!("status={}", outcome.status),
+    )?;
+    if outcome.status == "fixed_point" {
+        context.discharge_residual(&residual, "checked fixed point")?;
+    } else {
+        let detail = outcome
+            .obstruction
+            .as_ref()
+            .map(|obstruction| obstruction.domain_class_token.clone())
+            .unwrap_or_else(|| outcome.status.clone());
+        context.mark_residual(&residual, &detail)?;
+    }
+    Ok(())
 }

@@ -74,7 +74,17 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               fwd_dump_default_path fwd_dump_resolve fwd_dump_select_path \
               fwd_dump_write_to fwd_root_dump_resolve fwd_root_dump_select_path \
               fwd_root_dump_only fwd_root_dump \
-              fwd_elim_forms_proportional cap_added; do
+              fwd_elim_forms_proportional cap_added \
+              FWD_BITVAL_INT_EQ_ONE FWD_BITVAL_INT_EQ_ZERO FWD_WORD_NE_01 \
+              FWD_SELECT_WORD_BOOL FWD_SELECT_WORD_GEN \
+              FWD_SELECT_WORD_NEG_GEN FWD_SELECT_WORD_EQ \
+              FWD_LIMB_SELECT_LEMMA FWD_BINARY_PRODUCT_LEMMA \
+              fwd_mod_max_rows fwd_mod_max_columns fwd_modular_reduce \
+              fwd_chain_base fwd_chain_max_chains fwd_chain_max_length \
+              fwd_chain_max_added fwd_build_carry_chains fwd_chain_combine \
+              fwd_compress_carry_chains fwd_select_mask_parts \
+              fwd_select_word_parts fwd_row_forced_value \
+              fwd_select_resolve_rows fwd_split_limit; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2
     exit 1

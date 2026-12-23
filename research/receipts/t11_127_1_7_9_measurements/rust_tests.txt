@@ -1,0 +1,64 @@
+     Running tests/t11_127_branch53_elimination.rs (target/debug/deps/t11_127_branch53_elimination-2f08c87290673321)
+running 3 tests
+test branch33_joint_elimination_drops_all_bad_binaries_and_closes_mod_p ... ok
+test root_dump_without_pin_forcing_is_not_a_root_certificate ... ok
+test saved_refusal_dump_joint_elimination_reports_22_verified_multipliers ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.78s
+     Running tests/t11_127_construction_boundary.rs (target/debug/deps/t11_127_construction_boundary-939120cb00bdb739)
+running 5 tests
+test committed_declaration_matches_default_and_validates ... ok
+test refuses_bad_discovery_logs_and_cycles ... ok
+test refuses_missing_unknown_and_domain_specific_primitives ... ok
+test refuses_unrecorded_or_planless_bridge_violations_and_schema_drift ... ok
+test resolved_bridge_entries_pass_and_stale_or_present_tokens_fail ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/t11_127_part2_propagation.rs (target/debug/deps/t11_127_part2_propagation-e70489b273c6021b)
+running 6 tests
+test derivation_tamper_and_malformed_inputs_are_refused_fail_closed ... ok
+test every_domain_obstruction_is_exact_and_classified_by_dsfb_hook ... ok
+test fixed_point_propagates_all_eight_domains_and_eliminates_determined_variables ... ok
+test production_construction_steps_build_facts_from_real_decoded_instructions ... ok
+test production_forward_mont_obligation_reduces_at_the_actual_modulus ... ok
+test report_is_deterministic_schema_valid_and_measured ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/t11_127_part2_select.rs (target/debug/deps/t11_127_part2_select-6ae627d62d7a819b)
+running 6 tests
+test binary_product_linearisation_checks_inequalities_and_refuses_bad_inputs ... ok
+test chain_compression_refuses_tampered_values_cycles_and_unknown_kinds ... ok
+test chain_compression_replaces_add_sub_chains_and_limb_selects_within_split_cap ... ok
+test limb_select_lemma_is_proved_symbolically_and_concretely_2_to_9_and_12 ... ok
+test production_preflight_verifies_select_binary_product_and_chain_telescopes ... ok
+test report_is_deterministic_schema_valid_and_has_measured_totals ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/t11_136_14_decision_0036_audit.rs (target/debug/deps/t11_136_14_decision_0036_audit-ac8dc188dfebff8c)
+running 3 tests
+test committed_ledger_schema_fields_counts_and_git_universe ... ok
+test missing_fields_nonexistent_modules_and_bad_wiring_fail_closed ... ok
+test unlisted_module_wrong_attribution_and_stale_markdown_fail_closed ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+     Running tests/t11_137_2_modular_closure_solve.rs (target/debug/deps/t11_137_2_modular_closure_solve-fbb7e086a12cfc49)
+running 5 tests
+test t11_137_2_dump_matches_saved_digest_and_receipt_copy ... ok
+test t11_137_2_joint_modular_closure_certificate_verifies_independently ... ok
+test t11_137_2_modular_closure_has_no_target_modulus_or_atom_name_special_cases ... ok
+test t11_137_2_modular_mode_fails_closed_with_exact_remainder ... ok
+test t11_137_2_root_dump_matches_receipt_and_closes_with_exact_modular_combination ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.57s
+--- filtered t11_118_19 ---
+running 1 test
+test t11_127_9_propagation_runs_on_decoded_madd_and_records_in_construction_context ... T11_127_9_MADD facts=25 derived=0 iterations=1 eliminated=0 original_affine=11 remaining_affine=11 context_digest=77291cb53a8cac4e713be77c5c90c9a0e035dae119d40540c8690df531630e35
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+--- filtered tools_emit ---
+running 2 tests
+test arm_answers_are_byte_identical ... ok
+test x86_answers_are_byte_identical ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.27s
+--- filtered part2_propagation production ---
+running 2 tests
+test production_construction_steps_build_facts_from_real_decoded_instructions ... T11_127_9_CONSTRUCTION facts=44 derived=9 iterations=4 eliminated=0 original_affine=9 remaining_affine=9
+test production_forward_mont_obligation_reduces_at_the_actual_modulus ... T11_127_9_FORWARD_MONT facts=10 derived=7 iterations=3 eliminated=4 original_affine=0 remaining_affine=0
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+--- filtered part2_select production_preflight ---
+running 1 test
+test production_preflight_verifies_select_binary_product_and_chain_telescopes ... T11_127_7_PREFLIGHT carry_graph_built=true chains_checked=1 chains_symbolic_verified=1 intermediate_carries_cancelled=2 select_lemma=true binary_product=true limb_count_instances=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s

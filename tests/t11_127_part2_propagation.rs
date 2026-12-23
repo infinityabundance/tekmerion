@@ -6,8 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::Command;
 
-use tekmerion::tools::big_math::BigInt;
+use tekmerion::tools::big_math::{divmod, BigInt};
 use tekmerion::tools::constraint_propagation as cp;
+use tekmerion::tools::derive;
+use tekmerion::tools::disasm::parse_disassembly;
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::schema_validate;
 
@@ -289,4 +291,108 @@ fn report_is_deterministic_schema_valid_and_measured() {
     let parsed = json::parse_exact(&out.stdout).expect("cli json");
     validate_report(&parsed);
     assert_eq!(json::encode(&report), json::encode(&parsed));
+}
+
+fn madd_slice() -> Vec<derive::Step> {
+    let text = "\
+0000000000000000 <bignum_madd>:\n\
+   0: cbz x0, 0x90 <Lbignum_madd_end>\n\
+   4: mov x6, xzr\n\
+   8: mov x7, xzr\n\
+   c: mov x9, xzr\n\
+  10: ldr x8, [x1, x9, lsl #3]\n\
+  14: adds x6, x6, x8\n\
+  18: adcs x7, x7, xzr\n\
+  1c: adc x8, xzr, xzr\n\
+  20: add x11, x9, #0x1\n\
+  24: cmp x11, x2\n\
+  28: csel x12, x11, x2, lo\n\
+  2c: subs x11, x11, x4\n\
+  30: csel x11, x11, xzr, hs\n\
+  34: subs x10, x12, x11\n\
+  38: b.ls 0x74 <Lbignum_madd_innerend>\n\
+  3c: lsl x14, x11, #3\n\
+  40: add x14, x14, x3\n\
+  44: sub x15, x9, x12\n\
+  48: lsl x15, x15, #3\n\
+  4c: add x15, x15, x5\n\
+  50: ldr x11, [x14], #0x8\n\
+  54: ldr x12, [x15, x10, lsl #3]\n\
+  58: mul x13, x11, x12\n\
+  5c: umulh x11, x11, x12\n\
+  60: adds x6, x6, x13\n\
+  64: adcs x7, x7, x11\n\
+  68: adc x8, x8, xzr\n\
+  6c: subs x10, x10, #0x1\n\
+  70: b.ne 0x50 <Lbignum_madd_innerloop>\n\
+  74: str x6, [x1, x9, lsl #3]\n\
+  78: mov x6, x7\n\
+  7c: mov x7, x8\n\
+  80: add x9, x9, #0x1\n\
+  84: cmp x9, x0\n\
+  88: b.lo 0x10 <Lbignum_madd_outerloop>\n\
+  8c: mov x0, x6\n\
+  90: ret\n";
+    parse_disassembly(text)
+}
+
+#[test]
+fn production_forward_mont_obligation_reduces_at_the_actual_modulus() {
+    // p384 from the frozen development task (generic input; no special case).
+    let p = BigInt::from_decimal(
+        "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319",
+    )
+    .expect("p384");
+    let outcome = cp::propagate_forward_mont_obligation(384, &p).expect("propagation");
+    assert_eq!(outcome.status, "fixed_point");
+    assert!(outcome.obstruction.is_none());
+    assert!(outcome.derived_count > 0);
+    let two_pow = BigInt::one().shl(384);
+    let (quotient, remainder) = divmod(&two_pow, &p);
+    assert_eq!(value_of(&outcome, "factor_q"), Some(quotient));
+    assert_eq!(value_of(&outcome, "factor_r"), Some(remainder));
+    for fact in &outcome.facts {
+        cp::check_derivation(fact, &outcome.facts)
+            .unwrap_or_else(|error| panic!("derivation {} failed: {error}", fact.id));
+    }
+    println!(
+        "T11_127_9_FORWARD_MONT facts={} derived={} iterations={} eliminated={} original_affine={} remaining_affine={}",
+        outcome.facts.len(),
+        outcome.derived_count,
+        outcome.iterations,
+        outcome.eliminated_variables.len(),
+        outcome.original_affine_count,
+        outcome.remaining_affine_count
+    );
+}
+
+#[test]
+fn production_construction_steps_build_facts_from_real_decoded_instructions() {
+    let steps = madd_slice();
+    let outcome = cp::propagate_construction_steps("arm", &steps).expect("no malformed input");
+    if let Some(outcome) = outcome {
+        assert_eq!(
+            outcome.status, "fixed_point",
+            "decoded construction facts must close"
+        );
+        assert!(outcome.obstruction.is_none());
+        assert!(!outcome.facts.is_empty());
+        for fact in &outcome.facts {
+            cp::check_derivation(fact, &outcome.facts)
+                .unwrap_or_else(|error| panic!("derivation {} failed: {error}", fact.id));
+        }
+        println!(
+            "T11_127_9_CONSTRUCTION facts={} derived={} iterations={} eliminated={} original_affine={} remaining_affine={}",
+            outcome.facts.len(),
+            outcome.derived_count,
+            outcome.iterations,
+            outcome.eliminated_variables.len(),
+            outcome.original_affine_count,
+            outcome.remaining_affine_count
+        );
+    }
+    // Unknown architectures never invent facts.
+    assert!(cp::propagate_construction_steps("unknown", &steps)
+        .expect("unknown arch is not an input error")
+        .is_none());
 }

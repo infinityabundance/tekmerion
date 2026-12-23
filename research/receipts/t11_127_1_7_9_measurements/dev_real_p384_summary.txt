@@ -1,0 +1,7 @@
+301:    "checked": true,
+69970:    "tree_counters": {
+69971:      "branch_completions": 4,
+69972:      "max_binary_atoms_per_branch": 0,
+69973:      "outer_branches": 4,
+69974:      "split_nodes": 0
+69976:    "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338"

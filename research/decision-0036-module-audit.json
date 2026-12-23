@@ -411,24 +411,38 @@
       "wiring_evidence": []
     },
     {
-      "blocker": "Native prototype; wiring into the OCaml fwd_linearise_decoded bridge/emitter is blocked by the active T11.135.1 WIP and it is not on the verdict path.",
-      "integration_plan": "Wire the general pass into the bridge/emitter after the active OCaml work; keep the at-most-4 split cap, exact checks and no special cases.",
+      "blocker": "Wired into the production emit preflight over the decoded instruction stream; unsupported decoded instruction streams leave the carry graph unavailable (existing route), while the select lemma and binary-product checks are mandatory and fail-closed. The OCaml bridge pass is capped and fail-closed (fwd_split_limit=4).",
+      "integration_plan": "Integrated into emit.rs production construction preflight and the OCaml bridge linearisation; keep the at-most-4 split cap, exact checks, and no special cases.",
       "introduced_by_commit": "176ebe90c638820b7cbb99cc7578d7bdad175b0d",
       "path": "src/tools/conditional_select.rs",
-      "purpose": "Generic conditional-select, exact binary-product linearisation and native carry/borrow chain compression prototype.",
-      "status": "prototype_awaiting_integration",
+      "purpose": "Generic conditional-select, exact binary-product linearisation and native carry/borrow chain compression, wired into production construction preflight and the OCaml bridge.",
+      "status": "wired_production_path",
       "task": "T11.127.7",
-      "wiring_evidence": []
+      "wiring_evidence": [
+        {
+          "needle": "conditional_select::production_preflight",
+          "path": "src/tools/emit.rs"
+        }
+      ]
     },
     {
-      "blocker": "Native prototype consumed by CLI/tests and the prototype chain only; not wired into the production bridge or emitter.",
-      "integration_plan": "Integrate as the shared certified propagation engine in the typed construction context; retain typed derivation and fail-closed refusal.",
+      "blocker": "Wired into the production emit preflight and accumulator construction path over decoded facts (carry-graph facts optional when unavailable; madd relations and forward-Montgomery reduction mandatory and fail-closed) and recorded in the shared construction context. The OCaml bridge modular/chain passes are capped and fail-closed; no target or modulus special case.",
+      "integration_plan": "Integrated into emit.rs production construction preflight, accumulator construction, and the OCaml bridge linearisation; retain typed derivations and fail-closed refusal.",
       "introduced_by_commit": "176ebe90c638820b7cbb99cc7578d7bdad175b0d",
       "path": "src/tools/constraint_propagation.rs",
-      "purpose": "Unified certified constraint-propagation engine over typed domains with recorded derivation rules.",
-      "status": "prototype_awaiting_integration",
+      "purpose": "Unified certified constraint-propagation engine over typed domains with recorded derivation rules, wired into production construction and recorded in the shared construction context.",
+      "status": "wired_production_path",
       "task": "T11.127.9",
-      "wiring_evidence": []
+      "wiring_evidence": [
+        {
+          "needle": "constraint_propagation::propagate_madd_relations",
+          "path": "src/tools/emit.rs"
+        },
+        {
+          "needle": "constraint_propagation::propagate_construction_steps",
+          "path": "src/tools/emit.rs"
+        }
+      ]
     },
     {
       "blocker": "Consumed only by the constraint_propagation prototype and CLI/tests; not wired into production DSFB or bridge obstruction handling.",
@@ -531,9 +545,9 @@
   },
   "summary": {
     "diagnostic_tool": 15,
-    "prototype_awaiting_integration": 28,
+    "prototype_awaiting_integration": 26,
     "total": 45,
-    "wired_production_path": 1,
+    "wired_production_path": 3,
     "wired_shared_path": 1
   },
   "task": "T11.136.14"
