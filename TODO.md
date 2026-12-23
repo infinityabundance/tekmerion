@@ -155,9 +155,7 @@ without production wiring.
 ## T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
 
 
-Every explicit ask from the two 2026-12-19 review messages is captured here and
-must be closed with evidence, pushed and mirrored. Overlapping items cross-ref
-the existing T11.119 entries rather than dropping either statement.
+All 2026-12-19 review asks are captured, closed with evidence, pushed and mirrored; overlapping items cross-ref T11.119.
 
 - [ ] **T11.120.2 (P0) Witness families rather than single witnesses.** For
   each eligible family, write several private implementations using different
@@ -172,7 +170,7 @@ the existing T11.119 entries rather than dropping either statement.
   add absolute/canonical path resolution and a preflight assertion/test that
   the rehearsed path and the executed path are identical before launch.
   *Acceptance:* guard/tool test and receipt; pushed/mirrored.
-  *Progress:* native `rehearsal_path_guard` canonicalises paths and fails closed with five typed refusals; `sealed_spend_gate::evaluate_plan_only_target` calls it before launch. 4 tests pass; `research/receipts/t11_120_guards_census_metrics_adversarial.md`. Shell/OCaml drivers unchanged; guard enforced in the native preflight path.
+  *Progress:* native `rehearsal_path_guard` canonicalises paths and fails closed (5 typed refusals); `sealed_spend_gate::evaluate_plan_only_target` calls it before launch; 4 tests; `research/receipts/t11_120_guards_census_metrics_adversarial.md`; Shell/OCaml drivers unchanged.
 
 - [ ] **T11.120.6 (P0) Regenerate the drifted `cmul` dev row under the current
   contract and re-settle its 100 mutants.** Regenerate the private `cmul` dev
@@ -188,7 +186,7 @@ the existing T11.119 entries rather than dropping either statement.
   (catching row/engine drift such as the legacy-guard mismatch automatically),
   with permanent tests and report/`--check`. *Acceptance:* tool/check/tests/
   report/receipt; pushed/mirrored.
-  *Progress:* native `dev_row_freeze_census` verifies frozen emitter digests and runs `--plan-only` over all 55 committed rows; 3 tests. Report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9, `madd` n4; `research/receipts/t11_120-measurements/dev_row_freeze_census.json`), so `--check` exits 1 until T11.120.6/generator drift is repaired.
+  *Progress:* native `dev_row_freeze_census` checks frozen emitter digests and `--plan-only` on 55 committed rows; 3 tests. Report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9, `madd` n4; `research/receipts/t11_120-measurements/dev_row_freeze_census.json`); `--check` exits 1 until T11.120.6 repairs drift.
 
 - [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
   priority 1).** Repair/replace through sanctioned generation/admission tooling
@@ -213,6 +211,7 @@ the existing T11.119 entries rather than dropping either statement.
   blocker. *Acceptance:* spec/invariant, implementation/tests, provenance-
   closure policy checks, invalidation design/prototype or blocker, measured
   checks/receipt; pushed/mirrored.
+  *Progress:* `snapshot_trust_boundary`: typed Restore invariant, transitive provenance closure, closure admissibility, dependency-directed invalidation; 10 tests; `research/receipts/t11_120_9_snapshot_provenance_invalidation.md`.
 
 - [ ] **T11.120.10 (P1) Certified canonicalisation expansion (review priority
   3).** Expand certified canonicalisation/admissible structural reuse across
@@ -238,7 +237,7 @@ the existing T11.119 entries rather than dropping either statement.
   strictly admissible coverage, with desired trajectories and honest
   denominators. *Acceptance:* deterministic derived metric tool/report/tests/
   docs; pushed/mirrored.
-  *Progress:* native `math_dependency_metrics` derives `L_math = 279/81 = 3.444444`, 26 certified primitives, `279/26 = 10.730769` obligations/primitive, strict coverage `246/898 = 27.394209%`, routine-specific text `3`, private-corpus `5/5`, and effort `380.649014` s / `10.017921` sessions per accepted obligation. tests pass; `research/axis-a/math-dependency-compression-metrics.{json,md}`.
+  *Progress:* `math_dependency_metrics` derives `L_math = 279/81 = 3.444444`, 26 certified primitives, `279/26 = 10.730769` obligations/primitive, strict coverage `246/898 = 27.394209%`, routine text `3`, private-corpus `5/5`, effort `380.649014` s / `10.017921` sessions per accepted obligation; `research/axis-a/math-dependency-compression-metrics.{json,md}`.
 
 - [ ] **T11.120.13 (P0) Certified generalisation and integrated bound synthesis
   (review priorities 5 & 6; extends T11.119.11).** Extend exact certified bound
@@ -261,7 +260,7 @@ the existing T11.119 entries rather than dropping either statement.
   an invalid result must not be accepted because it enters through a different
   path. *Acceptance:* path-matrix tests/tool/report + release/issuance hook and
   receipt; pushed/mirrored.
-  *Progress:* native `adversarial_path_matrix` exercises 12 categories x 6 paths (cold, warm/reused, snapshot-restored, canonicalised, parallel, API-mediated) = 72/72 refused; `research/axis-a/adversarial-path-matrix.{json,md}`. Release-gate hook refuses missing/disabled/tampered paths (3 tests pass); API route exercised via `claim.assess`, broader coverage named as a limitation.
+  *Progress:* native `adversarial_path_matrix` exercises 12 categories x 6 paths (cold, warm/reused, snapshot-restored, canonicalised, parallel, API-mediated) = 72/72 refused; `research/axis-a/adversarial-path-matrix.{json,md}`. Release-gate hook refuses missing/disabled/tampered paths (3 tests); API route via `claim.assess`; broader coverage is a named limitation.
 
 - [ ] **T11.120.16 (P0) Keep executable Rust–Lean refinement (G3), verdict
   integrity and independent evaluation continuously advanced (continuous

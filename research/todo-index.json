@@ -10894,7 +10894,9 @@
       "id": "T11.120.9",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_120_9_snapshot_provenance_invalidation.md"
+      ],
       "section": "T11.120 \u2014 Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)",
       "source": "TODO.md",
       "status": "todo",

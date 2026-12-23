@@ -289,6 +289,7 @@ pub mod self_containment_status;
 pub mod session_budget;
 pub mod sha256;
 pub mod shift_ir;
+pub mod snapshot_trust_boundary;
 pub mod sparse_linear_bench;
 pub mod state;
 pub mod strict_endpoint;
