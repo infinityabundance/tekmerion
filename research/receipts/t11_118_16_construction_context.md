@@ -77,7 +77,7 @@ defines `ConstructionContext`, which owns:
   target/facts -> result dependency chain and a residual obligation
   (discharged only for an exactly replayed scaled solution; residual for typed
   refusals).
-- **Standalone incremental DSFB** (`tools/incremental_dsfb.rs`): includes the
+- **Standalone incremental DSFB (residual-directed discovery)** (`tools/incremental_dsfb.rs`): includes the
   shared context via `#[path]` and exposes `run_with_mode_in_context(...)`;
   `run_with_mode` delegates through a fresh development context. It records
   base target/facts/candidate/schedule semantics, dimension/step-cap exact
@@ -330,3 +330,9 @@ ba6cd136876d2f86ccff1698c0cc5702fb3f2a72fe750ebdd80ea8b53f847d54  tools/sparse_l
 
 No commit or push was performed; all edits are left in the working tree for the
 orchestrator.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

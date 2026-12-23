@@ -150,7 +150,7 @@ Feasible and done now:
 
 Exact blockers to moving this onto the production verdict/emitter path:
 1. **No HOL Light kernel-state serialisation/marshalling exists.** `research/sealed/math-state-snapshot-policy.json` (its `description`) and `math_state_snapshot.rs` state that the layered snapshot store does not marshal theorem values and makes no HOL kernel-speedup claim. A production snapshot producer that captures/restores actual kernel state is therefore unavailable in Rust or OCaml.
-2. **The production emitter/bridge is OCaml/HOL Light, and bridge work is active WIP.** `tools/bridge_fwd_mont.ml` and related OCaml bridge files are WIP and must not be edited by this task; there is no stable Rust production producer/admission hook to call `Restore` from, and the existing memory-reduction ledger records snapshots/canonicalisation/DSFB/dependency-directed invalidation as native prototypes not wired into the production emitter.
+2. **The production emitter/bridge is OCaml/HOL Light, and bridge work is active WIP.** `tools/bridge_fwd_mont.ml` and related OCaml bridge files are WIP and must not be edited by this task; there is no stable Rust production producer/admission hook to call `Restore` from, and the existing memory-reduction ledger records snapshots/canonicalisation/DSFB (residual-directed discovery)/dependency-directed invalidation as native prototypes not wired into the production emitter.
 3. **Equivalence establishment is limited to the existing certified procedures.** Only `Bound` and `Canonicalisation` objects have an independent replay equivalence procedure; for other kinds preservation requires byte-identical content (documented in `no-independent-equivalence`). Extending invalidation preservation to additional object classes requires new certified equivalence procedures (out of scope here).
 4. **Sealed/protected evaluation and kernel acceptance remain external.** This receipt proves the typed boundary, policy closure and invalidation logic on native fixtures; it does not claim a kernel-checked production theorem or a memory reduction on the verdict path. Wiring needs a Rust snapshot producer plus an admission call in the production route after the bridge WIP resolves.
 
@@ -191,3 +191,9 @@ All capped runs reported rc=0 and completed sequentially with `CARGO_BUILD_JOBS=
 - The acceleration-policy's allowed provenance origins and tier mapping are parsed from the committed policy documents; policy changes alter admissibility without code change.
 - The pre-existing `pending_repair_ledger_cli_api_parity` failure in `t11_131_7d_cache_prediction_snapshot_report_tools` is recorded but not fixed (unrelated to T11.120.9, untouched files).
 - No commit or push was performed.
+
+## Repository-state correction (T11.134.5)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the work was subsequently committed and is tracked in git.

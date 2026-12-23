@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 115,
-    "archive": 1564,
+    "active": 110,
+    "archive": 1569,
     "blocked": 100,
-    "done": 1564,
+    "done": 1569,
     "in_progress": 222,
-    "open": 2070,
+    "open": 2065,
     "open_backlog": 1955,
-    "todo": 1748,
+    "todo": 1743,
     "total": 3634
   },
   "duplicate_ids": [
@@ -9476,19 +9476,6 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
-      "id": "T11.116.12",
-      "kind": "active",
-      "original_id_present": true,
-      "receipts": [],
-      "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "/118.12 (P1) Recalibrate per-worker memory and scale workers to cores.** Re-set per-worker reservation from measured peak RSS plus margin (~1G rather than 4G) under the 16G aggr..."
-    },
-    {
-      "acceptance_present": true,
       "group": "T11.116",
       "id": "T11.116.12",
       "kind": "archive",
@@ -9502,6 +9489,21 @@
       "status": "done",
       "status_char": "x",
       "title": "(P0) Incremental DSFB residual intelligence.** Instead of rebuilding the whole certificate system after a new relationship, keep task-local algebraic state: incremental rank/nul..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.118",
+      "id": "T11.116.12",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md"
+      ],
+      "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
+      "source": "research/todo-archive/T11.118.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "/118.12 (P1) Recalibrate per-worker memory and scale workers to cores.** Re-set per-worker reservation from measured peak RSS plus margin (~1G rather than 4G) under the 16G aggr..."
     },
     {
       "acceptance_present": true,
@@ -10151,15 +10153,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.118",
       "id": "T11.118.11",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md",
+        "research/receipts/t11_118_11_canonicalisation_sequence_todo.md"
+      ],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.118.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Certified canonicalisation and proof-preserving equivalence recognition.** Canonicalise machine semantics/register names/ equivalent instructions, algebraic expressions, we..."
     },
     {
@@ -10207,15 +10212,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.118",
       "id": "T11.118.16",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_118_16_construction_context.md"
+      ],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.118.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Production integration and shared typed construction context.** Converge standalone tools (product-lattice, adaptive exact solver, incremental DSFB, caches, snapshot/canoni..."
     },
     {
@@ -10235,15 +10242,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.118",
       "id": "T11.118.18",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md",
+        "research/receipts/t11_118_18-entrypoint-rehearsal.json"
+      ],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.118.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Eligibility requires exact frozen production entry-point reachability.** Strengthen reserve eligibility to require a demonstrated same-shape private witness through the exa..."
     },
     {
@@ -10392,17 +10402,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.118",
       "id": "T11.118.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
         "research/receipts/t11_118_9_production_wiring.md"
       ],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.118.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) No new standalone prototype until wired into production and demonstrably useful.** Adopt and enforce the rule: no new prototype until an existing one is wired into the emit..."
     },
     {
@@ -13535,7 +13545,9 @@
       "id": "T11.137.3",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_intake_and_montmul_width_regression.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
       "source": "TODO.md",
       "status": "todo",
@@ -13548,7 +13560,9 @@
       "id": "T11.137.4",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_intake_and_montmul_width_regression.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
       "source": "TODO.md",
       "status": "todo",

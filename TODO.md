@@ -51,7 +51,9 @@ Every ask in the 2026-12-23 review is captured here; each closes only with a rec
 - [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s48` removed; the run now stops at the `carry_s48`/4-level split limit (~1.52 GiB). The remaining dump has 7 bad atoms: 4 carries (`carry_s48`, `carry_s47`, `carry_s35`, `carry_s34`), 2 32-bit halves of one value, and input `val a_3`. Input atoms can never be settled by case split; all 7 must cancel. *Acceptance:* generic cancellation of all 7 without splitting input atoms + offline dump result + live run verdict or exact blocker + receipt.
 - [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits.** Run the modular-closure linear solve modulo prime p on the refusal dump offline first: if the residual lies in the row span mod p, the multipliers are a kernel-checkable certificate with no splits; if not, name the exact missing fact for the self-fishing loop. If it works, put modular closure before every split. *Acceptance:* offline span-membership result (multipliers or exact missing fact) + generic implementation/tests + receipt.
 - [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are now refused with "decoded plan has no sound close" (n4/n6 reason `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 reason `montgomery-word-limb-count`), though widths 4..9 were kernel-checked last week. Find which change narrowed the recogniser (lost capability). *Acceptance:* commit evidence/root cause + generic sound restoration with tests and dev-row freeze census effect, or exact blocker + receipt.
+  *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 were kernel-checked via the separate OCaml `mont_help_widths.ml`/`mont_telescopes.ml` path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker recorded; no unsound restoration.
 - [ ] **T11.137.4 (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while keeping the Rust-only ban for creating/editing/relying on new Python and every other Python invocation, and preserving frozen oracles for provenance. *Acceptance:* AGENTS.md rule 11 amended unambiguously + receipt.
+  *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* AGENTS.md rule 11 amended with the sole read-only committed frozen-gate-oracle exception; Rust-only ban retained otherwise (diff in receipt §2).
 - [ ] **T11.137.5 (P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress reports reflect the order; work stays sequential.
 
 ---
@@ -64,37 +66,7 @@ audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
 without production wiring.
 
-*Progress (2026-12-22; receipt `research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`, decision 0036):* `.9` product-lattice adapter/v4 contract, `.11` canonicalisation/policy fence/`--canonical-preflight`, `.12` 1 GiB worker default + 4-worker selftest, `.18` private-witness reachability/`--plan-only` rehearsal. Blockers: emitter parity (`.9`/`.16`), OCaml WIP (`.13`), no spend (`.19`–`.21`); boxes open.
-
-- [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
-  and demonstrably useful.** Adopt and enforce the rule: no new prototype until
-  an existing one is wired into the emitter and either closes a row or speeds a
-  real sealed capture.  Immediate integration targets: port product-lattice
-  recognition into the Rust arithmetic-derive IR and connect it to the
-  `montmul`/`montsqr` route; migrate `bridge_fwd_mont.ml`/`bridge_cmul.ml` to
-  shared calculus or record deliberate separation; derive v4 eligibility fields
-  and emission from the same `MontOutputContract` so definitions cannot diverge.
-  *Acceptance:* production wiring + kernel/row-speed demonstration or precise
-  blocker, rule documented/enforced in process, tests; pushed/mirrored.
-  *Progress (2026-12-23; receipt `research/receipts/t11_118_9_production_wiring.md`):* emitter montmul/montsqr routes use the product-lattice adapter and shared `MontOutputContract`; `--lattice-preflight` additive; v4 validates via `derive_v4_mont_contract`; OCaml separation recorded; blocker: mixed product/reduction recognition needs a product-phase splitter.
-
-- [ ] **T11.118.11 (P0) Certified canonicalisation and proof-preserving
-  equivalence recognition.** Canonicalise machine semantics/register names/
-  equivalent instructions, algebraic expressions, weighted sums/products/
-  carries, relational systems/bases, reduction identities/residues, bounds,
-  DSFB obstruction spaces, obligations, certificates and construction graphs;
-  use hash-consing/e-graphs/equality saturation/congruence closure/polynomial/
-  normal forms/graph canonicalisation with proof-producing rewrites and
-  DSFB-guided search; sealed policy must prevent canonicalisation becoming a
-  retrieval channel for prohibited target knowledge.  Measure structural reuse
-  and correspondence-checking cost.  *Acceptance:* checked canonicalisation
-  prototype + equivalence tests + metrics/receipt; pushed/mirrored.
-
-- [ ] **T11.116.12/118.12 (P1) Recalibrate per-worker memory and scale workers to
-  cores.** Re-set per-worker reservation from measured peak RSS plus margin
-  (~1G rather than 4G) under the 16G aggregate budget so workers scale with
-  cores; measure real sealed-clean throughput and memory, keep isolation.
-  *Acceptance:* measured worker scaling/peak RSS/isolation tests; pushed/mirrored.
+*Progress (2026-12-23; receipt `research/receipts/t11_118_11_canonicalisation_sequence_todo.md`):* `.9`/`.11`/`.12`/`.16`/`.18` verified and archived to `research/todo-archive/T11.118.md`; remaining open `.13` (OCaml WIP), `.19`–`.21` (no spend/blocked).
 
 - [ ] **T11.118.13 (P1) Compositional width-parametric proof construction.**
   Prove per-limb/per-block lemmas once parametric in n (like `DEV_WC_TEL_N`) so
@@ -102,30 +74,6 @@ without production wiring.
   target the rising width exponent and enlarged closeable family; measure
   operation/wall time at widths 4–9+. *Acceptance:* real width-parametric
   conversion with measured scaling; pushed/mirrored.
-
-- [ ] **T11.118.16 (P0) Production integration and shared typed construction
-  context.** Converge standalone tools (product-lattice, adaptive exact solver,
-  incremental DSFB, caches, snapshot/canonicalisation) into the production
-  Rust/OCaml construction path through a shared typed construction context owning
-  canonical semantics, exact workspace, dependency graph, residual state and
-  permitted cache capabilities; standalone tools become consumers.  Acceptance
-  criterion: at least one fresh/unfamiliar implementation through the exact
-  production entry point to kernel-checked result or typed refusal, with no new
-  routine-specific proof text; measure accepted coverage and marginal cost.
-  *Acceptance:* concrete integration + end-to-end evidence or precise blocker;
-  pushed/mirrored.
-  *Progress (receipt `t11_118_16_construction_context.md`):* context
-  `src/tools/construction_context.rs` owns canonical semantics/workspace/graph/
-  residual/capabilities; consumers: product-lattice adapter, adaptive exact solver,
-  `tools/sparse_linear_cert.rs`, `tools/incremental_dsfb.rs`; fresh p521 plan
-  accepted, no-store typed-refused (`montgomery-no-result-store`); 5 tests; no kernel claim.
-
-- [ ] **T11.118.18 (P0) Eligibility requires exact frozen production entry-point
-  reachability.** Strengthen reserve eligibility to require a demonstrated
-  same-shape private witness through the exact frozen production entry point/
-  jail/spend driver, not just mathematical construction machinery; use private
-  witnesses only, never probe protected targets before preregistration.
-  *Acceptance:* eligibility rule/tooling/tests + rehearsal evidence; pushed/mirrored.
 
 - [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
   Integrate adaptive exact solver into actual arithmetic generation; integrate
