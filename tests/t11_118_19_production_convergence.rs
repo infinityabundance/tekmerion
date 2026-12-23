@@ -576,13 +576,10 @@ fn full_modular_cmul_tasks_route_through_the_production_entrypoint() {
             "P_CMUL_X86_N6_CORRECT",
         ),
     ] {
-        // Object-driven production route: `--op cmul` is explicit because the
-        // task-id registry deliberately keeps the ARM `cmul` token
-        // unconstructible (see `BIGNUM_OPS` / `SINGLE_OBJECT_OPS`).  The route
-        // is selected from the parsed conclusion (`class=const-mul-mod`).
+        // Production task-id route: `cmul` is registered generically in
+        // `BIGNUM_OPS`, so no explicit `--op` is needed.  The route is selected
+        // from the parsed conclusion (`class=const-mul-mod`).
         let args = vec![
-            "--op".to_string(),
-            "cmul".to_string(),
             "--query".to_string(),
             root.join(query).to_string_lossy().into_owned(),
             "--object".to_string(),

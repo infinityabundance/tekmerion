@@ -165,7 +165,8 @@ T11_118_19_DSFB discovered_relationships=2 closed=true
 ### 5. Full modular cmul production path
 
 **Status: production object-driven path works for ARM and x86 and refuses a
-product-bound guard; task-id registry routing remains a named blocker; no HOL
+product-bound guard; task-id registry routing was subsequently enabled (see
+follow-up `research/receipts/t11_118_19_cmul_registration.md`); no HOL
 kernel close.**
 
 - Object-driven production entry (`emit` / `emit_x86` with explicit `--op cmul`,
@@ -193,7 +194,11 @@ rc=1
   ARM query `000ccd0822010a00b067ef571e9b4c03ce4db37937d1be72e10eb202894ceb08`,
   x86 object `d8b2e960b7f7f2a585832ba3253b191fa5c59e5fbb06d239f99f340f88b46c78`,
   x86 query `447cfc09214566d5fd587e714189c061a4cefdb8354f64d13c0af47fb10dc327`.
-- **Blocker (task-id registry):** adding `"cmul"` to `BIGNUM_OPS`
+- **Blocker (task-id registry) — superseded 2026-12-23:** the review overruled
+  this blocker; `cmul` is registered generically in `BIGNUM_OPS` in the
+  follow-up receipt, which refreshes the affected fixtures via written
+  `fixture_refresh` reasons and rehearses ARM/x86 through the plan-only spend
+  command. The original blocker text is kept for provenance: adding `"cmul"` to `BIGNUM_OPS`
   (`src/tools/emit.rs` around line 40226) would admit the 7 ARM `cmul` rows in
   `research/axis-a/coverage.csv` (changing `arm_registry_coverage` recognised
   counts 300/463 → 307/463 and the `rate_confidence_report` committed
@@ -349,8 +354,9 @@ above.
   admissible semantics (and fact-set/residual helpers).
 - `src/tools/arith_derive/mod.rs` — re-exports.
 - `src/tools/emit.rs` — accumulator arithmetic generation constructs and uses
-  the shared context; trace prints context summary. (`cmul` was deliberately
-  **not** added to `BIGNUM_OPS`; see blocker in §5.)
+  the shared context; trace prints context summary. (`cmul` was **not** added
+  to `BIGNUM_OPS` in this commit; see the blocker in §5 and its superseding
+  follow-up receipt `t11_118_19_cmul_registration.md`.)
 - `src/tools/acceleration_policy.rs` — firing-control policy/mode validation and
   cold/warm semantic equivalence fields.
 - `src/tools/checker_refinement.rs` — ten executable G3 acceptance obligations

@@ -40277,6 +40277,7 @@ const BIGNUM_OPS: &[&str] = &[
     "half",
     "sqr",
     "mul",
+    "cmul",
     "mod",
 ];
 
@@ -42741,6 +42742,23 @@ mod arm_registry_coverage_tests {
         for (task, token) in CENSUS_TOKENS {
             assert_eq!(op_of(task).as_deref(), Ok(*token), "task {task:?}");
         }
+    }
+
+    #[test]
+    fn cmul_is_admitted_generically_on_both_architectures() {
+        // The `cmul` token is a shared BIGNUM_OPS family token, admitted from
+        // the task grammar and from an object stem; no modulus, limb count or
+        // task id appears.
+        for (task, token) in [
+            ("arm.bignum_cmul_devfam.BIGNUM_CMUL_DEVFAM_CORRECT", "cmul"),
+            ("x86.bignum_cmul_devfam.BIGNUM_CMUL_DEVFAM_CORRECT", "cmul"),
+        ] {
+            assert_eq!(op_of(task).as_deref(), Ok(token), "task {task:?}");
+        }
+        assert_eq!(
+            op_from_object(std::path::Path::new("/tmp/bignum_cmul_devfam.o")),
+            Some("cmul".to_string())
+        );
     }
 
     #[test]

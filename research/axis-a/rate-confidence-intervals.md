@@ -29,7 +29,7 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 | `reserve1_proved` | 0/4 | 0.000000 | [0.000000, 0.489891] | `protected-reserve-attempt` |
 | `reserve2_emitted` | 3/3 | 1.000000 | [0.438503, 1.000000] | `protected-reserve-attempt` |
 | `reserve_v4_contract_supported` | 5/33 | 0.151515 | [0.066505, 0.309199] | `census` |
-| `arm_registry_recognised` | 300/463 | 0.647948 | [0.603389, 0.690073] | `census` |
+| `arm_registry_recognised` | 307/463 | 0.663067 | [0.618828, 0.704622] | `census` |
 | `sealed_census_registry_recognised` | 18/18 | 1.000000 | [0.824121, 1.000000] | `census` |
 | `sealed_pilot_single_attempt_success` | 0/12 | 0.000000 | [0.000000, 0.242494] | `development-fixture-census` |
 | `sealed_population2_single_attempt_success` | 0/35 | 0.000000 | [0.000000, 0.098901] | `development-fixture-census` |
@@ -213,11 +213,11 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 ### `arm_registry_recognised` — ARM coverage rows recognised by emitter operation registry
 
-- Rate: **300/463** = 0.647948; 95% Wilson CI **[0.603389, 0.690073]** (z=1.95996398454).
+- Rate: **307/463** = 0.663067; 95% Wilson CI **[0.618828, 0.704622]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 300 recognised of 463 ARM rows, 163 missing.
+- Scope: ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 307 recognised of 463 ARM rows, 156 missing.
 - Sources:
-  - `research/axis-a/arm-registry-coverage.json`; field summary.recognised / summary.arm_rows (summary.missing=163)
+  - `research/axis-a/arm-registry-coverage.json`; field summary.recognised / summary.arm_rows (summary.missing=156)
   - `research/axis-a/arm-registry-coverage.md`; line(s) 6
 - Notes: Registry admission census only; no control-flow-close or kernel claim.
 

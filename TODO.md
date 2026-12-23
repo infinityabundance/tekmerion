@@ -89,19 +89,17 @@ without production wiring.
   coverage progression toward 898/898. *Acceptance:* concrete checked
   integration/measurement or named blocker; no prototype-only claim;
   pushed/mirrored.
-  *Progress (2026-12-23; receipt `research/receipts/t11_118_19_production_convergence.md`):*
+  *Progress (2026-12-23; receipts `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):*
   adaptive solver wired into accumulator arithmetic generation; sealed
   acceleration firing control/policy equivalence; 10 executable G3
-  obligations pass (formal refinement open); faithful DSFB discovery; object-
-  driven ARM/x86 cmul route checked; memory-layout policy measured (44,480 ppm
-  matched; Rust layout on solver path blocker); real cmul lifecycle measured
-  (111 instructions, 0 unsupported, 834-byte tactic); protected evaluation not
-  probed; coverage unchanged 279/898; 8 new + lib 1372 tests pass; box open.
-  *Review correction (2026-12-23):* overrule the cmul blocker. Required:
-  register `cmul` in `BIGNUM_OPS`, update affected fixture with written
-  `fixture_refresh` reason, rehearse through the real spend command (no
-  protected spend); update docs where the blocker is stated (recorded here).
-  Box stays open until performed.
+  obligations pass (formal refinement open); faithful DSFB discovery; `cmul`
+  registered generically in `BIGNUM_OPS`, ARM 300→307 recognised and
+  coverage/rate-confidence fixtures refreshed via `fixture_refresh`; spend-gate
+  plan-only rehearsal accepted ARM/x86 `const-mul-mod` (no protected spend);
+  memory-layout policy measured (44,480 ppm matched; Rust layout on solver
+  path blocker); real cmul lifecycle measured (111 instructions, 0 unsupported,
+  834-byte tactic); protected evaluation not probed; coverage unchanged
+  279/898; 8 new + lib 1373 tests pass; box open on remaining sub-priorities.
 
 - [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, arithmetic families, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
 

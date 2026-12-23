@@ -1,0 +1,17 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "Refresh the pending-repair ledger parity fixtures after T11.118.19/cmul registration changed src/tools/emit.rs (hash and line numbers), shifting the sanctioned pending_repair_ledger --write output while the 33 pending rows, identifiers and official coverage (279/898) are unchanged.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_7d/pending_repair/expected_report.json",
+      "source": "research/axis-a/self-containment-pending-repair.json",
+      "reason": "T11.118.19 cmul registration edited src/tools/emit.rs, moving the recorded emit.rs sha256 and declaration/occurrence line numbers in the sanctioned pending_repair_ledger --write output; refreshed from the native tool output. Pending row count (33), identifiers and official coverage (279/898) are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_7d/pending_repair/expected_report.md",
+      "source": "research/axis-a/self-containment-pending-repair.md",
+      "reason": "T11.118.19 cmul registration: matching markdown ledger refreshed from the native pending_repair_ledger --write output after the emit.rs digest and line-number drift; counts and blockers are unchanged."
+    }
+  ]
+}

@@ -523,15 +523,15 @@
     },
     {
       "id": "arm_registry_recognised",
-      "k": 300,
+      "k": 307,
       "kind": "census",
       "label": "ARM coverage rows recognised by emitter operation registry",
       "n": 463,
       "notes": "Registry admission census only; no control-flow-close or kernel claim.",
-      "scope": "ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 300 recognised of 463 ARM rows, 163 missing.",
+      "scope": "ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 307 recognised of 463 ARM rows, 156 missing.",
       "source": [
         {
-          "field": "summary.recognised / summary.arm_rows (summary.missing=163)",
+          "field": "summary.recognised / summary.arm_rows (summary.missing=156)",
           "path": "research/axis-a/arm-registry-coverage.json"
         },
         {
@@ -543,9 +543,9 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.647948164147,
-        "high": 0.690072681915,
-        "low": 0.603388829293,
+        "estimate": 0.663066954644,
+        "high": 0.704622092573,
+        "low": 0.618828186203,
         "z": 1.95996398454
       }
     },

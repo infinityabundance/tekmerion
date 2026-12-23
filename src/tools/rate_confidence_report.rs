@@ -707,7 +707,8 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
     let asum = get_path(&arm, &["summary"])?;
     let k_arm = json_int(asum, &["recognised"])?;
     let n_arm = json_int(asum, &["arm_rows"])?;
-    if k_arm + json_int(asum, &["missing"])? != n_arm {
+    let missing_arm = json_int(asum, &["missing"])?;
+    if k_arm + missing_arm != n_arm {
         return Err("arm registry counts inconsistent".into());
     }
     let arm_md = "research/axis-a/arm-registry-coverage.md";
@@ -717,18 +718,25 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
         k_arm,
         n_arm,
         "census",
-        "ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): 300 recognised of 463 ARM rows, 163 missing.",
+        &format!(
+            "ARM rows in coverage.csv admitted to the emitter operation registry (not a close and not a checked theorem): {k_arm} recognised of {n_arm} ARM rows, {missing_arm} missing."
+        ),
         vec![
             src(
                 arm_path,
-                Some("summary.recognised / summary.arm_rows (summary.missing=163)"),
+                Some(&format!(
+                    "summary.recognised / summary.arm_rows (summary.missing={missing_arm})"
+                )),
                 None,
                 None,
             )?,
             src(
                 arm_md,
                 None,
-                Some(&[ctx.find_line_one(arm_md, "- Recognised: **300/463**")?]),
+                Some(&[ctx.find_line_one(
+                    arm_md,
+                    &format!("- Recognised: **{k_arm}/{n_arm}**"),
+                )?]),
                 None,
             )?,
         ],
