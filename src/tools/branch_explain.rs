@@ -3136,6 +3136,12 @@ pub enum EliminationMode {
     /// quotient/remainder rows, exact low-half mask rows, optional bounded
     /// pin-contradiction forcing and select-flag split cases.
     JointBinary,
+    /// T11.137.2 exact linear infeasibility over the dump rows and bounds:
+    /// rational interval propagation with provenance builds an explicit
+    /// weighted sum of rows/bounds whose left side cancels to zero and whose
+    /// right side is negative (Farkas-style certificate). If no contradiction
+    /// is found the result is reported as no-certificate, never as feasible.
+    LinearInfeasibility,
 }
 
 impl EliminationMode {
@@ -3145,6 +3151,7 @@ impl EliminationMode {
             EliminationMode::ResidualAffine => "residual_affine",
             EliminationMode::ModularClosure => "modular_closure",
             EliminationMode::JointBinary => "joint_binary",
+            EliminationMode::LinearInfeasibility => "linear_infeasibility",
         }
     }
 }
@@ -3204,6 +3211,658 @@ fn f_ceil(value: &Frac) -> Frac {
     } else {
         Frac::from_int(&quotient.add(&BigInt::one()))
     }
+}
+
+// ---------------------------------------------------------------------------
+// T11.137.2: exact linear infeasibility over the dump rows and bounds
+// ---------------------------------------------------------------------------
+//
+// Each derived bound carries the exact rational combination of the original
+// equality rows and bound inequalities that produces it.  When two derived
+// bounds of the same atom cross, adding their combinations cancels the atom:
+// the weighted sum of the original constraints has zero left side and a
+// strictly negative right side (`0 <= c` with `c < 0`, equivalently `1 <= 0`).
+// The combination is a Farkas certificate over the dump's exact linear
+// system; the verifier recomputes every coefficient and the right side from
+// the parsed dump, so no integer rounding or solver trust is involved.
+
+#[derive(Clone, Debug, Default)]
+struct LinearProof {
+    /// Multipliers on the dump's equality rows (row index in `parsed.rows`).
+    equalities: BTreeMap<usize, Frac>,
+    /// Nonnegative multipliers on the original bound inequalities.
+    /// Key `(atom, 0)` is the lower bound `-atom <= -lo`; key `(atom, 1)` is
+    /// the upper bound `atom <= hi`.
+    inequalities: BTreeMap<(i64, u8), Frac>,
+}
+
+impl LinearProof {
+    fn equality(row: usize, multiplier: Frac) -> LinearProof {
+        let mut proof = LinearProof::default();
+        if !multiplier.is_zero() {
+            proof.equalities.insert(row, multiplier);
+        }
+        proof
+    }
+
+    fn inequality(atom: i64, side: u8, multiplier: Frac) -> LinearProof {
+        let mut proof = LinearProof::default();
+        if !multiplier.is_zero() {
+            proof.inequalities.insert((atom, side), multiplier);
+        }
+        proof
+    }
+
+    fn add_equality(&mut self, row: usize, multiplier: Frac) {
+        if multiplier.is_zero() {
+            return;
+        }
+        let next = match self.equalities.get(&row) {
+            Some(old) => old.add(&multiplier),
+            None => multiplier,
+        };
+        if next.is_zero() {
+            self.equalities.remove(&row);
+        } else {
+            self.equalities.insert(row, next);
+        }
+    }
+
+    fn add_inequality(&mut self, atom: i64, side: u8, multiplier: Frac) {
+        if multiplier.is_zero() {
+            return;
+        }
+        let key = (atom, side);
+        let next = match self.inequalities.get(&key) {
+            Some(old) => old.add(&multiplier),
+            None => multiplier,
+        };
+        if next.is_zero() {
+            self.inequalities.remove(&key);
+        } else {
+            self.inequalities.insert(key, next);
+        }
+    }
+
+    fn add_scaled(&mut self, other: &LinearProof, scale: &Frac) {
+        if scale.is_zero() {
+            return;
+        }
+        for (row, coeff) in &other.equalities {
+            self.add_equality(*row, coeff.mul(scale));
+        }
+        for ((atom, side), coeff) in &other.inequalities {
+            self.add_inequality(*atom, *side, coeff.mul(scale));
+        }
+    }
+
+    fn merged(&self, other: &LinearProof) -> LinearProof {
+        let mut out = self.clone();
+        out.add_scaled(other, &fone());
+        out
+    }
+}
+
+#[derive(Clone, Debug)]
+struct LinearConflict {
+    proof: LinearProof,
+    atom: i64,
+    lo: Frac,
+    hi: Frac,
+    rounds: usize,
+    tightenings: usize,
+}
+
+fn linear_conflict_if_crossed(
+    lo: &BTreeMap<i64, Frac>,
+    hi: &BTreeMap<i64, Frac>,
+    lo_proof: &BTreeMap<i64, LinearProof>,
+    hi_proof: &BTreeMap<i64, LinearProof>,
+    atom: i64,
+    rounds: usize,
+    tightenings: usize,
+) -> Option<LinearConflict> {
+    let (Some(l), Some(h)) = (lo.get(&atom), hi.get(&atom)) else {
+        return None;
+    };
+    if h >= l {
+        return None;
+    }
+    let (Some(lp), Some(hp)) = (lo_proof.get(&atom), hi_proof.get(&atom)) else {
+        return None;
+    };
+    Some(LinearConflict {
+        proof: hp.merged(lp),
+        atom,
+        lo: l.clone(),
+        hi: h.clone(),
+        rounds,
+        tightenings,
+    })
+}
+
+/// Rational interval propagation with exact provenance.  No floor/ceiling
+/// rounding is applied: every step is a rational linear consequence of rows
+/// and bounds, so a crossing bound yields a directly checkable certificate.
+fn linear_infeasibility_proof(parsed: &ParsedDump) -> Option<LinearConflict> {
+    let mut lo: BTreeMap<i64, Frac> = BTreeMap::new();
+    let mut hi: BTreeMap<i64, Frac> = BTreeMap::new();
+    let mut lo_proof: BTreeMap<i64, LinearProof> = BTreeMap::new();
+    let mut hi_proof: BTreeMap<i64, LinearProof> = BTreeMap::new();
+    for atom in parsed.bounds.sorted_keys() {
+        let Some(bound) = parsed.bounds.get(atom) else {
+            continue;
+        };
+        if let Some(value) = &bound.lo {
+            lo.insert(atom, value.clone());
+            lo_proof.insert(atom, LinearProof::inequality(atom, 0, fone()));
+        }
+        if let Some(value) = &bound.hi {
+            hi.insert(atom, value.clone());
+            hi_proof.insert(atom, LinearProof::inequality(atom, 1, fone()));
+        }
+    }
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(conflict) =
+            linear_conflict_if_crossed(&lo, &hi, &lo_proof, &hi_proof, atom, 0, 0)
+        {
+            return Some(conflict);
+        }
+    }
+    let mut changed = true;
+    let mut rounds = 0usize;
+    let mut tightenings = 0usize;
+    const MAX_ROUNDS: usize = 100;
+    while changed && rounds < MAX_ROUNDS {
+        rounds += 1;
+        changed = false;
+        for (row_index, (terms, constant)) in parsed.rows.iter().enumerate() {
+            for (x, kx) in terms.iter() {
+                if kx.is_zero() {
+                    continue;
+                }
+                // Upper bound: x <= -c/kx + sum_a q_a * bound(a), q_a = -ka/kx.
+                let mut ok = true;
+                let mut rhs_hi = constant.neg().div(kx);
+                let mut proof_hi = LinearProof::equality(row_index, fone().div(kx));
+                for (a, ka) in terms.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let q = ka.neg().div(kx);
+                    if q.is_zero() {
+                        continue;
+                    }
+                    if !q.is_negative() {
+                        match (hi.get(a).cloned(), hi_proof.get(a).cloned()) {
+                            (Some(value), Some(proof)) => {
+                                rhs_hi = rhs_hi.add(&q.mul(&value));
+                                proof_hi.add_scaled(&proof, &q);
+                            }
+                            _ => {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    } else {
+                        match (lo.get(a).cloned(), lo_proof.get(a).cloned()) {
+                            (Some(value), Some(proof)) => {
+                                rhs_hi = rhs_hi.add(&q.mul(&value));
+                                proof_hi.add_scaled(&proof, &q.neg());
+                            }
+                            _ => {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if ok {
+                    let tighter = hi.get(x).map(|old| rhs_hi < *old).unwrap_or(true);
+                    if tighter {
+                        hi.insert(*x, rhs_hi.clone());
+                        hi_proof.insert(*x, proof_hi);
+                        changed = true;
+                        tightenings += 1;
+                    }
+                    if let Some(conflict) = linear_conflict_if_crossed(
+                        &lo,
+                        &hi,
+                        &lo_proof,
+                        &hi_proof,
+                        *x,
+                        rounds,
+                        tightenings,
+                    ) {
+                        return Some(conflict);
+                    }
+                }
+                // Lower bound: -x <= c/kx + sum_a p_a * bound(a), p_a = ka/kx.
+                let mut ok = true;
+                let mut rhs_neg = constant.div(kx);
+                let mut proof_lo = LinearProof::equality(row_index, fone().div(kx).neg());
+                for (a, ka) in terms.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let p = ka.div(kx);
+                    if p.is_zero() {
+                        continue;
+                    }
+                    if !p.is_negative() {
+                        match (hi.get(a).cloned(), hi_proof.get(a).cloned()) {
+                            (Some(value), Some(proof)) => {
+                                rhs_neg = rhs_neg.add(&p.mul(&value));
+                                proof_lo.add_scaled(&proof, &p);
+                            }
+                            _ => {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    } else {
+                        match (lo.get(a).cloned(), lo_proof.get(a).cloned()) {
+                            (Some(value), Some(proof)) => {
+                                rhs_neg = rhs_neg.add(&p.mul(&value));
+                                proof_lo.add_scaled(&proof, &p.neg());
+                            }
+                            _ => {
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if ok {
+                    let lo_new = rhs_neg.neg();
+                    let tighter = lo.get(x).map(|old| lo_new > *old).unwrap_or(true);
+                    if tighter {
+                        lo.insert(*x, lo_new.clone());
+                        lo_proof.insert(*x, proof_lo);
+                        changed = true;
+                        tightenings += 1;
+                    }
+                    if let Some(conflict) = linear_conflict_if_crossed(
+                        &lo,
+                        &hi,
+                        &lo_proof,
+                        &hi_proof,
+                        *x,
+                        rounds,
+                        tightenings,
+                    ) {
+                        return Some(conflict);
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn linear_proof_add_coeff(coeffs: &mut BTreeMap<i64, Frac>, atom: i64, value: Frac) {
+    if value.is_zero() {
+        return;
+    }
+    let next = match coeffs.get(&atom) {
+        Some(old) => old.add(&value),
+        None => value,
+    };
+    if next.is_zero() {
+        coeffs.remove(&atom);
+    } else {
+        coeffs.insert(atom, next);
+    }
+}
+
+/// Independent exact replay of a proof over the parsed dump: every variable
+/// coefficient must cancel to zero, every inequality multiplier must be
+/// nonnegative, and the resulting right side must be strictly negative.
+fn verify_linear_proof(
+    parsed: &ParsedDump,
+    proof: &LinearProof,
+) -> Result<(Frac, usize, usize, usize), String> {
+    let mut coeffs: BTreeMap<i64, Frac> = BTreeMap::new();
+    let mut seen_atoms: BTreeSet<i64> = BTreeSet::new();
+    let mut rhs = fzero();
+    let mut eq_used = 0usize;
+    let mut ineq_used = 0usize;
+    for (row_index, multiplier) in &proof.equalities {
+        if multiplier.is_zero() {
+            continue;
+        }
+        let Some((terms, constant)) = parsed.rows.get(*row_index) else {
+            return Err(format!("certificate references missing row {row_index}"));
+        };
+        for (atom, coeff) in terms.iter() {
+            seen_atoms.insert(*atom);
+            linear_proof_add_coeff(&mut coeffs, *atom, multiplier.mul(coeff));
+        }
+        // Row statement: sum terms + constant = 0, i.e. sum terms = -constant.
+        rhs = rhs.add(&multiplier.mul(&constant.neg()));
+        eq_used += 1;
+    }
+    for ((atom, side), multiplier) in &proof.inequalities {
+        if multiplier.is_negative() {
+            return Err(format!(
+                "negative inequality multiplier on atom {atom} side {side}"
+            ));
+        }
+        if multiplier.is_zero() {
+            continue;
+        }
+        let Some(bound) = parsed.bounds.get(*atom) else {
+            return Err(format!("certificate references atom {atom} without bounds"));
+        };
+        if *side == 0 {
+            let Some(lo) = &bound.lo else {
+                return Err(format!(
+                    "certificate uses missing lower bound of atom {atom}"
+                ));
+            };
+            // Lower bound lo <= atom is the inequality -atom <= -lo.
+            seen_atoms.insert(*atom);
+            linear_proof_add_coeff(&mut coeffs, *atom, multiplier.neg());
+            rhs = rhs.add(&multiplier.mul(&lo.neg()));
+        } else {
+            let Some(hi) = &bound.hi else {
+                return Err(format!(
+                    "certificate uses missing upper bound of atom {atom}"
+                ));
+            };
+            // Upper bound atom <= hi.
+            seen_atoms.insert(*atom);
+            linear_proof_add_coeff(&mut coeffs, *atom, multiplier.clone());
+            rhs = rhs.add(&multiplier.mul(hi));
+        }
+        ineq_used += 1;
+    }
+    if let Some((atom, coeff)) = coeffs.iter().next() {
+        return Err(format!(
+            "weighted left side does not cancel: atom {atom} has coefficient {}",
+            f_string(coeff)
+        ));
+    }
+    if !rhs.is_negative() {
+        return Err(format!(
+            "weighted right side is not negative: {}",
+            f_string(&rhs)
+        ));
+    }
+    Ok((rhs, eq_used, ineq_used, seen_atoms.len()))
+}
+fn run_linear_infeasibility_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+) -> Json {
+    let conflict = linear_infeasibility_proof(parsed);
+    let bounded_atoms = parsed
+        .bounds
+        .sorted_keys()
+        .into_iter()
+        .filter(|atom| {
+            parsed
+                .bounds
+                .get(*atom)
+                .map(|bound| bound.lo.is_some() || bound.hi.is_some())
+                .unwrap_or(false)
+        })
+        .count();
+    let inequality_count = parsed
+        .bounds
+        .sorted_keys()
+        .into_iter()
+        .map(|atom| {
+            parsed
+                .bounds
+                .get(atom)
+                .map(|bound| usize::from(bound.lo.is_some()) + usize::from(bound.hi.is_some()))
+                .unwrap_or(0)
+        })
+        .sum::<usize>();
+    let system_json = Json::object([
+        ("variables", Json::UInt(parsed.atoms.len() as u64)),
+        ("equalities", Json::UInt(parsed.rows.len() as u64)),
+        ("inequalities", Json::UInt(inequality_count as u64)),
+        ("bounded_atoms", Json::UInt(bounded_atoms as u64)),
+    ]);
+    let Some(conflict) = conflict else {
+        return Json::object([
+            (
+                "schema",
+                Json::Str("tekmerion.branch-linear-infeasibility/1".to_string()),
+            ),
+            (
+                "source",
+                Json::object([
+                    ("file", Json::Str(path.to_string_lossy().into_owned())),
+                    ("sha256", Json::Str(digest.to_string())),
+                    ("bytes", Json::UInt(bytes.len() as u64)),
+                    (
+                        "header",
+                        Json::Obj(
+                            parsed
+                                .header
+                                .iter()
+                                .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                                .collect(),
+                        ),
+                    ),
+                ]),
+            ),
+            ("mode", Json::Str("linear_infeasibility".to_string())),
+            ("system", system_json),
+            (
+                "result",
+                Json::object([
+                    ("status", Json::Str("no_certificate_found".to_string())),
+                    ("infeasible", Json::Null),
+                    (
+                        "note",
+                        Json::Str(
+                            "rational interval propagation over the dump rows and bounds found no crossing bound; this reports no certificate, not rational feasibility"
+                                .to_string(),
+                        ),
+                    ),
+                ]),
+            ),
+            (
+                "authority",
+                Json::Str(
+                    "exact rational provenance propagation over dump rows and bounds; diagnostic only, not a kernel verdict"
+                        .to_string(),
+                ),
+            ),
+        ]);
+    };
+    let verification = verify_linear_proof(parsed, &conflict.proof);
+    let verified = verification.is_ok();
+    let verification_rhs = match &verification {
+        Ok((rhs, _, _, _)) => Some(rhs.clone()),
+        Err(_) => None,
+    };
+    let equality_multipliers = Json::Arr(
+        conflict
+            .proof
+            .equalities
+            .iter()
+            .map(|(row_index, multiplier)| {
+                Json::object([
+                    ("row", Json::UInt(*row_index as u64)),
+                    ("multiplier", f_json(multiplier)),
+                ])
+            })
+            .collect(),
+    );
+    let bound_multipliers = Json::Arr(
+        conflict
+            .proof
+            .inequalities
+            .iter()
+            .map(|((atom, side), multiplier)| {
+                let bound_value = parsed.bounds.get(*atom).and_then(|bound| {
+                    if *side == 0 {
+                        bound.lo.clone()
+                    } else {
+                        bound.hi.clone()
+                    }
+                });
+                Json::object([
+                    ("atom", Json::Int(*atom)),
+                    ("name", Json::Str(atom_expr(parsed, *atom))),
+                    (
+                        "side",
+                        Json::Str(if *side == 0 { "lower" } else { "upper" }.to_string()),
+                    ),
+                    (
+                        "bound",
+                        bound_value.as_ref().map(f_json).unwrap_or(Json::Null),
+                    ),
+                    ("multiplier", f_json(multiplier)),
+                ])
+            })
+            .collect(),
+    );
+    let rhs = verification_rhs.unwrap_or_else(fzero);
+    let rhs_neg = rhs.is_negative();
+    let normalized_scale = if rhs.is_zero() {
+        fzero()
+    } else {
+        fone().div(&rhs.neg())
+    };
+    let rhs_normalized = if rhs.is_zero() {
+        fzero()
+    } else {
+        rhs.mul(&normalized_scale)
+    };
+    let verification_json = match &verification {
+        Ok((rhs, eq_used, ineq_used, variables_checked)) => Json::object([
+            ("verified", Json::Bool(true)),
+            ("equality_rows_used", Json::UInt(*eq_used as u64)),
+            ("bound_inequalities_used", Json::UInt(*ineq_used as u64)),
+            ("multipliers_nonnegative", Json::Bool(true)),
+            ("lhs_cancelled_to_zero", Json::Bool(true)),
+            ("rhs", f_json(rhs)),
+            ("rhs_negative", Json::Bool(rhs.is_negative())),
+            ("variables_checked", Json::UInt(*variables_checked as u64)),
+            (
+                "recomputed_weighted_sum",
+                Json::Str(format!(
+                    "sum(lambda_i * row_i) + sum(mu_j * bound_j) = 0 <= {}",
+                    f_string(rhs)
+                )),
+            ),
+        ]),
+        Err(error) => Json::object([
+            ("verified", Json::Bool(false)),
+            ("error", Json::Str(error.clone())),
+        ]),
+    };
+    Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.branch-linear-infeasibility/1".to_string()),
+        ),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::Obj(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                            .collect(),
+                    ),
+                ),
+            ]),
+        ),
+        ("mode", Json::Str("linear_infeasibility".to_string())),
+        ("system", system_json),
+        (
+            "result",
+            Json::object([
+                (
+                    "status",
+                    Json::Str(
+                        if verified {
+                            "infeasible".to_string()
+                        } else {
+                            "certificate_failed_verification".to_string()
+                        },
+                    ),
+                ),
+                ("infeasible", Json::Bool(verified)),
+                (
+                    "contradiction_atom",
+                    Json::object([
+                        ("atom", Json::Int(conflict.atom)),
+                        ("name", Json::Str(atom_expr(parsed, conflict.atom))),
+                        ("derived_lower", f_json(&conflict.lo)),
+                        ("derived_upper", f_json(&conflict.hi)),
+                    ]),
+                ),
+                (
+                    "rounds",
+                    Json::UInt(conflict.rounds as u64),
+                ),
+                (
+                    "bound_tightenings",
+                    Json::UInt(conflict.tightenings as u64),
+                ),
+                (
+                    "certificate",
+                    Json::object([
+                        ("method", Json::Str("exact rational interval-propagation provenance over dump rows and bounds (no integer rounding)".to_string())),
+                        ("equality_multipliers", equality_multipliers),
+                        ("bound_multipliers", bound_multipliers),
+                        (
+                            "weighted_sum",
+                            Json::object([
+                                ("lhs", Json::Str("0".to_string())),
+                                ("rhs", f_json(&rhs)),
+                                ("rhs_negative", Json::Bool(rhs_neg)),
+                                (
+                                    "normalized_scale",
+                                    f_json(&normalized_scale),
+                                ),
+                                (
+                                    "normalized_rhs",
+                                    f_json(&rhs_normalized),
+                                ),
+                                (
+                                    "normalized_inequality",
+                                    Json::Str(format!(
+                                        "0 <= {}",
+                                        f_string(&rhs_normalized)
+                                    )),
+                                ),
+                                (
+                                    "equivalent_contradiction",
+                                    Json::Str("1 <= 0".to_string()),
+                                ),
+                            ]),
+                        ),
+                        ("verification", verification_json),
+                        ("verified", Json::Bool(verified)),
+                    ]),
+                ),
+            ]),
+        ),
+        (
+            "authority",
+            Json::Str(
+                "exact rational provenance propagation over dump rows and bounds; diagnostic only, not a kernel verdict"
+                    .to_string(),
+            ),
+        ),
+    ])
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -5150,6 +5809,45 @@ fn joint_tighten_hi(
     }
 }
 
+/// Tighten quotient/remainder derived bounds from the source word atom's
+/// actual bounds.  The semantics is `x = base*q + r`, `0 <= r < base`, with
+/// the source value a nonnegative word; when the source is known to fit in
+/// fewer than `k` bits the quotient is zero and the remainder inherits the
+/// source bound, and in general the monotone floor bounds propagate.  No atom
+/// names, routine names, moduli or widths are inspected.
+fn joint_tighten_qr_from_source(
+    bounds: &mut BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    xa: i64,
+    k: u64,
+    qa: i64,
+    ra: i64,
+) {
+    let (xlo, xhi) = joint_bounds_pair(bounds, xa);
+    let base = BigInt::one().shl(k);
+    let base_frac = fbig(&base);
+    let zero = fzero();
+    let lo_source = xlo.filter(|value| *value >= zero);
+    if let Some(lo) = &lo_source {
+        let qlo = f_floor(&lo.div(&base_frac));
+        joint_tighten_lo(bounds, qa, qlo);
+    }
+    if let Some(hi) = xhi.filter(|value| *value >= zero) {
+        let qhi = f_floor(&hi.div(&base_frac));
+        joint_tighten_hi(bounds, qa, qhi);
+        if let Some(qhi_eff) = joint_bounds_pair(bounds, qa).1 {
+            let lower = lo_source.clone().unwrap_or_else(fzero);
+            let rlo = lower.sub(&base_frac.mul(&qhi_eff));
+            if rlo > zero {
+                joint_tighten_lo(bounds, ra, f_ceil(&rlo));
+            }
+        }
+        let rcap = base_frac.sub(&fone());
+        if hi < rcap {
+            joint_tighten_hi(bounds, ra, hi);
+        }
+    }
+}
+
 fn joint_is_binary_atom(
     atom: i64,
     names: &BTreeMap<i64, String>,
@@ -5524,6 +6222,7 @@ fn joint_derive_word_rows(parsed: &ParsedDump) -> JointDerived {
                 }
                 joint_tighten_lo(&mut bounds, ra, fzero());
                 joint_tighten_hi(&mut bounds, ra, base_frac.sub(&fone()));
+                joint_tighten_qr_from_source(&mut bounds, xa, k, qa, ra);
                 let q_bounds = joint_bounds_json(&bounds, qa);
                 let r_bounds = joint_bounds_json(&bounds, ra);
                 let (added, row) = if qr_recorded.insert(rkey.clone()) {
@@ -5614,6 +6313,7 @@ fn joint_derive_word_rows(parsed: &ParsedDump) -> JointDerived {
                         joint_tighten_hi(&mut bounds, qa, fbig(&qmax));
                     }
                 }
+                joint_tighten_qr_from_source(&mut bounds, xa, k, qa, ra);
                 let q_bounds = joint_bounds_json(&bounds, qa);
                 let r_bounds = joint_bounds_json(&bounds, ra);
                 let (added, row) = if qr_recorded.insert(rkey.clone()) {
@@ -5718,6 +6418,14 @@ fn joint_derive_word_rows(parsed: &ParsedDump) -> JointDerived {
                 joint_tighten_lo(&mut bounds, ra, fzero());
                 joint_tighten_hi(&mut bounds, ra, base_frac.sub(&fone()));
                 joint_tighten_hi(&mut bounds, atom, fbig(&mask_val));
+                joint_tighten_qr_from_source(&mut bounds, xa, k, qa, ra);
+                let (rlo_tight, rhi_tight) = joint_bounds_pair(&bounds, ra);
+                if let Some(rlo) = rlo_tight {
+                    joint_tighten_lo(&mut bounds, atom, rlo);
+                }
+                if let Some(rhi) = rhi_tight {
+                    joint_tighten_hi(&mut bounds, atom, rhi);
+                }
                 let qr_added = if qr_recorded.insert(rkey.clone()) {
                     let terms = [(xa, fone()), (qa, base_frac.neg()), (ra, fone().neg())];
                     let (added, _) = maybe_add(
@@ -7125,6 +7833,11 @@ pub fn run_branch_elimination_experiment(
         .with_file(path)
     })?;
     validate_dump(&parsed, path)?;
+    if config.mode == EliminationMode::LinearInfeasibility {
+        return Ok(run_linear_infeasibility_experiment(
+            path, &bytes, &digest, &parsed,
+        ));
+    }
     let Some(base_residual) = parsed.residual.clone() else {
         return Ok(Json::object([
             (
@@ -7183,6 +7896,9 @@ pub fn run_branch_elimination_experiment(
             config,
             prepared.clone(),
         )?,
+        EliminationMode::LinearInfeasibility => {
+            unreachable!("linear infeasibility returned before residual dispatch")
+        }
         EliminationMode::JointBinary => {
             let Some(p) = modulus.as_ref() else {
                 return Err(BranchExplainError::new(

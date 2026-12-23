@@ -12,7 +12,7 @@ use tekmerion::tools::branch_explain::{
 use tekmerion::tools::json;
 
 fn usage() -> String {
-    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
+    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint|infeasibility] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
 }
 
 fn main() -> ExitCode {
@@ -37,6 +37,9 @@ fn main() -> ExitCode {
                     "affine" | "residual_affine" => EliminationMode::ResidualAffine,
                     "modular" | "modular_closure" => EliminationMode::ModularClosure,
                     "joint" | "joint_binary" => EliminationMode::JointBinary,
+                    "infeasibility" | "linear_infeasibility" => {
+                        EliminationMode::LinearInfeasibility
+                    }
                     other => {
                         eprintln!("branch_elim: unknown mode {other}");
                         return ExitCode::from(2);

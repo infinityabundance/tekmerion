@@ -1,0 +1,238 @@
+{
+  "authority": "exact rational provenance propagation over dump rows and bounds; diagnostic only, not a kernel verdict",
+  "mode": "linear_infeasibility",
+  "result": {
+    "bound_tightenings": 46,
+    "certificate": {
+      "bound_multipliers": [
+        {
+          "atom": 9,
+          "bound": "0",
+          "multiplier": "12554203470773361527671578846415332832204710888928069025792",
+          "name": "&(bitval carry_s11)",
+          "side": "upper"
+        },
+        {
+          "atom": 68,
+          "bound": "1",
+          "multiplier": "2",
+          "name": "&(bitval carry_s30)",
+          "side": "upper"
+        },
+        {
+          "atom": 69,
+          "bound": "1",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(bitval carry_s32)",
+          "side": "upper"
+        },
+        {
+          "atom": 70,
+          "bound": "1",
+          "multiplier": "1",
+          "name": "&(bitval carry_s33)",
+          "side": "upper"
+        },
+        {
+          "atom": 71,
+          "bound": "1",
+          "multiplier": "36893488147419103232",
+          "name": "&(bitval carry_s34)",
+          "side": "upper"
+        },
+        {
+          "atom": 72,
+          "bound": "1",
+          "multiplier": "680564733841876926926749214863536422912",
+          "name": "&(bitval carry_s35)",
+          "side": "upper"
+        },
+        {
+          "atom": 93,
+          "bound": "1",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(bitval carry_s7)",
+          "side": "upper"
+        },
+        {
+          "atom": 101,
+          "bound": "1",
+          "multiplier": "1",
+          "name": "&(bitval carry_s8)",
+          "side": "upper"
+        },
+        {
+          "atom": 117,
+          "bound": "18446744073709551615",
+          "multiplier": "36893488147419103232",
+          "name": "&(val a_3)",
+          "side": "upper"
+        },
+        {
+          "atom": 118,
+          "bound": "18446744073709551615",
+          "multiplier": "1361129467683753853853498429727072845824",
+          "name": "&(val a_4)",
+          "side": "upper"
+        },
+        {
+          "atom": 120,
+          "bound": "18446744073709551615",
+          "multiplier": "36893488147419103232",
+          "name": "&(val sum_s10)",
+          "side": "upper"
+        },
+        {
+          "atom": 128,
+          "bound": "18446744073709551615",
+          "multiplier": "680564733841876926926749214863536422912",
+          "name": "&(val sum_s11)",
+          "side": "upper"
+        },
+        {
+          "atom": 188,
+          "bound": "4294967294",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s30)",
+          "side": "upper"
+        },
+        {
+          "atom": 190,
+          "bound": "0",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s33)",
+          "side": "lower"
+        },
+        {
+          "atom": 191,
+          "bound": "0",
+          "multiplier": "2",
+          "name": "&(val sum_s34)",
+          "side": "lower"
+        },
+        {
+          "atom": 192,
+          "bound": "0",
+          "multiplier": "73786976294838206464",
+          "name": "&(val sum_s35)",
+          "side": "lower"
+        },
+        {
+          "atom": 193,
+          "bound": "0",
+          "multiplier": "2041694201525630780780247644590609268736",
+          "name": "&(val sum_s36)",
+          "side": "lower"
+        },
+        {
+          "atom": 221,
+          "bound": "18446744073709551615",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s8)",
+          "side": "upper"
+        },
+        {
+          "atom": 226,
+          "bound": "18446744073709551615",
+          "multiplier": "2",
+          "name": "&(val sum_s9)",
+          "side": "upper"
+        }
+      ],
+      "equality_multipliers": [
+        {
+          "multiplier": "2041694201525630780780247644590609268736",
+          "row": 97
+        },
+        {
+          "multiplier": "73786976294838206464",
+          "row": 98
+        },
+        {
+          "multiplier": "2",
+          "row": 99
+        },
+        {
+          "multiplier": "1/18446744073709551616",
+          "row": 100
+        },
+        {
+          "multiplier": "-680564733841876926926749214863536422912",
+          "row": 109
+        },
+        {
+          "multiplier": "-36893488147419103232",
+          "row": 110
+        },
+        {
+          "multiplier": "-2",
+          "row": 111
+        },
+        {
+          "multiplier": "-1/18446744073709551616",
+          "row": 112
+        },
+        {
+          "multiplier": "36893488147419103232",
+          "row": 121
+        },
+        {
+          "multiplier": "-37662610412320084583014736539245998496614132666784207077376",
+          "row": 262
+        }
+      ],
+      "method": "exact rational interval-propagation provenance over dump rows and bounds (no integer rounding)",
+      "verification": {
+        "bound_inequalities_used": 19,
+        "equality_rows_used": 10,
+        "lhs_cancelled_to_zero": true,
+        "multipliers_nonnegative": true,
+        "recomputed_weighted_sum": "sum(lambda_i * row_i) + sum(mu_j * bound_j) = 0 <= -1/18446744073709551616",
+        "rhs": "-1/18446744073709551616",
+        "rhs_negative": true,
+        "variables_checked": 25,
+        "verified": true
+      },
+      "verified": true,
+      "weighted_sum": {
+        "equivalent_contradiction": "1 <= 0",
+        "lhs": "0",
+        "normalized_inequality": "0 <= -1",
+        "normalized_rhs": "-1",
+        "normalized_scale": "18446744073709551616",
+        "rhs": "-1/18446744073709551616",
+        "rhs_negative": true
+      }
+    },
+    "contradiction_atom": {
+      "atom": 70,
+      "derived_lower": "1",
+      "derived_upper": "18446744073709551615/18446744073709551616",
+      "name": "&(bitval carry_s33)"
+    },
+    "infeasible": true,
+    "rounds": 4,
+    "status": "infeasible"
+  },
+  "schema": "tekmerion.branch-linear-infeasibility/1",
+  "source": {
+    "bytes": 39999,
+    "file": "/tmp/root_dump_s36_1.txt",
+    "header": {
+      "bad": "2",
+      "forced": "42",
+      "n_atoms": "297",
+      "n_bounds": "594",
+      "n_rows": "263",
+      "split": "2",
+      "tag": "root_state"
+    },
+    "sha256": "40a1920e39e7a38f66748234b480b09123c76bc73d84ac56e1f3ef270cdb1772"
+  },
+  "system": {
+    "bounded_atoms": 297,
+    "equalities": 263,
+    "inequalities": 594,
+    "variables": 297
+  }
+}

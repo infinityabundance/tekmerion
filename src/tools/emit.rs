@@ -38636,8 +38636,8 @@ fn split_x86_memory_terms(inner: &str) -> Vec<(i64, String)> {
 }
 
 /// Parse a memory operand into `(base register, constant offset)`.  Indexed or
-/// scaled addressing yields `offset = None` so callers can fail open rather
-/// than guess a limb offset.
+/// scaled addressing yields `offset = None` so the plan-only gate can refuse
+/// rather than guess a limb offset.
 fn parse_output_memory_operand(text: &str, arm: bool) -> Option<OutputMemoryOperand> {
     let open = text.find('[')?;
     let close = text.rfind(']')?;
@@ -38851,8 +38851,9 @@ fn pointer_canonical_64(operand: &str) -> Option<String> {
 /// the routine is written by the decoded instructions.  The result pointer is
 /// recovered from `C_ARGUMENTS` by ABI order (no task/routine/target names);
 /// direct and copied pointer bases with constant store offsets are tracked.
-/// Addressing modes that cannot be resolved statically fail open (`None`), so
-/// this never refuses a routine for an analysis limitation.
+/// Addressing modes or statements that cannot be resolved statically now
+/// refuse (fail closed) instead of failing open: for a sealed spend "cannot
+/// tell" must stop the run.
 pub fn output_write_refusal_with(
     arch: &str,
     query: &str,
@@ -38862,15 +38863,45 @@ pub fn output_write_refusal_with(
     steps: &[derive::Step],
 ) -> Option<String> {
     if result.is_empty() || digits == 0 || limb_bits == 0 || limb_bits % 8 != 0 {
-        return None;
+        return Some(format!(
+            "plan-only output-write check: cannot resolve the declared output span (result `{result}`, digits={digits}, limb_bits={limb_bits}); refusing instead of failing open"
+        ));
     }
     let word_bytes = (limb_bits / 8) as i64;
-    let total = (digits as i64).checked_mul(word_bytes)?;
+    let total = match (digits as i64).checked_mul(word_bytes) {
+        Some(total) if total > 0 => total,
+        _ => {
+            return Some(format!(
+                "plan-only output-write check: output span overflows (digits={digits}, limb_bits={limb_bits}); refusing instead of failing open"
+            ))
+        }
+    };
     let arm = !matches!(arch, "x86" | "x86_64" | "x86-64");
     let arch_key = if arm { "arm" } else { "x86" };
-    let arg_map = argument_registers(arch_key, query)?;
-    let result_hol = arg_map.get(result)?;
-    let result_reg = pointer_canonical_64(&result_hol.to_ascii_lowercase())?;
+    let arg_map = match argument_registers(arch_key, query) {
+        Some(map) => map,
+        None => {
+            return Some(format!(
+                "plan-only output-write check: cannot resolve the C_ARGUMENTS ABI mapping for the result pointer `{result}`; refusing instead of failing open"
+            ))
+        }
+    };
+    let result_hol = match arg_map.get(result) {
+        Some(value) => value,
+        None => {
+            return Some(format!(
+                "plan-only output-write check: result pointer `{result}` is not a declared C_ARGUMENTS variable; refusing instead of failing open"
+            ))
+        }
+    };
+    let result_reg = match pointer_canonical_64(&result_hol.to_ascii_lowercase()) {
+        Some(register) => register,
+        None => {
+            return Some(format!(
+                "plan-only output-write check: cannot resolve result pointer `{result}` to a 64-bit register; refusing instead of failing open"
+            ))
+        }
+    };
     let mut pointer_offsets: BTreeMap<String, Option<i64>> = BTreeMap::new();
     pointer_offsets.insert(result_reg, Some(0));
     let mut intervals: Vec<(i64, i64)> = Vec::new();
@@ -39137,8 +39168,11 @@ pub fn output_write_refusal_with(
         }
         pointer_offsets = next;
     }
-    if unknown || intervals.is_empty() {
-        return None;
+    if unknown {
+        return Some(format!(
+            "plan-only output-write check: addressing could not be resolved statically for the decoded routine at result pointer `{}` (unknown or indexed memory addressing); refusing instead of failing open",
+            result
+        ));
     }
     let mut clipped: Vec<(i64, i64)> = intervals
         .into_iter()

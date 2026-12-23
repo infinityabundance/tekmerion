@@ -5,7 +5,7 @@
       "arm": "A_structural",
       "certified_positives": 0,
       "contract_checks": 144,
-      "elapsed_ms": 1.773816,
+      "elapsed_ms": 1.9046969999999999,
       "elimination_work": 0,
       "evaluated": 36,
       "false_accepts": 6,
@@ -593,7 +593,7 @@
           "reused": false
         }
       ],
-      "peak_heap_bytes": 89786,
+      "peak_heap_bytes": 89778,
       "reused_primitives": 0
     },
     {
@@ -601,7 +601,7 @@
       "arm": "B_exact",
       "certified_positives": 18,
       "contract_checks": 234,
-      "elapsed_ms": 10.262998000000001,
+      "elapsed_ms": 10.403278,
       "elimination_work": 1572,
       "evaluated": 36,
       "false_accepts": 0,
@@ -1191,7 +1191,7 @@
           "reused": false
         }
       ],
-      "peak_heap_bytes": 269242,
+      "peak_heap_bytes": 269234,
       "reused_primitives": 0
     },
     {
@@ -1199,7 +1199,7 @@
       "arm": "C_dsfb_selection",
       "certified_positives": 24,
       "contract_checks": 258,
-      "elapsed_ms": 12.050870999999999,
+      "elapsed_ms": 12.905431,
       "elimination_work": 1842,
       "evaluated": 36,
       "false_accepts": 0,
@@ -1789,7 +1789,7 @@
           "reused": false
         }
       ],
-      "peak_heap_bytes": 353780,
+      "peak_heap_bytes": 353772,
       "reused_primitives": 0
     },
     {
@@ -1797,7 +1797,7 @@
       "arm": "D_certified_derivation",
       "certified_positives": 24,
       "contract_checks": 312,
-      "elapsed_ms": 14.574714,
+      "elapsed_ms": 15.302998,
       "elimination_work": 1842,
       "evaluated": 36,
       "false_accepts": 0,
@@ -2387,7 +2387,7 @@
           "reused": false
         }
       ],
-      "peak_heap_bytes": 438239,
+      "peak_heap_bytes": 438231,
       "reused_primitives": 0
     },
     {
@@ -2395,7 +2395,7 @@
       "arm": "E_reuse",
       "certified_positives": 24,
       "contract_checks": 348,
-      "elapsed_ms": 10.164614,
+      "elapsed_ms": 10.301357000000001,
       "elimination_work": 1056,
       "evaluated": 36,
       "false_accepts": 0,
@@ -2985,7 +2985,7 @@
           "reused": true
         }
       ],
-      "peak_heap_bytes": 525961,
+      "peak_heap_bytes": 525953,
       "reused_primitives": 12
     }
   ],
@@ -3204,12 +3204,12 @@
     "fixtures_total": 11,
     "kernel_blocker": "no HOL Light kernel build is run in T11.118.20; the production bridge tools/bridge_fwd_mont.ml carries active T11.135.1/T11.137.2 work-in-progress and the production entry point is exercised plan-only (--plan-only), which is a typed construction/route check and not a kernel verdict",
     "kernel_success": 0,
-    "max_sampled_child_vmhwm_kb": 7144,
+    "max_sampled_child_vmhwm_kb": 6920,
     "refused": 3,
     "rows": [
       {
         "arch": "arm",
-        "elapsed_ms": 14.943791999999998,
+        "elapsed_ms": 22.539152,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_arm_n5_baseline",
@@ -3218,7 +3218,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 7136,
+        "sampled_child_vmhwm_kb": 6736,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=5 last=92\nPLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n5.P_CROSS_CMUL_ARM_N5_CORRECT op=cmul out=unwritten",
@@ -3227,7 +3227,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.753395,
+        "elapsed_ms": 11.771072,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_arm_n5_altreg",
@@ -3236,7 +3236,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "alternate-scratch-registers",
-        "sampled_child_vmhwm_kb": 6880,
+        "sampled_child_vmhwm_kb": 6520,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=5 last=92\nPLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n5.P_CROSS_CMUL_ARM_N5_CORRECT op=cmul out=unwritten",
@@ -3245,7 +3245,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.751953,
+        "elapsed_ms": 11.741828,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_arm_n5_sched",
@@ -3254,7 +3254,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 7052,
+        "sampled_child_vmhwm_kb": 6652,
         "schedule_variant": "reversed-independent-loads",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=5 last=92\nPLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n5.P_CROSS_CMUL_ARM_N5_CORRECT op=cmul out=unwritten",
@@ -3263,7 +3263,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.755048,
+        "elapsed_ms": 11.768157,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_arm_n7_altreg",
@@ -3272,7 +3272,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "alternate-scratch-registers",
-        "sampled_child_vmhwm_kb": 7128,
+        "sampled_child_vmhwm_kb": 6636,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=7 last=128\nPLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n7.P_CROSS_CMUL_ARM_N7_CORRECT op=cmul out=unwritten",
@@ -3281,7 +3281,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.742015,
+        "elapsed_ms": 11.74302,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_arm_n8_baseline",
@@ -3290,7 +3290,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 7144,
+        "sampled_child_vmhwm_kb": 6524,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=8 last=146\nPLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n8.P_CROSS_CMUL_ARM_N8_CORRECT op=cmul out=unwritten",
@@ -3299,7 +3299,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.731145,
+        "elapsed_ms": 11.73772,
         "exit_code": 1,
         "family": "cmul",
         "id": "cmul_arm_n5_incorrect_nostore",
@@ -3308,7 +3308,7 @@
         "mutation": "last-result-store-replaced-by-nop",
         "plan_only": false,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 7072,
+        "sampled_child_vmhwm_kb": 6592,
         "schedule_variant": "standard",
         "stderr": "REFUSED by structure: plan-only output-write check: output word(s) [4] of 5 (8-byte words) at result pointer `z` are not fully written by the decoded routine (last accessed by a load after their last store: [4]; covered store byte ranges relative to the pointer: [[0..40)])",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=5 last=92",
@@ -3317,7 +3317,7 @@
       },
       {
         "arch": "x86",
-        "elapsed_ms": 5.326497000000001,
+        "elapsed_ms": 24.415757,
         "exit_code": 0,
         "family": "cmul",
         "id": "cmul_x86_n7_baseline",
@@ -3326,7 +3326,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 6940,
+        "sampled_child_vmhwm_kb": 6920,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod-x86 limbs=7 last=136\nPLAN_ONLY arch=x86 task=x86.bignum_cmul_cross_x86_n7.P_CROSS_CMUL_X86_N7_CORRECT op=cmul out=unwritten",
@@ -3335,7 +3335,7 @@
       },
       {
         "arch": "x86",
-        "elapsed_ms": 1.155002,
+        "elapsed_ms": 1.1567100000000001,
         "exit_code": 1,
         "family": "cmul",
         "id": "cmul_x86_n7_bad_guard",
@@ -3344,7 +3344,7 @@
         "mutation": "weakened-full-reduction-guard",
         "plan_only": false,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 360,
+        "sampled_child_vmhwm_kb": 392,
         "schedule_variant": "standard",
         "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cross_cmul_x86_n7`; found []",
         "stdout": "",
@@ -3353,7 +3353,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.697071,
+        "elapsed_ms": 11.816267,
         "exit_code": 0,
         "family": "tomont",
         "id": "tomont_arm_n5_baseline",
@@ -3362,7 +3362,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 6936,
+        "sampled_child_vmhwm_kb": 6836,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=5 last=60\nPLAN_ONLY arch=arm task=arm.bignum_tomont_cross_arm_n5.P_CROSS_TOMONT_ARM_N5_CORRECT op=tomont out=unwritten",
@@ -3371,7 +3371,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.753075,
+        "elapsed_ms": 11.726890000000001,
         "exit_code": 0,
         "family": "tomont",
         "id": "tomont_arm_n7_altreg",
@@ -3380,7 +3380,7 @@
         "mutation": "",
         "plan_only": true,
         "register_variant": "alternate-scratch-registers",
-        "sampled_child_vmhwm_kb": 6892,
+        "sampled_child_vmhwm_kb": 6612,
         "schedule_variant": "standard",
         "stderr": "",
         "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=7 last=80\nPLAN_ONLY arch=arm task=arm.bignum_tomont_cross_arm_n7.P_CROSS_TOMONT_ARM_N7_CORRECT op=tomont out=unwritten",
@@ -3389,7 +3389,7 @@
       },
       {
         "arch": "arm",
-        "elapsed_ms": 11.767081000000001,
+        "elapsed_ms": 11.762606,
         "exit_code": 1,
         "family": "tomont",
         "id": "tomont_arm_n5_incorrect_nostore",
@@ -3398,7 +3398,7 @@
         "mutation": "last-output-store-replaced-by-nop",
         "plan_only": false,
         "register_variant": "standard",
-        "sampled_child_vmhwm_kb": 7000,
+        "sampled_child_vmhwm_kb": 6836,
         "schedule_variant": "standard",
         "stderr": "REFUSED by structure: plan-only output-write check: output word(s) [4] of 5 (8-byte words) at result pointer `z` are not fully written by the decoded routine (never written: [4]; covered store byte ranges relative to the pointer: [[0..32)])",
         "stdout": "ROUTE_SELECTION basis=conclusion class=forward-mont\nROUTE_REASON reason=forward-mont limbs=5 last=60",
@@ -3408,7 +3408,7 @@
     ],
     "schema": "tekmerion.cross-family-transfer.measurement/1",
     "task": "T11.118.20",
-    "total_elapsed_ms": 115.376074,
+    "total_elapsed_ms": 142.179179,
     "total_output_bytes": 2476
   },
   "protocol_digest": "1a496ada27eaa3a36ec8365aa5f89a0bda7334144e0d9b88c958124092c083a8",

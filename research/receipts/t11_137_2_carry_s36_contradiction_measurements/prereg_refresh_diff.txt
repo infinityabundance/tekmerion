@@ -1,0 +1,13 @@
+diff --git a/research/receipts/t11_118_20_preregistration.json b/research/receipts/t11_118_20_preregistration.json
+index 9ce65478..5d59b4b1 100644
+--- a/research/receipts/t11_118_20_preregistration.json
++++ b/research/receipts/t11_118_20_preregistration.json
+@@ -39,7 +39,7 @@
+       },
+       {
+         "path": "src/tools/emit.rs",
+-        "sha256": "82e098289073c4095f8cbbdeda5500f05e557fffb596a7eb6354bf2087e97370"
++        "sha256": "957f331fe2cf30bfa678aba41d05b5cea48b2c992ff7cdd303c7ff13becb1bee"
+       },
+       {
+         "path": "src/tools/dev_corpus_cmul.rs",

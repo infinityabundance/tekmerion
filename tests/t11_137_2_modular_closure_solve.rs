@@ -477,7 +477,7 @@ const ROOT_RECEIPT_DUMP: &str = "research/receipts/t11_137_2_root_measurements/r
 const ROOT_DUMP_SHA256: &str = "25ec30051261005e8bdbc97f50884c882812fdd69c203ac1f0f7e96137a97d4c";
 
 #[test]
-fn t11_137_2_root_dump_matches_receipt_and_fails_closed_with_exact_remainder() {
+fn t11_137_2_root_dump_matches_receipt_and_closes_with_exact_modular_combination() {
     let fixture = fs::read(repo_root().join(ROOT_DUMP)).expect("read root dump");
     let receipt = fs::read(repo_root().join(ROOT_RECEIPT_DUMP)).expect("read root receipt dump");
     assert_eq!(fixture, receipt);
@@ -494,31 +494,45 @@ fn t11_137_2_root_dump_matches_receipt_and_fails_closed_with_exact_remainder() {
     let joint = run(&["--mode", "joint", ROOT_DUMP]);
     assert_eq!(joint.code, 0, "stderr: {}", joint.stderr);
     let doc = parse_json(&joint.stdout);
+    // With generically tightened synthetic quotient/remainder bounds the
+    // root joint diagnostic now retires the quotient atom and forces the
+    // remainder atom (which equals carry_s36 via the low-half mask row), then
+    // closes by exact modular combination.  This is an offline diagnostic;
+    // the forced rows still require kernel replay.
     let closure = doc.get("modular_closure_direct").expect("modular closure");
-    assert_eq!(bool_field(closure, "closed"), Some(false));
+    assert_eq!(bool_field(closure, "closed"), Some(true));
     assert_eq!(
         str_field(closure, "status"),
-        Some("not_in_row_span_mod_candidate_modulus")
+        Some("closed_by_exact_modular_row_combination")
     );
-    assert_eq!(u64_field(closure, "rows"), Some(288));
-    assert_eq!(u64_field(closure, "basis_dimension"), Some(228));
-    assert_eq!(u64_field(closure, "remainder_nonzero_count"), Some(1));
-    assert_eq!(bool_field(closure, "remainder_complete"), Some(true));
-    let entries = closure
-        .get("remainder_entries")
+    assert_eq!(u64_field(closure, "rows"), Some(290));
+    assert_eq!(u64_field(closure, "basis_dimension"), Some(229));
+    assert_eq!(u64_field(closure, "multiplier_count"), Some(3));
+    let verification = closure
+        .get("certificate_verification")
+        .expect("certificate verification");
+    assert_eq!(bool_field(verification, "all_ok"), Some(true));
+    let forced = doc
+        .get("rows_summary")
+        .and_then(|summary| summary.get("forced_rows"))
         .and_then(Json::as_array)
-        .expect("remainder entries");
-    assert_eq!(entries.len(), 1);
-    assert_eq!(entries[0].get("atom").and_then(Json::as_i64), Some(1302));
+        .expect("forced rows");
+    assert_eq!(forced.len(), 2);
+    let forced_atoms: Vec<Option<i64>> = forced
+        .iter()
+        .map(|row| {
+            row.get("atom")
+                .and_then(|atom| atom.get("atom"))
+                .and_then(Json::as_i64)
+        })
+        .collect();
+    assert_eq!(forced_atoms, vec![Some(80), Some(1302)]);
+    for row in forced {
+        assert_eq!(str_field(row, "forced_value"), Some("0"));
+    }
     assert_eq!(
-        str_field(&entries[0], "name"),
-        Some("&synthetic rem_32(sum_s37)")
-    );
-    assert_eq!(
-        str_field(&entries[0], "remainder_coefficient_centered"),
-        Some(
-            "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049"
-        )
+        bool_field(doc.get("criterion").expect("criterion"), "met"),
+        Some(true)
     );
 
     let modular = run(&["--mode", "modular", ROOT_DUMP]);

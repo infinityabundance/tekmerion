@@ -614,30 +614,42 @@ sealed or blind result.
   The saved development refusal dump (41,940 B, sha256 `9182a9da…`) closes offline
   under `--mode joint` over 322 working+derived rows (basis 244) with 22 integer
   multipliers independently checked; raw `--mode modular` fails closed with 9 exact
-  remainders. The root-state experiment (root dump written before the first split,
+  The root-state experiment (root dump written before the first split,
   39,981 B, header `n_atoms=297 n_rows=262 bad=2 split=2 forced=42 tag=root_state`)
-  did **not** close as one certificate: `--mode modular` leaves 14 exact remainders
-  (262 rows, basis 203) and `--mode joint` leaves 1 (288 rows, basis 228,
-  `&synthetic rem_32(sum_s37)`). The `sum_s37` chase enumerated every atom (194,
-  239, 245, 293 plus synthetic `rem_32`/`quo_32`); the 245=`rem_32` equality row
-  already exists, so there is no duplicate-name gap: the remainder is the free
-  carry `carry_s36` (`73`), and assuming `carry_s36=0` closes with 3 verified
-  multipliers. The two forced rows `carry_s48=0`/`carry_s36=0` still have no
-  kernel proof (generic 343-check selftest passes only). Live solver wiring
-  remains part of T11.135.1. Receipts
+  initially left 14 exact remainders (262 rows, basis 203) and 1
+  (`&synthetic rem_32(sum_s37)`) under `--mode joint` (288 rows, basis 228);
+  that failure is **superseded** by generic tightening of synthetic
+  quotient/remainder bounds from the source atom's actual bounds
+  (`rem_32(sum_s37)` `0..1`, `quo_32(sum_s37)` `0..0`). The root joint now
+  closes with 3 verified multipliers over 290 rows (basis 229), forcing
+  `carry_s48=0` and `&synthetic rem_32(sum_s37)=0` (equivalent to `carry_s36=0`
+  via rows 145/269). `sum_s37` was enumerated (194, 239, 245, 293 plus synthetic
+  `rem_32`/`quo_32`); the equality 245=`rem_32` already exists, so there is no
+  duplicate-name gap. Native decoded-code simulation of the ARM dev
+  `tomont_p384` routine over 3007 inputs recorded `carry_s36=0` in every sample
+  (`carry_s48` is not globally 0: 2505 ones, 0 on the 500 `a < p` branch
+  samples). Adding `carry_s36=1` to the root dump is linearly infeasible with an
+  independently verified exact rational certificate
+  (`0 <= -1`, 10 equality rows, 19 bound inequalities; no certificate without
+  the assumption). The forced rows still have no kernel proof (generic
+  343-check selftest passes only). Live solver wiring remains part of
+  T11.135.1. Receipts
   [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md),
-  [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md) and
-  [`t11_137_2_sum_s37_and_output_write_check.md`](research/receipts/t11_137_2_sum_s37_and_output_write_check.md).
+  [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md),
+  [`t11_137_2_sum_s37_and_output_write_check.md`](research/receipts/t11_137_2_sum_s37_and_output_write_check.md)
+  and [`t11_137_2_carry_s36_contradiction.md`](research/receipts/t11_137_2_carry_s36_contradiction.md).
   **Limit:** offline diagnostic only; no coverage change and no kernel verdict.
 - **Within-linear-carry-arithmetic transfer scope and plan-only write gate
   (T11.118.20/T11.137.2).** The 36-task experiment is three related linear-carry
   families (add carry, sub borrow, weighted scalar), **within linear carry
   arithmetic**, not cross-family; protocol/receipt/README wording corrected. A
   generic plan-only preflight in `src/tools/emit.rs` now checks every declared
-  output word is written after its last store (no routine/target special cases),
-  refusing both ARM store-removal fixtures (`false_accepts 2→0`) while keeping
-  legitimate baseline ARM/x86 fixtures accepted; preregistration re-frozen and
-  measurement re-run. Receipt
+  output word is written after its last store (no routine/target special cases)
+  and **fails closed** when addressing cannot be resolved (unknown/indexed
+  addressing or pointer offset refused), refusing both ARM store-removal
+  fixtures (`false_accepts 2→0`) while keeping legitimate baseline ARM/x86
+  fixtures accepted; preregistration re-frozen (reason: fail-closed gate in
+  `emit.rs`, live sha `957f…`) and measurement re-run. Receipt
   [`t11_118_20_cross_family_transfer.md`](research/receipts/t11_118_20_cross_family_transfer.md).
 - **Width-parametric HOL lemmas (T11.118.13).** Ten lemmas are checked in HOL Light
   (`hyps=0`, mask `[1,2,3]`) in `research/dev-corpus/shared/mont_width_lemmas.ml`;
