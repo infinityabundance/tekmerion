@@ -1,0 +1,39 @@
+WEIGHTED_WORDLIST_WIDTH hyps=0 mask=[1,2,3] statement=forall ws. weighted_sum (2 EXP 64) ws = bignum_of_wordlist ws
+SUM_WORD_LT_R_WIDTH hyps=0 mask=[1,2,3] statement=forall B ws.
+    1 < B /\ (forall w. MEM w ws ==> val w < B)
+    ==> weighted_sum B ws < B EXP LENGTH ws
+SELECT_SUM_WIDTH hyps=0 mask=[1,2,3] statement=forall B sel branch n.
+    (forall i. i < n ==> sel i = branch i)
+    ==> nsum {i | i < n} (\i. B EXP i * sel i) =
+        nsum {i | i < n} (\i. B EXP i * branch i)
+TELESCOPE_ADD_WIDTH hyps=0 mask=[1,2,3] statement=forall B v u c n.
+    (forall i. i < n ==> v i + B * c (i + 1) = u i + c i)
+    ==> nsum {i | i < n} (\i. B EXP i * v i) + B EXP n * c n =
+        nsum {i | i < n} (\i. B EXP i * u i) + c 0
+TELESCOPE_PROD_WIDTH hyps=0 mask=[1,2,3] statement=forall B c h l q n.
+    (forall i. i < n ==> B * h i + l i = c * q i)
+    ==> B * nsum {i | i < n} (\i. B EXP i * h i) +
+        nsum {i | i < n} (\i. B EXP i * l i) =
+        c * nsum {i | i < n} (\i. B EXP i * q i)
+EQ_TO_MONT_WIDTH hyps=0 mask=[1,2,3] statement=forall R C P B AB Q Tv H L.
+    P = R - C /\ AB + R * Q = R * Tv + B * H + L /\ B * H + L = C * Q
+    ==> AB + P * Q = R * Tv
+T_LT_2P_WIDTH hyps=0 mask=[1,2,3] statement=forall R P Q AB Tv.
+    0 < R /\ 0 < P /\ Q < R /\ AB <= R * P /\ AB + P * Q = R * Tv
+    ==> Tv < 2 * P
+TV_REASSOC_WIDTH hyps=0 mask=[1,2,3] statement=forall xs b. right_nested_sum xs b = left_sum xs + b
+TELESCOPE_ADD_COMPOSITION_WIDTH hyps=0 mask=[1,2,3] statement=forall c A1 D1v k0 R1 P1 A2 D2v kmid R2 P2 kend Ptot.
+    c * A1 + D1v + k0 = R1 + P1 * kmid /\
+    c * A2 + D2v + kmid = R2 + P2 * kend /\
+    Ptot = P1 * P2
+    ==> c * (A1 + P1 * A2) + (D1v + P1 * D2v) + k0 =
+        (R1 + P1 * R2) + Ptot * kend
+TELESCOPE_PROD_COMPOSITION_WIDTH hyps=0 mask=[1,2,3] statement=forall B c P SH1 SL1 SQ1 SH2 SL2 SQ2 SHt SLt SQt.
+    B * SH1 + SL1 = c * SQ1 /\
+    B * SH2 + SL2 = c * SQ2 /\
+    SHt = SH1 + P * SH2 /\
+    SLt = SL1 + P * SL2 /\
+    SQt = SQ1 + P * SQ2
+    ==> B * SHt + SLt = c * SQt
+===MONT_WIDTH_LEMMAS_OK (count=10)===
+MONT_WIDTH_LEMMAS_MODULE_OK

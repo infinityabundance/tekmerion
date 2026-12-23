@@ -95,6 +95,11 @@ without production wiring.
   and re-run `dev_real_p384` before/after comparing kernel time and memory.
   *Acceptance addition:* separate `.ml` HOL check + bridge connection +
   before/after kernel time/memory or exact blocker.
+  *Progress (2026-12-23; receipt `research/receipts/t11_118_13_hol_width_lemmas.md`):*
+  ten lemmas proved once in new `research/dev-corpus/shared/mont_width_lemmas.ml`
+  (HOL Light, hyps=0, mask [1,2,3], 16G-capped runner, 7 integration tests pass).
+  Remaining: connect to bridge and compare `dev_real_p384` kernel time/memory;
+  blocked by active T11.135.1/T11.137.2 bridge WIP. Box open.
 
 - [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
   Integrate adaptive exact solver into actual arithmetic generation; integrate

@@ -317,3 +317,49 @@ fn cli_ops_only_is_deterministic_and_measured_report_is_well_formed() {
         .and_then(Json::as_str)
         .is_some());
 }
+
+#[test]
+fn hol_width_lemmas_file_and_runner_carry_the_ten_bindings() {
+    let root = repo_root();
+    let ml = std::fs::read_to_string(root.join("research/dev-corpus/shared/mont_width_lemmas.ml"))
+        .expect("mont_width_lemmas.ml exists");
+    let check =
+        std::fs::read_to_string(root.join("research/dev-corpus/mont/mont_width_lemmas_check.ml"))
+            .expect("mont_width_lemmas_check.ml exists");
+    let runner = std::fs::read_to_string(
+        root.join("research/dev-corpus/mont/run_mont_width_lemmas_check.sh"),
+    )
+    .expect("run_mont_width_lemmas_check.sh exists");
+    let names = [
+        "WEIGHTED_WORDLIST_WIDTH",
+        "SUM_WORD_LT_R_WIDTH",
+        "SELECT_SUM_WIDTH",
+        "TELESCOPE_ADD_WIDTH",
+        "TELESCOPE_PROD_WIDTH",
+        "EQ_TO_MONT_WIDTH",
+        "T_LT_2P_WIDTH",
+        "TV_REASSOC_WIDTH",
+        "TELESCOPE_ADD_COMPOSITION_WIDTH",
+        "TELESCOPE_PROD_COMPOSITION_WIDTH",
+    ];
+    assert!(!ml.contains("new_axiom"), "proof file must not add axioms");
+    for name in names {
+        assert!(
+            ml.contains(&format!("let {name} = prove(")),
+            "missing HOL proof binding {name}"
+        );
+        assert!(
+            check.contains(name),
+            "missing report binding {name} in check driver"
+        );
+    }
+    assert!(
+        ml.matches(" = prove(").count() >= names.len(),
+        "the proof file must contain the ten width lemmas"
+    );
+    assert!(runner.contains("tools/cap.sh"), "runner must be capped");
+    assert!(
+        runner.contains("===MONT_WIDTH_LEMMAS_OK (count=10)==="),
+        "runner must fail closed on a missing OK marker"
+    );
+}

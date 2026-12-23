@@ -1,0 +1,10 @@
+# Only the report block is included; raw log is .bench/t11_118_13/mont_width_lemmas/check.log
+# cap wrapper lines from the same run:
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2120568 rc=0 sampled_group_peak_rss_kb=29020 max_process_vmhwm_kb=13464 elapsed_s=0.305
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2120627 rc=0 sampled_group_peak_rss_kb=29396 max_process_vmhwm_kb=13900 elapsed_s=0.147
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2120685 rc=0 sampled_group_peak_rss_kb=29772 max_process_vmhwm_kb=23384 elapsed_s=0.230
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2120743 rc=0 sampled_group_peak_rss_kb=159168 max_process_vmhwm_kb=159168 elapsed_s=30.930

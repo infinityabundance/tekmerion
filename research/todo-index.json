@@ -10174,7 +10174,8 @@
       "kind": "active",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_118_13_width_parametric.md"
+        "research/receipts/t11_118_13_width_parametric.md",
+        "research/receipts/t11_118_13_hol_width_lemmas.md"
       ],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
       "source": "TODO.md",
