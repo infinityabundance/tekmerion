@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 110,
+    "active": 115,
     "archive": 1564,
     "blocked": 100,
     "done": 1564,
     "in_progress": 222,
-    "open": 2065,
+    "open": 2070,
     "open_backlog": 1955,
-    "todo": 1743,
-    "total": 3629
+    "todo": 1748,
+    "total": 3634
   },
   "duplicate_ids": [
     "A1",
@@ -13498,6 +13498,71 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Cgroup per-child worker memory limits, not RLIMIT_AS.** Replace the 1 GiB per-worker `RLIMIT_AS` isolation with validated cgroup v2 per-child `memory.max`/`memory.swap.max=..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s4..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Modular-closure linear solve mod p before splits.** Run the modular-closure linear solve modulo prime p on the refusal dump offline first: if the residual lies in the row s..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are now refused with \"decoded plan has no sound close\" (n4/n6 reason `montgomery-word..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while kee..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress repor..."
     },
     {
       "acceptance_present": false,

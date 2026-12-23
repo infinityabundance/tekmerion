@@ -6,7 +6,7 @@ run `python3 tools/todo_index.py`.
 - active queue: `TODO.md`
 - open backlog: `research/todo-open/`
 - finished archive: `research/todo-archive/`
-- total items: 3629; open: 2065; done: 1564; active: 110; open backlog: 1955; archive: 1564
+- total items: 3634; open: 2070; done: 1564; active: 115; open backlog: 1955; archive: 1564
 
 | id | status | kind | section | source | receipt/evidence |
 |---|---|---|---|---|---|
@@ -983,6 +983,11 @@ run `python3 tools/todo_index.py`.
 | `T11.136.7` | todo | active | T11.136 — Final review intake 2026-12-23 (all outstanding review asks) — (P0) Fixture refresh requires a written reason per file.** Add a native refresh command/tool requiring a non-empty written reason for every refreshed fixture, use it for the fiv... | `TODO.md` |  |
 | `T11.136.8` | todo | active | T11.136 — Final review intake 2026-12-23 (all outstanding review asks) — (P0) Trust-guard change audit and refusal rerun.** Explain why the preregistration hash moved (`sealed_clean_capture.rs`/`library_trust_guard.rs`): record exact change or confir... | `TODO.md` |  |
 | `T11.136.9` | todo | active | T11.136 — Final review intake 2026-12-23 (all outstanding review asks) — (P0) Cgroup per-child worker memory limits, not RLIMIT_AS.** Replace the 1 GiB per-worker `RLIMIT_AS` isolation with validated cgroup v2 per-child `memory.max`/`memory.swap.max=... | `TODO.md` |  |
+| `T11.137.1` | todo | active | T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) — (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s4... | `TODO.md` |  |
+| `T11.137.2` | todo | active | T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) — (P0) Modular-closure linear solve mod p before splits.** Run the modular-closure linear solve modulo prime p on the refusal dump offline first: if the residual lies in the row s... | `TODO.md` |  |
+| `T11.137.3` | todo | active | T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) — (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are now refused with "decoded plan has no sound close" (n4/n6 reason `montgomery-word... | `TODO.md` |  |
+| `T11.137.4` | todo | active | T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) — (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while kee... | `TODO.md` |  |
+| `T11.137.5` | todo | active | T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) — (P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress repor... | `TODO.md` |  |
 | `T11.14.1` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — The six generic answers (ARM add/sub, x86 add/sub, Windows add/sub) are anchors, not the architecture. Every refactor must re-emit them; any byte change needs an identity event... | `research/todo-open/T11.md` |  |
 | `T11.14.2` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — Report, per cycle, which anchor families were re-verified and whether any specialized renderer was deleted or shortened. ### T11.15 Refinements to T11 (review of 5 December, 01:56) | `research/todo-open/T11.md` |  |
 | `T11.15.1` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — Split the S3 experiment into **two reported categories**: (i) internally-developed variant generator (shares assumptions with the prover, weaker evidence) and (ii) **externally... | `research/todo-open/T11.md` |  |

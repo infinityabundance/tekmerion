@@ -175,7 +175,13 @@ and only then dispatches the next. Items are never worked in parallel.
 ## 11. Rust only — Python execution is an instant failure
 
 - This is a Rust project. Never run `python`, `python3`, `pytest`, `pip`, `venv`, or any
-  script, test, hook, or tool that spawns Python — including frozen-oracle parity replays
-  or any existing Python harness. Do not edit, create, or rely on Python code.
-- A subagent brief must state this ban explicitly and bound every command with a timeout.
-- Any Python invocation is an instant failure regardless of result or convenience.
+  script, test, hook, or tool that spawns Python — including any existing Python harness.
+  Do not edit, create, or rely on Python code.
+- **Sole exception:** read-only execution of the committed frozen gate oracles named in the
+  frozen oracle manifest (frozen-oracle parity/gate replays), and only while those oracles
+  are still runnable. Frozen oracles are preserved for provenance; they must not be edited,
+  and this exception must not be used to create or rely on new Python.
+- A subagent brief must state this ban explicitly (and name any permitted frozen-oracle
+  replay) and bound every command with a timeout.
+- Any Python invocation outside that sole exception is an instant failure regardless of
+  result or convenience.
