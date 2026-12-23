@@ -517,6 +517,11 @@ fn offset_two_value_qr_columns_and_default_dump_are_generic() {
         "let fwd_dump_default_path =",
         "let fwd_dump_resolve env_opt =",
         "let fwd_dump_select_path ()",
+        "let fwd_root_dump_resolve env_opt =",
+        "let fwd_root_dump_select_path ()",
+        "let fwd_root_dump_only ()",
+        "let fwd_dump_write_to path",
+        "let fwd_root_dump ~atoms",
     ] {
         assert!(s.word_code.contains(token), "word code missing {token}");
     }
@@ -524,6 +529,8 @@ fn offset_two_value_qr_columns_and_default_dump_are_generic() {
     assert!(s.word_block.contains("research/axis-a/observations"));
     assert!(s.word_block.contains("answer.fed"));
     assert!(s.word_block.contains("answer.txt"));
+    assert!(s.word_block.contains("research/sealed"));
+    assert!(s.word_block.contains("proof-consultations.jsonl"));
     let qr_start = s
         .word_code
         .find("let fwd_elim_qr_column_atoms")
@@ -547,8 +554,12 @@ fn offset_two_value_qr_columns_and_default_dump_are_generic() {
         "offset_bounds: adjacent atom eliminated as binary column",
         "dump: default path resolves when env unset or empty",
         "dump: env override path is honored",
+        "dump: root path resolves unset/empty to no destination",
+        "dump: root env override is honored",
         "dump: protected paths refused by guard",
         "dump: refusal writer writes bounded default-format file",
+        "dump: root writer writes bounded root_state file",
+        "dump: root writer refuses protected destination",
     ] {
         assert!(driver.contains(token), "driver missing {token}");
     }
@@ -671,4 +682,60 @@ fn selftest_assets() {
     ] {
         assert!(shim.contains(token), "shim missing {token}");
     }
+}
+
+#[test]
+fn root_state_dump_is_generic_guarded_and_before_first_split() {
+    let s = source();
+    let text = read("tools/bridge_fwd_mont.ml");
+    for token in [
+        "let fwd_root_dump_resolve env_opt =",
+        "let fwd_root_dump_select_path ()",
+        "let fwd_root_dump_only ()",
+        "TEKMERION_FWD_ROOT_DUMP",
+        "TEKMERION_FWD_ROOT_DUMP_ONLY",
+        "let fwd_dump_write_to path",
+        "let fwd_root_dump ~atoms",
+        "fwd_dump_contains path \"research/sealed\"",
+        "fwd_dump_contains path \"proof-consultations.jsonl\"",
+        "let root_branch = (extra = []) in",
+        "let root_dump_written = ref false in",
+        "if root_branch && not !root_dump_written then begin",
+        "~split:split_cands ~residual ~tag:\"root_state\" in",
+        "if wrote && fwd_root_dump_only () then",
+        "failwith \"FWD_ROOT_DUMP_ONLY\"",
+    ] {
+        assert!(
+            text.contains(token),
+            "bridge missing root dump token {token}"
+        );
+    }
+    let root_code = strip_ocaml_strings(&strip_ocaml_comments(
+        slice_between(
+            &text,
+            "let fwd_root_dump_resolve env_opt =",
+            "(* Unit elimination for the quotient residual",
+        )
+        .to_string(),
+    ));
+    for forbidden in ["tomont", "p384", "p_384", "carry_s", "385", "bignum"] {
+        assert!(
+            !root_code.to_lowercase().contains(forbidden),
+            "root dump helper contains target/modulus/atom special case {forbidden}"
+        );
+    }
+    let call = slice_between(
+        &text,
+        "if root_branch && not !root_dump_written then begin",
+        "match fwd_split_plan fwd_split_limit bad_atoms with",
+    );
+    for forbidden in ["tomont", "p384", "p_384", "carry_s", "385", "bignum"] {
+        assert!(
+            !call.to_lowercase().contains(forbidden),
+            "root dump call contains target/modulus/atom special case {forbidden}"
+        );
+    }
+    assert!(s.word_code.contains("fwd_root_dump_resolve"));
+    assert!(s.word_code.contains("fwd_root_dump_only"));
+    assert!(s.word_code.contains("fwd_dump_write_to"));
 }

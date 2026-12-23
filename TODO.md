@@ -49,8 +49,9 @@ Priority order: hold new feature work until the development `tomont_p384` target
 Every ask in the 2026-12-23 review is captured here; each closes only with a receipt and actual command output.
 
 - [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s48` removed; the run now stops at the `carry_s48`/4-level split limit (~1.52 GiB). The remaining dump has 7 bad atoms: 4 carries (`carry_s48`, `carry_s47`, `carry_s35`, `carry_s34`), 2 32-bit halves of one value, and input `val a_3`. Input atoms can never be settled by case split; all 7 must cancel. *Acceptance:* generic cancellation of all 7 without splitting input atoms + offline dump result + live run verdict or exact blocker + receipt.
-- [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure modulo candidate p on the saved dump `.bench/t11_136_1_2/tomont_p384_run3/capture/.bench/fwd_refusal_dump.txt` (41,940 B; sha256 `9182a9da…`; copy in `research/receipts/t11_137_2_measurements/`). *Pass/fail acceptance:* either (a) PASS — integer multipliers confirmed by exact independent check (recomputed linear combination equals declared; residual-minus-combination has every coefficient AND constant divisible by p; rows valid; no target/modulus/atom-name special cases), or (b) FAIL — witness naming the exact missing fact/remainder. If PASS, generic implementation counts verified closure over working+derived rows as criterion met before further splits, emits the certificate, fails closed with exact remainder; regression tests + small fixture copy + receipt. Live bridge wiring blocked by untouched OCaml WIP; refreeze once before any sealed run after solver work lands. *Acceptance:* offline result + generic implementation/tests + receipt.
-  *Progress (2026-12-23; receipt `research/receipts/t11_137_2_modular_closure_solve.md`):* PASS: p = p384 prime; `--mode modular` fails closed at 9 exact remainder entries (coefficients emitted); `--mode joint` over 322 working+derived rows gives closed=true, basis_dimension=244, multiplier_count=22, independent verification all_ok (integer multipliers, 322 rows valid, 32 coefficients + constant divisible by p). Generic solver emits `certificate_verification`; joint criterion accepts verified closure before/alongside splits. 4 new + existing 6+6 branch tests pass; box open for live bridge wiring/orchestrator check.
+- [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41,940 B, sha256 `9182a9da…`, copy in `research/receipts/t11_137_2_measurements/`). *Acceptance:* (a) PASS — independent check confirms integer multipliers, recomputed combination equals declared, residual-minus-combination divisible by p in every coefficient and constant, rows valid, no target/modulus/atom special cases; or (b) FAIL — exact missing fact/remainder. On PASS, generic verified closure over working+derived rows counts before further splits, emits certificate, fails closed with exact remainder; tests/fixture/receipt. Live bridge wiring deferred to `T11.135.1`; refreeze once after solver work.
+  *Review resolution (2026-12-23):* mod-p closure wiring is part of `T11.135.1` (circular wait broken); generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`. Saved branch already closed offline (~7 s) with 22 independent-checked multipliers. Remaining asks: **root experiment** — dump bridge state before first split and run same exact mod-p solve at root; if it closes the 35+ branch tree can disappear into one certificate (no bridge changes beyond root dump; safe path guard); **trace rows 319/320** — of the 22 rows used by the saved-dump certificate only rows 319 and 320 lie beyond original 292, confirm each has a kernel proof (certificate only as good as rows combined); **kernel replay** — multiply each row theorem by its integer, add them, conclude divisibility by p (short linear proof, no search).
+  *Progress (receipts `t11_137_2_modular_closure_solve.md`, `t11_137_2_root_and_rows.md`):* saved dump PASS (p384 prime; `--mode modular` 9 remainders; `--mode joint` 322 rows, basis 244, 22 multipliers, `certificate_verification.all_ok`; 4 new tests). Root dump before first split (39,981 B, sha256 `25ec3005…`, header `n_atoms=297 n_rows=262 bad=2 split=2 forced=42 tag=root_state`) root solve **FAIL**: `--mode modular` 14 remainders (262 rows, basis 203); `--mode joint` 1 remainder (288 rows, basis 228, atom 1302 `&synthetic rem_32(sum_s37)`, coeff in receipt); joint criterion met only by 0 bad binary/divisible constant, not modular closure. Rows 319/320 are offline forced rows `carry_s48=0`/`carry_s36=0`; no live kernel proof in run3, generic mechanism+selftest; replay recipe+blocker in receipt.
 - [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though widths 4..9 were kernel-checked last week. *Review corrections (2026-12-23):* widths 4..9 verdicts came from committed hand-written OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter — label "hand-guided" wherever cited; in the dev-row census those rows read "never emitted", not "drifted". Do NOT port hand-written OCaml strategies into the emitter (wrong side of decision 0038). Mod-p solve covers `tomont`, `montmul`, `montsqr` at every width: treat each product `a_i*b_j` as one atom; Montgomery becomes mostly linear mod p; two parts still need reasoning — why the low limb cancels each reduction step, and the final bound. *Acceptance:* root cause + labels/census correction + generic sound restoration or mod-p coverage with tests/receipt, or exact blocker + receipt.
   *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 were hand-guided via that OCaml path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker recorded; no unsound restoration.
 - [ ] **T11.137.4 (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while keeping the Rust-only ban for creating/editing/relying on new Python and every other Python invocation, and preserving frozen oracles for provenance. *Acceptance:* AGENTS.md rule 11 amended unambiguously + receipt.
@@ -75,31 +76,8 @@ without production wiring.
   target the rising width exponent and enlarged closeable family; measure
   operation/wall time at widths 4–9+. *Acceptance:* real width-parametric
   conversion with measured scaling; pushed/mirrored.
-  *Progress (2026-12-23; receipt `research/receipts/t11_118_13_width_parametric.md`):*
-  native Rust `src/tools/width_parametric.rs` establishes eight generic
-  width-parametric lemmas and two block-composition lemmas once by exact
-  polynomial certificates (no routine/modulus/literal/atom special-casing),
-  then instantiates/composes widths 4–12,16,24,32; deterministic weighted-op
-  scaling exponent 1.759 before vs 0.957 after, measured wall time included;
-  2 unit + 6 integration tests pass; committed assets checked (6 widths, 48
-  family instances). Production/kernel conversion blocked by active T11.135.1
-  OCaml WIP (`tools/bridge_fwd_mont.ml` lines 4357/4668/4680/4796/4840); no HOL
-  build or kernel verdict claimed. Box stays open until orchestrator
-  verification and push/mirror.
-  *Review corrections (2026-12-23):* before/after is a model of proof cost
-  (module's own declared algorithms), not real emitter/kernel proof steps;
-  exact algebra checked in Rust, not HOL Light. Hand-supplied-provenance note
-  added under decision 0038 for hand-written Montgomery helper lemmas. New ask:
-  put the ten lemmas in a new separate `.ml` file and check them in HOL Light
-  today (induction structure + certificates exist), then connect to the bridge
-  and re-run `dev_real_p384` before/after comparing kernel time and memory.
-  *Acceptance addition:* separate `.ml` HOL check + bridge connection +
-  before/after kernel time/memory or exact blocker.
-  *Progress (2026-12-23; receipt `research/receipts/t11_118_13_hol_width_lemmas.md`):*
-  ten lemmas proved once in new `research/dev-corpus/shared/mont_width_lemmas.ml`
-  (HOL Light, hyps=0, mask [1,2,3], 16G-capped runner, 7 integration tests pass).
-  Remaining: connect to bridge and compare `dev_real_p384` kernel time/memory;
-  blocked by active T11.135.1/T11.137.2 bridge WIP. Box open.
+  *Progress (receipts `t11_118_13_width_parametric.md`, `t11_118_13_hol_width_lemmas.md`):* native `width_parametric.rs` establishes eight generic + two block-composition lemmas once by exact polynomial certificates (no routine/modulus/literal/atom special-casing), instantiates/composes widths 4–12,16,24,32; 2 unit + 6 integration tests pass. Before/after is a model of proof cost, not real emitter/kernel steps. Ten lemmas proved once in new `research/dev-corpus/shared/mont_width_lemmas.ml` (HOL Light, hyps=0, mask [1,2,3], 16G-capped runner, 7 integration tests pass). Production/kernel conversion, bridge connection and `dev_real_p384` before/after kernel time/memory blocked by active T11.135.1/T11.137.2 WIP.
+  *Review tidy asks (2026-12-23):* (a) `WEIGHTED_WORDLIST_WIDTH` fixed to 64-bit words while Rust states any base — prove general form or note the difference (routine also works in 32-bit halves); (b) composition lemmas restated with abstract variables instead of powers of B — prove one real case (joining widths 2 and 4 -> 6) to show applicability; (c) label the ten lemmas as hand-supplied statements under decision 0038 (proofs new, statements not engine-discovered); (d) note they may be less needed if mod-p solve works, and frame them as the perfect discovery test (hide them; see if the engine generalises its certificates into the same statements). Box open.
 
 - [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
   Integrate adaptive exact solver into actual arithmetic generation; integrate
@@ -1206,27 +1184,23 @@ implementation first.
 ## T11.135 — Root elimination, parity fixes and review intake 2026-12-22
 
 - [~] **T11.135.1 (P0) Root and per-split elimination for development
-  tomont_p384.** Run the explainer offline over every binary atom together
-  (the 12 carries, downstream reduction carries and select-pair columns),
-  eliminating carries first and select flags last; require in each case of a
-  select-flag split 0 bad binary atoms and a constant divisible by p. Add exact
-  quota/remainder rows and bounds for the 32-bit split
-  (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63
-  (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask
-  row. Re-run on branch 53 and branch 19 dumps (joint elimination including
-  select pairs). Then move the generic elimination ahead of every split at the
-  root and at each split point in `tools/bridge_fwd_mont.ml` (it currently
-  runs only in the over-limit refusal path), split only on select flags where
-  appropriate, and record outer branches, maximum binary atoms per branch and
-  total split nodes in progress reports. Run development `tomont_p384` under
-  `tools/cap.sh` (one proof build at a time) and report actual kernel verdict
-  or exact blocker. Once general elimination replaces them, remove
-  `FWD_WC_TEL_2`/`FWD_WC_TEL_3` and change `tests/t11_131_8d_batch/bridge_fwd_cert.rs`
-  assertions from identifier presence to behaviour (short chains still close,
-  no target/modulus/atom special cases). *Acceptance:* offline basis/rows +
-  general implementation/tests + dev verdict or exact blocker +
-  measurement/receipt; pushed/mirrored.
-  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=339 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict.
+  tomont_p384.** Offline joint elimination over every binary atom (carries
+  first, select flags last), requiring 0 bad binary atoms and constant
+  divisible by p in each select-flag split case. Add exact quota/remainder
+  rows/bounds for the 32-bit split (`q = sum div 2^32`, `r = sum mod 2^32`)
+  and identify atom 63 (`word_and 4294967295 sum_s157`, bounds 0..1) with an
+  exact low-half mask row. Re-run branch 53 and branch 19 dumps. Move generic
+  elimination ahead of every split at root and each split point in
+  `tools/bridge_fwd_mont.ml`, split only on select flags where appropriate, and
+  record outer branches, max binary atoms per branch and total split nodes.
+  Remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3`; change
+  `tests/t11_131_8d_batch/bridge_fwd_cert.rs` assertions from identifier
+  presence to behaviour (short chains close, no target/modulus/atom special
+  cases). Run dev `tomont_p384` under `tools/cap.sh` (one proof build at a
+  time) and report actual kernel verdict or exact blocker. *Acceptance:*
+  offline basis/rows + general implementation/tests + dev verdict or exact
+  blocker + measurement/receipt; pushed/mirrored.
+  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=343 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict. *Mod-p closure wiring is part of this item* (breaks circular wait: this item does not wait on itself): run generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline in ~7 s with 22 independent-checked multipliers; root dump solve failed closed with one remainder (see T11.137.2).
 
 
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the

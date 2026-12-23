@@ -471,3 +471,59 @@ fn t11_137_2_modular_closure_has_no_target_modulus_or_atom_name_special_cases() 
         );
     }
 }
+
+const ROOT_DUMP: &str = "tests/fixtures/t11_137_2/root_dump.txt";
+const ROOT_RECEIPT_DUMP: &str = "research/receipts/t11_137_2_root_measurements/root_dump.txt";
+const ROOT_DUMP_SHA256: &str = "25ec30051261005e8bdbc97f50884c882812fdd69c203ac1f0f7e96137a97d4c";
+
+#[test]
+fn t11_137_2_root_dump_matches_receipt_and_fails_closed_with_exact_remainder() {
+    let fixture = fs::read(repo_root().join(ROOT_DUMP)).expect("read root dump");
+    let receipt = fs::read(repo_root().join(ROOT_RECEIPT_DUMP)).expect("read root receipt dump");
+    assert_eq!(fixture, receipt);
+    assert_eq!(fixture.len(), 39981);
+    assert_eq!(tekmerion::tools::sha256::hex(&fixture), ROOT_DUMP_SHA256);
+    let text = String::from_utf8_lossy(&fixture);
+    let header = text.lines().next().expect("header");
+    assert!(header.contains("n_atoms=297"));
+    assert!(header.contains("n_rows=262"));
+    assert!(header.contains("bad=2"));
+    assert!(header.contains("split=2"));
+    assert!(header.contains("tag=root_state"));
+
+    let joint = run(&["--mode", "joint", ROOT_DUMP]);
+    assert_eq!(joint.code, 0, "stderr: {}", joint.stderr);
+    let doc = parse_json(&joint.stdout);
+    let closure = doc.get("modular_closure_direct").expect("modular closure");
+    assert_eq!(bool_field(closure, "closed"), Some(false));
+    assert_eq!(
+        str_field(closure, "status"),
+        Some("not_in_row_span_mod_candidate_modulus")
+    );
+    assert_eq!(u64_field(closure, "rows"), Some(288));
+    assert_eq!(u64_field(closure, "basis_dimension"), Some(228));
+    assert_eq!(u64_field(closure, "remainder_nonzero_count"), Some(1));
+    assert_eq!(bool_field(closure, "remainder_complete"), Some(true));
+    let entries = closure
+        .get("remainder_entries")
+        .and_then(Json::as_array)
+        .expect("remainder entries");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].get("atom").and_then(Json::as_i64), Some(1302));
+    assert_eq!(
+        str_field(&entries[0], "remainder_coefficient_centered"),
+        Some(
+            "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049"
+        )
+    );
+
+    let modular = run(&["--mode", "modular", ROOT_DUMP]);
+    assert_eq!(modular.code, 0, "stderr: {}", modular.stderr);
+    let mdoc = parse_json(&modular.stdout);
+    let result = mdoc.get("result").expect("result");
+    assert_eq!(bool_field(result, "closed"), Some(false));
+    let mclosure = result.get("closure").expect("closure");
+    assert_eq!(u64_field(mclosure, "rows"), Some(262));
+    assert_eq!(u64_field(mclosure, "remainder_nonzero_count"), Some(14));
+    assert_eq!(u64_field(mclosure, "basis_dimension"), Some(203));
+}

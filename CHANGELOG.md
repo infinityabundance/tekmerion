@@ -603,6 +603,27 @@ sealed or blind result.
 
 ## [Unreleased]
 
+### Development-only arithmetic closure and width lemmas (2026-12-23)
+
+- **Exact modular-closure solve on the saved `tomont_p384` branch (T11.137.2).**
+  The saved development refusal dump (41,940 B, sha256 `9182a9da…`) closes offline
+  under `--mode joint` over 322 working+derived rows (basis 244) with 22 integer
+  multipliers independently checked; raw `--mode modular` fails closed with 9 exact
+  remainders. The root-state experiment (root dump written before the first split,
+  39,981 B, header `n_atoms=297 n_rows=262 bad=2 split=2 forced=42 tag=root_state`)
+  did **not** close as one certificate: `--mode modular` leaves 14 exact remainders
+  (262 rows, basis 203) and `--mode joint` leaves 1 (288 rows, basis 228,
+  `&synthetic rem_32(sum_s37)`). Live solver wiring remains part of T11.135.1.
+  Receipts [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md)
+  and [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md).
+  **Limit:** offline diagnostic only; no coverage change and no kernel verdict.
+- **Width-parametric HOL lemmas (T11.118.13).** Ten lemmas are checked in HOL Light
+  (`hyps=0`, mask `[1,2,3]`) in `research/dev-corpus/shared/mont_width_lemmas.ml`;
+  the proofs are new but the statements are hand-supplied under decision 0038, not
+  engine-discovered. Bridge connection and `dev_real_p384` before/after kernel
+  measurement remain blocked by active T11.135.1/T11.137.2 work. Receipt
+  [`t11_118_13_hol_width_lemmas.md`](research/receipts/t11_118_13_hol_width_lemmas.md).
+
 Documentation and admission hardening after `v0.5.1`. The coverage count is now
 **260/898 (216 generated + 44 transplanted)** — the three ARM Montgomery reduction closes
 (XCII.564/XCII.565/XCII.566 and XCII.569) and the x86 `demont_p256_alt` close (XCII.571); the

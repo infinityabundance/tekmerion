@@ -982,11 +982,19 @@ let () =
        "/tmp/override_dump.txt");
   check "dump: default path passes guard"
     (fwd_dump_path_ok fwd_dump_default_path);
+  check "dump: root path resolves unset/empty to no destination"
+    (fwd_root_dump_resolve None = "" &&
+     fwd_root_dump_resolve (Some "") = "");
+  check "dump: root env override is honored"
+    (fwd_root_dump_resolve (Some "/tmp/root_state_dump.txt") =
+       "/tmp/root_state_dump.txt");
   check "dump: protected paths refused by guard"
     (not (fwd_dump_path_ok ".bench/ml_files/x.txt") &&
      not (fwd_dump_path_ok ".bench/s2n-bignum/arm/p384/proofs/x.txt") &&
      not (fwd_dump_path_ok ".bench/toplevel-thms/x.ml") &&
      not (fwd_dump_path_ok "research/axis-a/observations/x/answer.fed") &&
+     not (fwd_dump_path_ok "research/sealed/reserve3/root_dump.txt") &&
+     not (fwd_dump_path_ok "research/axis-a/proof-consultations.jsonl") &&
      not (fwd_dump_path_ok ".bench/t1111185/emission/answer.txt") &&
      not (fwd_dump_path_ok "tools/x.py"));
   let tmp_dump = Filename.temp_file "fwd_refusal_selftest" ".txt" in
@@ -1006,6 +1014,26 @@ let () =
      starts_with "n_atoms=" s) in
   check "dump: refusal writer writes bounded default-format file" wrote_ok;
   (try Sys.remove tmp_dump with _ -> ());
+  let tmp_root = Filename.temp_file "fwd_root_selftest" ".txt" in
+  (try Sys.remove tmp_root with _ -> ());
+  let root_wrote =
+    fwd_dump_write_to tmp_root ~atoms:[x; y]
+      ~rows_acc:[o1] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+      ~residual:([(x, one)], zero) ~tag:"root_state" in
+  let root_ok =
+    root_wrote && Sys.file_exists tmp_root &&
+    (let ic = open_in_bin tmp_root in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     n > 0 && n <= fwd_dump_max_bytes &&
+     contains "tag=root_state" s && starts_with "n_atoms=" s) in
+  check "dump: root writer writes bounded root_state file" root_ok;
+  (try Sys.remove tmp_root with _ -> ());
+  check "dump: root writer refuses protected destination"
+    (not (fwd_dump_write_to "research/sealed/root_state.txt" ~atoms:[x]
+       ~rows_acc:[] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+       ~residual:([(x, one)], zero) ~tag:"root_state"));
   let restore_cwd = Sys.getcwd () in
   let tmp_dir = Filename.temp_file "fwd_default_dir" "" in
   (try Sys.remove tmp_dir with _ -> ());

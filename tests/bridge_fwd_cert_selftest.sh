@@ -72,6 +72,8 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               fwd_elim_is_pow2_gt1 fwd_elim_qr_column_atoms \
               fwd_elim_binary_targets fwd_elim_qr_targets fwd_unit_elim \
               fwd_dump_default_path fwd_dump_resolve fwd_dump_select_path \
+              fwd_dump_write_to fwd_root_dump_resolve fwd_root_dump_select_path \
+              fwd_root_dump_only fwd_root_dump \
               fwd_elim_forms_proportional cap_added; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2

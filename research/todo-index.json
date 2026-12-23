@@ -10173,10 +10173,7 @@
       "id": "T11.118.13",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_118_13_width_parametric.md",
-        "research/receipts/t11_118_13_hol_width_lemmas.md"
-      ],
+      "receipts": [],
       "section": "T11.118 \u2014 Provenance audit, self-containment, routing redo, snapshots and canonicalisation",
       "source": "TODO.md",
       "status": "todo",
@@ -13244,7 +13241,7 @@
       "source": "TODO.md",
       "status": "in-progress",
       "status_char": "~",
-      "title": "(P0) Root and per-split elimination for development tomont_p384.** Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and se..."
+      "title": "(P0) Root and per-split elimination for development tomont_p384.** Offline joint elimination over every binary atom (carries first, select flags last), requiring 0 bad binary at..."
     },
     {
       "acceptance_present": true,
@@ -13536,14 +13533,13 @@
       "kind": "active",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_137_2_measurements/",
-        "research/receipts/t11_137_2_modular_closure_solve.md"
+        "research/receipts/t11_137_2_measurements/"
       ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure modulo candidate p on the s..."
+      "title": "(P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41..."
     },
     {
       "acceptance_present": true,

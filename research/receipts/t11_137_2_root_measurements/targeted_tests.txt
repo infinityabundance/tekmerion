@@ -1,0 +1,41 @@
+
+warning: `tekmerion` (lib) generated 252 warnings (run `cargo fix --lib -p tekmerion` to apply 130 suggestions)
+    Finished `test` profile [optimized] target(s) in 0.02s
+     Running tests/t11_137_2_modular_closure_solve.rs (target/debug/deps/t11_137_2_modular_closure_solve-cf828693fd756e73)
+
+running 5 tests
+test t11_137_2_dump_matches_saved_digest_and_receipt_copy ... ok
+test t11_137_2_joint_modular_closure_certificate_verifies_independently ... ok
+test t11_137_2_modular_closure_has_no_target_modulus_or_atom_name_special_cases ... ok
+test t11_137_2_modular_mode_fails_closed_with_exact_remainder ... ok
+test t11_137_2_root_dump_matches_receipt_and_fails_closed_with_exact_remainder ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.47s
+
+cap.sh: group=2155045 rc=0 sampled_group_peak_rss_kb=50984 max_process_vmhwm_kb=36364 elapsed_s=3.504
+====
+    Finished `test` profile [optimized] target(s) in 0.02s
+     Running tests/t11_131_8d_python_test_batch.rs (target/debug/deps/t11_131_8d_python_test_batch-9c6b51290a37e302)
+
+running 17 tests
+test bridge_fwd_cert::bool_fact_rows_and_inequalities_are_threaded ... ok
+test bridge_fwd_cert::bounded_binary_force_aggregate_is_generic_and_capped ... ok
+test bridge_fwd_cert::bounded_proof_interval_contradiction_is_generic_and_capped ... ok
+test bridge_fwd_cert::bridge_call_sites_route_through_dispatcher ... ok
+test bridge_fwd_cert::certificate_block_is_generic ... ok
+test bridge_fwd_cert::failed_proof_reclaims_transient_heap_and_bounds_message ... ok
+test bridge_fwd_cert::force_atom_decides_outside_and_never_probes ... ok
+test bridge_fwd_cert::general_int_arith_only_behind_guard ... ok
+test bridge_fwd_cert::guard_threshold_and_diagnostics ... ok
+test bridge_fwd_cert::integer_rounding_and_decide_are_generic ... ok
+test bridge_fwd_cert::linear_contradiction_is_bounded_and_fail_closed ... ok
+test bridge_fwd_cert::markers_are_unique_and_ordered ... ok
+test bridge_fwd_cert::offset_two_value_qr_columns_and_default_dump_are_generic ... ok
+test bridge_fwd_cert::root_state_dump_is_generic_guarded_and_before_first_split ... ok
+test bridge_fwd_cert::selftest_assets ... ok
+test bridge_fwd_cert::trace_harness_anchors_match_once ... ok
+test bridge_fwd_cert::word_linearisation_structural ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 178 filtered out; finished in 0.02s
+
+cap.sh: group=2155280 rc=0 sampled_group_peak_rss_kb=35960 max_process_vmhwm_kb=36128 elapsed_s=0.061

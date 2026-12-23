@@ -2620,6 +2620,8 @@ let fwd_dump_path_ok path =
        fwd_dump_contains path "toplevel-thms" ||
        (fwd_dump_contains path "s2n-bignum" && fwd_dump_contains path "proofs") ||
        fwd_dump_contains path "research/axis-a/observations" ||
+       fwd_dump_contains path "research/sealed" ||
+       fwd_dump_contains path "proof-consultations.jsonl" ||
        fwd_dump_contains path "answer.fed" ||
        fwd_dump_contains path "answer.txt");;
 
@@ -2636,6 +2638,24 @@ let fwd_dump_resolve env_opt =
 let fwd_dump_select_path () =
   try fwd_dump_resolve (Sys.getenv_opt "TEKMERION_FWD_DUMP")
   with _ -> fwd_dump_default_path;;
+
+(* Generic root-state dump selection (T11.137.2).  It is opt-in via     *)
+(* TEKMERION_FWD_ROOT_DUMP; an empty or unset variable writes nothing.   *)
+(* TEKMERION_FWD_ROOT_DUMP_ONLY=1 stops the proof fail-closed right after *)
+(* the pre-first-split root dump, so a root-dump run does not build the  *)
+(* whole branch tree.  No target, modulus or atom name is inspected.    *)
+let fwd_root_dump_resolve env_opt =
+  match env_opt with
+  | Some p when p <> "" -> p
+  | _ -> "";;
+
+let fwd_root_dump_select_path () =
+  try fwd_root_dump_resolve (Sys.getenv_opt "TEKMERION_FWD_ROOT_DUMP")
+  with _ -> "";;
+
+let fwd_root_dump_only () =
+  try Sys.getenv_opt "TEKMERION_FWD_ROOT_DUMP_ONLY" = Some "1"
+  with _ -> false;;
 
 let fwd_dump_max_bytes = 6 * 1024 * 1024;;
 let fwd_dump_max_atoms = 4096;;
@@ -2784,8 +2804,8 @@ let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
   let body = String.concat "\n" (List.rev !lines_rev) in
   if body = "" then header ^ "\n" else header ^ "\n" ^ body ^ "\n";;
 
-let fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
-  if not (fwd_dump_path_ok path) then ()
+let fwd_dump_write_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
+  if not (fwd_dump_path_ok path) then false
   else begin
     (try
        if path = fwd_dump_default_path && not (Sys.file_exists ".bench") then
@@ -2805,13 +2825,25 @@ let fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual
          close_out ch
        with exn ->
          (try close_out_noerr ch with _ -> ());
-         raise exn)
-    with _ -> ()
+         raise exn);
+      true
+    with _ -> false
   end;;
+
+let fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
+  ignore (fwd_dump_write_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split
+    ~residual ~tag);;
 
 let fwd_dump_refusal ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
   let path = try fwd_dump_select_path () with _ -> "" in
   fwd_dump_refusal_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split
+    ~residual ~tag;;
+
+(* Write the root state before the first split when requested.  Returns  *)
+(* true only when a safe destination actually received the bounded dump. *)
+let fwd_root_dump ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
+  let path = try fwd_root_dump_select_path () with _ -> "" in
+  fwd_dump_write_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split
     ~residual ~tag;;
 (* Unit elimination for the quotient residual (port of the offline model). *)
 let fwd_unit_elim target rows free =
@@ -4472,6 +4504,8 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
          augmented-row reductions compose.  Branches that never eliminate
          keep the original target-form reduction. *)
       let elim_base_residual = ref None in
+      let root_branch = (extra = []) in
+      let root_dump_written = ref false in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths := ineq_ths;
         let row_forms = List.map snd rows_acc in
@@ -4653,6 +4687,15 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                   (match try_binary_elimination () with
                    | Some res -> res
                    | None ->
+                   if root_branch && not !root_dump_written then begin
+                     root_dump_written := true;
+                     let wrote =
+                       fwd_root_dump ~atoms ~rows_acc:!rows_acc
+                         ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_atoms
+                         ~split:split_cands ~residual ~tag:"root_state" in
+                     if wrote && fwd_root_dump_only () then
+                       failwith "FWD_ROOT_DUMP_ONLY"
+                   end;
                    match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
                        (match try_probe_restart () with
