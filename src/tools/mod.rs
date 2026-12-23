@@ -73,6 +73,7 @@ pub mod coverage_frontier;
 pub mod coverage_frontier_metamorphic;
 pub mod coverage_intelligence;
 pub mod coverage_lattice;
+pub mod cross_family_transfer;
 pub mod csv;
 pub mod current_evidence;
 pub mod curve_check;

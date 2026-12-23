@@ -89,19 +89,10 @@ without production wiring.
   coverage progression toward 898/898. *Acceptance:* concrete checked
   integration/measurement or named blocker; no prototype-only claim;
   pushed/mirrored.
-  *Progress (2026-12-23; receipts `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):*
-  adaptive solver wired into accumulator arithmetic generation; sealed
-  acceleration firing control/policy equivalence; 10 executable G3
-  obligations pass (formal refinement open); faithful DSFB discovery; `cmul`
-  registered generically in `BIGNUM_OPS`, ARM 300→307 recognised and
-  coverage/rate-confidence fixtures refreshed via `fixture_refresh`; spend-gate
-  plan-only rehearsal accepted ARM/x86 `const-mul-mod` (no protected spend);
-  memory-layout policy measured (44,480 ppm matched; Rust layout on solver
-  path blocker); real cmul lifecycle measured (111 instructions, 0 unsupported,
-  834-byte tactic); protected evaluation not probed; coverage unchanged
-  279/898; 8 new + lib 1373 tests pass; box open on remaining sub-priorities.
+  *Progress (2026-12-23; `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):* adaptive solver wired; sealed acceleration policy/cold-warm equivalence; 10 G3 obligations pass (formal refinement open); faithful DSFB discovery; generic `cmul` registration; plan-only ARM/x86 `const-mul-mod` rehearsal accepted (no spend); memory-layout 44,480 ppm; cmul lifecycle 111 instructions/834-byte tactic; coverage 279/898; 8 new + lib 1373 tests pass; box open.
 
 - [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, arithmetic families, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
+  *Progress (2026-12-23; `research/receipts/t11_118_20_cross_family_transfer.md`, `t11_118_20_preregistration.json`, `t11_118_20_measurements/`):* preregistered freeze verified; 36 fresh tasks vary 3 families, widths 3–12 (radix 2^32 halves), 4 radix structures, names/schedules, 4 incorrect mutations; arms A/B/C/D/E certified 0/18/24/24/24, false accepts 6/0/0/0/0, E reuses 12 and cuts eliminations 1842→1056; handwritten 0; 11 ARM/x86 plan-only fixtures: 8 accepted, 1 bad-guard refused, 2 store-removal plan-only false accepts; kernel 0 (T11.135.1/T11.137.2 blocker); 7 tests pass; box open pending push/mirror.
 
 - [ ] **T11.118.21 (P1) Continue the remaining T11.116/T11.117 queue after the
   Do not silently drop open items: T11.116.26–30 (898 closure, service

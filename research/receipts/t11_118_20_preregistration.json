@@ -1,0 +1,176 @@
+{
+  "freeze": {
+    "fixture_manifest_sha256": "69a7be189a12a0ed54ed91042b9ea45c780d3e3bd5544fd12e0edfb2e25dd4bc",
+    "private_witness_digest": "f8b43a1c4051bdc55f47cb735923fd2c08ce5e65832c9ebb885af44fdf99b92c",
+    "protocol_digest": "430f2b6fe69e1679986a4ff86f485a75a37d31a5e8a534d314d46b928a9129e1",
+    "protocol_version": "t11.118.20-prereg-v1",
+    "source_digests": [
+      {
+        "path": "src/tools/cross_family_transfer.rs",
+        "sha256": "fae865ee69a384d63d27227c8c44fcd7246c55d55de51b3f61ec54d4ee92f90b"
+      },
+      {
+        "path": "src/tools/certificate_families.rs",
+        "sha256": "47342d10ab64d3f195f3de5089bc71f0813dd4f91c578dff590949849136511a"
+      },
+      {
+        "path": "src/tools/certificate_generalisation.rs",
+        "sha256": "94db47b504a2531568af1fe317e3c7e4079fb5bd28b89af32eda14718c82e427"
+      },
+      {
+        "path": "src/tools/arith_derive/linear_certificate.rs",
+        "sha256": "f52c40a8f434c95c6dbc0cb4edd78129197d6718b78cf8c8f57866d31cfa6e0f"
+      },
+      {
+        "path": "src/tools/arith_derive/exact_int.rs",
+        "sha256": "c629d34c25df6d365a36acb39ca8847f1b112149b9226c03dda30520c81f873e"
+      },
+      {
+        "path": "src/tools/width_parametric.rs",
+        "sha256": "ec4724a9765d78205857f06e236c8bf2c5f46ffd894e6192f230f47ceaa2f2db"
+      },
+      {
+        "path": "src/tools/progress_search.rs",
+        "sha256": "a7128b56eb173ac951cfcba7b51231f9e149dcc7593fe10e4130ac5d1acf7c13"
+      },
+      {
+        "path": "src/tools/construction_context.rs",
+        "sha256": "95e2040959c894d68f5448964ef5234151847f1c8d13c40466844875d5189cc5"
+      },
+      {
+        "path": "src/tools/emit.rs",
+        "sha256": "11dae16bee241b53565c1ec99179a73d8743974c121879c891fc937a08521d0a"
+      },
+      {
+        "path": "src/tools/dev_corpus_cmul.rs",
+        "sha256": "fb7881d27a0efbaf1b9f7aaac839d8a624173173cfe35004ba290ff5c72c6b5c"
+      },
+      {
+        "path": "src/tools/dev_corpus_tomont.rs",
+        "sha256": "652cf8d4376a8d7c5909392d3160f0612bdf4c25489af87f20e85fa65f01aa82"
+      },
+      {
+        "path": "src/tools/dev_corpus_common.rs",
+        "sha256": "57b9fbfb6e13176a848df323d383d4cf5ac63e78a3adb981b502b4845141da37"
+      }
+    ]
+  },
+  "private_witness_summary": {
+    "accepted_positives": 4,
+    "arm": "E_reuse",
+    "certified_positives": 4,
+    "contract_checks": 57,
+    "elimination_work": 210,
+    "evaluated": 6,
+    "false_accepts": 0,
+    "false_refusals": 0,
+    "fill_in_work": 21,
+    "obstruction_count": 1,
+    "outcomes": [
+      {
+        "accepted": true,
+        "certified": true,
+        "class": "positive_concrete",
+        "id": "witness-add",
+        "obstruction": false,
+        "obstruction_class": "",
+        "rejection": "",
+        "reused": false
+      },
+      {
+        "accepted": true,
+        "certified": true,
+        "class": "positive_concrete",
+        "id": "witness-sub",
+        "obstruction": false,
+        "obstruction_class": "",
+        "rejection": "",
+        "reused": false
+      },
+      {
+        "accepted": true,
+        "certified": true,
+        "class": "positive_concrete",
+        "id": "witness-cmul",
+        "obstruction": false,
+        "obstruction_class": "",
+        "rejection": "",
+        "reused": false
+      },
+      {
+        "accepted": true,
+        "certified": true,
+        "class": "positive_selection_omit_2",
+        "id": "witness-select",
+        "obstruction": true,
+        "obstruction_class": "MissingMachineStateRelation",
+        "rejection": "",
+        "reused": false
+      },
+      {
+        "accepted": false,
+        "certified": false,
+        "class": "incorrect_wrong_result_limb",
+        "id": "witness-wrong-result",
+        "obstruction": false,
+        "obstruction_class": "",
+        "rejection": "concrete derive refused: limb 2: (c*a+b+k-r) = -1 is not divisible by base 16",
+        "reused": false
+      },
+      {
+        "accepted": false,
+        "certified": false,
+        "class": "incorrect_negative_carry",
+        "id": "witness-negative-carry",
+        "obstruction": false,
+        "obstruction_class": "",
+        "rejection": "structural: invalid fixture: carries must be nonnegative",
+        "reused": false
+      }
+    ],
+    "reused_primitives": 0
+  },
+  "protocol": {
+    "arms": [
+      "A_structural",
+      "B_exact",
+      "C_dsfb_selection",
+      "D_certified_derivation",
+      "E_reuse"
+    ],
+    "dev_seed": "0x0118200000000042",
+    "external_preregistration_blocker": "no external OpenTimestamps/remote preregistration anchor is created; preregistration is the committed local research/receipts/t11_118_20_preregistration.json verified against live source and fixture digests",
+    "frozen_sources": [
+      "src/tools/cross_family_transfer.rs",
+      "src/tools/certificate_families.rs",
+      "src/tools/certificate_generalisation.rs",
+      "src/tools/arith_derive/linear_certificate.rs",
+      "src/tools/arith_derive/exact_int.rs",
+      "src/tools/width_parametric.rs",
+      "src/tools/progress_search.rs",
+      "src/tools/construction_context.rs",
+      "src/tools/emit.rs",
+      "src/tools/dev_corpus_cmul.rs",
+      "src/tools/dev_corpus_tomont.rs",
+      "src/tools/dev_corpus_common.rs"
+    ],
+    "kernel_blocker": "no HOL Light kernel build is run in T11.118.20; the production bridge tools/bridge_fwd_mont.ml carries active T11.135.1/T11.137.2 work-in-progress and the production entry point is exercised plan-only (--plan-only), which is a typed construction/route check and not a kernel verdict",
+    "matched_budget": {
+      "max_atoms": 256,
+      "max_coefficient_bits": 4096,
+      "max_eliminations": 4096,
+      "max_fill_in": 4096,
+      "max_rows": 64
+    },
+    "private_seed": "0x0118200000000011",
+    "protected_targets_probed": false,
+    "protocol_statement": "T11.118.20 preregistered cross-family transfer protocol v1: (1) evaluate frozen committed constructors/primitives on the private witness population; (2) freeze the protocol text, the committed constructor/primitive source digests, the fixture manifest digest and the private witness digest into research/receipts/t11_118_20_preregistration.json; (3) generate a disjoint fresh development population from DEV_SEED varying arithmetic family (add carry, sub borrow, weighted scalar), widths (including widths evaluated at radix 2^32 for 32-bit halves), radix/modulus structures (10, 16, 2^16, 2^32), register/atom naming, fact schedules, and deliberately incorrect implementations (wrong result limb, wrong carry, negative carry, invalid base); (4) evaluate the fresh population under five matched-budget arms: A structural, B +exact, C +DSFB (residual-directed discovery) selection, D +certified derivation, E +reuse; (5) evaluate fresh ARM/x86 machine-code fixtures (cmul/tomont families, fresh widths, register and schedule variants, deliberately incorrect mutations) through the exact production entry point emit/emit_x86 --plan-only; (6) measure accepted positives, certified closures, false acceptance, false refusal, DSFB obstruction count/classes, reused primitives, new handwritten text (zero after freeze), generated certificate bytes, contract checks, elimination/fill-in work, wall time and sampled child peak RSS; no protected/sealed target is probed or spent and no kernel verdict is claimed (kernel build blocked by active T11.135.1/T11.137.2 bridge work)",
+    "protocol_version": "t11.118.20-prereg-v1",
+    "python_invoked": false,
+    "reserve_spend_applied": false,
+    "schema": "tekmerion.protocol/1",
+    "task": "T11.118.20"
+  },
+  "schema": "tekmerion.cross-family-transfer.preregistration/1",
+  "task": "T11.118.20"
+}
