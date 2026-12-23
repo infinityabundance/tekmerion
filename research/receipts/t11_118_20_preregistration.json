@@ -2,12 +2,12 @@
   "freeze": {
     "fixture_manifest_sha256": "69a7be189a12a0ed54ed91042b9ea45c780d3e3bd5544fd12e0edfb2e25dd4bc",
     "private_witness_digest": "f8b43a1c4051bdc55f47cb735923fd2c08ce5e65832c9ebb885af44fdf99b92c",
-    "protocol_digest": "430f2b6fe69e1679986a4ff86f485a75a37d31a5e8a534d314d46b928a9129e1",
+    "protocol_digest": "1a496ada27eaa3a36ec8365aa5f89a0bda7334144e0d9b88c958124092c083a8",
     "protocol_version": "t11.118.20-prereg-v1",
     "source_digests": [
       {
         "path": "src/tools/cross_family_transfer.rs",
-        "sha256": "fae865ee69a384d63d27227c8c44fcd7246c55d55de51b3f61ec54d4ee92f90b"
+        "sha256": "5a8de87881f9c35f69cb07b77d5f0317d8e9b7657c16ece9f5d9baf2884ec031"
       },
       {
         "path": "src/tools/certificate_families.rs",
@@ -39,7 +39,7 @@
       },
       {
         "path": "src/tools/emit.rs",
-        "sha256": "11dae16bee241b53565c1ec99179a73d8743974c121879c891fc937a08521d0a"
+        "sha256": "82e098289073c4095f8cbbdeda5500f05e557fffb596a7eb6354bf2087e97370"
       },
       {
         "path": "src/tools/dev_corpus_cmul.rs",
@@ -164,7 +164,7 @@
     },
     "private_seed": "0x0118200000000011",
     "protected_targets_probed": false,
-    "protocol_statement": "T11.118.20 preregistered cross-family transfer protocol v1: (1) evaluate frozen committed constructors/primitives on the private witness population; (2) freeze the protocol text, the committed constructor/primitive source digests, the fixture manifest digest and the private witness digest into research/receipts/t11_118_20_preregistration.json; (3) generate a disjoint fresh development population from DEV_SEED varying arithmetic family (add carry, sub borrow, weighted scalar), widths (including widths evaluated at radix 2^32 for 32-bit halves), radix/modulus structures (10, 16, 2^16, 2^32), register/atom naming, fact schedules, and deliberately incorrect implementations (wrong result limb, wrong carry, negative carry, invalid base); (4) evaluate the fresh population under five matched-budget arms: A structural, B +exact, C +DSFB (residual-directed discovery) selection, D +certified derivation, E +reuse; (5) evaluate fresh ARM/x86 machine-code fixtures (cmul/tomont families, fresh widths, register and schedule variants, deliberately incorrect mutations) through the exact production entry point emit/emit_x86 --plan-only; (6) measure accepted positives, certified closures, false acceptance, false refusal, DSFB obstruction count/classes, reused primitives, new handwritten text (zero after freeze), generated certificate bytes, contract checks, elimination/fill-in work, wall time and sampled child peak RSS; no protected/sealed target is probed or spent and no kernel verdict is claimed (kernel build blocked by active T11.135.1/T11.137.2 bridge work)",
+    "protocol_statement": "T11.118.20 preregistered within-linear-carry-arithmetic transfer protocol v1 (36 generated tasks in three related families; not cross-family transfer): (1) evaluate frozen committed constructors/primitives on the private witness population; (2) freeze the protocol text, the committed constructor/primitive source digests, the fixture manifest digest and the private witness digest into research/receipts/t11_118_20_preregistration.json; (3) generate a disjoint fresh development population from DEV_SEED varying three related linear-carry arithmetic families (add carry, sub borrow, weighted scalar), widths (including widths evaluated at radix 2^32 for 32-bit halves), radix/modulus structures (10, 16, 2^16, 2^32), register/atom naming, fact schedules, and deliberately incorrect implementations (wrong result limb, wrong carry, negative carry, invalid base); (4) evaluate the fresh population under five matched-budget arms: A structural, B +exact, C +DSFB (residual-directed discovery) selection, D +certified derivation, E +reuse; (5) evaluate fresh ARM/x86 machine-code fixtures (cmul/tomont families, fresh widths, register and schedule variants, deliberately incorrect mutations) through the exact production entry point emit/emit_x86 --plan-only (with the generic plan-only output-word write gate); (6) measure accepted positives, certified closures, false acceptance, false refusal, DSFB obstruction count/classes, reused primitives, new handwritten text (zero after freeze), generated certificate bytes, contract checks, elimination/fill-in work, wall time and sampled child peak RSS; no protected/sealed target is probed or spent and no kernel verdict is claimed (kernel build blocked by active T11.135.1/T11.137.2 bridge work)",
     "protocol_version": "t11.118.20-prereg-v1",
     "python_invoked": false,
     "reserve_spend_applied": false,

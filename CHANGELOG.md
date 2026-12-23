@@ -98,11 +98,16 @@ Receipts `XCII.687`–`XCII.763`.
   expansion; and an append-only hash-chained engine prediction log records
   **2/2** prospective predictions correctly observed in the committed calibration
   report. **Review correction (2026-12-23):** the 33 unbound rows are relabelled
-  "needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs need
-  `FROMBEBYTES`/`FROMLEBYTES` (target strict 246→262), 8 p384 rows covered by
-  `swlemma`/`mmlemma` are deferred to the mod-p solve, and 2 p256k1 rows depend on a
-  git-ignored `.bench/` manifest (commit it or regenerate). Strict and
-  clean-provenance counts remain separate. **Limit:** the 33 unbound rows remain in the ledger pending
+  "needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs emit
+  self-contained answers and target strict 246→262, but strict 262 requires all
+  16 kernel checks (only 4 sampled), one refreeze, re-emission, the official
+  evaluator, then sealed replay and admission. 17 rows remain: 8 p384 rows
+  covered by `swlemma`/`mmlemma` (Montgomery; may be supplied by mod-p solve
+  work), 2 `BIGNUM_FROM_MEMORY_LT_P521`, 2 p256k1 rows (the historical
+  `.bench/xcii39/spent-union.json` path in 36 emit.log files maps to the
+  committed `research/axis-a/spent-union.json` permit), 1 Karatsuba ADK,
+  2 shift, 2 negmodinv. Strict and clean-provenance counts remain separate.
+  **Limit:** the 33 unbound rows remain in the ledger pending
   repair/removal review with no coverage edit; the mutation and red-team results
   are bounded tooling evidence, not kernel soundness proofs; prediction
   calibration has only 2 scored records.
@@ -613,14 +618,34 @@ sealed or blind result.
   39,981 B, header `n_atoms=297 n_rows=262 bad=2 split=2 forced=42 tag=root_state`)
   did **not** close as one certificate: `--mode modular` leaves 14 exact remainders
   (262 rows, basis 203) and `--mode joint` leaves 1 (288 rows, basis 228,
-  `&synthetic rem_32(sum_s37)`). Live solver wiring remains part of T11.135.1.
-  Receipts [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md)
-  and [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md).
+  `&synthetic rem_32(sum_s37)`). The `sum_s37` chase enumerated every atom (194,
+  239, 245, 293 plus synthetic `rem_32`/`quo_32`); the 245=`rem_32` equality row
+  already exists, so there is no duplicate-name gap: the remainder is the free
+  carry `carry_s36` (`73`), and assuming `carry_s36=0` closes with 3 verified
+  multipliers. The two forced rows `carry_s48=0`/`carry_s36=0` still have no
+  kernel proof (generic 343-check selftest passes only). Live solver wiring
+  remains part of T11.135.1. Receipts
+  [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md),
+  [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md) and
+  [`t11_137_2_sum_s37_and_output_write_check.md`](research/receipts/t11_137_2_sum_s37_and_output_write_check.md).
   **Limit:** offline diagnostic only; no coverage change and no kernel verdict.
+- **Within-linear-carry-arithmetic transfer scope and plan-only write gate
+  (T11.118.20/T11.137.2).** The 36-task experiment is three related linear-carry
+  families (add carry, sub borrow, weighted scalar), **within linear carry
+  arithmetic**, not cross-family; protocol/receipt/README wording corrected. A
+  generic plan-only preflight in `src/tools/emit.rs` now checks every declared
+  output word is written after its last store (no routine/target special cases),
+  refusing both ARM store-removal fixtures (`false_accepts 2→0`) while keeping
+  legitimate baseline ARM/x86 fixtures accepted; preregistration re-frozen and
+  measurement re-run. Receipt
+  [`t11_118_20_cross_family_transfer.md`](research/receipts/t11_118_20_cross_family_transfer.md).
 - **Width-parametric HOL lemmas (T11.118.13).** Ten lemmas are checked in HOL Light
   (`hyps=0`, mask `[1,2,3]`) in `research/dev-corpus/shared/mont_width_lemmas.ml`;
   the proofs are new but the statements are hand-supplied under decision 0038, not
-  engine-discovered. Bridge connection and `dev_real_p384` before/after kernel
+  engine-discovered. The 0/10 discovery result came from learning on small
+  base-10/constructed examples; feeding the engine the real 22-multiplier
+  certificate and other real certificates is recorded as follow-up, not a
+  discovery claim. Bridge connection and `dev_real_p384` before/after kernel
   measurement remain blocked by active T11.135.1/T11.137.2 work. Receipt
   [`t11_118_13_hol_width_lemmas.md`](research/receipts/t11_118_13_hol_width_lemmas.md).
 

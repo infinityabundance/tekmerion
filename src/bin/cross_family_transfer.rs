@@ -2,7 +2,9 @@
 //!
 //! **Not on the verdict path.** Generates the fresh machine-code fixture
 //! population, writes/verifies the preregistration record, and runs the
-//! matched-budget cross-family transfer measurement. No Python is invoked and
+//! matched-budget within-linear-carry-arithmetic transfer measurement (36
+//! generated tasks in three related families; not cross-family transfer). No
+//! Python is invoked and
 //! no protected/sealed path is touched.
 
 use std::alloc::{GlobalAlloc, Layout, System};

@@ -200,10 +200,10 @@ fn production_entrypoint_evaluates_fresh_fixtures_plan_only() {
     .expect("production evaluation");
     assert_eq!(report.get_u64("fixtures_total"), Some(11));
     assert_eq!(report.get_u64("false_refusals"), Some(0));
-    // The two deliberately incorrect ARM store-removal implementations are
-    // structurally accepted by the plan-only production route: measured as
-    // plan-only false acceptance, not as a kernel verdict.
-    assert_eq!(report.get_u64("false_accepts"), Some(2));
+    // The generic plan-only output-word write gate refuses the two
+    // deliberately incorrect ARM store-removal implementations (no special
+    // cases; every declared output word must be written).
+    assert_eq!(report.get_u64("false_accepts"), Some(0));
     assert_eq!(report.get_u64("kernel_success"), Some(0));
     assert!(report
         .get_str("kernel_blocker")
@@ -224,8 +224,15 @@ fn production_entrypoint_evaluates_fresh_fixtures_plan_only() {
             bad_guard_refused = true;
         }
         if id.ends_with("incorrect_nostore") {
-            assert_eq!(row.get_bool("plan_only"), Some(true), "{id}");
-            assert_eq!(row.get_bool("verdict_ok"), Some(false), "{id}");
+            assert_eq!(row.get_bool("plan_only"), Some(false), "{id}");
+            assert_eq!(row.get_bool("verdict_ok"), Some(true), "{id}");
+            let text = format!(
+                "{}{}",
+                row.get_str("stdout").unwrap_or(""),
+                row.get_str("stderr").unwrap_or("")
+            );
+            assert!(text.contains("REFUSED"), "{id}: {text}");
+            assert!(text.contains("not fully written"), "{id}: {text}");
         }
     }
     assert!(bad_guard_refused);
@@ -282,6 +289,6 @@ fn cli_run_verifies_preregistration_and_writes_measurement() {
     assert_eq!(coverage.get_u64("total"), Some(36));
     let production = report.get("production_entrypoint").expect("production");
     assert_eq!(production.get_u64("fixtures_total"), Some(11));
-    assert_eq!(production.get_u64("false_accepts"), Some(2));
+    assert_eq!(production.get_u64("false_accepts"), Some(0));
     assert_eq!(production.get_u64("kernel_success"), Some(0));
 }

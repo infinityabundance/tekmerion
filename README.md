@@ -65,11 +65,15 @@ post-lock-no-human-proof-recorded, 1 pre-lock-local-source, 165
 pre-lock-unknown**. This is a template-origin classification, **not** an
 independence or self-containment claim: self-containment remains **246
 self-contained accepted + 33 pending repair** (the pending group is relabelled
-"needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs need
-`FROMBEBYTES`/`FROMLEBYTES`, targeting strict 246→262; `swlemma`/`mmlemma` cover
-8 p384 rows deferred to the mod-p solve; `BIGNUM_FROM_MEMORY_LT_P521` covers 2
-small comparison-bound rows; two p256k1 rows still depend on a git-ignored
-`.bench/` manifest), and no row is claimed
+"needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs emit
+self-contained answers and target strict 246→262, but claiming strict 262 needs
+all 16 kernel checks — only 4 sampled so far — one refreeze, re-emission, the
+official evaluator, then sealed replay and admission; 17 rows remain: 8 p384
+`swlemma`/`mmlemma` rows (Montgomery; may be supplied by mod-p solve work),
+`BIGNUM_FROM_MEMORY_LT_P521` 2 small comparison-bound rows, 2 p256k1 rows
+depending on the now-committed `research/axis-a/spent-union.json` permit (the
+historical `.bench/xcii39/spent-union.json` path in 36 emit.log files maps to
+it), Karatsuba ADK 1, shift 2, negmodinv 2), and no row is claimed
 independently constructed (`independently_built_claim=false` everywhere).
 
 **Third headline — post-lock clean-provenance self-contained accepted rows
@@ -689,7 +693,7 @@ The P-521 seeded arithmetic route reduces the strict count for ARM addition from
 
 These are inference counts, not wall-clock speedups. The routines were used during development; generalisation to sealed, unseen families remains an open experiment.
 
-**Development-only modular closure (2026-12-23; not a coverage or kernel verdict).** On the saved development `tomont_p384` refusal dump, an exact integer modular closure modulo p384 closes offline in about 7 s over the 322 working+derived rows with 22 multipliers independently checked (receipt [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md)). A root-state experiment that dumped the bridge before the first split (39,981 B) did **not** close into one certificate: it leaves 14 exact remainders in `--mode modular` (262 rows, basis 203) and 1 (`&synthetic rem_32(sum_s37)`) in `--mode joint` (288 rows, basis 228); solver wiring remains part of T11.135.1 (receipt [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md)). The ten width-parametric HOL lemmas (receipt [`t11_118_13_hol_width_lemmas.md`](research/receipts/t11_118_13_hol_width_lemmas.md)) have new proofs but hand-supplied statements under decision 0038, not engine-discovered statements.
+**Development-only modular closure (2026-12-23; not a coverage or kernel verdict).** On the saved development `tomont_p384` refusal dump, an exact integer modular closure modulo p384 closes offline in about 7 s over the 322 working+derived rows with 22 multipliers independently checked (receipt [`t11_137_2_modular_closure_solve.md`](research/receipts/t11_137_2_modular_closure_solve.md)). A root-state experiment that dumped the bridge before the first split (39,981 B) did **not** close into one certificate: it leaves 14 exact remainders in `--mode modular` (262 rows, basis 203) and 1 (`&synthetic rem_32(sum_s37)`) in `--mode joint` (288 rows, basis 228); solver wiring remains part of T11.135.1 (receipt [`t11_137_2_root_and_rows.md`](research/receipts/t11_137_2_root_and_rows.md)). The `sum_s37` chase found **no duplicate-name gap**: every `sum_s37` atom was enumerated (194, 239, 245, 293 plus synthetic `rem_32`/`quo_32`), the equality 245=`rem_32` is already a derived row, and the remainder is the free carry `carry_s36` (`73`); assuming `carry_s36=0` closes with 3 verified multipliers. The two forced rows `carry_s48=0`/`carry_s36=0` still have no kernel proof (only the generic 343-check selftest passes). The T11.118.20 transfer experiment is scoped as **within linear carry arithmetic** (36 generated tasks in three related families), not cross-family; its two plan-only store-removal false accepts are now refused by a generic plan-only output-word write gate (`false_accepts=0`). The ten width-parametric HOL lemmas (receipt [`t11_118_13_hol_width_lemmas.md`](research/receipts/t11_118_13_hol_width_lemmas.md)) have new proofs but hand-supplied statements under decision 0038, not engine-discovered statements; the 0/10 discovery result came from small base-10/constructed examples and the real-certificate follow-up is recorded as work, not a discovery claim.
 
 **Evidence:** [controlled engine comparison](research/receipts/xxxiv-2x2.md) · [borrow certificate](research/receipts/xl-borrow-certificate-shipped.md) · [support closure](research/receipts/xlvii-lemma-closure.md) · [solver-free assembly accounting](research/receipts/lii-solver-free-assembly.md) · [P-521 result](research/receipts/lxxii-p521-shipped.md) · [route-specific assembly](research/receipts/lxxiii-route-specific-support.md) · [README claim re-measurement](research/receipts/lxxxvi-readme-add-and-solver-claims.md).
 

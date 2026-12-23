@@ -3984,11 +3984,14 @@ fn modular_closure_solve(
                 let (atom_value, name_value) = if *key == MOD_CONST_KEY {
                     (Json::Null, Json::Str("constant".to_string()))
                 } else {
-                    let docs = atom_ref_json(parsed, *key);
-                    (
-                        docs.get("atom").cloned().unwrap_or(Json::Null),
-                        docs.get("name").cloned().unwrap_or(Json::Null),
-                    )
+                    // Synthetic derived atoms are named in `names`, not in the
+                    // original dump atoms; prefer that map before falling back
+                    // to the parsed atom name.
+                    let name = names
+                        .get(key)
+                        .cloned()
+                        .unwrap_or_else(|| atom_expr(parsed, *key));
+                    (Json::Int(*key), Json::Str(name))
                 };
                 Json::object([
                     ("atom", atom_value),

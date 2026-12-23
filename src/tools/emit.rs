@@ -5570,6 +5570,7 @@ fn build_mont_reduction_arm(
         tactic,
         last: plan.executed,
         strict_applied: false,
+        output_write_refusal: None,
     })
 }
 
@@ -5616,6 +5617,7 @@ fn build_mont_reduction_x86(
         end,
         uses_neg: plan.x86_neg > 0,
         strict_applied: false,
+        output_write_refusal: None,
     })
 }
 
@@ -30015,6 +30017,9 @@ pub struct ArmInfo {
     pub last: usize,
     /// XCII.326: the route applied a strict contract to `tactic`.
     pub strict_applied: bool,
+    /// T11.137.2: generic plan-only output-write preflight refusal, when the
+    /// decoded routine does not write every declared output word.
+    pub output_write_refusal: Option<String>,
 }
 
 /// LXXV (FB.01): **the** predicate for route-specific support.  Every assembly
@@ -36728,6 +36733,7 @@ fn build_arm_with_spec_mode(
             tactic,
             last,
             strict_applied,
+            output_write_refusal: None,
         });
     }
     // A single-word functional postcondition is its own family; it shares no
@@ -36761,6 +36767,7 @@ fn build_arm_with_spec_mode(
             tactic,
             last,
             strict_applied: false,
+            output_write_refusal: None,
         });
     }
     // A fixed-width memory postcondition (conditional negation, limb select or
@@ -36793,6 +36800,7 @@ fn build_arm_with_spec_mode(
             tactic,
             last,
             strict_applied: false,
+            output_write_refusal: None,
         });
     }
     // A fixed-width family token whose postcondition did not parse must not fall
@@ -37527,6 +37535,14 @@ fn build_arm_with_spec_mode(
     if matches!(op, "add" | "sub") {
         check_accumulate_contract("arm", &accumulate, &decoded_accumulate_set("arm", &steps))?;
     }
+    let output_write_refusal = output_write_refusal_with(
+        "arm",
+        &query,
+        &spec.result,
+        spec.digits,
+        spec.limb_bits,
+        &steps,
+    );
     Ok(ArmInfo {
         task: task.to_string(),
         op: op.to_string(),
@@ -37540,6 +37556,7 @@ fn build_arm_with_spec_mode(
         tactic,
         last,
         strict_applied: false,
+        output_write_refusal,
     })
 }
 
@@ -37707,6 +37724,9 @@ pub struct X86Info {
     pub uses_neg: bool,
     /// XCII.326: the route applied a strict contract to `tactic`.
     pub strict_applied: bool,
+    /// T11.137.2: generic plan-only output-write preflight refusal, when the
+    /// decoded routine does not write every declared output word.
+    pub output_write_refusal: Option<String>,
 }
 
 fn find_rip(text: &str) -> Vec<i64> {
@@ -38551,6 +38571,645 @@ pub fn last_store(steps: &[derive::Step], end: i64) -> std::result::Result<usize
     Ok(last)
 }
 
+/// Parse a signed immediate operand (`#0x8`, `-8`, `0x10`, ...).
+fn parse_write_immediate(text: &str) -> Option<i64> {
+    let s = text.trim();
+    let s = s.strip_prefix('#').unwrap_or(s).trim();
+    if s.is_empty() {
+        return None;
+    }
+    let (sign, rest) = if let Some(r) = s.strip_prefix('-') {
+        (-1i64, r)
+    } else if let Some(r) = s.strip_prefix('+') {
+        (1i64, r)
+    } else {
+        (1i64, s)
+    };
+    let value = if let Some(h) = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")) {
+        i64::from_str_radix(h, 16).ok()?
+    } else {
+        rest.parse::<i64>().ok()?
+    };
+    Some(sign * value)
+}
+
+#[derive(Clone, Debug)]
+struct OutputMemoryOperand {
+    base: String,
+    offset: Option<i64>,
+    pre_writeback: bool,
+    post_writeback: Option<i64>,
+    post_writeback_unknown: bool,
+}
+
+/// Split an x86 memory operand body into signed terms (`rdi+0x8`, `rdi-8`).
+fn split_x86_memory_terms(inner: &str) -> Vec<(i64, String)> {
+    let mut terms = Vec::new();
+    let mut cur = String::new();
+    let mut sign = 1i64;
+    for ch in inner.chars() {
+        match ch {
+            ',' | '+' => {
+                let piece = cur.trim();
+                if !piece.is_empty() {
+                    terms.push((sign, piece.to_string()));
+                }
+                cur.clear();
+                sign = 1;
+            }
+            '-' => {
+                let piece = cur.trim();
+                if !piece.is_empty() {
+                    terms.push((sign, piece.to_string()));
+                }
+                cur.clear();
+                sign = -1;
+            }
+            _ => cur.push(ch),
+        }
+    }
+    let piece = cur.trim();
+    if !piece.is_empty() {
+        terms.push((sign, piece.to_string()));
+    }
+    terms
+}
+
+/// Parse a memory operand into `(base register, constant offset)`.  Indexed or
+/// scaled addressing yields `offset = None` so callers can fail open rather
+/// than guess a limb offset.
+fn parse_output_memory_operand(text: &str, arm: bool) -> Option<OutputMemoryOperand> {
+    let open = text.find('[')?;
+    let close = text.rfind(']')?;
+    if close <= open {
+        return None;
+    }
+    let inner = text[open + 1..close].trim();
+    let suffix = text[close + 1..].trim();
+    let pre_writeback = suffix.starts_with('!');
+    let mut base: Option<String> = None;
+    let mut offset: Option<i64> = Some(0);
+    if arm {
+        let mut parts = inner.split(',').map(str::trim);
+        let base_token = parts.next()?;
+        let (canonical, _) = derive::canonical_register(base_token)?;
+        base = Some(canonical);
+        for part in parts {
+            if part.is_empty() {
+                continue;
+            }
+            if let Some(value) = parse_write_immediate(part) {
+                if let Some(current) = offset.as_mut() {
+                    *current += value;
+                }
+            } else {
+                offset = None;
+            }
+        }
+    } else {
+        for (sign, term) in split_x86_memory_terms(inner) {
+            if let Some((canonical, _)) = derive::canonical_register(&term) {
+                if base.is_none() && sign > 0 {
+                    base = Some(canonical);
+                } else {
+                    offset = None;
+                }
+            } else if let Some(value) = parse_write_immediate(&term) {
+                if let Some(current) = offset.as_mut() {
+                    *current += sign * value;
+                }
+            } else {
+                offset = None;
+            }
+        }
+    }
+    let base = base?;
+    Some(OutputMemoryOperand {
+        base,
+        offset,
+        pre_writeback,
+        post_writeback: None,
+        post_writeback_unknown: false,
+    })
+}
+
+/// Widths (bytes) written by one decoded store instruction, in memory order.
+fn output_store_widths(
+    mnemonic: &str,
+    arm: bool,
+    operands: &[String],
+    mem_idx: usize,
+) -> Option<Vec<i64>> {
+    if arm {
+        if mnemonic == "stp" {
+            let mut widths = Vec::new();
+            for operand in operands.iter().take(mem_idx) {
+                if let Some((_, bits)) = derive::canonical_register(operand) {
+                    widths.push((bits / 8) as i64);
+                }
+            }
+            if widths.len() >= 2 {
+                return Some(widths.into_iter().take(2).collect());
+            }
+            return None;
+        }
+        if mnemonic.starts_with("str")
+            || mnemonic.starts_with("stl")
+            || mnemonic.starts_with("stur")
+        {
+            if mnemonic == "strb" || mnemonic == "sturb" || mnemonic == "stlrb" {
+                return Some(vec![1]);
+            }
+            if mnemonic == "strh" || mnemonic == "sturh" || mnemonic == "stlrh" {
+                return Some(vec![2]);
+            }
+            let (_, bits) = operands
+                .iter()
+                .take(mem_idx)
+                .find_map(|operand| derive::canonical_register(operand))?;
+            return Some(vec![(bits / 8) as i64]);
+        }
+        None
+    } else {
+        let operand = operands.get(mem_idx)?;
+        let lower = operand.to_ascii_lowercase();
+        let prefix_width = if lower.contains("qword ptr") {
+            Some(8)
+        } else if lower.contains("dword ptr") {
+            Some(4)
+        } else if lower.contains("byte ptr") {
+            Some(1)
+        } else if lower.contains("word ptr") {
+            Some(2)
+        } else {
+            None
+        };
+        let reg_width = operands
+            .iter()
+            .skip(mem_idx + 1)
+            .find_map(|operand| derive::canonical_register(operand))
+            .map(|(_, bits)| (bits / 8) as i64);
+        let width = prefix_width.or(reg_width)?;
+        if width <= 0 {
+            None
+        } else {
+            Some(vec![width])
+        }
+    }
+}
+
+/// Widths (bytes) read by one decoded load instruction, in memory order.
+fn output_load_widths(
+    mnemonic: &str,
+    arm: bool,
+    operands: &[String],
+    mem_idx: usize,
+) -> Option<Vec<i64>> {
+    if arm {
+        if mnemonic == "ldp" {
+            let mut widths = Vec::new();
+            for operand in operands.iter().take(mem_idx) {
+                if let Some((_, bits)) = derive::canonical_register(operand) {
+                    widths.push((bits / 8) as i64);
+                }
+            }
+            if widths.len() >= 2 {
+                return Some(widths.into_iter().take(2).collect());
+            }
+            return None;
+        }
+        if mnemonic == "ldrb" || mnemonic == "ldurb" || mnemonic == "ldtrb" {
+            return Some(vec![1]);
+        }
+        if mnemonic == "ldrh" || mnemonic == "ldurh" || mnemonic == "ldtrh" {
+            return Some(vec![2]);
+        }
+        if mnemonic == "ldrsw" {
+            return Some(vec![4]);
+        }
+        if mnemonic.starts_with("ldr")
+            || mnemonic.starts_with("ldur")
+            || mnemonic.starts_with("ldar")
+            || mnemonic.starts_with("ldax")
+        {
+            let (_, bits) = operands
+                .iter()
+                .take(mem_idx)
+                .find_map(|operand| derive::canonical_register(operand))?;
+            return Some(vec![(bits / 8) as i64]);
+        }
+        None
+    } else {
+        let operand = operands.get(mem_idx)?;
+        let lower = operand.to_ascii_lowercase();
+        let prefix_width = if lower.contains("qword ptr") {
+            Some(8)
+        } else if lower.contains("dword ptr") {
+            Some(4)
+        } else if lower.contains("byte ptr") {
+            Some(1)
+        } else if lower.contains("word ptr") {
+            Some(2)
+        } else {
+            None
+        };
+        let reg_width = operands
+            .iter()
+            .take(mem_idx)
+            .find_map(|operand| derive::canonical_register(operand))
+            .map(|(_, bits)| (bits / 8) as i64);
+        let width = prefix_width.or(reg_width)?;
+        if width <= 0 {
+            None
+        } else {
+            Some(vec![width])
+        }
+    }
+}
+
+fn mark_output_access(last_access: &mut [u8], start: i64, end: i64, kind: u8) {
+    let total = last_access.len() as i64;
+    let start = start.max(0).min(total) as usize;
+    let end = end.max(0).min(total) as usize;
+    if end > start {
+        for slot in &mut last_access[start..end] {
+            *slot = kind;
+        }
+    }
+}
+
+fn pointer_canonical_64(operand: &str) -> Option<String> {
+    let (register, bits) = derive::canonical_register(operand)?;
+    if bits == 64 {
+        Some(register)
+    } else {
+        None
+    }
+}
+
+/// Cheap generic plan-only preflight: check that every declared output word of
+/// the routine is written by the decoded instructions.  The result pointer is
+/// recovered from `C_ARGUMENTS` by ABI order (no task/routine/target names);
+/// direct and copied pointer bases with constant store offsets are tracked.
+/// Addressing modes that cannot be resolved statically fail open (`None`), so
+/// this never refuses a routine for an analysis limitation.
+pub fn output_write_refusal_with(
+    arch: &str,
+    query: &str,
+    result: &str,
+    digits: usize,
+    limb_bits: usize,
+    steps: &[derive::Step],
+) -> Option<String> {
+    if result.is_empty() || digits == 0 || limb_bits == 0 || limb_bits % 8 != 0 {
+        return None;
+    }
+    let word_bytes = (limb_bits / 8) as i64;
+    let total = (digits as i64).checked_mul(word_bytes)?;
+    let arm = !matches!(arch, "x86" | "x86_64" | "x86-64");
+    let arch_key = if arm { "arm" } else { "x86" };
+    let arg_map = argument_registers(arch_key, query)?;
+    let result_hol = arg_map.get(result)?;
+    let result_reg = pointer_canonical_64(&result_hol.to_ascii_lowercase())?;
+    let mut pointer_offsets: BTreeMap<String, Option<i64>> = BTreeMap::new();
+    pointer_offsets.insert(result_reg, Some(0));
+    let mut intervals: Vec<(i64, i64)> = Vec::new();
+    let mut unknown = false;
+    const ACCESS_WRITE: u8 = 1;
+    const ACCESS_READ: u8 = 2;
+    let mut last_access: Vec<u8> = vec![0; total as usize];
+    for step in steps {
+        let mnemonic = step.mnemonic.to_ascii_lowercase();
+        let map_before = pointer_offsets.clone();
+        let effects = derive::instruction_effects(step, arch_key);
+        let mut store_writebacks: Vec<(String, Option<i64>)> = Vec::new();
+        let store_mnemonic = if arm {
+            mnemonic.starts_with("st")
+        } else {
+            matches!(mnemonic.as_str(), "mov" | "movabs")
+                && step
+                    .operands
+                    .first()
+                    .map(|o| o.contains('['))
+                    .unwrap_or(false)
+        };
+        let mut handled_store = false;
+        if store_mnemonic {
+            if let Some(mem_idx) = step.operands.iter().position(|o| o.contains('[')) {
+                handled_store = true;
+                if let Some(mut mem) = parse_output_memory_operand(&step.operands[mem_idx], arm) {
+                    if arm && mem_idx + 1 < step.operands.len() {
+                        let post = step.operands[mem_idx + 1].trim();
+                        if let Some(value) = parse_write_immediate(post) {
+                            mem.post_writeback = Some(value);
+                        } else {
+                            mem.post_writeback_unknown = true;
+                        }
+                    }
+                    if let Some(base_off) = map_before.get(&mem.base).cloned() {
+                        if let Some(widths) =
+                            output_store_widths(&mnemonic, arm, &step.operands, mem_idx)
+                        {
+                            match (base_off, mem.offset) {
+                                (Some(off), Some(disp)) => {
+                                    let mut cursor = off + disp;
+                                    for width in widths {
+                                        intervals.push((cursor, cursor + width));
+                                        mark_output_access(
+                                            &mut last_access,
+                                            cursor,
+                                            cursor + width,
+                                            ACCESS_WRITE,
+                                        );
+                                        cursor += width;
+                                    }
+                                }
+                                _ => unknown = true,
+                            }
+                        } else {
+                            unknown = true;
+                        }
+                        if arm
+                            && (mem.pre_writeback
+                                || mem.post_writeback.is_some()
+                                || mem.post_writeback_unknown)
+                        {
+                            let delta = if mem.pre_writeback {
+                                mem.offset
+                            } else {
+                                mem.post_writeback
+                            };
+                            let value = match (base_off, delta) {
+                                (Some(off), Some(delta)) => Some(off + delta),
+                                _ => None,
+                            };
+                            store_writebacks.push((mem.base.clone(), value));
+                        }
+                    }
+                } else {
+                    unknown = true;
+                }
+            }
+        }
+        let load_mnemonic = if arm {
+            mnemonic.starts_with("ld")
+        } else {
+            matches!(
+                mnemonic.as_str(),
+                "mov" | "movabs" | "movzx" | "movsx" | "movsxd"
+            ) && !store_mnemonic
+                && step.operands.iter().skip(1).any(|o| o.contains('['))
+        };
+        if load_mnemonic {
+            if let Some(mem_idx) = step.operands.iter().position(|o| o.contains('[')) {
+                if let Some(mut mem) = parse_output_memory_operand(&step.operands[mem_idx], arm) {
+                    if arm && mem_idx + 1 < step.operands.len() {
+                        let post = step.operands[mem_idx + 1].trim();
+                        if let Some(value) = parse_write_immediate(post) {
+                            mem.post_writeback = Some(value);
+                        } else {
+                            mem.post_writeback_unknown = true;
+                        }
+                    }
+                    if let Some(base_off) = map_before.get(&mem.base).cloned() {
+                        if let Some(widths) =
+                            output_load_widths(&mnemonic, arm, &step.operands, mem_idx)
+                        {
+                            match (base_off, mem.offset) {
+                                (Some(off), Some(disp)) => {
+                                    let mut cursor = off + disp;
+                                    for width in widths {
+                                        mark_output_access(
+                                            &mut last_access,
+                                            cursor,
+                                            cursor + width,
+                                            ACCESS_READ,
+                                        );
+                                        cursor += width;
+                                    }
+                                }
+                                _ => unknown = true,
+                            }
+                        } else {
+                            unknown = true;
+                        }
+                        if arm
+                            && (mem.pre_writeback
+                                || mem.post_writeback.is_some()
+                                || mem.post_writeback_unknown)
+                        {
+                            let delta = if mem.pre_writeback {
+                                mem.offset
+                            } else {
+                                mem.post_writeback
+                            };
+                            let value = match (base_off, delta) {
+                                (Some(off), Some(delta)) => Some(off + delta),
+                                _ => None,
+                            };
+                            store_writebacks.push((mem.base.clone(), value));
+                        }
+                    }
+                }
+            }
+        }
+        if !handled_store {
+            let writes_memory = matches!(&effects, Ok(eff) if eff.writes_memory);
+            if writes_memory {
+                if let Some(mem_idx) = step.operands.iter().position(|o| o.contains('[')) {
+                    if let Some(mem) = parse_output_memory_operand(&step.operands[mem_idx], arm) {
+                        if map_before.contains_key(&mem.base) {
+                            unknown = true;
+                        }
+                    }
+                }
+            }
+        }
+        let mut next = map_before.clone();
+        match &effects {
+            Ok(eff) => {
+                for register in &eff.registers {
+                    next.remove(register);
+                }
+            }
+            Err(_) => {
+                if let Some(operand) = step.operands.first() {
+                    if let Some((register, _)) = derive::canonical_register(operand) {
+                        next.remove(&register);
+                    }
+                }
+            }
+        }
+        if arm {
+            match mnemonic.as_str() {
+                "mov" => {
+                    if step.operands.len() == 2 {
+                        if let (Some(dest), Some(src)) = (
+                            pointer_canonical_64(&step.operands[0]),
+                            pointer_canonical_64(&step.operands[1]),
+                        ) {
+                            if let Some(value) = map_before.get(&src).cloned() {
+                                next.insert(dest, value);
+                            }
+                        }
+                    }
+                }
+                "add" | "adds" | "sub" | "subs" => {
+                    if step.operands.len() >= 3 {
+                        if let Some(dest) = pointer_canonical_64(&step.operands[0]) {
+                            if let Some(src) = pointer_canonical_64(&step.operands[1]) {
+                                if let Some(base_value) = map_before.get(&src).cloned() {
+                                    let sign = if mnemonic.starts_with("sub") {
+                                        -1i64
+                                    } else {
+                                        1i64
+                                    };
+                                    let value = if step.operands.len() == 3 {
+                                        match (base_value, parse_write_immediate(&step.operands[2]))
+                                        {
+                                            (Some(off), Some(imm)) => Some(off + sign * imm),
+                                            _ => None,
+                                        }
+                                    } else {
+                                        None
+                                    };
+                                    next.insert(dest, value);
+                                }
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        } else {
+            match mnemonic.as_str() {
+                "mov" | "movabs" => {
+                    if step.operands.len() >= 2
+                        && !step.operands[0].contains('[')
+                        && !step.operands[1].contains('[')
+                    {
+                        if let (Some(dest), Some(src)) = (
+                            pointer_canonical_64(&step.operands[0]),
+                            pointer_canonical_64(&step.operands[1]),
+                        ) {
+                            if let Some(value) = map_before.get(&src).cloned() {
+                                next.insert(dest, value);
+                            }
+                        }
+                    }
+                }
+                "lea" => {
+                    if step.operands.len() >= 2 {
+                        if let Some(dest) = pointer_canonical_64(&step.operands[0]) {
+                            if let Some(mem) = parse_output_memory_operand(&step.operands[1], false)
+                            {
+                                if let Some(base_value) = map_before.get(&mem.base).cloned() {
+                                    let value = match (base_value, mem.offset) {
+                                        (Some(off), Some(disp)) => Some(off + disp),
+                                        _ => None,
+                                    };
+                                    next.insert(dest, value);
+                                }
+                            }
+                        }
+                    }
+                }
+                "add" | "sub" => {
+                    if step.operands.len() >= 2 {
+                        if let Some(dest) = pointer_canonical_64(&step.operands[0]) {
+                            if let Some(base_value) = map_before.get(&dest).cloned() {
+                                let sign = if mnemonic == "sub" { -1i64 } else { 1i64 };
+                                let value =
+                                    match (base_value, parse_write_immediate(&step.operands[1])) {
+                                        (Some(off), Some(imm)) => Some(off + sign * imm),
+                                        _ => None,
+                                    };
+                                next.insert(dest, value);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (base, value) in store_writebacks {
+            next.insert(base, value);
+        }
+        pointer_offsets = next;
+    }
+    if unknown || intervals.is_empty() {
+        return None;
+    }
+    let mut clipped: Vec<(i64, i64)> = intervals
+        .into_iter()
+        .filter_map(|(start, end)| {
+            let start = start.max(0);
+            let end = end.min(total);
+            if end > start {
+                Some((start, end))
+            } else {
+                None
+            }
+        })
+        .collect();
+    clipped.sort();
+    let mut merged: Vec<(i64, i64)> = Vec::new();
+    for (start, end) in clipped {
+        if let Some(last) = merged.last_mut() {
+            if start <= last.1 {
+                if end > last.1 {
+                    last.1 = end;
+                }
+                continue;
+            }
+        }
+        merged.push((start, end));
+    }
+    let mut missing = Vec::new();
+    let mut read_after_write = Vec::new();
+    for index in 0..digits as i64 {
+        let word_start = index * word_bytes;
+        let word_end = word_start + word_bytes;
+        let start = word_start.max(0).min(total) as usize;
+        let end = word_end.max(0).min(total) as usize;
+        let bytes = &last_access[start..end];
+        if bytes.iter().any(|kind| *kind == 0) {
+            missing.push(index as usize);
+        } else if bytes.iter().any(|kind| *kind == ACCESS_READ) {
+            read_after_write.push(index as usize);
+        }
+    }
+    if missing.is_empty() && read_after_write.is_empty() {
+        return None;
+    }
+    let covered = merged
+        .iter()
+        .map(|(start, end)| format!("[{start}..{end})"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let detail = if !missing.is_empty() && !read_after_write.is_empty() {
+        format!(
+            "never written: {:?}; last accessed by a load after their last store: {:?}",
+            missing, read_after_write
+        )
+    } else if !missing.is_empty() {
+        format!("never written: {:?}", missing)
+    } else {
+        format!(
+            "last accessed by a load after their last store: {:?}",
+            read_after_write
+        )
+    };
+    Some(format!(
+        "plan-only output-write check: output word(s) {:?} of {} ({}-byte words) at result pointer `{}` are not fully written by the decoded routine ({detail}; covered store byte ranges relative to the pointer: [{}])",
+        missing.iter().chain(read_after_write.iter()).copied().collect::<Vec<_>>(),
+        digits,
+        word_bytes,
+        result,
+        covered
+    ))
+}
+
 // --- Structural selection predicates ---------------------------------------
 //
 // These predicates read only the parsed `Conclusion`; the operation token is
@@ -39009,6 +39668,7 @@ fn build_whole_body_x86(
         end: 0,
         uses_neg: false,
         strict_applied: false,
+        output_write_refusal: None,
     })
 }
 
@@ -39235,6 +39895,7 @@ fn build_x86_with_spec_mode(
             end: last as i64,
             uses_neg: false,
             strict_applied,
+            output_write_refusal: None,
         });
     }
     // A single-word functional postcondition is its own family; the parsed
@@ -39270,6 +39931,7 @@ fn build_x86_with_spec_mode(
             end: last as i64,
             uses_neg: false,
             strict_applied: false,
+            output_write_refusal: None,
         });
     }
     // A fixed-width memory postcondition is its own family; the parsed
@@ -39305,6 +39967,7 @@ fn build_x86_with_spec_mode(
             end: last as i64,
             uses_neg: false,
             strict_applied: false,
+            output_write_refusal: None,
         });
     }
     // A fixed-width family token whose postcondition did not parse must not fall
@@ -39314,7 +39977,7 @@ fn build_x86_with_spec_mode(
             "REFUSED by structure: {task:?} is a fixed-width family but its postcondition did not parse"
         ));
     }
-    // Refuse any small-multiple coefficient other than k = 2 by structure, with a
+    // Refuse any small-multiple coefficient other than k = 2 by structure, before
     // declared reason, before object lookup, disassembly or `parse_spec` (a
     // tripling has no `x < p` premise, so `find_guard` would otherwise fail with
     // a misleading message rather than naming the real gap).  A tripling
@@ -39912,6 +40575,14 @@ fn build_x86_with_spec_mode(
     if matches!(op, "add" | "sub") {
         check_accumulate_contract("x86", &accumulate, &decoded_accumulate_set("x86", &steps))?;
     }
+    let output_write_refusal = output_write_refusal_with(
+        "x86",
+        &query,
+        &spec.result,
+        spec.digits,
+        spec.limb_bits,
+        &steps,
+    );
     Ok(X86Info {
         task: task.to_string(),
         op: op.to_string(),
@@ -39928,6 +40599,7 @@ fn build_x86_with_spec_mode(
         end,
         uses_neg,
         strict_applied: false,
+        output_write_refusal,
     })
 }
 
@@ -40614,6 +41286,9 @@ fn emit_arm(args: &EmitArgs, repo: &Path) -> Result<()> {
     canonical_preflight_if_requested(args, "arm", &info.query, &info.tactic, repo)?;
     if args.plan_only {
         emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
+        if let Some(reason) = &info.output_write_refusal {
+            return Err(EmitError::Other(format!("REFUSED by structure: {reason}")));
+        }
         println!(
             "PLAN_ONLY arch=arm task={} op={} out=unwritten",
             info.task, info.op
@@ -40865,6 +41540,9 @@ fn emit_x86(args: &EmitArgs, repo: &Path) -> Result<()> {
     canonical_preflight_if_requested(args, "x86", &info.query, &info.tactic, repo)?;
     if args.plan_only {
         emitted_accumulate_calls(&info.tactic).map_err(EmitError::Other)?;
+        if let Some(reason) = &info.output_write_refusal {
+            return Err(EmitError::Other(format!("REFUSED by structure: {reason}")));
+        }
         println!(
             "PLAN_ONLY arch=x86 task={} op={} out=unwritten",
             info.task, info.op

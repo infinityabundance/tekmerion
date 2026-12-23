@@ -48,12 +48,12 @@ Priority order: hold new feature work until the development `tomont_p384` target
 
 Every ask in the 2026-12-23 review is captured here; each closes only with a receipt and actual command output.
 
-- [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s48` removed; the run now stops at the `carry_s48`/4-level split limit (~1.52 GiB). The remaining dump has 7 bad atoms: 4 carries (`carry_s48`, `carry_s47`, `carry_s35`, `carry_s34`), 2 32-bit halves of one value, and input `val a_3`. Input atoms can never be settled by case split; all 7 must cancel. *Acceptance:* generic cancellation of all 7 without splitting input atoms + offline dump result + live run verdict or exact blocker + receipt.
+- [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite, witness `dev_real_p384` (~338 MiB, < 3 min), previous blocker `carry_s48` removed; run stops at `carry_s48`/4-level split limit (~1.52 GiB). Remaining dump has 7 bad atoms: carries `carry_s48`/`s47`/`s35`/`s34`, 2 halves of one value, input `val a_3`; input atoms never settle by case split, all 7 must cancel. *Acceptance:* generic cancellation without splitting inputs + offline dump result + live verdict/blocker + receipt.
 - [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41,940 B, sha256 `9182a9da…`, copy in `research/receipts/t11_137_2_measurements/`). *Acceptance:* (a) PASS — independent check confirms integer multipliers, recomputed combination equals declared, residual-minus-combination divisible by p in every coefficient and constant, rows valid, no target/modulus/atom special cases; or (b) FAIL — exact missing fact/remainder. On PASS, generic verified closure over working+derived rows counts before further splits, emits certificate, fails closed with exact remainder; tests/fixture/receipt. Live bridge wiring deferred to `T11.135.1`; refreeze once after solver work.
-  *Review resolution (2026-12-23):* mod-p closure wiring is part of `T11.135.1` (circular wait broken); generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`. Saved branch already closed offline (~7 s) with 22 independent-checked multipliers. Remaining asks: **root experiment** — dump bridge state before first split and run same exact mod-p solve at root; if it closes the 35+ branch tree can disappear into one certificate (no bridge changes beyond root dump; safe path guard); **trace rows 319/320** — of the 22 rows used by the saved-dump certificate only rows 319 and 320 lie beyond original 292, confirm each has a kernel proof (certificate only as good as rows combined); **kernel replay** — multiply each row theorem by its integer, add them, conclude divisibility by p (short linear proof, no search).
-  *Progress (receipts `t11_137_2_modular_closure_solve.md`, `t11_137_2_root_and_rows.md`):* saved dump PASS (p384 prime; `--mode modular` 9 remainders; `--mode joint` 322 rows, basis 244, 22 multipliers, `certificate_verification.all_ok`; 4 new tests). Root dump before first split (39,981 B, sha256 `25ec3005…`, header `n_atoms=297 n_rows=262 bad=2 split=2 forced=42 tag=root_state`) root solve **FAIL**: `--mode modular` 14 remainders (262 rows, basis 203); `--mode joint` 1 remainder (288 rows, basis 228, atom 1302 `&synthetic rem_32(sum_s37)`, coeff in receipt); joint criterion met only by 0 bad binary/divisible constant, not modular closure. Rows 319/320 are offline forced rows `carry_s48=0`/`carry_s36=0`; no live kernel proof in run3, generic mechanism+selftest; replay recipe+blocker in receipt.
-- [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though widths 4..9 were kernel-checked last week. *Review corrections (2026-12-23):* widths 4..9 verdicts came from committed hand-written OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter — label "hand-guided" wherever cited; in the dev-row census those rows read "never emitted", not "drifted". Do NOT port hand-written OCaml strategies into the emitter (wrong side of decision 0038). Mod-p solve covers `tomont`, `montmul`, `montsqr` at every width: treat each product `a_i*b_j` as one atom; Montgomery becomes mostly linear mod p; two parts still need reasoning — why the low limb cancels each reduction step, and the final bound. *Acceptance:* root cause + labels/census correction + generic sound restoration or mod-p coverage with tests/receipt, or exact blocker + receipt.
-  *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 were hand-guided via that OCaml path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker recorded; no unsound restoration.
+  *Review resolution:* mod-p closure wiring is part of `T11.135.1` (circular wait broken); generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline in ~7 s (22 checked multipliers). Remaining asks: root experiment, trace/prove rows 319/320, kernel replay recipe.
+  *Progress (receipts `t11_137_2_modular_closure_solve.md`, `t11_137_2_root_and_rows.md`, `t11_137_2_sum_s37_and_output_write_check.md`):* saved dump PASS (p384 prime; `--mode modular` 9 remainders; `--mode joint` 322 rows/basis 244/22 verified multipliers; 4 tests). Root dump (`25ec3005…`, 262 rows, bad=2 split=2 forced=42) **FAIL**: `--mode modular` 14 remainders (262 rows, basis 203); `--mode joint` 1 remainder (288 rows, basis 228): atom 1302 `&synthetic rem_32(sum_s37)`. **Root chase:** `sum_s37` atoms are 194 (`val sum_s37`), 239 (`word_and 2^64-2`), 245 (`word_and 2^32-1`, low half), 293 (`word_xor(low,sum)`), plus synthetic 1302/1303. **Not a duplicate-name gap:** derived row 269 equates 245=1302; B gives 194−2^32·1303−1302=0; rows 135/145/151 imply 194=245 and 293=2^32·1303; adding 194−245=0 leaves the same remainder (row span unchanged). The remainder is the residual's 245 coefficient = free carry `73` (`carry_s36`, row 145); assumption `73=0` closes with 3 verified multipliers (`all_ok`). Apparent root `criterion.met=true` is only loose synthetic bounds (rem bounds 0..2^32−1 vs x 0..1); record generic bound-tightening opportunity, not a naming fix. **Forced rows `carry_s48=0`/`carry_s36=0` still have no kernel proof:** `bridge_fwd_cert_selftest` 343 checks pass (generic mechanism only); exact live-replay plan/blocker in receipt (needs live proof-state row theorems; no dump-replay path; run3 stopped at split limit before force attempts).
+- [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though 4..9 were kernel-checked last week. *Review corrections:* 4..9 verdicts came from hand-written OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter — label "hand-guided"; census rows read "never emitted", not "drifted"; do NOT port OCaml strategies (decision 0038). Mod-p solve covers `tomont`/`montmul`/`montsqr` every width: each `a_i*b_j` product one atom; Montgomery mostly linear mod p; low-limb cancellation and final bound still need reasoning. *Acceptance:* root cause + labels/census correction + generic restoration or mod-p coverage + tests/receipt, or exact blocker.
+  *Progress:* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 hand-guided via that OCaml path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker; no unsound restoration.
 - [ ] **T11.137.4 (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while keeping the Rust-only ban for creating/editing/relying on new Python and every other Python invocation, and preserving frozen oracles for provenance. *Acceptance:* AGENTS.md rule 11 amended unambiguously + receipt.
   *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* AGENTS.md rule 11 amended with the sole read-only committed frozen-gate-oracle exception; Rust-only ban retained otherwise (diff in receipt §2).
 - [ ] **T11.137.5 (P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress reports reflect the order; work stays sequential.
@@ -76,7 +76,7 @@ without production wiring.
   target the rising width exponent and enlarged closeable family; measure
   operation/wall time at widths 4–9+. *Acceptance:* real width-parametric
   conversion with measured scaling; pushed/mirrored.
-  *Progress (receipts `t11_118_13_width_parametric.md`, `t11_118_13_hol_width_lemmas.md`, `t11_118_13_lemma_tidy.md`):* native `width_parametric.rs` establishes eight generic + two block-composition lemmas once by exact polynomial certificates (no routine/modulus/literal/atom special-casing), instantiates/composes widths 4–12,16,24,32; before/after is a proof-cost model, not real emitter/kernel steps; 2 unit + 8 integration tests pass. Ten hand-supplied statements (decision 0038) in `mont_width_lemmas.ml` HOL-checked (hyps=0, mask [1,2,3]); tidy adds general-base `bignum_of_wordlist_at` + `WEIGHTED_WORDLIST_32_HALVES` (word_subword), real 2+4->6 composition (`TELESCOPE_ADD_COMPOSITION_WIDTH_2_4_6`, `TELESCOPE_ADD_REAL_2_4_6`) and product `B^2` shift; all 10 + 5 tidy checks pass in the 16G-capped runner. Discovery hides the ten: engine generalises its 16 own certificates into one weighted-carry telescope, 0/10 exact matches (schema-adjacent only `telescope_add`; honest negative/gap in receipt). Production/kernel conversion, bridge connection and `dev_real_p384` before/after blocked by T11.135.1/T11.137.2 WIP. Box open.
+  *Progress (receipts `t11_118_13_width_parametric.md`, `t11_118_13_hol_width_lemmas.md`, `t11_118_13_lemma_tidy.md`):* native `width_parametric.rs` establishes eight generic + two block-composition lemmas once by exact polynomial certificates (no routine/modulus/literal/atom special-casing), instantiates/composes widths 4–12,16,24,32 (proof-cost model, not kernel steps); 2 unit + 8 integration tests pass. Ten hand-supplied statements (decision 0038) in `mont_width_lemmas.ml` HOL-checked (hyps=0, mask [1,2,3]); tidy adds general-base `bignum_of_wordlist_at` + `WEIGHTED_WORDLIST_32_HALVES` (word_subword), real 2+4->6 composition and product `B^2` shift; 10 + 5 tidy checks pass (16G cap). Discovery hides the ten: engine generalises its 16 own certificates into one weighted-carry telescope, 0/10 exact matches (schema-adjacent `telescope_add` only; honest negative). *Review correction (2026-12-23):* 0/10 came from learning on small base-10/constructed examples; follow-up ask: feed it the real 22-multiplier certificate (saved `tomont_p384` dump) and others like it before judging discovery. Production/kernel conversion, bridge connection and `dev_real_p384` before/after blocked by T11.135.1/T11.137.2 WIP. Box open.
 
 - [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
   Integrate adaptive exact solver into actual arithmetic generation; integrate
@@ -91,8 +91,8 @@ without production wiring.
   pushed/mirrored.
   *Progress (2026-12-23; `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):* adaptive solver wired; sealed acceleration policy/cold-warm equivalence; 10 G3 obligations pass (formal refinement open); faithful DSFB discovery; generic `cmul` registration; plan-only ARM/x86 `const-mul-mod` rehearsal accepted (no spend); memory-layout 44,480 ppm; cmul lifecycle 111 instructions/834-byte tactic; coverage 279/898; 8 new + lib 1373 tests pass; box open.
 
-- [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, arithmetic families, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
-  *Progress (2026-12-23; `research/receipts/t11_118_20_cross_family_transfer.md`, `t11_118_20_preregistration.json`, `t11_118_20_measurements/`):* preregistered freeze verified; 36 fresh tasks vary 3 families, widths 3–12 (radix 2^32 halves), 4 radix structures, names/schedules, 4 incorrect mutations; arms A/B/C/D/E certified 0/18/24/24/24, false accepts 6/0/0/0/0, E reuses 12 and cuts eliminations 1842→1056; handwritten 0; 11 ARM/x86 plan-only fixtures: 8 accepted, 1 bad-guard refused, 2 store-removal plan-only false accepts; kernel 0 (T11.135.1/T11.137.2 blocker); 7 tests pass; box open pending push/mirror.
+- [ ] **T11.118.20 (P1) Transfer and compounding-knowledge experiments within linear carry arithmetic (36 generated tasks in three related families; formerly called cross-family).** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
+  *Progress (2026-12-23; `research/receipts/t11_118_20_cross_family_transfer.md`, `t11_118_20_preregistration.json`, `t11_118_20_measurements/`):* freeze verified; 36 tasks in 3 related linear-carry families (add carry, sub borrow, weighted scalar), widths 3–12 (radix 2^32 halves), 4 radix structures, names/schedules, 4 incorrect mutations; arms A/B/C/D/E certified 0/18/24/24/24, false accepts 6/0/0/0/0, E reuses 12 and cuts eliminations 1842→1056; handwritten 0; 11 ARM/x86 plan-only fixtures: 8 accepted, 1 bad-guard refused; 2 store-removal false accepts **closed** by generic plan-only output-word write gate (every declared output word must end with a store; no routine/target special cases; `false_accepts=0`; 5 tests pass; `emit.rs`/`cross_family_transfer.rs` re-frozen, prereg+measurement re-run); scope wording corrected in protocol/receipt/README/CHANGELOG; kernel 0 (T11.135.1/T11.137.2 blocker); box open pending push/mirror.
 
 - [ ] **T11.118.21 (P1) Continue the remaining T11.116/T11.117 queue after the
   Do not silently drop open items: T11.116.26–30 (898 closure, service
@@ -148,20 +148,24 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   exact blockers, toward 279; pending until repaired. *Acceptance:*
   plan/tooling/tests, repairs or exact blockers, honest headline, relabelled
   plan, `.bench/` audit, refreeze, receipt.
-  *Progress:* `self_containment_repair`
-  `self-containment-pending-repair-plan.{json,md}`: 33 pending, 0 repairable,
-  33 `needs_emitter_change_and_refreeze` (labels corrected; strict 246 and the
-  separate clean-provenance 1 reported separately); 8 tests; receipt
-  `t11_120_8_byte_order_repair.md`. 16 byte-order derived rows now emit
-  self-contained answers through a generic emitter change (inline the core
-  `FROM*` theorem from allowed primitives; probe 16 self_contained/17 unbound;
-  4 kernel CheckedVerdict); strict count stays 246 until sanctioned re-emission
-  and admission (batch refreeze pending). `swlemma`/`mmlemma` (8 p384 rows)
-  left for the mod-p solve; `BIGNUM_FROM_MEMORY_LT_P521` 2 small-bound rows.
-  `.bench/` audit: 36 accepted rows' emit.log reference
-  `.bench/xcii39/spent-union.json`; the same 5939-byte permit is added at
-  `research/axis-a/spent-union.json` and resolved by the plan tool; fixtures
-  refreshed through `fixture_refresh` (3 manifests).
+  *Progress:* `self_containment_repair` plan: 33 pending, 0 repairable, 33
+  `needs_emitter_change_and_refreeze` (labels corrected; strict 246 and clean-
+  provenance 1 reported separately); 8 tests; receipt
+  `t11_120_8_byte_order_repair.md`. 16 byte-order derived rows emit
+  self-contained answers via generic emitter change (inline core `FROM*`
+  theorem; probe 16 self_contained/17 unbound; 4 sampled kernel
+  CheckedVerdict); strict stays 246. **To claim strict 262:** (a) check all 16
+  byte-order rows through the kernel (only 4 sampled so far, not every
+  variant); (b) refreeze once (`emit.rs` changed several times today), re-emit,
+  run official evaluator, then sealed replay and admission; (c) explain the x86
+  kernel check's second attempt (kernel is deterministic; find
+  resource/timeout/other and record first failure next to pass); (d) `.bench`
+  audit note mapping old `.bench/xcii39/spent-union.json` path (named by 36
+  accepted rows' emit.log) to committed `research/axis-a/spent-union.json`.
+  After this 17 rows remain; 8 need p384 `swlemma`/`mmlemma` (Montgomery; may be
+  supplied by mod-p solve work), `BIGNUM_FROM_MEMORY_LT_P521` 2, p256k1 2,
+  Karatsuba ADK 1, shift 2, negmodinv 2. Fixtures refreshed through
+  `fixture_refresh` (3 manifests).
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes
@@ -287,15 +291,11 @@ resource exhaustion is never treated as mathematical refutation.
   witness check, preserved-proof execution, measurement/verdict or honest
   resource-limit continuation report; pushed/mirrored.
   **Partial / blocked (XCII.775):** OTS-anchored continuation preregistration
-  created at `research/sealed/reserve3/attempt2/reexecution/continuation/`
-  (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, defaults then
-  optional lower `o`, 6h timeout, 1s RSS/PSS/virtual/GC/per-phase, witness
-  first) but NOT executed: audit found host total **125.45 GiB** (available
-  ~65G), below the 128 GiB minimum and far below 200G cap/600G 3× headroom;
-  provider CLIs (`aws`, `gcloud`, `az`, `hcloud`, `doctl`, `terraform`, etc.)
-  and credentials are absent. No rental/purchase was made. **Blocker:** an
-  authorized >=128 GiB (preferably 256+ GiB with headroom) host plus
-  credentials/authorization is required before the continuation can run.
+  exists at `research/sealed/reserve3/attempt2/reexecution/continuation/`
+  (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, 6h timeout,
+  witness first) but NOT executed: host total **125.45 GiB** (available ~65G)
+  is below the 128 GiB minimum/200G cap headroom, and provider CLIs/credentials
+  are absent. **Blocker:** authorized >=128 GiB host plus credentials/authorization.
 
 - [ ] **T11.121.4 (P0) Bounded-live-state proof construction programme.**
   Investigate and implement the leading memory-efficiency mechanisms with
@@ -1185,7 +1185,7 @@ implementation first.
   time) and report actual kernel verdict or exact blocker. *Acceptance:*
   offline basis/rows + general implementation/tests + dev verdict or exact
   blocker + measurement/receipt; pushed/mirrored.
-  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=343 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict. *Mod-p closure wiring is part of this item* (breaks circular wait: this item does not wait on itself): run generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline in ~7 s with 22 independent-checked multipliers; root dump solve failed closed with one remainder (see T11.137.2).
+  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=343 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict. *Mod-p closure wiring is part of this item* (breaks circular wait): run generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline (~7 s, 22 checked multipliers); root solve follows T11.137.2.
 
 
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the

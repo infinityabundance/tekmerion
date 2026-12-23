@@ -10299,7 +10299,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers,..."
+      "title": "(P1) Transfer and compounding-knowledge experiments within linear carry arithmetic (36 generated tasks in three related families; formerly called cross-family).** Freeze constru..."
     },
     {
       "acceptance_present": true,
@@ -13526,7 +13526,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Already landed: two-value offset rewrite and witness `dev_real_p384` (~338 MiB, < 3 min); previous blocker `carry_s4..."
+      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite, witness `dev_real_p384` (~338 MiB, < 3 min), previous blocker `carry_s48` removed;..."
     },
     {
       "acceptance_present": true,
@@ -13549,14 +13549,12 @@
       "id": "T11.137.3",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_137_intake_and_montmul_width_regression.md"
-      ],
+      "receipts": [],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word..."
+      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-lim..."
     },
     {
       "acceptance_present": true,

@@ -150,6 +150,13 @@ is faked and no HOL kernel discovery is claimed. The mod-p solve may make
 these hand-supplied lemmas less necessary; this negative result is reported
 next to the positive mathematical checks.
 
+**Review note (2026-12-23).** The 0/10 result was obtained because the engine
+learned from small base-10/constructed examples (widths 2..9 ADD-carry and
+weighted-scalar certificates) rather than from real elimination certificates.
+Follow-up ask recorded in `TODO.md` (T11.118.13): feed the engine the real
+22-multiplier certificate from the saved `tomont_p384` dump and other real
+certificates before judging lemma discovery. No discovery claim is made.
+
 ## 6. HOL check — commands, preflight and verbatim report
 
 Preflight (`hol_tidy_free.txt`) immediately before the final run:

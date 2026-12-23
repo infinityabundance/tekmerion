@@ -1,0 +1,4 @@
+todo_index: wrote research/todo-index.json (2138966 B) and research/todo-index.md (1280361 B); total=3634 open=2065 done=1569 active=110 open_backlog=1955 archive=1569
+todo_lint: OK TODO.md=99822 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+todo_index: OK
+99822 TODO.md

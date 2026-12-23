@@ -1,0 +1,25 @@
+=== cmul_arm_n5_baseline ===
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod limbs=5 last=92
+PLAN_ONLY arch=arm task=arm.bignum_cmul_cross_arm_n5.P_CROSS_CMUL_ARM_N5_CORRECT op=cmul out=unwritten
+rc=0
+=== cmul_arm_n5_incorrect_nostore ===
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod limbs=5 last=92
+REFUSED by structure: plan-only output-write check: output word(s) [4] of 5 (8-byte words) at result pointer `z` are not fully written by the decoded routine (last accessed by a load after their last store: [4]; covered store byte ranges relative to the pointer: [[0..40)])
+rc=1
+=== tomont_arm_n5_baseline ===
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=5 last=60
+PLAN_ONLY arch=arm task=arm.bignum_tomont_cross_arm_n5.P_CROSS_TOMONT_ARM_N5_CORRECT op=tomont out=unwritten
+rc=0
+=== tomont_arm_n5_incorrect_nostore ===
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=5 last=60
+REFUSED by structure: plan-only output-write check: output word(s) [4] of 5 (8-byte words) at result pointer `z` are not fully written by the decoded routine (never written: [4]; covered store byte ranges relative to the pointer: [[0..32)])
+rc=1
+=== cmul_x86_n7_baseline ===
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod-x86 limbs=7 last=136
+PLAN_ONLY arch=x86 task=x86.bignum_cmul_cross_x86_n7.P_CROSS_CMUL_X86_N7_CORRECT op=cmul out=unwritten
+rc=0

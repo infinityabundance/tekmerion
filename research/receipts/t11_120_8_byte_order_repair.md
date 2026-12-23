@@ -169,6 +169,14 @@ reports `self_contained` with no unbound identifiers.
   for a task listed there; the probe uses the committed path when the
   `.bench/` file is absent). The copy is left in the working tree for the
   orchestrator's commit (this subagent does not commit/push).
+- **Path mapping note:** the historical `.bench/xcii39/spent-union.json`
+  path named by the 36 accepted observation `emit.log` files (and by
+  `current-emission.csv`) maps to the committed copy
+  `research/axis-a/spent-union.json` (same 5,939 bytes, sha256
+  `faf24481e138a6295d3d2d8337d9151210e71d9196d7c42d053ac975677fe170`); the
+  `.bench/` path remains git-ignored and is resolved to the committed permit by
+  the plan tool. A re-emission record should keep this mapping explicit rather
+  than reintroducing a `.bench/` dependency.
 - Other observation files: `answer.fed`/`emitted.answer` in 69 rows contain
   `.bench/...` strings only in comments (inlined support provenance notes), not
   as an operational input; `statement.txt` and `refusal.json` have none.
@@ -237,12 +245,20 @@ All three manifests pass `fixture_refresh --check` after `--apply`.
   `emitted.answer`, observations and `coverage.csv` were not replaced; the 16
   derived rows now *emit* self-contained answers but require the sanctioned
   re-emission → official evaluator → sealed replay → admission pipeline before
-  the strict count can move 246 → 262. No sealed reserve was spent.
+  the strict count can move 246 → 262. Review follow-up conditions recorded in
+  `TODO.md` (T11.120.8): (a) check all 16 byte-order rows through the kernel
+  (only 4 were sampled, not every variant); (b) refreeze once (`emit.rs`
+  changed several times today), re-emit, run the official evaluator, then
+  sealed replay and admission; (c) investigate why the x86 kernel check needed
+  a second attempt (the kernel is deterministic; find resource/timeout/other
+  and record the first failure next to the pass); (d) the `.bench/` path
+  mapping note in §4. No sealed reserve was spent.
 - The 17 other pending rows remain: `swlemma`/`mmlemma` (8 p384 rows, deferred
   to the mod-p solve), `BIGNUM_FROM_MEMORY_LT_P521` (2), p256k1 (2),
   Karatsuba `ADK_36_TAC` (1), shift `lemma1`/`lemma2` (2), negmodinv (2).
-- `research/axis-a/spent-union.json` is untracked until the orchestrator
-  commits; the 36 observation `emit.log` paths still spell the historical
+- `research/axis-a/spent-union.json` is committed in the repository
+  (byte-identical to the historical `.bench/xcii39/spent-union.json`); the 36
+  observation `emit.log` paths still spell the historical
   `.bench/xcii39/spent-union.json` location (the plan tool resolves the
   committed copy; the `.bench/` file remains git-ignored).
 - `current-emission.csv` and the pre-existing reserve3 preregistration test

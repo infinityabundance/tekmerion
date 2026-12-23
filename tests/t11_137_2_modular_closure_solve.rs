@@ -511,6 +511,10 @@ fn t11_137_2_root_dump_matches_receipt_and_fails_closed_with_exact_remainder() {
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].get("atom").and_then(Json::as_i64), Some(1302));
     assert_eq!(
+        str_field(&entries[0], "name"),
+        Some("&synthetic rem_32(sum_s37)")
+    );
+    assert_eq!(
         str_field(&entries[0], "remainder_coefficient_centered"),
         Some(
             "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049"
