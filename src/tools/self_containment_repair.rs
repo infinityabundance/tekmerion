@@ -26,7 +26,8 @@ pub const TASK: &str = "T11.120.8";
 pub const PLAN_JSON_REL: &str = "research/axis-a/self-containment-pending-repair-plan.json";
 pub const PLAN_MD_REL: &str = "research/axis-a/self-containment-pending-repair-plan.md";
 
-pub const DISPOSITION_BLOCKED: &str = "blocked_exact";
+pub const DISPOSITION_BLOCKED: &str = "needs_emitter_change_and_refreeze";
+pub const DISPOSITION_NEEDS_EMITTER_REFRESH: &str = DISPOSITION_BLOCKED;
 pub const DISPOSITION_REPAIRABLE: &str = "repairable_pending_admission";
 pub const DISPOSITION_REPAIRED: &str = "repaired_sanctioned";
 
@@ -86,7 +87,7 @@ fn blocker_detail(code: &str) -> (&'static str, &'static str) {
             "research/axis-a/observations",
         ),
         BLOCKER_SPENT_MANIFEST => (
-            "The committed emit.log requires a spent manifest under .bench/ (git-ignored, outside the committed tree); deterministic regeneration from the committed tree cannot supply it.",
+            "The committed emit.log requires a spent manifest under .bench/ (git-ignored, outside the committed tree); deterministic regeneration from the committed tree cannot supply it unless the same permit is committed at research/axis-a/spent-union.json.",
             "research/axis-a/observations/*/emit.log",
         ),
         BLOCKER_UNREGISTERED => (
@@ -303,6 +304,14 @@ fn inspect_committed_emission(
     ]))
 }
 
+fn committed_spent_permit(root: &Path, task: &str) -> bool {
+    let path = root.join("research/axis-a/spent-union.json");
+    let Ok(doc) = parse_json_file(&path) else {
+        return false;
+    };
+    doc.get("spent").and_then(|spent| spent.get(task)).is_some()
+}
+
 fn inspect_emit_log(ctx: &RowContext<'_>, blockers: &mut BTreeMap<String, String>) {
     let Some(emitted_rel) = emitted_answer_rel(ctx.answer_rel) else {
         return;
@@ -312,11 +321,13 @@ fn inspect_emit_log(ctx: &RowContext<'_>, blockers: &mut BTreeMap<String, String
     };
     let log_path = ctx.root.join(dir).join("emit.log");
     if let Some(manifest) = emit_log_requires_spent_manifest(&log_path) {
-        if manifest.starts_with(".bench/") || manifest.contains("/.bench/") {
+        if (manifest.starts_with(".bench/") || manifest.contains("/.bench/"))
+            && !committed_spent_permit(ctx.root, ctx.task)
+        {
             blockers.insert(
                 BLOCKER_SPENT_MANIFEST.to_string(),
                 format!(
-                    "committed emit.log requires --spent-manifest {manifest} (git-ignored .bench path)"
+                    "committed emit.log requires --spent-manifest {manifest} (git-ignored .bench path) and no committed permit research/axis-a/spent-union.json lists this task"
                 ),
             );
         }
@@ -604,8 +615,41 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
         );
     }
     let headline_statement = format!(
-        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} exact-blocked, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
     );
+    // The clean-provenance third headline is derived by its own native tool
+    // from committed data and is reported separately: proving a row's lemma
+    // makes its answer self-contained but does not make its template origin
+    // clean (decision 0002 post-lock rule).
+    let clean_report = parse_json_file(&root.join("research/axis-a/clean-provenance-status.json"))
+        .map_err(|e| format!("clean-provenance status report unavailable: {e}"))?;
+    let clean_counts = clean_report.get("counts");
+    let clean_provenance = J::obj(vec![
+        ("source", J::str("research/axis-a/clean-provenance-status.json")),
+        (
+            "headline",
+            J::str(j_str(clean_report.get("headline"))),
+        ),
+        (
+            "strict_self_contained_accepted",
+            J::Int(j_i64(clean_counts.and_then(|c| c.get("strict_self_contained_accepted")))),
+        ),
+        (
+            "strict_pending_repair",
+            J::Int(j_i64(clean_counts.and_then(|c| c.get("strict_pending_repair")))),
+        ),
+        (
+            "included_rows",
+            J::Int(j_i64(clean_counts.and_then(|c| c.get("included_rows")))),
+        ),
+        ("separate_from_strict_self_containment", J::Bool(true)),
+        (
+            "note",
+            J::str(
+                "Proving a row's lemma makes its answer self-contained but does not make its template origin clean; the strict self-contained count and the post-lock clean-provenance count are reported separately.",
+            ),
+        ),
+    ]);
     let source_hashes = ledger
         .get("source_hashes")
         .cloned()
@@ -633,7 +677,7 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
         ),
         ("repaired_by_sanctioned_tooling", J::Int(repaired)),
         ("repairable_via_existing_generation", J::Int(repairable)),
-        ("blocked_exact_rows", J::Int(blocked)),
+        ("needs_emitter_change_and_refreeze_rows", J::Int(blocked)),
         ("pending_after_repair", J::Int(pending_after)),
         ("strict_admission_eligible_rows_in_plan", J::Int(eligible)),
     ]);
@@ -653,7 +697,7 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
         ),
         ("repaired_by_sanctioned_tooling", J::Int(repaired)),
         ("repairable_via_existing_generation", J::Int(repairable)),
-        ("blocked_exact_rows", J::Int(blocked)),
+        ("needs_emitter_change_and_refreeze_rows", J::Int(blocked)),
         ("pending_after_repair", J::Int(pending_after)),
         ("status_report_unchanged", J::Bool(true)),
     ]);
@@ -714,6 +758,7 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
         ("headline_update", headline_update),
         ("official_coverage", official_coverage),
         ("strict_admission", strict_admission),
+        ("clean_provenance", clean_provenance),
         ("summary", summary),
         ("source_hashes", source_hashes),
         ("sanctioned_path", sanctioned_path),
@@ -780,8 +825,19 @@ pub fn probe_row_generation(
                     if tokens[i] == "--spent" {
                         args.push("--spent".to_string());
                     } else if tokens[i] == "--spent-manifest" && i + 1 < tokens.len() {
+                        let logged = tokens[i + 1];
+                        let committed = "research/axis-a/spent-union.json";
+                        let manifest = if (logged.starts_with(".bench/")
+                            || logged.contains("/.bench/"))
+                            && !root.join(logged).is_file()
+                            && root.join(committed).is_file()
+                        {
+                            committed
+                        } else {
+                            logged
+                        };
                         args.push("--spent-manifest".to_string());
-                        args.push(tokens[i + 1].to_string());
+                        args.push(manifest.to_string());
                         i += 1;
                     }
                     i += 1;
@@ -1028,8 +1084,8 @@ pub fn render_markdown(report: &J) -> String {
         j_i64(summary.get("unbound_identifier_occurrences"))
     ));
     lines.push(format!(
-        "- dispositions: `blocked_exact` **{}**, `repairable_pending_admission` **{}**, `repaired_sanctioned` **{}**; pending after plan: **{}**",
-        j_i64(summary.get("blocked_exact_rows")),
+        "- dispositions: `needs_emitter_change_and_refreeze` **{}** (the plan's reasons are rules/missing work, not mathematical hardness), `repairable_pending_admission` **{}**, `repaired_sanctioned` **{}**; pending after plan: **{}**",
+        j_i64(summary.get("needs_emitter_change_and_refreeze_rows")),
         j_i64(summary.get("repairable_via_existing_generation")),
         j_i64(summary.get("repaired_by_sanctioned_tooling")),
         j_i64(summary.get("pending_after_repair"))
@@ -1041,6 +1097,30 @@ pub fn render_markdown(report: &J) -> String {
         j_i64(strict.get("strict_admission_eligible_rows")),
         j_i64(strict.get("strict_admission_ineligible_rows"))
     ));
+    lines.push(format!(
+        "- clean-provenance headline (separate third headline): **{}**; post-lock clean-provenance self-contained accepted rows **{}**; strict self-contained accepted **{}**, pending repair **{}**",
+        report
+            .get("clean_provenance")
+            .and_then(|c| c.get("headline"))
+            .map(J::py_str)
+            .unwrap_or_default(),
+        report
+            .get("clean_provenance")
+            .and_then(|c| c.get("included_rows"))
+            .map(|v| j_i64(Some(v)))
+            .unwrap_or(0),
+        report
+            .get("clean_provenance")
+            .and_then(|c| c.get("strict_self_contained_accepted"))
+            .map(|v| j_i64(Some(v)))
+            .unwrap_or(0),
+        report
+            .get("clean_provenance")
+            .and_then(|c| c.get("strict_pending_repair"))
+            .map(|v| j_i64(Some(v)))
+            .unwrap_or(0)
+    ));
+    lines.push("- Note: proving a row's lemma makes its answer self-contained but does not make its template origin clean; strict and clean-provenance counts stay separate.".to_string());
     lines.push(String::new());
     lines.push("## Honest headline update".to_string());
     lines.push(String::new());
@@ -1146,7 +1226,7 @@ fn set_obj_field(value: &mut J, key: &str, new_value: J) {
 /// Merge live sanctioned-generation probe outcomes into the plan and recompute
 /// the honest accounting. A self-contained probe output becomes a
 /// `repairable_pending_admission` candidate (never `repaired` without evidence);
-/// a still-unbound or failed probe stays `blocked_exact`.
+/// a still-unbound or failed probe stays `needs_emitter_change_and_refreeze`.
 fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
     let mut rows_new: Vec<J> = Vec::new();
     for row in j_array(report.get("rows")) {
@@ -1234,7 +1314,11 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
                 "blocker_counts",
                 obj_from_map(&blocker_counts),
             );
-            set(summary_members, "blocked_exact_rows", J::Int(blocked));
+            set(
+                summary_members,
+                "needs_emitter_change_and_refreeze_rows",
+                J::Int(blocked),
+            );
             set(
                 summary_members,
                 "repairable_via_existing_generation",
@@ -1256,7 +1340,11 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
                     members.push((key.to_string(), value));
                 }
             };
-            set(strict_members, "blocked_exact_rows", J::Int(blocked));
+            set(
+                strict_members,
+                "needs_emitter_change_and_refreeze_rows",
+                J::Int(blocked),
+            );
             set(
                 strict_members,
                 "repairable_via_existing_generation",
@@ -1269,7 +1357,7 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
             );
         }
         let statement = format!(
-            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} exact-blocked, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
         );
         if let Some((_, J::Obj(update_members))) =
             members.iter_mut().find(|(k, _)| k == "headline_update")
@@ -1306,9 +1394,9 @@ fn summary_line(report: &J) -> String {
         .map(J::py_str)
         .unwrap_or_default();
     format!(
-        "self_containment_repair: pending={} blocked_exact={} repairable={} repaired={} pending_after={} strict_headline={:?} headline_updated={}",
+        "self_containment_repair: pending={} needs_emitter_change_and_refreeze={} repairable={} repaired={} pending_after={} strict_headline={:?} headline_updated={}",
         j_i64(summary.get("pending_repair_rows")),
-        j_i64(summary.get("blocked_exact_rows")),
+        j_i64(summary.get("needs_emitter_change_and_refreeze_rows")),
         j_i64(summary.get("repairable_via_existing_generation")),
         j_i64(summary.get("repaired_by_sanctioned_tooling")),
         j_i64(summary.get("pending_after_repair")),

@@ -6,7 +6,7 @@
     "coverage_csv": "research/axis-a/coverage.csv",
     "coverage_csv_sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
     "registry_source": "src/tools/emit.rs",
-    "registry_source_sha256": "11dae16bee241b53565c1ec99179a73d8743974c121879c891fc937a08521d0a",
+    "registry_source_sha256": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
     "census": "research/sealed/population2/sealed-refusals-sealedguard2.json",
     "census_sha256": "4a58e3b70c99026215de797999ffb30a143b953fc55de46efadb76539ad1012d"
   },

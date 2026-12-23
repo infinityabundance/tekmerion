@@ -22,13 +22,13 @@
   "ADK_36_TAC": {
    "emitter_origins": [
     {
-     "declaration_end_line": 31043,
-     "declaration_line": 30843,
+     "declaration_end_line": 31136,
+     "declaration_line": 30936,
      "kind": "const",
      "occurrence_lines": [
-      30867,
-      30887,
-      30970
+      30960,
+      30980,
+      31063
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -96,12 +96,12 @@
      "symbol": "byte_order_core_name"
     },
     {
-     "declaration_end_line": 8041,
-     "declaration_line": 7984,
+     "declaration_end_line": 8134,
+     "declaration_line": 8067,
      "dynamic_construction": "BIGNUM_FROMBEBYTES_4_CORRECT",
      "kind": "fn",
      "occurrence_lines": [
-      7985
+      8074
      ],
      "origin_type": "dynamic_template_construction",
      "source": "src/tools/emit.rs",
@@ -173,12 +173,12 @@
      "symbol": "byte_order_core_name"
     },
     {
-     "declaration_end_line": 8041,
-     "declaration_line": 7984,
+     "declaration_end_line": 8134,
+     "declaration_line": 8067,
      "dynamic_construction": "BIGNUM_FROMBEBYTES_6_CORRECT",
      "kind": "fn",
      "occurrence_lines": [
-      7985
+      8074
      ],
      "origin_type": "dynamic_template_construction",
      "source": "src/tools/emit.rs",
@@ -250,12 +250,12 @@
      "symbol": "byte_order_core_name"
     },
     {
-     "declaration_end_line": 8041,
-     "declaration_line": 7984,
+     "declaration_end_line": 8134,
+     "declaration_line": 8067,
      "dynamic_construction": "BIGNUM_FROMLEBYTES_4_CORRECT",
      "kind": "fn",
      "occurrence_lines": [
-      7985
+      8074
      ],
      "origin_type": "dynamic_template_construction",
      "source": "src/tools/emit.rs",
@@ -327,12 +327,12 @@
      "symbol": "byte_order_core_name"
     },
     {
-     "declaration_end_line": 8041,
-     "declaration_line": 7984,
+     "declaration_end_line": 8134,
+     "declaration_line": 8067,
      "dynamic_construction": "BIGNUM_FROMLEBYTES_6_CORRECT",
      "kind": "fn",
      "occurrence_lines": [
-      7985
+      8074
      ],
      "origin_type": "dynamic_template_construction",
      "source": "src/tools/emit.rs",
@@ -391,70 +391,70 @@
   "BIGNUM_FROM_MEMORY_LT_P521": {
    "emitter_origins": [
     {
-     "declaration_end_line": 32616,
-     "declaration_line": 32390,
+     "declaration_end_line": 32709,
+     "declaration_line": 32483,
      "kind": "const",
      "occurrence_lines": [
-      32586
+      32679
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P521_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 32854,
-     "declaration_line": 32617,
+     "declaration_end_line": 32947,
+     "declaration_line": 32710,
      "kind": "const",
      "occurrence_lines": [
-      32820
+      32913
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P521_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 33944,
-     "declaration_line": 33670,
+     "declaration_end_line": 34037,
+     "declaration_line": 33763,
      "kind": "const",
      "occurrence_lines": [
-      33703,
-      33913
+      33796,
+      34006
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P521_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 34214,
-     "declaration_line": 33945,
+     "declaration_end_line": 34307,
+     "declaration_line": 34038,
      "kind": "const",
      "occurrence_lines": [
-      33978,
-      34181
+      34071,
+      34274
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P521_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 35342,
-     "declaration_line": 35078,
+     "declaration_end_line": 35435,
+     "declaration_line": 35171,
      "kind": "const",
      "occurrence_lines": [
-      35111,
-      35311
+      35204,
+      35404
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P521_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35635,
-     "declaration_line": 35343,
+     "declaration_end_line": 35728,
+     "declaration_line": 35436,
      "kind": "const",
      "occurrence_lines": [
-      35376,
-      35603
+      35469,
+      35696
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -511,11 +511,11 @@
   "WORD_NEGMODINV_SEED_LEMMA_16": {
    "emitter_origins": [
     {
-     "declaration_end_line": 8300,
-     "declaration_line": 8266,
+     "declaration_end_line": 8393,
+     "declaration_line": 8359,
      "kind": "fn",
      "occurrence_lines": [
-      8286
+      8379
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -728,116 +728,116 @@
      "symbol": "mont_reduction_simulation"
     },
     {
-     "declaration_end_line": 32285,
-     "declaration_line": 32181,
+     "declaration_end_line": 32378,
+     "declaration_line": 32274,
      "kind": "const",
      "occurrence_lines": [
-      32205
+      32298
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 32389,
-     "declaration_line": 32286,
+     "declaration_end_line": 32482,
+     "declaration_line": 32379,
      "kind": "const",
      "occurrence_lines": [
-      32309
+      32402
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 33045,
-     "declaration_line": 32940,
+     "declaration_end_line": 33138,
+     "declaration_line": 33033,
      "kind": "const",
      "occurrence_lines": [
-      32959
+      33052
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 33235,
-     "declaration_line": 33127,
+     "declaration_end_line": 33328,
+     "declaration_line": 33220,
      "kind": "const",
      "occurrence_lines": [
-      33145
+      33238
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 33546,
-     "declaration_line": 33415,
+     "declaration_end_line": 33639,
+     "declaration_line": 33508,
      "kind": "const",
      "occurrence_lines": [
-      33416,
-      33458
+      33509,
+      33551
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 33669,
-     "declaration_line": 33547,
+     "declaration_end_line": 33762,
+     "declaration_line": 33640,
      "kind": "const",
      "occurrence_lines": [
-      33548,
-      33589
+      33641,
+      33682
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 34432,
-     "declaration_line": 34301,
+     "declaration_end_line": 34525,
+     "declaration_line": 34394,
      "kind": "const",
      "occurrence_lines": [
-      34302,
-      34339
+      34395,
+      34432
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34642,
-     "declaration_line": 34517,
+     "declaration_end_line": 34735,
+     "declaration_line": 34610,
      "kind": "const",
      "occurrence_lines": [
-      34518,
-      34554
+      34611,
+      34647
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34944,
-     "declaration_line": 34802,
+     "declaration_end_line": 35037,
+     "declaration_line": 34895,
      "kind": "const",
      "occurrence_lines": [
-      34803,
-      34842
+      34896,
+      34935
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35077,
-     "declaration_line": 34945,
+     "declaration_end_line": 35170,
+     "declaration_line": 35038,
      "kind": "const",
      "occurrence_lines": [
-      34946,
-      34983
+      35039,
+      35076
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -905,22 +905,22 @@
   "p256k1redlemma": {
    "emitter_origins": [
     {
-     "declaration_end_line": 31541,
-     "declaration_line": 31445,
+     "declaration_end_line": 31634,
+     "declaration_line": 31538,
      "kind": "const",
      "occurrence_lines": [
-      31473
+      31566
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MODMUL_P256K1_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 31643,
-     "declaration_line": 31548,
+     "declaration_end_line": 31736,
+     "declaration_line": 31641,
      "kind": "const",
      "occurrence_lines": [
-      31575
+      31668
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -999,77 +999,77 @@
      "symbol": "mont_reduction_simulation"
     },
     {
-     "declaration_end_line": 33546,
-     "declaration_line": 33415,
+     "declaration_end_line": 33639,
+     "declaration_line": 33508,
      "kind": "const",
      "occurrence_lines": [
-      33449
+      33542
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 33669,
-     "declaration_line": 33547,
+     "declaration_end_line": 33762,
+     "declaration_line": 33640,
      "kind": "const",
      "occurrence_lines": [
-      33579
+      33672
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 34432,
-     "declaration_line": 34301,
+     "declaration_end_line": 34525,
+     "declaration_line": 34394,
      "kind": "const",
      "occurrence_lines": [
-      34330
+      34423
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34642,
-     "declaration_line": 34517,
+     "declaration_end_line": 34735,
+     "declaration_line": 34610,
      "kind": "const",
      "occurrence_lines": [
-      34544
+      34637
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34944,
-     "declaration_line": 34802,
+     "declaration_end_line": 35037,
+     "declaration_line": 34895,
      "kind": "const",
      "occurrence_lines": [
-      34836
+      34929
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35077,
-     "declaration_line": 34945,
+     "declaration_end_line": 35170,
+     "declaration_line": 35038,
      "kind": "const",
      "occurrence_lines": [
-      34977
+      35070
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTSQR_CLOSE"
     },
     {
-     "declaration_end_line": 45376,
-     "declaration_line": 40622,
+     "declaration_end_line": 45559,
+     "declaration_line": 40805,
      "kind": "fn",
      "occurrence_lines": [
-      43814
+      43997
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -1312,7 +1312,7 @@
     "change_classes": [
      "replace_proof_local_tactic"
     ],
-    "declaration_line": 30843,
+    "declaration_line": 30936,
     "identifiers": [
      "ADK_36_TAC"
     ],
@@ -1331,7 +1331,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 31445,
+    "declaration_line": 31538,
     "identifiers": [
      "p256k1redlemma"
     ],
@@ -1350,7 +1350,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 31548,
+    "declaration_line": 31641,
     "identifiers": [
      "p256k1redlemma"
     ],
@@ -1369,7 +1369,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32940,
+    "declaration_line": 33033,
     "identifiers": [
      "mmlemma"
     ],
@@ -1388,7 +1388,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32181,
+    "declaration_line": 32274,
     "identifiers": [
      "mmlemma"
     ],
@@ -1407,7 +1407,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32286,
+    "declaration_line": 32379,
     "identifiers": [
      "mmlemma"
     ],
@@ -1426,7 +1426,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32390,
+    "declaration_line": 32483,
     "identifiers": [
      "BIGNUM_FROM_MEMORY_LT_P521"
     ],
@@ -1445,7 +1445,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32617,
+    "declaration_line": 32710,
     "identifiers": [
      "BIGNUM_FROM_MEMORY_LT_P521"
     ],
@@ -1464,7 +1464,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 34301,
+    "declaration_line": 34394,
     "identifiers": [
      "swlemma"
     ],
@@ -1483,7 +1483,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 34802,
+    "declaration_line": 34895,
     "identifiers": [
      "swlemma"
     ],
@@ -1502,7 +1502,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 34945,
+    "declaration_line": 35038,
     "identifiers": [
      "swlemma"
     ],
@@ -1521,7 +1521,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 33415,
+    "declaration_line": 33508,
     "identifiers": [
      "swlemma"
     ],
@@ -1540,7 +1540,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 33547,
+    "declaration_line": 33640,
     "identifiers": [
      "swlemma"
     ],
@@ -1559,7 +1559,7 @@
     "change_classes": [
      "inline_derived_from_bytes_core"
     ],
-    "declaration_line": 7984,
+    "declaration_line": 8067,
     "identifiers": [
      "BIGNUM_FROMBEBYTES_4_CORRECT",
      "BIGNUM_FROMBEBYTES_6_CORRECT",
@@ -1596,7 +1596,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 8266,
+    "declaration_line": 8359,
     "identifiers": [
      "WORD_NEGMODINV_SEED_LEMMA_16"
     ],
@@ -1708,7 +1708,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -1720,13 +1720,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -1827,7 +1827,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -1839,13 +1839,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -1946,7 +1946,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -1958,13 +1958,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2065,7 +2065,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -2077,13 +2077,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2184,7 +2184,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -2196,13 +2196,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2303,7 +2303,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -2315,13 +2315,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2422,7 +2422,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -2434,13 +2434,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2541,7 +2541,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -2553,13 +2553,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -2661,16 +2661,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32181",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32286",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32940",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33127",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33220",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2692,13 +2692,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      32959
+      33052
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 33045,
-     "template_declaration_line": 32940,
+     "template_declaration_end_line": 33138,
+     "template_declaration_line": 33033,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_AMONTMUL_P384_ALT_CLOSE",
@@ -2800,16 +2800,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32181",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32286",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32940",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33127",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33220",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2831,13 +2831,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      32205
+      32298
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P384_MUL_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 32285,
-     "template_declaration_line": 32181,
+     "template_declaration_end_line": 32378,
+     "template_declaration_line": 32274,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P384_MUL_CLOSE",
@@ -2937,12 +2937,12 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32390",
-      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32617",
-      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33670",
-      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@33945",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35078",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35343"
+      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32483",
+      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32710",
+      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33763",
+      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34038",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35171",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35436"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2954,13 +2954,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      32586
+      32679
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P521_MUL_CLOSE",
      "summary": "Define BIGNUM_FROM_MEMORY_LT_P521 locally in the matched ARM MONT_P521 template from allowed library primitives (the x86 MONT_X86_P521 templates already define it locally).",
-     "template_declaration_end_line": 32616,
-     "template_declaration_line": 32390,
+     "template_declaration_end_line": 32709,
+     "template_declaration_line": 32483,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P521_MUL_CLOSE",
@@ -3062,16 +3062,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32181",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32286",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32940",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33127",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33220",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3093,13 +3093,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      32309
+      32402
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P384_SQR_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 32389,
-     "template_declaration_line": 32286,
+     "template_declaration_end_line": 32482,
+     "template_declaration_line": 32379,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P384_SQR_CLOSE",
@@ -3199,12 +3199,12 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32390",
-      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32617",
-      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33670",
-      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@33945",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35078",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35343"
+      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32483",
+      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32710",
+      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33763",
+      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34038",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35171",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35436"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3216,13 +3216,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      32820
+      32913
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P521_SQR_CLOSE",
      "summary": "Define BIGNUM_FROM_MEMORY_LT_P521 locally in the matched ARM MONT_P521 template from allowed library primitives (the x86 MONT_X86_P521 templates already define it locally).",
-     "template_declaration_end_line": 32854,
-     "template_declaration_line": 32617,
+     "template_declaration_end_line": 32947,
+     "template_declaration_line": 32710,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P521_SQR_CLOSE",
@@ -3322,7 +3322,7 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30843"
+      "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30936"
      ],
      "change_class": "replace_proof_local_tactic",
      "evidence_refs": [
@@ -3334,15 +3334,15 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      30867,
-      30887,
-      30970
+      30960,
+      30980,
+      31063
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE",
      "summary": "Replace the target-local ADK_36_TAC close in the matched KARATSUBA template with allowed library primitives/certificates or a self-contained derivation; do not import or copy the upstream tactic.",
-     "template_declaration_end_line": 31043,
-     "template_declaration_line": 30843,
+     "template_declaration_end_line": 31136,
+     "template_declaration_line": 30936,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "KARATSUBA_MUL_6_12_CLOSE",
@@ -3443,8 +3443,8 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31445",
-      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31548"
+      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31538",
+      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31641"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3456,13 +3456,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      31473
+      31566
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE",
      "summary": "Define p256k1redlemma locally in the matched MODMUL_P256K1 template from allowed library primitives or replace its use with an allowed rewrite; the upstream helper is target-local.",
-     "template_declaration_end_line": 31541,
-     "template_declaration_line": 31445,
+     "template_declaration_end_line": 31634,
+     "template_declaration_line": 31538,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MODMUL_P256K1_MUL_CLOSE",
@@ -3864,8 +3864,8 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31445",
-      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31548"
+      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31538",
+      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31641"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3877,13 +3877,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      31575
+      31668
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE",
      "summary": "Define p256k1redlemma locally in the matched MODMUL_P256K1 template from allowed library primitives or replace its use with an allowed rewrite; the upstream helper is target-local.",
-     "template_declaration_end_line": 31643,
-     "template_declaration_line": 31548,
+     "template_declaration_end_line": 31736,
+     "template_declaration_line": 31641,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MODMUL_P256K1_SQR_CLOSE",
@@ -3983,7 +3983,7 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:word_newton_tactic@8266"
+      "src/tools/emit.rs:word_newton_tactic@8359"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3995,13 +3995,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      8286
+      8379
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:word_newton_tactic",
      "summary": "Define the mod-16 seed congruence locally in word_newton_tactic from allowed library primitives or replace its use; the helper is a prove in the target's own proof file.",
-     "template_declaration_end_line": 8300,
-     "template_declaration_line": 8266,
+     "template_declaration_end_line": 8393,
+     "template_declaration_line": 8359,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "word_newton_tactic",
@@ -4102,7 +4102,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4114,13 +4114,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4221,7 +4221,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4233,13 +4233,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4340,7 +4340,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4352,13 +4352,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4459,7 +4459,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4471,13 +4471,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4578,7 +4578,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4590,13 +4590,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4697,7 +4697,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4709,13 +4709,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4816,7 +4816,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4828,13 +4828,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -4935,7 +4935,7 @@
      ],
      "candidate_emitter_origins": [
       "src/tools/emit.rs:byte_order_core_name@7878",
-      "src/tools/emit.rs:byte_order_derive@7984"
+      "src/tools/emit.rs:byte_order_derive@8067"
      ],
      "change_class": "inline_derived_from_bytes_core",
      "evidence_refs": [
@@ -4947,13 +4947,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      7985
+      8074
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:byte_order_derive",
      "summary": "Extend the derived byte-order emitter so it generates and inlines the from-bytes core theorem from allowed library primitives instead of citing the sibling routine's upstream *_CORRECT theorem; do not copy upstream proof text. The committed receipt XCII.364 \u00a711.3 classifies these rows as human-proof-dependent and recoverable by own construction through the structural byte-order route.",
-     "template_declaration_end_line": 8041,
-     "template_declaration_line": 7984,
+     "template_declaration_end_line": 8134,
+     "template_declaration_line": 8067,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "byte_order_derive",
@@ -5055,13 +5055,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-      "src/tools/emit.rs:emit_x86@40622"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+      "src/tools/emit.rs:emit_x86@40805"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5083,13 +5083,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      34836
+      34929
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 34944,
-     "template_declaration_line": 34802,
+     "template_declaration_end_line": 35037,
+     "template_declaration_line": 34895,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE",
@@ -5194,13 +5194,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-      "src/tools/emit.rs:emit_x86@40622"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+      "src/tools/emit.rs:emit_x86@40805"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5222,13 +5222,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      34330
+      34423
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 34432,
-     "template_declaration_line": 34301,
+     "template_declaration_end_line": 34525,
+     "template_declaration_line": 34394,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE",
@@ -5333,13 +5333,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-      "src/tools/emit.rs:emit_x86@40622"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+      "src/tools/emit.rs:emit_x86@40805"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5361,13 +5361,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      33449
+      33542
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 33546,
-     "template_declaration_line": 33415,
+     "template_declaration_end_line": 33639,
+     "template_declaration_line": 33508,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_P384_MUL_CLOSE",
@@ -5472,13 +5472,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-      "src/tools/emit.rs:emit_x86@40622"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+      "src/tools/emit.rs:emit_x86@40805"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5500,13 +5500,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      34977
+      35070
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 35077,
-     "template_declaration_line": 34945,
+     "template_declaration_end_line": 35170,
+     "template_declaration_line": 35038,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_MULX_P384_MONTSQR_CLOSE",
@@ -5611,13 +5611,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-      "src/tools/emit.rs:emit_x86@40622"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+      "src/tools/emit.rs:emit_x86@40805"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5639,13 +5639,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      33579
+      33672
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 33669,
-     "template_declaration_line": 33547,
+     "template_declaration_end_line": 33762,
+     "template_declaration_line": 33640,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_P384_SQR_CLOSE",
@@ -5748,7 +5748,7 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:word_newton_tactic@8266"
+      "src/tools/emit.rs:word_newton_tactic@8359"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5760,13 +5760,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      8286
+      8379
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:word_newton_tactic",
      "summary": "Define the mod-16 seed congruence locally in word_newton_tactic from allowed library primitives or replace its use; the helper is a prove in the target's own proof file.",
-     "template_declaration_end_line": 8300,
-     "template_declaration_line": 8266,
+     "template_declaration_end_line": 8393,
+     "template_declaration_line": 8359,
      "template_kind": "fn",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "word_newton_tactic",
@@ -5822,7 +5822,7 @@
   "research/axis-a/coverage.csv": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
   "research/axis-a/self-containment-admission-status.json": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
-  "src/tools/emit.rs": "11dae16bee241b53565c1ec99179a73d8743974c121879c891fc937a08521d0a",
+  "src/tools/emit.rs": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },
@@ -5834,7 +5834,7 @@
      "replace_proof_local_tactic"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30843"
+     "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30936"
     ],
     "occurrences": 3,
     "rows": 1,
@@ -5848,7 +5848,7 @@
     ],
     "emitter_origins": [
      "src/tools/emit.rs:byte_order_core_name@7878",
-     "src/tools/emit.rs:byte_order_derive@7984"
+     "src/tools/emit.rs:byte_order_derive@8067"
     ],
     "occurrences": 4,
     "rows": 4,
@@ -5865,7 +5865,7 @@
     ],
     "emitter_origins": [
      "src/tools/emit.rs:byte_order_core_name@7878",
-     "src/tools/emit.rs:byte_order_derive@7984"
+     "src/tools/emit.rs:byte_order_derive@8067"
     ],
     "occurrences": 4,
     "rows": 4,
@@ -5882,7 +5882,7 @@
     ],
     "emitter_origins": [
      "src/tools/emit.rs:byte_order_core_name@7878",
-     "src/tools/emit.rs:byte_order_derive@7984"
+     "src/tools/emit.rs:byte_order_derive@8067"
     ],
     "occurrences": 4,
     "rows": 4,
@@ -5899,7 +5899,7 @@
     ],
     "emitter_origins": [
      "src/tools/emit.rs:byte_order_core_name@7878",
-     "src/tools/emit.rs:byte_order_derive@7984"
+     "src/tools/emit.rs:byte_order_derive@8067"
     ],
     "occurrences": 4,
     "rows": 4,
@@ -5915,12 +5915,12 @@
      "define_or_derive_proof_local_helper"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32390",
-     "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32617",
-     "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33670",
-     "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@33945",
-     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35078",
-     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35343"
+     "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32483",
+     "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32710",
+     "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33763",
+     "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34038",
+     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35171",
+     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35436"
     ],
     "occurrences": 2,
     "rows": 2,
@@ -5934,7 +5934,7 @@
      "define_or_derive_proof_local_helper"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:word_newton_tactic@8266"
+     "src/tools/emit.rs:word_newton_tactic@8359"
     ],
     "occurrences": 2,
     "rows": 2,
@@ -5978,16 +5978,16 @@
     "emitter_origins": [
      "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
      "src/tools/emit.rs:mont_reduction_simulation@4842",
-     "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32181",
-     "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32286",
-     "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32940",
-     "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33127",
-     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945"
+     "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274",
+     "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379",
+     "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033",
+     "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33220",
+     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
     ],
     "occurrences": 3,
     "rows": 3,
@@ -6002,8 +6002,8 @@
      "define_or_derive_proof_local_helper"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31445",
-     "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31548"
+     "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31538",
+     "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31641"
     ],
     "occurrences": 2,
     "rows": 2,
@@ -6019,13 +6019,13 @@
     "emitter_origins": [
      "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
      "src/tools/emit.rs:mont_reduction_simulation@4842",
-     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33415",
-     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33547",
-     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34301",
-     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34517",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34802",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34945",
-     "src/tools/emit.rs:emit_x86@40622"
+     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508",
+     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640",
+     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394",
+     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34610",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038",
+     "src/tools/emit.rs:emit_x86@40805"
     ],
     "occurrences": 5,
     "rows": 5,
@@ -6060,8 +6060,8 @@
    "change_classes": [
     "replace_proof_local_tactic"
    ],
-   "declaration_end_line": 31043,
-   "declaration_line": 30843,
+   "declaration_end_line": 31136,
+   "declaration_line": 30936,
    "identifiers": [
     "ADK_36_TAC"
    ],
@@ -6085,8 +6085,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 31541,
-   "declaration_line": 31445,
+   "declaration_end_line": 31634,
+   "declaration_line": 31538,
    "identifiers": [
     "p256k1redlemma"
    ],
@@ -6110,8 +6110,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 31643,
-   "declaration_line": 31548,
+   "declaration_end_line": 31736,
+   "declaration_line": 31641,
    "identifiers": [
     "p256k1redlemma"
    ],
@@ -6135,8 +6135,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33045,
-   "declaration_line": 32940,
+   "declaration_end_line": 33138,
+   "declaration_line": 33033,
    "identifiers": [
     "mmlemma"
    ],
@@ -6160,8 +6160,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32285,
-   "declaration_line": 32181,
+   "declaration_end_line": 32378,
+   "declaration_line": 32274,
    "identifiers": [
     "mmlemma"
    ],
@@ -6185,8 +6185,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32389,
-   "declaration_line": 32286,
+   "declaration_end_line": 32482,
+   "declaration_line": 32379,
    "identifiers": [
     "mmlemma"
    ],
@@ -6210,8 +6210,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32616,
-   "declaration_line": 32390,
+   "declaration_end_line": 32709,
+   "declaration_line": 32483,
    "identifiers": [
     "BIGNUM_FROM_MEMORY_LT_P521"
    ],
@@ -6235,8 +6235,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32854,
-   "declaration_line": 32617,
+   "declaration_end_line": 32947,
+   "declaration_line": 32710,
    "identifiers": [
     "BIGNUM_FROM_MEMORY_LT_P521"
    ],
@@ -6260,8 +6260,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 34432,
-   "declaration_line": 34301,
+   "declaration_end_line": 34525,
+   "declaration_line": 34394,
    "identifiers": [
     "swlemma"
    ],
@@ -6285,8 +6285,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 34944,
-   "declaration_line": 34802,
+   "declaration_end_line": 35037,
+   "declaration_line": 34895,
    "identifiers": [
     "swlemma"
    ],
@@ -6310,8 +6310,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 35077,
-   "declaration_line": 34945,
+   "declaration_end_line": 35170,
+   "declaration_line": 35038,
    "identifiers": [
     "swlemma"
    ],
@@ -6335,8 +6335,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33546,
-   "declaration_line": 33415,
+   "declaration_end_line": 33639,
+   "declaration_line": 33508,
    "identifiers": [
     "swlemma"
    ],
@@ -6360,8 +6360,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33669,
-   "declaration_line": 33547,
+   "declaration_end_line": 33762,
+   "declaration_line": 33640,
    "identifiers": [
     "swlemma"
    ],
@@ -6385,8 +6385,8 @@
    "change_classes": [
     "inline_derived_from_bytes_core"
    ],
-   "declaration_end_line": 8041,
-   "declaration_line": 7984,
+   "declaration_end_line": 8134,
+   "declaration_line": 8067,
    "identifiers": [
     "BIGNUM_FROMBEBYTES_4_CORRECT",
     "BIGNUM_FROMBEBYTES_6_CORRECT",
@@ -6428,8 +6428,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 8300,
-   "declaration_line": 8266,
+   "declaration_end_line": 8393,
+   "declaration_line": 8359,
    "identifiers": [
     "WORD_NEGMODINV_SEED_LEMMA_16"
    ],

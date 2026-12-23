@@ -146,25 +146,22 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
 - [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
   priority 1).** Sanctioned generation/admission repair (no raw edits), else
   exact blockers, toward 279; pending until repaired. *Acceptance:*
-  plan/tooling/tests, repairs or exact blockers, honest headline.
+  plan/tooling/tests, repairs or exact blockers, honest headline, relabelled
+  plan, `.bench/` audit, refreeze, receipt.
   *Progress:* `self_containment_repair`
-  `self-containment-pending-repair-plan.{json,md}`: 33 pending/0 repairable/33 exact-blocked (src-change/consulted/emitter-unbound/evidence;
-  2 spent-manifest), headline 246+33; 7 tests; receipt
-  `t11_120_8_pending_self_containment_repair.md`.
-  *Review corrections (2026-12-23):* relabel "blocked_exactly" → "needs
-  emitter change and refreeze"; keep strict count and clean-provenance count
-  separate. 16 of 33 rows are big/little-endian byte routines at 4 and 6
-  limbs; they need four missing theorems per architecture
-  (`FROMBEBYTES`/`FROMLEBYTES`), no carries/modulus/loops; first check whether
-  a self-contained proof of `FROMBEBYTES`/`FROMLEBYTES` already exists; closing
-  this group moves strict count 246→262. `swlemma`/`mmlemma` cover 8 p384 rows;
-  leave for mod-p solve (may make both lemmas unnecessary).
-  `BIGNUM_FROM_MEMORY_LT_P521` (2 rows) is a small comparison bound. Two p256k1
-  rows depend on a git-ignored `.bench/` manifest — commit it or regenerate
-  rows without it; audit other accepted rows for `.bench/` reliance. Two
-  regression tests fail because `emit.rs` changed (refreeze due). *Acceptance
-  addition:* relabelled plan, repaired rows or exact blockers, `.bench/`
-  audit, refreeze, receipt.
+  `self-containment-pending-repair-plan.{json,md}`: 33 pending, 0 repairable,
+  33 `needs_emitter_change_and_refreeze` (labels corrected; strict 246 and the
+  separate clean-provenance 1 reported separately); 8 tests; receipt
+  `t11_120_8_byte_order_repair.md`. 16 byte-order derived rows now emit
+  self-contained answers through a generic emitter change (inline the core
+  `FROM*` theorem from allowed primitives; probe 16 self_contained/17 unbound;
+  4 kernel CheckedVerdict); strict count stays 246 until sanctioned re-emission
+  and admission (batch refreeze pending). `swlemma`/`mmlemma` (8 p384 rows)
+  left for the mod-p solve; `BIGNUM_FROM_MEMORY_LT_P521` 2 small-bound rows.
+  `.bench/` audit: 36 accepted rows' emit.log reference
+  `.bench/xcii39/spent-union.json`; the same 5939-byte permit is added at
+  `research/axis-a/spent-union.json` and resolved by the plan tool; fixtures
+  refreshed through `fixture_refresh` (3 manifests).
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes

@@ -120,7 +120,10 @@ fn repair_plan_is_deterministic_and_accounts_all_33_rows() {
     assert_eq!(j_int_of(summary, "pending_repair_rows"), 33);
     assert_eq!(j_int_of(summary, "distinct_unbound_identifiers"), 12);
     assert_eq!(j_int_of(summary, "unbound_identifier_occurrences"), 37);
-    assert_eq!(j_int_of(summary, "blocked_exact_rows"), 33);
+    assert_eq!(
+        j_int_of(summary, "needs_emitter_change_and_refreeze_rows"),
+        33
+    );
     assert_eq!(j_int_of(summary, "repairable_via_existing_generation"), 0);
     assert_eq!(j_int_of(summary, "repaired_by_sanctioned_tooling"), 0);
     assert_eq!(j_int_of(summary, "pending_after_repair"), 33);
@@ -134,7 +137,13 @@ fn repair_plan_is_deterministic_and_accounts_all_33_rows() {
     assert_eq!(j_int_of(blocker_counts, scr::BLOCKER_CONSULTED), 33);
     assert_eq!(j_int_of(blocker_counts, scr::BLOCKER_EMITTER_UNBOUND), 33);
     assert_eq!(j_int_of(blocker_counts, scr::BLOCKER_EVIDENCE), 33);
-    assert_eq!(j_int_of(blocker_counts, scr::BLOCKER_SPENT_MANIFEST), 2);
+    assert_eq!(
+        blocker_counts
+            .get(scr::BLOCKER_SPENT_MANIFEST)
+            .and_then(|v| v.as_i64())
+            .unwrap_or(0),
+        0
+    );
 
     let rows = rows_by_task(&first);
     assert_eq!(rows.len(), 33);
@@ -186,7 +195,7 @@ fn repair_plan_is_deterministic_and_accounts_all_33_rows() {
             .iter()
             .filter(|code| code.as_str() == Some(scr::BLOCKER_SPENT_MANIFEST))
             .count(),
-        1
+        0
     );
 }
 
@@ -219,7 +228,10 @@ fn cli_write_check_tamper_and_protected_path_refusal() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("blocked_exact=33"), "{stdout}");
+    assert!(
+        stdout.contains("needs_emitter_change_and_refreeze=33"),
+        "{stdout}"
+    );
     assert!(stdout.contains("headline_updated=false"), "{stdout}");
     assert!(tmp.path.join("plan.json").is_file());
     assert!(tmp.path.join("plan.md").is_file());
@@ -487,11 +499,11 @@ fn sanctioned_only_enforcement_refuses_raw_edits_and_incomplete_evidence() {
 fn outcome_classification_never_fakes_repair() {
     assert_eq!(
         scr::classify_repair_outcome(false, true, false),
-        scr::DISPOSITION_BLOCKED
+        scr::DISPOSITION_NEEDS_EMITTER_REFRESH
     );
     assert_eq!(
         scr::classify_repair_outcome(true, false, false),
-        scr::DISPOSITION_BLOCKED
+        scr::DISPOSITION_NEEDS_EMITTER_REFRESH
     );
     assert_eq!(
         scr::classify_repair_outcome(true, true, false),
@@ -595,7 +607,10 @@ fn probe_cli_identifies_repairable_candidates_without_marking_repaired() {
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("probe self_contained=33"), "{stdout}");
-    assert!(stdout.contains("blocked_exact=0"), "{stdout}");
+    assert!(
+        stdout.contains("needs_emitter_change_and_refreeze=0"),
+        "{stdout}"
+    );
     assert!(stdout.contains("repairable=33"), "{stdout}");
     assert!(stdout.contains("repaired=0"), "{stdout}");
     assert!(stdout.contains("pending_after=33"), "{stdout}");
@@ -604,6 +619,81 @@ fn probe_cli_identifies_repairable_candidates_without_marking_repaired() {
         stdout.contains("246 self-contained accepted + 33 pending repair"),
         "{stdout}"
     );
+}
+
+#[test]
+fn derived_byte_order_rows_emit_self_contained_answers() {
+    let root = repo_root();
+    let plan = scr::derive_repair_plan(&root).unwrap();
+    let rows = rows_by_task(&plan);
+    let byte_order: Vec<(&String, &J)> = rows
+        .iter()
+        .filter(|(_, row)| {
+            j_get(row, "unbound_identifiers")
+                .as_arr()
+                .unwrap()
+                .iter()
+                .any(|item| {
+                    let name = j_str_of(item, "name");
+                    name.starts_with("BIGNUM_FROMBEBYTES_")
+                        || name.starts_with("BIGNUM_FROMLEBYTES_")
+                })
+        })
+        .collect();
+    assert_eq!(
+        byte_order.len(),
+        16,
+        "expected the 16 byte-order derived rows"
+    );
+    let (symbols, _cfg) = tekmerion::tools::answer_self_containment::load_allowlist(&root).unwrap();
+    let tmp = TempDir::new("byte_order");
+    let mut failures: Vec<String> = Vec::new();
+    for (task, row) in &byte_order {
+        let arch = j_str_of(row, "arch");
+        let bin = if arch == "x86" {
+            env!("CARGO_BIN_EXE_emit_x86")
+        } else {
+            env!("CARGO_BIN_EXE_emit")
+        };
+        let out = tmp.path.join(format!("{}.answer", task.replace('.', "_")));
+        let output = Command::new(bin)
+            .args([
+                "--task",
+                task.as_str(),
+                "--mode",
+                "answer",
+                "--out",
+                out.to_str().unwrap(),
+            ])
+            .current_dir(&root)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{task}: emit failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let answer = fs::read_to_string(&out).unwrap();
+        let query = fs::read_to_string(root.join(j_str_of(row, "query_path"))).unwrap();
+        let scanned = tekmerion::tools::answer_self_containment::scan_answer(
+            task.as_str(),
+            &answer,
+            &query,
+            &symbols,
+        );
+        let status = scanned.get_str("status").unwrap_or("");
+        if status != "self_contained" {
+            let names: Vec<String> = scanned
+                .get("unbound_identifiers")
+                .and_then(|v| v.as_array())
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|item| item.get_str("name").map(str::to_string))
+                .collect();
+            failures.push(format!("{task}: status={status} unbound={names:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
@@ -633,7 +723,15 @@ fn strict_headline_is_unchanged_and_reported_honestly() {
     assert_eq!(j_int_of(strict, "self_contained_accepted"), 246);
     assert_eq!(j_int_of(strict, "pending_repair_unbound"), 33);
     assert_eq!(j_int_of(strict, "repaired_by_sanctioned_tooling"), 0);
-    assert_eq!(j_int_of(strict, "blocked_exact_rows"), 33);
+    assert_eq!(
+        j_int_of(strict, "needs_emitter_change_and_refreeze_rows"),
+        33
+    );
+    let clean = j_get(&plan, "clean_provenance");
+    assert!(j_bool_of(clean, "separate_from_strict_self_containment"));
+    assert_eq!(j_int_of(clean, "strict_self_contained_accepted"), 246);
+    assert_eq!(j_int_of(clean, "strict_pending_repair"), 33);
+    assert_eq!(j_int_of(clean, "included_rows"), 1);
     assert_eq!(j_int_of(strict, "pending_after_repair"), 33);
     assert!(j_bool_of(strict, "status_report_unchanged"));
 

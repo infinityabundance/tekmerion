@@ -1,4 +1,13 @@
 {
+ "clean_provenance": {
+  "headline": "1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)",
+  "included_rows": 1,
+  "note": "Proving a row's lemma makes its answer self-contained but does not make its template origin clean; the strict self-contained count and the post-lock clean-provenance count are reported separately.",
+  "separate_from_strict_self_containment": true,
+  "source": "research/axis-a/clean-provenance-status.json",
+  "strict_pending_repair": 33,
+  "strict_self_contained_accepted": 246
+ },
  "dimension": "self_containment_pending_repair_plan",
  "expected": {
   "distinct_unbound_identifiers": 12,
@@ -15,7 +24,7 @@
   "honest": true,
   "previous": "246 self-contained accepted + 33 pending repair",
   "reason": "No row has complete sanctioned repair evidence; raw answer/ledger edits are refused, so the strict headline is reported unchanged rather than inflated.",
-  "statement": "Strict headline remains \"246 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 exact-blocked, 0 repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+  "statement": "Strict headline remains \"246 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 need emitter change and refreeze, 0 repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
  },
  "headline_updated": false,
  "note": "Deterministic per-row repair plan for the pending self-containment rows. It reads committed data only, starts no proof/kernel work, and never edits raw answers or ledger records.",
@@ -38,7 +47,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -68,7 +77,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -113,7 +122,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -143,7 +152,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -188,7 +197,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -218,7 +227,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -263,7 +272,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -293,7 +302,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -338,7 +347,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -368,7 +377,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -413,7 +422,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -443,7 +452,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -488,7 +497,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -518,7 +527,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -563,7 +572,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -593,7 +602,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -638,7 +647,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -668,7 +677,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32922"
+    "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -713,7 +722,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -743,7 +752,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32163"
+    "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -788,7 +797,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -818,7 +827,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32372"
+    "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32483"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -863,7 +872,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -893,7 +902,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32268"
+    "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -938,7 +947,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -968,7 +977,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32599"
+    "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32710"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1013,7 +1022,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1043,7 +1052,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30825"
+    "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30936"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1086,12 +1095,11 @@
    "blocker_codes": [
     "sanctioned-emitter-output-still-unbound",
     "sanctioned-repair-evidence-missing",
-    "spent-manifest-not-committed",
     "src-change-requires-identity-refreeze-new-emission",
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1102,11 +1110,6 @@
      "code": "sanctioned-repair-evidence-missing",
      "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
      "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
-    },
-    {
-     "code": "spent-manifest-not-committed",
-     "evidence": "research/axis-a/observations/*/emit.log",
-     "reason": "committed emit.log requires --spent-manifest .bench/xcii39/spent-union.json (git-ignored .bench path)"
     },
     {
      "code": "src-change-requires-identity-refreeze-new-emission",
@@ -1126,7 +1129,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31427"
+    "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31538"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1171,7 +1174,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1246,7 +1249,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1327,12 +1330,11 @@
    "blocker_codes": [
     "sanctioned-emitter-output-still-unbound",
     "sanctioned-repair-evidence-missing",
-    "spent-manifest-not-committed",
     "src-change-requires-identity-refreeze-new-emission",
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1343,11 +1345,6 @@
      "code": "sanctioned-repair-evidence-missing",
      "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
      "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
-    },
-    {
-     "code": "spent-manifest-not-committed",
-     "evidence": "research/axis-a/observations/*/emit.log",
-     "reason": "committed emit.log requires --spent-manifest .bench/xcii39/spent-union.json (git-ignored .bench path)"
     },
     {
      "code": "src-change-requires-identity-refreeze-new-emission",
@@ -1367,7 +1364,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31530"
+    "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31641"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1412,7 +1409,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1442,7 +1439,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:word_newton_tactic@8266"
+    "src/tools/emit.rs:word_newton_tactic@8359"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1487,7 +1484,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1517,7 +1514,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1562,7 +1559,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1592,7 +1589,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1637,7 +1634,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1667,7 +1664,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1712,7 +1709,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1742,7 +1739,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1787,7 +1784,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1817,7 +1814,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1862,7 +1859,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1892,7 +1889,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1937,7 +1934,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -1967,7 +1964,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2012,7 +2009,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2042,7 +2039,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@7984"
+    "src/tools/emit.rs:byte_order_derive@8067"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2087,7 +2084,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2117,7 +2114,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34784"
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2162,7 +2159,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2192,7 +2189,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34283"
+    "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2237,7 +2234,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2267,7 +2264,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33397"
+    "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2312,7 +2309,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2342,7 +2339,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34927"
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2387,7 +2384,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2417,7 +2414,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33529"
+    "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2462,7 +2459,7 @@
     "template-ported-from-consulted-proof"
    ],
    "classification": "pending_repair_unbound",
-   "disposition": "blocked_exact",
+   "disposition": "needs_emitter_change_and_refreeze",
    "exact_blockers": [
     {
      "code": "sanctioned-emitter-output-still-unbound",
@@ -2492,7 +2489,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:word_newton_tactic@8266"
+    "src/tools/emit.rs:word_newton_tactic@8359"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2561,12 +2558,12 @@
   "research/axis-a/coverage.csv": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
   "research/axis-a/self-containment-admission-status.json": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
-  "src/tools/emit.rs": "553547b8e26069426453a047de516a41069265ee20414e60ea031a365eae4246",
+  "src/tools/emit.rs": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },
  "strict_admission": {
-  "blocked_exact_rows": 33,
+  "needs_emitter_change_and_refreeze_rows": 33,
   "pending_after_repair": 33,
   "pending_repair_unbound": 33,
   "repairable_via_existing_generation": 0,
@@ -2579,18 +2576,17 @@
  "strict_headline": "246 self-contained accepted + 33 pending repair",
  "strict_headline_honest": true,
  "summary": {
-  "blocked_exact_rows": 33,
   "blocker_counts": {
    "sanctioned-emitter-output-still-unbound": 33,
    "sanctioned-repair-evidence-missing": 33,
-   "spent-manifest-not-committed": 2,
    "src-change-requires-identity-refreeze-new-emission": 33,
    "template-ported-from-consulted-proof": 33
   },
   "disposition_counts": {
-   "blocked_exact": 33
+   "needs_emitter_change_and_refreeze": 33
   },
   "distinct_unbound_identifiers": 12,
+  "needs_emitter_change_and_refreeze_rows": 33,
   "pending_after_repair": 33,
   "pending_repair_rows": 33,
   "repair_change_class_counts": {

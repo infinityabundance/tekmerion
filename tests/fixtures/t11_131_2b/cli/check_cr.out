@@ -1,6 +1,6 @@
 construction_record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
   path research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json
-  sha256 ec47b9560a027d53b35e855877bb1b5725272692eedaf4e7a21a6c68ea2f6dcd
+  sha256 a9a6fc0c216e50bf646ec82d34375f40c6ce0595d6d9863dd9a2f1fe5b3187b7
   method templated
   object_sha256 88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1
   statement_frozen_sha256 662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8
