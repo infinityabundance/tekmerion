@@ -1,0 +1,11 @@
+cap.sh: preflight memory available_gb=101 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+wrote /tmp/cmul_new/manifest.json (4 routines)
+  arm n=6 bignum_cmul_dev_n6 instr=111 exec=110 span=0x1bc exit=0x1b8
+  x86 n=6 bignum_cmul_x86_n6 instr=119 exec=117 span=0x1b0 exit=0x1af
+  arm n=9 bignum_cmul_dev_n9 instr=165 exec=164 span=0x294 exit=0x290
+  x86 n=9 bignum_cmul_x86_n9 instr=176 exec=174 span=0x285 exit=0x284
+cmul arm n=6 instructions=111 cases=90 ok=90
+cmul arm n=9 instructions=165 cases=90 ok=90
+cmul x86 n=6 cases=90 ok=all
+cmul x86 n=9 cases=90 ok=all
+cap.sh: group=650971 rc=0 sampled_group_peak_rss_kb=110520 max_process_vmhwm_kb=59724 elapsed_s=0.697

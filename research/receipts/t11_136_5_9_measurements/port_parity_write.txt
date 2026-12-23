@@ -1,0 +1,2 @@
+PORT_PARITY_WRITE_OK rows=322 byte_identical=58 json_bytes=1025932 markdown_bytes=70569
+wrote ./research/receipts/t11_131_9-parity-matrix.json and ./research/receipts/t11_131_9-parity-matrix.md

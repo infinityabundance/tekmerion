@@ -1,0 +1,82 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.136.5 refresh of the recorded t11_131_6d cmul generator fixture after the private cmul n=6/n=9 arm+x86 rows were regenerated through the sanctioned dev_corpus_cmul generator under the current full-reduction guard contract a < p_cmul_dev_n. Each source is the exact regenerated commit candidate; reasons are mandatory.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n6.S",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n6.S",
+      "reason": "T11.136.5: regenerate the private arm n=6 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n6; the routine now folds the 64-bit high carry via 2^(64n) == 1 (mod p), adds the fold carry back and conditionally subtracts p instead of relying on the old a < 2^(64(n-1)) product-below-modulus witness."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n9.S",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n9.S",
+      "reason": "T11.136.5: regenerate the private arm n=9 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n9; the routine now performs the carry fold and conditional subtract of p."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n6.S",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n6.S",
+      "reason": "T11.136.5: regenerate the private x86 n=6 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n6; includes the carry fold and conditional subtract of p."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n9.S",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n9.S",
+      "reason": "T11.136.5: regenerate the private x86 n=9 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n9; includes the carry fold and conditional subtract of p."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n6.o",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
+      "reason": "T11.136.5: reassemble the regenerated arm n=6 cmul source through dev_corpus_cmul --assemble; the object digest is bound in the refreshed manifest/sealed-manifest."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n9.o",
+      "source": "research/dev-corpus/cmul/bignum_cmul_dev_n9.o",
+      "reason": "T11.136.5: reassemble the regenerated arm n=9 cmul source through dev_corpus_cmul --assemble."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n6.o",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n6.o",
+      "reason": "T11.136.5: reassemble the regenerated x86 n=6 cmul source through dev_corpus_cmul --assemble."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n9.o",
+      "source": "research/dev-corpus/cmul/bignum_cmul_x86_n9.o",
+      "reason": "T11.136.5: reassemble the regenerated x86 n=9 cmul source through dev_corpus_cmul --assemble."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/query_cmul_dev_n6.txt",
+      "source": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
+      "reason": "T11.136.5: regenerate the arm n=6 cmul query with the full-reduction guard a < p_cmul_dev_n6 required by the current emitter constant-multiply-mod constructor."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/query_cmul_dev_n9.txt",
+      "source": "research/dev-corpus/cmul/query_cmul_dev_n9.txt",
+      "reason": "T11.136.5: regenerate the arm n=9 cmul query with the full-reduction guard a < p_cmul_dev_n9."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/query_x86_cmul_n6.txt",
+      "source": "research/dev-corpus/cmul/query_x86_cmul_n6.txt",
+      "reason": "T11.136.5: regenerate the x86 n=6 cmul query with the full-reduction guard a < p_cmul_dev_n6."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/query_x86_cmul_n9.txt",
+      "source": "research/dev-corpus/cmul/query_x86_cmul_n9.txt",
+      "reason": "T11.136.5: regenerate the x86 n=9 cmul query with the full-reduction guard a < p_cmul_dev_n9."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/manifest.json",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/cmul_manifest.json",
+      "reason": "T11.136.5: refresh the cmul corpus manifest (hashes, instruction counts, full-reduction scheme/stream description) from the sanctioned dev_corpus_cmul regeneration; assembler_command paths are normalized to <OUT> as the parity test expects."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/py/cmul/sealed-manifest.json",
+      "source": "research/dev-corpus/cmul/sealed-manifest.json",
+      "reason": "T11.136.5: refresh the cmul sealed-manifest object/statement digests after the sanctioned full-reduction regeneration; task list and status fields are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6d/stdout/cmul.out",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/cmul_stdout.txt",
+      "reason": "T11.136.5: refresh the recorded cmul generator stdout (instruction counts changed under the full-reduction routine; selfcheck still reports 63/63 cases ok at --trials 1); output paths normalized to <OUT>."
+    }
+  ]
+}

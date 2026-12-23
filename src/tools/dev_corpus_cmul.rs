@@ -112,6 +112,82 @@ pub fn x86_instructions(n: usize) -> Result<Vec<Ins>, String> {
             &format!("store product limb {i}"),
         );
     }
+    // Fold the 64-bit high carry H: p = 2^(64n) - 1, so 2^(64n) == 1 (mod p)
+    // and L + H == c*a (mod p).  The folded sum has at most one carry out;
+    // adding that carry back and one conditional subtract of p yields the
+    // canonical residue for every a < p.
+    emit(&mut ins, "mov", "rax, [rdi]", "L_0");
+    emit(&mut ins, "add", "rax, rbp", "L_0 + H");
+    emit(&mut ins, "mov", "[rdi], rax", "store folded limb 0");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "mov",
+            &format!("rax, {}", mem("rdi", 8 * i)),
+            &format!("L_{i}"),
+        );
+        emit(&mut ins, "adc", "rax, 0", &format!("L_{i} + fold carry"));
+        emit(
+            &mut ins,
+            "mov",
+            &format!("{}, rax", mem("rdi", 8 * i)),
+            &format!("store folded limb {i}"),
+        );
+    }
+    emit(&mut ins, "mov", "rcx, 0", "clear carry capture");
+    emit(&mut ins, "adc", "rcx, 0", "C = fold carry out");
+    emit(&mut ins, "mov", "rax, [rdi]", "X_0");
+    emit(&mut ins, "add", "rax, rcx", "X_0 + C");
+    emit(&mut ins, "mov", "[rdi], rax", "store Z_0");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "mov",
+            &format!("rax, {}", mem("rdi", 8 * i)),
+            &format!("X_{i}"),
+        );
+        emit(&mut ins, "adc", "rax, 0", &format!("X_{i} + Z carry"));
+        emit(
+            &mut ins,
+            "mov",
+            &format!("{}, rax", mem("rdi", 8 * i)),
+            &format!("store Z_{i}"),
+        );
+    }
+    let d_regs = ["r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "rbx"];
+    emit(&mut ins, "mov", "rax, [rdi]", "Z_0");
+    emit(&mut ins, "add", "rax, 1", "D_0 = Z_0 + 1");
+    emit(&mut ins, "mov", &format!("{}, rax", d_regs[0]), "");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "mov",
+            &format!("rax, {}", mem("rdi", 8 * i)),
+            &format!("Z_{i}"),
+        );
+        emit(&mut ins, "adc", "rax, 0", &format!("D_{i} = Z_{i} + carry"));
+        emit(&mut ins, "mov", &format!("{}, rax", d_regs[i]), "");
+    }
+    for i in 0..n {
+        emit(
+            &mut ins,
+            "mov",
+            &format!("rax, {}", mem("rdi", 8 * i)),
+            &format!("Z_{i}"),
+        );
+        emit(
+            &mut ins,
+            "cmovc",
+            &format!("rax, {}", d_regs[i]),
+            &format!("if Z == p select Z+1 (== 0)"),
+        );
+        emit(
+            &mut ins,
+            "mov",
+            &format!("{}, rax", mem("rdi", 8 * i)),
+            &format!("store result limb {i}"),
+        );
+    }
     emit(&mut ins, "ret", "", "");
     Ok(ins)
 }
@@ -166,6 +242,92 @@ pub fn arm_instructions(n: usize) -> Vec<Ins> {
             "str",
             &format!("x21, {}", mem("x0", 8 * i)),
             &format!("store product limb {i}"),
+        );
+    }
+    // Fold the high carry H via 2^(64n) == 1 (mod p), add the carry-out
+    // back, then conditionally subtract p (all-ones) by selecting Z+1 when
+    // Z == p; this yields the canonical residue for every a < p.
+    emit(&mut ins, "ldr", "x21, [x0]", "L_0");
+    emit(&mut ins, "adds", "x21, x21, x20", "L_0 + H");
+    emit(&mut ins, "str", "x21, [x0]", "store folded limb 0");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "ldr",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("L_{i}"),
+        );
+        emit(
+            &mut ins,
+            "adcs",
+            "x21, x21, xzr",
+            &format!("L_{i} + fold carry"),
+        );
+        emit(
+            &mut ins,
+            "str",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("store folded limb {i}"),
+        );
+    }
+    emit(&mut ins, "adc", "x20, xzr, xzr", "C = fold carry out");
+    emit(&mut ins, "ldr", "x21, [x0]", "X_0");
+    emit(&mut ins, "adds", "x21, x21, x20", "X_0 + C");
+    emit(&mut ins, "str", "x21, [x0]", "store Z_0");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "ldr",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("X_{i}"),
+        );
+        emit(
+            &mut ins,
+            "adcs",
+            "x21, x21, xzr",
+            &format!("X_{i} + Z carry"),
+        );
+        emit(
+            &mut ins,
+            "str",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("store Z_{i}"),
+        );
+    }
+    emit(&mut ins, "ldr", "x21, [x0]", "Z_0");
+    emit(&mut ins, "adds", "x3, x21, #1", "D_0 = Z_0 + 1");
+    for i in 1..n {
+        emit(
+            &mut ins,
+            "ldr",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("Z_{i}"),
+        );
+        emit(
+            &mut ins,
+            "adcs",
+            &format!("x{}, x21, xzr", 3 + i),
+            &format!("D_{i} = Z_{i} + carry"),
+        );
+    }
+    for i in 0..n {
+        emit(
+            &mut ins,
+            "ldr",
+            &format!("x21, {}", mem("x0", 8 * i)),
+            &format!("Z_{i}"),
+        );
+        emit(
+            &mut ins,
+            "csel",
+            &format!("x22, x{}, x21, cs", 3 + i),
+            &format!("if Z == p select Z+1 (== 0)"),
+        );
+        emit(
+            &mut ins,
+            "str",
+            &format!("x22, {}", mem("x0", 8 * i)),
+            &format!("store result limb {i}"),
         );
     }
     emit(&mut ins, "ret", "", "");
@@ -248,8 +410,7 @@ pub fn render_arm_query(spec: &Spec, executed: usize) -> String {
     let regs: Vec<String> = (1..30).map(|i| format!("X{i}")).collect();
     let regs = regs.join("; ");
     format!(
-        "`!z c x a pc.\n        nonoverlapping (word pc,0x{span:x}) (z,8 * {n})\n        ==> ensures arm\n             (\\s. aligned_bytes_loaded s (word pc) bignum_cmul_dev_n{n}_mc /\\\n                  read PC s = word pc /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,{n}) s = a)\n             (\\s. read PC s = word (pc + 0x{exit_off:x}) /\\\n                  (a < 2 EXP {guard}\n                   ==> bignum_from_memory (z,{n}) s =\n                       (val c * a) MOD {name}))\n             (MAYCHANGE [PC; {regs}] ,,\n              MAYCHANGE [memory :> bytes(z,8 * {n})] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`\n",
-        guard = 64 * (n - 1),
+        "`!z c x a pc.\n        nonoverlapping (word pc,0x{span:x}) (z,8 * {n})\n        ==> ensures arm\n             (\\s. aligned_bytes_loaded s (word pc) bignum_cmul_dev_n{n}_mc /\\\n                  read PC s = word pc /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,{n}) s = a)\n             (\\s. read PC s = word (pc + 0x{exit_off:x}) /\\\n                  (a < {name}\n                   ==> bignum_from_memory (z,{n}) s =\n                       (val c * a) MOD {name}))\n             (MAYCHANGE [PC; {regs}] ,,\n              MAYCHANGE [memory :> bytes(z,8 * {n})] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`\n",
         name = spec.name
     )
 }
@@ -268,8 +429,7 @@ pub fn render_x86_query(
         format!("word (pc + 0x{entry:x})")
     };
     format!(
-        "`!z c x a pc.\n        nonoverlapping (word pc,0x{span:x}) (z,8 * {n})\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST {symbol}_tmc) /\\\n                  read RIP s = {entry_word} /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,{n}) s = a)\n             (\\s. read RIP s = word (pc + 0x{end:x}) /\\\n                  (a < 2 EXP {guard}\n                   ==> bignum_from_memory (z,{n}) s =\n                       (val c * a) MOD {name}))\n             (MAYCHANGE [RIP; RAX; RBX; RCX; RDX; RSI; RDI; RBP;\n                         R8; R9; R10; R11; R12; R13; R14; R15] ,,\n              MAYCHANGE [memory :> bytes(z,8 * {n})] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`\n",
-        guard = 64 * (n - 1),
+        "`!z c x a pc.\n        nonoverlapping (word pc,0x{span:x}) (z,8 * {n})\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST {symbol}_tmc) /\\\n                  read RIP s = {entry_word} /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,{n}) s = a)\n             (\\s. read RIP s = word (pc + 0x{end:x}) /\\\n                  (a < {name}\n                   ==> bignum_from_memory (z,{n}) s =\n                       (val c * a) MOD {name}))\n             (MAYCHANGE [RIP; RAX; RBX; RCX; RDX; RSI; RDI; RBP;\n                         R8; R9; R10; R11; R12; R13; R14; R15] ,,\n              MAYCHANGE [memory :> bytes(z,8 * {n})] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`\n",
         name = spec.name
     )
 }
@@ -569,7 +729,7 @@ pub fn selfcheck_arm(entries: &[Routine], out_dir: &Path, trials: usize) -> i32 
             }
         };
         let p = entry.modulus.clone();
-        let guard_max = big_pow2((64 * (n - 1)) as u64);
+        let guard_max = p.clone();
         let mut cases: Vec<crate::tools::arith_derive::exact_int::ExactInt> = Vec::new();
         for a in [
             big_from_u64(0),
@@ -698,7 +858,7 @@ pub fn selfcheck_x86(entries: &[Routine], out_dir: &Path, workdir: &Path, trials
     for entry in &x86_entries {
         let n = entry.n;
         let p = entry.modulus.clone();
-        let guard_max = big_pow2((64 * (n - 1)) as u64);
+        let guard_max = p.clone();
         let mut cases = Vec::new();
         for a in [
             big_from_u64(0),
@@ -975,8 +1135,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
         }
     }
     let manifest = J::obj(vec![
-        ("task", J::str("T11.114.2")),
-        ("scheme", J::str("private synthetic constant multiply mod")),
+        ("task", J::str("T11.114.2 + T11.136.5")),
+        ("scheme", J::str("private synthetic full-reduction constant multiply mod")),
         (
             "modulus_family",
             J::str("p_n = 2^(64n) - 1 (odd; fixed family constant C = 1)"),
@@ -987,7 +1147,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         ),
         (
             "stream",
-            J::str("load all input limbs, scalar product into n limbs; range guard a < 2^(64*(n-1)) makes the product strictly below p_n so the n-limb product is the canonical residue"),
+            J::str("schoolbook scalar product with 64-bit high carry; fold the high carry via B^n == 1 (mod p_n), add the fold carry back and conditionally subtract p_n; full-reduction guard a < p_n"),
         ),
         (
             "widths",

@@ -1,0 +1,42 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.136.5/.9 refresh of the T11.131.3 memory-ledger and performance-ambitions parity fixtures after the TODO.md progress notes changed TODO.md provenance (now 99941 bytes sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), regenerating research/axis-a/lifecycle-perf-receipt.json (sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6) and the memory-ledger reference digest (33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893). All values were produced by the native tools on the current tree.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/ledger.expected.json",
+      "reason": "T11.136.5/.9: TODO.md progress notes changed TODO.md provenance, moving the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the memory ledger to e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6; refreshed from the native `memory_ledger build --root .` output on the fixture measurements; workloads, bytes and schema are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/ledger.expected.md",
+      "reason": "T11.136.5/.9: matching markdown ledger refreshed from the native memory_ledger build after the lifecycle-perf-receipt reference digest moved to e70737f3...; workloads and byte counts are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/ledger_build.stdout",
+      "reason": "T11.136.5/.9: memory_ledger build stdout sha256 moved from 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477 to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893 after the lifecycle-perf-receipt digest moved; refreshed from the native tool."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/ledger_check.stdout",
+      "reason": "T11.136.5/.9: memory_ledger check stdout sha256 moved to 33bdde62... with the refreshed ledger; refreshed from the native tool."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/ledger_adjudicate.stdout",
+      "reason": "T11.136.5/.9: memory_ledger adjudicate stdout ledger_sha256 moved to 33bdde62... with the refreshed ledger; refreshed from the native tool."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/out.json",
+      "reason": "T11.136.5/.9: regenerated research/axis-a/performance-ambitions.json after TODO.md progress notes moved the lifecycle-perf-receipt digest; the parity test normalizes TODO provenance but not the lifecycle digest, so the native report output was refreshed."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/out.md",
+      "reason": "T11.136.5/.9: matching markdown performance-ambitions report refreshed from the native tool after the lifecycle-perf-receipt digest moved; metrics and target classifications are unchanged."
+    }
+  ]
+}

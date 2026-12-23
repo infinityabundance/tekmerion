@@ -17,9 +17,15 @@
    Requests are single jobs (handled sequentially) or explicit batches.  A
    batch validates every job before forking anything and runs at most
    --max-workers children concurrently (bounded further by the explicit
-   memory budget and per-worker memory parameters).  Each child lowers its
-   own RLIMIT_AS (soft and hard) to the per-worker budget before loading the
-   plugin; children are still copy-on-write from the immutable parent and
+   memory budget and per-worker memory parameters; a job may request a
+   higher per-job memory_mb up to the aggregate budget).  At startup the
+   server creates a delegated cgroup v2 server root with memory.max set to
+   the aggregate budget and memory.swap.max=0, then creates one child cgroup
+   per job with the job's memory.max and memory.swap.max=0 before forking.
+   Each child moves itself into its cgroup and verifies its cgroup path and
+   both limits before loading the plugin; cgroup setup or verification
+   failure is fail-closed (the child is not started, or refuses before
+   Dynlink).  Children are still copy-on-write from the immutable parent and
    never share mutable task state.  Batch responses are emitted in submission
    order, independent of child completion order.
 
@@ -28,7 +34,6 @@
    mismatch, extra file, prohibited file name/token, poisoned environment or
    non-fresh/non-0700 child directory is refused fail-closed. *)
 
-external set_rlimit_as_mb : int -> unit = "tekmerion_set_rlimit_as_mb"
 
 (* ------------------------------------------------------------------------- *)
 (* Self-contained SHA-256 (FIPS 180-4); no external process or library.      *)
@@ -125,6 +130,20 @@ let read_binary_file path =
   let s = really_input_string ic n in
   close_in ic;
   s
+
+(* procfs and cgroupfs expose st_size=0 and reject SEEK_END (EINVAL), so read
+   them line by line instead of via in_channel_length. *)
+let read_text_all path =
+  let ic = open_in_bin path in
+  let buf = Buffer.create 256 in
+  (try
+     while true do
+       Buffer.add_string buf (input_line ic);
+       Buffer.add_char buf '\n'
+     done
+   with End_of_file -> ());
+  close_in_noerr ic;
+  Buffer.contents buf
 
 (* ------------------------------------------------------------------------- *)
 (* Small utilities.                                                          *)
@@ -334,23 +353,6 @@ let hol_state () =
    List.length (Hol_lib.axioms ()),
    List.length (Hol_lib.definitions ()))
 
-let max_address_space_bytes () =
-  let ic = open_in "/proc/self/limits" in
-  let rec scan () =
-    match input_line ic with
-    | exception End_of_file -> close_in_noerr ic; "unknown"
-    | line ->
-        if starts_with "Max address space" line then begin
-          close_in_noerr ic;
-          let fields =
-            String.split_on_char ' ' line |> List.filter (fun s -> s <> "")
-          in
-          match fields with
-          | _max :: _address :: _space :: value :: _ -> value
-          | _ -> "unknown"
-        end else scan ()
-  in
-  scan ()
 
 let proc_pgrp_sid () =
   let ic = open_in "/proc/self/stat" in
@@ -384,6 +386,164 @@ let check_plugin_bytes data =
 
 exception Refuse of string
 
+(* ------------------------------------------------------------------------- *)
+(* cgroup v2 per-child memory isolation (T11.136.9).                         *)
+(* ------------------------------------------------------------------------- *)
+
+let split_ws s =
+  String.split_on_char ' ' s |> List.filter (fun x -> x <> "")
+
+let read_text_trim_opt path =
+  try Some (String.trim (read_text_all path)) with _ -> None
+
+let file_has_word path word =
+  match read_text_trim_opt path with
+  | Some text -> List.mem word (split_ws text)
+  | None -> false
+
+let cgroup2_mount_root () =
+  let text = read_text_all "/proc/self/mountinfo" in
+  let rec scan = function
+    | [] -> None
+    | line :: rest ->
+        (match String.index_opt line '-' with
+         | None -> scan rest
+         | Some dash ->
+             let left = String.sub line 0 dash in
+             let right =
+               String.sub line (dash + 1) (String.length line - dash - 1)
+             in
+             let rf = split_ws right in
+             let lf = split_ws left in
+             (match (rf, lf) with
+              | "cgroup2" :: _, _ when List.length lf > 4 ->
+                  Some (List.nth lf 4)
+              | _ -> scan rest))
+  in
+  scan (split_lines text)
+
+let self_cgroup2_path () =
+  let text = read_text_all "/proc/self/cgroup" in
+  let rec scan = function
+    | [] -> None
+    | line :: rest ->
+        if starts_with "0::" line then
+          let p = String.sub line 3 (String.length line - 3) in
+          if starts_with "/" p then Some p else None
+        else scan rest
+  in
+  scan (split_lines text)
+
+let cgroup_dir_writable dir =
+  try
+    Unix.access dir [ Unix.W_OK; Unix.X_OK ];
+    true
+  with Unix.Unix_error _ -> false
+
+let cgroup_parent_candidates mount self_path =
+  let parts =
+    String.split_on_char '/' self_path
+    |> List.filter (fun p -> p <> "")
+  in
+  let rec loop acc parts =
+    let dir = List.fold_left Filename.concat mount parts in
+    let acc = dir :: acc in
+    match List.rev parts with
+    | [] -> List.rev acc
+    | _ :: rest_rev -> loop acc (List.rev rest_rev)
+  in
+  loop [] parts
+
+let delegated_parent_blocker dir =
+  if not (file_has_word (Filename.concat dir "cgroup.controllers") "memory") then
+    Some "memory-controller-not-available"
+  else if not (file_has_word (Filename.concat dir "cgroup.subtree_control") "memory")
+  then Some "memory-not-delegated-in-subtree-control"
+  else if not (cgroup_dir_writable dir) then Some "parent-not-writable"
+  else if not (Sys.file_exists (Filename.concat dir "memory.swap.max")) then
+    Some "memory-swap-max-missing-on-parent"
+  else None
+
+let find_delegated_parent () =
+  match (cgroup2_mount_root (), self_cgroup2_path ()) with
+  | None, _ -> Error "cgroup2-mount-missing"
+  | _, None -> Error "cgroup-v2-self-path-missing"
+  | Some mount, Some self ->
+      let candidates = cgroup_parent_candidates mount self in
+      let rec pick blockers = function
+        | [] ->
+            Error
+              ("delegated-parent-unavailable:"
+               ^ String.concat "," (List.rev blockers))
+        | dir :: rest ->
+            (match delegated_parent_blocker dir with
+             | None -> Ok dir
+             | Some reason ->
+                 pick ((dir ^ ":" ^ reason) :: blockers) rest)
+      in
+      pick [] candidates
+
+let verify_cgroup_limit path expected =
+  match read_text_trim_opt path with
+  | Some got when got = expected -> ()
+  | Some got ->
+      raise (Refuse (Printf.sprintf "cgroup-limit-mismatch:%s:got=%s:want=%s"
+                       path got expected))
+  | None -> raise (Refuse ("cgroup-limit-read:" ^ path))
+
+let write_cgroup_file path text =
+  let fd = Unix.openfile path [ Unix.O_WRONLY ] 0o644 in
+  (try
+     let len = String.length text in
+     let rec loop off =
+       if off < len then
+         let n = Unix.write_substring fd text off (len - off) in
+         if n > 0 then loop (off + n)
+     in
+     loop 0;
+     Unix.close fd
+   with exn -> (try Unix.close fd with _ -> ()); raise exn)
+
+let create_server_cgroup memory_budget_mb =
+  let parent =
+    match find_delegated_parent () with
+    | Ok p -> p
+    | Error reason -> fail_refused ("cgroup-v2-unavailable:" ^ reason)
+  in
+  let root =
+    Filename.concat parent
+      (Printf.sprintf "tekmerion-sealed-clean-%d" (Unix.getpid ()))
+  in
+  (try
+     Unix.mkdir root 0o755;
+     List.iter
+       (fun name ->
+          let path = Filename.concat root name in
+          if not (Sys.file_exists path) then
+            raise (Refuse ("cgroup-controller-file-missing:" ^ name)))
+       [ "memory.max"; "memory.swap.max" ];
+     let bytes = memory_budget_mb * 1024 * 1024 in
+     write_cgroup_file (Filename.concat root "memory.max")
+       (string_of_int bytes ^ "\n");
+     write_cgroup_file (Filename.concat root "memory.swap.max") "0\n";
+     write_cgroup_file (Filename.concat root "cgroup.subtree_control") "+memory\n";
+     verify_cgroup_limit (Filename.concat root "memory.max")
+       (string_of_int bytes);
+     verify_cgroup_limit (Filename.concat root "memory.swap.max") "0";
+     if not (file_has_word (Filename.concat root "cgroup.subtree_control") "memory")
+     then raise (Refuse "cgroup-subtree-control-memory-not-enabled");
+     root
+   with exn ->
+     (try Unix.rmdir root with _ -> ());
+     let reason =
+       match exn with
+       | Refuse r -> r
+       | Unix.Unix_error (e, fn, arg) ->
+           Printf.sprintf "%s:%s:%s" fn arg (Unix.error_message e)
+       | _ -> Printexc.to_string exn
+     in
+     fail_refused ("cgroup-v2-server-root:" ^ reason))
+
 type job = {
   j_index : int;
   j_id : string;
@@ -393,6 +553,7 @@ type job = {
   j_isolation : string;
   j_workdir : string;
   j_cleanup : bool;
+  j_memory_mb : int;
 }
 
 type config = {
@@ -400,13 +561,93 @@ type config = {
   max_workers : int;
   memory_budget_mb : int;
   per_worker_memory_mb : int;
+  cgroup_root : string;
 }
 
 let base_keys =
   [ "id"; "arch"; "plugin"; "plugin_sha256"; "out"; "isolation";
     "workdir"; "cleanup" ]
 
-let validate_job image_dir index req =
+let optional_keys = [ "memory_mb" ]
+
+let create_child_cgroup config job =
+  let name = Printf.sprintf "job-%d-%s" job.j_index job.j_id in
+  let dir = Filename.concat config.cgroup_root name in
+  let bytes = job.j_memory_mb * 1024 * 1024 in
+  (try
+     Unix.mkdir dir 0o755;
+     List.iter
+       (fun path_name ->
+          let path = Filename.concat dir path_name in
+          if not (Sys.file_exists path) then
+            raise (Refuse ("cgroup-controller-file-missing:" ^ path_name)))
+       [ "memory.max"; "memory.swap.max" ];
+     write_cgroup_file (Filename.concat dir "memory.max")
+       (string_of_int bytes ^ "\n");
+     write_cgroup_file (Filename.concat dir "memory.swap.max") "0\n";
+     verify_cgroup_limit (Filename.concat dir "memory.max")
+       (string_of_int bytes);
+     verify_cgroup_limit (Filename.concat dir "memory.swap.max") "0";
+     dir
+   with exn ->
+     (try Unix.rmdir dir with _ -> ());
+     let reason =
+       match exn with
+       | Refuse r -> r
+       | Unix.Unix_error (e, fn, arg) ->
+           Printf.sprintf "%s:%s:%s" fn arg (Unix.error_message e)
+       | _ -> Printexc.to_string exn
+     in
+     raise (Refuse ("cgroup-child-setup:" ^ reason)))
+
+let remove_child_cgroup dir =
+  try Unix.rmdir dir with Unix.Unix_error _ -> ()
+
+let cgroup_stats_fields dir =
+  let peak =
+    match read_text_trim_opt (Filename.concat dir "memory.peak") with
+    | Some v when v <> "" -> v
+    | _ -> "unknown"
+  in
+  let oom_kill =
+    match read_text_trim_opt (Filename.concat dir "memory.events") with
+    | Some text ->
+        let rec scan = function
+          | [] -> "unknown"
+          | line :: rest ->
+              (match split_ws line with
+               | "oom_kill" :: v :: _ -> v
+               | _ -> scan rest)
+        in
+        scan (split_lines text)
+    | None -> "unknown"
+  in
+  Printf.sprintf "memory_peak_bytes=%s memory_oom_kill=%s" peak oom_kill
+
+let join_cgroup_and_verify dir job =
+  let procs = Filename.concat dir "cgroup.procs" in
+  write_cgroup_file procs (string_of_int (Unix.getpid ()) ^ "\n");
+  let want_mount = match cgroup2_mount_root () with Some m -> m | None -> "/sys/fs/cgroup" in
+  let want_path =
+    if starts_with want_mount dir then
+      String.sub dir (String.length want_mount)
+        (String.length dir - String.length want_mount)
+    else dir
+  in
+  let got = read_text_all "/proc/self/cgroup" in
+  let in_cgroup =
+    List.exists
+      (fun line ->
+        starts_with "0::" line
+        && String.trim (String.sub line 3 (String.length line - 3)) = want_path)
+      (split_lines got)
+  in
+  if not in_cgroup then raise (Refuse "cgroup-self-path-mismatch");
+  let expected_bytes = string_of_int (job.j_memory_mb * 1024 * 1024) in
+  verify_cgroup_limit (Filename.concat dir "memory.max") expected_bytes;
+  verify_cgroup_limit (Filename.concat dir "memory.swap.max") "0"
+
+let validate_job config image_dir index req =
   let get key =
     match List.assoc_opt key req with Some v -> v | None -> ""
   in
@@ -448,6 +689,18 @@ let validate_job image_dir index req =
     require (wst.Unix.st_perm land 0o777 = 0o700) "workdir-not-0700";
     require (Array.length (Sys.readdir workdir) = 0) "workdir-not-fresh";
     require (cleanup = "0" || cleanup = "1") "bad-cleanup-flag";
+    let memory_mb =
+      let raw = String.trim (get "memory_mb") in
+      if raw = "" then config.per_worker_memory_mb
+      else
+        match int_of_string_opt raw with
+        | Some n when n > 0 -> n
+        | _ -> raise (Refuse ("bad-memory-mb:" ^ raw))
+    in
+    require
+      (memory_mb <= config.memory_budget_mb)
+      (Printf.sprintf "job-memory-over-budget:memory_mb=%d:budget_mb=%d"
+         memory_mb config.memory_budget_mb);
     let out_parent = Filename.dirname out in
     let iso_parent = Filename.dirname isolation in
     require (Sys.file_exists out_parent) "out-parent-missing";
@@ -462,13 +715,14 @@ let validate_job image_dir index req =
         j_isolation = isolation;
         j_workdir = workdir;
         j_cleanup = cleanup = "1";
+        j_memory_mb = memory_mb;
       }
   with Refuse reason -> `Refuse reason
 
 let paths_conflict a b =
   a = b || path_under a b || path_under b a
 
-let parse_request image_dir req =
+let parse_request config image_dir req =
   let require cond reason = if not cond then raise (Refuse reason) in
   try
     match List.assoc_opt "batch" req with
@@ -478,7 +732,7 @@ let parse_request image_dir req =
             if k = "batch_id" || k = "job_count" then
               raise (Refuse ("unexpected-batch-key:" ^ k)))
           req;
-        (match validate_job image_dir (-1) req with
+        (match validate_job config image_dir (-1) req with
          | `Ok job -> `Single job
          | `Refuse reason -> `Refuse reason)
     | Some flag ->
@@ -531,7 +785,7 @@ let parse_request image_dir req =
                       raise
                         (Refuse (Printf.sprintf "job-%d:missing-key:%s" i k)))
                   base_keys;
-                match validate_job image_dir i sub with
+                match validate_job config image_dir i sub with
                 | `Ok job -> job
                 | `Refuse reason ->
                     raise (Refuse (Printf.sprintf "job-%d:%s" i reason)))
@@ -575,10 +829,12 @@ let write_response fd text = write_all fd (text ^ "\n")
 
 let is_known_key key =
   List.mem key base_keys
+  || List.mem key optional_keys
   || List.mem key [ "batch"; "batch_id"; "job_count" ]
   || match String.split_on_char '.' key with
      | [ "job"; idx; k ] ->
-         int_of_string_opt idx <> None && List.mem k base_keys
+         int_of_string_opt idx <> None
+         && (List.mem k base_keys || List.mem k optional_keys)
      | _ -> false
 
 let read_request_from_fd fd =
@@ -613,14 +869,19 @@ let read_request_from_fd fd =
   let res, ic = loop [] 0 in
   (res, ic)
 
-let run_child config job =
+let run_child config job cgroup_dir =
   close_fds_above_two ();
+  (try join_cgroup_and_verify cgroup_dir job with
+   | Refuse reason ->
+       Printf.eprintf "===FORK_CHILD_REFUSED=== cgroup:%s\n%!" reason;
+       flush_all ();
+       Unix._exit 5
+   | exn ->
+       Printf.eprintf "===FORK_CHILD_REFUSED=== cgroup:%s\n%!"
+         (Printexc.to_string exn);
+       flush_all ();
+       Unix._exit 5);
   (try Unix.chdir job.j_workdir with Unix.Unix_error _ -> Unix._exit 9);
-  (try set_rlimit_as_mb config.per_worker_memory_mb with exn ->
-     Printf.eprintf "===FORK_CHILD_REFUSED=== rlimit:%s\n%!"
-       (Printexc.to_string exn);
-     flush_all ();
-     Unix._exit 5);
   let fds_after_close = live_fds () in
   let out_fd =
     Unix.openfile job.j_out [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC ] 0o600
@@ -635,7 +896,7 @@ let run_child config job =
   in
   let fd_list l = String.concat "," (List.map string_of_int l) in
   let pgid, sid = proc_pgrp_sid () in
-  let rlimit_bytes = max_address_space_bytes () in
+  let memory_bytes = job.j_memory_mb * 1024 * 1024 in
   let iso =
     Printf.sprintf
       "isolation_pid=%d\nisolation_ppid=%d\nisolation_pgid=%d\n\
@@ -643,11 +904,13 @@ isolation_sid=%d\nisolation_cwd=%s\nisolation_open_fds_after_close=%s\n\
 isolation_open_fds_at_work=%s\nisolation_prohibited_env=none\n\
 isolation_sentinel_seen=%d\nisolation_plugin_sha256=%s\n\
 isolation_parent_sentinel_read=%d\nisolation_job_id=%s\n\
-isolation_batch_index=%d\nisolation_rlimit_as_bytes=%s\n"
+isolation_batch_index=%d\nisolation_memory_limit_kind=cgroup-v2\n\
+isolation_memory_max_bytes=%d\nisolation_memory_swap_max_bytes=0\n\
+isolation_cgroup=%s\n"
       (Unix.getpid ()) (Unix.getppid ()) pgid sid job.j_workdir
       (fd_list fds_after_close) (fd_list fds_at_work)
       !Sealed_clean_meta.sentinel job.j_plugin_sha !Sealed_clean_meta.sentinel
-      job.j_id job.j_index rlimit_bytes
+      job.j_id job.j_index memory_bytes cgroup_dir
   in
   ignore (Unix.write_substring isolation_fd iso 0 (String.length iso));
   Unix.close isolation_fd;
@@ -684,7 +947,7 @@ let status_rc = function
   | Unix.WSIGNALED n -> 128 + n
   | Unix.WSTOPPED n -> 200 + n
 
-let complete_job job pid t0 status state_before sent_before =
+let complete_job job pid t0 status state_before sent_before cg_stats =
   let const_before, ax_before, def_before = state_before in
   let rc = status_rc status in
   let t1 = Unix.gettimeofday () in
@@ -704,11 +967,11 @@ let complete_job job pid t0 status state_before sent_before =
 child_start_epoch=%.6f child_end_epoch=%.6f parent_unchanged=%s \
 constants_before=%d constants_after=%d axioms_before=%d axioms_after=%d \
 definitions_before=%d definitions_after=%d sentinel_before=%d \
-sentinel_after=%d scratch_purged=%s"
+sentinel_after=%d scratch_purged=%s %s"
     batch_field job.j_id rc pid (t1 -. t0) t0 t1
     (if unchanged then "yes" else "no")
     const_before const_after ax_before ax_after def_before def_after sent_before
-    sent_after (if job.j_cleanup then "yes" else "no")
+    sent_after (if job.j_cleanup then "yes" else "no") cg_stats
 
 let refuse_request client_fd reason =
   Printf.eprintf "SEALED_CLEAN_SERVER_REFUSED_REQUEST reason=%s\n%!" reason;
@@ -716,21 +979,45 @@ let refuse_request client_fd reason =
   close_fd_quiet client_fd
 
 let handle_single config client_fd job =
-  let state_before = hol_state () in
-  let sent_before = !Sealed_clean_meta.sentinel in
-  let t0 = Unix.gettimeofday () in
-  match Unix.fork () with
-  | 0 -> run_child config job
-  | pid ->
-      let _, status = Unix.waitpid [] pid in
-      let resp = complete_job job pid t0 status state_before sent_before in
-      Printf.eprintf "SEALED_CLEAN_PARENT %s\n%!" resp;
-      write_response client_fd resp;
-      close_fd_quiet client_fd
+  match (try `Ok (create_child_cgroup config job) with Refuse r -> `Refuse r) with
+  | `Refuse reason -> refuse_request client_fd reason
+  | `Ok cgdir ->
+      let state_before = hol_state () in
+      let sent_before = !Sealed_clean_meta.sentinel in
+      let t0 = Unix.gettimeofday () in
+      (match Unix.fork () with
+       | 0 -> run_child config job cgdir
+       | pid ->
+           let _, status = Unix.waitpid [] pid in
+           let cg_stats = cgroup_stats_fields cgdir in
+           let resp =
+             complete_job job pid t0 status state_before sent_before cg_stats
+           in
+           remove_child_cgroup cgdir;
+           Printf.eprintf "SEALED_CLEAN_PARENT %s\n%!" resp;
+           write_response client_fd resp;
+           close_fd_quiet client_fd)
 
 let handle_batch config client_fd batch_id jobs =
   let arr = Array.of_list jobs in
   let n = Array.length arr in
+  let cg_list = ref [] in
+  let setup =
+    try
+      let cgdirs =
+        Array.init n (fun i ->
+            let dir = create_child_cgroup config arr.(i) in
+            cg_list := dir :: !cg_list;
+            dir)
+      in
+      `Ok cgdirs
+    with Refuse reason ->
+      List.iter remove_child_cgroup !cg_list;
+      `Refuse reason
+  in
+  match setup with
+  | `Refuse reason -> refuse_request client_fd reason
+  | `Ok cgdirs ->
   let state_before = hol_state () in
   let sent_before = !Sealed_clean_meta.sentinel in
   let results = Array.make n None in
@@ -738,15 +1025,21 @@ let handle_batch config client_fd batch_id jobs =
   let active = ref [] in
   let max_active_seen = ref 0 in
   let completed = ref 0 in
+  let active_memory () =
+    List.fold_left (fun acc (_, _, _, mem) -> acc + mem) 0 !active
+  in
   let rec launch () =
-    while !next < n && List.length !active < config.max_workers do
+    while !next < n
+          && List.length !active < config.max_workers
+          && active_memory () + arr.(!next).j_memory_mb <= config.memory_budget_mb
+    do
       let idx = !next in
       let job = arr.(idx) in
       let t0 = Unix.gettimeofday () in
       match Unix.fork () with
-      | 0 -> run_child config job
+      | 0 -> run_child config job cgdirs.(idx)
       | pid ->
-          active := (idx, pid, t0) :: !active;
+          active := (idx, pid, t0, job.j_memory_mb) :: !active;
           incr next;
           let cur = List.length !active in
           if cur > !max_active_seen then max_active_seen := cur
@@ -755,7 +1048,7 @@ let handle_batch config client_fd batch_id jobs =
   let remove_active pid =
     let rec loop acc = function
       | [] -> None
-      | (idx, p, t0) :: rest when p = pid ->
+      | (idx, p, t0, mem) :: rest when p = pid ->
           active := List.rev_append acc rest;
           Some (idx, t0)
       | x :: rest -> loop (x :: acc) rest
@@ -772,9 +1065,12 @@ let handle_batch config client_fd batch_id jobs =
       match remove_active pid with
       | None -> reap_all ()
       | Some (idx, t0) ->
+          let cg_stats = cgroup_stats_fields cgdirs.(idx) in
           let resp =
             complete_job arr.(idx) pid t0 status state_before sent_before
+              cg_stats
           in
+          remove_child_cgroup cgdirs.(idx);
           results.(idx) <- Some resp;
           incr completed;
           Printf.eprintf "SEALED_CLEAN_PARENT %s\n%!" resp;
@@ -811,7 +1107,7 @@ let handle_request client_fd config =
   match parsed with
   | `Error reason -> refuse_request client_fd reason
   | `Lines req ->
-      (match parse_request config.image_dir req with
+      (match parse_request config config.image_dir req with
        | `Refuse reason -> refuse_request client_fd reason
        | `Single job -> handle_single config client_fd job
        | `Batch (batch_id, jobs) ->
@@ -868,19 +1164,21 @@ let () =
   let budget_max_workers = memory_budget_mb / per_worker_memory_mb in
   if budget_max_workers < 1 then fail_refused "worker-budget-zero";
   let effective_max_workers = min max_workers_req budget_max_workers in
+  check_environment ();
+  let inherited = List.filter (fun fd -> fd > 2) (live_fds ()) in
+  let inherited_count = List.length inherited in
+  List.iter close_int_quiet inherited;
+  verify_image image_dir;
+  let cgroup_root = create_server_cgroup memory_budget_mb in
   let config =
     {
       image_dir;
       max_workers = effective_max_workers;
       memory_budget_mb;
       per_worker_memory_mb;
+      cgroup_root;
     }
   in
-  check_environment ();
-  let inherited = List.filter (fun fd -> fd > 2) (live_fds ()) in
-  let inherited_count = List.length inherited in
-  List.iter close_int_quiet inherited;
-  verify_image image_dir;
   if Sys.file_exists socket_path then begin
     let st = Unix.lstat socket_path in
     if st.Unix.st_kind = Unix.S_SOCK then Unix.unlink socket_path
@@ -894,18 +1192,25 @@ let () =
     "SEALED_CLEAN_SERVER_READY pid=%d arch=%s manifest_sha256=%s \
 freeze_digest=%s module_init_end=%.6f main_start=%.6f inherited_fds_closed=%d \
 max_workers=%d requested_max_workers=%d memory_budget_mb=%d \
-per_worker_memory_mb=%d socket=%s\n%!"
+per_worker_memory_mb=%d cgroup_root=%s socket=%s\n%!"
     (Unix.getpid ()) Sealed_clean_meta.arch
     Sealed_clean_meta.expected_manifest_sha256 Sealed_clean_meta.freeze_digest
     Sealed_clean_probe.module_init_end (Unix.gettimeofday ()) inherited_count
     config.max_workers max_workers_req memory_budget_mb per_worker_memory_mb
-    socket_path;
+    cgroup_root socket_path;
+  let cleanup_cgroup () = try Unix.rmdir cgroup_root with Unix.Unix_error _ -> () in
+  at_exit cleanup_cgroup;
+  Sys.set_signal Sys.sigterm
+    (Sys.Signal_handle (fun _ -> cleanup_cgroup (); exit 0));
+  Sys.set_signal Sys.sigint
+    (Sys.Signal_handle (fun _ -> cleanup_cgroup (); exit 0));
   let rec serve () =
     let client_fd, _ = Unix.accept listen_fd in
     handle_request client_fd config;
     if once then begin
       close_fd_quiet listen_fd;
       (try Unix.unlink socket_path with Unix.Unix_error _ -> ());
+      cleanup_cgroup ();
       exit 0
     end else serve ()
   in

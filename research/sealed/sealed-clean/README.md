@@ -16,10 +16,11 @@ The image is assembled **only** from `allowlist.json`:
   `X25_prelude_x86`, `X25_defs`;
 - Approved generic definitions only: `X25_bignum_defs`.
 
-The generated image also carries the deterministic C stub
-`src/sealed_clean_rlimit.c` used only by the fork-server child to lower its own
-`RLIMIT_AS` (soft and hard) to the explicit per-worker budget before loading a
-plugin; it is not part of the trusted kernel.
+The generated image also carries the deterministic legacy C stub
+`src/sealed_clean_rlimit.c` for the frozen image file set; since T11.136.9 the
+fork-server child does not use `RLIMIT_AS`.  The child is confined by a
+per-child cgroup v2 `memory.max`/`memory.swap.max=0` (see below).  The stub is
+not part of the trusted kernel.
 
 It is never built by deleting theorems from a development session, never
 contains target-specific proofs/relationships/search hints, and never contains
@@ -99,15 +100,34 @@ the fork mode.
 The same warm server accepts a deterministic batch request (`batch=1`,
 `batch_id=...`, `job_count=...`, `job.<idx>.<field>=...`) on one Unix socket.
 Every job is validated before any child is forked (wrong SHA, prohibited token,
-wrong arch, duplicate id, overlapping paths and bad job counts are refused with
-no spawn). The parent schedules at most `--max-workers` fresh copy-on-write
-children concurrently, where the effective worker count is
-`min(requested, memory_budget_mb / per_worker_memory_mb)` (hard limit 64).
-Each child lowers its own soft and hard `RLIMIT_AS` to
-`--per-worker-memory-mb` before `Dynlink.loadfile`; children stay in the parent
+wrong arch, duplicate id, overlapping paths, bad job counts and per-job memory
+over budget are refused with no spawn). The parent schedules at most
+`--max-workers` fresh copy-on-write children concurrently, where the effective
+worker count is `min(requested, memory_budget_mb / per_worker_memory_mb)` (hard
+limit 64), and additionally admits a job only while the sum of the active
+jobs' memory caps is within `memory_budget_mb`.
+
+At startup the server detects a writable delegated cgroup v2 parent (the
+nearest ancestor of its own cgroup that exposes `memory` in
+`cgroup.controllers` and `cgroup.subtree_control`), creates a server root
+cgroup with `memory.max = memory_budget_mb` and `memory.swap.max = 0`, and
+enables `+memory` for its children.  It fails closed
+(`cgroup-v2-unavailable:<blocker>` or `cgroup-v2-server-root:<reason>`) when
+no such parent exists; it never silently falls back to `RLIMIT_AS` as the sole
+limit.  Before forking a job the server creates a child cgroup, writes the
+job's `memory.max` and `memory.swap.max = 0` and verifies both read back; a
+refused request is answered `REFUSED reason=cgroup-child-setup:<reason>` with
+no child spawned.  A job may pass `memory_mb=<MiB>` in its descriptor to
+request a higher per-job limit up to the aggregate budget (default:
+`--per-worker-memory-mb`).  Each child moves itself into its cgroup and
+verifies its `/proc/self/cgroup` path and both limits before
+`Dynlink.loadfile`, then writes `isolation_memory_limit_kind=cgroup-v2`,
+`isolation_memory_max_bytes`, `isolation_memory_swap_max_bytes=0` and
+`isolation_cgroup` to its isolation sidecar.  Children stay in the parent
 process group (no `setsid`), have distinct 0700 scratch directories, closed
-inherited FDs, and are purged after exit. Responses are emitted in submission
-order (`BATCH_BEGIN`, ordered `RESULT` rows, `BATCH_END`), independent of
+inherited FDs, and are purged after exit; the child cgroup is removed after
+the child is reaped.  Responses are emitted in submission order
+(`BATCH_BEGIN`, ordered `RESULT` rows, `BATCH_END`), independent of
 completion order; progress lines go to the server log.
 
 Example bounded obligation batch (run under `tools/cap.sh --timeout ... 16G --`):
@@ -148,9 +168,10 @@ refusal, poisoned environment and tampered-manifest startup refusals, and that
 the existing preloaded `Mont_help` trust fence still refuses its library. The
 parallel selftest additionally verifies serial-vs-parallel deterministic
 digest/order equality, repeat-batch digest equality, max_active/interval
-overlap bounded by `max_workers`, per-worker `RLIMIT_AS` witness and an
-allocation probe blocked by it, adversarial batch refusals before spawn, and
-the batch CLI manifest.
+overlap bounded by `max_workers`, per-worker cgroup v2 `memory.max` /
+`memory.swap.max=0` witness, a >limit allocation probe stopped by the cgroup
+limit, a heavy job requesting a higher per-job `memory_mb` cap, adversarial
+batch refusals before spawn, and the batch CLI manifest.
 
 ## Instruction-effect and prefix simulation cache (T11.116.5)
 
@@ -266,11 +287,13 @@ The XCII.721 639.580 s baseline includes ~600 s of development `Mont_help`
   obligations requires using the same warm parent. Single requests are handled
   sequentially; a batch uses the bounded worker pool described above.
 - Every heavy command runs under `tools/cap.sh`; the parent keeps the outer
-  process cap (16G default). Batch children additionally lower their own soft
-  and hard `RLIMIT_AS` to the per-worker budget, so a bounded pool of N workers
-  has nominal aggregate ceiling N x per-worker limit (within the explicit 16G
-  budget by default: 4 workers x 4G). Aggregate tree memory is still not
-  enforced by cgroups (AGENTS §7a).
+  process cap (16G default).  Since T11.136.9 each fork-server child is placed
+  in its own cgroup v2 directory with `memory.max` equal to the job's cap (or
+  the per-worker default) and `memory.swap.max = 0`; the server root cgroup is
+  additionally capped at the aggregate `memory_budget_mb`.  The RSS cap is
+  enforced by the kernel cgroup, not by `RLIMIT_AS`, and setup/verification
+  failure is fail-closed.  This is a per-server aggregate cgroup bound, not a
+  system-wide cgroup claim (AGENTS §7a).
 - The T11.116.4 measured demo uses sealed-clean decode/warm children for the
   serial-vs-parallel deterministic-digest isolation suite and two checked
   `arm.bignum_add` obligations for the real batch CLI demo; it makes no

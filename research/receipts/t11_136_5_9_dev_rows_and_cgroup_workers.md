@@ -1,0 +1,423 @@
+# T11.136.5/.9 — repaired cmul dev rows, exact blockers, and cgroup v2 per-child worker limits
+
+Repository: `/mnt/1tb_kingston/Tekmerion`, branch `staging`, base HEAD
+`66a52ceae3ff7357e35cccf27c9dd73e4492e5f2`. All edits were left in the working
+tree for orchestrator verification and publication; nothing was committed,
+pushed, amended, rebased, or moved to another branch. No subagent was spawned.
+No `.py` file was created, edited, renamed or deleted (`git status --porcelain
+-- '*.py'` is empty). No new dependency was added. `tools/bridge_fwd_mont.ml`
+was not modified. No protected path was opened, listed, or modified; the
+proof-consultation log `research/axis-a/proof-consultations.jsonl` remains 0
+lines and answer text was never read. `TODO.md` is 99,941 bytes, below the
+100,000-byte limit. Raw outputs are under
+`research/receipts/t11_136_5_9_measurements/`.
+
+## Files changed or created
+
+T11.136.9 (cgroup v2 per-child memory isolation):
+
+- `src/tools/worker_cgroup.rs` (new) — pure host cgroup delegation planner,
+  probe, per-job memory validation, aggregate-budget scheduler and six unit
+  tests; `src/tools/mod.rs` declares the module.
+- `tools/sealed_clean_fork_server.ml` — replaces per-child address-space
+  resource limit (`RLIMIT_AS`) enforcement with delegated cgroup v2 per-child
+  `memory.max` and `memory.swap.max=0`; creates and verifies a server-root
+  cgroup and per-job child cgroups; child joins and verifies its own cgroup
+  before `Dynlink.loadfile`; supports an optional `memory_mb` job key under the
+  aggregate budget; fails closed on host/root/child cgroup setup failure and
+  cleans up cgroups on exit and signals.
+- `src/tools/sealed_clean_batch.rs` — accepts optional `memory_mb`, validates
+  per-job limits against the aggregate budget, probes the delegated parent
+  before launching the server, and excludes the per-server `isolation_cgroup`
+  path from deterministic isolation comparison.
+- `src/tools/sealed_clean_parallel_selftest.rs` — requires cgroup host
+  preflight, checks the server-root and per-child cgroup fields, adds the
+  over-1-GiB allocation-under-1-GiB-cap OOM check and a heavy job requesting
+  a higher 1536 MiB per-job limit.
+- `tests/t11_131_8b_batch/sealed_clean.rs` — updated assertions/markers for
+  cgroup v2 isolation and absence of `set_rlimit_as_mb` /
+  `isolation_rlimit_as_bytes`.
+- `research/sealed/sealed-clean/README.md` — documents cgroup v2 isolation and
+  the legacy frozen image resource-limit stub.
+- `research/sealed/sealed-clean/manifest.{arm,x86}.json` and
+  `research/sealed/sealed-clean/meta.{arm,x86}.ml` — deterministically rebuilt
+  committed image metadata.
+- `tests/fixtures/t11_131_7c/acceleration_policy/check_manifest_ok.stdout`,
+  `tests/fixtures/t11_131_6g/image/expected.json`,
+  `tests/fixtures/t11_131_7d/math_state_snapshot/{validate_policy.stdout,bench.stdout,bench_report.json}`,
+  `tests/fixtures/t11_131_6g/redteam/{redteam_corpus,redteam_pipeline}.python.json`
+  — refreshed through `fixture_refresh` with written reasons.
+
+T11.136.5 (dev-row repair and honest blockers):
+
+- `src/tools/dev_corpus_cmul.rs` — emits full-reduction cmul routines under the
+  guard `a < p_cmul_dev_n` for ARM and x86 n=6/n=9 (fold the high carry using
+  `B^n == 1 mod p_n`, add the fold carry, conditional subtract of `p_n`);
+  updates manifest task/scheme/stream description and selfchecks.
+- `research/dev-corpus/cmul/{bignum_cmul_dev_n6.S,bignum_cmul_dev_n9.S,bignum_cmul_x86_n6.S,bignum_cmul_x86_n9.S,manifest.json,query_cmul_dev_n6.txt,query_cmul_dev_n9.txt,query_x86_cmul_n6.txt,query_x86_cmul_n9.txt,sealed-manifest.json}`
+  — regenerated through `dev_corpus_cmul` (objects regenerated under the
+  git-ignored corpus path, not committed).
+- `research/receipts/t11_120-measurements/dev_row_freeze_census.json` and
+  `research/receipts/t11_121_122-measurements/dev_row_compatibility_census.json`
+  — rewritten by the sanctioned `dev_row_freeze_census --write` tool.
+- `tests/fixtures/t11_131_6d/py/cmul/*` and `tests/fixtures/t11_131_6d/stdout/cmul.out`
+  — refreshed through `fixture_refresh` with written reasons.
+- `src/tools/mutation_harness.rs` and
+  `tests/t11_131_8f_batch/mutation_harness.rs` — recalibrated the concrete
+  mutation harness from the old drifted cmul row to the repaired row: default
+  guard bits now follow the 384-bit contract (`64 * 6`), statement mutation
+  `S2` loosens `a < p_cmul_dev_n6` to `a < 2 EXP 384`, and deterministic
+  mutant/survivor expectations are 302 mutants, 192 killed, 110 survivors
+  (exact IDs pinned).
+- `research/axis-a/mathematical-memory-ledger.{json,md}` — rebuilt with the
+  sanctioned `memory_ledger build` after the derived lifecycle performance
+  receipt digest moved.
+- `research/axis-a/lifecycle-perf-receipt.{json,md}` and
+  `research/axis-a/performance-ambitions.{json,md}` — refreshed derived
+  reports after TODO progress notes changed.
+- `research/rust-port-inventory.{json,md}` — regenerated by `port_inventory
+  --write` because the new measurement receipts added caller references;
+  `research/rust-port-acceptance-matrix.json` and
+  `research/receipts/t11_131_9-parity-matrix.json` were then regenerated by
+  their write commands so their recorded inventory SHA-256 matches the
+  regenerated inventory.
+- `research/fixture-refresh-manifest.json` and new written-reason manifests
+  `research/fixture-refresh-manifest-t11_136_5_9*.json` — record each
+  refreshed fixture and reason.
+- `tests/fixtures/t11_131_3/memory_ledger/*`,
+  `tests/fixtures/t11_131_3/performance_ambitions_report/*`, and
+  `tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/*` — refreshed
+  through `fixture_refresh` with written reasons.
+- `TODO.md` — concise progress notes for T11.136.5 and T11.136.9 (boxes remain
+  open for orchestrator disposition).
+- `research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md` (this receipt)
+  and `research/receipts/t11_136_5_9_measurements/` — raw outputs.
+
+## 1. Host cgroup v2 audit
+
+Command output saved verbatim in
+`research/receipts/t11_136_5_9_measurements/host_cgroup_audit.txt`:
+
+```text
+$ cat /proc/self/cgroup
+1:net_cls:/
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-dev.zed.Zed@756238889e28472b9199ac687ab1381f.service
+
+$ stat -fc %T /sys/fs/cgroup
+cgroup2fs
+
+$ cat /sys/fs/cgroup/cgroup.controllers
+cpuset cpu io memory hugetlb pids rdma misc dmem
+
+$ cat /sys/fs/cgroup/cgroup.subtree_control
+cpuset cpu io memory pids
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cgroup.controllers
+cpu io memory pids
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cgroup.subtree_control
+memory pids
+
+$ ls -ld /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+drwxr-xr-x 21 one one 0 Dec 23 01:38 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memory.max
+max
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memory.swap.max
+max
+
+$ findmnt -no FSTYPE,OPTIONS /sys/fs/cgroup
+cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting
+```
+
+This host has a writable delegated cgroup v2 hierarchy at
+`/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice` with the
+`memory` controller available and `memory.swap.max` present. The fork server
+walks from its own `/proc/self/cgroup` unified path upward to the nearest
+delegated writable parent, creates a server-root cgroup with
+`memory.max = memory_budget_mb`, `memory.swap.max = 0`, and enables `+memory`,
+then creates each child cgroup with its per-job `memory.max` and
+`memory.swap.max = 0` and verifies both values before and after the fork. If
+no such delegated parent exists or creation/verification fails, the server
+refuses with `cgroup-v2-unavailable:*`, `cgroup-v2-server-root:*` or
+`cgroup-child-setup:*`; it does not fall back to `RLIMIT_AS` as the sole limit.
+The per-job `memory_mb` descriptor key lets a heavy job request a higher limit
+while the aggregate scheduler keeps the sum within the batch memory budget.
+
+Unit tests for the pure planner/probe (fake root paths and injected proc text)
+report:
+
+```text
+$ CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_CODEGEN_UNITS=16 \
+  CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_TEST_CODEGEN_UNITS=16 \
+  CARGO_PROFILE_TEST_OPT_LEVEL=0 tools/cap.sh --timeout 300 8G -- \
+  cargo test --offline -j1 --lib worker_cgroup::tests
+running 6 tests
+test tools::worker_cgroup::tests::per_job_memory_budget_and_aggregate_scheduler ... ok
+test tools::worker_cgroup::tests::parses_proc_texts ... ok
+test tools::worker_cgroup::tests::no_cgroup2_mount_and_missing_self_path_blockers ... ok
+test tools::worker_cgroup::tests::non_owner_parent_is_not_writable ... ok
+test tools::worker_cgroup::tests::missing_swap_or_controller_fails_closed ... ok
+test tools::worker_cgroup::tests::selects_nearest_delegated_writable_parent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 1359 filtered out; finished in 0.00s
+cap.sh: group=746174 rc=0 sampled_group_peak_rss_kb=3135388 max_process_vmhwm_kb=3173592 elapsed_s=9.589
+```
+
+## 2. Bounded parallel selftest (actual cgroup execution)
+
+`free -g` before the build was:
+
+```text
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          28          94           0           3          97
+Swap:            125          61          64
+```
+
+Bounded selftest command (all capped through `tools/cap.sh`, one heavy process):
+
+```sh
+tools/cap.sh --timeout 900 8G -- ./target/debug/sealed_clean_parallel_selftest \
+  --image-dir .bench/sealed-clean/arm/image --workdir .bench/t111369/parallel_selftest \
+  --cap 8G --timeout 300 --workers 2 --memory-budget-gb 8 --per-worker-memory-gb 1 \
+  --heavy-cap-gb 8 --available-cores 4
+```
+
+Actual result in `parallel_selftest.txt`:
+
+```text
+sealed_clean_parallel_selftest: checks=25 failures=0 report=/mnt/1tb_kingston/Tekmerion/.bench/t111369/parallel_selftest/report.json
+SEALED_CLEAN_PARALLEL_SELFTEST_OK
+cap.sh: group=623729 rc=0 sampled_group_peak_rss_kb=1111056 max_process_vmhwm_kb=907628 elapsed_s=37.044
+```
+
+Key measured isolation checks from the same output:
+
+- server root:
+  `/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/tekmerion-sealed-clean-624705`
+- every child isolation reports `memory_limit_kind=cgroup-v2`,
+  `memory_max_bytes=1073741824`, `memory_swap_max_bytes=0`
+- allocation probe (target 1610612736 B under a 1073741824 B cap):
+  `memory_oom_kill=1`, `memory_peak_bytes=1073741824`, `rc=121`
+- heavy job with `requested_memory_mb=1536`: `memory_max_bytes=1610612736`,
+  `memory_oom_kill=0`, `rc=0`
+- image audit: `arch=arm freeze_digest=53c2fc99c4f42511b0b35055f5b623c5abfe00251a0d2b6cdc09ed07bc7cd30c`
+  `manifest_sha256=c8b5dbf8a387c1fc0f475d482a9675a431ab8ab580d316352faa451f44d6eae0`
+- x86 rebuilt image digest:
+  `freeze_digest=9b2d9bf5e89546407d8b1957adf6219ce523f91f704dec6c9158574dfbb0538f`
+- `proof_consultations_log_zero` reports 0 lines.
+
+The enforcement claim is scoped: the kernel cgroup v2 limit applies to each
+child process in its own cgroup; the server-root cgroup bounds the aggregate
+of that server's children, and the batch scheduler bounds requested per-job
+limits against the declared budget. It is not a claim about unrelated
+processes on the host. `tools/cap_rss.sh` and `src/tools/mem_policy.rs` were
+inspected and remain unchanged; the fork server's new path is per-child cgroup
+v2 rather than the earlier per-child `RLIMIT_AS`.
+
+## 3. T11.136.5 — drift census before and after
+
+The pre-repair census recorded in the base tree reported:
+
+```text
+counts: rows_total=55 reemitted=44 drifted=11 input_drift=0 errors=0
+all_rows_reemitted=false
+```
+
+Drifted rows were `cmul` n6/n9 ARM and x86, `montmul` n4..n9, and `madd` n4.
+The repaired cmul rows were generated by the sanctioned tool:
+
+```sh
+tools/cap.sh --timeout 300 8G -- ./target/debug/dev_corpus_cmul \
+  --out research/dev-corpus/cmul --assemble --selfcheck --trials 4 \
+  --x86-workdir .bench/t111369/cmul_x86
+```
+
+Actual output (`cmul_regenerate.txt`):
+
+```text
+wrote research/dev-corpus/cmul/manifest.json (4 routines)
+  arm n=6 bignum_cmul_dev_n6 instr=111 exec=110 span=0x1bc exit=0x1b8
+  x86 n=6 bignum_cmul_x86_n6 instr=119 exec=117 span=0x1b0 exit=0x1af
+  arm n=9 bignum_cmul_dev_n9 instr=165 exec=164 span=0x294 exit=0x290
+  x86 n=9 bignum_cmul_x86_n9 instr=176 exec=174 span=0x285 exit=0x284
+cmul arm n=6 instructions=111 cases=90 ok=90
+cmul arm n=9 instructions=165 cases=90 ok=90
+cmul x86 n=6 cases=90 ok=all
+cmul x86 n=9 cases=90 ok=all
+cap.sh: group=651283 rc=0 sampled_group_peak_rss_kb=3536 max_process_vmhwm_kb=3652 elapsed_s=0.287
+```
+
+The sanctioned census was then rewritten:
+
+```sh
+tools/cap.sh --timeout 300 8G -- ./target/debug/dev_row_freeze_census --write
+```
+
+Actual output (`dev_row_census_write.txt`):
+
+```text
+dev_row_freeze_census: wrote research/receipts/t11_120-measurements/dev_row_freeze_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+dev_row_freeze_census: wrote research/receipts/t11_121_122-measurements/dev_row_compatibility_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+```
+
+Check mode honestly reports the remaining blockers
+(`dev_row_census_check.txt`):
+
+```text
+dev_row_freeze_census: check=FAILED drift rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+cap.sh: group=733995 rc=1 sampled_group_peak_rss_kb=4312 max_process_vmhwm_kb=4312 elapsed_s=1.177
+```
+
+After counts: **55 rows total, 48 reemitted, 7 drifted, 0 input drift, 0
+errors**. The seven remaining rows and exact reasons from the census JSON:
+
+- `arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT` —
+  `unrecognised postcondition equality shape`. Its statement is
+  `bignum_from_memory (z,4) s = (a * b + c) MOD (2 EXP 256)`, which the
+  current postcondition parser does not classify as a supported equality
+  shape, and there is no fixed-width madd close to emit under the current
+  contract.
+- `arm.bignum_montmul_dev_n4` and `..._n6` —
+  `REFUSED by structure ... no sound close (reason=montgomery-word-no-nprime-multiply)`.
+- `arm.bignum_montmul_dev_n5`, `..._n7`, `..._n8`, `..._n9` —
+  `REFUSED by structure ... no sound close (reason=montgomery-word-limb-count)`.
+
+In short, the current emitter only has ported closes for the real
+p256/p384/p521 Montgomery shapes; the synthetic schoolbook montmul idiom is
+refused as missing an n-prime multiply (n4/n6) or as an unsupported limb count
+(n5/n7/n8/n9). No structural close is registered for those synthetic widths,
+and the fixed-width madd postcondition shape is not parsed. These rows were
+not edited raw, no answer/ledger text was touched, and no alternate proof or
+protected evidence was opened. Montmul scaling is therefore not cited as
+current until a sanctioned emitter close exists; the census, this receipt and
+the TODO progress note record the blocker.
+
+### Consequence for mutation-harness parity fixtures
+
+The repaired cmul n6 row changes the mutation-harness input: 111 instructions
+(was 44), new guard `a < p_cmul_dev_n6`, and 302 deterministic mutants instead
+of 100. The first capped `t11_131_8f_python_test_batch` run after repair showed
+six expected failures caused solely by those stale old-row assertions
+(`tests_t11_131_8f.txt`); the statement pattern and defect text also still
+named the old `a < 2 EXP 320` guard. The native harness was updated to the
+current contract (guard bits 384, `S2` loosens `a < p_cmul_dev_n6` to
+`a < 2 EXP 384`) and the deterministic expectations were pinned to the actual
+new outputs:
+
+```text
+$ ./target/debug/mutation_harness generate --out .bench/t111369/mh_generate.json
+mutation_harness: generated=302 excluded_dead=0
+$ ./target/debug/mutation_harness fast --random-cases 16 --out .bench/t111369/mh_fast16.json
+mutation_harness: fast killed=192/302 survivors=110
+```
+
+Both commands ran under `tools/cap.sh 8G` (`mh_generate.txt`, `mh_fast16.txt`).
+Rerunning the native batch then passed completely (236 passed, 0 failed), which
+keeps the native mutation tool aligned with the repaired row rather than
+hiding the old-row drift.
+
+## 4. Tests and checks actually run
+
+All cargo commands ran offline, `-j1`, one at a time, under `tools/cap.sh 8G`
+with the required development/test environment (`CARGO_PROFILE_DEV_DEBUG=0`,
+`CARGO_PROFILE_DEV_CODEGEN_UNITS=16`, `CARGO_PROFILE_TEST_DEBUG=0`,
+`CARGO_PROFILE_TEST_CODEGEN_UNITS=16`, `CARGO_PROFILE_TEST_OPT_LEVEL=0`):
+
+- `worker_cgroup::tests`: **6 passed, 0 failed**.
+- `t11_131_7d_cache_prediction_snapshot_report_tools` + `t11_136_7_fixture_refresh`:
+  **10 passed, 0 failed** and **4 passed, 0 failed**.
+- `t11_131_8f_python_test_batch`: **236 passed, 0 failed** (after the stale-row
+  recalibration described above; first run 230 passed, 6 failed).
+- Final combined touched suite (`tests_touched_final.txt`):
+  - `t11_120_dev_row_freeze_census`: 3 passed
+  - `t11_121_122_semantics_targets_plan`: 5 passed
+  - `t11_131_6d_dev_corpus_generators`: 7 passed
+  - `t11_131_6g_sealed_clean_redteam`: 9 passed
+  - `t11_131_7b_report_benchmark_tools`: 5 passed
+  - `t11_131_7c_arithmetic_lattice_policy_tools`: 9 passed
+  - `t11_131_8b_python_test_batch`: 85 passed
+  - total of these seven suites: **123 passed, 0 failed**.
+
+Required check commands (raw outputs in `check_*.txt` / `.json`):
+
+```text
+$ ./target/debug/receipt_lint .
+receipt_lint: 0 offender(s), 1 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion
+
+$ ./target/debug/receipt_lint research/receipts
+receipt_lint: 0 offender(s), 36 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+
+$ ./target/debug/todo_lint --root .
+todo_lint: OK TODO.md=99941 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+
+$ ./target/debug/todo_index --root . --check
+todo_index: OK
+
+$ ./target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=279/898, unsupported=619; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+
+$ ./target/debug/schema_conformance --root . --json
+{"additive_changes":0,"breaking_changes":0,"errors":[],"ok":true,"schema_count":109,...}
+
+$ ./target/debug/oracle_parity --verify-freeze --root .
+ORACLE_PARITY_FREEZE_OK manifest=research/rust-oracle-manifest.json manifest_sha256=791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe manifest_bytes=25306 oracles=29 bytes=1687612
+
+$ ./target/debug/port_inventory --root . --check
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=621521 markdown_bytes=51581
+
+$ ./target/debug/port_acceptance --root . --check
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162525 markdown_bytes=56278
+
+$ ./target/debug/port_parity --root . --check
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1025932 markdown_bytes=70569
+
+$ git status --porcelain -- '*.py'
+(empty, 0 bytes)
+
+$ wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+```
+
+`fixture_refresh` checks pass for the default manifest and every new manifest:
+default 12 entries, T11.136.5 cmul 15 entries, image 3 entries, math-state
+bench 2 entries, red-team 2 entries, TODO-derived 7 entries. `python` is not
+used by any new code path; existing python oracles remain byte-identical in
+the frozen manifest verified above.
+
+Derived reports were refreshed only where their inputs moved:
+`research/axis-a/mathematical-memory-ledger.{json,md}` was rebuilt with the
+sanctioned `memory_ledger build` command because the lifecycle performance
+receipt digest changed with the TODO progress-note refresh; its adjudication
+now reports `ledger_sha256=f82b83892651bf7ed1681303482a517237ddb431319ec76b3087f2cfcbf5c211
+workloads=5`. `research/rust-port-inventory.{json,md}` was regenerated with
+`port_inventory --write` because the new receipt and measurement outputs add
+caller references (322 files, 9,163,054 bytes, 222,794 lines). The committed
+ledger adjudicates cleanly after the rebuild.
+
+## 5. Honest limitations and stop state
+
+- Per-child memory enforcement depends on a delegated writable cgroup v2
+  parent with the `memory` controller and `memory.swap.max`. This host has one
+  (verified above). On a host without one the implementation fails closed and
+  reports the exact blocker; it deliberately does not silently substitute an
+  unverified address-space limit. The server-root cgroup bounds the aggregate
+  for that server's children, not the whole host.
+- `montmul` n4..n9 and `madd` n4 remain genuinely blocked by missing emitter
+  structural closes/postcondition parsing; no raw answer, ledger, protected
+  path, or alternate evidence was used to pretend otherwise. Census check
+  exits 1 with 48/55 reemitted, which is the accurate state.
+- The mutation-harness recalibration changed native deterministic expectations
+  from the old drifted cmul row to the repaired row; this was required by the
+  repair and is recorded explicitly rather than leaving failing tests. The
+  historical receipt snapshots under `tests/fixtures/t11_131_7b/` were not
+  rewritten.
+- The built sealed-clean images and their manifests changed after adding
+  cgroup isolation; fixtures that pin those digests were refreshed with
+  written reasons. The legacy resource-limit stub remains only as a frozen
+  image file, is unused by the server, and does not enforce child limits.
+- No full-suite run was performed for this task; the targeted suites and
+  required checks above are the actual validation. `TODO.md` remains at
+  99,941 bytes with both task boxes left open for orchestrator disposition.

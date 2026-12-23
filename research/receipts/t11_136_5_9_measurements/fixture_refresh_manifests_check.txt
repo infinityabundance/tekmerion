@@ -1,0 +1,30 @@
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+rc=0
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest-t11_136_5_9.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_6d/py/cmul/sealed-manifest.json
+fixture_refresh: OK target=tests/fixtures/t11_131_6d/stdout/cmul.out
+fixture_refresh: OK entries=15 manifest=./research/fixture-refresh-manifest-t11_136_5_9.json
+rc=0
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest-t11_136_5_9_image.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_6g/image/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7d/math_state_snapshot/validate_policy.stdout
+fixture_refresh: OK entries=3 manifest=./research/fixture-refresh-manifest-t11_136_5_9_image.json
+rc=0
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest-t11_136_5_9_mss.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_7d/math_state_snapshot/bench.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_7d/math_state_snapshot/bench_report.json
+fixture_refresh: OK entries=2 manifest=./research/fixture-refresh-manifest-t11_136_5_9_mss.json
+rc=0
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest-t11_136_5_9_redteam.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_6g/redteam/redteam_corpus.python.json
+fixture_refresh: OK target=tests/fixtures/t11_131_6g/redteam/redteam_pipeline.python.json
+fixture_refresh: OK entries=2 manifest=./research/fixture-refresh-manifest-t11_136_5_9_redteam.json
+rc=0
+$ ./target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest-t11_136_5_9_todo.json --check
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=7 manifest=./research/fixture-refresh-manifest-t11_136_5_9_todo.json
+rc=0

@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=101 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+dev_row_freeze_census: wrote research/receipts/t11_120-measurements/dev_row_freeze_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+cap.sh: group=653285 rc=0 sampled_group_peak_rss_kb=51972 max_process_vmhwm_kb=4376 elapsed_s=0.557
+cap.sh: preflight memory available_gb=101 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+dev_row_freeze_census: wrote research/receipts/t11_121_122-measurements/dev_row_compatibility_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+cap.sh: group=653693 rc=0 sampled_group_peak_rss_kb=10876 max_process_vmhwm_kb=4304 elapsed_s=0.556

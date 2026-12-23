@@ -76,11 +76,11 @@ fn generation_is_deterministic_and_bounded() {
         .map(|v| v.dumps_canonical(true))
         .collect();
     assert_eq!(ex_first, ex_second);
-    assert_eq!(first.len(), 100);
+    assert_eq!(first.len(), 302);
     let unique: BTreeSet<&str> = first.iter().map(|m| m.canonical_sha256.as_str()).collect();
-    assert_eq!(unique.len(), 100);
+    assert_eq!(unique.len(), 302);
     let ids: Vec<String> = first.iter().map(|m| m.id.clone()).collect();
-    let expected_ids: Vec<String> = (1..=100).map(|i| format!("M{i:03}")).collect();
+    let expected_ids: Vec<String> = (1..=302).map(|i| format!("M{i:03}")).collect();
     assert_eq!(ids, expected_ids);
     let operators: BTreeSet<String> = first.iter().map(|m| m.operator.clone()).collect();
     assert_eq!(
@@ -90,13 +90,7 @@ fn generation_is_deterministic_and_bounded() {
             .map(|s| s.to_string())
             .collect::<BTreeSet<_>>()
     );
-    assert_eq!(first_excluded.len(), 1);
-    assert_eq!(first_excluded[0].get("index").and_then(J::as_i64), Some(41));
-    assert!(first_excluded[0]
-        .get("reason")
-        .and_then(J::as_str)
-        .unwrap_or("")
-        .contains("dead"));
+    assert!(first_excluded.is_empty());
     let subset_a: Vec<String> = mh::select_kernel_subset(&first, 5, None)
         .expect("subset")
         .iter()
@@ -158,7 +152,16 @@ fn fast_search_kills_representative_mutants_and_never_proves() {
     );
     assert!(matches!(baseline.get("counterexample"), Some(J::Null)));
     let survivors: BTreeSet<&str> = [
-        "M011", "M039", "M041", "M053", "M080", "M081", "M083", "M086", "M100",
+        "M011", "M041", "M045", "M046", "M048", "M049", "M051", "M052", "M054", "M055", "M057",
+        "M058", "M060", "M061", "M062", "M064", "M065", "M067", "M068", "M070", "M071", "M073",
+        "M074", "M076", "M077", "M079", "M080", "M081", "M082", "M083", "M084", "M085", "M086",
+        "M087", "M088", "M089", "M090", "M095", "M098", "M101", "M104", "M107", "M110", "M121",
+        "M148", "M149", "M151", "M158", "M161", "M164", "M167", "M170", "M172", "M177", "M180",
+        "M183", "M186", "M189", "M191", "M192", "M193", "M194", "M195", "M196", "M197", "M198",
+        "M199", "M200", "M202", "M222", "M237", "M239", "M240", "M242", "M243", "M245", "M246",
+        "M248", "M249", "M251", "M252", "M254", "M255", "M256", "M257", "M259", "M260", "M262",
+        "M263", "M265", "M266", "M268", "M269", "M271", "M272", "M274", "M275", "M276", "M277",
+        "M278", "M279", "M280", "M281", "M282", "M283", "M288", "M291", "M294", "M297", "M300",
     ]
     .into_iter()
     .collect();
@@ -196,12 +199,12 @@ fn fast_evaluation_reports_score_and_survivor_defects() {
         mh::DEFAULT_GUARD_BITS,
     )
     .expect("fast evaluate");
-    assert_eq!(result.get("mutant_count").and_then(J::as_i64), Some(100));
-    assert_eq!(result.get("killed_fast").and_then(J::as_i64), Some(91));
-    assert_eq!(result.get("survived_fast").and_then(J::as_i64), Some(9));
+    assert_eq!(result.get("mutant_count").and_then(J::as_i64), Some(302));
+    assert_eq!(result.get("killed_fast").and_then(J::as_i64), Some(192));
+    assert_eq!(result.get("survived_fast").and_then(J::as_i64), Some(110));
     assert_eq!(
         result.get("fast_mutation_score").and_then(J::as_str),
-        Some("91/100")
+        Some("192/302")
     );
     assert_eq!(
         result.get("baseline_proves_correct").and_then(J::as_bool),
@@ -223,7 +226,16 @@ fn fast_evaluation_reports_score_and_survivor_defects() {
         .map(|e| e.get("id").and_then(J::as_str).unwrap_or("").to_string())
         .collect();
     let expected: BTreeSet<String> = [
-        "M011", "M039", "M041", "M053", "M080", "M081", "M083", "M086", "M100",
+        "M011", "M041", "M045", "M046", "M048", "M049", "M051", "M052", "M054", "M055", "M057",
+        "M058", "M060", "M061", "M062", "M064", "M065", "M067", "M068", "M070", "M071", "M073",
+        "M074", "M076", "M077", "M079", "M080", "M081", "M082", "M083", "M084", "M085", "M086",
+        "M087", "M088", "M089", "M090", "M095", "M098", "M101", "M104", "M107", "M110", "M121",
+        "M148", "M149", "M151", "M158", "M161", "M164", "M167", "M170", "M172", "M177", "M180",
+        "M183", "M186", "M189", "M191", "M192", "M193", "M194", "M195", "M196", "M197", "M198",
+        "M199", "M200", "M202", "M222", "M237", "M239", "M240", "M242", "M243", "M245", "M246",
+        "M248", "M249", "M251", "M252", "M254", "M255", "M256", "M257", "M259", "M260", "M262",
+        "M263", "M265", "M266", "M268", "M269", "M271", "M272", "M274", "M275", "M276", "M277",
+        "M278", "M279", "M280", "M281", "M282", "M283", "M288", "M291", "M294", "M297", "M300",
     ]
     .iter()
     .map(|s| s.to_string())

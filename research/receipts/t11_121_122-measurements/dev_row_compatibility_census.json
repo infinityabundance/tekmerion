@@ -3,9 +3,9 @@
   "all_rows_reemitted": false,
   "compatibility_counts": {
     "compatible_with_current_engine": {
-      "no": 11,
+      "no": 7,
       "unknown": 0,
-      "yes": 44
+      "yes": 48
     },
     "constructible_under_original_specification": {
       "no": 0,
@@ -13,8 +13,8 @@
       "yes": 55
     },
     "eligible_for_evidence_reuse": {
-      "no": 11,
-      "unknown": 39,
+      "no": 7,
+      "unknown": 43,
       "yes": 5
     },
     "independently_checkable": {
@@ -31,10 +31,10 @@
   },
   "counts": {
     "all_rows_reemitted": false,
-    "drifted": 11,
+    "drifted": 7,
     "errors": 0,
     "input_drift": 0,
-    "reemitted": 44,
+    "reemitted": 48,
     "rows_total": 55
   },
   "emitters": {
@@ -72,11 +72,11 @@
     },
     {
       "path": "research/dev-corpus/cmul/manifest.json",
-      "sha256": "03495afd97aca2d7e74e9458846c4d535d4b7d58f4d90dfc08db8f798af0a5e6"
+      "sha256": "d63b9f7ed5cbc90bfb8bb69e88d5f2ef88b87d35bbd853ef7029eab1fd631ec5"
     },
     {
       "path": "research/dev-corpus/cmul/sealed-manifest.json",
-      "sha256": "067210f871a7a074c56b1bdeba4ac043841bb4488c121a7d964e681f6c5d1cb3"
+      "sha256": "fe003f1c49595902e26b77b160f60f0541bd705b6012abc3b021de04dc647812"
     },
     {
       "path": "research/dev-corpus/mod/manifest.json",
@@ -144,16 +144,16 @@
       ],
       "compatibility": {
         "compatible_with_current_engine": {
-          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
-          "status": "no"
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
         },
         "constructible_under_original_specification": {
           "reason": "manifest-source-query-object-and-sealed/construction bindings match",
           "status": "yes"
         },
         "eligible_for_evidence_reuse": {
-          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
-          "status": "no"
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
         },
         "independently_checkable": {
           "reason": "no-committed-independent-verdict-evidence",
@@ -173,23 +173,23 @@
       "manifest": "research/dev-corpus/cmul/manifest.json",
       "manifest_section": "widths",
       "object": "research/dev-corpus/cmul/bignum_cmul_dev_n6.o",
-      "object_sha256_actual": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
-      "object_sha256_expected": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+      "object_sha256_actual": "1d3ee9e61a6d47bbb0516d6a66d9cfd17230f88974ae7f1b7f654aa47accabdb",
+      "object_sha256_expected": "1d3ee9e61a6d47bbb0516d6a66d9cfd17230f88974ae7f1b7f654aa47accabdb",
       "op": "cmul",
       "query": "research/dev-corpus/cmul/query_cmul_dev_n6.txt",
-      "query_sha256_actual": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
-      "query_sha256_expected": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
-      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
-      "returncode": 1,
+      "query_sha256_actual": "000ccd0822010a00b067ef571e9b4c03ce4db37937d1be72e10eb202894ceb08",
+      "query_sha256_expected": "000ccd0822010a00b067ef571e9b4c03ce4db37937d1be72e10eb202894ceb08",
+      "reason": "",
+      "returncode": 0,
       "row_id": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
       "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
       "sealed_status": "valid",
       "source": "research/dev-corpus/cmul/bignum_cmul_dev_n6.S",
-      "source_sha256_actual": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
-      "source_sha256_expected": "7f260140d022aa11e2ec86eed04598f6a000fa4dc72f442febad6bc6f1cbcafd",
-      "status": "drifted",
-      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\n",
-      "stdout": "",
+      "source_sha256_actual": "761dfe174b3687d351bf24abfeaa25c06fd6222384677416e4365e30f1088780",
+      "source_sha256_expected": "761dfe174b3687d351bf24abfeaa25c06fd6222384677416e4365e30f1088780",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=6 last=110\nPLAN_ONLY arch=arm task=arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT op=cmul out=unwritten\n",
       "symbol": "bignum_cmul_dev_n6",
       "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
       "theorem": "P_CMUL_DEV_N6_CORRECT"
@@ -214,16 +214,16 @@
       ],
       "compatibility": {
         "compatible_with_current_engine": {
-          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
-          "status": "no"
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
         },
         "constructible_under_original_specification": {
           "reason": "manifest-source-query-object-and-sealed/construction bindings match",
           "status": "yes"
         },
         "eligible_for_evidence_reuse": {
-          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
-          "status": "no"
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
         },
         "independently_checkable": {
           "reason": "no-committed-independent-verdict-evidence",
@@ -243,23 +243,23 @@
       "manifest": "research/dev-corpus/cmul/manifest.json",
       "manifest_section": "widths",
       "object": "research/dev-corpus/cmul/bignum_cmul_dev_n9.o",
-      "object_sha256_actual": "5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
-      "object_sha256_expected": "5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
+      "object_sha256_actual": "3a5079c50804a29564cd3f78cfae4e88f79c73b357f899c7d4c16c025e034e30",
+      "object_sha256_expected": "3a5079c50804a29564cd3f78cfae4e88f79c73b357f899c7d4c16c025e034e30",
       "op": "cmul",
       "query": "research/dev-corpus/cmul/query_cmul_dev_n9.txt",
-      "query_sha256_actual": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
-      "query_sha256_expected": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
-      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
-      "returncode": 1,
+      "query_sha256_actual": "85de2504e04b465dd6cb7c1a115d516868a926c1ba76414a2d33e154cfacb649",
+      "query_sha256_expected": "85de2504e04b465dd6cb7c1a115d516868a926c1ba76414a2d33e154cfacb649",
+      "reason": "",
+      "returncode": 0,
       "row_id": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
       "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
       "sealed_status": "valid",
       "source": "research/dev-corpus/cmul/bignum_cmul_dev_n9.S",
-      "source_sha256_actual": "06c53f4ba0d2f88183d240500bfb4f227502255ca6ec2d2d03dda659fa80c3b9",
-      "source_sha256_expected": "06c53f4ba0d2f88183d240500bfb4f227502255ca6ec2d2d03dda659fa80c3b9",
-      "status": "drifted",
-      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []\n",
-      "stdout": "",
+      "source_sha256_actual": "ad9071cd2ac5b6bfe3a9b774b6f46fa90fb59214f7f113e4b003516807b684ff",
+      "source_sha256_expected": "ad9071cd2ac5b6bfe3a9b774b6f46fa90fb59214f7f113e4b003516807b684ff",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod limbs=9 last=164\nPLAN_ONLY arch=arm task=arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT op=cmul out=unwritten\n",
       "symbol": "bignum_cmul_dev_n9",
       "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
       "theorem": "P_CMUL_DEV_N9_CORRECT"
@@ -2034,16 +2034,16 @@
       ],
       "compatibility": {
         "compatible_with_current_engine": {
-          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
-          "status": "no"
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
         },
         "constructible_under_original_specification": {
           "reason": "manifest-source-query-object-and-sealed/construction bindings match",
           "status": "yes"
         },
         "eligible_for_evidence_reuse": {
-          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
-          "status": "no"
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
         },
         "independently_checkable": {
           "reason": "no-committed-independent-verdict-evidence",
@@ -2063,23 +2063,23 @@
       "manifest": "research/dev-corpus/cmul/manifest.json",
       "manifest_section": "widths",
       "object": "research/dev-corpus/cmul/bignum_cmul_x86_n6.o",
-      "object_sha256_actual": "b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
-      "object_sha256_expected": "b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
+      "object_sha256_actual": "d8b2e960b7f7f2a585832ba3253b191fa5c59e5fbb06d239f99f340f88b46c78",
+      "object_sha256_expected": "d8b2e960b7f7f2a585832ba3253b191fa5c59e5fbb06d239f99f340f88b46c78",
       "op": "cmul",
       "query": "research/dev-corpus/cmul/query_x86_cmul_n6.txt",
-      "query_sha256_actual": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
-      "query_sha256_expected": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
-      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []",
-      "returncode": 1,
+      "query_sha256_actual": "447cfc09214566d5fd587e714189c061a4cefdb8354f64d13c0af47fb10dc327",
+      "query_sha256_expected": "447cfc09214566d5fd587e714189c061a4cefdb8354f64d13c0af47fb10dc327",
+      "reason": "",
+      "returncode": 0,
       "row_id": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
       "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
       "sealed_status": "valid",
       "source": "research/dev-corpus/cmul/bignum_cmul_x86_n6.S",
-      "source_sha256_actual": "d29dde6001f386f907a1bf329c9d952cc16b46e9f632279a570679e8d8a428da",
-      "source_sha256_expected": "d29dde6001f386f907a1bf329c9d952cc16b46e9f632279a570679e8d8a428da",
-      "status": "drifted",
-      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n6`; found []\n",
-      "stdout": "",
+      "source_sha256_actual": "2ca6f3f1bb4aa2e1aa93f5e6b26b5988da4f140b404cf8d3248dad8b32ad6315",
+      "source_sha256_expected": "2ca6f3f1bb4aa2e1aa93f5e6b26b5988da4f140b404cf8d3248dad8b32ad6315",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod-x86 limbs=6 last=117\nPLAN_ONLY arch=x86 task=x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT op=cmul out=unwritten\n",
       "symbol": "bignum_cmul_x86_n6",
       "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
       "theorem": "P_CMUL_X86_N6_CORRECT"
@@ -2104,16 +2104,16 @@
       ],
       "compatibility": {
         "compatible_with_current_engine": {
-          "reason": "frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
-          "status": "no"
+          "reason": "frozen-emitter-plan-only-reemitted",
+          "status": "yes"
         },
         "constructible_under_original_specification": {
           "reason": "manifest-source-query-object-and-sealed/construction bindings match",
           "status": "yes"
         },
         "eligible_for_evidence_reuse": {
-          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); compatible_current_engine=no(frozen-emitter-plan-only-drifted: constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
-          "status": "no"
+          "reason": "reproducible_original_engine=unknown(no-original-engine-reproduction-record-committed); independently_checkable=unknown(no-committed-independent-verdict-evidence)",
+          "status": "unknown"
         },
         "independently_checkable": {
           "reason": "no-committed-independent-verdict-evidence",
@@ -2133,23 +2133,23 @@
       "manifest": "research/dev-corpus/cmul/manifest.json",
       "manifest_section": "widths",
       "object": "research/dev-corpus/cmul/bignum_cmul_x86_n9.o",
-      "object_sha256_actual": "1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
-      "object_sha256_expected": "1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
+      "object_sha256_actual": "726aa8a56286b8887e2683b924a7173e8ce618b72de785062d1b52edc1f068f3",
+      "object_sha256_expected": "726aa8a56286b8887e2683b924a7173e8ce618b72de785062d1b52edc1f068f3",
       "op": "cmul",
       "query": "research/dev-corpus/cmul/query_x86_cmul_n9.txt",
-      "query_sha256_actual": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
-      "query_sha256_expected": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
-      "reason": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []",
-      "returncode": 1,
+      "query_sha256_actual": "9741233a298c8c00377b173fd74aa1d6a5a33db90fb71269558dca6bd82bf5ef",
+      "query_sha256_expected": "9741233a298c8c00377b173fd74aa1d6a5a33db90fb71269558dca6bd82bf5ef",
+      "reason": "",
+      "returncode": 0,
       "row_id": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
       "sealed_manifest": "research/dev-corpus/cmul/sealed-manifest.json",
       "sealed_status": "valid",
       "source": "research/dev-corpus/cmul/bignum_cmul_x86_n9.S",
-      "source_sha256_actual": "2b7c82066778b5bf1bd8c044b6a9c9695cb1137f9b926576a8710dc9e1140b97",
-      "source_sha256_expected": "2b7c82066778b5bf1bd8c044b6a9c9695cb1137f9b926576a8710dc9e1140b97",
-      "status": "drifted",
-      "stderr": "constant-multiply-mod query requires full-reduction guard `a < p_cmul_dev_n9`; found []\n",
-      "stdout": "",
+      "source_sha256_actual": "accfbdc9b5504707dd23771673605cb13ca347906d8241595e190f774091239c",
+      "source_sha256_expected": "accfbdc9b5504707dd23771673605cb13ca347906d8241595e190f774091239c",
+      "status": "reemitted",
+      "stderr": "",
+      "stdout": "ROUTE_SELECTION basis=conclusion class=const-mul-mod\nROUTE_REASON reason=const-mul-mod-x86 limbs=9 last=174\nPLAN_ONLY arch=x86 task=x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT op=cmul out=unwritten\n",
       "symbol": "bignum_cmul_x86_n9",
       "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
       "theorem": "P_CMUL_X86_N9_CORRECT"

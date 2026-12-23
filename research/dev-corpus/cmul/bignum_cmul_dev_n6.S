@@ -54,6 +54,73 @@ bignum_cmul_dev_n6:
 	adc	x22, x22, xzr	// high + carry-out limb 5
 	mov	x20, x22	// next carry limb 5
 	str	x21, [x0, #0x28]	// store product limb 5
+	ldr	x21, [x0]	// L_0
+	adds	x21, x21, x20	// L_0 + H
+	str	x21, [x0]	// store folded limb 0
+	ldr	x21, [x0, #0x8]	// L_1
+	adcs	x21, x21, xzr	// L_1 + fold carry
+	str	x21, [x0, #0x8]	// store folded limb 1
+	ldr	x21, [x0, #0x10]	// L_2
+	adcs	x21, x21, xzr	// L_2 + fold carry
+	str	x21, [x0, #0x10]	// store folded limb 2
+	ldr	x21, [x0, #0x18]	// L_3
+	adcs	x21, x21, xzr	// L_3 + fold carry
+	str	x21, [x0, #0x18]	// store folded limb 3
+	ldr	x21, [x0, #0x20]	// L_4
+	adcs	x21, x21, xzr	// L_4 + fold carry
+	str	x21, [x0, #0x20]	// store folded limb 4
+	ldr	x21, [x0, #0x28]	// L_5
+	adcs	x21, x21, xzr	// L_5 + fold carry
+	str	x21, [x0, #0x28]	// store folded limb 5
+	adc	x20, xzr, xzr	// C = fold carry out
+	ldr	x21, [x0]	// X_0
+	adds	x21, x21, x20	// X_0 + C
+	str	x21, [x0]	// store Z_0
+	ldr	x21, [x0, #0x8]	// X_1
+	adcs	x21, x21, xzr	// X_1 + Z carry
+	str	x21, [x0, #0x8]	// store Z_1
+	ldr	x21, [x0, #0x10]	// X_2
+	adcs	x21, x21, xzr	// X_2 + Z carry
+	str	x21, [x0, #0x10]	// store Z_2
+	ldr	x21, [x0, #0x18]	// X_3
+	adcs	x21, x21, xzr	// X_3 + Z carry
+	str	x21, [x0, #0x18]	// store Z_3
+	ldr	x21, [x0, #0x20]	// X_4
+	adcs	x21, x21, xzr	// X_4 + Z carry
+	str	x21, [x0, #0x20]	// store Z_4
+	ldr	x21, [x0, #0x28]	// X_5
+	adcs	x21, x21, xzr	// X_5 + Z carry
+	str	x21, [x0, #0x28]	// store Z_5
+	ldr	x21, [x0]	// Z_0
+	adds	x3, x21, #1	// D_0 = Z_0 + 1
+	ldr	x21, [x0, #0x8]	// Z_1
+	adcs	x4, x21, xzr	// D_1 = Z_1 + carry
+	ldr	x21, [x0, #0x10]	// Z_2
+	adcs	x5, x21, xzr	// D_2 = Z_2 + carry
+	ldr	x21, [x0, #0x18]	// Z_3
+	adcs	x6, x21, xzr	// D_3 = Z_3 + carry
+	ldr	x21, [x0, #0x20]	// Z_4
+	adcs	x7, x21, xzr	// D_4 = Z_4 + carry
+	ldr	x21, [x0, #0x28]	// Z_5
+	adcs	x8, x21, xzr	// D_5 = Z_5 + carry
+	ldr	x21, [x0]	// Z_0
+	csel	x22, x3, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0]	// store result limb 0
+	ldr	x21, [x0, #0x8]	// Z_1
+	csel	x22, x4, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0, #0x8]	// store result limb 1
+	ldr	x21, [x0, #0x10]	// Z_2
+	csel	x22, x5, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0, #0x10]	// store result limb 2
+	ldr	x21, [x0, #0x18]	// Z_3
+	csel	x22, x6, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0, #0x18]	// store result limb 3
+	ldr	x21, [x0, #0x20]	// Z_4
+	csel	x22, x7, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0, #0x20]	// store result limb 4
+	ldr	x21, [x0, #0x28]	// Z_5
+	csel	x22, x8, x21, cs	// if Z == p select Z+1 (== 0)
+	str	x22, [x0, #0x28]	// store result limb 5
 	ret
 .size bignum_cmul_dev_n6, .-bignum_cmul_dev_n6
 

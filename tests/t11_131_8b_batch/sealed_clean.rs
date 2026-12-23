@@ -107,14 +107,16 @@ fn test_sealed_clean_deterministic_digest_stable_across_timing_and_pids() {
         "isolation_pid=100\nisolation_ppid=50\nisolation_cwd=/tmp/a\n\
 isolation_open_fds_after_close=0,1,2\nisolation_open_fds_at_work=0,1,2\n\
 isolation_sentinel_seen=0\nisolation_plugin_sha256={}\n\
-isolation_rlimit_as_bytes=4294967296\nisolation_batch_index=0\n",
+isolation_memory_limit_kind=cgroup-v2\nisolation_memory_max_bytes=4294967296\n\
+isolation_memory_swap_max_bytes=0\nisolation_batch_index=0\n",
         "a".repeat(64)
     );
     let iso_b = format!(
         "isolation_pid=999\nisolation_ppid=50\nisolation_cwd=/tmp/b\n\
 isolation_open_fds_after_close=0,1,2\nisolation_open_fds_at_work=0,1,2\n\
 isolation_sentinel_seen=0\nisolation_plugin_sha256={}\n\
-isolation_rlimit_as_bytes=4294967296\nisolation_batch_index=1\n",
+isolation_memory_limit_kind=cgroup-v2\nisolation_memory_max_bytes=4294967296\n\
+isolation_memory_swap_max_bytes=0\nisolation_batch_index=1\n",
         "a".repeat(64)
     );
     let plugin_sha = "a".repeat(64);
@@ -309,7 +311,12 @@ fn test_sealed_clean_server_and_image_sources_have_batch_and_bounds() {
         "--max-workers",
         "--memory-budget-mb",
         "--per-worker-memory-mb",
-        "set_rlimit_as_mb",
+        "create_server_cgroup",
+        "create_child_cgroup",
+        "join_cgroup_and_verify",
+        "memory.max",
+        "memory.swap.max",
+        "memory_mb",
         "handle_batch",
         "BATCH_BEGIN",
         "BATCH_END",
@@ -320,10 +327,15 @@ fn test_sealed_clean_server_and_image_sources_have_batch_and_bounds() {
         "invalid-max-workers",
         "worker-budget-zero",
         "SEALED_CLEAN_BATCH_PROGRESS",
-        "isolation_rlimit_as_bytes",
+        "isolation_memory_limit_kind",
+        "isolation_memory_max_bytes",
+        "isolation_memory_swap_max_bytes",
+        "isolation_cgroup",
     ] {
         assert!(server.contains(needle), "server missing {needle}");
     }
+    assert!(!server.contains("set_rlimit_as_mb"));
+    assert!(!server.contains("isolation_rlimit_as_bytes"));
     assert!(!server.contains("Unix.setsid"));
     assert!(!server.contains("Marshal.from_string"));
     let image_src =

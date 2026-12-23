@@ -310,6 +310,7 @@ pub mod variant_manifest;
 pub mod variant_target_manifest;
 pub mod verdict;
 pub mod verify;
+pub mod worker_cgroup;
 
 pub mod xcii533_append_receipt;
 pub mod xcii533_append_receipt_s9;

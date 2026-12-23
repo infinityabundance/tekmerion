@@ -1,0 +1,30 @@
+$ cat /proc/self/cgroup
+1:net_cls:/
+0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-dev.zed.Zed@756238889e28472b9199ac687ab1381f.service
+
+$ stat -fc %T /sys/fs/cgroup
+cgroup2fs
+
+$ cat /sys/fs/cgroup/cgroup.controllers
+cpuset cpu io memory hugetlb pids rdma misc dmem
+
+$ cat /sys/fs/cgroup/cgroup.subtree_control
+cpuset cpu io memory pids
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cgroup.controllers
+cpu io memory pids
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cgroup.subtree_control
+memory pids
+
+$ ls -ld /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+drwxr-xr-x 21 one one 0 Dec 23 01:38 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memory.max 2>&1
+max
+
+$ cat /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/memory.swap.max 2>&1
+max
+
+$ findmnt -no FSTYPE,OPTIONS /sys/fs/cgroup
+cgroup2 rw,nosuid,nodev,noexec,relatime,nsdelegate,memory_recursiveprot,memory_hugetlb_accounting

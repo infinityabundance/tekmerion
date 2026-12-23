@@ -1,0 +1,31 @@
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n6.S bytes=4610 sha256=761dfe174b3687d351bf24abfeaa25c06fd6222384677416e4365e30f1088780
+fixture_refresh: reason=T11.136.5: regenerate the private arm n=6 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n6; the routine now folds the 64-bit high carry via 2^(64n) == 1 (mod p), adds the fold carry back and conditionally subtracts p instead of relying on the old a < 2^(64(n-1)) product-below-modulus witness.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n9.S bytes=6696 sha256=ad9071cd2ac5b6bfe3a9b774b6f46fa90fb59214f7f113e4b003516807b684ff
+fixture_refresh: reason=T11.136.5: regenerate the private arm n=9 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n9; the routine now performs the carry fold and conditional subtract of p.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n6.S bytes=4418 sha256=2ca6f3f1bb4aa2e1aa93f5e6b26b5988da4f140b404cf8d3248dad8b32ad6315
+fixture_refresh: reason=T11.136.5: regenerate the private x86 n=6 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n6; includes the carry fold and conditional subtract of p.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n9.S bytes=6323 sha256=accfbdc9b5504707dd23771673605cb13ca347906d8241595e190f774091239c
+fixture_refresh: reason=T11.136.5: regenerate the private x86 n=9 cmul row through dev_corpus_cmul under the full-reduction guard contract a < p_cmul_dev_n9; includes the carry fold and conditional subtract of p.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n6.o bytes=968 sha256=1d3ee9e61a6d47bbb0516d6a66d9cfd17230f88974ae7f1b7f654aa47accabdb
+fixture_refresh: reason=T11.136.5: reassemble the regenerated arm n=6 cmul source through dev_corpus_cmul --assemble; the object digest is bound in the refreshed manifest/sealed-manifest.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_dev_n9.o bytes=1184 sha256=3a5079c50804a29564cd3f78cfae4e88f79c73b357f899c7d4c16c025e034e30
+fixture_refresh: reason=T11.136.5: reassemble the regenerated arm n=9 cmul source through dev_corpus_cmul --assemble.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n6.o bytes=936 sha256=d8b2e960b7f7f2a585832ba3253b191fa5c59e5fbb06d239f99f340f88b46c78
+fixture_refresh: reason=T11.136.5: reassemble the regenerated x86 n=6 cmul source through dev_corpus_cmul --assemble.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/bignum_cmul_x86_n9.o bytes=1152 sha256=726aa8a56286b8887e2683b924a7173e8ce618b72de785062d1b52edc1f068f3
+fixture_refresh: reason=T11.136.5: reassemble the regenerated x86 n=9 cmul source through dev_corpus_cmul --assemble.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/query_cmul_dev_n6.txt bytes=775 sha256=000ccd0822010a00b067ef571e9b4c03ce4db37937d1be72e10eb202894ceb08
+fixture_refresh: reason=T11.136.5: regenerate the arm n=6 cmul query with the full-reduction guard a < p_cmul_dev_n6 required by the current emitter constant-multiply-mod constructor.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/query_cmul_dev_n9.txt bytes=775 sha256=85de2504e04b465dd6cb7c1a115d516868a926c1ba76414a2d33e154cfacb649
+fixture_refresh: reason=T11.136.5: regenerate the arm n=9 cmul query with the full-reduction guard a < p_cmul_dev_n9.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/query_x86_cmul_n6.txt bytes=743 sha256=447cfc09214566d5fd587e714189c061a4cefdb8354f64d13c0af47fb10dc327
+fixture_refresh: reason=T11.136.5: regenerate the x86 n=6 cmul query with the full-reduction guard a < p_cmul_dev_n6.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/query_x86_cmul_n9.txt bytes=743 sha256=9741233a298c8c00377b173fd74aa1d6a5a33db90fb71269558dca6bd82bf5ef
+fixture_refresh: reason=T11.136.5: regenerate the x86 n=9 cmul query with the full-reduction guard a < p_cmul_dev_n9.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/manifest.json bytes=7892 sha256=ad6edb5cefab0a215b3c33f7291e5a2b1e3522707e2bf97ad5c34e9d74c89a76
+fixture_refresh: reason=T11.136.5: refresh the cmul corpus manifest (hashes, instruction counts, full-reduction scheme/stream description) from the sanctioned dev_corpus_cmul regeneration; assembler_command paths are normalized to <OUT> as the parity test expects.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/py/cmul/sealed-manifest.json bytes=1827 sha256=fe003f1c49595902e26b77b160f60f0541bd705b6012abc3b021de04dc647812
+fixture_refresh: reason=T11.136.5: refresh the cmul sealed-manifest object/statement digests after the sanctioned full-reduction regeneration; task list and status fields are unchanged.
+fixture_refresh: updated target=tests/fixtures/t11_131_6d/stdout/cmul.out bytes=467 sha256=c39684997a157789099eed6843ad189cb9204936ccb6a99d3393530fff2b1bc0
+fixture_refresh: reason=T11.136.5: refresh the recorded cmul generator stdout (instruction counts changed under the full-reduction routine; selfcheck still reports 63/63 cases ok at --trials 1); output paths normalized to <OUT>.
+fixture_refresh: applied entries=15 updated=15 unchanged=0 manifest=./research/fixture-refresh-manifest-t11_136_5_9.json

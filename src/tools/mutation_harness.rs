@@ -21,7 +21,7 @@ pub const SCHEMA: &str = "tekmerion.mutation-harness/v1";
 pub const RESULT_SCHEMA: &str = "tekmerion.mutation-result/v1";
 pub const DEFAULT_TASK: &str = "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT";
 pub const DEFAULT_WIDTH: i64 = 6;
-pub const DEFAULT_GUARD_BITS: i64 = 64 * (DEFAULT_WIDTH - 1);
+pub const DEFAULT_GUARD_BITS: i64 = 64 * DEFAULT_WIDTH;
 pub const DEFAULT_MODULUS_NAME: &str = "p_cmul_dev_n6";
 pub const DEFAULT_MC_NAME: &str = "bignum_cmul_dev_n6_mc";
 pub const DEFAULT_EXEC_NAME: &str = "P_CMUL_DEV_N6_EXEC";
@@ -1678,7 +1678,9 @@ pub fn classify_survivor(
     let total = instructions.len();
     let top_limb_start = total.saturating_sub(7);
     if mutant.index >= top_limb_start && guard_bits <= 64 * (width - 1) {
-        return "equivalent survivor: top input limb is 0 under the stated guard a < 2 EXP 320, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap".to_string();
+        return format!(
+            "equivalent survivor: top input limb is 0 under the bounded-search guard a < 2 EXP {guard_bits}, and the final carry register x22/x20 writes are not stored, so this top-limb high/mul/adc/order change is unobservable; recorded as a defect-ledger entry, not a spec gap"
+        );
     }
     if (7..=12).contains(&mutant.index) {
         return "equivalent survivor: first limb runs after mov x20,xzr with x20=0 and adds of a low product plus zero cannot set carry, so the adc/add/drop/order change in the first-limb carry block is unobservable; recorded as a defect-ledger entry, not a spec gap".to_string();
@@ -1878,8 +1880,8 @@ pub fn generate_statement_mutants(statement_text: &str) -> Result<Vec<StatementM
         (
             "S2",
             "loosen_precondition",
-            "loosen a < 2 EXP 320 to a < 2 EXP 384 (assume less about the input)",
-            "a < 2 EXP 320",
+            "loosen a < p_cmul_dev_n6 to a < 2 EXP 384 (assume less about the input)",
+            "a < p_cmul_dev_n6",
             "a < 2 EXP 384",
         ),
     ];

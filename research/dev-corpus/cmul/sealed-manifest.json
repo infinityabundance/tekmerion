@@ -9,36 +9,36 @@
       "arch": "arm",
       "task": "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT",
       "object_path": "bignum_cmul_dev_n6.o",
-      "object_sha256": "0cfb7f91a2bda3da5e1a59d1a4a956104ca2c4ad01e3e166d0773fe7151f98bc",
+      "object_sha256": "1d3ee9e61a6d47bbb0516d6a66d9cfd17230f88974ae7f1b7f654aa47accabdb",
       "statement_path": "query_cmul_dev_n6.txt",
-      "statement_sha256": "d46ed343f8384fa9d78b3ae11f1b3b1e60a3a3170f066253743a06c3e81e2b11",
+      "statement_sha256": "000ccd0822010a00b067ef571e9b4c03ce4db37937d1be72e10eb202894ceb08",
       "status": "valid"
     },
     {
       "arch": "x86",
       "task": "x86.bignum_cmul_x86_n6.P_CMUL_X86_N6_CORRECT",
       "object_path": "bignum_cmul_x86_n6.o",
-      "object_sha256": "b72cc0797a34c90f86d906bfb45e2878beb3d71f25e43a85f82e8961ef6e3ee6",
+      "object_sha256": "d8b2e960b7f7f2a585832ba3253b191fa5c59e5fbb06d239f99f340f88b46c78",
       "statement_path": "query_x86_cmul_n6.txt",
-      "statement_sha256": "7c1fe272fd7e82a9b93683804a9d5aba0b525e9e8eddeffd4726fd826d7ff752",
+      "statement_sha256": "447cfc09214566d5fd587e714189c061a4cefdb8354f64d13c0af47fb10dc327",
       "status": "valid"
     },
     {
       "arch": "arm",
       "task": "arm.bignum_cmul_dev_n9.P_CMUL_DEV_N9_CORRECT",
       "object_path": "bignum_cmul_dev_n9.o",
-      "object_sha256": "5c7dc3b6a4a76af4bb0569a6e9443c8f9eb7c200a5af2c123cba91c7648f3a0d",
+      "object_sha256": "3a5079c50804a29564cd3f78cfae4e88f79c73b357f899c7d4c16c025e034e30",
       "statement_path": "query_cmul_dev_n9.txt",
-      "statement_sha256": "e4357a8f5f585f3761826e963568f75870fc5b855bf3e5a460129fefb9deaffe",
+      "statement_sha256": "85de2504e04b465dd6cb7c1a115d516868a926c1ba76414a2d33e154cfacb649",
       "status": "valid"
     },
     {
       "arch": "x86",
       "task": "x86.bignum_cmul_x86_n9.P_CMUL_X86_N9_CORRECT",
       "object_path": "bignum_cmul_x86_n9.o",
-      "object_sha256": "1000a87e95d51f3842a90eb0c001b70679bafe3d6c6ccda3acb33a097d8a600f",
+      "object_sha256": "726aa8a56286b8887e2683b924a7173e8ce618b72de785062d1b52edc1f068f3",
       "statement_path": "query_x86_cmul_n9.txt",
-      "statement_sha256": "8a43ade25dbb2836690b2b838aebef8cb3f821b6a2ff591b817cfbcced73c81a",
+      "statement_sha256": "9741233a298c8c00377b173fd74aa1d6a5a33db90fb71269558dca6bd82bf5ef",
       "status": "valid"
     }
   ]

@@ -1,0 +1,17 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.136.9 refresh of two red-team fixture excerpts whose refusal details moved after the TODO.md progress notes / regenerated derived reports and the rebuilt sealed-clean image manifests changed the snapshot digest and manifest SHA-256. The documented Python/native exception excerpts (rx-cap-memory-exhaustion, ch-malicious-extra-argument) are intentionally left unchanged.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_6g/redteam/redteam_corpus.python.json",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/redteam_corpus_updated.json",
+      "reason": "T11.136.5/.9: the cs-snapshot-manifest-tampered attack snapshot content digest moved after TODO.md/derived-report updates (snapshot path/hash aa141da3/c947871e -> 46c200d1/bce1f8a0); only actual_outcome, evidence_excerpt and evidence_sha256 of that attack were refreshed from the native redteam_corpus --json output; documented exception rx-cap-memory-exhaustion was left unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6g/redteam/redteam_pipeline.python.json",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/redteam_pipeline_updated.json",
+      "reason": "T11.136.9: the pc-manifest-bytes-tampered attack reports the changed manifest SHA-256 detail (c3d80afb... -> 269f5f42...) after the cgroup-isolation image manifests were rebuilt; only evidence_excerpt and evidence_sha256 of that attack were refreshed from the native redteam_pipeline --json output; documented exception ch-malicious-extra-argument was left unchanged."
+    }
+  ]
+}

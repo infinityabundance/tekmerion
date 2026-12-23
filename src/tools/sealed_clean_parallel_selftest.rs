@@ -18,6 +18,7 @@ use crate::tools::sealed_clean_batch as batch;
 use crate::tools::sealed_clean_capture::{self as scc, Rec, StartServerOptions};
 use crate::tools::sealed_clean_fork_selftest as fst;
 use crate::tools::sha256;
+use crate::tools::worker_cgroup;
 
 pub const DEFAULT_IMAGE_DIR: &str = ".bench/sealed-clean/arm/image";
 
@@ -274,7 +275,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         .get("per_worker_memory_mb")
         .and_then(J::as_i64)
         .unwrap_or(0);
-    let per_worker_bytes = per_worker_memory_gb * 1024 * 1024 * 1024;
+    let per_worker_bytes = per_worker_memory_mb * 1024 * 1024;
     let alloc_target = per_worker_bytes + 512 * 1024 * 1024;
     if alloc_target > 6 * 1024 * 1024 * 1024 {
         eprintln!("parallel selftest: per-worker allocation probe would be too large");
@@ -309,7 +310,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let scratch_write_src = "let () =\n  let oc = open_out \"task_secret.txt\" in\n  output_string oc \"worker-secret\"; close_out oc;\n  let files = Sys.readdir \".\" |> Array.to_list |> List.sort compare in\n  Printf.printf \"PLUGIN_SCRATCH_WRITE files=%s\\n%!\" (String.concat \",\" files)\n".to_string();
     let scratch_probe_src = "let () =\n  let files = Sys.readdir \".\" |> Array.to_list |> List.sort compare in\n  Printf.printf \"PLUGIN_SCRATCH_PROBE empty=%b files=%s\\n%!\"\n    (files = []) (String.concat \",\" files)\n".to_string();
     let alloc_probe_src = format!(
-        "let () =\n  try\n    let b = Bytes.create {alloc_target} in\n    Bytes.set b 0 'x';\n    Printf.printf \"PLUGIN_ALLOC_SUCCEEDED len=%d\\n%!\" (Bytes.length b)\n  with exn ->\n    Printf.printf \"PLUGIN_ALLOC_BLOCKED exn=%s\\n%!\" (Printexc.to_string exn)\n"
+        "let () =\n  try\n    let chunk = 16 * 1024 * 1024 in\n    let total = ref 0 in\n    let keep = ref [] in\n    let rec loop () =\n      if !total < {alloc_target} then begin\n        let b = Bytes.create chunk in\n        Bytes.fill b 0 chunk 'x';\n        keep := b :: !keep;\n        total := !total + chunk;\n        loop ()\n      end\n    in\n    loop ();\n    Printf.printf \"PLUGIN_ALLOC_SUCCEEDED len=%d\\n%!\" !total\n  with exn ->\n    Printf.printf \"PLUGIN_ALLOC_BLOCKED exn=%s\\n%!\" (Printexc.to_string exn)\n"
     );
     let bad_token_src =
         "let () = Printf.printf \"PLUGIN_BAD %s\\n%!\" \"Marshal.from_string\"\n".to_string();
@@ -344,6 +345,13 @@ pub fn run_cli(argv: &[String]) -> i32 {
         }
     }
 
+    let cgroup_host = match worker_cgroup::probe_delegated_parent() {
+        Ok(host) => host,
+        Err(reason) => {
+            eprintln!("parallel selftest: refused: {reason}");
+            return 1;
+        }
+    };
     let socket_path = work.join("batch.sock");
     let server_log = work.join("server.log");
     let t0 = Instant::now();
@@ -379,12 +387,43 @@ pub fn run_cli(argv: &[String]) -> i32 {
             .and_then(|v| v.parse().ok())
             .unwrap_or(-1)
     };
+    let cgroup_root = ready_fields.get("cgroup_root").cloned().unwrap_or_default();
+    let cgroup_check = J::obj([
+        (
+            "delegated_parent",
+            J::str(
+                cgroup_host
+                    .delegated_parent
+                    .map(|p| p.to_string_lossy().to_string())
+                    .unwrap_or_default(),
+            ),
+        ),
+        ("server_cgroup_root", J::str(cgroup_root.clone())),
+        (
+            "blockers",
+            J::Arr(cgroup_host.blockers.into_iter().map(J::str).collect()),
+        ),
+    ]);
+    check(
+        "cgroup_v2_host_preflight_and_server_root",
+        !cgroup_root.is_empty()
+            && Path::new(&cgroup_root).is_dir()
+            && cgroup_check
+                .get("delegated_parent")
+                .and_then(J::as_str)
+                .map(|s| !s.is_empty())
+                .unwrap_or(false),
+        cgroup_check,
+        &mut checks,
+        &mut failures,
+    );
     check(
         "server_ready_bounded_worker_config",
         log_text.contains("SEALED_CLEAN_SERVER_READY")
             && ready_i64("max_workers") == max_workers
             && ready_i64("memory_budget_mb") == memory_budget_mb
-            && ready_i64("per_worker_memory_mb") == per_worker_memory_mb,
+            && ready_i64("per_worker_memory_mb") == per_worker_memory_mb
+            && !cgroup_root.is_empty(),
         J::obj([
             ("worker_plan", worker_plan.clone()),
             (
@@ -627,7 +666,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
             && check_field("isolation_ppid") == server_pid
             && check_field("isolation_pid") != server_pid
             && iso.get("isolation_pgid") == iso.get("isolation_sid")
-            && check_field("isolation_rlimit_as_bytes") == per_worker_bytes.to_string()
+            && check_field("isolation_memory_limit_kind") == "cgroup-v2"
+            && check_field("isolation_memory_max_bytes") == per_worker_bytes.to_string()
+            && check_field("isolation_memory_swap_max_bytes") == "0"
+            && check_field("isolation_cgroup").starts_with(&format!("{cgroup_root}/job-"))
             && check_field("isolation_job_id") == desc.get("id").unwrap()
             && check_field("isolation_batch_index") == idx.to_string()
             && check_field("isolation_sentinel_seen") == "0"
@@ -636,19 +678,37 @@ pub fn run_cli(argv: &[String]) -> i32 {
             ("id", J::str(desc.get("id").unwrap().clone())),
             ("ok", J::Bool(iso_ok)),
             (
-                "rlimit",
-                J::str(check_field("isolation_rlimit_as_bytes").to_string()),
+                "memory_max_bytes",
+                J::str(check_field("isolation_memory_max_bytes").to_string()),
+            ),
+            (
+                "memory_limit_kind",
+                J::str(check_field("isolation_memory_limit_kind").to_string()),
+            ),
+            (
+                "cgroup",
+                J::str(check_field("isolation_cgroup").to_string()),
             ),
         ]));
         child_pids.push(jstr(res, "child_pid"));
     }
     let unique_pids: BTreeSet<String> = child_pids.iter().cloned().collect();
+    let unique_cgroups: BTreeSet<String> = iso_checks
+        .iter()
+        .map(|c| {
+            c.get("cgroup")
+                .and_then(J::as_str)
+                .unwrap_or("")
+                .to_string()
+        })
+        .collect();
     check(
-        "parallel_isolation_fds_group_rlimit_and_distinct_pids",
+        "parallel_isolation_fds_group_cgroup_and_distinct_pids",
         iso_checks
             .iter()
             .all(|c| c.get("ok").and_then(J::as_bool) == Some(true))
-            && unique_pids.len() == child_pids.len(),
+            && unique_pids.len() == child_pids.len()
+            && unique_cgroups.len() == iso_checks.len(),
         J::obj([
             ("isolations", J::Arr(iso_checks)),
             (
@@ -656,7 +716,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 J::Arr(child_pids.into_iter().map(J::str).collect()),
             ),
             ("server_pid", J::str(server_pid.clone())),
-            ("expected_rlimit_as_bytes", J::int(per_worker_bytes)),
+            ("expected_memory_max_bytes", J::int(per_worker_bytes)),
+            ("expected_memory_limit_kind", J::str("cgroup-v2")),
+            ("expected_memory_swap_max_bytes", J::int(0)),
         ]),
         &mut checks,
         &mut failures,
@@ -765,29 +827,103 @@ pub fn run_cli(argv: &[String]) -> i32 {
         .unwrap_or_else(|e| J::obj([("_kind", J::str("ERROR")), ("raw", J::str(e))]));
     let (alloc_tr, alloc_iso) = read_sidecar(&alloc_dir[0]);
     let alloc_iso_d = parse_iso(&alloc_iso);
+    let alloc_rc = jstr(&alloc_resp, "rc");
+    let alloc_oom_kill = jstr(&alloc_resp, "memory_oom_kill");
+    let alloc_oom_killed =
+        alloc_oom_kill != "0" && alloc_oom_kill != "unknown" && alloc_oom_kill != "";
+    let alloc_blocked = (alloc_rc == "0" && alloc_tr.contains("PLUGIN_ALLOC_BLOCKED"))
+        || ((matches!(alloc_rc.as_str(), "121" | "134" | "137" | "139") || alloc_oom_killed)
+            && !alloc_tr.contains("PLUGIN_ALLOC_SUCCEEDED"));
     check(
         "per_worker_memory_cap_enforced_in_child",
         jstr(&alloc_resp, "_kind") == "RESULT"
-            && jstr(&alloc_resp, "rc") == "0"
-            && alloc_tr.contains("PLUGIN_ALLOC_BLOCKED")
+            && alloc_blocked
             && !alloc_tr.contains("PLUGIN_ALLOC_SUCCEEDED")
             && alloc_iso_d
-                .get("isolation_rlimit_as_bytes")
-                .map(|s| s.as_str())
-                == Some(per_worker_bytes.to_string().as_str()),
+                .get("isolation_memory_limit_kind")
+                .map(String::as_str)
+                == Some("cgroup-v2")
+            && alloc_iso_d
+                .get("isolation_memory_max_bytes")
+                .map(String::as_str)
+                == Some(per_worker_bytes.to_string().as_str())
+            && alloc_iso_d
+                .get("isolation_memory_swap_max_bytes")
+                .map(String::as_str)
+                == Some("0"),
         J::obj([
             ("response", alloc_resp.clone()),
             ("transcript", J::str(alloc_tr.trim().to_string())),
             (
-                "rlimit_as_bytes",
+                "memory_limit_kind",
                 J::str(
                     alloc_iso_d
-                        .get("isolation_rlimit_as_bytes")
+                        .get("isolation_memory_limit_kind")
                         .cloned()
                         .unwrap_or_default(),
                 ),
             ),
+            (
+                "memory_max_bytes",
+                J::str(
+                    alloc_iso_d
+                        .get("isolation_memory_max_bytes")
+                        .cloned()
+                        .unwrap_or_default(),
+                ),
+            ),
+            ("memory_swap_max_bytes", J::str("0")),
+            ("memory_oom_kill", J::str(alloc_oom_kill)),
+            (
+                "memory_peak_bytes",
+                J::str(jstr(&alloc_resp, "memory_peak_bytes")),
+            ),
             ("alloc_target_bytes", J::int(alloc_target)),
+        ]),
+        &mut checks,
+        &mut failures,
+    );
+
+    let heavy_mb = per_worker_memory_mb + 512;
+    let heavy_dir = make_descriptors(
+        &work.join("heavy"),
+        &[("heavy", "trivial")],
+        &plugins,
+        "arm",
+    );
+    let mut heavy_desc = heavy_dir[0].clone();
+    heavy_desc.insert("memory_mb".to_string(), heavy_mb.to_string());
+    let heavy_resp = scc::send_request(&socket_path, &desc_fields(&heavy_desc), timeout)
+        .map(|r| r.to_j())
+        .unwrap_or_else(|e| J::obj([("_kind", J::str("ERROR")), ("raw", J::str(e))]));
+    let (heavy_tr, heavy_iso) = read_sidecar(&heavy_desc);
+    let heavy_iso_d = parse_iso(&heavy_iso);
+    check(
+        "heavy_job_requests_higher_per_job_cgroup_limit",
+        jstr(&heavy_resp, "_kind") == "RESULT"
+            && jstr(&heavy_resp, "rc") == "0"
+            && heavy_tr.contains("PLUGIN_TRIVIAL_OK")
+            && heavy_iso_d
+                .get("isolation_memory_max_bytes")
+                .map(String::as_str)
+                == Some((heavy_mb * 1024 * 1024).to_string().as_str())
+            && heavy_iso_d
+                .get("isolation_memory_swap_max_bytes")
+                .map(String::as_str)
+                == Some("0"),
+        J::obj([
+            ("response", heavy_resp.clone()),
+            ("transcript", J::str(heavy_tr.trim().to_string())),
+            ("requested_memory_mb", J::int(heavy_mb)),
+            (
+                "memory_max_bytes",
+                J::str(
+                    heavy_iso_d
+                        .get("isolation_memory_max_bytes")
+                        .cloned()
+                        .unwrap_or_default(),
+                ),
+            ),
         ]),
         &mut checks,
         &mut failures,

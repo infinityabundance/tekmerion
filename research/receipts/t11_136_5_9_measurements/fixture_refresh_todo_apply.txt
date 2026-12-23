@@ -1,0 +1,15 @@
+fixture_refresh: updated target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json bytes=58290 sha256=33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893
+fixture_refresh: reason=T11.136.5/.9: TODO.md progress notes changed TODO.md provenance, moving the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the memory ledger to e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6; refreshed from the native `memory_ledger build --root .` output on the fixture measurements; workloads, bytes and schema are unchanged.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md bytes=12388 sha256=b267fb4b3209b8354df78cc273f1f8aec2f3ed5bd2fd38f650e8f68bc52bad20
+fixture_refresh: reason=T11.136.5/.9: matching markdown ledger refreshed from the native memory_ledger build after the lifecycle-perf-receipt reference digest moved to e70737f3...; workloads and byte counts are unchanged.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/memory_ledger/build.stdout bytes=129 sha256=e37cfefeacb014aed25302596e0d1397b0ac469374cc16c4dee02af4588f60ce
+fixture_refresh: reason=T11.136.5/.9: memory_ledger build stdout sha256 moved from 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477 to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893 after the lifecycle-perf-receipt digest moved; refreshed from the native tool.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/memory_ledger/check.stdout bytes=108 sha256=0583fee38411a94e45197c63091d7eaabb640bd178b4172f24e916657d3ef25e
+fixture_refresh: reason=T11.136.5/.9: memory_ledger check stdout sha256 moved to 33bdde62... with the refreshed ledger; refreshed from the native tool.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout bytes=120 sha256=5fade43e443fd4a3156fe57e62e7d0f8731fd86bb51b472dd0d2b087366a4b49
+fixture_refresh: reason=T11.136.5/.9: memory_ledger adjudicate stdout ledger_sha256 moved to 33bdde62... with the refreshed ledger; refreshed from the native tool.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json bytes=98738 sha256=527a4f4fe3044ce81f27b875aa8bed3fdf90a5a3a23f97f2100f53d69c5e6cba
+fixture_refresh: reason=T11.136.5/.9: regenerated research/axis-a/performance-ambitions.json after TODO.md progress notes moved the lifecycle-perf-receipt digest; the parity test normalizes TODO provenance but not the lifecycle digest, so the native report output was refreshed.
+fixture_refresh: updated target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md bytes=45402 sha256=1dd3a79128a2d5ac1b034e813a3f1d18d549e5fb7ec6529da34f5acd0e451bdd
+fixture_refresh: reason=T11.136.5/.9: matching markdown performance-ambitions report refreshed from the native tool after the lifecycle-perf-receipt digest moved; metrics and target classifications are unchanged.
+fixture_refresh: applied entries=7 updated=7 unchanged=0 manifest=./research/fixture-refresh-manifest-t11_136_5_9_todo.json

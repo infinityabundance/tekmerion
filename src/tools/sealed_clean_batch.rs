@@ -16,6 +16,7 @@ use crate::tools::py_json::{self, ParseOptions, J};
 use crate::tools::sealed_capture_binding;
 use crate::tools::sealed_clean_capture::{self as scc, Rec, StartServerOptions};
 use crate::tools::sha256;
+use crate::tools::worker_cgroup;
 
 pub const BATCH_PROTOCOL: &str = "tekmerion-sealed-clean-batch/v1";
 pub const JOB_KEYS: [&str; 8] = [
@@ -28,6 +29,7 @@ pub const JOB_KEYS: [&str; 8] = [
     "workdir",
     "cleanup",
 ];
+pub const OPTIONAL_JOB_KEYS: [&str; 1] = ["memory_mb"];
 pub const CAPTURE_JOB_OPTION_KEYS: [(&str, &str); 12] = [
     ("statement", "--statement"),
     ("statement_from_problems", "--statement-from-problems"),
@@ -81,6 +83,7 @@ pub fn deterministic_isolation(text: &str) -> J {
         "isolation_cwd",
         "isolation_job_id",
         "isolation_batch_index",
+        "isolation_cgroup",
     ];
     let mut out: BTreeMap<String, String> = BTreeMap::new();
     for line in text.lines() {
@@ -229,9 +232,22 @@ pub fn validate_descriptors(descriptors: &[Descriptor]) -> Result<(), String> {
     for (idx, desc) in descriptors.iter().enumerate() {
         let keys: BTreeSet<String> = desc.keys().cloned().collect();
         let expected: BTreeSet<String> = JOB_KEYS.iter().map(|k| k.to_string()).collect();
-        if keys != expected {
-            let diff: BTreeSet<String> = keys.symmetric_difference(&expected).cloned().collect();
+        let allowed: BTreeSet<String> = JOB_KEYS
+            .iter()
+            .chain(OPTIONAL_JOB_KEYS.iter())
+            .map(|k| k.to_string())
+            .collect();
+        let missing: BTreeSet<String> = expected.difference(&keys).cloned().collect();
+        let extra: BTreeSet<String> = keys.difference(&allowed).cloned().collect();
+        if !missing.is_empty() || !extra.is_empty() {
+            let diff: BTreeSet<String> = missing.into_iter().chain(extra).collect();
             return Err(format!("job-{idx}:bad-keys:{}", sorted_keys_repr(&diff)));
+        }
+        if let Some(raw) = desc.get("memory_mb") {
+            match raw.trim().parse::<i64>() {
+                Ok(value) if value > 0 => {}
+                _ => return Err(format!("job-{idx}:bad-memory-mb:{raw}")),
+            }
         }
         let job_id = desc.get("id").cloned().unwrap_or_default();
         if !safe_id(&job_id) {
@@ -362,6 +378,9 @@ pub fn prepare_prebuilt_job(
         child_work_final.to_string_lossy().to_string(),
     );
     desc.insert("cleanup".to_string(), "1".to_string());
+    if let Some(value) = job.get("memory_mb") {
+        desc.insert("memory_mb".to_string(), value.py_str());
+    }
     let info = J::obj([
         ("kind", J::str("plugin")),
         ("job_dir", J::str(job_dir.to_string_lossy().to_string())),
@@ -488,6 +507,9 @@ pub fn prepare_obligation_job(
     desc.insert("isolation".to_string(), isolation_v.clone());
     desc.insert("workdir".to_string(), workdir_v);
     desc.insert("cleanup".to_string(), "1".to_string());
+    if let Some(value) = job.get("memory_mb") {
+        desc.insert("memory_mb".to_string(), value.py_str());
+    }
     let info = J::obj([
         ("kind", J::str("obligation")),
         ("job_dir", J::str(job_dir.to_string_lossy().to_string())),
@@ -954,6 +976,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
                 "sealed_clean_batch: refused: server missing {}",
                 server_bin.display()
             );
+            return 3;
+        }
+        if let Err(reason) = worker_cgroup::probe_delegated_parent() {
+            eprintln!("sealed_clean_batch: refused: {reason}");
             return 3;
         }
         socket_path = workdir.join("batch.sock");

@@ -1,0 +1,22 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.136.9 refresh of fixtures that pin the committed sealed-clean image manifest/meta digests and the red-team freeze-digest excerpt after the fork server gained cgroup v2 per-child memory isolation and the arm/x86 images were rebuilt deterministically. The math_state_snapshot bench output and report are refreshed separately in research/fixture-refresh-manifest-t11_136_5_9_mss.json because the snapshot and state digests also incorporate the image witness pins, so they moved on an actual bench rerun.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_7c/acceleration_policy/check_manifest_ok.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/check_manifest_ok.stdout",
+      "reason": "T11.136.9: the sealed-clean fork-server image manifests were rebuilt with the cgroup v2 per-child memory isolation server, moving the arm manifest freeze_digest to 53c2fc99c4f42511b0b35055f5b623c5abfe00251a0d2b6cdc09ed07bc7cd30c and manifest_sha256 to c8b5dbf8a387c1fc0f475d482a9675a431ab8ab580d316352faa451f44d6eae0; refreshed from the native acceleration_policy check-manifest stdout on the current manifest."
+    },
+    {
+      "target": "tests/fixtures/t11_131_6g/image/expected.json",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/t11_131_6g_image_expected.json",
+      "reason": "T11.136.9: the synthetic sealed-clean image build fixture includes the current tools/sealed_clean_fork_server.ml source, whose cgroup v2 isolation edits changed the build freeze_digest (6d5af5af...) and manifest/meta SHA-256s (3c1d5647..., 5dbd2842...); refreshed from the native sealed_clean_image build on the fixture allowlist and synthetic gen tree; all audit refusal cases are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_7d/math_state_snapshot/validate_policy.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/fixture_sources/validate_policy.stdout",
+      "reason": "T11.136.9: validate-policy prints the committed arm manifest SHA-256 and freeze_digest, which moved to c8b5dbf8... and 53c2fc99... after the deterministic cgroup-isolation image rebuild; layers, tiers and prohibited-theorem counts are unchanged."
+    }
+  ]
+}

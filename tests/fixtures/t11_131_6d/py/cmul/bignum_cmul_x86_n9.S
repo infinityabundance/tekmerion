@@ -77,6 +77,116 @@ bignum_cmul_x86_n9:
 	adc	rdx, 0	// add carry-out to high limb 8
 	mov	rbp, rdx	// next carry after limb 8
 	mov	[rdi+64], rax	// store product limb 8
+	mov	rax, [rdi]	// L_0
+	add	rax, rbp	// L_0 + H
+	mov	[rdi], rax	// store folded limb 0
+	mov	rax, [rdi+8]	// L_1
+	adc	rax, 0	// L_1 + fold carry
+	mov	[rdi+8], rax	// store folded limb 1
+	mov	rax, [rdi+16]	// L_2
+	adc	rax, 0	// L_2 + fold carry
+	mov	[rdi+16], rax	// store folded limb 2
+	mov	rax, [rdi+24]	// L_3
+	adc	rax, 0	// L_3 + fold carry
+	mov	[rdi+24], rax	// store folded limb 3
+	mov	rax, [rdi+32]	// L_4
+	adc	rax, 0	// L_4 + fold carry
+	mov	[rdi+32], rax	// store folded limb 4
+	mov	rax, [rdi+40]	// L_5
+	adc	rax, 0	// L_5 + fold carry
+	mov	[rdi+40], rax	// store folded limb 5
+	mov	rax, [rdi+48]	// L_6
+	adc	rax, 0	// L_6 + fold carry
+	mov	[rdi+48], rax	// store folded limb 6
+	mov	rax, [rdi+56]	// L_7
+	adc	rax, 0	// L_7 + fold carry
+	mov	[rdi+56], rax	// store folded limb 7
+	mov	rax, [rdi+64]	// L_8
+	adc	rax, 0	// L_8 + fold carry
+	mov	[rdi+64], rax	// store folded limb 8
+	mov	rcx, 0	// clear carry capture
+	adc	rcx, 0	// C = fold carry out
+	mov	rax, [rdi]	// X_0
+	add	rax, rcx	// X_0 + C
+	mov	[rdi], rax	// store Z_0
+	mov	rax, [rdi+8]	// X_1
+	adc	rax, 0	// X_1 + Z carry
+	mov	[rdi+8], rax	// store Z_1
+	mov	rax, [rdi+16]	// X_2
+	adc	rax, 0	// X_2 + Z carry
+	mov	[rdi+16], rax	// store Z_2
+	mov	rax, [rdi+24]	// X_3
+	adc	rax, 0	// X_3 + Z carry
+	mov	[rdi+24], rax	// store Z_3
+	mov	rax, [rdi+32]	// X_4
+	adc	rax, 0	// X_4 + Z carry
+	mov	[rdi+32], rax	// store Z_4
+	mov	rax, [rdi+40]	// X_5
+	adc	rax, 0	// X_5 + Z carry
+	mov	[rdi+40], rax	// store Z_5
+	mov	rax, [rdi+48]	// X_6
+	adc	rax, 0	// X_6 + Z carry
+	mov	[rdi+48], rax	// store Z_6
+	mov	rax, [rdi+56]	// X_7
+	adc	rax, 0	// X_7 + Z carry
+	mov	[rdi+56], rax	// store Z_7
+	mov	rax, [rdi+64]	// X_8
+	adc	rax, 0	// X_8 + Z carry
+	mov	[rdi+64], rax	// store Z_8
+	mov	rax, [rdi]	// Z_0
+	add	rax, 1	// D_0 = Z_0 + 1
+	mov	r8, rax
+	mov	rax, [rdi+8]	// Z_1
+	adc	rax, 0	// D_1 = Z_1 + carry
+	mov	r9, rax
+	mov	rax, [rdi+16]	// Z_2
+	adc	rax, 0	// D_2 = Z_2 + carry
+	mov	r10, rax
+	mov	rax, [rdi+24]	// Z_3
+	adc	rax, 0	// D_3 = Z_3 + carry
+	mov	r11, rax
+	mov	rax, [rdi+32]	// Z_4
+	adc	rax, 0	// D_4 = Z_4 + carry
+	mov	r12, rax
+	mov	rax, [rdi+40]	// Z_5
+	adc	rax, 0	// D_5 = Z_5 + carry
+	mov	r13, rax
+	mov	rax, [rdi+48]	// Z_6
+	adc	rax, 0	// D_6 = Z_6 + carry
+	mov	r14, rax
+	mov	rax, [rdi+56]	// Z_7
+	adc	rax, 0	// D_7 = Z_7 + carry
+	mov	r15, rax
+	mov	rax, [rdi+64]	// Z_8
+	adc	rax, 0	// D_8 = Z_8 + carry
+	mov	rbx, rax
+	mov	rax, [rdi]	// Z_0
+	cmovc	rax, r8	// if Z == p select Z+1 (== 0)
+	mov	[rdi], rax	// store result limb 0
+	mov	rax, [rdi+8]	// Z_1
+	cmovc	rax, r9	// if Z == p select Z+1 (== 0)
+	mov	[rdi+8], rax	// store result limb 1
+	mov	rax, [rdi+16]	// Z_2
+	cmovc	rax, r10	// if Z == p select Z+1 (== 0)
+	mov	[rdi+16], rax	// store result limb 2
+	mov	rax, [rdi+24]	// Z_3
+	cmovc	rax, r11	// if Z == p select Z+1 (== 0)
+	mov	[rdi+24], rax	// store result limb 3
+	mov	rax, [rdi+32]	// Z_4
+	cmovc	rax, r12	// if Z == p select Z+1 (== 0)
+	mov	[rdi+32], rax	// store result limb 4
+	mov	rax, [rdi+40]	// Z_5
+	cmovc	rax, r13	// if Z == p select Z+1 (== 0)
+	mov	[rdi+40], rax	// store result limb 5
+	mov	rax, [rdi+48]	// Z_6
+	cmovc	rax, r14	// if Z == p select Z+1 (== 0)
+	mov	[rdi+48], rax	// store result limb 6
+	mov	rax, [rdi+56]	// Z_7
+	cmovc	rax, r15	// if Z == p select Z+1 (== 0)
+	mov	[rdi+56], rax	// store result limb 7
+	mov	rax, [rdi+64]	// Z_8
+	cmovc	rax, rbx	// if Z == p select Z+1 (== 0)
+	mov	[rdi+64], rax	// store result limb 8
 	ret
 .size bignum_cmul_x86_n9, .-bignum_cmul_x86_n9
 

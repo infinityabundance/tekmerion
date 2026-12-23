@@ -1,0 +1,2352 @@
+{
+  "algorithm_and_literature_baselines": [
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Markowitz sparse rational elimination",
+      "implementation": "tools/sparse_linear_cert.rs",
+      "implementation_status": "implemented_in_repo_and_measured",
+      "measured_evidence": [
+        "research/receipts/xcii733-sparse-linear-benchmark.json",
+        "research/receipts/xcii733-adaptive-sparse-linear-certificate.md"
+      ],
+      "notes": "Measured against committed legacy finder and internal variants in XCII.733; isolated tool medians, no HOL/kernel claim."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Bareiss fraction-free elimination",
+      "implementation": "tools/sparse_linear_cert.rs",
+      "implementation_status": "implemented_in_repo_and_measured",
+      "measured_evidence": [
+        "research/receipts/xcii733-sparse-linear-benchmark.json",
+        "research/receipts/xcii733-adaptive-sparse-linear-certificate.md"
+      ],
+      "notes": "Measured in XCII.733; slower than legacy on the committed montmul_n4 fixture and faster than legacy on the synthetic stress fixtures. No external Bareiss library used."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Dense exact rational Gaussian elimination (internal naive baseline)",
+      "implementation": "tools/sparse_linear_cert.rs",
+      "implementation_status": "implemented_in_repo_and_measured_internal_baseline",
+      "measured_evidence": [
+        "research/receipts/xcii733-sparse-linear-benchmark.json"
+      ],
+      "notes": "Internal naive baseline, not a historical committed dense implementation (stated in XCII.733)."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Modular elimination + CRT/rational reconstruction",
+      "implementation": "tools/sparse_linear_cert.rs",
+      "implementation_status": "implemented_in_repo_and_measured",
+      "measured_evidence": [
+        "research/receipts/xcii733-sparse-linear-benchmark.json",
+        "research/receipts/xcii733-adaptive-sparse-linear-certificate.md"
+      ],
+      "notes": "Speculative modular path is always checked by exact rational residual verification. Distinct from Dixon p-adic lifting; no p-adic lifting is implemented or benchmarked."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Dixon p-adic lifting",
+      "implementation": null,
+      "implementation_status": "reference_only_not_implemented_or_measured",
+      "measured_evidence": [],
+      "notes": "No implementation, imported code, or measured comparison in this repository; listed only as a literature/algorithm reference."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Wiedemann / block Wiedemann black-box linear algebra",
+      "implementation": null,
+      "implementation_status": "reference_only_not_implemented_or_measured",
+      "measured_evidence": [],
+      "notes": "No implementation, imported code, or measured comparison; listed only as a literature/algorithm reference."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "LinBox / FLINT / GMP / M4RI",
+      "implementation": null,
+      "implementation_status": "reference_only_not_imported_or_benchmarked",
+      "measured_evidence": [],
+      "notes": "Not imported, not inspected, and not benchmarked here; no external performance is claimed."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Equality saturation / egg",
+      "implementation": null,
+      "implementation_status": "reference_only_not_benchmarked_in_this_report",
+      "measured_evidence": [],
+      "notes": "No e-graph/equality-saturation performance benchmark is included; listed only as a literature reference without external performance claims."
+    },
+    {
+      "external_code_imported": false,
+      "external_performance_claimed": false,
+      "family": "Verified computation (exact native/certificate checking)",
+      "implementation": "tools/native_arith_check.rs; tools/sparse_linear_cert.rs exact residual verifier",
+      "implementation_status": "implemented_in_repo_and_measured_internal",
+      "measured_evidence": [
+        "research/receipts/xcii730-native-arith-certificate-check.md",
+        "research/receipts/xcii733-sparse-linear-benchmark.json",
+        "research/receipts/xcii735-sealed-performance-gate-report.json"
+      ],
+      "notes": "Internal exact verification measured (XCII.730 median 1.9064 ms per CLI verify; XCII.733 exact replay; XCII.735 independent gate verification). No external verified-computation system imported or benchmarked."
+    }
+  ],
+  "definitions": {
+    "like_for_like": "same workload, same measurement scope and same component; non-like-for-like comparisons are reported with explicit scope qualifiers and do not establish a matched target",
+    "memory_reduction_fraction": "(baseline - current) / baseline (higher is better)",
+    "speedup": "baseline_measurement / current_measurement (higher is better)",
+    "status": [
+      "achieved_stretch",
+      "achieved_initial",
+      "gap",
+      "null",
+      "unmeasured",
+      "blocked"
+    ]
+  },
+  "generated_by": "tools/performance_ambitions_report.py",
+  "limits": [
+    "Aggregates existing committed measurements only; no new performance run was executed and no unmeasured number is imputed.",
+    "Isolated Rust/Python/tool timings are not HOL Light or kernel timings; no HOL/kernel speedup is claimed.",
+    "Non-like-for-like cross-scope comparisons (different task, helper set, process scope or receipt run) are labelled and do not establish matched targets.",
+    "Internal prototype baselines (full_recompute, dense rational, own fixed vectors) are not historical committed solvers or external libraries.",
+    "No external code (LinBox/FLINT/GMP/M4RI/egg, Wiedemann, Dixon p-adic, etc.) was imported, inspected or benchmarked; no external performance is claimed.",
+    "Peak memory values are per-process VmHWM where stated, not aggregate tree memory; cap.sh remains the process-tree safety control.",
+    "No coverage, reserve, admission, soundness, trusted-base or G3-closure claim is made; proof exposure log remains 0 lines.",
+    "Bibliographic literature names are references only; no network lookup was performed and no external citation verification is claimed here."
+  ],
+  "metrics": [
+    {
+      "additional_measurements": [
+        {
+          "description": "ARM warm trivial child (fork + FD close + chdir + Dynlink load + exit)",
+          "id": "xcii722_warm_trivial_child",
+          "samples": 1,
+          "scope": "warm_child",
+          "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#warm trivial child",
+          "status": "informational",
+          "unit": "s",
+          "value": 0.00312
+        },
+        {
+          "description": "ARM warm decode child (includes define_from_elf + ARM_MK_EXEC_RULE)",
+          "id": "xcii722_warm_decode_child",
+          "samples": 1,
+          "scope": "warm_child",
+          "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#warm decode child",
+          "status": "informational",
+          "unit": "s",
+          "value": 0.459166
+        },
+        {
+          "description": "ARM warm server parent init in XCII.723 bounded-batch run",
+          "id": "xcii723_parent_init_arm",
+          "samples": 1,
+          "scope": "cold_parent_init",
+          "source": "research/receipts/xcii723-bounded-parallel-sealed-batch.md#parent init",
+          "status": "informational",
+          "unit": "s",
+          "value": 31.230825
+        },
+        {
+          "baseline_s": 582.105,
+          "current_s": 6.707,
+          "description": "MONT_SELECT_MOD/MONT_CORRECTION family proof time before vs after generic instantiation",
+          "id": "xcii729_family_proof",
+          "reported_speedup": 86.791,
+          "scope": "cold_before_after",
+          "source": "research/receipts/xcii729-width-generic-instantiation.json#baseline/after/speedups",
+          "status": "informational",
+          "unit": "s"
+        }
+      ],
+      "blockers": [
+        "The XCII.721 639.58 s development startup includes development target-family Mont_help/Dev_moduli helper replay that sealed-clean mode refuses by policy; it is not a like-for-like sealed baseline.",
+        "Single-obligation warm capture pays parent initialization once and is 0.955 s slower than cold (honest null for a single obligation); no stretch-target measurement exists."
+      ],
+      "honest_nulls": [
+        "XCII.722: single-obligation warm vs cold is a null for a single obligation (parent init paid once).",
+        "No like-for-like same-task kernel-startup speedup reaches the initial or stretch target; only non-like-for-like component/proof-load/amortized comparisons reach the initial target (see observation rows)."
+      ],
+      "label": "Kernel startup",
+      "metric": "kernel_startup",
+      "observations": [
+        {
+          "baseline": {
+            "label": "dev-corpus environment startup/helper loading",
+            "samples": 1,
+            "source": "research/receipts/xcii721-sealed-check-profile.json#buckets.environment_startup_and_helper_loading",
+            "unit": "s",
+            "value": 639.5797739028931
+          },
+          "current": {
+            "label": "sealed-clean ARM parent init (selftest)",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#parent init on arm",
+            "unit": "s",
+            "value": 32.33155
+          },
+          "description": "Development width-4 environment startup vs sealed-clean ARM parent init",
+          "id": "xcii721_dev_vs_xcii722_sealed_clean_arm_parent_init",
+          "notes": [
+            "Receipt XCII.722 explicitly says this comparison is component-wise, not like-for-like, and that the development Mont_help helper replay is excluded by sealed policy."
+          ],
+          "scope": {
+            "kind": "cold",
+            "like_for_like": false,
+            "qualifier": "XCII.721 dev-corpus width-4 ARM capture includes the development target-family Mont_help helper replay; sealed-clean parent init is allowlisted foundational kernel+prelude initialization only; component-wise, not like-for-like"
+          },
+          "speedup_ratio": 19.781909,
+          "status": "achieved_initial",
+          "workload_class": "different_workload_component"
+        },
+        {
+          "baseline": {
+            "samples": 1,
+            "source": "research/receipts/xcii721-sealed-check-profile.json#buckets.environment_startup_and_helper_loading",
+            "unit": "s",
+            "value": 639.5797739028931
+          },
+          "current": {
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#sealed-clean x86 parent init",
+            "unit": "s",
+            "value": 54.754115
+          },
+          "description": "Development width-4 environment startup vs sealed-clean x86 parent init",
+          "id": "xcii721_dev_vs_xcii722_sealed_clean_x86_parent_init",
+          "notes": [
+            "Cross-architecture and cross-workload component comparison; not a matched same-task speedup."
+          ],
+          "scope": {
+            "kind": "cold",
+            "like_for_like": false,
+            "qualifier": "Component-wise non-like-for-like comparison; x86 parent init from XCII.722 ready wall"
+          },
+          "speedup_ratio": 11.680944,
+          "status": "achieved_initial",
+          "workload_class": "different_workload_component"
+        },
+        {
+          "baseline": {
+            "label": "cold single-obligation outer cap",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.044
+          },
+          "current": {
+            "label": "warm single-obligation outer cap",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.999
+          },
+          "description": "Single arm.bignum_add sealed-clean capture: cold vs warm server (single obligation)",
+          "extra": {
+            "honest_null_single_obligation": true
+          },
+          "id": "xcii722_single_cold_vs_warm_capture_arm",
+          "notes": [
+            "Receipt XCII.722 calls this an honest null for a single obligation: warm is 0.955 s slower; parent init is paid once."
+          ],
+          "scope": {
+            "kind": "cold_vs_warm_total",
+            "like_for_like": true,
+            "qualifier": "Same task/answer/object; one cold capture vs one warm server capture; parent init is still paid once for a single obligation"
+          },
+          "speedup_ratio": 0.974188,
+          "status": "gap",
+          "workload_class": "single_obligation_capture"
+        },
+        {
+          "baseline": {
+            "label": "cold arm.bignum_add capture",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.044
+          },
+          "current": {
+            "label": "warm arm.bignum_add child (no parent init)",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#warm real obligation child",
+            "unit": "s",
+            "value": 2.701792
+          },
+          "description": "Warm second-or-later obligation child wall vs cold single-obligation capture",
+          "id": "xcii722_warm_additional_obligation_child_vs_cold_capture",
+          "notes": [
+            "Realized only when one warm parent serves multiple obligations; a single obligation shows the honest null above."
+          ],
+          "scope": {
+            "kind": "warm_child",
+            "like_for_like": false,
+            "qualifier": "Warm child wall excludes the once-per-session parent init; compared to a cold single-obligation capture that includes init. Amortized additional-obligation view, not a single-obligation total."
+          },
+          "speedup_ratio": 13.340775,
+          "status": "achieved_initial",
+          "workload_class": "amortized_additional_obligation"
+        },
+        {
+          "baseline": {
+            "samples": 1,
+            "source": "research/receipts/xcii729-width-generic-instantiation.json#baseline.timed_load_cap_elapsed_s",
+            "unit": "s",
+            "value": 622.596
+          },
+          "current": {
+            "samples": 1,
+            "source": "research/receipts/xcii729-width-generic-instantiation.json#after.timed_load_cap_elapsed_s",
+            "unit": "s",
+            "value": 42.274
+          },
+          "description": "Instrumented native library/proof load before vs after width-generic instantiation",
+          "extra": {
+            "reported_speedup": 14.728
+          },
+          "id": "xcii729_timed_library_load_before_after",
+          "notes": [
+            "Supporting proof-library-load measurement; the report counts it as non-like-for-like for kernel startup. Receipt XCII.729 also records total proof time and family proof time speedups in related_measurements."
+          ],
+          "scope": {
+            "kind": "cold_load",
+            "like_for_like": false,
+            "qualifier": "Same scratch instrumentation and committed sources before/after; measures proof-library load, not full process/sealed capture startup"
+          },
+          "speedup_ratio": 14.727634,
+          "status": "achieved_initial",
+          "workload_class": "library_proof_load"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": true,
+        "initial_met_like_for_like": false,
+        "status_best_any_scope": "achieved_initial",
+        "status_best_like_for_like": "gap",
+        "status_by_workload_class": {
+          "amortized_additional_obligation": "achieved_initial",
+          "different_workload_component": "achieved_initial",
+          "library_proof_load": "achieved_initial",
+          "single_obligation_capture": "gap"
+        },
+        "status_counts": {
+          "achieved_initial": 4,
+          "achieved_stretch": 0,
+          "blocked": 0,
+          "gap": 1,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": false,
+        "stretch_met_like_for_like": false
+      },
+      "targets": {
+        "initial": 10.0,
+        "kind": "speedup",
+        "stretch": 100.0
+      },
+      "unmeasured": [
+        "No per-module split of sealed-clean parent initialization.",
+        "No x86 real-obligation warm child measurement equivalent to ARM arm.bignum_add child."
+      ]
+    },
+    {
+      "additional_measurements": [
+        {
+          "description": "Isolated CLI peak RSS per solver and fixture (VmHWM, includes process start/parsing)",
+          "id": "xcii733_isolated_rss_by_solver",
+          "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve",
+          "status": "informational",
+          "unit": "KiB",
+          "values": {
+            "fold4": {
+              "auto": 3156,
+              "bareiss": 3168,
+              "dense": 3176,
+              "legacy": null,
+              "markowitz": 3172,
+              "modular": 3180
+            },
+            "montmul_n4": {
+              "auto": 6172,
+              "bareiss": 6116,
+              "dense": 6424,
+              "legacy": null,
+              "markowitz": 6100,
+              "modular": 6160
+            },
+            "synthetic_rational_20": {
+              "auto": 3388,
+              "bareiss": 3360,
+              "dense": 3400,
+              "legacy": null,
+              "markowitz": 3356,
+              "modular": 3332
+            },
+            "synthetic_sparse_120": {
+              "auto": 4772,
+              "bareiss": 4796,
+              "dense": 4932,
+              "legacy": null,
+              "markowitz": 4780,
+              "modular": 4760
+            }
+          }
+        },
+        {
+          "canonical_certificate_bytes": 22023,
+          "description": "Canonical certificate size vs rendered ring term",
+          "id": "xcii730_certificate_size",
+          "payload_bytes": 21944,
+          "rendered_ring_term_bytes": 10080,
+          "source": "research/receipts/xcii730-native-arith-certificate-check.md#certificate size",
+          "status": "informational"
+        }
+      ],
+      "blockers": [
+        "Stretch target is not reached on the committed fixtures for the adaptive auto path or for Markowitz (see observation rows): both remain at `achieved_initial`.",
+        "No like-for-like native checker vs in-process reconstruction speedup is shown at mixed scope (see observation row).",
+        "All XCII.730/733 timings are isolated Rust tool measurements, not HOL/kernel proof time."
+      ],
+      "honest_nulls": [
+        "Legacy isolated RSS is null in XCII.733; no memory comparison against legacy is claimed.",
+        "Synthetic stress systems use fewer iterations than the committed fixtures (see sample column); their speedups are scoped accordingly."
+      ],
+      "label": "Exact certificate",
+      "metric": "exact_certificate",
+      "observations": [
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 18.674557
+          },
+          "current": {
+            "label": "auto (auto:markowitz)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[montmul_n4].results[auto].median_ms",
+            "unit": "ms",
+            "value": 1.073297
+          },
+          "description": "montmul_n4 (224x124, nnz 420): auto vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": true,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "auto:markowitz",
+            "verified": true
+          },
+          "id": "xcii733_montmul_n4_auto_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 17.399245,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 18.674557
+          },
+          "current": {
+            "label": "markowitz (markowitz)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[montmul_n4].results[markowitz].median_ms",
+            "unit": "ms",
+            "value": 0.873264
+          },
+          "description": "montmul_n4 (224x124, nnz 420): markowitz vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "markowitz",
+            "verified": true
+          },
+          "id": "xcii733_montmul_n4_markowitz_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 21.384778,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 18.674557
+          },
+          "current": {
+            "label": "bareiss (bareiss)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[montmul_n4].results[bareiss].median_ms",
+            "unit": "ms",
+            "value": 55.85156
+          },
+          "description": "montmul_n4 (224x124, nnz 420): bareiss vs committed legacy finder",
+          "extra": {
+            "eliminations": 28347,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "bareiss",
+            "verified": true
+          },
+          "id": "xcii733_montmul_n4_bareiss_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 0.334361,
+          "status": "gap",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 18.674557
+          },
+          "current": {
+            "label": "modular (modular)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[montmul_n4].results[modular].median_ms",
+            "unit": "ms",
+            "value": 10.518279
+          },
+          "description": "montmul_n4 (224x124, nnz 420): modular vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 8,
+            "solver": "modular",
+            "verified": true
+          },
+          "id": "xcii733_montmul_n4_modular_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 1.775438,
+          "status": "gap",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 18.674557
+          },
+          "current": {
+            "label": "dense (dense)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[montmul_n4].results[dense].median_ms",
+            "unit": "ms",
+            "value": 2.432803
+          },
+          "description": "montmul_n4 (224x124, nnz 420): dense vs committed legacy finder",
+          "extra": {
+            "eliminations": 29539,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "dense",
+            "verified": true
+          },
+          "id": "xcii733_montmul_n4_dense_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 7.676148,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1.464431
+          },
+          "current": {
+            "label": "auto (auto:markowitz)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[fold4].results[auto].median_ms",
+            "unit": "ms",
+            "value": 0.057222
+          },
+          "description": "fold4 (26x11, nnz 43): auto vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": true,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "auto:markowitz",
+            "verified": true
+          },
+          "id": "xcii733_fold4_auto_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 25.592097,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1.464431
+          },
+          "current": {
+            "label": "markowitz (markowitz)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[fold4].results[markowitz].median_ms",
+            "unit": "ms",
+            "value": 0.050218
+          },
+          "description": "fold4 (26x11, nnz 43): markowitz vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "markowitz",
+            "verified": true
+          },
+          "id": "xcii733_fold4_markowitz_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 29.161476,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1.464431
+          },
+          "current": {
+            "label": "bareiss (bareiss)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[fold4].results[bareiss].median_ms",
+            "unit": "ms",
+            "value": 0.206209
+          },
+          "description": "fold4 (26x11, nnz 43): bareiss vs committed legacy finder",
+          "extra": {
+            "eliminations": 233,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "bareiss",
+            "verified": true
+          },
+          "id": "xcii733_fold4_bareiss_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 7.101683,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1.464431
+          },
+          "current": {
+            "label": "modular (modular)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[fold4].results[modular].median_ms",
+            "unit": "ms",
+            "value": 1.839736
+          },
+          "description": "fold4 (26x11, nnz 43): modular vs committed legacy finder",
+          "extra": {
+            "eliminations": 0,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 8,
+            "solver": "modular",
+            "verified": true
+          },
+          "id": "xcii733_fold4_modular_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 0.796001,
+          "status": "gap",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1.464431
+          },
+          "current": {
+            "label": "dense (dense)",
+            "samples": 10,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[fold4].results[dense].median_ms",
+            "unit": "ms",
+            "value": 0.223361
+          },
+          "description": "fold4 (26x11, nnz 43): dense vs committed legacy finder",
+          "extra": {
+            "eliminations": 299,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "dense",
+            "verified": true
+          },
+          "id": "xcii733_fold4_dense_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 10 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 6.556342,
+          "status": "achieved_initial",
+          "workload_class": "committed_fixture"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1140.244901
+          },
+          "current": {
+            "label": "auto (auto:modular)",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_sparse_120].results[auto].median_ms",
+            "unit": "ms",
+            "value": 1.10973
+          },
+          "description": "synthetic_sparse_120 (120x120, nnz 294): auto vs committed legacy finder",
+          "extra": {
+            "eliminations": 543,
+            "fill_ins": 232,
+            "is_primary_auto": true,
+            "markowitz_estimate": 543,
+            "primes": 1,
+            "solver": "auto:modular",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_sparse_120_auto_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 1 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 1027.49759,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1140.244901
+          },
+          "current": {
+            "label": "markowitz (markowitz)",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_sparse_120].results[markowitz].median_ms",
+            "unit": "ms",
+            "value": 14.026993
+          },
+          "description": "synthetic_sparse_120 (120x120, nnz 294): markowitz vs committed legacy finder",
+          "extra": {
+            "eliminations": 543,
+            "fill_ins": 232,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "markowitz",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_sparse_120_markowitz_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 1 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 81.289333,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1140.244901
+          },
+          "current": {
+            "label": "bareiss (bareiss)",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_sparse_120].results[bareiss].median_ms",
+            "unit": "ms",
+            "value": 9.169633
+          },
+          "description": "synthetic_sparse_120 (120x120, nnz 294): bareiss vs committed legacy finder",
+          "extra": {
+            "eliminations": 20134,
+            "fill_ins": 232,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "bareiss",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_sparse_120_bareiss_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 1 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 124.350113,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1140.244901
+          },
+          "current": {
+            "label": "modular (modular)",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_sparse_120].results[modular].median_ms",
+            "unit": "ms",
+            "value": 0.989185
+          },
+          "description": "synthetic_sparse_120 (120x120, nnz 294): modular vs committed legacy finder",
+          "extra": {
+            "eliminations": 543,
+            "fill_ins": 232,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 1,
+            "solver": "modular",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_sparse_120_modular_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 1 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 1152.711476,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 1140.244901
+          },
+          "current": {
+            "label": "dense (dense)",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_sparse_120].results[dense].median_ms",
+            "unit": "ms",
+            "value": 31.168525
+          },
+          "description": "synthetic_sparse_120 (120x120, nnz 294): dense vs committed legacy finder",
+          "extra": {
+            "eliminations": 17219,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "dense",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_sparse_120_dense_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 1 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 36.583217,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 631.462109
+          },
+          "current": {
+            "label": "auto (auto:modular)",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_rational_20].results[auto].median_ms",
+            "unit": "ms",
+            "value": 1.926404
+          },
+          "description": "synthetic_rational_20 (20x20, nnz 326): auto vs committed legacy finder",
+          "extra": {
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "is_primary_auto": true,
+            "markowitz_estimate": 1984,
+            "primes": 1,
+            "solver": "auto:modular",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_rational_20_auto_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 3 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 327.793188,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 631.462109
+          },
+          "current": {
+            "label": "markowitz (markowitz)",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_rational_20].results[markowitz].median_ms",
+            "unit": "ms",
+            "value": 80.060107
+          },
+          "description": "synthetic_rational_20 (20x20, nnz 326): markowitz vs committed legacy finder",
+          "extra": {
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "markowitz",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_rational_20_markowitz_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 3 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 7.88735,
+          "status": "achieved_initial",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 631.462109
+          },
+          "current": {
+            "label": "bareiss (bareiss)",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_rational_20].results[bareiss].median_ms",
+            "unit": "ms",
+            "value": 4.768605
+          },
+          "description": "synthetic_rational_20 (20x20, nnz 326): bareiss vs committed legacy finder",
+          "extra": {
+            "eliminations": 2421,
+            "fill_ins": 44,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "bareiss",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_rational_20_bareiss_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 3 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 132.42072,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 631.462109
+          },
+          "current": {
+            "label": "modular (modular)",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_rational_20].results[modular].median_ms",
+            "unit": "ms",
+            "value": 1.915743
+          },
+          "description": "synthetic_rational_20 (20x20, nnz 326): modular vs committed legacy finder",
+          "extra": {
+            "eliminations": 1969,
+            "fill_ins": 44,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 1,
+            "solver": "modular",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_rational_20_modular_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 3 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 329.617339,
+          "status": "achieved_stretch",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "legacy_current_path committed finder",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].in_process_bench.results[legacy].median_ms",
+            "unit": "ms",
+            "value": 631.462109
+          },
+          "current": {
+            "label": "dense (dense)",
+            "samples": 3,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[synthetic_rational_20].results[dense].median_ms",
+            "unit": "ms",
+            "value": 91.202751
+          },
+          "description": "synthetic_rational_20 (20x20, nnz 326): dense vs committed legacy finder",
+          "extra": {
+            "eliminations": 2725,
+            "fill_ins": 0,
+            "is_primary_auto": false,
+            "markowitz_estimate": 0,
+            "primes": 0,
+            "solver": "dense",
+            "verified": true
+          },
+          "id": "xcii733_synthetic_rational_20_dense_vs_legacy",
+          "notes": [
+            "Same committed fixture and in-process harness; legacy isolated RSS is explicitly null."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 3 iteration(s); isolated Rust tool, not HOL/kernel"
+          },
+          "speedup_ratio": 6.923718,
+          "status": "achieved_initial",
+          "workload_class": "synthetic_stress"
+        },
+        {
+          "baseline": {
+            "label": "existing find_certificate in process",
+            "samples": 30,
+            "source": "research/receipts/xcii730-native-arith-certificate-check.md#existing find_certificate in process median",
+            "unit": "ms",
+            "value": 18.0287
+          },
+          "current": {
+            "label": "native checker CLI verify subprocess",
+            "samples": 200,
+            "source": "research/receipts/xcii730-native-arith-certificate-check.md#native checker CLI verify median",
+            "unit": "ms",
+            "value": 1.9064
+          },
+          "description": "Native certificate checker CLI verify vs existing find_certificate search (same committed fixture)",
+          "extra": {
+            "existing_find_p95_ms": 18.7136,
+            "native_verify_p95_ms": 2.0223
+          },
+          "id": "xcii730_native_verify_vs_existing_find",
+          "notes": [
+            "Compared operation differs: verify checks a supplied certificate; find_certificate searches for one.",
+            "Certificate size cost: canonical 22023 B (payload 21944 B) vs rendered ring term 10080 B."
+          ],
+          "scope": {
+            "kind": "mixed_in_process_and_subprocess",
+            "like_for_like": false,
+            "qualifier": "Native verify is a CLI subprocess that skips search; existing find_certificate performs the search in process. Not like-for-like."
+          },
+          "speedup_ratio": 9.456935,
+          "status": "achieved_initial",
+          "workload_class": "checker_vs_search"
+        },
+        {
+          "baseline": {
+            "label": "existing exact reconstruction check in process",
+            "samples": 30,
+            "source": "research/receipts/xcii730-native-arith-certificate-check.md#existing exact reconstruction check in process median",
+            "unit": "ms",
+            "value": 1.7371
+          },
+          "current": {
+            "label": "native checker CLI verify subprocess",
+            "samples": 200,
+            "source": "research/receipts/xcii730-native-arith-certificate-check.md#native checker CLI verify median",
+            "unit": "ms",
+            "value": 1.9064
+          },
+          "description": "Native checker CLI verify vs existing exact reconstruction check (same committed fixture)",
+          "id": "xcii730_native_verify_vs_existing_reconstruction_check",
+          "notes": [
+            "No like-for-like process-matched checker speedup is measured; the CLI verify is slower than the in-process reconstruction check at this scope."
+          ],
+          "scope": {
+            "kind": "mixed_in_process_and_subprocess",
+            "like_for_like": false,
+            "qualifier": "Native verify includes CLI process launch; existing reconstruction check is in process. Different process scope, so not like-for-like."
+          },
+          "speedup_ratio": 0.911194,
+          "status": "gap",
+          "workload_class": "checker_vs_checker"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": true,
+        "initial_met_like_for_like": true,
+        "status_best_any_scope": "achieved_stretch",
+        "status_best_like_for_like": "achieved_stretch",
+        "status_by_workload_class": {
+          "checker_vs_checker": "gap",
+          "checker_vs_search": "achieved_initial",
+          "committed_fixture": "achieved_initial",
+          "synthetic_stress": "achieved_stretch"
+        },
+        "status_counts": {
+          "achieved_initial": 10,
+          "achieved_stretch": 8,
+          "blocked": 0,
+          "gap": 4,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": true,
+        "stretch_met_like_for_like": true
+      },
+      "targets": {
+        "initial": 3.0,
+        "kind": "speedup",
+        "stretch": 30.0
+      },
+      "unmeasured": [
+        "Legacy finder isolated peak RSS is explicitly null (in-process only).",
+        "Dixon p-adic, Wiedemann/block Wiedemann, LinBox/FLINT/GMP/M4RI are not implemented/benchmarked here."
+      ]
+    },
+    {
+      "additional_measurements": [
+        {
+          "description": "Instruction-effect and unchanged-prefix simulation cache hit/reuse rates (isolated decoder/effect model, 6 real committed objects)",
+          "effect_decoder_calls": 275,
+          "effect_hit_rate_total": 0.48694,
+          "effect_hits": 261,
+          "effect_lookups": 536,
+          "equivalence_ok": true,
+          "id": "xcii724_instruction_sim_cache",
+          "prefix_routine_hit_rate_total": 0.666667,
+          "prefix_step_reuse_rate_pass2": 1.0,
+          "source": "research/receipts/xcii724-instruction-sim-cache-report.json#totals/passes/equivalence_ok",
+          "status": "informational_not_wired_to_kernel"
+        },
+        {
+          "description": "Lemma/obligation incremental re-check reuse counts (isolated demo, 291 cached obligations+lemmas)",
+          "id": "xcii725_lemma_cache_reuse",
+          "reuse_savings": {
+            "cached_obligations_and_lemmas": 291,
+            "cold_rechecker_calls": 291,
+            "incremental_artifact_rechecker_calls": 3,
+            "incremental_artifact_rechecker_calls_avoided": 288,
+            "incremental_lemma_rechecker_calls": 2,
+            "incremental_lemma_rechecker_calls_avoided": 289,
+            "warm_rechecker_calls": 0,
+            "warm_rechecker_calls_avoided": 291
+          },
+          "source": "research/receipts/xcii725-lemma-cache-demo-report.json#reuse_savings",
+          "status": "informational_not_relationship_discovery"
+        }
+      ],
+      "blockers": [
+        "Stretch target is not reached on any measured fixture (see observation rows).",
+        "fold4_missing_terminal is below the initial target (see observation row).",
+        "Baseline is the prototype's own full_recompute mode, not a historical committed solver; no HOL/kernel discovery timing is measured."
+      ],
+      "honest_nulls": [
+        "Zero-addition base fixtures are not speed-benchmarked; full_recompute is an internal prototype baseline.",
+        "XCII.725 lemma-cache reuse is re-checking reuse, not relationship discovery, and is reported separately."
+      ],
+      "label": "Relationship discovery",
+      "metric": "relationship_discovery",
+      "observations": [
+        {
+          "baseline": {
+            "label": "full_recompute median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.full_recompute.ms.median",
+            "unit": "ms",
+            "value": 0.792984
+          },
+          "current": {
+            "label": "incremental median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.incremental.ms.median",
+            "unit": "ms",
+            "value": 0.460844
+          },
+          "description": "fold4_missing_terminal (10x26, 1 step(s)): incremental DSFB vs prototype full_recompute baseline",
+          "extra": {
+            "accepted_count": 1,
+            "certificate_digests_equal": true,
+            "isolated_cli_peak_rss_kb": 3084,
+            "ops_reduction_factor": 1.804545,
+            "rejected_irrelevant": 3
+          },
+          "id": "xcii734_fold4_missing_terminal_incremental_vs_full_recompute",
+          "notes": [
+            "Operation-count reduction factor 1.804545x; certificate digests equal = true."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 8 iteration(s), warmup 1; baseline is the prototype's own full_recompute mode, not a historical solver"
+          },
+          "speedup_ratio": 1.720719,
+          "status": "gap",
+          "workload_class": "committed_logical_fixture"
+        },
+        {
+          "baseline": {
+            "label": "full_recompute median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.full_recompute.ms.median",
+            "unit": "ms",
+            "value": 35.361208
+          },
+          "current": {
+            "label": "incremental median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.incremental.ms.median",
+            "unit": "ms",
+            "value": 5.670771
+          },
+          "description": "montmul_n4_missing_net_top (116x224, 7 step(s)): incremental DSFB vs prototype full_recompute baseline",
+          "extra": {
+            "accepted_count": 7,
+            "certificate_digests_equal": true,
+            "isolated_cli_peak_rss_kb": 4256,
+            "ops_reduction_factor": 7.060824,
+            "rejected_irrelevant": 48
+          },
+          "id": "xcii734_montmul_n4_missing_net_top_incremental_vs_full_recompute",
+          "notes": [
+            "Operation-count reduction factor 7.060824x; certificate digests equal = true."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 8 iteration(s), warmup 1; baseline is the prototype's own full_recompute mode, not a historical solver"
+          },
+          "speedup_ratio": 6.235696,
+          "status": "achieved_initial",
+          "workload_class": "committed_logical_fixture"
+        },
+        {
+          "baseline": {
+            "label": "full_recompute median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.full_recompute.ms.median",
+            "unit": "ms",
+            "value": 56.017459
+          },
+          "current": {
+            "label": "incremental median",
+            "samples": 8,
+            "source": "research/receipts/xcii734-incremental-dsfb-benchmark.json#systems[].in_process_bench.incremental.ms.median",
+            "unit": "ms",
+            "value": 5.77742
+          },
+          "description": "montmul_n4_missing_net_top12 (112x224, 12 step(s)): incremental DSFB vs prototype full_recompute baseline",
+          "extra": {
+            "accepted_count": 12,
+            "certificate_digests_equal": true,
+            "isolated_cli_peak_rss_kb": 4316,
+            "ops_reduction_factor": 11.071871,
+            "rejected_irrelevant": 101
+          },
+          "id": "xcii734_montmul_n4_missing_net_top12_incremental_vs_full_recompute",
+          "notes": [
+            "Operation-count reduction factor 11.071871x; certificate digests equal = true."
+          ],
+          "scope": {
+            "kind": "in_process_median",
+            "like_for_like": true,
+            "qualifier": "In-process median of 8 iteration(s), warmup 1; baseline is the prototype's own full_recompute mode, not a historical solver"
+          },
+          "speedup_ratio": 9.695929,
+          "status": "achieved_initial",
+          "workload_class": "committed_logical_fixture"
+        },
+        {
+          "baseline": {
+            "label": "full_recompute warm median",
+            "samples": 15,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.cold_and_warm_benchmarks_reported.evidence.warm.full_recompute.ms.median",
+            "unit": "ms",
+            "value": 53.903819
+          },
+          "current": {
+            "label": "incremental warm median",
+            "samples": 15,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.cold_and_warm_benchmarks_reported.evidence.warm.incremental.ms.median",
+            "unit": "ms",
+            "value": 5.501493
+          },
+          "description": "montmul_n4_missing_net_top12: warm bench incremental vs full_recompute (gate report)",
+          "id": "xcii735_warm_median_incremental_vs_full_recompute",
+          "notes": [
+            "Gate reports operation-count reduction 11.071871x and certificate digests equal."
+          ],
+          "scope": {
+            "kind": "warm_in_process",
+            "like_for_like": true,
+            "qualifier": "In-process tool bench with warmup 2 and 15 iterations; baseline is prototype full_recompute mode"
+          },
+          "speedup_ratio": 9.798035,
+          "status": "achieved_initial",
+          "workload_class": "committed_logical_fixture"
+        },
+        {
+          "baseline": {
+            "label": "full_recompute cold",
+            "samples": 1,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.cold_and_warm_benchmarks_reported.evidence.cold.baseline.elapsed_s",
+            "unit": "s",
+            "value": 0.050195
+          },
+          "current": {
+            "label": "incremental cold",
+            "samples": 1,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.cold_and_warm_benchmarks_reported.evidence.cold.optimized.elapsed_s",
+            "unit": "s",
+            "value": 0.006162
+          },
+          "description": "montmul_n4_missing_net_top12: cold first fresh process per mode",
+          "id": "xcii735_cold_fresh_process_incremental_vs_full_recompute",
+          "notes": [
+            "Cold single fresh-process measurement; see the 11-pair paired fresh-process statistic below."
+          ],
+          "scope": {
+            "kind": "cold",
+            "like_for_like": true,
+            "qualifier": "Cold first fresh process invocation per mode; single cold run per mode in gate evidence"
+          },
+          "speedup_ratio": 8.145894,
+          "status": "achieved_initial",
+          "workload_class": "committed_logical_fixture"
+        },
+        {
+          "baseline": {
+            "label": "paired baseline median",
+            "samples": 11,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.improvement_statistically_supported.evidence.median_baseline_ms",
+            "unit": "ms",
+            "value": 50.78
+          },
+          "current": {
+            "label": "paired optimized median",
+            "samples": 11,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.improvement_statistically_supported.evidence.median_optimized_ms",
+            "unit": "ms",
+            "value": 6.184
+          },
+          "description": "montmul_n4_missing_net_top12: paired fresh-process speedup (11 pairs, exact sign test)",
+          "extra": {
+            "sign_test_two_sided_p": 0.0009765625
+          },
+          "id": "xcii735_paired_fresh_process_median_speedup",
+          "notes": [
+            "Paired median speedup 8.145894x (ratio of paired medians is not necessarily the reported paired statistic); min 7.572554x, max 8.399474x; positive 11, negative 0, ties 0; sign-test p=0.0009765625; ops reduction 11.071871x."
+          ],
+          "scope": {
+            "kind": "cold_paired",
+            "like_for_like": true,
+            "qualifier": "11 paired fresh-process runs with deterministic alternating order; median paired speedup with exact two-sided sign test"
+          },
+          "speedup_ratio": 8.145894,
+          "status": "achieved_initial",
+          "workload_class": "committed_logical_fixture"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": true,
+        "initial_met_like_for_like": true,
+        "status_best_any_scope": "achieved_initial",
+        "status_best_like_for_like": "achieved_initial",
+        "status_by_workload_class": {
+          "committed_logical_fixture": "achieved_initial"
+        },
+        "status_counts": {
+          "achieved_initial": 5,
+          "achieved_stretch": 0,
+          "blocked": 0,
+          "gap": 1,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": false,
+        "stretch_met_like_for_like": false
+      },
+      "targets": {
+        "initial": 3.0,
+        "kind": "speedup",
+        "stretch": 20.0
+      },
+      "unmeasured": [
+        "No relationship-discovery measurement on real kernel captures or wider/real systems beyond the three committed logical fixtures.",
+        "No parallel or cross-task relationship transfer measurement."
+      ]
+    },
+    {
+      "additional_measurements": [
+        {
+          "description": "Warm bench process peak RSS in XCII.735 gate",
+          "id": "xcii735_warm_process_peak_rss",
+          "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.peak_memory_measured.evidence.values.warm_bench_process_kb",
+          "status": "informational",
+          "unit": "KiB",
+          "value": 5852
+        },
+        {
+          "description": "Maximum peak RSS across XCII.735 gate values",
+          "id": "xcii735_max_peak_rss",
+          "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.peak_memory_measured.evidence.max_kb",
+          "status": "informational",
+          "unit": "KiB",
+          "value": 5852
+        },
+        {
+          "baseline_bytes": "2239181",
+          "current_bytes": 1742276,
+          "description": "Committed Mont_help image bytes before vs after generic instantiation (artifact size, not peak RSS)",
+          "id": "xcii729_image_size_reduction",
+          "reduction_percent": 22.191373,
+          "source": "research/receipts/xcii729-width-generic-instantiation.json#identity.image_bytes_before/after",
+          "status": "informational_artifact_size_not_peak_memory"
+        }
+      ],
+      "blockers": [
+        "No matched measured pair reaches the initial or stretch reduction target (see observation rows for the measured gaps).",
+        "Legacy finder isolated RSS is explicitly null in XCII.733; no matched legacy memory reduction is measured.",
+        "Cross-scope dev/sealed-clean process peaks include different workloads/helper scopes and are not matched reductions."
+      ],
+      "honest_nulls": [
+        "XCII.733 legacy isolated peak RSS is null; nothing is imputed.",
+        "XCII.729 image byte reduction is artifact size (see additional measurement), not runtime peak memory."
+      ],
+      "label": "Peak memory",
+      "metric": "peak_memory",
+      "observations": [
+        {
+          "baseline": {
+            "label": "full_recompute cold peak RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.peak_memory_measured.evidence.values.cold_baseline_kb",
+            "unit": "KiB",
+            "value": 4768
+          },
+          "current": {
+            "label": "incremental cold peak RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii735-sealed-performance-gate-report.json#fields.peak_memory_measured.evidence.values.cold_optimized_kb",
+            "unit": "KiB",
+            "value": 4292
+          },
+          "description": "montmul_n4_missing_net_top12 cold fresh-process peak RSS (VmHWM)",
+          "id": "xcii735_cold_incremental_vs_full_recompute_rss",
+          "notes": [
+            "Matched same-fixture cold pair; only reduction found in the measured set, below the initial -50% target."
+          ],
+          "reduction_fraction": 0.099832,
+          "reduction_percent": 9.983221,
+          "scope": {
+            "kind": "cold",
+            "like_for_like": true,
+            "qualifier": "Per-process VmHWM from fresh cold process per mode; not aggregate tree accounting"
+          },
+          "status": "gap",
+          "workload_class": "isolated_tool_cold"
+        },
+        {
+          "baseline": {
+            "label": "dense isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.dense.peak_rss_kb",
+            "unit": "KiB",
+            "value": 6424
+          },
+          "current": {
+            "label": "auto isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.auto.peak_rss_kb",
+            "unit": "KiB",
+            "value": 6172
+          },
+          "description": "montmul_n4: adaptive auto isolated CLI peak RSS vs internal dense rational baseline",
+          "id": "xcii733_montmul_n4_auto_vs_dense_isolated_rss",
+          "notes": [
+            "Legacy isolated RSS for this fixture is None (explicit null in XCII.733)."
+          ],
+          "reduction_fraction": 0.039228,
+          "reduction_percent": 3.92279,
+          "scope": {
+            "kind": "isolated_cli",
+            "like_for_like": true,
+            "qualifier": "One isolated solve subprocess per solver (VmHWM includes process start/parsing); baseline is the tool's own dense variant, not legacy"
+          },
+          "status": "gap",
+          "workload_class": "isolated_tool_solver_variant"
+        },
+        {
+          "baseline": {
+            "label": "dense isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.dense.peak_rss_kb",
+            "unit": "KiB",
+            "value": 3176
+          },
+          "current": {
+            "label": "auto isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.auto.peak_rss_kb",
+            "unit": "KiB",
+            "value": 3156
+          },
+          "description": "fold4: adaptive auto isolated CLI peak RSS vs internal dense rational baseline",
+          "id": "xcii733_fold4_auto_vs_dense_isolated_rss",
+          "notes": [
+            "Legacy isolated RSS for this fixture is None (explicit null in XCII.733)."
+          ],
+          "reduction_fraction": 0.006297,
+          "reduction_percent": 0.629723,
+          "scope": {
+            "kind": "isolated_cli",
+            "like_for_like": true,
+            "qualifier": "One isolated solve subprocess per solver (VmHWM includes process start/parsing); baseline is the tool's own dense variant, not legacy"
+          },
+          "status": "gap",
+          "workload_class": "isolated_tool_solver_variant"
+        },
+        {
+          "baseline": {
+            "label": "dense isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.dense.peak_rss_kb",
+            "unit": "KiB",
+            "value": 4932
+          },
+          "current": {
+            "label": "auto isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.auto.peak_rss_kb",
+            "unit": "KiB",
+            "value": 4772
+          },
+          "description": "synthetic_sparse_120: adaptive auto isolated CLI peak RSS vs internal dense rational baseline",
+          "id": "xcii733_synthetic_sparse_120_auto_vs_dense_isolated_rss",
+          "notes": [
+            "Legacy isolated RSS for this fixture is None (explicit null in XCII.733)."
+          ],
+          "reduction_fraction": 0.032441,
+          "reduction_percent": 3.24412,
+          "scope": {
+            "kind": "isolated_cli",
+            "like_for_like": true,
+            "qualifier": "One isolated solve subprocess per solver (VmHWM includes process start/parsing); baseline is the tool's own dense variant, not legacy"
+          },
+          "status": "gap",
+          "workload_class": "isolated_tool_solver_variant"
+        },
+        {
+          "baseline": {
+            "label": "dense isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.dense.peak_rss_kb",
+            "unit": "KiB",
+            "value": 3400
+          },
+          "current": {
+            "label": "auto isolated RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii733-sparse-linear-benchmark.json#systems[].isolated_cli_solve.auto.peak_rss_kb",
+            "unit": "KiB",
+            "value": 3388
+          },
+          "description": "synthetic_rational_20: adaptive auto isolated CLI peak RSS vs internal dense rational baseline",
+          "id": "xcii733_synthetic_rational_20_auto_vs_dense_isolated_rss",
+          "notes": [
+            "Legacy isolated RSS for this fixture is None (explicit null in XCII.733)."
+          ],
+          "reduction_fraction": 0.003529,
+          "reduction_percent": 0.352941,
+          "scope": {
+            "kind": "isolated_cli",
+            "like_for_like": true,
+            "qualifier": "One isolated solve subprocess per solver (VmHWM includes process start/parsing); baseline is the tool's own dense variant, not legacy"
+          },
+          "status": "gap",
+          "workload_class": "isolated_tool_solver_variant"
+        },
+        {
+          "baseline": {
+            "label": "XCII.721 profiling capture peak RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii721-sealed-check-profile.json#cap_summaries.kernel.max_process_vmhwm_kb",
+            "unit": "KiB",
+            "value": 360164
+          },
+          "current": {
+            "label": "XCII.729 real capture peak RSS",
+            "samples": 1,
+            "source": "research/receipts/xcii729-width-generic-instantiation.md#peak RSS of the dev-corpus capture",
+            "unit": "KiB",
+            "value": 344080
+          },
+          "description": "Dev width-4 capture peak process RSS: XCII.721 profiling answer vs XCII.729 real capture",
+          "id": "xcii721_dev_profile_vs_xcii729_dev_capture_peak_rss",
+          "notes": [
+            "Non-like-for-like cross-receipt observation; shown for completeness, not counted as a matched gain."
+          ],
+          "reduction_fraction": 0.044657,
+          "reduction_percent": 4.465743,
+          "scope": {
+            "kind": "cold",
+            "like_for_like": false,
+            "qualifier": "Different receipt runs/answers/instrumentation; both dev width-4 captures but not a controlled matched pair"
+          },
+          "status": "gap",
+          "workload_class": "cross_receipt_dev_capture"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": false,
+        "initial_met_like_for_like": false,
+        "status_best_any_scope": "gap",
+        "status_best_like_for_like": "gap",
+        "status_by_workload_class": {
+          "cross_receipt_dev_capture": "gap",
+          "isolated_tool_cold": "gap",
+          "isolated_tool_solver_variant": "gap"
+        },
+        "status_counts": {
+          "achieved_initial": 0,
+          "achieved_stretch": 0,
+          "blocked": 0,
+          "gap": 6,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": false,
+        "stretch_met_like_for_like": false
+      },
+      "targets": {
+        "initial_fraction": 0.5,
+        "initial_percent": 50.0,
+        "kind": "memory_reduction",
+        "stretch_fraction": 0.9,
+        "stretch_percent": 90.0
+      },
+      "unmeasured": [
+        "No aggregate process-tree memory measurement (VmHWM is per process; cap.sh caps one process).",
+        "No matched sealed-clean same-task cold/warm peak-memory pair."
+      ]
+    },
+    {
+      "additional_measurements": [
+        {
+          "description": "x86 sealed-clean warm capture outer cap (no x86 cold capture in receipt)",
+          "id": "xcii722_x86_warm_capture",
+          "samples": 1,
+          "scope": "warm",
+          "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#x86 warm outer cap",
+          "status": "informational_no_baseline",
+          "unit": "s",
+          "value": 60.271
+        },
+        {
+          "description": "Sealed-clean cold real-obligation captures (single run each, no development baseline in receipt)",
+          "id": "xcii727_cold_real_obligations",
+          "points": [
+            {
+              "cold_wall_s": 42.214115,
+              "theorem": "P_TOMONT_REAL_P384_CORRECT"
+            },
+            {
+              "cold_wall_s": 37.214071,
+              "theorem": "P_TOMONT_REAL_P521_CORRECT"
+            },
+            {
+              "cold_wall_s": 70.171509,
+              "theorem": "P_TOMONT_REAL_X86_P384_CORRECT"
+            }
+          ],
+          "scope": "cold",
+          "source": "research/receipts/xcii727-sealed-clean-tomont-reclose.md#cold_wall_s",
+          "status": "informational_no_baseline",
+          "unit": "s"
+        },
+        {
+          "batch_wall_s": 2.709335,
+          "child_walls_s": [
+            2.666041,
+            2.652739
+          ],
+          "derived_concurrency_ratio": 1.963131,
+          "description": "Real 2-obligation arm.bignum_add batch: parent init, batch wall and child walls",
+          "id": "xcii723_real_two_obligation_batch",
+          "parent_init_s": 31.230825,
+          "source": "research/receipts/xcii723-bounded-parallel-sealed-batch.md#SEALED_CLEAN_BATCH_RESULT",
+          "status": "informational_derived_child_overlap",
+          "sum_child_walls_s": 5.31878
+        },
+        {
+          "description": "XCII.721 dev capture stages: total tactic, symbolic simulation, final justification, kernel peak RSS",
+          "hol_final_justification_s": 4.76161003112793,
+          "hol_symbolic_simulation_s": 5.764039993286133,
+          "hol_tactic_total_s": 13.137468099594116,
+          "id": "xcii721_dev_capture_stage_breakdown",
+          "kernel_peak_rss_kb": 360164,
+          "major_words_delta": 59541377,
+          "minor_words_delta": 2896913521,
+          "source": "research/receipts/xcii721-sealed-check-profile.json#buckets/gc_stats",
+          "status": "informational",
+          "tactic_gc_probes": 173
+        }
+      ],
+      "blockers": [
+        "No same-workload like-for-like end-to-end sealed acceleration reaches the initial or stretch target; only the cross-scope component comparison reaches the initial target and it is below stretch (see observation rows).",
+        "Matched single-obligation warm vs cold is slower (honest null for a single obligation).",
+        "No large-scale sealed end-to-end benchmark exists."
+      ],
+      "honest_nulls": [
+        "XCII.722 single-obligation warm vs cold is a null for a single obligation.",
+        "XCII.723 real 2-obligation batch has no measured serial batch baseline; only child overlap is reported."
+      ],
+      "label": "End-to-end sealed",
+      "metric": "end_to_end_sealed",
+      "observations": [
+        {
+          "baseline": {
+            "label": "dev width-4 outer capture",
+            "samples": 1,
+            "source": "research/receipts/xcii721-sealed-check-profiling.md#outer cap.sh elapsed_s",
+            "unit": "s",
+            "value": 656.391
+          },
+          "current": {
+            "label": "sealed-clean cold arm.bignum_add capture",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.044
+          },
+          "description": "XCII.721 dev width-4 outer capture wall vs XCII.722 sealed-clean cold arm.bignum_add capture",
+          "id": "xcii721_dev_outer_capture_vs_xcii722_sealed_clean_cold_capture",
+          "notes": [
+            "Receipt XCII.722 explicitly forbids loading the dev Mont_help helper in sealed-clean mode; the two endpoints are not the same workload."
+          ],
+          "scope": {
+            "kind": "cold_outer",
+            "like_for_like": false,
+            "qualifier": "Different task (dev width-4 montmul with Mont_help vs sealed-clean arm.bignum_add), different helper/image scope; component-level cross-scope comparison, not like-for-like"
+          },
+          "speedup_ratio": 18.210826,
+          "status": "achieved_initial",
+          "workload_class": "different_workload_component"
+        },
+        {
+          "baseline": {
+            "label": "cold end-to-end outer cap",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.044
+          },
+          "current": {
+            "label": "warm end-to-end outer cap",
+            "samples": 1,
+            "source": "research/receipts/xcii722-sealed-clean-image-fork-server.md#single-obligation real capture warm vs cold",
+            "unit": "s",
+            "value": 36.999
+          },
+          "description": "arm.bignum_add sealed-clean end-to-end capture: warm server vs cold (single obligation)",
+          "extra": {
+            "honest_null_single_obligation": true
+          },
+          "id": "xcii722_single_obligation_warm_vs_cold_total",
+          "notes": [
+            "Honest null for a single obligation; warm is 0.955 s slower."
+          ],
+          "scope": {
+            "kind": "cold_vs_warm_total",
+            "like_for_like": true,
+            "qualifier": "Same task/answer/object; parent init paid once; single obligation"
+          },
+          "speedup_ratio": 0.974188,
+          "status": "gap",
+          "workload_class": "single_obligation_capture"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": true,
+        "initial_met_like_for_like": false,
+        "status_best_any_scope": "achieved_initial",
+        "status_best_like_for_like": "gap",
+        "status_by_workload_class": {
+          "different_workload_component": "achieved_initial",
+          "single_obligation_capture": "gap"
+        },
+        "status_counts": {
+          "achieved_initial": 1,
+          "achieved_stretch": 0,
+          "blocked": 0,
+          "gap": 1,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": false,
+        "stretch_met_like_for_like": false
+      },
+      "targets": {
+        "initial": 5.0,
+        "kind": "speedup",
+        "stretch": 20.0
+      },
+      "unmeasured": [
+        "No x86 cold baseline paired with x86 warm capture.",
+        "No development baseline paired with XCII.727 private tomont cold captures."
+      ]
+    },
+    {
+      "additional_measurements": [
+        {
+          "batch_wall_s": 2.709335,
+          "child_walls_s": [
+            2.666041,
+            2.652739
+          ],
+          "derived_overlap_ratio": 1.963131,
+          "description": "Real 2-obligation arm.bignum_add batch: sum(child walls)/batch wall derived overlap",
+          "id": "xcii723_real_two_obligation_batch_overlap",
+          "max_workers": 2,
+          "source": "research/receipts/xcii723-bounded-parallel-sealed-batch.md#real two-obligation batch demo",
+          "status": "informational_no_serial_batch_baseline",
+          "sum_child_walls_s": 5.31878
+        }
+      ],
+      "blockers": [
+        "Initial 4x target is not reached by the measured 8-job decode demo: 3.837x (gap 0.163x).",
+        "Stretch 32x is not attempted; worker pool is bounded to 4 on this host by the stated 16 GiB budget and 4 GiB per-worker limit, with hard max 64.",
+        "No x86 batch throughput timing is measured; real 2-obligation batch has no serial batch baseline."
+      ],
+      "honest_nulls": [
+        "Real 2-obligation batch concurrency is only derived from child walls vs batch wall, not a measured serial-vs-parallel ratio.",
+        "No claim is made that 4 workers is a hardware limit; it is the configured memory-budget limit on this host."
+      ],
+      "label": "Multi-task throughput",
+      "metric": "multi_task_throughput",
+      "observations": [
+        {
+          "baseline": {
+            "label": "serial 8-job batch",
+            "samples": 1,
+            "source": "research/receipts/xcii723-bounded-parallel-sealed-batch.md#serial_wall_s",
+            "unit": "s",
+            "value": 1.723928
+          },
+          "current": {
+            "label": "parallel 8-job batch",
+            "samples": 1,
+            "source": "research/receipts/xcii723-bounded-parallel-sealed-batch.md#parallel_wall_s",
+            "unit": "s",
+            "value": 0.449264
+          },
+          "description": "8-job sealed-clean decode/warm-child demo: serial vs bounded parallel batch",
+          "extra": {
+            "interval_overlap": 4,
+            "job_count": 8,
+            "max_active": 4,
+            "max_workers": 4,
+            "parallel2_wall_s": 0.456067
+          },
+          "id": "xcii723_decode_batch_serial_vs_parallel",
+          "notes": [
+            "Reported speedup_serial_over_parallel=3.837x; second parallel repeat wall 0.456067 s; max_active=4, interval_overlap=4.",
+            "Demo children are decode/warm-child jobs, not full kernel obligations."
+          ],
+          "scope": {
+            "kind": "warm_child_batch",
+            "like_for_like": true,
+            "qualifier": "4 worker budget, max_active 4, 8-job deterministic decode/warm/mutate/scratch/alloc suite; repeated parallel digest identical"
+          },
+          "speedup_ratio": 3.837,
+          "status": "gap",
+          "workload_class": "decode_warm_child_demo"
+        }
+      ],
+      "summary": {
+        "initial_met_any_scope": false,
+        "initial_met_like_for_like": false,
+        "status_best_any_scope": "gap",
+        "status_best_like_for_like": "gap",
+        "status_by_workload_class": {
+          "decode_warm_child_demo": "gap"
+        },
+        "status_counts": {
+          "achieved_initial": 0,
+          "achieved_stretch": 0,
+          "blocked": 0,
+          "gap": 1,
+          "null": 0,
+          "unmeasured": 0
+        },
+        "stretch_met_any_scope": false,
+        "stretch_met_like_for_like": false
+      },
+      "targets": {
+        "initial": 4.0,
+        "kind": "speedup",
+        "stretch": 32.0
+      },
+      "unmeasured": [
+        "No full-kernel-obligation parallel throughput benchmark (the 8-job serial/parallel demo uses decode/warm children).",
+        "No measurement above 4 workers or at the 32x target scale."
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "bytes": 99941,
+      "path": "TODO.md",
+      "role": "targets-and-task-definition",
+      "sha256": "6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092"
+    },
+    {
+      "bytes": 47675,
+      "path": "research/todo-archive/T11.116.md",
+      "role": "targets-and-task-definition-archive",
+      "sha256": "505a65c67c8776e6c0eccb5636d78dea104f2c427f2557b008db79dea31d37d9"
+    },
+    {
+      "bytes": 64380,
+      "path": "research/receipts/xcii721-sealed-check-profile.json",
+      "role": "profile-json",
+      "sha256": "b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070"
+    },
+    {
+      "bytes": 23454,
+      "path": "research/receipts/xcii721-sealed-check-profiling.md",
+      "role": "profile-receipt",
+      "sha256": "1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b"
+    },
+    {
+      "bytes": 29243,
+      "path": "research/receipts/xcii722-sealed-clean-image-fork-server.md",
+      "role": "sealed-clean-fork-receipt",
+      "sha256": "28a892dd5c765734f5f06e7365cf41d3b64d1b885a101810b68b6c424a196f04"
+    },
+    {
+      "bytes": 22283,
+      "path": "research/receipts/xcii723-bounded-parallel-sealed-batch.md",
+      "role": "bounded-parallel-batch-receipt",
+      "sha256": "6f441a39ea794d0a9b6a96f89ca05d8d53a72c21c21d04105d8653e127e3b976"
+    },
+    {
+      "bytes": 5498,
+      "path": "research/receipts/xcii724-instruction-sim-cache-report.json",
+      "role": "instruction-cache-report",
+      "sha256": "3c71361bf4a01cfe4dd110620f5ea2f351aa598402e1254e20a8c7b0ab71f972"
+    },
+    {
+      "bytes": 5459,
+      "path": "research/receipts/xcii725-lemma-cache-demo-report.json",
+      "role": "lemma-cache-demo-report",
+      "sha256": "dffccbd6bef9f70438eb5fb90597a6623195ad38186cfb7330e3806e6dcf82a6"
+    },
+    {
+      "bytes": 21367,
+      "path": "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+      "role": "sealed-clean-cold-receipt",
+      "sha256": "fe6381bce9d76d3d46c50ebb4a14c670c1bae93810104bc4c64a955a1d06b61b"
+    },
+    {
+      "bytes": 3162,
+      "path": "research/receipts/xcii729-width-generic-instantiation.json",
+      "role": "width-generic-report",
+      "sha256": "71391e89cbe81eeb390d4c9914a920762b97fcf9530e2dab868c5e5965eb8469"
+    },
+    {
+      "bytes": 19742,
+      "path": "research/receipts/xcii729-width-generic-instantiation.md",
+      "role": "width-generic-receipt",
+      "sha256": "2f94d5a06b109f606202a04684cee7a93b673c940b5f00426614edb4ed84c8ae"
+    },
+    {
+      "bytes": 16394,
+      "path": "research/receipts/xcii730-native-arith-certificate-check.md",
+      "role": "native-arith-receipt",
+      "sha256": "47b3f0e7e060748a5dcc9df90f2ff55bb4d09812044c1f129f7d7c145784ff55"
+    },
+    {
+      "bytes": 23637,
+      "path": "research/receipts/xcii731-concrete-counterexample-failure-memory.md",
+      "role": "counterexample-receipt",
+      "sha256": "33648871ccb2772ea5c42b364971cb0ec1c6f8109ff391e7cb6c81810a94c470"
+    },
+    {
+      "bytes": 2437,
+      "path": "research/receipts/xcii732-sealed-safe-acceleration-firing-control.json",
+      "role": "firing-control-report",
+      "sha256": "d3de16ec2c1ce20d143986cbfd610310fa6cb0e4fec22b09b568431a50c0b4a6"
+    },
+    {
+      "bytes": 36379,
+      "path": "research/receipts/xcii733-sparse-linear-benchmark.json",
+      "role": "sparse-linear-benchmark",
+      "sha256": "9750115a3c04aada7d04cdfd17a51dc922fd9b05f4b05cdddf11efd8f06eaab1"
+    },
+    {
+      "bytes": 15837,
+      "path": "research/receipts/xcii734-incremental-dsfb-benchmark.json",
+      "role": "incremental-dsfb-benchmark",
+      "sha256": "dc42dfd7a47f4dfb492865123f1e7363df1e7fa36a8154b00e5b1c591076d09c"
+    },
+    {
+      "bytes": 104786,
+      "path": "research/receipts/xcii735-sealed-performance-gate-report.json",
+      "role": "sealed-performance-gate-report",
+      "sha256": "b69c02f73eef34150bd697614b5d511120e22a4e0656724dcfe54fba2f6ef616"
+    },
+    {
+      "bytes": 83643,
+      "path": "research/axis-a/lifecycle-perf-receipt.json",
+      "role": "lifecycle-perf-receipt",
+      "sha256": "e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6"
+    },
+    {
+      "bytes": 0,
+      "path": "research/axis-a/proof-consultations.jsonl",
+      "role": "proof-exposure-log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "receipt": "XCII.736",
+  "related_measurements": [
+    {
+      "id": "xcii724_instruction_effect_cache",
+      "receipt": "XCII.724",
+      "scope": "isolated cache layer; not wired into kernel replay",
+      "source": "research/receipts/xcii724-instruction-sim-cache-report.json",
+      "summary": "instruction-effect hit rate and unchanged-prefix reuse on 6 real committed objects",
+      "values": {
+        "effect_decoder_calls": 275,
+        "effect_hit_rate_total": 0.48694,
+        "effect_hits": 261,
+        "effect_lookups": 536,
+        "equivalence_ok": true,
+        "pass2_prefix_step_reuse_rate": 1.0,
+        "prefix_routine_hit_rate_total": 0.666667,
+        "prefix_step_reuse_rate_total": 0.501859
+      }
+    },
+    {
+      "id": "xcii725_lemma_cache",
+      "receipt": "XCII.725",
+      "scope": "isolated deterministic local re-checker; not relationship discovery or kernel proof",
+      "source": "research/receipts/xcii725-lemma-cache-demo-report.json",
+      "summary": "isolated lemma/obligation re-check reuse and incremental affected counts",
+      "values": {
+        "cached_obligations_and_lemmas": 291,
+        "cold_rechecker_calls": 291,
+        "incremental_artifact_rechecker_calls": 3,
+        "incremental_artifact_rechecker_calls_avoided": 288,
+        "incremental_lemma_rechecker_calls": 2,
+        "incremental_lemma_rechecker_calls_avoided": 289,
+        "warm_rechecker_calls": 0,
+        "warm_rechecker_calls_avoided": 291
+      }
+    },
+    {
+      "id": "xcii729_width_generic",
+      "receipt": "XCII.729",
+      "scope": "before/after proof-library instrumentation, not full sealed capture startup",
+      "source": "research/receipts/xcii729-width-generic-instantiation.json",
+      "summary": "width-generic instantiation proof-cost and timed-load speedups",
+      "values": {
+        "family_after_s": 6.707,
+        "family_before_s": 582.105,
+        "family_proof_x": 86.791,
+        "load_after_s": 42.274,
+        "load_before_s": 622.596,
+        "timed_load_x": 14.728,
+        "total_after_s": 11.104,
+        "total_before_s": 586.257,
+        "total_proof_x": 52.797
+      }
+    },
+    {
+      "id": "xcii731_counterexample_search",
+      "receipt": "XCII.731",
+      "scope": "ARM64 subset concrete model, bounded search; not a kernel speedup claim",
+      "source": "research/receipts/xcii731-concrete-counterexample-failure-memory.md",
+      "summary": "pre-kernel concrete counterexample detection/search timing",
+      "values": {
+        "correct_cases": 413,
+        "correct_median_ms": 8.8602,
+        "reject_detection_median_ms_max": 1.6331,
+        "reject_detection_median_ms_min": 0.1701,
+        "reject_total_median_ms_max": 3.0042,
+        "reject_total_median_ms_min": 1.766,
+        "repeat_runs": 100
+      }
+    },
+    {
+      "id": "xcii732_firing_control",
+      "receipt": "XCII.732",
+      "scope": "equivalence control, not performance speedup",
+      "source": "research/receipts/xcii732-sealed-safe-acceleration-firing-control.json",
+      "summary": "cached vs uncached firing control identical verdict rows",
+      "values": {
+        "matches_committed_report": true,
+        "matching_rows": 2,
+        "mismatching_rows": 0,
+        "rows": 2,
+        "verdict_identical": true
+      }
+    },
+    {
+      "id": "xcii739_lifecycle_instrumentation",
+      "receipt": "XCII.739",
+      "scope": "isolated standalone-tool instrumentation (sparse_linear_cert + incremental_dsfb on committed fixtures) and reused XCII.721 profile; not HOL/kernel timing",
+      "source": "research/axis-a/lifecycle-perf-receipt.json",
+      "summary": "stage-level lifecycle performance receipt: XCII.721 profile reuse plus two measured standalone-tool probe runs with allocation counts, matrix density, elimination fill-in, exact coefficient bit lengths, certificate sizes and honest tool-availability/cache-miss unmeasured labels",
+      "values": {
+        "cache_misses_status": "unmeasured",
+        "certificate_bytes": 2843,
+        "certificate_coefficient_bit_length_max": 449,
+        "fill_ins_fold4": 0,
+        "incremental_measured_stages": 9,
+        "incremental_ops_total_terms": 220,
+        "matrix_density_fold4": 0.15034965034965034,
+        "sparse_measured_stages": 9,
+        "tool_availability_recorded": 9,
+        "xcii721_partial_stages": 7
+      }
+    },
+    {
+      "id": "xcii735_gate_statistics",
+      "receipt": "XCII.735",
+      "scope": "isolated incremental-DSFB tool on committed logical fixture",
+      "source": "research/receipts/xcii735-sealed-performance-gate-report.json",
+      "summary": "gate 12-field result and paired improvement statistics",
+      "values": {
+        "gate_failed": 0,
+        "gate_no_claim": 0,
+        "gate_ok": true,
+        "gate_passed": 12,
+        "ops_reduction_factor": 11.071871,
+        "ops_terms_baseline": 41132,
+        "ops_terms_optimized": 3715,
+        "paired_max_speedup": 8.399474,
+        "paired_median_speedup": 8.145894,
+        "paired_min_speedup": 7.572554,
+        "paired_samples": 11,
+        "sign_test_p": 0.0009765625
+      }
+    }
+  ],
+  "schema": "tekmerion.performance-ambitions/1",
+  "targets_source": {
+    "path": "TODO.md",
+    "sha256": "7ed2fa9425b5bb0faa889d072525fd6be1e3955b4b111b4dfe7266f27c6dad1e",
+    "targets": {
+      "end_to_end_sealed": {
+        "initial": 5.0,
+        "kind": "speedup",
+        "stretch": 20.0
+      },
+      "exact_certificate": {
+        "initial": 3.0,
+        "kind": "speedup",
+        "stretch": 30.0
+      },
+      "kernel_startup": {
+        "initial": 10.0,
+        "kind": "speedup",
+        "stretch": 100.0
+      },
+      "multi_task_throughput": {
+        "initial": 4.0,
+        "kind": "speedup",
+        "stretch": 32.0
+      },
+      "peak_memory": {
+        "initial_fraction": 0.5,
+        "initial_percent": 50.0,
+        "kind": "memory_reduction",
+        "stretch_fraction": 0.9,
+        "stretch_percent": 90.0
+      },
+      "relationship_discovery": {
+        "initial": 3.0,
+        "kind": "speedup",
+        "stretch": 20.0
+      }
+    },
+    "task": "T11.116.17"
+  },
+  "task": "T11.116.17"
+}

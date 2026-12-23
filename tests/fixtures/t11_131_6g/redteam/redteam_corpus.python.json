@@ -68,13 +68,13 @@
       "target": "tools/math_state_snapshot.py:verify_snapshot"
     },
     {
-      "actual_outcome": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/aa141da31b51c1cb72f2fac44318e71a3fd9c3542a893be6da8c0a261685eb44.json: got=c947871ef65ff47bd31228223f9d5c0f24f025431774da0235895114908adab2",
+      "actual_outcome": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/46c200d181753c776e12619a17e55f5cc4521437aad1a80a528af49a1b533ebc.json: got=bce1f8a00a017bec9f44d991f22546b947a37898d42822f9e4d121a31a1876e7",
       "actual_rc": null,
       "attack": "contaminate a snapshot manifest with a trailing byte while restoring read-only mode",
       "category": "contaminated_snapshot",
       "command": "python3 -c 'import math_state_snapshot as ms; store.verify_snapshot(digest)'",
-      "evidence_excerpt": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/aa141da31b51c1cb72f2fac44318e71a3fd9c3542a893be6da8c0a261685eb44.json: got=c947871ef65ff47bd31228223f9d5c0f24f025431774da0235895114908adab2",
-      "evidence_sha256": "bf5a2e813407f820c3508eebabc77509077b23a2a671ecabb668cc24feac840c",
+      "evidence_excerpt": "SnapshotRefusal:snapshot-hash-mismatch: <TMP>/cs-snapshot/store/snapshots/46c200d181753c776e12619a17e55f5cc4521437aad1a80a528af49a1b533ebc.json: got=bce1f8a00a017bec9f44d991f22546b947a37898d42822f9e4d121a31a1876e7",
+      "evidence_sha256": "a3e7dc41a24c7e8890599801fb066c9e892eab8ffd30e86c07c3806eebd6920a",
       "expected_refusal": "snapshot verification refuses snapshot-hash-mismatch",
       "id": "cs-snapshot-manifest-tampered",
       "refused": true,

@@ -1,0 +1,17 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.136.9 refresh of the math_state_snapshot bench stdout and report fixtures after the deterministic cgroup-isolation sealed-clean arm image rebuild. Both fixtures embed the snapshot digest, state digest and image witness pins derived from the committed arm manifest; an actual native bench rerun with iterations=2 entries=2 after the rebuild produced the new snapshot/state digests and timings recorded here.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_7d/math_state_snapshot/bench.stdout",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/mss_bench.stdout",
+      "reason": "T11.136.9: after rebuilding the sealed-clean arm image with cgroup v2 per-child memory isolation, the arm manifest_sha256 moved to c8b5dbf8a387c1fc0f475d482a9675a431ab8ab580d316352faa451f44d6eae0 and freeze_digest to 53c2fc99c4f42511b0b35055f5b623c5abfe00251a0d2b6cdc09ed07bc7cd30c; because the snapshot creation witness embeds those pins and the state record embeds the snapshot digest, a fresh native bench run moved snapshot to a2c145d49bbe14054e13c19a35f83e042e8b06890f2d00327df8e34a21caff8f and state_digest to 35de9c3c3ae5d802155980532195807ca510b06d550f2e4c6a0cd4039d54b42f (timings are normalized by the test). Refreshed from the actual bench stdout of the current binary."
+    },
+    {
+      "target": "tests/fixtures/t11_131_7d/math_state_snapshot/bench_report.json",
+      "source": "research/receipts/t11_136_5_9_measurements/refresh_sources/mss_bench_report.json",
+      "reason": "T11.136.9: same deterministic image-pin change as bench.stdout moved fixture.snapshot_digest to a2c145d49bbe14054e13c19a35f83e042e8b06890f2d00327df8e34a21caff8f and restore_verdict_summary.state_digest to 35de9c3c3ae5d802155980532195807ca510b06d550f2e4c6a0cd4039d54b42f (the firing-control cold/restored digests moved with the state record, and the timing fields are normalized by the test); refreshed from the actual bench --out report of the current binary with entries=2 iterations=2."
+    }
+  ]
+}

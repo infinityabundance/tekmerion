@@ -31,37 +31,37 @@
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md provenance bytes/digest (now 99344 bytes sha256 c068b145a8d57f84b812e07b8cecb3b4d6abde56f4bb9cbf036a47279a9c4808), which changed the regenerated research/axis-a/lifecycle-perf-receipt.json digest pinned in the memory-ledger read-only infrastructure reference; refreshed from the native `memory_ledger build --root .` output. Schema, workloads and bytes are unchanged; only the recorded lifecycle reference digest moved."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md provenance bytes/digest (now 99344 bytes sha256 c068b145a8d57f84b812e07b8cecb3b4d6abde56f4bb9cbf036a47279a9c4808), which changed the regenerated research/axis-a/lifecycle-perf-receipt.json digest shown in the memory-ledger markdown reference; refreshed from the native `memory_ledger build --root .` output."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger build --root .` stdout."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the checked ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger check --root .` stdout."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the adjudicated ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger adjudicate --root .` stdout."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md bytes/digest and the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the performance-ambitions report provenance; refreshed from the native `performance_ambitions_report --root .` output (TODO provenance is normalized by the parity test, lifecycle digest is not)."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md",
-      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md bytes/digest and the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the performance-ambitions markdown provenance; refreshed from the native `performance_ambitions_report --root .` output."
+      "reason": "T11.136.5/.9 refresh: TODO.md progress notes changed TODO.md provenance (99941 bytes, sha256 6b17cf1be8eb26056e8ec966bded1e42734129a53fca82d10f4c14e0cab31092), moving research/axis-a/lifecycle-perf-receipt.json to sha256 e70737f3565992c5709f90d27b5c7b9988e962a5370963c006c11f635ffdc6e6 and the memory-ledger reference digest to 33bdde621c90ad849b01b66522bdfc799677bbabe818d0453cf7919313878893; refreshed from the native tools on the current tree."
     }
   ]
 }
