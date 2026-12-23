@@ -171,3 +171,11 @@ No evidence blob committed to git may be larger than **8 MB** (8 MiB =
 
 `TODO.md` is the single queue. The orchestrator dispatches one item, waits, verifies, marks it,
 and only then dispatches the next. Items are never worked in parallel.
+
+## 11. Rust only — Python execution is an instant failure
+
+- This is a Rust project. Never run `python`, `python3`, `pytest`, `pip`, `venv`, or any
+  script, test, hook, or tool that spawns Python — including frozen-oracle parity replays
+  or any existing Python harness. Do not edit, create, or rely on Python code.
+- A subagent brief must state this ban explicitly and bound every command with a timeout.
+- Any Python invocation is an instant failure regardless of result or convenience.
