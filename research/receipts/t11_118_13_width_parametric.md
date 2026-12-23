@@ -268,3 +268,27 @@ the acceptance clause "pushed/mirrored" is not performed by a subagent task.
   Light today (induction structure + certificates already exist), then connect
   to the bridge and re-run `dev_real_p384` before/after comparing kernel time
   and memory.
+
+## 9. Review tidy — 2026-12-23
+
+Addressed in `research/receipts/t11_118_13_lemma_tidy.md`:
+
+- `WEIGHTED_WORDLIST_WIDTH` is now stated/proved for arbitrary base `B`
+  against `bignum_of_wordlist_at`; the fixed-base prelude equality is a
+  separate `2 EXP 64` specialization and the exact mismatch/32-bit-half
+  applicability is explicit in Rust (`WEIGHTED_WORDLIST_GENERALITY_NOTE`) and
+  HOL (`WEIGHTED_WORDLIST_64_SPECIALIZATION`, `WEIGHTED_WORDLIST_32_HALVES`).
+- Real width-2 + width-4 -> width-6 composition is proved in HOL
+  (`TELESCOPE_ADD_COMPOSITION_WIDTH_2_4_6`, `TELESCOPE_ADD_REAL_2_4_6`, plus
+  `TELESCOPE_PROD_COMPOSITION_WIDTH_2_4_SHIFT`).
+- The ten statements are labelled hand-supplied under decision 0038
+  (`LEMMA_PROVENANCE` in the report; `origin=hand-supplied-decision-0038` in
+  the HOL check).
+- The discovery experiment (`run_discovery_experiment`, `--discovery`) hides
+  the ten lemmas and reports an honest negative: 16 own certificates are
+  anti-unified into one weighted-carry telescope, 0/10 exact matches,
+  schema-adjacent only to `telescope_add`; exact gap recorded in the receipt
+  and `discovery_experiment.json`.
+- Integration tests now 8 passed (including the discovery test); lib tests 2
+  passed; HOL runner 10 + 5 checks pass `hyps=0 mask=[1,2,3]`. Production /
+  bridge conversion remains blocked by T11.135.1/T11.137.2 WIP as above.

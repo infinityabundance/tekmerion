@@ -39,6 +39,10 @@ fn assert_no_special_cases(text: &str) {
 fn generic_lemmas_are_width_parametric_and_verified_once() {
     let (lemmas, _) = wp::build_generic_lemmas().expect("generic lemmas");
     assert_eq!(lemmas.len(), wp::Family::ALL.len());
+    assert_eq!(
+        wp::Family::WeightedWordlist.generic_statement(),
+        "forall B xs. weighted_sum(B, xs) = bignum_of_wordlist_at(B, xs)"
+    );
     for lemma in &lemmas {
         assert!(lemma.verified, "{}", lemma.id);
         assert_eq!(lemma.symbolic_width, "n");
@@ -54,6 +58,8 @@ fn generic_lemmas_are_width_parametric_and_verified_once() {
         assert!(lemma.symbolic_width.contains('b'));
         assert_no_special_cases(lemma.statement);
     }
+    assert!(wp::LEMMA_PROVENANCE.contains("hand-supplied"));
+    assert!(wp::WEIGHTED_WORDLIST_GENERALITY_NOTE.contains("bignum_of_wordlist_at"));
 
     // Deterministic operation reports.
     let first =
@@ -342,8 +348,27 @@ fn hol_width_lemmas_file_and_runner_carry_the_ten_bindings() {
         "TELESCOPE_ADD_COMPOSITION_WIDTH",
         "TELESCOPE_PROD_COMPOSITION_WIDTH",
     ];
+    let tidy_names = [
+        "WEIGHTED_WORDLIST_64_SPECIALIZATION",
+        "WEIGHTED_WORDLIST_32_HALVES",
+        "TELESCOPE_ADD_COMPOSITION_WIDTH_2_4_6",
+        "TELESCOPE_PROD_COMPOSITION_WIDTH_2_4_SHIFT",
+        "TELESCOPE_ADD_REAL_2_4_6",
+    ];
     assert!(!ml.contains("new_axiom"), "proof file must not add axioms");
-    for name in names {
+    assert!(
+        ml.contains("HAND-SUPPLIED STATEMENT (decision 0038"),
+        "proof file must label the ten statements as hand-supplied under decision 0038"
+    );
+    assert!(
+        ml.contains("bignum_of_wordlist_at"),
+        "proof file must contain the general-base fold"
+    );
+    assert!(
+        check.contains("hand-supplied-decision-0038"),
+        "check driver must label the ten statements as hand-supplied"
+    );
+    for name in names.iter().chain(tidy_names.iter()) {
         assert!(
             ml.contains(&format!("let {name} = prove(")),
             "missing HOL proof binding {name}"
@@ -354,12 +379,62 @@ fn hol_width_lemmas_file_and_runner_carry_the_ten_bindings() {
         );
     }
     assert!(
-        ml.matches(" = prove(").count() >= names.len(),
-        "the proof file must contain the ten width lemmas"
+        ml.matches(" = prove(").count() >= names.len() + tidy_names.len(),
+        "the proof file must contain the ten width lemmas and the tidy theorems"
     );
     assert!(runner.contains("tools/cap.sh"), "runner must be capped");
     assert!(
         runner.contains("===MONT_WIDTH_LEMMAS_OK (count=10)==="),
         "runner must fail closed on a missing OK marker"
+    );
+    assert!(
+        runner.contains("===MONT_WIDTH_TIDY_OK (count=5)==="),
+        "runner must fail closed on a missing tidy OK marker"
+    );
+}
+
+#[test]
+fn discovery_experiment_hides_hand_lemmas_and_reports_honest_negative() {
+    let experiment = wp::run_discovery_experiment().expect("discovery experiment");
+    assert!(experiment.hand_supplied_lemmas_hidden);
+    assert!(experiment.engine_certificates_verified);
+    assert_eq!(experiment.engine_certificates_collected, 16);
+    assert_eq!(experiment.engine_widths, vec![2, 3, 4, 5, 6, 7, 8, 9]);
+    assert_eq!(experiment.engine_anti_unified_instances, 16);
+    assert!(experiment.engine_induction_base_verified);
+    assert!(experiment.engine_induction_step_verified);
+    assert_eq!(experiment.hand_supplied_statement_count, 10);
+    assert_eq!(experiment.exact_statement_matches, 0);
+    assert!(experiment.matched_ids.is_empty());
+    assert_eq!(experiment.schema_adjacent_ids, vec!["telescope_add"]);
+    assert_eq!(experiment.statements.len(), 10);
+    assert!(experiment
+        .statements
+        .iter()
+        .filter(|entry| entry.id == "telescope_add")
+        .all(|entry| !entry.exact_match && entry.schema_adjacent));
+    assert!(experiment
+        .statements
+        .iter()
+        .filter(|entry| entry.id != "telescope_add")
+        .all(|entry| !entry.exact_match && !entry.schema_adjacent));
+    assert!(experiment.engine_row_pattern.contains("eq("));
+    assert!(experiment.engine_target_pattern.contains("telescope("));
+    assert!(experiment.honest_label.contains("negative"));
+    assert!(experiment.exact_gap.contains("0/10"));
+
+    let report = wp::discovery_experiment_json().expect("discovery json");
+    let first = json::encode(&report);
+    let second = json::encode(&wp::discovery_experiment_json().expect("again"));
+    assert_eq!(first, second);
+    assert_eq!(
+        report
+            .get("hand_supplied_lemmas_hidden")
+            .and_then(Json::as_bool),
+        Some(true)
+    );
+    assert_eq!(
+        report.get("exact_statement_matches").and_then(Json::as_u64),
+        Some(0)
     );
 }

@@ -40,6 +40,7 @@ fn main() -> ExitCode {
     let mut block_size = width_parametric::DEFAULT_BLOCK_SIZE;
     let mut iterations = 20usize;
     let mut ops_only = false;
+    let mut discovery_only = false;
     let mut out: Option<PathBuf> = None;
     let mut i = 0usize;
     while i < argv.len() {
@@ -47,12 +48,16 @@ fn main() -> ExitCode {
         match arg {
             "-h" | "--help" => {
                 println!(
-                    "usage: width_parametric [--widths 4,5,...] [--block-size N] [--iterations N] [--ops-only] [--out FILE]"
+                    "usage: width_parametric [--widths 4,5,...] [--block-size N] [--iterations N] [--ops-only] [--discovery] [--out FILE]"
                 );
                 return ExitCode::SUCCESS;
             }
             "--ops-only" => {
                 ops_only = true;
+                i += 1;
+            }
+            "--discovery" => {
+                discovery_only = true;
                 i += 1;
             }
             "--widths" | "--block-size" | "--iterations" | "--out" => {
@@ -91,6 +96,25 @@ fn main() -> ExitCode {
             other => {
                 eprintln!("width_parametric: unrecognized argument `{other}`");
                 return ExitCode::from(2);
+            }
+        }
+    }
+    if discovery_only {
+        match width_parametric::discovery_experiment_json() {
+            Ok(report) => {
+                let text = format!("{}\n", json::encode_pretty(&report, 2));
+                if let Some(path) = out {
+                    if let Err(error) = std::fs::write(&path, text.as_bytes()) {
+                        eprintln!("width_parametric: cannot write {}: {error}", path.display());
+                        return ExitCode::from(1);
+                    }
+                }
+                print!("{text}");
+                return ExitCode::SUCCESS;
+            }
+            Err(error) => {
+                eprintln!("width_parametric: {error}");
+                return ExitCode::from(1);
             }
         }
     }

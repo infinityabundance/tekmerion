@@ -163,5 +163,36 @@ purposes they carry **hand-supplied / hand-guided** domain content and are not
 claimed as discovered from the frozen primitives; their before/after operation
 counts measure the module's own declared algorithms, not real emitter or kernel
 proof steps, and the exact algebra was checked in Rust, not in HOL Light. This
-note records provenance only and does not change the frozen primitive set or
+notes provenance only and does not change the frozen primitive set or
 the checker declaration.
+
+### Ten HOL width-parametric lemmas — hand-supplied statements (2026-12-23 tidy)
+
+The ten statements in `research/dev-corpus/shared/mont_width_lemmas.ml`
+(`WEIGHTED_WORDLIST_WIDTH`, `SUM_WORD_LT_R_WIDTH`, `SELECT_SUM_WIDTH`,
+`TELESCOPE_ADD_WIDTH`, `TELESCOPE_PROD_WIDTH`, `EQ_TO_MONT_WIDTH`,
+`T_LT_2P_WIDTH`, `TV_REASSOC_WIDTH`, `TELESCOPE_ADD_COMPOSITION_WIDTH`,
+`TELESCOPE_PROD_COMPOSITION_WIDTH`) are **hand-supplied statements** under
+this decision. Their HOL proofs are new work in that file, but the statements
+themselves were written by hand from the committed per-width helpers and the
+Rust generic schemas and were **not engine-discovered**. Each statement is
+labelled in the proof file and reported by `mont_width_lemmas_check.ml` with
+`origin=hand-supplied-decision-0038`. This label does not change the frozen
+primitive set, the checker declaration, or any measured claim.
+
+The tidy `WEIGHTED_WORDLIST_WIDTH` row is stated for arbitrary base `B`
+against the generalized fold `bignum_of_wordlist_at B`; the prelude
+`bignum_of_wordlist` is definitionally base `2 EXP 64`, so the literal
+fixed-base equality holds only at `B = 2 EXP 64`
+(`WEIGHTED_WORDLIST_64_SPECIALIZATION`). 32-bit halves are `int64` subwords
+produced by `word_subword` and instantiate the same fold at `B = 2 EXP 32`
+(`WEIGHTED_WORDLIST_32_HALVES`). The composition real cases
+(`TELESCOPE_ADD_COMPOSITION_WIDTH_2_4_6` with `B^2`, `B^4`, `B^6`;
+`TELESCOPE_PROD_COMPOSITION_WIDTH_2_4_SHIFT` with `B^2`;
+`TELESCOPE_ADD_REAL_2_4_6` joining width-2 and width-4 telescopes into width
+6) are new proofs, not hand-supplied statement changes. The discovery
+experiment in `src/tools/width_parametric.rs` hides these ten lemmas and
+reports an honest negative: the engine generalises its own certificates into
+one weighted-carry telescope (schema-adjacent to `telescope_add` with
+opposite carry orientation and fixed base literal 10), matching 0/10 of the
+hand-supplied statements exactly.

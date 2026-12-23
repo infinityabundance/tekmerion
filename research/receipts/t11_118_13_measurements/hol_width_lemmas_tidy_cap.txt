@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=96 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2221011 rc=0 sampled_group_peak_rss_kb=13240 max_process_vmhwm_kb=13240 elapsed_s=0.425
+cap.sh: preflight memory available_gb=96 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2221193 rc=0 sampled_group_peak_rss_kb=27632 max_process_vmhwm_kb=13320 elapsed_s=0.153
+cap.sh: preflight memory available_gb=96 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2221314 rc=0 sampled_group_peak_rss_kb=28896 max_process_vmhwm_kb=22888 elapsed_s=0.239
+cap.sh: preflight memory available_gb=96 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2221435 rc=0 sampled_group_peak_rss_kb=158516 max_process_vmhwm_kb=158516 elapsed_s=30.764

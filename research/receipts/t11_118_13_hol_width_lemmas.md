@@ -18,7 +18,7 @@ The Rust generic statements are from `Family::generic_statement` and
 
 | Rust family | generic statement |
 |---|---|
-| `weighted_wordlist` | `forall B xs. weighted_sum(B, xs) = bignum_of_wordlist(xs)` |
+| `weighted_wordlist` | `forall B xs. weighted_sum(B, xs) = bignum_of_wordlist_at(B, xs)` (tidy 2026-12-23; original fixed-base statement retained as `WEIGHTED_WORDLIST_64_SPECIALIZATION` at `2 EXP 64`, with general-base mismatch recorded) |
 | `sum_word_lt_r` | `forall B xs. 1 < B /\ (!t <- xs. t < B) ==> weighted_sum(B, xs) < B^length(xs)` |
 | `select_sum` | `forall B xs. (!i < n. selected(i) = branch(i)) ==> weighted_selected_sum = weighted_branch_sum` |
 | `telescope_add` | `forall B v u c n. (!i < n. v(i) + B*c(i+1) = u(i) + c(i)) ==> sum_{i<n} B^i*v(i) + B^n*c(n) = sum_{i<n} B^i*u(i) + c(0)` |
@@ -220,3 +220,26 @@ todo_lint: OK TODO.md=99716 bytes limit=100000 index=research/todo-index.json ar
 at this receipt; the box closes only after the bridge connection and
 `dev_real_p384` before/after kernel time/memory measurement or its exact
 blocker, plus orchestrator verification/push.
+
+## 8. Review tidy 2026-12-23 — provenance, generality, real 2+4->6, discovery
+
+See `research/receipts/t11_118_13_lemma_tidy.md`. Summary:
+
+- All ten statements are labelled **hand-supplied statements under decision
+  0038** (HOL proofs new; statements not engine-discovered); the check driver
+  prints `origin=hand-supplied-decision-0038`.
+- `WEIGHTED_WORDLIST_WIDTH` is now general over base `B` against
+  `bignum_of_wordlist_at`; `WEIGHTED_WORDLIST_64_SPECIALIZATION` keeps the
+  `2 EXP 64` prelude equality and `WEIGHTED_WORDLIST_32_HALVES` proves the
+  `word_subword` 32-bit-half base-`2 EXP 32` instance. The definitional
+  base-`2 EXP 64` restriction of the prelude `bignum_of_wordlist` is recorded
+  explicitly (the literal equality is false at other bases).
+- New real composition theorems `TELESCOPE_ADD_COMPOSITION_WIDTH_2_4_6`
+  (`B^2`, `B^4`, `B^6`), `TELESCOPE_PROD_COMPOSITION_WIDTH_2_4_SHIFT`
+  (`B^2`) and `TELESCOPE_ADD_REAL_2_4_6` (width-2 + width-4 -> width-6)
+  are checked with `hyps=0`, mask `[1,2,3]`; the capped runner emits both
+  `MONT_WIDTH_LEMMAS_OK (count=10)` and `MONT_WIDTH_TIDY_OK (count=5)`.
+- The discovery experiment hides the ten lemmas: the engine generalises its
+  own 16 certificates into one weighted-carry telescope, with 0/10 exact
+  statement matches (schema-adjacent only `telescope_add`; honest negative in
+  the tidy receipt).

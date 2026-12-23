@@ -1,0 +1,25 @@
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib test) generated 252 warnings (run `cargo fix --lib -p tekmerion --tests` to apply 130 suggestions)
+    Finished `test` profile [optimized] target(s) in 1m 41s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-b9c2b90dac63c71e)
+
+running 2 tests
+test tools::width_parametric::tests::before_and_after_verify_at_widths_four_to_twelve ... ok
+test tools::width_parametric::tests::generic_lemmas_are_verified_once ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1370 filtered out; finished in 0.01s
+
+cap.sh: group=2226091 rc=0 sampled_group_peak_rss_kb=5243868 max_process_vmhwm_kb=5248184 elapsed_s=101.866

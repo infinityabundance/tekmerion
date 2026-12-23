@@ -78,4 +78,5 @@ cd "$OUT"
 "$ROOT/tools/cap.sh" --timeout "$TIMEOUT" "$CAP" -- \
   "$OUT/mont_width_lemmas_check.exe" > "$OUT/check.log" 2>&1
 cat "$OUT/check.log"
-grep -q '^===MONT_WIDTH_LEMMAS_OK (count=10)===$' "$OUT/check.log"
+grep -q '^===MONT_WIDTH_LEMMAS_OK (count=10)===$' "$OUT/check.log" &&
+grep -q '^===MONT_WIDTH_TIDY_OK (count=5)===$' "$OUT/check.log"

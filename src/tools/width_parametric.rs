@@ -33,6 +33,7 @@ use std::time::Instant;
 
 use crate::tools::big_math::BigInt;
 use crate::tools::json::{self, Json};
+use crate::tools::theory_exploration::{self, Term};
 
 pub const TASK: &str = "T11.118.13";
 pub const SCHEMA: &str = "tekmerion.width-parametric/1";
@@ -57,6 +58,12 @@ active T11.135.1 root-elimination work-in-progress in tools/bridge_fwd_mont.ml \
 (fwd_close_branch_tac_body at line 4357, FWD_SPLIT_LIMIT caps at lines 4668/4680/4796, \
 fwd_close_branch_tac at line 4840); this task must not edit the OCaml bridge or run a \
 HOL Light proof build, so no kernel-checked width-parametric instance is claimed here";
+
+/// Provenance label required by the 2026-12-23 review (decision 0038 section 6).
+pub const LEMMA_PROVENANCE: &str = "hand-supplied statements under decision 0038; HOL proofs are new; statements are not engine-discovered";
+
+/// Exact applicability note for `weighted_wordlist`.
+pub const WEIGHTED_WORDLIST_GENERALITY_NOTE: &str = "weighted_wordlist is stated for an arbitrary base B against the generalized fold bignum_of_wordlist_at(B, xs); the prelude bignum_of_wordlist is definitionally base 2 EXP 64, so the literal fixed-base equality holds only at B = 2 EXP 64; 32-bit halves are int64 subwords from word_subword and instantiate the same fold at B = 2 EXP 32 (HOL theorem WEIGHTED_WORDLIST_32_HALVES)";
 
 // ---------------------------------------------------------------------------
 // Errors and operation accounting
@@ -605,7 +612,7 @@ impl Family {
     pub fn generic_statement(self) -> &'static str {
         match self {
             Family::WeightedWordlist => {
-                "forall B xs. weighted_sum(B, xs) = bignum_of_wordlist(xs)"
+                "forall B xs. weighted_sum(B, xs) = bignum_of_wordlist_at(B, xs)"
             }
             Family::SumWordLtR => {
                 "forall B xs. 1 < B /\\ (!t <- xs. t < B) ==> weighted_sum(B, xs) < B^length(xs)"
@@ -2115,6 +2122,7 @@ pub fn build_operation_report(widths: &[usize], block_size: usize) -> Result<Jso
             .map(|r| (r.after_ops.weighted_ops().max(1) as f64).ln())
             .collect::<Vec<_>>(),
     );
+    let discovery = discovery_experiment_json()?;
     let lemma_json = lemmas
         .iter()
         .map(|lemma| {
@@ -2201,6 +2209,12 @@ pub fn build_operation_report(widths: &[usize], block_size: usize) -> Result<Jso
                 ("after_scaling_exponent_milli", Json::Int((slope_after * 1000.0).round() as i64)),
             ]),
         ),
+        ("lemma_provenance", Json::Str(LEMMA_PROVENANCE.to_string())),
+        (
+            "weighted_wordlist_generality",
+            Json::Str(WEIGHTED_WORDLIST_GENERALITY_NOTE.to_string()),
+        ),
+        ("discovery_experiment", discovery),
         ("production_blocker", Json::Str(PRODUCTION_BLOCKER.to_string())),
     ]))
 }
@@ -2211,6 +2225,546 @@ fn ratio_ppm(numerator: u64, denominator: u64) -> u64 {
     } else {
         ((numerator as u128 * 1_000_000u128) / denominator as u128) as u64
     }
+}
+
+// ---------------------------------------------------------------------------
+// Discovery experiment: hide hand-supplied lemmas, generalise own certificates
+// ---------------------------------------------------------------------------
+
+const DISCOVERY_HONEST_LABEL: &str = "native exact certificate anti-unification and generic induction in theory_exploration; not a HOL Light kernel proof; honest negative discovery result";
+
+const DISCOVERY_EXACT_GAP: &str = "exact negative result: 0/10 hand-supplied statements matched. The engine produces one weighted-carry telescope lemma from 16 self-generated certificates (widths 2..9, ADD carry and weighted scalar families) with width anti-unified; its row/target patterns retain base literal 10 and are schema-adjacent only to telescope_add (opposite carry orientation). No engine generator exists for the wordlist fold, ordered bound, branch select, product telescope, integer algebra, T<t2P inequality, list reassociation, or either composition lemma; the engine conjecture is prose, not a typed AST compared structurally to HOL statements. instruction_corpus generates instruction programs, not arithmetic lemma certificates, so it was not used; no discovery is faked and no HOL kernel discovery is claimed.";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiscoveryStatementCheck {
+    pub id: String,
+    pub kind: &'static str,
+    pub fragment: &'static str,
+    pub hand_supplied_statement: String,
+    pub exact_match: bool,
+    pub schema_adjacent: bool,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiscoveryExperiment {
+    pub hand_supplied_lemmas_hidden: bool,
+    pub engine_certificates_collected: usize,
+    pub engine_certificates_verified: bool,
+    pub engine_widths: Vec<usize>,
+    pub engine_anti_unified_instances: usize,
+    pub engine_row_pattern: String,
+    pub engine_target_pattern: String,
+    pub engine_conjecture_id: String,
+    pub engine_conjecture_statement: String,
+    pub engine_lemma_id: String,
+    pub engine_checker: String,
+    pub engine_induction_base_verified: bool,
+    pub engine_induction_step_verified: bool,
+    pub hand_supplied_statement_count: usize,
+    pub exact_statement_matches: usize,
+    pub matched_ids: Vec<String>,
+    pub schema_adjacent_ids: Vec<String>,
+    pub statements: Vec<DiscoveryStatementCheck>,
+    pub honest_label: String,
+    pub exact_gap: String,
+}
+
+fn discovery_sym(name: &str) -> Term {
+    Term::Symbol(name.to_string())
+}
+
+fn discovery_app(functor: &str, args: Vec<Term>) -> Term {
+    Term::App(functor.to_string(), args)
+}
+
+fn term_matches_schema(pattern: &Term, actual: &Term) -> bool {
+    match pattern {
+        Term::Symbol(name) if name.starts_with('$') => matches!(actual, Term::Symbol(_)),
+        Term::Symbol(name) => matches!(actual, Term::Symbol(other) if other == name),
+        Term::App(functor, args) => match actual {
+            Term::App(other_functor, other_args) => {
+                functor == other_functor
+                    && args.len() == other_args.len()
+                    && args
+                        .iter()
+                        .zip(other_args.iter())
+                        .all(|(expected, observed)| term_matches_schema(expected, observed))
+            }
+            _ => false,
+        },
+    }
+}
+
+fn term_shape_string(term: &Term) -> String {
+    match term {
+        Term::Symbol(name) => name.clone(),
+        Term::App(functor, args) => format!(
+            "{}({})",
+            functor,
+            args.iter()
+                .map(term_shape_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    }
+}
+
+fn weighted_carry_schema_terms() -> (Term, Term) {
+    let row = discovery_app(
+        "eq",
+        vec![
+            discovery_app(
+                "plus",
+                vec![
+                    discovery_app("mul", vec![discovery_sym("$c"), discovery_sym("$a")]),
+                    discovery_sym("$b"),
+                    discovery_sym("$k"),
+                ],
+            ),
+            discovery_app(
+                "plus",
+                vec![
+                    discovery_sym("$r"),
+                    discovery_app("mul", vec![discovery_sym("$B"), discovery_sym("$k_next")]),
+                ],
+            ),
+        ],
+    );
+    let target = discovery_app(
+        "telescope",
+        vec![
+            discovery_app(
+                "weighted_sum",
+                vec![discovery_sym("$c"), discovery_sym("$A")],
+            ),
+            discovery_sym("$D"),
+            discovery_sym("$R"),
+            discovery_sym("$k0"),
+            discovery_app("pow", vec![discovery_sym("$B"), discovery_sym("$n")]),
+            discovery_sym("$kn"),
+        ],
+    );
+    (row, target)
+}
+
+fn hand_statement_expected_terms(id: &str) -> (Term, Term, &'static str) {
+    let eq = |lhs: Term, rhs: Term| discovery_app("eq", vec![lhs, rhs]);
+    let plus = |a: Term, b: Term| discovery_app("plus", vec![a, b]);
+    let mul = |a: Term, b: Term| discovery_app("mul", vec![a, b]);
+    let lt = |a: Term, b: Term| discovery_app("lt", vec![a, b]);
+    let imp = |a: Term, b: Term| discovery_app("imp", vec![a, b]);
+    let weighted_sum = |base: &str, limbs: &str| {
+        discovery_app(
+            "weighted_sum",
+            vec![discovery_sym(base), discovery_sym(limbs)],
+        )
+    };
+    match id {
+        "weighted_wordlist" => {
+            let stmt = eq(
+                weighted_sum("$B", "$xs"),
+                discovery_app(
+                    "bignum_of_wordlist_at",
+                    vec![discovery_sym("$B"), discovery_sym("$xs")],
+                ),
+            );
+            (stmt.clone(), stmt, "wordlist-fold")
+        }
+        "sum_word_lt_r" => {
+            let stmt = lt(
+                weighted_sum("$B", "$xs"),
+                discovery_app(
+                    "pow",
+                    vec![
+                        discovery_sym("$B"),
+                        discovery_app("length", vec![discovery_sym("$xs")]),
+                    ],
+                ),
+            );
+            (stmt.clone(), stmt, "ordered-bound")
+        }
+        "select_sum" => {
+            let stmt = eq(
+                discovery_app(
+                    "selected_weighted_sum",
+                    vec![discovery_sym("$B"), discovery_sym("$xs")],
+                ),
+                discovery_app(
+                    "branch_weighted_sum",
+                    vec![discovery_sym("$B"), discovery_sym("$xs")],
+                ),
+            );
+            (stmt.clone(), stmt, "branch-select")
+        }
+        "telescope_add" => (
+            eq(
+                plus(
+                    discovery_sym("$v"),
+                    mul(discovery_sym("$B"), discovery_sym("$c_next")),
+                ),
+                plus(discovery_sym("$u"), discovery_sym("$c")),
+            ),
+            eq(
+                plus(
+                    discovery_app(
+                        "sum_weighted",
+                        vec![discovery_sym("$B"), discovery_sym("$v")],
+                    ),
+                    mul(
+                        discovery_app("pow", vec![discovery_sym("$B"), discovery_sym("$n")]),
+                        discovery_sym("$c_n"),
+                    ),
+                ),
+                plus(
+                    discovery_app(
+                        "sum_weighted",
+                        vec![discovery_sym("$B"), discovery_sym("$u")],
+                    ),
+                    discovery_sym("$c0"),
+                ),
+            ),
+            "weighted-carry-telescope",
+        ),
+        "telescope_prod" => (
+            eq(
+                plus(
+                    mul(discovery_sym("$B"), discovery_sym("$h")),
+                    discovery_sym("$l"),
+                ),
+                mul(discovery_sym("$c"), discovery_sym("$q")),
+            ),
+            eq(
+                plus(
+                    mul(
+                        discovery_sym("$B"),
+                        discovery_app(
+                            "sum_weighted",
+                            vec![discovery_sym("$B"), discovery_sym("$h")],
+                        ),
+                    ),
+                    discovery_app(
+                        "sum_weighted",
+                        vec![discovery_sym("$B"), discovery_sym("$l")],
+                    ),
+                ),
+                mul(
+                    discovery_sym("$c"),
+                    discovery_app(
+                        "sum_weighted",
+                        vec![discovery_sym("$B"), discovery_sym("$q")],
+                    ),
+                ),
+            ),
+            "product-telescope",
+        ),
+        "eq_to_mont" => {
+            let stmt = eq(
+                plus(
+                    discovery_sym("$AB"),
+                    mul(discovery_sym("$P"), discovery_sym("$Q")),
+                ),
+                mul(discovery_sym("$R"), discovery_sym("$Tv")),
+            );
+            (
+                imp(discovery_sym("$P_eq_R_minus_C"), stmt.clone()),
+                stmt,
+                "integer-algebra",
+            )
+        }
+        "t_lt_2p" => {
+            let stmt = lt(
+                discovery_sym("$Tv"),
+                mul(discovery_sym("$two"), discovery_sym("$P")),
+            );
+            (stmt.clone(), stmt, "ordered-inequality")
+        }
+        "tv_reassoc" => {
+            let stmt = eq(
+                discovery_app(
+                    "right_nested_sum",
+                    vec![discovery_sym("$xs"), discovery_sym("$b")],
+                ),
+                plus(
+                    discovery_app("left_sum", vec![discovery_sym("$xs")]),
+                    discovery_sym("$b"),
+                ),
+            );
+            (stmt.clone(), stmt, "list-reassociation")
+        }
+        "telescope_add_composition" => (
+            eq(
+                plus(
+                    plus(
+                        mul(discovery_sym("$c"), discovery_sym("$A1")),
+                        discovery_sym("$D1"),
+                    ),
+                    discovery_sym("$k0"),
+                ),
+                plus(
+                    discovery_sym("$R1"),
+                    mul(discovery_sym("$P1"), discovery_sym("$kmid")),
+                ),
+            ),
+            eq(
+                plus(
+                    plus(
+                        mul(discovery_sym("$c"), discovery_sym("$A")),
+                        discovery_sym("$D"),
+                    ),
+                    discovery_sym("$k0"),
+                ),
+                plus(
+                    discovery_sym("$R"),
+                    mul(discovery_sym("$Ptot"), discovery_sym("$kend")),
+                ),
+            ),
+            "add-composition",
+        ),
+        "telescope_prod_composition" => {
+            let stmt = eq(
+                plus(
+                    mul(discovery_sym("$B"), discovery_sym("$SH")),
+                    discovery_sym("$SL"),
+                ),
+                mul(discovery_sym("$c"), discovery_sym("$SQ")),
+            );
+            (stmt.clone(), stmt, "prod-composition")
+        }
+        _ => (
+            discovery_sym("$unknown"),
+            discovery_sym("$unknown"),
+            "unknown",
+        ),
+    }
+}
+
+/// Hide the ten hand-supplied lemmas and ask the engine to generalise its own
+/// certificates.  This function never calls `build_generic_lemmas` or
+/// `build_generic_composition_lemmas`; its only inputs are the engine's own
+/// verified certificates from `theory_exploration::collect_certificates`.
+pub fn run_discovery_experiment() -> Result<DiscoveryExperiment, WidthError> {
+    let map_error = |detail: String| WidthError::InvalidParameter { detail };
+    let certificates = theory_exploration::collect_certificates()
+        .map_err(|error| map_error(format!("discovery certificate collection failed: {error}")))?;
+    let engine_certificates_verified = !certificates.is_empty()
+        && certificates
+            .iter()
+            .all(|cert| cert.symbolic_verified && cert.concrete_verified);
+    if !engine_certificates_verified {
+        return Err(map_error(
+            "discovery refused: engine certificates were not all verified".to_string(),
+        ));
+    }
+    let anti = theory_exploration::anti_unify_certificates(&certificates)
+        .map_err(|error| map_error(format!("discovery anti-unification failed: {error}")))?;
+    let conjecture = theory_exploration::derive_conjecture(&certificates, &anti)
+        .map_err(|error| map_error(format!("discovery conjecture failed: {error}")))?;
+    let lemma = theory_exploration::build_telescope_lemma(&certificates, &anti, &conjecture)
+        .map_err(|error| map_error(format!("discovery lemma failed: {error}")))?;
+
+    let mut engine_widths: Vec<usize> = certificates.iter().map(|cert| cert.width).collect();
+    engine_widths.sort_unstable();
+    engine_widths.dedup();
+    let schema = weighted_carry_schema_terms();
+    let schema_matches = term_matches_schema(&schema.0, &anti.row_pattern)
+        && term_matches_schema(&schema.1, &anti.target_pattern);
+
+    let mut entries: Vec<(&str, &str, String)> = Family::ALL
+        .iter()
+        .map(|family| {
+            (
+                family.id(),
+                "generic",
+                family.generic_statement().to_string(),
+            )
+        })
+        .collect();
+    entries.push((
+        "telescope_add_composition",
+        "composition",
+        "two verified weighted-carry blocks sharing a boundary carry compose by shifting the second block by the first block power".to_string(),
+    ));
+    entries.push((
+        "telescope_prod_composition",
+        "composition",
+        "two verified product blocks compose through shifted total sums with the shared power"
+            .to_string(),
+    ));
+
+    let mut statements = Vec::with_capacity(entries.len());
+    let mut matched_ids = Vec::new();
+    let mut schema_adjacent_ids = Vec::new();
+    for (id, kind, text) in entries {
+        let (expected_row, expected_target, fragment) = hand_statement_expected_terms(id);
+        let exact_match = term_matches_schema(&expected_row, &anti.row_pattern)
+            && term_matches_schema(&expected_target, &anti.target_pattern);
+        let schema_adjacent = fragment == "weighted-carry-telescope" && schema_matches;
+        let reason = if exact_match {
+            "engine anti-unified row/target patterns match the hand-supplied statement shape"
+                .to_string()
+        } else if schema_adjacent {
+            "engine generalises its own certificates into a weighted-carry telescope, but not the same statement: opposite carry orientation and base literal B=10 fixed in the anti-unified pattern".to_string()
+        } else {
+            "engine certificate pipeline produced no row/target pattern matching this family; fragment not generated by the engine".to_string()
+        };
+        if exact_match {
+            matched_ids.push(id.to_string());
+        }
+        if schema_adjacent {
+            schema_adjacent_ids.push(id.to_string());
+        }
+        statements.push(DiscoveryStatementCheck {
+            id: id.to_string(),
+            kind,
+            fragment,
+            hand_supplied_statement: text,
+            exact_match,
+            schema_adjacent,
+            reason,
+        });
+    }
+
+    Ok(DiscoveryExperiment {
+        hand_supplied_lemmas_hidden: true,
+        engine_certificates_collected: certificates.len(),
+        engine_certificates_verified,
+        engine_widths,
+        engine_anti_unified_instances: anti.matched_instances,
+        engine_row_pattern: term_shape_string(&anti.row_pattern),
+        engine_target_pattern: term_shape_string(&anti.target_pattern),
+        engine_conjecture_id: conjecture.id.clone(),
+        engine_conjecture_statement: conjecture.statement.clone(),
+        engine_lemma_id: lemma.id.clone(),
+        engine_checker: lemma.checker.clone(),
+        engine_induction_base_verified: conjecture.induction.base_verified,
+        engine_induction_step_verified: conjecture.induction.step_verified,
+        hand_supplied_statement_count: statements.len(),
+        exact_statement_matches: matched_ids.len(),
+        matched_ids,
+        schema_adjacent_ids,
+        statements,
+        honest_label: DISCOVERY_HONEST_LABEL.to_string(),
+        exact_gap: DISCOVERY_EXACT_GAP.to_string(),
+    })
+}
+
+/// Deterministic JSON form of the discovery experiment.
+pub fn discovery_experiment_json() -> Result<Json, WidthError> {
+    let experiment = run_discovery_experiment()?;
+    let statements = experiment
+        .statements
+        .iter()
+        .map(|entry| {
+            Json::object([
+                ("id", Json::Str(entry.id.clone())),
+                ("kind", Json::Str(entry.kind.to_string())),
+                ("fragment", Json::Str(entry.fragment.to_string())),
+                (
+                    "hand_supplied_statement",
+                    Json::Str(entry.hand_supplied_statement.clone()),
+                ),
+                ("exact_match", Json::Bool(entry.exact_match)),
+                ("schema_adjacent", Json::Bool(entry.schema_adjacent)),
+                ("reason", Json::Str(entry.reason.clone())),
+            ])
+        })
+        .collect::<Vec<_>>();
+    Ok(Json::object([
+        (
+            "experiment",
+            Json::Str("hide-hand-supplied-lemmas-and-generalise-engine-certificates".to_string()),
+        ),
+        (
+            "hand_supplied_lemmas_hidden",
+            Json::Bool(experiment.hand_supplied_lemmas_hidden),
+        ),
+        (
+            "engine_certificates_collected",
+            Json::UInt(experiment.engine_certificates_collected as u64),
+        ),
+        (
+            "engine_certificates_verified",
+            Json::Bool(experiment.engine_certificates_verified),
+        ),
+        (
+            "engine_widths",
+            Json::Arr(
+                experiment
+                    .engine_widths
+                    .iter()
+                    .map(|width| Json::UInt(*width as u64))
+                    .collect(),
+            ),
+        ),
+        (
+            "engine_anti_unified_instances",
+            Json::UInt(experiment.engine_anti_unified_instances as u64),
+        ),
+        (
+            "engine_row_pattern",
+            Json::Str(experiment.engine_row_pattern.clone()),
+        ),
+        (
+            "engine_target_pattern",
+            Json::Str(experiment.engine_target_pattern.clone()),
+        ),
+        (
+            "engine_conjecture_id",
+            Json::Str(experiment.engine_conjecture_id.clone()),
+        ),
+        (
+            "engine_conjecture_statement",
+            Json::Str(experiment.engine_conjecture_statement.clone()),
+        ),
+        (
+            "engine_lemma_id",
+            Json::Str(experiment.engine_lemma_id.clone()),
+        ),
+        (
+            "engine_checker",
+            Json::Str(experiment.engine_checker.clone()),
+        ),
+        (
+            "engine_induction_base_verified",
+            Json::Bool(experiment.engine_induction_base_verified),
+        ),
+        (
+            "engine_induction_step_verified",
+            Json::Bool(experiment.engine_induction_step_verified),
+        ),
+        (
+            "hand_supplied_statement_count",
+            Json::UInt(experiment.hand_supplied_statement_count as u64),
+        ),
+        (
+            "exact_statement_matches",
+            Json::UInt(experiment.exact_statement_matches as u64),
+        ),
+        (
+            "matched_ids",
+            Json::Arr(
+                experiment
+                    .matched_ids
+                    .iter()
+                    .map(|id| Json::Str(id.clone()))
+                    .collect(),
+            ),
+        ),
+        (
+            "schema_adjacent_ids",
+            Json::Arr(
+                experiment
+                    .schema_adjacent_ids
+                    .iter()
+                    .map(|id| Json::Str(id.clone()))
+                    .collect(),
+            ),
+        ),
+        ("statements", Json::Arr(statements)),
+        ("honest_label", Json::Str(experiment.honest_label.clone())),
+        ("exact_gap", Json::Str(experiment.exact_gap.clone())),
+    ]))
 }
 
 /// Check that the committed dev-corpus assets named by this conversion exist
