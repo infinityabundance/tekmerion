@@ -1,0 +1,32 @@
+{
+  "schema": "tekmerion.preregistration-source-digests/v1",
+  "task": "T11.136.6",
+  "note": "Historical source digests for the synthetic attempt-2 preregistration fixture as recorded from the Python prototype at commit 42220b7b9806597fc27875ae0fb2f175167d83eb (expected fixture sha256 cfe29b83cf92f8cc66682e39d978e20d59fce207b39d6e5d11f51395964f3094). The two payloads are committed under tests/fixtures/t11_131_6a/sealed/attempt2_prereg/tool_payloads/*.dat; the builder reads these recorded digests and never hashes live source files, so source edits cannot move the pre-registered document.",
+  "recorded_from": {
+    "kind": "Python prototype fixture output",
+    "commit": "42220b7b9806597fc27875ae0fb2f175167d83eb",
+    "expected_sha256": "cfe29b83cf92f8cc66682e39d978e20d59fce207b39d6e5d11f51395964f3094"
+  },
+  "files": {
+    "cold_loader_source": {
+      "path": "tools/sealed_clean_cold_main.ml",
+      "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc"
+    },
+    "capture_driver": {
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff"
+    },
+    "verdict_producer": {
+      "path": "tools/w1_hol_capture.ml",
+      "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+    },
+    "library_trust_guard": {
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230"
+    },
+    "jail_wrapper": {
+      "path": "tools/sealed_jail.sh",
+      "sha256": "0aba10c58954b19b0f340245c7242ac460c9399e595c84a82f5411be73b022d5"
+    }
+  }
+}

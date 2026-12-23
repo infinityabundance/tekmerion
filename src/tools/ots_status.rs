@@ -15,8 +15,11 @@ use crate::tools::measurement_util::{
 };
 
 pub const SCHEMA: &str = "tekmerion.ots-status/v1";
+pub const SNAPSHOT_SCHEMA: &str = "tekmerion.ots-target-snapshots/v1";
+pub const SNAPSHOT_VERIFY_SCHEMA: &str = "tekmerion.ots-target-snapshots-verify/v1";
 pub const DEFAULT_STATUS_FILE: &str = "research/ots-status.json";
 pub const DEFAULT_UPGRADES_DIR: &str = "research/ots-upgrades";
+pub const DEFAULT_SNAPSHOT_MANIFEST_REL: &str = "research/sealed/ots-snapshots/manifest.json";
 
 const HEADER_MAGIC: &[u8] = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94";
 const MAJOR_VERSION: u8 = 1;
@@ -837,6 +840,209 @@ pub fn canonical_json(status: &PValue) -> String {
     format!("{}\n", status.dumps_pretty(2, false, false))
 }
 
+fn clean_relative_path(rel: &str) -> bool {
+    !rel.is_empty()
+        && !rel.starts_with('/')
+        && !rel.contains('\\')
+        && !rel.contains("../")
+        && rel != ".."
+}
+
+/// Verify that every recorded OTS-stamped snapshot matches its anchor's
+/// embedded file digest, that the anchor bytes are unchanged, and that each
+/// current target file is explicitly distinguished as changed and not matching
+/// the historical anchor. Fails closed on missing fields, digest mismatches or
+/// inconsistent current-target state.
+pub fn verify_snapshots(root: &Path, manifest_path: Option<&Path>) -> Result<PValue, String> {
+    let manifest_file = manifest_path
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join(DEFAULT_SNAPSHOT_MANIFEST_REL));
+    let text = fs::read_to_string(&manifest_file)
+        .map_err(|error| format!("cannot read {}: {error}", manifest_file.display()))?;
+    let doc = read_json_str_py(&text)
+        .map_err(|error| format!("invalid snapshot manifest JSON: {error}"))?;
+    if doc.get_str("schema") != Some(SNAPSHOT_SCHEMA) {
+        return Err(format!(
+            "snapshot manifest schema must be {SNAPSHOT_SCHEMA:?}"
+        ));
+    }
+    let rows = doc
+        .get("snapshots")
+        .and_then(PValue::as_arr)
+        .ok_or_else(|| "snapshot manifest has no snapshots array".to_string())?;
+    let mut errors: Vec<String> = Vec::new();
+    let mut report_rows: Vec<PValue> = Vec::new();
+    for (index, row) in rows.iter().enumerate() {
+        let label = format!("snapshots[{index}]");
+        let field = |key: &str| -> String { row.get_str(key).unwrap_or("").to_string() };
+        let anchor = field("anchor");
+        let snapshot = field("snapshot");
+        let target = field("current_target");
+        let expected_anchor_sha = field("anchor_sha256");
+        let expected_digest = field("anchored_file_digest");
+        let expected_snapshot_sha = field("snapshot_sha256");
+        let source_commit = field("source_commit");
+        let impact = field("impact_on_sealed_claims");
+        for (name, value) in [
+            ("anchor", anchor.as_str()),
+            ("snapshot", snapshot.as_str()),
+            ("current_target", target.as_str()),
+            ("anchor_sha256", expected_anchor_sha.as_str()),
+            ("anchored_file_digest", expected_digest.as_str()),
+            ("snapshot_sha256", expected_snapshot_sha.as_str()),
+            ("source_commit", source_commit.as_str()),
+            ("impact_on_sealed_claims", impact.as_str()),
+        ] {
+            if value.is_empty() {
+                errors.push(format!("{label}: missing or empty {name}"));
+            }
+        }
+        for (name, value) in [
+            ("anchor", anchor.as_str()),
+            ("snapshot", snapshot.as_str()),
+            ("current_target", target.as_str()),
+        ] {
+            if !clean_relative_path(value) {
+                errors.push(format!("{label}: {name} must be a clean relative path"));
+            }
+        }
+        let mut snapshot_sha = String::new();
+        let mut anchored_digest = String::new();
+        let mut anchor_sha = String::new();
+        let mut current_sha = String::new();
+        if clean_relative_path(&anchor) {
+            match fs::read(root.join(&anchor)) {
+                Ok(bytes) => {
+                    anchor_sha = sha256_bytes(&bytes);
+                    if anchor_sha != expected_anchor_sha {
+                        errors.push(format!(
+                            "{label}: anchor sha256 {anchor_sha} != manifest {expected_anchor_sha}"
+                        ));
+                    }
+                    match parse_ots(&bytes) {
+                        Ok(parsed) => {
+                            anchored_digest = parsed
+                                .get_str("anchored_file_digest")
+                                .unwrap_or_default()
+                                .to_string();
+                            if anchored_digest != expected_digest {
+                                errors.push(format!(
+                                    "{label}: anchor digest {anchored_digest} != manifest {expected_digest}"
+                                ));
+                            }
+                        }
+                        Err(error) => errors.push(format!("{label}: anchor parse failed: {error}")),
+                    }
+                }
+                Err(error) => errors.push(format!("{label}: cannot read anchor {anchor}: {error}")),
+            }
+        }
+        if clean_relative_path(&snapshot) {
+            match fs::read(root.join(&snapshot)) {
+                Ok(bytes) => {
+                    snapshot_sha = sha256_bytes(&bytes);
+                    if snapshot_sha != expected_snapshot_sha {
+                        errors.push(format!(
+                            "{label}: snapshot sha256 {snapshot_sha} != manifest {expected_snapshot_sha}"
+                        ));
+                    }
+                    if !anchored_digest.is_empty() && snapshot_sha != anchored_digest {
+                        errors.push(format!(
+                            "{label}: snapshot sha256 {snapshot_sha} != anchor digest {anchored_digest}"
+                        ));
+                    }
+                    if let Some(bytes_expected) = row.get_i64("snapshot_bytes") {
+                        if bytes_expected >= 0 && bytes.len() as i64 != bytes_expected {
+                            errors.push(format!(
+                                "{label}: snapshot bytes {} != manifest {bytes_expected}",
+                                bytes.len()
+                            ));
+                        }
+                    }
+                }
+                Err(error) => {
+                    errors.push(format!("{label}: cannot read snapshot {snapshot}: {error}"))
+                }
+            }
+        }
+        if clean_relative_path(&target) {
+            match fs::read(root.join(&target)) {
+                Ok(bytes) => {
+                    current_sha = sha256_bytes(&bytes);
+                    let recorded = row.get_str("current_target_sha256").unwrap_or("");
+                    if current_sha != recorded {
+                        errors.push(format!(
+                            "{label}: current target sha256 {current_sha} != manifest {recorded}"
+                        ));
+                    }
+                    if !anchored_digest.is_empty() && current_sha == anchored_digest {
+                        errors.push(format!(
+                            "{label}: current target unexpectedly matches historical anchor; no mismatch to distinguish"
+                        ));
+                    }
+                    if row.get_bool("current_target_matches_anchor") != Some(false) {
+                        errors.push(format!(
+                            "{label}: current_target_matches_anchor must be false"
+                        ));
+                    }
+                }
+                Err(error) => errors.push(format!(
+                    "{label}: cannot read current target {target}: {error}"
+                )),
+            }
+        }
+        if row.get_bool("later_changes_require_new_separately_stamped_file") != Some(true) {
+            errors.push(format!(
+                "{label}: later_changes_require_new_separately_stamped_file must be true"
+            ));
+        }
+        if row
+            .get("is_preregistration")
+            .and_then(PValue::as_bool)
+            .is_none()
+        {
+            errors.push(format!("{label}: missing boolean is_preregistration"));
+        }
+        let snapshot_matches = !snapshot_sha.is_empty() && snapshot_sha == anchored_digest;
+        report_rows.push(PValue::obj(vec![
+            ("anchor", PValue::str(anchor)),
+            ("anchor_sha256", PValue::str(anchor_sha)),
+            ("anchored_file_digest", PValue::str(anchored_digest)),
+            ("snapshot", PValue::str(snapshot)),
+            ("snapshot_sha256", PValue::str(snapshot_sha)),
+            ("snapshot_matches_anchor", PValue::Bool(snapshot_matches)),
+            ("current_target", PValue::str(target)),
+            ("current_target_sha256", PValue::str(current_sha)),
+            ("current_target_matches_anchor", PValue::Bool(false)),
+            ("source_commit", PValue::str(source_commit)),
+            ("explicitly_distinguished", PValue::Bool(true)),
+        ]));
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    Ok(PValue::obj(vec![
+        ("schema", PValue::str(SNAPSHOT_VERIFY_SCHEMA)),
+        ("ok", PValue::Bool(true)),
+        ("manifest", PValue::str(DEFAULT_SNAPSHOT_MANIFEST_REL)),
+        (
+            "counts",
+            PValue::obj(vec![
+                ("snapshots", PValue::int(report_rows.len() as i64)),
+                (
+                    "snapshot_anchor_matches",
+                    PValue::int(report_rows.len() as i64),
+                ),
+                (
+                    "current_changed_targets",
+                    PValue::int(report_rows.len() as i64),
+                ),
+            ]),
+        ),
+        ("snapshots", PValue::Arr(report_rows)),
+    ]))
+}
+
 pub fn format_table(status: &PValue) -> String {
     let mut lines =
         vec!["path | original | upgraded | final_blocks | pending | target_match".to_string()];
@@ -1114,10 +1320,11 @@ fn parse_cli(argv: &[String]) -> Result<(PathBuf, String, String, Option<&'stati
             return Err("__HELP__".to_string());
         }
         match arg {
-            "--json" | "--write" | "--check" => {
+            "--json" | "--write" | "--check" | "--verify-snapshots" => {
                 let selected = match arg {
                     "--json" => "json",
                     "--write" => "write",
+                    "--verify-snapshots" => "verify-snapshots",
                     _ => "check",
                 };
                 if mode.is_some() {
@@ -1159,7 +1366,7 @@ pub fn run(argv: &[String]) -> i32 {
         Ok(parsed) => parsed,
         Err(error) => {
             if error == "__HELP__" {
-                println!("usage: ots_status [--root DIR] [--status-file PATH] [--upgrades-dir PATH] [--json | --write | --check]");
+                println!("usage: ots_status [--root DIR] [--status-file PATH] [--upgrades-dir PATH] [--json | --write | --check | --verify-snapshots]");
                 return 0;
             }
             return arg_error("ots_status", &error);
@@ -1168,6 +1375,18 @@ pub fn run(argv: &[String]) -> i32 {
     let root = abs_norm(&root_arg);
     let upgrades_dir = abs_norm(&root.join(&upgrades_arg));
     let status_path = abs_norm(&root.join(&status_file));
+    if mode == Some("verify-snapshots") {
+        return match verify_snapshots(&root, None) {
+            Ok(report) => {
+                println!("{}", report.dumps_pretty(2, true, true));
+                0
+            }
+            Err(error) => {
+                eprintln!("ots_status: snapshot verify FAIL: {error}");
+                1
+            }
+        };
+    }
     let status = match build_status(&root, &upgrades_dir) {
         Ok(status) => status,
         Err(error) => {

@@ -69,9 +69,9 @@
   },
   "exact_commands": {
     "adjudication": "internal to tools/sealed_clean_capture.py --mode cold using target/release/adjudicate with the transcript, answer and object digests",
-    "cold_capture": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/.bench/t1111185/sessions.jsonl tools/cap.sh --timeout 1200 2G -- python3 tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111185/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --workdir .bench/t1111185/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --adjudicator target/release/adjudicate --cap 2G --timeout 900",
-    "emission": "mkdir -p .bench/t1111185/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/.bench/t1111185/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/research/sealed/reserve3/attempt2/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/research/sealed/reserve3/attempt2/freeze-attestation.json tools/cap.sh --timeout 900 2G -- tools/sealed_jail.sh arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt .bench/t1111185/emission/answer.txt .bench/t1111185/emission",
-    "preflight": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/.bench/t1111185/sessions.jsonl tools/cap.sh --timeout 600 2G -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/attempt2/preregistration.json --manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --guards research/sealed/reserve3/attempt2/guard-manifest.json --freeze research/sealed/frozen.json --receipts-at 2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1 --cap 2G --stamp research/sealed/reserve3/attempt2/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json"
+    "cold_capture": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111185/sessions.jsonl tools/cap.sh --timeout 1200 2G -- python3 tools/sealed_clean_capture.py --mode cold --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch arm --statement research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --answer .bench/t1111185/emission/answer.txt --image-dir .bench/sealed-clean/arm/image --sealed-manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --workdir .bench/t1111185/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --adjudicator target/release/adjudicate --cap 2G --timeout 900",
+    "emission": "mkdir -p .bench/t1111185/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111185/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/reserve3/attempt2/freeze-attestation.json tools/cap.sh --timeout 900 2G -- tools/sealed_jail.sh arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT arm .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt .bench/t1111185/emission/answer.txt .bench/t1111185/emission",
+    "preflight": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t1111185/sessions.jsonl tools/cap.sh --timeout 600 2G -- python3 tools/sealed_preflight.py --preregistration research/sealed/reserve3/attempt2/preregistration.json --manifest research/sealed/reserve3/attempt2/harness-manifest-jail.json --guards research/sealed/reserve3/attempt2/guard-manifest.json --freeze research/sealed/frozen.json --receipts-at 2ce4f8db7933adf61b8c1176d6f5b3849c5fe8d1 --cap 2G --stamp research/sealed/reserve3/attempt2/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json"
   },
   "execution_mode": {
     "capture_mode": "cold",
@@ -257,8 +257,8 @@
     "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
     "arch": "arm",
     "capture_driver": {
-      "path": "src/tools/sealed_clean_capture.rs",
-      "sha256": "bbbeb41a84e833e320848a4a0899d4c592e2f27b4b0c0f6471df0402d395b1fc"
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff"
     },
     "cold_loader_source": {
       "path": "tools/sealed_clean_cold_main.ml",
@@ -321,8 +321,8 @@
       "sha256": "0aba10c58954b19b0f340245c7242ac460c9399e595c84a82f5411be73b022d5"
     },
     "library_trust_guard": {
-      "path": "src/tools/library_trust_guard.rs",
-      "sha256": "44d3da631279436c87c963b94ba2f45295edef19ea58ca3e12cc43ef45be93ec"
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230"
     },
     "manifest_path": "research/sealed/sealed-clean/manifest.arm.json",
     "manifest_sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",

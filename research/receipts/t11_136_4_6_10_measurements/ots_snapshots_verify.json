@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "current_changed_targets": 2,
+    "snapshot_anchor_matches": 2,
+    "snapshots": 2
+  },
+  "manifest": "research/sealed/ots-snapshots/manifest.json",
+  "ok": true,
+  "schema": "tekmerion.ots-target-snapshots-verify/v1",
+  "snapshots": [
+    {
+      "anchor": "research/axis-a/sealed-reserve.json.ots",
+      "anchor_sha256": "80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304",
+      "anchored_file_digest": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "current_target": "research/axis-a/sealed-reserve.json",
+      "current_target_matches_anchor": false,
+      "current_target_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "explicitly_distinguished": true,
+      "snapshot": "research/sealed/ots-snapshots/sealed-reserve-stamped-04e4555b.json",
+      "snapshot_matches_anchor": true,
+      "snapshot_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "source_commit": "04e4555b93753e11b235977291c438145967c5d4"
+    },
+    {
+      "anchor": "research/sealed/reserve-populations-v4-eligibility.json.ots",
+      "anchor_sha256": "683c238fdee3c40ad447a4d27f0eb77ed3579b18e429f9731ad2be78afd00f63",
+      "anchored_file_digest": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+      "current_target": "research/sealed/reserve-populations-v4-eligibility.json",
+      "current_target_matches_anchor": false,
+      "current_target_sha256": "e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed",
+      "explicitly_distinguished": true,
+      "snapshot": "research/sealed/ots-snapshots/reserve-populations-v4-eligibility-stamped-9ff36714.json",
+      "snapshot_matches_anchor": true,
+      "snapshot_sha256": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+      "source_commit": "9ff36714fa263a1e18a9f8e13f3ae847037a9db9"
+    }
+  ]
+}

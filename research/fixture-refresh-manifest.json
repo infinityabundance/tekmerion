@@ -20,13 +20,48 @@
     },
     {
       "target": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json",
-      "source": "tests/fixtures/t11_136_7_refresh_sources/attempt2_prereg_expected.json",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the attempt-2 preregistration fixture after src/tools/sealed_clean_capture.rs changed in T11.118.12 worker-memory scaling (commit 890b4364b82da054f5320c28661472aec2dfdbb8), moving the recorded capture-driver SHA-256 from 51589b71366a835c5e263b2d3cf1eb3f9e3a093af8f1dc79e569043e8bd07af9 to bbbeb41a84e833e320848a4a0899d4c592e2f27b4b0c0f6471df0402d395b1fc; src/tools/library_trust_guard.rs SHA-256 44d3da631279436c87c963b94ba2f45295edef19ea58ca3e12cc43ef45be93ec did not change. Historical preregistration freezing is tracked by T11.136.6; this records the current source digests honestly."
+      "source": "tests/fixtures/t11_136_6_historical/attempt2_prereg_expected.json",
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67 had refreshed this fixture to live source digests after commit 890b4364 moved src/tools/sealed_clean_capture.rs; T11.136.6 restores the original historical Python-recorded document (sha256 cfe29b83cf92f8cc66682e39d978e20d59fce207b39d6e5d11f51395964f3094) recovered byte-identically from commit 42220b7b9806597fc27875ae0fb2f175167d83eb and freezes the source digests in the fixture-root preregistration-source-digests.json so later source edits cannot move the past preregistration."
     },
     {
       "target": "tests/fixtures/t11_131_7h/xcii708_report.json",
       "source": "tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json",
       "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the XCII.708 report fixture byte/line counts for src/tools/emit.rs and arith_derive after added modules changed the measured code sizes; report semantics and sources were unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md provenance bytes/digest (now 99344 bytes sha256 c068b145a8d57f84b812e07b8cecb3b4d6abde56f4bb9cbf036a47279a9c4808), which changed the regenerated research/axis-a/lifecycle-perf-receipt.json digest pinned in the memory-ledger read-only infrastructure reference; refreshed from the native `memory_ledger build --root .` output. Schema, workloads and bytes are unchanged; only the recorded lifecycle reference digest moved."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md provenance bytes/digest (now 99344 bytes sha256 c068b145a8d57f84b812e07b8cecb3b4d6abde56f4bb9cbf036a47279a9c4808), which changed the regenerated research/axis-a/lifecycle-perf-receipt.json digest shown in the memory-ledger markdown reference; refreshed from the native `memory_ledger build --root .` output."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger build --root .` stdout."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the checked ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger check --root .` stdout."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed the lifecycle-perf-receipt digest recorded in the memory ledger, moving the adjudicated ledger sha256 from 5a10a49345fa04e52382c7fad96a80c6b86747f9c1e4ffdde7a2473b6e46a0aa to 0e0c1440610999ca005c7c25931b90e97616ffa9ac4c5dacfcc38755531ad477; refreshed from the native `memory_ledger adjudicate --root .` stdout."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md bytes/digest and the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the performance-ambitions report provenance; refreshed from the native `performance_ambitions_report --root .` output (TODO provenance is normalized by the parity test, lifecycle digest is not)."
+    },
+    {
+      "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
+      "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md",
+      "reason": "T11.136.4/.6/.10 TODO progress notes changed TODO.md bytes/digest and the regenerated research/axis-a/lifecycle-perf-receipt.json digest recorded in the performance-ambitions markdown provenance; refreshed from the native `performance_ambitions_report --root .` output."
     }
   ]
 }

@@ -39,6 +39,46 @@
       "witness_shape_class": "forward_montgomery_conversion",
       "witness_task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
       "workdir_entries": []
+    },
+    {
+      "answer_written": false,
+      "arch": "arm",
+      "command": [
+        "/mnt/1tb_kingston/Tekmerion/tools/sealed_jail.sh",
+        "--plan-only",
+        "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+        "arm",
+        "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+        "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+        "/tmp/sealed-plan-gate-368955-0/answer.txt",
+        "/tmp/sealed-plan-gate-368955-0"
+      ],
+      "emitter_path": "target/release/emit",
+      "emitter_sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f",
+      "entry_point": "sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only",
+      "expected_route": "forward-mont",
+      "frozen_path": "research/sealed/frozen.json",
+      "frozen_sha256": "ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0",
+      "jail_path": "tools/sealed_jail.sh",
+      "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+      "object_path": "research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+      "object_sha256": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+      "observed_route": "forward-mont",
+      "op": "tomont",
+      "protected_target_probed": false,
+      "query_path": "research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+      "query_sha256": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
+      "reserve_spend_applied": false,
+      "returncode": 0,
+      "routes": [
+        "forward-mont"
+      ],
+      "schema": "tekmerion.reserve-entrypoint-rehearsal/v1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "0f32d83b01fba3786a72131cc48664c7131d6ff4366fe5f37a556bc02beeca1a",
+      "witness_shape_class": "forward_montgomery_conversion",
+      "witness_task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "workdir_entries": []
     }
   ],
   "schema": "tekmerion.reserve-entrypoint-rehearsal/v1"

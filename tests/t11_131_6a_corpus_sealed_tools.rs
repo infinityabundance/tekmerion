@@ -711,7 +711,7 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 059e90707313d435f343cec09470ce33d4783e22a4880b566bf323452040cf9a\n"
+        "preregistration_sha256 740e1a2ee85c9d26fe7884d346ccc2fee1a284e2108a38838edd7e2ede7e4513\n"
     );
 
     let tmp = temp_dir("prereg-missing");
@@ -733,20 +733,46 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
 
 #[test]
 fn attempt2_build_preregistration_fixture_parity_and_real_refusal() {
-    // The native tool sources are copied under the temporary root only as
-    // digest inputs; no Python file is added and nothing is executed.
+    // Historical source digests are read from the fixture's committed
+    // manifest, never from live repository source files; no Python file is
+    // added and nothing is executed.
     let tmp = temp_dir("attempt2-prereg");
     let fixture_root = tmp.join("root");
     copy_dir(
         &fixtures().join("sealed/attempt2_prereg/root"),
         &fixture_root,
     );
+    let source_manifest =
+        fixture_root.join("research/sealed/reserve3/attempt2/preregistration-source-digests.json");
+    let manifest_text = fs::read_to_string(&source_manifest).unwrap();
+    for (payload, rel) in [
+        (
+            "sealed_clean_capture.py.dat",
+            "tools/sealed_clean_capture.py",
+        ),
+        ("library_trust_guard.py.dat", "tools/library_trust_guard.py"),
+    ] {
+        let digest = sha256::hex(&fixture_bytes(&format!(
+            "sealed/attempt2_prereg/tool_payloads/{payload}"
+        )));
+        assert!(
+            manifest_text.contains(&digest),
+            "manifest must record historical payload digest {digest} for {payload}"
+        );
+        assert!(manifest_text.contains(rel), "manifest must record {rel}");
+    }
+    // Later source edits cannot move the historical preregistration: arbitrary
+    // live source paths are present but deliberately differ from the manifest.
     fs::create_dir_all(fixture_root.join("src/tools")).unwrap();
     for rel in [
         "src/tools/library_trust_guard.rs",
         "src/tools/sealed_clean_capture.rs",
     ] {
-        fs::copy(repo_root().join(rel), fixture_root.join(rel)).unwrap();
+        fs::write(
+            fixture_root.join(rel),
+            b"// later edit must not move the historical preregistration\n",
+        )
+        .unwrap();
     }
     let output = run_bin(
         env!("CARGO_BIN_EXE_sealed_reserve3_attempt2_build_preregistration"),
@@ -796,6 +822,21 @@ fn attempt2_build_preregistration_fixture_parity_and_real_refusal() {
     );
     assert_eq!(real.status.code(), Some(1));
     assert!(stderr(&real).contains("arm emitter disagrees with frozen.json"));
+
+    // Removing the historical digest manifest fails closed instead of falling
+    // back to hashing live source files.
+    fs::remove_file(&source_manifest).unwrap();
+    let missing_manifest = run_bin(
+        env!("CARGO_BIN_EXE_sealed_reserve3_attempt2_build_preregistration"),
+        &["--write"],
+        Some(&fixture_root),
+    );
+    assert_eq!(missing_manifest.status.code(), Some(1));
+    assert!(
+        stderr(&missing_manifest).contains("preregistration-source-digests.json"),
+        "{}",
+        stderr(&missing_manifest)
+    );
     let _ = fs::remove_dir_all(&tmp);
 }
 

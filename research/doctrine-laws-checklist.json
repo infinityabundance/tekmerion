@@ -88,6 +88,125 @@
       "objective": "formal_evidence_lifecycle",
       "tbc_impact": "unchanged",
       "rationale": "Continuous assurance prototype reusing certificate_ir dependency closure with authenticated invalidation records and replacement attestations; no TCB expansion."
+    },
+    {
+      "id": "entry-t11-127-15",
+      "todo_id": "T11.127.15",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Closed-loop autonomous construction engine joining refusal, proposal, test, proof and retry; recorded replay and invariants only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-127-16",
+      "todo_id": "T11.127.16",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Tracked successor capabilities and constant-time proof items with evidence or exact blockers; tracking and prototype evidence only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-1",
+      "todo_id": "T11.136.1",
+      "objective": "soundness",
+      "tbc_impact": "unchanged",
+      "rationale": "Two-value offset rewrite before elimination and quotient/remainder columns must preserve the quotient-calculus certificate and soundness; offline tests and dumps only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-2",
+      "todo_id": "T11.136.2",
+      "objective": "explicit_epistemic_boundaries",
+      "tbc_impact": "unchanged",
+      "rationale": "Default bounded refusal dumps, fresh private witness and honest partial-run reporting state exact blockers without changing the verdict path or TCB."
+    },
+    {
+      "id": "entry-t11-136-3",
+      "todo_id": "T11.136.3",
+      "objective": "explicit_epistemic_boundaries",
+      "tbc_impact": "unchanged",
+      "rationale": "Fix lint offenders, report full-suite totals and explain test-only protected-path mutation honestly; governance and documentation only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-4",
+      "todo_id": "T11.136.4",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Recover historical OTS-stamped versions as read-only snapshots and require new separately stamped files for later changes; preserves historical anchors without rewriting evidence."
+    },
+    {
+      "id": "entry-t11-136-5",
+      "todo_id": "T11.136.5",
+      "objective": "semantic_correspondence",
+      "tbc_impact": "unchanged",
+      "rationale": "Repair drifted development rows through sanctioned tooling so recorded scaling corresponds to the actual emitted artifacts; no verdict-path or TCB change."
+    },
+    {
+      "id": "entry-t11-136-6",
+      "todo_id": "T11.136.6",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Freeze historical preregistration source digests in committed manifests instead of hashing live source files, keeping past preregistration hashes stable; no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-7",
+      "todo_id": "T11.136.7",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Fixture refresh requires a written reason per file and fails closed on silent or protected refreshes; tooling and process evidence only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-8",
+      "todo_id": "T11.136.8",
+      "objective": "soundness",
+      "tbc_impact": "unchanged",
+      "rationale": "Audit the trust-guard change and rerun refusal tests proving sealed trust refusal still holds; verification and audit only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-9",
+      "todo_id": "T11.136.9",
+      "objective": "resource_efficient_reasoning",
+      "tbc_impact": "unchanged",
+      "rationale": "Replace per-worker RLIMIT_AS with validated cgroup v2 per-child memory limits while keeping fail-closed isolation; resource control only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-10",
+      "todo_id": "T11.136.10",
+      "objective": "soundness",
+      "tbc_impact": "unchanged",
+      "rationale": "Exclude spent and development-exposed targets from reachability eligibility using committed metadata and rehearse untouched p521 on private data without protected probing; no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-11",
+      "todo_id": "T11.136.11",
+      "objective": "explicit_epistemic_boundaries",
+      "tbc_impact": "unchanged",
+      "rationale": "Rename unfamiliar-implementation success to private-corpus success so claims state their corpus boundary and outside private-corpus success remains 0; no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-12",
+      "todo_id": "T11.136.12",
+      "objective": "explicit_epistemic_boundaries",
+      "tbc_impact": "unchanged",
+      "rationale": "Relabel constructed theory explorations, use real branch combinations and record HOL replay limitations honestly; research evidence and labelling only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-13",
+      "todo_id": "T11.136.13",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Resolve stale construction-boundary entries against the current bridge and make the checker reject stale pending entries; ledger hygiene only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-14",
+      "todo_id": "T11.136.14",
+      "objective": "explicit_epistemic_boundaries",
+      "tbc_impact": "unchanged",
+      "rationale": "Audit recent standalone modules against the no-new-prototype rule and record wiring evidence or exact integration blockers; audit ledger only, no TCB expansion."
+    },
+    {
+      "id": "entry-t11-136-15",
+      "todo_id": "T11.136.15",
+      "objective": "formal_evidence_lifecycle",
+      "tbc_impact": "unchanged",
+      "rationale": "Run the full capped offline Rust suite once and record exact passed, failed and ignored totals with limitations in the closure receipt; confirmation only, no TCB expansion."
     }
   ]
 }

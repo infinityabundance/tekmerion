@@ -1,0 +1,47 @@
+{
+  "schema": "tekmerion.ots-target-snapshots/v1",
+  "task": "T11.136.4",
+  "rule": "Each snapshot is the exact file version stamped by the named historical OpenTimestamps anchor, recovered byte-identically from git history. The snapshot digest must equal the anchor's embedded file digest. The current target file has since changed and must be explicitly distinguished as not matching the anchor; later changes require a new separately stamped file, never rewriting or deleting the old .ots anchor, and no target-match claim is made unless proven.",
+  "snapshots": [
+    {
+      "anchor": "research/axis-a/sealed-reserve.json.ots",
+      "anchor_sha256": "80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304",
+      "anchored_file_digest": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "snapshot": "research/sealed/ots-snapshots/sealed-reserve-stamped-04e4555b.json",
+      "snapshot_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "snapshot_bytes": 3418,
+      "source_commit": "04e4555b93753e11b235977291c438145967c5d4",
+      "source_commit_date": "2026-12-14 11:51:54 +0000",
+      "source_commit_subject": "T11.102.11: refuse an absent reserve manifest in eval modes",
+      "source_path_at_commit": "research/axis-a/sealed-reserve.json",
+      "current_target": "research/axis-a/sealed-reserve.json",
+      "current_target_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "current_target_matches_anchor": false,
+      "matching_unchanged_archive": "research/axis-a/sealed-reserve-v1.json",
+      "matching_unchanged_archive_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
+      "is_preregistration": false,
+      "historical_role": "Initial 40-task sealed reserve manifest (T11.101.3 seed), not a preregistration. The same bytes were archived byte-identically as research/axis-a/sealed-reserve-v1.json, which carries its own separately stamped anchor.",
+      "impact_on_sealed_claims": "The anchor attests the historical 40-task reserve at commit 04e4555b; the current active reserve has advanced through archived v1-v5 snapshots and recorded spends to 32 tasks. No sealed claim depends on the current active file matching this historical anchor. Preregistrations and runs are anchored separately and are unaffected; the later active reserve and spend changes were recorded in new separately stamped files, not by rewriting this anchor.",
+      "later_changes_require_new_separately_stamped_file": true
+    },
+    {
+      "anchor": "research/sealed/reserve-populations-v4-eligibility.json.ots",
+      "anchor_sha256": "683c238fdee3c40ad447a4d27f0eb77ed3579b18e429f9731ad2be78afd00f63",
+      "anchored_file_digest": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+      "snapshot": "research/sealed/ots-snapshots/reserve-populations-v4-eligibility-stamped-9ff36714.json",
+      "snapshot_sha256": "5522c803da6527130a4c66ab45e113ef4361611dc71f1c86ba75c44a5a9a1ec9",
+      "snapshot_bytes": 38361,
+      "source_commit": "9ff36714fa263a1e18a9f8e13f3ae847037a9db9",
+      "source_commit_date": "2026-12-18 16:04:38 +0000",
+      "source_commit_subject": "T11.117.2: record sealed-clean cold tomont witness receipt",
+      "source_path_at_commit": "research/sealed/reserve-populations-v4-eligibility.json",
+      "current_target": "research/sealed/reserve-populations-v4-eligibility.json",
+      "current_target_sha256": "e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed",
+      "current_target_matches_anchor": false,
+      "is_preregistration": false,
+      "historical_role": "Deterministic v4 eligibility re-derivation report (derived input report), not a preregistration. Commit 09143e7fd5aee6053d42cd20b0bcca9920557c3b (T11.115.3) later changed the report to the current digest e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed.",
+      "impact_on_sealed_claims": "The anchor attests only the eligibility report bytes at commit 9ff36714. It does not attest the current eligibility report, and is not cited as a preregistration. The reserve3 attempt2 preregistration (sha256 f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a) pins the later eligibility digest e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed as an input and is itself separately stamped and verified to match its target (ots_status target_match=yes). No sealed claim is weakened or upgraded by the mismatch; the old .ots is preserved and not silently re-anchored.",
+      "later_changes_require_new_separately_stamped_file": true
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=21 todo_items=110 grandfathered=110 new_declared=0 problems=0

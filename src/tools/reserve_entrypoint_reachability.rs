@@ -38,13 +38,15 @@ use crate::tools::sha256;
 pub const SCHEMA: &str = "tekmerion.reserve-entrypoint-reachability/v1";
 pub const REHEARSAL_SCHEMA: &str = "tekmerion.reserve-entrypoint-rehearsal/v1";
 pub const TASK: &str = "T11.118.18";
-pub const RULE: &str = "Eligibility additionally requires a demonstrated same-shape PRIVATE development witness through the exact frozen production entry point chain: sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only with the frozen emitter SHA-256 pinned in research/sealed/frozen.json. Exposed-only witnesses, mathematical construction machinery alone, and protected-target probes before preregistration do not qualify. No reserve spend is applied.";
+pub const RULE: &str = "Eligibility additionally requires a demonstrated same-shape PRIVATE development witness through the exact frozen production entry point chain: sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only with the frozen emitter SHA-256 pinned in research/sealed/frozen.json, and excludes targets recorded spent in research/axis-a/sealed-reserve-spent.json or development-exposed in research/axis-a/disclosed-development-allowlist.json. Exposed-only witnesses, mathematical construction machinery alone, and protected-target probes before preregistration do not qualify. No reserve spend is applied.";
 pub const DEFAULT_WITNESS_REL: &str = "research/axis-a/reserve-shape-witnesses.json";
 pub const DEFAULT_CONTRACTS_REL: &str = "research/axis-a/reserve-target-contracts-v4.json";
 pub const DEFAULT_REHEARSAL_REL: &str = "research/receipts/t11_118_18-entrypoint-rehearsal.json";
 pub const FROZEN_REL: &str = "research/sealed/frozen.json";
 pub const JAIL_REL: &str = "tools/sealed_jail.sh";
 pub const RESERVE_REL: &str = "research/axis-a/sealed-reserve.json";
+pub const SPENT_REL: &str = "research/axis-a/sealed-reserve-spent.json";
+pub const DEV_ALLOWLIST_REL: &str = "research/axis-a/disclosed-development-allowlist.json";
 pub const EXACT_ENTRY_POINT: &str =
     "sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only";
 
@@ -125,6 +127,23 @@ fn load_reserve_tasks(root: &Path) -> Result<BTreeSet<String>, String> {
         .iter()
         .filter_map(|item| item.as_str().map(str::to_string))
         .collect())
+}
+
+fn load_task_keys(root: &Path, rel: &str, what: &str) -> Result<BTreeSet<String>, String> {
+    let path = root.join(rel);
+    let doc = sealed_common::read_json_pv(&path)?;
+    let map = doc
+        .get("spent")
+        .and_then(PValue::as_obj)
+        .ok_or_else(|| format!("{what} {rel} has no spent object"))?;
+    Ok(map.iter().map(|(task, _)| task.clone()).collect())
+}
+
+fn load_reserve_exclusions(root: &Path) -> Result<(BTreeSet<String>, BTreeSet<String>), String> {
+    let spent = load_task_keys(root, SPENT_REL, "spent manifest")?;
+    let development_exposed =
+        load_task_keys(root, DEV_ALLOWLIST_REL, "development-exposed allowlist")?;
+    Ok((spent, development_exposed))
 }
 
 fn operation_for_class(operation_class: &str) -> Option<&'static str> {
@@ -346,6 +365,7 @@ pub fn audit(
         ])
     };
     let reserve_tasks = load_reserve_tasks(root)?;
+    let (spent_tasks, development_exposed_tasks) = load_reserve_exclusions(root)?;
     let contracts_rows = contracts_doc
         .get("rows")
         .and_then(PValue::as_arr)
@@ -355,6 +375,8 @@ pub fn audit(
     let mut targets_v4_supported = 0i64;
     let mut eligible_count = 0i64;
     let mut private_only_count = 0i64;
+    let mut excluded_spent_count = 0i64;
+    let mut excluded_development_count = 0i64;
     for contract in contracts_rows {
         targets_total += 1;
         let task = pv_str(contract.get("task"));
@@ -427,9 +449,33 @@ pub fn audit(
                 None => rejected.push(format!("{witness_task}: no entrypoint rehearsal record")),
             }
         }
-        let exact_reachability = !rehearsed.is_empty();
-        let eligible = private_only && exact_reachability;
-        if eligible {
+        let spent_target = spent_tasks.contains(&task);
+        let development_exposed_target = development_exposed_tasks.contains(&task);
+        let excluded_by_reserve_metadata = spent_target || development_exposed_target;
+        if spent_target {
+            excluded_spent_count += 1;
+        }
+        if development_exposed_target {
+            excluded_development_count += 1;
+        }
+        let exact_reachability = !rehearsed.is_empty() && !excluded_by_reserve_metadata;
+        let eligible = private_only && exact_reachability && !excluded_by_reserve_metadata;
+        if excluded_by_reserve_metadata {
+            let mut why = Vec::new();
+            if spent_target {
+                why.push(format!("recorded spent in {SPENT_REL}"));
+            }
+            if development_exposed_target {
+                why.push(format!("development-exposed in {DEV_ALLOWLIST_REL}"));
+            }
+            reason_list.insert(
+                0,
+                format!(
+                    "excluded from reserve eligibility: target is {}",
+                    why.join(" and ")
+                ),
+            );
+        } else if eligible {
             eligible_count += 1;
         } else if private_only && !rehearsed.is_empty() && rejected.is_empty() {
             reason_list.push("no rehearsed private witness".to_string());
@@ -456,6 +502,15 @@ pub fn audit(
             ),
             ("private_witness_only", PValue::Bool(private_only)),
             ("old_rule_would_accept", PValue::Bool(old_rule_would_accept)),
+            ("spent_target", PValue::Bool(spent_target)),
+            (
+                "development_exposed_target",
+                PValue::Bool(development_exposed_target),
+            ),
+            (
+                "excluded_by_reserve_metadata",
+                PValue::Bool(excluded_by_reserve_metadata),
+            ),
             (
                 "exact_entrypoint_reachability",
                 PValue::Bool(exact_reachability),
@@ -523,6 +578,8 @@ pub fn audit(
                 ("witnesses", source(&witness_file)),
                 ("target_contracts", source(&contracts_file)),
                 ("rehearsal", source(&rehearsal_file)),
+                ("spent", source(&root.join(SPENT_REL))),
+                ("development_exposed", source(&root.join(DEV_ALLOWLIST_REL))),
             ]),
         ),
         (
@@ -532,6 +589,11 @@ pub fn audit(
                 ("targets_v4_supported", PValue::int(targets_v4_supported)),
                 ("private_witness_only", PValue::int(private_only_count)),
                 ("eligible", PValue::int(eligible_count)),
+                ("excluded_spent_targets", PValue::int(excluded_spent_count)),
+                (
+                    "excluded_development_exposed_targets",
+                    PValue::int(excluded_development_count),
+                ),
             ]),
         ),
         ("rows", PValue::Arr(rows)),

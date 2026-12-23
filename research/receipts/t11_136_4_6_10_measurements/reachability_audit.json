@@ -1,0 +1,382 @@
+{
+  "counts": {
+    "eligible": 1,
+    "excluded_development_exposed_targets": 0,
+    "excluded_spent_targets": 1,
+    "private_witness_only": 5,
+    "targets_total": 33,
+    "targets_v4_supported": 5
+  },
+  "entry_point_chain": [
+    "sealed_spend_gate::evaluate_plan_only_target",
+    "tools/sealed_jail.sh --plan-only",
+    "frozen emitter sha256 pinned in research/sealed/frozen.json"
+  ],
+  "private_witness_only": true,
+  "protected_targets_probed": false,
+  "reserve_spend_applied": false,
+  "rows": [
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.bignum_modinv.BIGNUM_MODINV_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "development_exposed_target": false,
+      "eligible": false,
+      "exact_entrypoint_reachability": false,
+      "excluded_by_reserve_metadata": true,
+      "old_rule_would_accept": true,
+      "operation_class": "forward_montgomery_conversion",
+      "private_witness_only": true,
+      "private_witness_tasks": [
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+        "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+      ],
+      "query_shape_class": "forward_montgomery_conversion",
+      "reasons": [
+        "excluded from reserve eligibility: target is recorded spent in research/axis-a/sealed-reserve-spent.json",
+        "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT: no entrypoint rehearsal record"
+      ],
+      "rehearsed_entrypoint_tasks": [
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT"
+      ],
+      "spent_target": true,
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "development_exposed_target": false,
+      "eligible": true,
+      "exact_entrypoint_reachability": true,
+      "excluded_by_reserve_metadata": false,
+      "old_rule_would_accept": true,
+      "operation_class": "forward_montgomery_conversion",
+      "private_witness_only": true,
+      "private_witness_tasks": [
+        "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+      ],
+      "query_shape_class": "forward_montgomery_conversion",
+      "reasons": [
+        "eligible: private dev witness demonstrated through the exact frozen production entry point; no protected target probed and no spend applied"
+      ],
+      "rehearsed_entrypoint_tasks": [
+        "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+      ],
+      "spent_target": false,
+      "task": "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.mldsa_intt.MLDSA_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.mlkem_basemul_k3.MLKEM_BASEMUL_K3_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.mlkem_intt.MLKEM_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p256_montjadd_alt.P256_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p256_montjmixadd_alt.P256_MONTJMIXADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p256_montjscalarmul.P256_MONTJSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p256_montjscalarmul_alt.P256_MONTJSCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p256_scalarmul.P256_SCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p384_montjscalarmul.P384_MONTJSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "arm.p521_jscalarmul.P521_JSCALARMUL_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "development_exposed_target": false,
+      "eligible": false,
+      "exact_entrypoint_reachability": false,
+      "excluded_by_reserve_metadata": false,
+      "old_rule_would_accept": true,
+      "operation_class": "constant_multiply_mod",
+      "private_witness_only": true,
+      "private_witness_tasks": [
+        "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT"
+      ],
+      "query_shape_class": "constant_multiply_mod",
+      "reasons": [
+        "x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT: no entrypoint rehearsal record"
+      ],
+      "rehearsed_entrypoint_tasks": [],
+      "spent_target": false,
+      "task": "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "development_exposed_target": false,
+      "eligible": false,
+      "exact_entrypoint_reachability": false,
+      "excluded_by_reserve_metadata": false,
+      "old_rule_would_accept": true,
+      "operation_class": "constant_multiply_mod",
+      "private_witness_only": true,
+      "private_witness_tasks": [
+        "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT"
+      ],
+      "query_shape_class": "constant_multiply_mod",
+      "reasons": [
+        "x86.bignum_cmul_real_x86_p521.P_CMUL_REAL_X86_P521_CORRECT: no entrypoint rehearsal record"
+      ],
+      "rehearsed_entrypoint_tasks": [],
+      "spent_target": false,
+      "task": "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.bignum_emontredc_8n.BIGNUM_EMONTREDC_8N_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "development_exposed_target": false,
+      "eligible": false,
+      "exact_entrypoint_reachability": false,
+      "excluded_by_reserve_metadata": false,
+      "old_rule_would_accept": true,
+      "operation_class": "forward_montgomery_conversion",
+      "private_witness_only": true,
+      "private_witness_tasks": [
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+        "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
+      ],
+      "query_shape_class": "forward_montgomery_conversion",
+      "reasons": [
+        "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT: rehearsal arch \"arm\" != target contract arch \"x86\"",
+        "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT: no entrypoint rehearsal record"
+      ],
+      "rehearsed_entrypoint_tasks": [],
+      "spent_target": false,
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "v4_supported": true
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mldsa_pointwise_acc_l7.MLDSA_POINTWISE_ACC_L7_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mldsa_reduce.MLDSA_REDUCE_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mlkem_intt.MLKEM_INTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mlkem_ntt.MLKEM_NTT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mlkem_tobytes.MLKEM_TOBYTES_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.mlkem_unpack.MLKEM_UNPACK_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p256_montjadd.P256_MONTJADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p256_montjmixadd.P256_MONTJMIXADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p256_scalarmul_alt.P256_SCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p256_scalarmulbase.P256_SCALARMULBASE_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p256_scalarmulbase_alt.P256_SCALARMULBASE_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p384_montjadd_alt.P384_MONTJADD_ALT_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p521_jadd.P521_JADD_CORRECT",
+      "v4_supported": false
+    },
+    {
+      "eligible": false,
+      "reasons": [
+        "v4 contract unsupported"
+      ],
+      "task": "x86.p521_jscalarmul_alt.P521_JSCALARMUL_ALT_CORRECT",
+      "v4_supported": false
+    }
+  ],
+  "rule": "Eligibility additionally requires a demonstrated same-shape PRIVATE development witness through the exact frozen production entry point chain: sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only with the frozen emitter SHA-256 pinned in research/sealed/frozen.json, and excludes targets recorded spent in research/axis-a/sealed-reserve-spent.json or development-exposed in research/axis-a/disclosed-development-allowlist.json. Exposed-only witnesses, mathematical construction machinery alone, and protected-target probes before preregistration do not qualify. No reserve spend is applied.",
+  "schema": "tekmerion.reserve-entrypoint-reachability/v1",
+  "sources": {
+    "development_exposed": {
+      "bytes": 18223,
+      "path": "research/axis-a/disclosed-development-allowlist.json",
+      "sha256": "0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc"
+    },
+    "rehearsal": {
+      "bytes": 4257,
+      "path": "research/receipts/t11_118_18-entrypoint-rehearsal.json",
+      "sha256": "5880ffcf81c330fe9397bd8bf1e7f06756c020cccc9e434593bfd9e64035ffe7"
+    },
+    "spent": {
+      "bytes": 9039,
+      "path": "research/axis-a/sealed-reserve-spent.json",
+      "sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9"
+    },
+    "target_contracts": {
+      "bytes": 20679,
+      "path": "research/axis-a/reserve-target-contracts-v4.json",
+      "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+    },
+    "witnesses": {
+      "bytes": 53147,
+      "path": "research/axis-a/reserve-shape-witnesses.json",
+      "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe"
+    }
+  },
+  "task": "T11.118.18"
+}

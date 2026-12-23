@@ -187,7 +187,7 @@
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "c0960ed255cb6066191081111385f94092d777ec745106cb945dc786f5deab3c",
+    "inventory_sha256": "2d5f8c2e338e2d6c0b08f62e6207cea8bca5998ada1153d9c2d7c7bedf5c781f",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe",
     "overrides_path": "research/rust-port-inventory.overrides.json",
@@ -18784,7 +18784,8 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/ots_status.rs",
             "tests/t11_131_3_measurement_tools.rs",
-            "tests/t11_131_8a_support/mod.rs"
+            "tests/t11_131_8a_support/mod.rs",
+            "tests/t11_136_4_ots_snapshots.rs"
           ],
           "reason": "native tests contain negative/refusal assertions, but the receipt row does not explicitly record adversarial parity",
           "status": "partial"
@@ -18794,9 +18795,10 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/ots_status.rs",
             "tests/t11_131_3_measurement_tools.rs",
-            "tests/t11_131_8a_support/mod.rs"
+            "tests/t11_131_8a_support/mod.rs",
+            "tests/t11_136_4_ots_snapshots.rs"
           ],
-          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 2 native test file(s) reference the owner",
+          "reason": "port receipt names this module and records parity evidence (marker: \"match\"); 3 native test file(s) reference the owner",
           "status": "met"
         },
         "evidence_parity": {
@@ -18804,7 +18806,8 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/ots_status.rs",
             "tests/t11_131_3_measurement_tools.rs",
-            "tests/t11_131_8a_support/mod.rs"
+            "tests/t11_131_8a_support/mod.rs",
+            "tests/t11_136_4_ots_snapshots.rs"
           ],
           "reason": "port receipt records authoritative output/verdict parity (marker: \"match\")",
           "status": "met"
@@ -18815,7 +18818,8 @@
             "research/receipts/t11_131_3-rust-measurement-tools.md",
             "src/bin/ots_status.rs",
             "tests/t11_131_3_measurement_tools.rs",
-            "tests/t11_131_8a_support/mod.rs"
+            "tests/t11_131_8a_support/mod.rs",
+            "tests/t11_136_4_ots_snapshots.rs"
           ],
           "reason": "port measurement directory research/receipts/t11_131_3-measurements exists, but no matched comparative Python/native benchmark is recorded for this module; the native target removes the Python runtime requirement (criterion 4)",
           "status": "partial"
@@ -18834,7 +18838,8 @@
             "src/bin/ots_status.rs",
             "src/tools/ots_status.rs",
             "tests/t11_131_3_measurement_tools.rs",
-            "tests/t11_131_8a_support/mod.rs"
+            "tests/t11_131_8a_support/mod.rs",
+            "tests/t11_136_4_ots_snapshots.rs"
           ],
           "reason": "native Rust target present; production source contains no literal Python invocation or external command dependency",
           "status": "met"

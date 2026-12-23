@@ -87,7 +87,7 @@ fn committed_manifest_records_five_reasons_and_checks_clean() {
     let manifest_path = root.join(fr::DEFAULT_MANIFEST_REL);
     let bytes = fs::read(&manifest_path).expect("committed manifest");
     let entries = fr::parse_manifest(&bytes).expect("valid committed manifest");
-    assert_eq!(entries.len(), 5);
+    assert_eq!(entries.len(), 12);
     let mut targets: Vec<String> = entries.iter().map(|entry| entry.target.clone()).collect();
     targets.sort();
     assert_eq!(
@@ -95,20 +95,36 @@ fn committed_manifest_records_five_reasons_and_checks_clean() {
         vec![
             "tests/fixtures/t11_131_2a/failure_store_verify.txt",
             "tests/fixtures/t11_131_2b/generation_ed.csv",
+            "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
+            "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
+            "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
+            "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
+            "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
+            "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
+            "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
             "tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt",
             "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json",
             "tests/fixtures/t11_131_7h/xcii708_report.json",
         ]
     );
+    let original_five = [
+        "tests/fixtures/t11_131_2a/failure_store_verify.txt",
+        "tests/fixtures/t11_131_2b/generation_ed.csv",
+        "tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt",
+        "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json",
+        "tests/fixtures/t11_131_7h/xcii708_report.json",
+    ];
     for entry in &entries {
         assert!(!entry.reason.trim().is_empty(), "{}", entry.target);
-        assert!(
-            entry
-                .reason
-                .contains("246e1c006ed785c844abd6b7935b4fbef1a7ac67"),
-            "reason must cite the full-suite repair commit: {}",
-            entry.target
-        );
+        if original_five.contains(&entry.target.as_str()) {
+            assert!(
+                entry
+                    .reason
+                    .contains("246e1c006ed785c844abd6b7935b4fbef1a7ac67"),
+                "reason must cite the full-suite repair commit: {}",
+                entry.target
+            );
+        }
         assert!(entry.source.is_some() ^ entry.content.is_some());
     }
     let out = run(&["--root", root.to_str().unwrap(), "--check"], &root);
@@ -119,7 +135,10 @@ fn committed_manifest_records_five_reasons_and_checks_clean() {
         String::from_utf8_lossy(&out.stderr)
     );
     let stdout = String::from_utf8_lossy(&out.stdout);
-    assert!(stdout.contains("fixture_refresh: OK entries=5"), "{stdout}");
+    assert!(
+        stdout.contains("fixture_refresh: OK entries=12"),
+        "{stdout}"
+    );
     assert!(stdout.contains("target=tests/fixtures/t11_131_2a/failure_store_verify.txt"));
     assert!(
         stdout.contains("target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json")

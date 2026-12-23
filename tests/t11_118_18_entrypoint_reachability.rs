@@ -16,6 +16,8 @@ static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 const ARM_TARGET: &str = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
 const ARM_WITNESS: &str = "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT";
+const ARM_P521_TARGET: &str = "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT";
+const ARM_P521_WITNESS: &str = "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT";
 const X86_RESERVE_TARGET: &str = "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
 
 fn repo_root() -> PathBuf {
@@ -58,7 +60,10 @@ fn committed_rehearsal(root: &Path) -> PValue {
 
 fn record_mut(doc: &mut PValue) -> &mut PValue {
     match doc.get_mut("records").unwrap() {
-        PValue::Arr(items) => &mut items[0],
+        PValue::Arr(items) => items
+            .iter_mut()
+            .find(|record| record.get_str("witness_task") == Some(ARM_P521_WITNESS))
+            .expect("committed p521 rehearsal record present"),
         _ => panic!("records is not an array"),
     }
 }
@@ -100,17 +105,36 @@ fn committed_private_rehearsal_makes_only_the_matching_shape_reachable() {
     assert_eq!(counts.get_i64("targets_total"), Some(33));
     assert_eq!(counts.get_i64("targets_v4_supported"), Some(5));
     assert!(counts.get_i64("private_witness_only").unwrap() >= 5);
-    assert!(counts.get_i64("eligible").unwrap() >= 1);
+    assert_eq!(counts.get_i64("eligible"), Some(1));
+    assert_eq!(counts.get_i64("excluded_spent_targets"), Some(1));
+    assert_eq!(
+        counts.get_i64("excluded_development_exposed_targets"),
+        Some(0)
+    );
     let arm = task_row(&report, ARM_TARGET);
-    assert_eq!(arm.get_bool("eligible"), Some(true));
-    assert_eq!(arm.get_bool("private_witness_only"), Some(true));
-    assert_eq!(arm.get_bool("exact_entrypoint_reachability"), Some(true));
-    assert!(arm
+    assert_eq!(arm.get_bool("eligible"), Some(false));
+    assert_eq!(arm.get_bool("exact_entrypoint_reachability"), Some(false));
+    assert_eq!(arm.get_bool("spent_target"), Some(true));
+    assert_eq!(arm.get_bool("development_exposed_target"), Some(false));
+    assert_eq!(arm.get_bool("excluded_by_reserve_metadata"), Some(true));
+    assert!(
+        reasons(arm).contains("excluded from reserve eligibility"),
+        "unexpected reasons: {}",
+        reasons(arm)
+    );
+    assert!(reasons(arm).contains("sealed-reserve-spent.json"));
+    let p521 = task_row(&report, ARM_P521_TARGET);
+    assert_eq!(p521.get_bool("eligible"), Some(true));
+    assert_eq!(p521.get_bool("private_witness_only"), Some(true));
+    assert_eq!(p521.get_bool("exact_entrypoint_reachability"), Some(true));
+    assert_eq!(p521.get_bool("spent_target"), Some(false));
+    assert_eq!(p521.get_bool("excluded_by_reserve_metadata"), Some(false));
+    assert!(p521
         .get_arr("rehearsed_entrypoint_tasks")
         .unwrap()
         .iter()
-        .any(|task| task.as_str() == Some(ARM_WITNESS)));
-    assert!(reasons(arm).contains("eligible: private dev witness"));
+        .any(|task| task.as_str() == Some(ARM_P521_WITNESS)));
+    assert!(reasons(p521).contains("eligible: private dev witness"));
     let x86 = task_row(&report, X86_RESERVE_TARGET);
     assert_eq!(x86.get_bool("eligible"), Some(false));
     assert_eq!(x86.get_bool("private_witness_only"), Some(true));
@@ -137,9 +161,15 @@ fn no_rehearsal_is_not_reachable_and_exposed_only_witnesses_do_not_qualify() {
     assert_eq!(report.get("counts").unwrap().get_i64("eligible"), Some(0));
     let arm = task_row(&report, ARM_TARGET);
     assert_eq!(arm.get_bool("eligible"), Some(false));
-    assert_eq!(arm.get_bool("private_witness_only"), Some(true));
-    assert_eq!(arm.get_bool("old_rule_would_accept"), Some(true));
-    assert!(reasons(arm).contains("no entrypoint rehearsal record"));
+    assert_eq!(arm.get_bool("spent_target"), Some(true));
+    assert_eq!(arm.get_bool("excluded_by_reserve_metadata"), Some(true));
+    assert!(reasons(arm).contains("excluded from reserve eligibility"));
+    let p521 = task_row(&report, ARM_P521_TARGET);
+    assert_eq!(p521.get_bool("eligible"), Some(false));
+    assert_eq!(p521.get_bool("private_witness_only"), Some(true));
+    assert_eq!(p521.get_bool("old_rule_would_accept"), Some(true));
+    assert_eq!(p521.get_bool("exact_entrypoint_reachability"), Some(false));
+    assert!(reasons(p521).contains("no entrypoint rehearsal record"));
 
     // Mark the forward-shape witnesses as exposed-only: even with a committed
     // rehearsal record, the private-witness-only rule refuses the shape.
@@ -158,15 +188,15 @@ fn no_rehearsal_is_not_reachable_and_exposed_only_witnesses_do_not_qualify() {
     }
     let witness_path = td.write_json("exposed_witnesses.json", &witness_doc);
     let report = reach::audit(&root, Some(&witness_path), None, None).expect("audit exposed only");
-    let arm = task_row(&report, ARM_TARGET);
-    assert_eq!(arm.get_bool("private_witness_only"), Some(false));
-    assert_eq!(arm.get_bool("old_rule_would_accept"), Some(true));
-    assert_eq!(arm.get_bool("eligible"), Some(false));
-    assert_eq!(arm.get_bool("exact_entrypoint_reachability"), Some(false));
+    let p521 = task_row(&report, ARM_P521_TARGET);
+    assert_eq!(p521.get_bool("private_witness_only"), Some(false));
+    assert_eq!(p521.get_bool("old_rule_would_accept"), Some(true));
+    assert_eq!(p521.get_bool("eligible"), Some(false));
+    assert_eq!(p521.get_bool("exact_entrypoint_reachability"), Some(false));
     assert!(
-        reasons(arm).contains("exposed-only witness does not satisfy private-witness-only rule"),
+        reasons(p521).contains("exposed-only witness does not satisfy private-witness-only rule"),
         "unexpected reasons: {}",
-        reasons(arm)
+        reasons(p521)
     );
 }
 
@@ -177,7 +207,7 @@ fn tampered_rehearsal_records_are_all_refused() {
     let base = committed_rehearsal(&root);
     let base_report = audit_doc(&root, &td, &base);
     assert_eq!(
-        task_row(&base_report, ARM_TARGET).get_bool("eligible"),
+        task_row(&base_report, ARM_P521_TARGET).get_bool("eligible"),
         Some(true)
     );
 
@@ -328,19 +358,19 @@ fn tampered_rehearsal_records_are_all_refused() {
         let mut doc = base.clone();
         mutate(record_mut(&mut doc));
         let report = audit_doc(&root, &td, &doc);
-        let arm = task_row(&report, ARM_TARGET);
+        let p521 = task_row(&report, ARM_P521_TARGET);
         assert_eq!(
-            arm.get_bool("eligible"),
+            p521.get_bool("eligible"),
             Some(false),
             "tamper `{label}` must make the record ineligible"
         );
         assert_eq!(
-            arm.get_bool("exact_entrypoint_reachability"),
+            p521.get_bool("exact_entrypoint_reachability"),
             Some(false),
             "tamper `{label}` must not satisfy exact reachability"
         );
         assert!(
-            !reasons(arm).contains("eligible: private dev witness"),
+            !reasons(p521).contains("eligible: private dev witness"),
             "tamper `{label}` produced an eligibility reason"
         );
     }

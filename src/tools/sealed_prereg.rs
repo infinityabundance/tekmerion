@@ -25,6 +25,58 @@ fn require_file(path: &Path) -> Result<(), String> {
     }
 }
 
+pub const SOURCE_DIGEST_SCHEMA: &str = "tekmerion.preregistration-source-digests/v1";
+pub const SOURCE_DIGEST_MANIFEST: &str = "preregistration-source-digests.json";
+
+/// Load the committed historical source-digest manifest for a preregistration
+/// builder. Live source files are never hashed: later edits to today's source
+/// must not move a historical preregistration document or its hash.
+fn load_source_digests(here: &Path) -> Result<BTreeMap<String, (String, String)>, String> {
+    let path = here.join(SOURCE_DIGEST_MANIFEST);
+    require_file(&path)?;
+    let doc = read_json_pv(&path)?;
+    if doc.get_str("schema") != Some(SOURCE_DIGEST_SCHEMA) {
+        return Err(format!(
+            "source digest manifest {}: schema must be {SOURCE_DIGEST_SCHEMA:?}",
+            path.display()
+        ));
+    }
+    let files = doc.get("files").and_then(PValue::as_obj).ok_or_else(|| {
+        format!(
+            "source digest manifest {}: missing files object",
+            path.display()
+        )
+    })?;
+    let mut out = BTreeMap::new();
+    for (key, value) in files {
+        let rel = value.get_str("path").unwrap_or("").to_string();
+        let sha = value.get_str("sha256").unwrap_or("").to_string();
+        if rel.is_empty()
+            || rel.starts_with('/')
+            || rel.contains("../")
+            || sha.len() != 64
+            || !sha.chars().all(|c| c.is_ascii_hexdigit())
+        {
+            return Err(format!(
+                "source digest manifest {}: invalid entry {key:?}",
+                path.display()
+            ));
+        }
+        out.insert(key.clone(), (rel, sha));
+    }
+    Ok(out)
+}
+
+fn source_field(digests: &BTreeMap<String, (String, String)>, key: &str) -> Result<PValue, String> {
+    let (path, sha) = digests
+        .get(key)
+        .ok_or_else(|| format!("source digest manifest missing {key}"))?;
+    Ok(PValue::obj(vec![
+        ("path", PValue::str(path)),
+        ("sha256", PValue::str(sha)),
+    ]))
+}
+
 fn emitters_simple(attestation: &PValue) -> Result<PValue, String> {
     let emitters = attestation
         .get("emitters")
@@ -578,6 +630,7 @@ pub fn reserve3_build_preregistration_doc(root: &Path) -> Result<PValue, String>
     let reserve_path = root.join("research/axis-a/sealed-reserve.json");
     let spent_path = root.join("research/axis-a/sealed-reserve-spent.json");
     let problems_path = root.join(".bench/problems.json");
+    let source_digests = load_source_digests(&here)?;
     let image = read_json_pv(&image_manifest_path)?;
     let reserve = read_json_pv(&reserve_path)?;
     let spent = read_json_pv(&spent_path)?;
@@ -849,26 +902,11 @@ pub fn reserve3_build_preregistration_doc(root: &Path) -> Result<PValue, String>
             ("allowlist_path", PValue::str("research/sealed/sealed-clean/allowlist.json")),
             ("allowlist_sha256", PValue::str(sha256_str(&allowlist_path)?)),
             ("helper_library_files", PValue::Arr(helper_files)),
-            ("cold_loader_source", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_clean_cold_main.ml")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_cold_main.ml"))?)),
-            ])),
-            ("capture_driver", PValue::obj(vec![
-                ("path", PValue::str("src/tools/sealed_clean_capture.rs")),
-                ("sha256", PValue::str(sha256_str(&root.join("src/tools/sealed_clean_capture.rs"))?)),
-            ])),
-            ("verdict_producer", PValue::obj(vec![
-                ("path", PValue::str("tools/w1_hol_capture.ml")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/w1_hol_capture.ml"))?)),
-            ])),
-            ("library_trust_guard", PValue::obj(vec![
-                ("path", PValue::str("src/tools/library_trust_guard.rs")),
-                ("sha256", PValue::str(sha256_str(&root.join("src/tools/library_trust_guard.rs"))?)),
-            ])),
-            ("jail_wrapper", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_jail.sh")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_jail.sh"))?)),
-            ])),
+            ("cold_loader_source", source_field(&source_digests, "cold_loader_source")?),
+            ("capture_driver", source_field(&source_digests, "capture_driver")?),
+            ("verdict_producer", source_field(&source_digests, "verdict_producer")?),
+            ("library_trust_guard", source_field(&source_digests, "library_trust_guard")?),
+            ("jail_wrapper", source_field(&source_digests, "jail_wrapper")?),
         ])),
         ("v4_artifacts".into(), PValue::obj(vec![
             ("registry", PValue::obj(vec![
@@ -985,6 +1023,7 @@ pub fn attempt2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
     let old_prereg_ots = reserve3.join("preregistration.json.ots");
     let old_result = reserve3.join("run-result.json");
     let problems_path = root.join(".bench/problems.json");
+    let source_digests = load_source_digests(&here)?;
 
     let targets = read_json_pv(&here.join("targets.json"))?;
     let guard = read_json_pv(&here.join("guard-manifest.json"))?;
@@ -1349,26 +1388,11 @@ pub fn attempt2_build_preregistration_doc(root: &Path) -> Result<PValue, String>
             ("allowlist_path", PValue::str("research/sealed/sealed-clean/allowlist.json")),
             ("allowlist_sha256", PValue::str(sha256_str(&allowlist_path)?)),
             ("helper_library_files", PValue::Arr(helper_files)),
-            ("cold_loader_source", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_clean_cold_main.ml")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_clean_cold_main.ml"))?)),
-            ])),
-            ("capture_driver", PValue::obj(vec![
-                ("path", PValue::str("src/tools/sealed_clean_capture.rs")),
-                ("sha256", PValue::str(sha256_str(&root.join("src/tools/sealed_clean_capture.rs"))?)),
-            ])),
-            ("verdict_producer", PValue::obj(vec![
-                ("path", PValue::str("tools/w1_hol_capture.ml")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/w1_hol_capture.ml"))?)),
-            ])),
-            ("library_trust_guard", PValue::obj(vec![
-                ("path", PValue::str("src/tools/library_trust_guard.rs")),
-                ("sha256", PValue::str(sha256_str(&root.join("src/tools/library_trust_guard.rs"))?)),
-            ])),
-            ("jail_wrapper", PValue::obj(vec![
-                ("path", PValue::str("tools/sealed_jail.sh")),
-                ("sha256", PValue::str(sha256_str(&root.join("tools/sealed_jail.sh"))?)),
-            ])),
+            ("cold_loader_source", source_field(&source_digests, "cold_loader_source")?),
+            ("capture_driver", source_field(&source_digests, "capture_driver")?),
+            ("verdict_producer", source_field(&source_digests, "verdict_producer")?),
+            ("library_trust_guard", source_field(&source_digests, "library_trust_guard")?),
+            ("jail_wrapper", source_field(&source_digests, "jail_wrapper")?),
         ])),
         ("v4_artifacts".into(), PValue::obj(vec![
             ("registry", PValue::obj(vec![

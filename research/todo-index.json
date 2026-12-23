@@ -11236,10 +11236,7 @@
       "id": "T11.123.17",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_123_memory_foundations.md",
-        "research/receipts/t11_123_memory_efficiency_part2.md"
-      ],
+      "receipts": [],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -12009,9 +12006,7 @@
       "id": "T11.127.7",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_127_select_obstructions_propagation_metrics.md"
-      ],
+      "receipts": [],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
       "source": "TODO.md",
       "status": "todo",

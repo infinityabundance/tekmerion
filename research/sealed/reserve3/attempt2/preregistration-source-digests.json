@@ -1,0 +1,33 @@
+{
+  "schema": "tekmerion.preregistration-source-digests/v1",
+  "task": "T11.136.6",
+  "note": "Historical source digests recorded when the anchored reserve3 attempt-2 preregistration was created. The builder reads these recorded digests instead of hashing live src/tools source files, so later source edits cannot move a past preregistration document or its hash. The anchored preregistration itself is preserved byte-identically and anchored.",
+  "recorded_from": {
+    "kind": "anchored attempt-2 preregistration",
+    "path": "research/sealed/reserve3/attempt2/preregistration.json",
+    "sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a",
+    "commit": "eb5ce394415a"
+  },
+  "files": {
+    "cold_loader_source": {
+      "path": "tools/sealed_clean_cold_main.ml",
+      "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc"
+    },
+    "capture_driver": {
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "bce374334440deee50cf19a04f084079ad30e5190c9d4cc06c64a9d6f2a48daa"
+    },
+    "verdict_producer": {
+      "path": "tools/w1_hol_capture.ml",
+      "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+    },
+    "library_trust_guard": {
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230"
+    },
+    "jail_wrapper": {
+      "path": "tools/sealed_jail.sh",
+      "sha256": "3102d1d4fea2b170adc5c8d145766689f547431dab4db5b5f1dfd7199a3c8d0c"
+    }
+  }
+}
