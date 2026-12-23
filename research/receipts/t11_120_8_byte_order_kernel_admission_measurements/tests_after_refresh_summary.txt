@@ -1,0 +1,30 @@
+cap.sh: preflight memory available_gb=53 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+     Running tests/t11_120_8_pending_self_containment_repair.rs (target/debug/deps/t11_120_8_pending_self_containment_repair-4459a8ba751837e5)
+test cli_write_check_tamper_and_protected_path_refusal ... ok
+test derived_byte_order_rows_emit_self_contained_answers ... ok
+test outcome_classification_never_fakes_repair ... ok
+test probe_cli_identifies_repairable_candidates_without_marking_repaired ... ok
+test repair_plan_is_deterministic_and_accounts_all_33_rows ... ok
+test sanctioned_generation_probe_scans_output_and_refuses_protected_destinations ... ok
+test sanctioned_only_enforcement_refuses_raw_edits_and_incomplete_evidence ... ok
+test strict_headline_is_unchanged_and_reported_honestly ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.85s
+     Running tests/t11_131_7h_experiments_batch3.rs (target/debug/deps/t11_131_7h_experiments_batch3-a32ef12911a8df4d)
+test montmul_classifier_helpers_and_committed_outputs_match_python ... ok
+test widened_cli_refusals_match_python ... ok
+test widened_generator_assembled_variant_layout_and_prior_digest_match_python ... ok
+test widened_generator_helpers_match_python_fixtures ... ok
+test widened_sweep_plan_parse_and_manifest_match_python_fixtures ... ok
+test xcii678_classify_reserve_tests_match_python ... ok
+test xcii695_reports_match_python_fixtures ... ok
+test xcii703_reemit_and_sweep_helpers_match_python_fixtures ... ok
+test xcii708_report_matches_python_fixture ... FAILED
+test xcii710_event_trace_and_upstream_match_python_fixtures ... ok
+test xcii713_report_and_demo_parsing_match_python_fixture ... FAILED
+failures:
+---- xcii708_report_matches_python_fixture stdout ----
+---- xcii713_report_and_demo_parsing_match_python_fixture stdout ----
+failures:
+test result: FAILED. 9 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+error: test failed, to rerun pass `--test t11_131_7h_experiments_batch3`
+cap.sh: group=3114569 rc=101 sampled_group_peak_rss_kb=226460 max_process_vmhwm_kb=185504 elapsed_s=12.964

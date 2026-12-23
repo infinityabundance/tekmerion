@@ -1,0 +1,27 @@
+cap.sh: preflight memory available_gb=52 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+     Running tests/t11_120_math_dependency_metrics.rs (target/debug/deps/t11_120_math_dependency_metrics-bedbdc8dc485939f)
+test derived_metrics_have_honest_denominators_and_committed_report_matches ... ok
+test missing_renamed_or_inconsistent_inputs_fail_closed ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+     Running tests/t11_131_2b_evidence_dimensions.rs (target/debug/deps/t11_131_2b_evidence_dimensions-d29616ac82ed6c40)
+test api_and_claim_assessment_match_recorded_fixtures ... ok
+test bound_observation_build_matches_recorded_python_fixture ... ok
+test bound_observation_negative_records_match_recorded_python_outputs ... ok
+test bundle_validation_parity_and_edge_cases ... ok
+test claim_range_check_native_default_matches_python_fixtures ... ok
+test cli_modes_match_recorded_python_outputs ... FAILED
+test dependency_closure_substitution_control_parity ... ok
+test failure_store_seed_real_matches_python_and_committed_store ... ok
+test gzip_xz_identity_and_adjudication_helpers ... ok
+test historical_generation_matches_recorded_python_outputs ... FAILED
+test re_adjudicate_admit_only_matches_python_fixture ... ok
+test withholding_construction_lifecycle_and_policy_negatives ... ok
+failures:
+---- cli_modes_match_recorded_python_outputs stdout ----
+---- historical_generation_matches_recorded_python_outputs stdout ----
+failures:
+    cli_modes_match_recorded_python_outputs
+    historical_generation_matches_recorded_python_outputs
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+error: test failed, to rerun pass `--test t11_131_2b_evidence_dimensions`
+cap.sh: group=3116803 rc=101 sampled_group_peak_rss_kb=51932 max_process_vmhwm_kb=36048 elapsed_s=2.183

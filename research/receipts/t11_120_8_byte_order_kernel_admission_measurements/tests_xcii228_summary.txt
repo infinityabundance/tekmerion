@@ -1,0 +1,9 @@
+cap.sh: preflight memory available_gb=52 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+     Running tests/xcii228_sealed_freeze.rs (target/debug/deps/xcii228_sealed_freeze-644f8e70f801b3a6)
+test queries_are_never_taken_from_the_proof ... ok
+test the_freeze_is_deterministic ... ok
+test the_freeze_names_the_engine_and_the_dependency_closure ... ok
+test the_frozen_artifacts_are_preserved_by_content_id ... ok
+test the_guard_refuses_a_proof_as_the_object ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.89s
+cap.sh: group=3115313 rc=0 sampled_group_peak_rss_kb=74444 max_process_vmhwm_kb=36172 elapsed_s=2.931

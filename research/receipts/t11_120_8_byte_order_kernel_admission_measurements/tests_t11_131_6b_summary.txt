@@ -1,0 +1,17 @@
+cap.sh: preflight memory available_gb=52 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+     Running tests/t11_131_6b_mutation_sealed_tools.rs (target/debug/deps/t11_131_6b_mutation_sealed_tools-4c8bd9bd0c93ecd1)
+test classify_reserve_parity_and_proof_guard ... ok
+test classify_sealed_targets_parity_and_refusals ... ok
+test extract_sealed_queries_default_and_problems_parity ... ok
+test freeze_sealed_engine_parity_and_missing_engine_refusal ... ok
+test frozen_artifact_verify_list_restore_and_store_parity ... ok
+test make_sealed_manifest_parity_and_refusal ... ok
+test reserve_scope_v1_v4_parity_and_refusals ... ok
+test sealed_refusal_census_stage_classification_parity_and_refusal ... ok
+test sealed_spend_gate_plan_gate_and_attempt_budget_parity ... ok
+test select_population3_parity_dry_run_and_manifest ... ok
+test select_reserve3_witness_gate_parity_and_empty_refusal ... ok
+test select_sealed_targets_parity_and_recheck ... ok
+test self_containment_status_summary_write_check_and_refusal ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+cap.sh: group=3116359 rc=0 sampled_group_peak_rss_kb=35976 max_process_vmhwm_kb=35976 elapsed_s=0.300

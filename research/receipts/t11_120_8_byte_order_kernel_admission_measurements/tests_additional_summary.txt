@@ -1,0 +1,35 @@
+cap.sh: preflight memory available_gb=52 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+     Running tests/evidence_lifecycle.rs (target/debug/deps/evidence_lifecycle-ed30872744fb4452)
+test a_construction_record_with_bad_evidence_is_refused ... ok
+test a_fabricated_policy_promotion_is_refused ... ok
+test a_forged_zero_with_a_routine_specific_text_is_refused_by_name ... ok
+test a_general_template_proven_on_another_routine_does_not_add_to_the_count ... ok
+test a_genuine_promotion_with_a_bound_observation_passes ... ok
+test a_lifecycle_event_with_a_wrong_artifact_digest_is_refused ... ok
+test a_promotion_without_cited_evidence_is_refused ... ok
+test a_strict_change_does_not_alter_the_historical_assessment ... ok
+test a_synthetic_no_to_yes_promotion_is_refused ... ok
+test an_event_whose_artifact_digest_disagrees_with_its_receipt_is_refused ... ok
+test an_illegal_lifecycle_transition_is_refused ... ok
+test an_inventory_entry_without_a_source_pointer_is_refused ... ok
+test regenerated_dimensions_reproduce_the_hand_guided_row ... FAILED
+test the_256th_row_keeps_historical_and_strict_assessments ... ok
+test the_check_bundle_refuses_each_role_binding_defect ... ok
+test the_committed_bundle_tracks_its_object_file ... ok
+test the_committed_evidence_bundle_passes_check_bundle ... ok
+test the_evidence_bundle_is_attached_and_a_tampered_file_is_refused ... ok
+test the_hand_choices_tool_counts_the_routine_specific_closing ... ok
+test the_hand_guided_construction_record_is_valid ... ok
+test the_real_event_stream_leaves_bignum_madd_accepted ... ok
+test the_recompute_refuses_a_mismatched_verdict_and_succeeds_on_the_real_pair ... ok
+test the_repeated_lifecycle_ends_superseded ... ok
+test the_schema_refuses_admitted_without_an_admission_record ... ok
+test the_templated_cmadd_construction_record_is_valid ... ok
+test two_artifacts_of_the_same_task_keep_separate_state ... ok
+failures:
+---- regenerated_dimensions_reproduce_the_hand_guided_row stdout ----
+failures:
+    regenerated_dimensions_reproduce_the_hand_guided_row
+test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+error: test failed, to rerun pass `--test evidence_lifecycle`
+cap.sh: group=3115759 rc=101 sampled_group_peak_rss_kb=321824 max_process_vmhwm_kb=284652 elapsed_s=3.329

@@ -1,0 +1,13 @@
+=== git log src/tools/emit.rs ===
+50192717 T11.137.2: carry_s36 simulation, tightened bounds, offline contradiction and unresolvable-address refusal
+87352c38 T11.137.2: sum_s37 atom analysis, root diagnostic multipliers and plan-only output-write gate
+bae7b3c8 T11.120.8: byte-order answers inline their core theorems; plan relabel and .bench audit
+99f8bc57 T11.118.19: register cmul generically and refresh affected evidence
+=== emit.rs sha per commit ===
+bae7b3c8 e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5  -
+87352c38 82e098289073c4095f8cbbdeda5500f05e557fffb596a7eb6354bf2087e97370  -
+50192717 957f331fe2cf30bfa678aba41d05b5cea48b2c992ff7cdd303c7ff13becb1bee  -
+=== current sha ===
+957f331fe2cf30bfa678aba41d05b5cea48b2c992ff7cdd303c7ff13becb1bee  src/tools/emit.rs
+=== relationship_discovery.rs current sha ===
+ab4968f17bcf1a7fafb13c97b59f42fb57f259b2cf92a1deaacca7ce4f2ccf43  src/tools/arith_derive/relationship_discovery.rs

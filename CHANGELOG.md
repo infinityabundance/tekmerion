@@ -98,10 +98,15 @@ Receipts `XCII.687`–`XCII.763`.
   expansion; and an append-only hash-chained engine prediction log records
   **2/2** prospective predictions correctly observed in the committed calibration
   report. **Review correction (2026-12-23):** the 33 unbound rows are relabelled
-  "needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs emit
-  self-contained answers and target strict 246→262, but strict 262 requires all
-  16 kernel checks (only 4 sampled), one refreeze, re-emission, the official
-  evaluator, then sealed replay and admission. 17 rows remain: 8 p384 rows
+  "needs emitter change and refreeze"; the 16 byte-routine rows at 4/6 limbs are
+  all kernel-checked (16/16 `CheckedVerdict`, hyp=0/frees=0/mask=[1,2,3]; the 8
+  x86 rows use the documented structural `X86_MK_CORE_EXEC_RULE` retry), refrozen
+  once, and evaluated `OK` 16/16 in a bash/jq-transcribed evaluator rehearsal
+  (unmodified `synchk.sh`/`run-answers.sh`), but admission is blocked by the
+  fail-closed committed census and the decision-0002 proof-access lock
+  (`semantics-model-missing:arm/proofs/base.ml`); strict remains 246 (262 not
+  claimed) and clean-provenance remains 1 (receipt
+  `t11_120_8_byte_order_kernel_admission.md`). 17 rows remain: 8 p384 rows
   covered by `swlemma`/`mmlemma` (Montgomery; may be supplied by mod-p solve
   work), 2 `BIGNUM_FROM_MEMORY_LT_P521`, 2 p256k1 rows (the historical
   `.bench/xcii39/spent-union.json` path in 36 emit.log files maps to the

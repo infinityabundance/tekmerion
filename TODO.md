@@ -148,24 +148,22 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   exact blockers, toward 279; pending until repaired. *Acceptance:*
   plan/tooling/tests, repairs or exact blockers, honest headline, relabelled
   plan, `.bench/` audit, refreeze, receipt.
-  *Progress:* `self_containment_repair` plan: 33 pending, 0 repairable, 33
-  `needs_emitter_change_and_refreeze` (labels corrected; strict 246 and clean-
-  provenance 1 reported separately); 8 tests; receipt
-  `t11_120_8_byte_order_repair.md`. 16 byte-order derived rows emit
-  self-contained answers via generic emitter change (inline core `FROM*`
-  theorem; probe 16 self_contained/17 unbound; 4 sampled kernel
-  CheckedVerdict); strict stays 246. **To claim strict 262:** (a) check all 16
-  byte-order rows through the kernel (only 4 sampled so far, not every
-  variant); (b) refreeze once (`emit.rs` changed several times today), re-emit,
-  run official evaluator, then sealed replay and admission; (c) explain the x86
-  kernel check's second attempt (kernel is deterministic; find
-  resource/timeout/other and record first failure next to pass); (d) `.bench`
-  audit note mapping old `.bench/xcii39/spent-union.json` path (named by 36
-  accepted rows' emit.log) to committed `research/axis-a/spent-union.json`.
-  After this 17 rows remain; 8 need p384 `swlemma`/`mmlemma` (Montgomery; may be
-  supplied by mod-p solve work), `BIGNUM_FROM_MEMORY_LT_P521` 2, p256k1 2,
-  Karatsuba ADK 1, shift 2, negmodinv 2. Fixtures refreshed through
-  `fixture_refresh` (3 manifests).
+  *Progress:* plan: 33 pending, 0 repairable, 33
+  `needs_emitter_change_and_refreeze` (strict 246; clean-provenance 1
+  separate); receipts `t11_120_8_byte_order_repair.md`,
+  `t11_120_8_pending_self_containment_repair.md`,
+  `t11_120_8_byte_order_kernel_admission.md`. 16 byte-order rows emit
+  self-contained answers: 16/16 kernel `CheckedVerdict` (hyp=0/frees=0/
+  mask=[1,2,3]; 8 arm `ARM_MK_EXEC_RULE` once; 8 x86 attempt 1 structural
+  `bytes_loaded-constructor-mismatch`, automatic `X86_MK_CORE_EXEC_RULE`
+  switch, kernel deterministic); one batched refreeze + fixture refresh;
+  evaluator rehearsal 16/16 `OK` (bash/jq transcription, no Python); admission
+  **blocked**: census fail-closed/stale (decision 0034), then proof-access lock
+  `semantics-model-missing:arm/proofs/base.ml` (decision 0002). Strict stays
+  246 (not 262), clean-provenance 1; no reserve spent. `.bench/xcii39/
+  spent-union.json` maps to committed `research/axis-a/spent-union.json`.
+  17 rows remain: 8 p384 `swlemma`/`mmlemma`, 2
+  `BIGNUM_FROM_MEMORY_LT_P521`, 2 p256k1, 1 Karatsuba, 2 shift, 2 negmodinv.
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes

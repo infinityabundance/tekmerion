@@ -3,7 +3,7 @@
     "xcii691": {
       "freeze": {
         "rc": 2,
-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)\n"
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 c96dc657f2e1686aebb8296a86948b3911711df33625f87a22c6405ee79de86e differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)\n"
       },
       "bad_seed": {
         "rc": 2,
@@ -14,7 +14,7 @@
     "xcii692": {
       "freeze": {
         "rc": 2,
-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)\n"
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 c96dc657f2e1686aebb8296a86948b3911711df33625f87a22c6405ee79de86e differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)\n"
       },
       "bad_seed": {
         "rc": 2,
@@ -25,7 +25,7 @@
     "xcii704": {
       "freeze": {
         "rc": 2,
-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce40796c24d54f8d45d1311451dd4b9d1f92fed327fceb3725dae58726f332a0 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)\n"
+        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 c96dc657f2e1686aebb8296a86948b3911711df33625f87a22c6405ee79de86e differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)\n"
       },
       "bad_seed": {
         "rc": 2,

@@ -1,0 +1,5 @@
+=== current-emission.csv sha256 (committed working tree)
+8fd0aba872fddfcb21f1be24141cfce89cf79aa4bcba5ce7fbca1ede0d665d30  research/axis-a/current-emission.csv
+=== restored copy sha256
+8fd0aba872fddfcb21f1be24141cfce89cf79aa4bcba5ce7fbca1ede0d665d30  target/t11_120_8_kernel16/current-emission.committed.csv
+=== git status of current-emission.csv (empty = unchanged)

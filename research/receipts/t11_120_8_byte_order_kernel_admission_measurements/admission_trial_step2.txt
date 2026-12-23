@@ -1,0 +1,12 @@
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          71          36           1          14          53
+Swap:            125         123           2
+=== arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+  $ /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT --arch arm --statement target/t11_120_8_kernel16/admission_trial_obs2/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer target/t11_120_8_kernel16/admission_trial_obs2/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed --cap 16G --timeout 1800 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT
+  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: semantics-model-missing:arm/proofs/base.ml
+=== summary
+refused  arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT semantics-model-missing:arm/proofs/base.ml
+this_run 1
+index processed 1 admitted 0 refused 1
+wrote target/t11_120_8_kernel16/admission_trial_obs2/index.json

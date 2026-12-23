@@ -1,0 +1,3 @@
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/cli_refusals.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii703.json
+fixture_refresh: OK entries=2 manifest=./research/receipts/t11_120_8_byte_order_kernel_admission_measurements/fixture_refresh_manifest.json

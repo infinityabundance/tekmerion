@@ -1,0 +1,29 @@
+diff --git a/research/sealed/frozen.json b/research/sealed/frozen.json
+index 5cd031c9..7dbee75b 100644
+--- a/research/sealed/frozen.json
++++ b/research/sealed/frozen.json
+@@ -55,20 +55,20 @@
+   "egress": "unverified",
+   "engine_binaries": [
+     {
+-      "bytes": 6174872,
++      "bytes": 8875600,
+       "name": "emit",
+       "path": "target/release/emit",
+       "present": true,
+       "profile": "release",
+-      "sha256": "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f"
++      "sha256": "1cddc74e3b40b934059469beb4d3ac0f7d9d423406d0f2c0ac8e40c3108aa73e"
+     },
+     {
+-      "bytes": 6321592,
++      "bytes": 9017128,
+       "name": "emit_x86",
+       "path": "target/release/emit_x86",
+       "present": true,
+       "profile": "release",
+-      "sha256": "80f7a098dafdd687d13693207f61412f0db94643567c007d61bcaaeaeb30225e"
++      "sha256": "8353b2eacade7804509087dd76a75d28e34e14873d990aabf861f7934c409a18"
+     }
+   ],
+   "engine_profile": "release",

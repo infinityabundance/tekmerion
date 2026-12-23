@@ -65,15 +65,22 @@ post-lock-no-human-proof-recorded, 1 pre-lock-local-source, 165
 pre-lock-unknown**. This is a template-origin classification, **not** an
 independence or self-containment claim: self-containment remains **246
 self-contained accepted + 33 pending repair** (the pending group is relabelled
-"needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs emit
-self-contained answers and target strict 246→262, but claiming strict 262 needs
-all 16 kernel checks — only 4 sampled so far — one refreeze, re-emission, the
-official evaluator, then sealed replay and admission; 17 rows remain: 8 p384
-`swlemma`/`mmlemma` rows (Montgomery; may be supplied by mod-p solve work),
-`BIGNUM_FROM_MEMORY_LT_P521` 2 small comparison-bound rows, 2 p256k1 rows
-depending on the now-committed `research/axis-a/spent-union.json` permit (the
-historical `.bench/xcii39/spent-union.json` path in 36 emit.log files maps to
-it), Karatsuba ADK 1, shift 2, negmodinv 2), and no row is claimed
+"needs emitter change and refreeze"; the 16 byte-routine rows at 4/6 limbs emit
+self-contained answers: all 16 kernel-checked (`CheckedVerdict`, hyp=0/frees=0/
+mask=[1,2,3]; the 8 x86 rows use the documented structural
+`X86_MK_CORE_EXEC_RULE` retry after `bytes_loaded` constructor mismatch), one
+batched refreeze and fixture refresh, and an evaluator rehearsal 16/16 `OK`
+(bash/jq transcription of the setup; unmodified `synchk.sh`/`run-answers.sh`),
+but admission is blocked by the fail-closed committed emission census (decision
+0034) and the decision-0002 proof-access lock
+(`semantics-model-missing:arm/proofs/base.ml`), so strict remains 246 and
+strict 262 is not claimed; clean-provenance remains 1 (see
+`research/receipts/t11_120_8_byte_order_kernel_admission.md`); 17 rows remain:
+8 p384 `swlemma`/`mmlemma` rows (Montgomery; may be supplied by mod-p solve
+work), `BIGNUM_FROM_MEMORY_LT_P521` 2 small comparison-bound rows, 2 p256k1
+rows depending on the now-committed `research/axis-a/spent-union.json` permit
+(the historical `.bench/xcii39/spent-union.json` path in 36 emit.log files maps
+to it), Karatsuba ADK 1, shift 2, negmodinv 2), and no row is claimed
 independently constructed (`independently_built_claim=false` everywhere).
 
 **Third headline — post-lock clean-provenance self-contained accepted rows

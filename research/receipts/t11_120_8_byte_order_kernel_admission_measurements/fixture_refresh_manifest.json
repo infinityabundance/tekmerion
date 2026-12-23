@@ -1,0 +1,17 @@
+{
+  "schema": "tekmerion.fixture-refresh-manifest/1",
+  "task": "T11.136.7",
+  "description": "T11.120.8 kernel/admission follow-up: refresh only the two fixtures that pin the engine freeze identity, after the single batched refreeze of research/sealed/frozen.json (release emit/emit_x86 rebuilt from the current tree). Reasons are recorded per file; no check is weakened or removed.",
+  "refreshes": [
+    {
+      "target": "tests/fixtures/t11_131_7h/cli_refusals.json",
+      "source": "research/receipts/t11_120_8_byte_order_kernel_admission_measurements/refresh_sources/cli_refusals.json",
+      "reason": "T11.120.8 batched refreeze: the three frozen-mismatch stderr strings embed the live research/sealed/frozen.json sha256; only ce40796c... -> c96dc657... changes, the expected frozen digests and refusal classes are unchanged."
+    },
+    {
+      "target": "tests/fixtures/t11_131_7h/xcii703.json",
+      "source": "research/receipts/t11_120_8_byte_order_kernel_admission_measurements/refresh_sources/xcii703.json",
+      "reason": "T11.120.8 batched refreeze: freeze_state records the live frozen.json sha256 and the release emit/emit_x86 sha256 and byte lengths; only those derived freeze-state fields move, all classify/parse fixtures are unchanged."
+    }
+  ]
+}

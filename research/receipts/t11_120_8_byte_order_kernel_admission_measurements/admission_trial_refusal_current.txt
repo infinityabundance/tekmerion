@@ -1,0 +1,11 @@
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          71          37           1          14          54
+Swap:            125         123           2
+=== arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: emitted-answer-differs-without-different-emission-census:census-matches='yes':emitted=8409b5d95818738c323010dd81453ae305ff566612f62637e2ba021270a2e23e:audit=ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76
+=== summary
+refused  arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT emitted-answer-differs-without-different-emission-census:census-matches='yes':emitted=8409b5d95818738c323010dd81453ae305ff566612f62637e2ba021270a2e23e:audit=ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76
+this_run 1
+index processed 1 admitted 0 refused 1
+wrote target/t11_120_8_kernel16/admission_trial_obs/index.json
