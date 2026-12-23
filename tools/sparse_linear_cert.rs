@@ -68,6 +68,11 @@
 #[path = "../src/tools/arith_derive/exact_int.rs"]
 mod exact_int;
 
+#[path = "../src/tools/construction_context.rs"]
+mod construction_context;
+
+use construction_context::{CacheCapability, ConstructionContext, ContextRefusal};
+
 #[cfg(not(test))]
 #[path = "../src/tools/arith_derive/linear_certificate.rs"]
 mod legacy_path;
@@ -2723,8 +2728,115 @@ pub fn solve_core_with_algorithm_pub(
 }
 
 /// Full adaptive solve: block decomposition, exact solver dispatch, exact final
-/// verification and integer scaling.
+/// verification and integer scaling.  Runs through a fresh development
+/// [`ConstructionContext`] permitting the adaptive-exact-solve capability, so
+/// every caller shares the same context bookkeeping.
 pub fn solve_system(
+    system: &System,
+    algorithm: Algorithm,
+    require_integral: bool,
+    limits: Limits,
+) -> Result<(ScaledSolution, SolveStats), Refusal> {
+    let mut context = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+    match solve_system_in_context(&mut context, system, algorithm, require_integral, limits) {
+        Ok(result) => result,
+        Err(_) => solve_system_core(system, algorithm, require_integral, limits),
+    }
+}
+
+/// Solve through a caller-owned [`ConstructionContext`] (T11.118.16).
+///
+/// The context must permit [`CacheCapability::AdaptiveExactSolve`]; otherwise
+/// the call returns a typed `ConstructionCapabilityRefused` and no elimination
+/// runs.  The target/facts are recorded as content-addressed canonical
+/// semantics, dimensions and limits in the exact workspace, a target/facts ->
+/// result dependency chain, and a residual obligation that is discharged only
+/// for an exactly replayed scaled solution and marked residual for a typed
+/// refusal.  No atom name is special-cased.
+pub fn solve_system_in_context(
+    context: &mut ConstructionContext,
+    system: &System,
+    algorithm: Algorithm,
+    require_integral: bool,
+    limits: Limits,
+) -> Result<Result<(ScaledSolution, SolveStats), Refusal>, ContextRefusal> {
+    context.require_capability(CacheCapability::AdaptiveExactSolve, "sparse-linear-cert")?;
+    let target_text = system.target.canonical_token();
+    let mut facts_text = String::new();
+    for (index, fact) in system.facts.iter().enumerate() {
+        facts_text.push_str(&format!("fact[{index}]={}\n", fact.canonical_token()));
+    }
+    let target_digest = construction_context::sha256_hex(target_text.as_bytes());
+    let facts_digest = construction_context::sha256_hex(facts_text.as_bytes());
+    context.record_semantics(&format!("sparse.target:{target_digest}"), &target_text)?;
+    context.record_semantics(&format!("sparse.facts:{facts_digest}"), &facts_text)?;
+    context.record_exact_int("sparse.rows", system.matrix.rows as i128)?;
+    context.record_exact_int("sparse.cols", system.matrix.cols as i128)?;
+    context.record_exact_int("sparse.nnz", system.matrix.nnz() as i128)?;
+    context.record_exact_int("sparse.facts", system.facts.len() as i128)?;
+    context.record_exact_int(
+        "sparse.limits.max_eliminations",
+        limits.max_eliminations as i128,
+    )?;
+    context.record_exact_int("sparse.limits.max_fill_in", limits.max_fill_in as i128)?;
+    context.record_exact_int("sparse.limits.max_primes", limits.max_primes as i128)?;
+    let target_node = format!("sparse:target:{target_digest}");
+    let facts_node = format!("sparse:facts:{facts_digest}");
+    context.record_dependency(&target_node, "sparse-target", &target_digest, &[])?;
+    context.record_dependency(&facts_node, "sparse-facts", &facts_digest, &[])?;
+    let result = solve_system_core(system, algorithm, require_integral, limits);
+    let run_index = context.residual_state().entries().len();
+    match &result {
+        Ok((solution, stats)) => {
+            let result_text = format!(
+                "algorithm={:?};solver={};blocks={};rows={};cols={};nnz={};eliminations={};pivots={};primes={};exact_passes={};residual_rows={};nonzero_coeffs={};lambda={}",
+                algorithm,
+                stats.solver,
+                stats.blocks,
+                stats.rows,
+                stats.cols,
+                stats.nnz_initial,
+                stats.eliminations,
+                stats.pivots,
+                stats.primes_used,
+                stats.exact_verification_passes,
+                solution.residual_rows,
+                solution.nonzero_coeffs,
+                solution.rational_lambda.len()
+            );
+            let result_digest = construction_context::sha256_hex(result_text.as_bytes());
+            context.record_semantics(&format!("sparse.result:{result_digest}"), &result_text)?;
+            context.record_exact_int(
+                &format!("sparse.eliminations:{result_digest}"),
+                stats.eliminations as i128,
+            )?;
+            context.record_exact_int(
+                &format!("sparse.blocks:{result_digest}"),
+                stats.blocks as i128,
+            )?;
+            let result_node = format!("sparse:result:{result_digest}");
+            context.record_dependency(
+                &result_node,
+                "adaptive-exact-solve-result",
+                &result_digest,
+                &[&target_node, &facts_node],
+            )?;
+            let key = format!("sparse:run:{result_digest}:{run_index}");
+            context.open_residual(&key, "scaled-linear-identity", "solved")?;
+            context.discharge_residual(&key, "verified residual zero")?;
+        }
+        Err(refusal) => {
+            let result_text = format!("refusal={}", refusal.kind());
+            let result_digest = construction_context::sha256_hex(result_text.as_bytes());
+            let key = format!("sparse:run:{result_digest}:{run_index}");
+            context.open_residual(&key, "scaled-linear-identity", &result_text)?;
+            context.mark_residual(&key, &result_text)?;
+        }
+    }
+    Ok(result)
+}
+
+fn solve_system_core(
     system: &System,
     algorithm: Algorithm,
     require_integral: bool,
@@ -3823,6 +3935,29 @@ mod tests {
             matches!(refused, Err(Refusal::DimensionMismatch { .. })),
             "{refused:?}"
         );
+    }
+
+    #[test]
+    fn construction_context_consumer_records_state_and_refuses_missing_capability() {
+        let facts = vec![form(Rational::zero(), &[("a", rat(2))])];
+        let target = form(Rational::zero(), &[("a", rat(1))]);
+        let sys = system(target, facts);
+        let limits = Limits::default();
+        let expected = solve_system(&sys, Algorithm::Auto, false, limits).expect("baseline solve");
+        let mut ctx = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+        let in_ctx = solve_system_in_context(&mut ctx, &sys, Algorithm::Auto, false, limits)
+            .expect("capability permitted")
+            .expect("solve succeeds");
+        assert_eq!(in_ctx.0.residual_rows, expected.0.residual_rows);
+        assert_eq!(in_ctx.1.solver, expected.1.solver);
+        assert_eq!(ctx.summary().dependency_nodes, 3);
+        assert_eq!(ctx.summary().residual_discharged, 1);
+        assert!(ctx.summary().digest.len() == 64);
+        let mut denied = ConstructionContext::development_with(&[]);
+        let refusal = solve_system_in_context(&mut denied, &sys, Algorithm::Auto, false, limits)
+            .expect_err("capability must be refused");
+        assert_eq!(refusal.code(), "ConstructionCapabilityRefused");
+        assert!(denied.residual_state().entries().is_empty());
     }
 
     #[test]

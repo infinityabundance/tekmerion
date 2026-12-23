@@ -22,6 +22,7 @@
 
 use std::path::Path;
 
+use crate::tools::construction_context::{CacheCapability, ConstructionContext, ContextRefusal};
 use crate::tools::product_lattice::{self, Refusal, R};
 use crate::tools::py_json::J;
 
@@ -202,8 +203,221 @@ impl ProductLatticeRecognition {
 
     /// Build the shared construction for an explicit operation and contract.
     /// A requested operation that does not match the lattice shape is refused
-    /// with `LatticeOperationMismatch`.
+    /// with `LatticeOperationMismatch`.  The lowering runs through a fresh
+    /// development [`ConstructionContext`] permitting the product-lattice
+    /// recognition capability, so every existing caller shares the same
+    /// canonical-semantics/workspace/graph/residual bookkeeping.
     pub fn build_construction_for(
+        &self,
+        operation: MontOperation,
+        contract: MontOutputContract,
+    ) -> Result<MontConstruction, Refusal> {
+        let mut context =
+            ConstructionContext::development_with(&[CacheCapability::ProductLatticeRecognition]);
+        self.build_construction_in_context(&mut context, operation, contract)
+    }
+
+    /// Build the shared construction for an explicit operation and contract
+    /// through a caller-owned [`ConstructionContext`] (T11.118.16).
+    ///
+    /// The context must permit [`CacheCapability::ProductLatticeRecognition`];
+    /// a context that does not is refused with a typed
+    /// `ConstructionCapabilityRefused` rather than lowering.  The adapter
+    /// records the canonical recognition semantics, the exact lattice sizes
+    /// and counts in the exact workspace, the recognition/contract/construction
+    /// dependency nodes, and the contract obligations in the residual state
+    /// (discharged on success, residual on a lowering refusal).  No routine,
+    /// modulus, register or literal participates.
+    pub fn build_construction_in_context(
+        &self,
+        context: &mut ConstructionContext,
+        operation: MontOperation,
+        contract: MontOutputContract,
+    ) -> Result<MontConstruction, Refusal> {
+        let consumer = "product-lattice-adapter";
+        context
+            .require_capability(CacheCapability::ProductLatticeRecognition, consumer)
+            .map_err(|error| Refusal {
+                code: error.code().to_string(),
+                detail: Some(J::obj([
+                    ("operation", J::str(operation.token())),
+                    ("reason", J::str(error.detail())),
+                ])),
+            })?;
+        let prefix = format!("lattice:{}", self.signature_sha256);
+        let pkey = |name: &str| format!("{prefix}:{name}");
+        let record =
+            |context: &mut ConstructionContext, key: &str, value: &str| -> Result<(), Refusal> {
+                context
+                    .record_semantics(key, value)
+                    .map_err(|error| context_refusal(error, operation))
+            };
+        record(context, &pkey("arch"), &self.arch)?;
+        record(context, &pkey("kind"), self.kind.token())?;
+        record(context, &pkey("operation"), self.mont_operation().token())?;
+        record(context, &pkey("schedule_class"), &self.schedule_class)?;
+        record(context, &pkey("signature_sha256"), &self.signature_sha256)?;
+        record(context, &pkey("term_count"), &self.term_count.to_string())?;
+        record(
+            context,
+            &pkey("weighted_term_count"),
+            &self.weighted_term_count.to_string(),
+        )?;
+        record(
+            context,
+            &pkey("product_event_count"),
+            &self.product_event_count.to_string(),
+        )?;
+        record(
+            context,
+            &pkey("addend_count"),
+            &self.addend_count.to_string(),
+        )?;
+        record(context, &pkey("mont_operation"), operation.token())?;
+        record(context, &pkey("contract_guard"), contract.guard.token())?;
+        record(
+            context,
+            &pkey("contract_equality"),
+            contract.equality.token(),
+        )?;
+        record(
+            context,
+            &pkey("contract_correction"),
+            contract.correction.token(),
+        )?;
+        let exact =
+            |context: &mut ConstructionContext, key: &str, value: usize| -> Result<(), Refusal> {
+                context
+                    .record_exact_int(key, value as i128)
+                    .map_err(|error| context_refusal(error, operation))
+            };
+        exact(context, &pkey("total_width"), self.total_width())?;
+        exact(context, &pkey("term_count"), self.term_count)?;
+        exact(
+            context,
+            &pkey("weighted_term_count"),
+            self.weighted_term_count,
+        )?;
+        exact(
+            context,
+            &pkey("product_event_count"),
+            self.product_event_count,
+        )?;
+        for (index, size) in self.sizes.iter().enumerate() {
+            exact(context, &pkey(&format!("size[{index}]")), *size)?;
+        }
+        exact(
+            context,
+            &pkey("contract_obligations"),
+            contract.obligations().len(),
+        )?;
+        let recognition_node = format!("lattice:recognition:{}", self.signature_sha256);
+        let contract_node = format!(
+            "mont:contract:{}:{}:{}:{}",
+            operation.token(),
+            contract.guard.token(),
+            contract.equality.token(),
+            contract.correction.token()
+        );
+        context
+            .record_dependency(
+                &recognition_node,
+                "product-lattice-recognition",
+                &self.signature_sha256,
+                &[],
+            )
+            .map_err(|error| context_refusal(error, operation))?;
+        context
+            .record_dependency(
+                &contract_node,
+                "mont-output-contract",
+                &crate::tools::construction_context::sha256_hex(
+                    format!(
+                        "{}:{}:{}:{}",
+                        operation.token(),
+                        contract.guard.token(),
+                        contract.equality.token(),
+                        contract.correction.token()
+                    )
+                    .as_bytes(),
+                ),
+                &[],
+            )
+            .map_err(|error| context_refusal(error, operation))?;
+        let mut residual_keys: Vec<String> = Vec::new();
+        for obligation in contract.obligations() {
+            let key = format!(
+                "mont:obligation:{}:{}",
+                self.signature_sha256,
+                obligation.token()
+            );
+            if context.residual_state().get(&key).is_none() {
+                context
+                    .open_residual(&key, obligation.token(), "contract obligation")
+                    .map_err(|error| context_refusal(error, operation))?;
+            }
+            residual_keys.push(key);
+        }
+        let lowered = self.lower_construction(operation, contract);
+        match &lowered {
+            Ok(construction) => {
+                let construction_node = format!(
+                    "mont:construction:{}:{}",
+                    self.signature_sha256,
+                    construction.operation.token()
+                );
+                context
+                    .record_dependency(
+                        &construction_node,
+                        "mont-construction",
+                        &crate::tools::construction_context::sha256_hex(
+                            format!(
+                                "{}:{}:{}:{}:{}",
+                                construction.operation.token(),
+                                construction.contract.guard.token(),
+                                construction.contract.equality.token(),
+                                construction.contract.correction.token(),
+                                self.signature_sha256
+                            )
+                            .as_bytes(),
+                        ),
+                        &[&recognition_node, &contract_node],
+                    )
+                    .map_err(|error| context_refusal(error, construction.operation))?;
+                for key in &residual_keys {
+                    if context
+                        .residual_state()
+                        .get(key)
+                        .map(|entry| {
+                            entry.status == crate::tools::construction_context::ResidualStatus::Open
+                        })
+                        .unwrap_or(false)
+                    {
+                        context
+                            .discharge_residual(key, "lowered by shared MontConstructionCore")
+                            .map_err(|error| context_refusal(error, construction.operation))?;
+                    }
+                }
+            }
+            Err(_) => {
+                for key in &residual_keys {
+                    if context
+                        .residual_state()
+                        .get(key)
+                        .map(|entry| {
+                            entry.status == crate::tools::construction_context::ResidualStatus::Open
+                        })
+                        .unwrap_or(false)
+                    {
+                        let _ = context.mark_residual(key, "lattice construction refused");
+                    }
+                }
+            }
+        }
+        lowered
+    }
+
+    fn lower_construction(
         &self,
         operation: MontOperation,
         contract: MontOutputContract,
@@ -264,6 +478,16 @@ impl ProductLatticeRecognition {
             ));
         }
         roles
+    }
+}
+
+fn context_refusal(error: ContextRefusal, operation: MontOperation) -> Refusal {
+    Refusal {
+        code: error.code().to_string(),
+        detail: Some(J::obj([
+            ("operation", J::str(operation.token())),
+            ("reason", J::str(error.detail())),
+        ])),
     }
 }
 

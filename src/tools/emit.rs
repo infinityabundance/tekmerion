@@ -38543,17 +38543,21 @@ fn mont_product_lattice_preflight(
             }
         };
     let contract = operation.preset_contract();
-    let construction = match recognition.build_construction_for(operation, contract) {
-        Ok(construction) => construction,
-        Err(refusal) => {
-            let detail = refusal
-                .detail
-                .as_ref()
-                .map(|d| d.dumps_canonical(true))
-                .unwrap_or_default();
-            return refuse(format!("{} {detail}", refusal.code));
-        }
-    };
+    let mut context = crate::tools::construction_context::ConstructionContext::development_with(&[
+        crate::tools::construction_context::CacheCapability::ProductLatticeRecognition,
+    ]);
+    let construction =
+        match recognition.build_construction_in_context(&mut context, operation, contract) {
+            Ok(construction) => construction,
+            Err(refusal) => {
+                let detail = refusal
+                    .detail
+                    .as_ref()
+                    .map(|d| d.dumps_canonical(true))
+                    .unwrap_or_default();
+                return refuse(format!("{} {detail}", refusal.code));
+            }
+        };
     let local = construction.local_ir();
     let quotient = construction.quotient_ir();
     let correction = construction.correction_cases();
@@ -38587,8 +38591,10 @@ fn mont_product_lattice_preflight(
     if strict {
         let sizes: Vec<String> = recognition.sizes.iter().map(|n| n.to_string()).collect();
         let obligations: Vec<&str> = construction.obligations.iter().map(|o| o.token()).collect();
+        let summary = context.summary();
+        let context_bytes = context.to_canonical_json().len();
         println!(
-            "LATTICE_PREFLIGHT arch={arch} task={task} op={} basis={} lattice_kind={} sizes={} contract_guard={} contract_equality={} contract_correction={} obligations={} local_ir={} quotient_ir={} correction_branches={}",
+            "LATTICE_PREFLIGHT arch={arch} task={task} op={} basis={} lattice_kind={} sizes={} contract_guard={} contract_equality={} contract_correction={} obligations={} local_ir={} quotient_ir={} correction_branches={} context_digest={} context_nodes={} context_edges={} context_semantics={} context_workspace={} context_residual_open={} context_residual_discharged={} context_capabilities={} context_bytes={}",
             operation.token(),
             basis,
             recognition.kind.token(),
@@ -38599,7 +38605,16 @@ fn mont_product_lattice_preflight(
             obligations.join(","),
             local_present,
             quotient_present,
-            correction_branches
+            correction_branches,
+            summary.digest,
+            summary.dependency_nodes,
+            summary.dependency_edges,
+            summary.semantics_entries,
+            summary.workspace_entries,
+            summary.residual_open,
+            summary.residual_discharged,
+            summary.capabilities.join(","),
+            context_bytes
         );
     }
     Ok(())

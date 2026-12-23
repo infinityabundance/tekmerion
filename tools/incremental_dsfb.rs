@@ -48,6 +48,11 @@
 #[path = "../src/tools/arith_derive/exact_int.rs"]
 mod exact_int;
 
+#[path = "../src/tools/construction_context.rs"]
+mod construction_context;
+
+use construction_context::{CacheCapability, ConstructionContext, ContextRefusal};
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::time::Instant;
@@ -1985,6 +1990,7 @@ impl Engine {
     }
 }
 
+#[derive(Clone)]
 pub struct Prepared {
     pub universe: Universe,
     pub base: ParsedBase,
@@ -2003,6 +2009,133 @@ pub fn prepare(base_text: &str, candidate_text: &str) -> Result<Prepared, Refusa
 }
 
 pub fn run_with_mode(
+    prepared: Prepared,
+    schedule: Schedule,
+    max_steps: usize,
+    mode: EngineMode,
+) -> RunResult {
+    let mut context = ConstructionContext::development_with(&[CacheCapability::IncrementalDsfb]);
+    match run_with_mode_in_context(&mut context, prepared.clone(), schedule, max_steps, mode) {
+        Ok(result) => result,
+        Err(_) => {
+            // The fresh development context above permits the capability and
+            // starts empty, so a refusal here is unreachable; keep the core
+            // solve as the caller-visible result regardless.
+            run_with_mode_without_context(prepared, schedule, max_steps, mode)
+        }
+    }
+}
+
+/// Run incremental DSFB through a caller-owned [`ConstructionContext`]
+/// (T11.118.16).
+///
+/// The context must permit [`CacheCapability::IncrementalDsfb`]; otherwise the
+/// call returns a typed `ConstructionCapabilityRefused` and no row is reduced.
+/// The base system, target, candidate set and schedule are recorded as
+/// content-addressed canonical semantics, the dimensions and step cap in the
+/// exact workspace, a base/candidates -> result dependency chain, and a
+/// residual obligation that is discharged only when an exact certificate is
+/// extracted and marked residual when the run refuses or exhausts.
+pub fn run_with_mode_in_context(
+    context: &mut ConstructionContext,
+    prepared: Prepared,
+    schedule: Schedule,
+    max_steps: usize,
+    mode: EngineMode,
+) -> Result<RunResult, ContextRefusal> {
+    context.require_capability(CacheCapability::IncrementalDsfb, "incremental-dsfb")?;
+    let target_text = prepared.base.target.canonical_token();
+    let mut facts_text = String::new();
+    for (index, fact) in prepared.base.facts.iter().enumerate() {
+        facts_text.push_str(&format!("fact[{index}]={}\n", fact.canonical_token()));
+    }
+    let mut candidates_text = String::new();
+    for candidate in &prepared.candidates {
+        candidates_text.push_str(&format!(
+            "{}:cost={}:form={}\n",
+            candidate.id(),
+            candidate.cost,
+            candidate.form.canonical_token()
+        ));
+    }
+    let target_digest = construction_context::sha256_hex(target_text.as_bytes());
+    let facts_digest = construction_context::sha256_hex(facts_text.as_bytes());
+    let candidates_digest = construction_context::sha256_hex(candidates_text.as_bytes());
+    context.record_semantics(&format!("dsfb.target:{target_digest}"), &target_text)?;
+    context.record_semantics(&format!("dsfb.facts:{facts_digest}"), &facts_text)?;
+    context.record_semantics(
+        &format!("dsfb.candidates:{candidates_digest}"),
+        &candidates_text,
+    )?;
+    context.record_semantics(
+        &format!("dsfb.schedule:{target_digest}:{candidates_digest}"),
+        schedule.name(),
+    )?;
+    context.record_exact_int("dsfb.cols", prepared.universe.cols as i128)?;
+    context.record_exact_int("dsfb.base_rows", prepared.base.facts.len() as i128)?;
+    context.record_exact_int("dsfb.candidates", prepared.candidates.len() as i128)?;
+    context.record_exact_int("dsfb.max_steps", max_steps.min(i128::MAX as usize) as i128)?;
+    let target_node = format!("dsfb:target:{target_digest}");
+    let facts_node = format!("dsfb:facts:{facts_digest}");
+    let candidates_node = format!("dsfb:candidates:{candidates_digest}");
+    context.record_dependency(&target_node, "dsfb-target", &target_digest, &[])?;
+    context.record_dependency(&facts_node, "dsfb-facts", &facts_digest, &[])?;
+    context.record_dependency(&candidates_node, "dsfb-candidates", &candidates_digest, &[])?;
+    let result = run_with_mode_without_context(prepared, schedule, max_steps, mode);
+    let outcome = match (&result.certificate, &result.refusal) {
+        (Some(certificate), None) => {
+            format!(
+                "certificate:{}:{}:{}:{}:{}:{}:{}",
+                certificate.digest,
+                certificate.facts.len(),
+                certificate.nonzero_coeffs,
+                certificate.residual_rows,
+                result.final_rank,
+                result.final_nullspace_dim,
+                result.ops.total_terms()
+            )
+        }
+        (_, Some(refusal)) => format!("refusal:{}", refusal.kind()),
+        _ => format!(
+            "open:rank={}:nullspace={}:terms={}",
+            result.final_rank,
+            result.final_nullspace_dim,
+            result.ops.total_terms()
+        ),
+    };
+    let result_digest = construction_context::sha256_hex(outcome.as_bytes());
+    context.record_semantics(&format!("dsfb.result:{result_digest}"), &outcome)?;
+    context.record_exact_int(
+        &format!("dsfb.final_rank:{result_digest}"),
+        result.final_rank as i128,
+    )?;
+    context.record_exact_int(
+        &format!("dsfb.final_nullspace_dim:{result_digest}"),
+        result.final_nullspace_dim as i128,
+    )?;
+    context.record_exact_int(
+        &format!("dsfb.total_terms:{result_digest}"),
+        result.ops.total_terms() as i128,
+    )?;
+    let result_node = format!("dsfb:result:{result_digest}");
+    context.record_dependency(
+        &result_node,
+        "incremental-dsfb-result",
+        &result_digest,
+        &[&target_node, &facts_node, &candidates_node],
+    )?;
+    let run_index = context.residual_state().entries().len();
+    let key = format!("dsfb:run:{result_digest}:{run_index}");
+    context.open_residual(&key, "incremental-dsfb-run", &outcome)?;
+    if result.certificate.is_some() && result.refusal.is_none() {
+        context.discharge_residual(&key, &outcome)?;
+    } else {
+        context.mark_residual(&key, &outcome)?;
+    }
+    Ok(result)
+}
+
+fn run_with_mode_without_context(
     prepared: Prepared,
     schedule: Schedule,
     max_steps: usize,
@@ -5171,6 +5304,46 @@ mod tests {
         assert_eq!(b.basis, before_b.basis);
         assert_eq!(b.nullspace, before_b.nullspace);
         assert_eq!(b.target_residual, before_b.target_residual);
+    }
+
+    #[test]
+    fn construction_context_consumer_records_state_and_refuses_missing_capability() {
+        let base_text = "tekmerion-sparse-system/v1\nclaim=A-transpose-lambda-e\ndims=1x3\ntarget 0/1 d=1/1\nfact=f0 0/1 a=1/1 b=1/1\n";
+        let cand_text = "tekmerion-incremental-candidates/v1\nclaim=obstruction-directed-relationships\ncount=4\ncandidate=c0 cost=1 0/1 b=1/1 c=1/1\ncandidate=c1 cost=1 0/1 c=1/1 d=1/1\ncandidate=c2 cost=1 0/1 a=1/1 b=1/1\ncandidate=c3 cost=1 0/1 d=1/1\n";
+        let expected = run_with_mode(
+            prepare(base_text, cand_text).unwrap(),
+            Schedule::Input,
+            usize::MAX,
+            EngineMode::Incremental,
+        );
+        let mut ctx = ConstructionContext::development_with(&[CacheCapability::IncrementalDsfb]);
+        let in_ctx = run_with_mode_in_context(
+            &mut ctx,
+            prepare(base_text, cand_text).unwrap(),
+            Schedule::Input,
+            usize::MAX,
+            EngineMode::Incremental,
+        )
+        .expect("capability permitted");
+        assert_eq!(
+            in_ctx.certificate.as_ref().map(|c| c.digest.clone()),
+            expected.certificate.as_ref().map(|c| c.digest.clone())
+        );
+        let summary = ctx.summary();
+        assert_eq!(summary.dependency_nodes, 4);
+        assert_eq!(summary.residual_discharged, 1);
+        assert_eq!(summary.digest.len(), 64);
+        let mut denied = ConstructionContext::development_with(&[]);
+        let refusal = run_with_mode_in_context(
+            &mut denied,
+            prepare(base_text, cand_text).unwrap(),
+            Schedule::Input,
+            usize::MAX,
+            EngineMode::Incremental,
+        )
+        .expect_err("capability must be refused");
+        assert_eq!(refusal.code(), "ConstructionCapabilityRefused");
+        assert!(denied.residual_state().entries().is_empty());
     }
 
     #[test]

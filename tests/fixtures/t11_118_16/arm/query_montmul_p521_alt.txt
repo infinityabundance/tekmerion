@@ -1,0 +1,22 @@
+`!z x y a b pc stackpointer.
+        aligned 16 stackpointer /\
+        ALL (nonoverlapping (stackpointer,64))
+            [(word pc,0x62c); (z,8 * 9); (x,8 * 9); (y,8 * 9)] /\
+        nonoverlapping (z,8 * 9) (word pc,0x62c)
+        ==> ensures arm
+             (\s. aligned_bytes_loaded s (word pc) bignum_montmul_p521_alt_mc /\
+                  read PC s = word(pc + 0x14) /\
+                  read SP s = stackpointer /\
+                  C_ARGUMENTS [z; x; y] s /\
+                  bignum_from_memory (x,9) s = a /\
+                  bignum_from_memory (y,9) s = b)
+             (\s. read PC s = word (pc + 0x614) /\
+                  (a < p_521 /\ b < p_521
+                   ==> bignum_from_memory (z,9) s =
+                        (inverse_mod p_521 (2 EXP 576) * a * b) MOD p_521))
+             (MAYCHANGE [PC; X3; X4; X5; X6; X7; X8; X9;
+                         X10; X11; X12; X13; X14; X15; X16; X17; X19;
+                         X20; X21; X22; X23; X24; X25; X26] ,,
+              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events] ,,
+              MAYCHANGE [memory :> bignum(z,9);
+                         memory :> bytes(stackpointer,64)])`

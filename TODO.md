@@ -64,7 +64,7 @@ audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
 without production wiring.
 
-*Progress (2026-12-22; receipt `research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`, decision 0036):* native `.9` product-lattice adapter/v4 contract, `.11` canonicalisation/policy fence/`--canonical-preflight`, `.12` 1 GiB per-worker default and bounded 4-worker selftest, `.18` private-witness reachability audit/`--plan-only` rehearsal. Blockers: emitter parity (`.9`/`.16`), OCaml WIP (`.13`), no protected spend (`.19`–`.21`). Checkboxes stay open.
+*Progress (2026-12-22; receipt `research/receipts/t11_118_canonicalisation_wiring_and_worker_scaling.md`, decision 0036):* `.9` product-lattice adapter/v4 contract, `.11` canonicalisation/policy fence/`--canonical-preflight`, `.12` 1 GiB worker default + 4-worker selftest, `.18` private-witness reachability/`--plan-only` rehearsal. Blockers: emitter parity (`.9`/`.16`), OCaml WIP (`.13`), no spend (`.19`–`.21`); boxes open.
 
 - [ ] **T11.118.9 (P0) No new standalone prototype until wired into production
   and demonstrably useful.** Adopt and enforce the rule: no new prototype until
@@ -76,11 +76,7 @@ without production wiring.
   and emission from the same `MontOutputContract` so definitions cannot diverge.
   *Acceptance:* production wiring + kernel/row-speed demonstration or precise
   blocker, rule documented/enforced in process, tests; pushed/mirrored.
-  *Progress (2026-12-23; receipt `research/receipts/t11_118_9_production_wiring.md`):*
-  emitter montmul/montsqr routes call the product-lattice adapter and shared
-  `MontOutputContract`; `--lattice-preflight` additive; v4 emission/eligibility
-  validate via `derive_v4_mont_contract`; OCaml separation recorded; remaining
-  blocker: mixed product/reduction source recognition needs a product-phase splitter.
+  *Progress (2026-12-23; receipt `research/receipts/t11_118_9_production_wiring.md`):* emitter montmul/montsqr routes use the product-lattice adapter and shared `MontOutputContract`; `--lattice-preflight` additive; v4 validates via `derive_v4_mont_contract`; OCaml separation recorded; blocker: mixed product/reduction recognition needs a product-phase splitter.
 
 - [ ] **T11.118.11 (P0) Certified canonicalisation and proof-preserving
   equivalence recognition.** Canonicalise machine semantics/register names/
@@ -103,10 +99,9 @@ without production wiring.
 - [ ] **T11.118.13 (P1) Compositional width-parametric proof construction.**
   Prove per-limb/per-block lemmas once parametric in n (like `DEV_WC_TEL_N`) so
   each width is instantiation+short composition rather than full re-simulation;
-  target the rising width exponent and enlarged closeable family.  Measure
-  before/after operation and wall time at widths 4–9+.  *Acceptance:* real
-  width-parametric lemma/constructor conversion with measured scaling;
-  pushed/mirrored.
+  target the rising width exponent and enlarged closeable family; measure
+  operation/wall time at widths 4–9+. *Acceptance:* real width-parametric
+  conversion with measured scaling; pushed/mirrored.
 
 - [ ] **T11.118.16 (P0) Production integration and shared typed construction
   context.** Converge standalone tools (product-lattice, adaptive exact solver,
@@ -119,6 +114,11 @@ without production wiring.
   routine-specific proof text; measure accepted coverage and marginal cost.
   *Acceptance:* concrete integration + end-to-end evidence or precise blocker;
   pushed/mirrored.
+  *Progress (receipt `t11_118_16_construction_context.md`):* context
+  `src/tools/construction_context.rs` owns canonical semantics/workspace/graph/
+  residual/capabilities; consumers: product-lattice adapter, adaptive exact solver,
+  `tools/sparse_linear_cert.rs`, `tools/incremental_dsfb.rs`; fresh p521 plan
+  accepted, no-store typed-refused (`montgomery-no-result-store`); 5 tests; no kernel claim.
 
 - [ ] **T11.118.18 (P0) Eligibility requires exact frozen production entry-point
   reachability.** Strengthen reserve eligibility to require a demonstrated
@@ -133,30 +133,22 @@ without production wiring.
   add executable soundness G3 coverage for new arithmetic/acceptance paths;
   certified DSFB candidate generation from admissible semantics; full modular
   cmul production path; memory-layout integration with matched peak-memory
-  reductions; full lifecycle benchmarking on real machine-code obligations;
-  further protected evaluation only after private production-path validation;
-  sustained coverage progression toward 898/898.  *Acceptance:* each as concrete
-  checked integration/measurement or named blocker; no prototype-only claim;
+  reductions; lifecycle benchmarking on real machine-code obligations;
+  protected evaluation only after private production-path validation;
+  coverage progression toward 898/898. *Acceptance:* concrete checked
+  integration/measurement or named blocker; no prototype-only claim;
   pushed/mirrored.
 
-- [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge
-  experiments.** Freeze constructor/primitives after private witnesses; evaluate
-  on fresh development population varying registers, schedules, widths, modulus
-  structures, arithmetic families, deliberately incorrect implementations and
-  exact production entry point; measure kernel success, new handwritten text,
-  reused primitives, DSFB obstructions, time/memory, false acceptance/contract
-  strengthening, and matched-budget ablations A–E (structural / +exact / +DSFB
-  selection / +certified derivation / +reuse).  *Acceptance:* preregistered
-  experiment protocol + measured results or honest blocker; pushed/mirrored.
+- [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, arithmetic families, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
 
 - [ ] **T11.118.21 (P1) Continue the remaining T11.116/T11.117 queue after the
-  routing redo.** Do not silently drop open items: T11.116.26–30 (898 closure,
-  service convergence, compounding experiment, G3, frontier ladder), T11.117.3–14/.16
+  Do not silently drop open items: T11.116.26–30 (898 closure, service
+  convergence, compounding experiment, G3, frontier ladder), T11.117.3–14/.16
   (cold prereg, kernel-state fingerprint, fork cgroup/session gaps, cache
   boundary/firing control, generator line provenance, mutation testing,
   prediction, attempt budget, Wilson intervals, double kernel, red-team,
-  frozen-spec verdict bundle, cache transparency).  *Acceptance:* work continues
-  sequentially with evidence; no fake completion.
+  frozen-spec verdict bundle, cache transparency). *Acceptance:* sequential
+  evidence; no fake completion.
 
 ---
 

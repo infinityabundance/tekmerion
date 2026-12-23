@@ -10285,7 +10285,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructor/primitives after private witnesses; evaluate on fresh development population varying regis..."
+      "title": "(P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers,..."
     },
     {
       "acceptance_present": true,
@@ -10298,7 +10298,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Continue the remaining T11.116/T11.117 queue after the routing redo.** Do not silently drop open items: T11.116.26\u201330 (898 closure, service convergence, compounding experim..."
+      "title": "(P1) Continue the remaining T11.116/T11.117 queue after the Do not silently drop open items: T11.116.26\u201330 (898 closure, service convergence, compounding experiment, G3, frontie..."
     },
     {
       "acceptance_present": true,

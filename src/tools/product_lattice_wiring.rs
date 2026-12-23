@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use crate::tools::arith_derive::{
     parse_product_lattice_recognition, product_lattice_recognition_json, LatticeKind, MontOperation,
 };
+use crate::tools::construction_context::{CacheCapability, ConstructionContext};
 use crate::tools::product_lattice as recogniser;
 use crate::tools::py_json::{self, J};
 use crate::tools::sha256;
@@ -65,6 +66,12 @@ pub fn build_report(root: &Path, fixture_root: &Path) -> Result<J, String> {
     let mut recognized = 0i64;
     let mut refused = 0i64;
     let mut wired = 0i64;
+    let mut context_nodes_total = 0i64;
+    let mut context_edges_total = 0i64;
+    let mut context_semantics_total = 0i64;
+    let mut context_workspace_total = 0i64;
+    let mut context_residual_discharged_total = 0i64;
+    let mut context_json_bytes_total = 0i64;
     for path in &paths {
         let rel = rel_path(&root, path);
         let report = recogniser::recognize_file(path);
@@ -87,7 +94,22 @@ pub fn build_report(root: &Path, fixture_root: &Path) -> Result<J, String> {
                         product_lattice_recognition_json(&parsed),
                     ),
                 ];
-                match recognition.build_construction(None) {
+                let mut context = ConstructionContext::development_with(&[
+                    CacheCapability::ProductLatticeRecognition,
+                ]);
+                let operation = recognition.mont_operation();
+                let contract = operation.preset_contract();
+                let built =
+                    recognition.build_construction_in_context(&mut context, operation, contract);
+                let context_summary = context.summary();
+                let context_json_bytes = context.to_canonical_json().len() as i64;
+                context_nodes_total += context_summary.dependency_nodes as i64;
+                context_edges_total += context_summary.dependency_edges as i64;
+                context_semantics_total += context_summary.semantics_entries as i64;
+                context_workspace_total += context_summary.workspace_entries as i64;
+                context_residual_discharged_total += context_summary.residual_discharged as i64;
+                context_json_bytes_total += context_json_bytes;
+                match built {
                     Ok(construction) => {
                         wired += 1;
                         let operation = construction.operation;
@@ -162,13 +184,92 @@ pub fn build_report(root: &Path, fixture_root: &Path) -> Result<J, String> {
                                         Err(error) => J::obj([("refused", J::str(error))]),
                                     },
                                 ),
+                                (
+                                    "context",
+                                    J::obj([
+                                        ("digest", J::str(context_summary.digest.clone())),
+                                        ("mode", J::str(context_summary.mode.token())),
+                                        (
+                                            "dependency_nodes",
+                                            J::int(context_summary.dependency_nodes as i64),
+                                        ),
+                                        (
+                                            "dependency_edges",
+                                            J::int(context_summary.dependency_edges as i64),
+                                        ),
+                                        (
+                                            "semantics_entries",
+                                            J::int(context_summary.semantics_entries as i64),
+                                        ),
+                                        (
+                                            "workspace_entries",
+                                            J::int(context_summary.workspace_entries as i64),
+                                        ),
+                                        (
+                                            "residual_discharged",
+                                            J::int(context_summary.residual_discharged as i64),
+                                        ),
+                                        (
+                                            "capabilities",
+                                            J::Arr(
+                                                context_summary
+                                                    .capabilities
+                                                    .iter()
+                                                    .map(|cap| J::str(*cap))
+                                                    .collect(),
+                                            ),
+                                        ),
+                                        ("canonical_json_bytes", J::int(context_json_bytes)),
+                                    ]),
+                                ),
                             ]),
                         ));
                     }
                     Err(error) => {
                         members.push((
                             "wiring".to_string(),
-                            J::obj([("status", J::str("refused")), ("refusal", error.as_json())]),
+                            J::obj([
+                                ("status", J::str("refused")),
+                                ("refusal", error.as_json()),
+                                (
+                                    "context",
+                                    J::obj([
+                                        ("digest", J::str(context_summary.digest.clone())),
+                                        ("mode", J::str(context_summary.mode.token())),
+                                        (
+                                            "dependency_nodes",
+                                            J::int(context_summary.dependency_nodes as i64),
+                                        ),
+                                        (
+                                            "dependency_edges",
+                                            J::int(context_summary.dependency_edges as i64),
+                                        ),
+                                        (
+                                            "semantics_entries",
+                                            J::int(context_summary.semantics_entries as i64),
+                                        ),
+                                        (
+                                            "workspace_entries",
+                                            J::int(context_summary.workspace_entries as i64),
+                                        ),
+                                        (
+                                            "residual_discharged",
+                                            J::int(context_summary.residual_discharged as i64),
+                                        ),
+                                        (
+                                            "capabilities",
+                                            J::Arr(
+                                                context_summary
+                                                    .capabilities
+                                                    .iter()
+                                                    .map(|cap| J::str(*cap))
+                                                    .collect(),
+                                            ),
+                                        ),
+                                        ("canonical_json_bytes", J::int(context_json_bytes)),
+                                    ]),
+                                ),
+                            ]),
                         ));
                     }
                 }
@@ -229,6 +330,20 @@ pub fn build_report(root: &Path, fixture_root: &Path) -> Result<J, String> {
         ),
         ("rows", J::Arr(rows)),
         ("fixtures", J::Arr(fixture_manifest)),
+        (
+            "context_totals",
+            J::obj([
+                ("dependency_nodes", J::int(context_nodes_total)),
+                ("dependency_edges", J::int(context_edges_total)),
+                ("semantics_entries", J::int(context_semantics_total)),
+                ("workspace_entries", J::int(context_workspace_total)),
+                (
+                    "residual_discharged",
+                    J::int(context_residual_discharged_total),
+                ),
+                ("canonical_json_bytes", J::int(context_json_bytes_total)),
+            ]),
+        ),
     ]))
 }
 

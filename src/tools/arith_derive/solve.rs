@@ -70,8 +70,9 @@
 
 use std::collections::BTreeSet;
 
-use super::expr::{BasePoly, LinearEquation, Monomial};
+use super::expr::{Base, BasePoly, LinearEquation, Monomial};
 use super::inverse::{solve_exact_bounded_with_steps, SearchBudget, SolveOutcome};
+use crate::tools::construction_context::{CacheCapability, ConstructionContext, ContextRefusal};
 
 /// The typed status of a complete solve.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,6 +204,143 @@ impl SolveReport {
 /// [`SolveStatus::UnsupportedAlgebraicShape`] even when an integral solution
 /// exists (see the module example `2x + y = 1`).
 pub fn solve_complete(
+    target: &LinearEquation,
+    columns: &[LinearEquation],
+    budget: &SearchBudget,
+) -> SolveReport {
+    let mut context = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+    match solve_complete_in_context(&mut context, target, columns, budget) {
+        Ok(report) => report,
+        Err(_) => solve_complete_core(target, columns, budget),
+    }
+}
+
+/// Canonical rendering of a linear equation, independent of insertion order.
+fn equation_canonical(equation: &LinearEquation) -> String {
+    let mut terms: Vec<String> = equation
+        .canonical_monomials()
+        .iter()
+        .map(|(monomial, coefficient)| {
+            format!("{}*{}", coefficient.render(Base::Symbol), monomial.render())
+        })
+        .collect();
+    terms.sort();
+    if terms.is_empty() {
+        "0".to_string()
+    } else {
+        terms.join("+")
+    }
+}
+
+/// Solve through a caller-owned [`ConstructionContext`] (T11.118.16).
+///
+/// The context must permit [`CacheCapability::AdaptiveExactSolve`]; a missing
+/// capability is a typed `ConstructionCapabilityRefused` and no solve runs.
+/// On success the solver records the canonical target/column semantics, the
+/// exact counts and step count in the exact workspace, a target/columns/result
+/// dependency chain, and the run's residual obligation (discharged for a
+/// replayed solution, residual for an unsupported/exhausted outcome).  No atom
+/// name or target literal is special-cased.
+pub fn solve_complete_in_context(
+    context: &mut ConstructionContext,
+    target: &LinearEquation,
+    columns: &[LinearEquation],
+    budget: &SearchBudget,
+) -> Result<SolveReport, ContextRefusal> {
+    context.require_capability(CacheCapability::AdaptiveExactSolve, "adaptive-exact-solver")?;
+    let target_text = equation_canonical(target);
+    let target_digest = crate::tools::construction_context::sha256_hex(target_text.as_bytes());
+    let mut columns_text = String::new();
+    for (index, column) in columns.iter().enumerate() {
+        columns_text.push_str(&format!("column[{index}]={}\n", equation_canonical(column)));
+    }
+    let columns_digest = crate::tools::construction_context::sha256_hex(columns_text.as_bytes());
+    context.record_semantics(&format!("solve.target:{target_digest}"), &target_text)?;
+    context.record_semantics(&format!("solve.columns:{columns_digest}"), &columns_text)?;
+    let instance = format!("{target_digest}:{columns_digest}");
+    context.record_exact_int(
+        &format!("solve.column_count:{instance}"),
+        columns.len() as i128,
+    )?;
+    context.record_exact_int(
+        &format!("solve.target_terms:{instance}"),
+        target.terms().len() as i128,
+    )?;
+    context.record_exact_int(
+        &format!("solve.budget_max_steps:{instance}"),
+        budget.max_steps as i128,
+    )?;
+    let target_node = format!("solve:target:{target_digest}");
+    let columns_node = format!("solve:columns:{columns_digest}");
+    context.record_dependency(&target_node, "linear-target", &target_digest, &[])?;
+    context.record_dependency(&columns_node, "linear-columns", &columns_digest, &[])?;
+    let report = solve_complete_core(target, columns, budget);
+    let status_token = match report.status {
+        SolveStatus::Solved => "solved",
+        SolveStatus::UnsupportedAlgebraicShape => "unsupported-algebraic-shape",
+        SolveStatus::ProvenInconsistent => "proven-inconsistent",
+        SolveStatus::BudgetExhausted => "budget-exhausted",
+        SolveStatus::SearchExhausted => "search-exhausted",
+    };
+    let path_token = match report.path {
+        SolvePath::Greedy => "greedy",
+        SolvePath::Bareiss => "bareiss",
+        SolvePath::GreedyThenBareiss => "greedy-then-bareiss",
+        SolvePath::LinearCertificate => "linear-certificate",
+    };
+    let mut result_text = format!(
+        "status={status_token};path={path_token};steps={};coefficients={}",
+        report.steps,
+        report.coefficients.len()
+    );
+    for (index, coefficient) in report.coefficients.iter().enumerate() {
+        result_text.push_str(&format!(
+            ";coefficient[{index}]={}",
+            coefficient.render(Base::Symbol)
+        ));
+    }
+    if let Some(certificate) = &report.certificate {
+        result_text.push_str(&format!(
+            ";certificate_functional_terms={}",
+            certificate.functional.len()
+        ));
+    }
+    let result_digest = crate::tools::construction_context::sha256_hex(result_text.as_bytes());
+    context.record_semantics(&format!("solve.result:{result_digest}"), &result_text)?;
+    context.record_exact_int(
+        &format!("solve.steps:{result_digest}"),
+        report.steps as i128,
+    )?;
+    context.record_exact_int(
+        &format!("solve.coefficients:{result_digest}"),
+        report.coefficients.len() as i128,
+    )?;
+    let result_node = format!("solve:result:{result_digest}");
+    context.record_dependency(
+        &result_node,
+        "exact-solve-result",
+        &result_digest,
+        &[&target_node, &columns_node],
+    )?;
+    let run_index = context.residual_state().entries().len();
+    let residual_key = format!("solve:run:{result_digest}:{run_index}");
+    context.open_residual(
+        &residual_key,
+        "exact-solve-result",
+        &format!("status={status_token}"),
+    )?;
+    match report.status {
+        SolveStatus::Solved | SolveStatus::ProvenInconsistent => {
+            context.discharge_residual(&residual_key, &format!("status={status_token}"))?;
+        }
+        _ => {
+            context.mark_residual(&residual_key, &format!("status={status_token}"))?;
+        }
+    }
+    Ok(report)
+}
+
+fn solve_complete_core(
     target: &LinearEquation,
     columns: &[LinearEquation],
     budget: &SearchBudget,
