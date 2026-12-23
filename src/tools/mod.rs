@@ -313,6 +313,7 @@ pub mod variant_manifest;
 pub mod variant_target_manifest;
 pub mod verdict;
 pub mod verify;
+pub mod width_parametric;
 pub mod worker_cgroup;
 
 pub mod xcii533_append_receipt;

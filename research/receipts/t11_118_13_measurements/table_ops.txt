@@ -1,0 +1,12 @@
+4	1441	114	true	true
+5	1990	148	true	true
+6	2624	172	true	true
+7	3345	196	true	true
+8	4155	220	true	true
+9	5056	254	true	true
+10	6050	278	true	true
+11	7139	302	true	true
+12	8325	326	true	true
+16	14079	432	true	true
+24	30851	644	true	true
+32	55495	856	true	true

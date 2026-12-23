@@ -74,6 +74,17 @@ without production wiring.
   target the rising width exponent and enlarged closeable family; measure
   operation/wall time at widths 4–9+. *Acceptance:* real width-parametric
   conversion with measured scaling; pushed/mirrored.
+  *Progress (2026-12-23; receipt `research/receipts/t11_118_13_width_parametric.md`):*
+  native Rust `src/tools/width_parametric.rs` establishes eight generic
+  width-parametric lemmas and two block-composition lemmas once by exact
+  polynomial certificates (no routine/modulus/literal/atom special-casing),
+  then instantiates/composes widths 4–12,16,24,32; deterministic weighted-op
+  scaling exponent 1.759 before vs 0.957 after, measured wall time included;
+  2 unit + 6 integration tests pass; committed assets checked (6 widths, 48
+  family instances). Production/kernel conversion blocked by active T11.135.1
+  OCaml WIP (`tools/bridge_fwd_mont.ml` lines 4357/4668/4680/4796/4840); no HOL
+  build or kernel verdict claimed. Box stays open until orchestrator
+  verification and push/mirror.
 
 - [ ] **T11.118.19 (P1) Production convergence priorities from XCII.739–746.**
   Integrate adaptive exact solver into actual arithmetic generation; integrate

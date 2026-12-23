@@ -1,0 +1,553 @@
+{
+  "block_size": 4,
+  "composition_lemmas": [
+    {
+      "id": "telescope_add_composition",
+      "ops": {
+        "bigint_ops": 50,
+        "bigint_word_ops": 50,
+        "proof_applications": 0,
+        "symbolic_ops": 45,
+        "weight_nodes": 64,
+        "weighted_ops": 159
+      },
+      "statement": "two verified weighted-carry blocks sharing a boundary carry compose by shifting the second block by the first block power",
+      "symbolic_width": "b + d",
+      "verified": true
+    },
+    {
+      "id": "telescope_prod_composition",
+      "ops": {
+        "bigint_ops": 46,
+        "bigint_word_ops": 46,
+        "proof_applications": 0,
+        "symbolic_ops": 46,
+        "weight_nodes": 57,
+        "weighted_ops": 149
+      },
+      "statement": "two verified product blocks compose through shifted total sums with the shared power",
+      "symbolic_width": "b + d",
+      "verified": true
+    }
+  ],
+  "generic_lemmas": [
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "weighted_wordlist",
+      "id": "weighted_wordlist",
+      "ops": {
+        "bigint_ops": 30,
+        "bigint_word_ops": 30,
+        "proof_applications": 0,
+        "symbolic_ops": 34,
+        "weight_nodes": 33,
+        "weighted_ops": 97
+      },
+      "statement": "forall B xs. weighted_sum(B, xs) = bignum_of_wordlist(xs)",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "sum_word_lt_r",
+      "id": "sum_word_lt_r",
+      "ops": {
+        "bigint_ops": 66,
+        "bigint_word_ops": 66,
+        "proof_applications": 0,
+        "symbolic_ops": 54,
+        "weight_nodes": 63,
+        "weighted_ops": 183
+      },
+      "statement": "forall B xs. 1 < B /\\ (!t <- xs. t < B) ==> weighted_sum(B, xs) < B^length(xs)",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "select_sum",
+      "id": "select_sum",
+      "ops": {
+        "bigint_ops": 34,
+        "bigint_word_ops": 34,
+        "proof_applications": 0,
+        "symbolic_ops": 38,
+        "weight_nodes": 38,
+        "weighted_ops": 110
+      },
+      "statement": "forall B xs. (!i < n. selected(i) = branch(i)) ==> weighted_selected_sum = weighted_branch_sum",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "telescope_add",
+      "id": "telescope_add",
+      "ops": {
+        "bigint_ops": 63,
+        "bigint_word_ops": 63,
+        "proof_applications": 0,
+        "symbolic_ops": 65,
+        "weight_nodes": 73,
+        "weighted_ops": 201
+      },
+      "statement": "forall B v u c n. (!i < n. v(i) + B*c(i+1) = u(i) + c(i)) ==> sum_{i<n} B^i*v(i) + B^n*c(n) = sum_{i<n} B^i*u(i) + c(0)",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "telescope_prod",
+      "id": "telescope_prod",
+      "ops": {
+        "bigint_ops": 59,
+        "bigint_word_ops": 59,
+        "proof_applications": 0,
+        "symbolic_ops": 69,
+        "weight_nodes": 67,
+        "weighted_ops": 195
+      },
+      "statement": "forall B h l q c n. (!i < n. B*h(i) + l(i) = c*q(i)) ==> B*sum_{i<n} B^i*h(i) + sum_{i<n} B^i*l(i) = c*sum_{i<n} B^i*q(i)",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "direct-algebraic",
+          "verified": true
+        }
+      ],
+      "family": "eq_to_mont",
+      "id": "eq_to_mont",
+      "ops": {
+        "bigint_ops": 36,
+        "bigint_word_ops": 36,
+        "proof_applications": 0,
+        "symbolic_ops": 34,
+        "weight_nodes": 43,
+        "weighted_ops": 113
+      },
+      "statement": "forall R C P B AB Q Tv H L. P = R - C ==> AB + R*Q = R*Tv + B*H + L ==> B*H + L = C*Q ==> AB + P*Q = R*Tv",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "direct-algebraic",
+          "verified": true
+        },
+        {
+          "check": "direct-sign",
+          "verified": true
+        }
+      ],
+      "family": "t_lt_2p",
+      "id": "t_lt_2p",
+      "ops": {
+        "bigint_ops": 54,
+        "bigint_word_ops": 54,
+        "proof_applications": 0,
+        "symbolic_ops": 46,
+        "weight_nodes": 51,
+        "weighted_ops": 151
+      },
+      "statement": "forall R P Q AB Tv. 0 < R ==> 0 < P ==> Q < R ==> AB <= R*P ==> AB + P*Q = R*Tv ==> Tv < 2*P",
+      "symbolic_width": "n",
+      "verified": true
+    },
+    {
+      "checks": [
+        {
+          "check": "base",
+          "verified": true
+        },
+        {
+          "check": "step",
+          "verified": true
+        }
+      ],
+      "family": "tv_reassoc",
+      "id": "tv_reassoc",
+      "ops": {
+        "bigint_ops": 38,
+        "bigint_word_ops": 38,
+        "proof_applications": 0,
+        "symbolic_ops": 35,
+        "weight_nodes": 42,
+        "weighted_ops": 115
+      },
+      "statement": "forall xs b. right_nested_sum(xs, b) = left_sum(xs) + b",
+      "symbolic_width": "n",
+      "verified": true
+    }
+  ],
+  "generic_ops": {
+    "bigint_ops": 380,
+    "bigint_word_ops": 380,
+    "proof_applications": 0,
+    "symbolic_ops": 375,
+    "weight_nodes": 410,
+    "weighted_ops": 1165
+  },
+  "production_blocker": "production conversion is blocked by the active T11.135.1 root-elimination work-in-progress in tools/bridge_fwd_mont.ml (fwd_close_branch_tac_body at line 4357, FWD_SPLIT_LIMIT caps at lines 4668/4680/4796, fwd_close_branch_tac at line 4840); this task must not edit the OCaml bridge or run a HOL Light proof build, so no kernel-checked width-parametric instance is claimed here",
+  "results": [
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 32,
+        "proof_applications": 10,
+        "symbolic_ops": 44,
+        "weight_nodes": 28,
+        "weighted_ops": 114
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 326,
+        "bigint_word_ops": 916,
+        "proof_applications": 8,
+        "symbolic_ops": 180,
+        "weight_nodes": 337,
+        "weighted_ops": 1441
+      },
+      "before_over_after_weighted_ops_ppm": 12640350,
+      "before_verified": true,
+      "width": 4
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 40,
+        "proof_applications": 14,
+        "symbolic_ops": 59,
+        "weight_nodes": 35,
+        "weighted_ops": 148
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 403,
+        "bigint_word_ops": 1335,
+        "proof_applications": 10,
+        "symbolic_ops": 220,
+        "weight_nodes": 425,
+        "weighted_ops": 1990
+      },
+      "before_over_after_weighted_ops_ppm": 13445945,
+      "before_verified": true,
+      "width": 5
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 48,
+        "proof_applications": 14,
+        "symbolic_ops": 68,
+        "weight_nodes": 42,
+        "weighted_ops": 172
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 481,
+        "bigint_word_ops": 1837,
+        "proof_applications": 12,
+        "symbolic_ops": 260,
+        "weight_nodes": 515,
+        "weighted_ops": 2624
+      },
+      "before_over_after_weighted_ops_ppm": 15255813,
+      "before_verified": true,
+      "width": 6
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 56,
+        "proof_applications": 14,
+        "symbolic_ops": 77,
+        "weight_nodes": 49,
+        "weighted_ops": 196
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 560,
+        "bigint_word_ops": 2424,
+        "proof_applications": 14,
+        "symbolic_ops": 300,
+        "weight_nodes": 607,
+        "weighted_ops": 3345
+      },
+      "before_over_after_weighted_ops_ppm": 17066326,
+      "before_verified": true,
+      "width": 7
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 64,
+        "proof_applications": 14,
+        "symbolic_ops": 86,
+        "weight_nodes": 56,
+        "weighted_ops": 220
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 640,
+        "bigint_word_ops": 3098,
+        "proof_applications": 16,
+        "symbolic_ops": 340,
+        "weight_nodes": 701,
+        "weighted_ops": 4155
+      },
+      "before_over_after_weighted_ops_ppm": 18886363,
+      "before_verified": true,
+      "width": 8
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 72,
+        "proof_applications": 18,
+        "symbolic_ops": 101,
+        "weight_nodes": 63,
+        "weighted_ops": 254
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 721,
+        "bigint_word_ops": 3861,
+        "proof_applications": 18,
+        "symbolic_ops": 380,
+        "weight_nodes": 797,
+        "weighted_ops": 5056
+      },
+      "before_over_after_weighted_ops_ppm": 19905511,
+      "before_verified": true,
+      "width": 9
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 80,
+        "proof_applications": 18,
+        "symbolic_ops": 110,
+        "weight_nodes": 70,
+        "weighted_ops": 278
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 803,
+        "bigint_word_ops": 4715,
+        "proof_applications": 20,
+        "symbolic_ops": 420,
+        "weight_nodes": 895,
+        "weighted_ops": 6050
+      },
+      "before_over_after_weighted_ops_ppm": 21762589,
+      "before_verified": true,
+      "width": 10
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 88,
+        "proof_applications": 18,
+        "symbolic_ops": 119,
+        "weight_nodes": 77,
+        "weighted_ops": 302
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 886,
+        "bigint_word_ops": 5662,
+        "proof_applications": 22,
+        "symbolic_ops": 460,
+        "weight_nodes": 995,
+        "weighted_ops": 7139
+      },
+      "before_over_after_weighted_ops_ppm": 23639072,
+      "before_verified": true,
+      "width": 11
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 96,
+        "proof_applications": 18,
+        "symbolic_ops": 128,
+        "weight_nodes": 84,
+        "weighted_ops": 326
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 970,
+        "bigint_word_ops": 6704,
+        "proof_applications": 24,
+        "symbolic_ops": 500,
+        "weight_nodes": 1097,
+        "weighted_ops": 8325
+      },
+      "before_over_after_weighted_ops_ppm": 25536809,
+      "before_verified": true,
+      "width": 12
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 128,
+        "proof_applications": 22,
+        "symbolic_ops": 170,
+        "weight_nodes": 112,
+        "weighted_ops": 432
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 1316,
+        "bigint_word_ops": 11862,
+        "proof_applications": 32,
+        "symbolic_ops": 660,
+        "weight_nodes": 1525,
+        "weighted_ops": 14079
+      },
+      "before_over_after_weighted_ops_ppm": 32590277,
+      "before_verified": true,
+      "width": 16
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 192,
+        "proof_applications": 30,
+        "symbolic_ops": 254,
+        "weight_nodes": 168,
+        "weighted_ops": 644
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 2056,
+        "bigint_word_ops": 27346,
+        "proof_applications": 48,
+        "symbolic_ops": 980,
+        "weight_nodes": 2477,
+        "weighted_ops": 30851
+      },
+      "before_over_after_weighted_ops_ppm": 47905279,
+      "before_verified": true,
+      "width": 24
+    },
+    {
+      "after": {
+        "bigint_ops": 8,
+        "bigint_word_ops": 256,
+        "proof_applications": 38,
+        "symbolic_ops": 338,
+        "weight_nodes": 224,
+        "weighted_ops": 856
+      },
+      "after_verified": true,
+      "before": {
+        "bigint_ops": 2860,
+        "bigint_word_ops": 50574,
+        "proof_applications": 64,
+        "symbolic_ops": 1300,
+        "weight_nodes": 3557,
+        "weighted_ops": 55495
+      },
+      "before_over_after_weighted_ops_ppm": 64830607,
+      "before_verified": true,
+      "width": 32
+    }
+  ],
+  "schema": "tekmerion.width-parametric/1",
+  "scope": "native Rust exact-polynomial generic lemma construction, instantiation and block composition; not on the verdict path; not a HOL Light kernel proof and no kernel verdict is claimed",
+  "task": "T11.118.13",
+  "totals": {
+    "after_generic_and_instantiation": {
+      "bigint_ops": 572,
+      "bigint_word_ops": 1628,
+      "proof_applications": 228,
+      "symbolic_ops": 2020,
+      "weight_nodes": 1539,
+      "weighted_ops": 5415
+    },
+    "after_instantiation": {
+      "bigint_ops": 96,
+      "bigint_word_ops": 1152,
+      "proof_applications": 228,
+      "symbolic_ops": 1554,
+      "weight_nodes": 1008,
+      "weighted_ops": 3942
+    },
+    "after_scaling_exponent_milli": 957,
+    "before": {
+      "bigint_ops": 12022,
+      "bigint_word_ops": 120334,
+      "proof_applications": 288,
+      "symbolic_ops": 6000,
+      "weight_nodes": 13928,
+      "weighted_ops": 140550
+    },
+    "before_over_after_weighted_ops_ppm": 25955678,
+    "before_scaling_exponent_milli": 1759,
+    "width_count": 12
+  },
+  "widths": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    16,
+    24,
+    32
+  ]
+}
