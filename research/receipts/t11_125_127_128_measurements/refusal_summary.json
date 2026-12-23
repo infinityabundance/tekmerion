@@ -1,0 +1,41 @@
+{
+  "mode": "joint_binary",
+  "rows_summary": {
+    "initial": 292,
+    "derived": 24,
+    "elimination": 4,
+    "final": 322,
+    "forced": [
+      {
+        "name": "&(bitval carry_s48)",
+        "value": "0"
+      },
+      {
+        "name": "&(bitval carry_s36)",
+        "value": "0"
+      }
+    ]
+  },
+  "closure": {
+    "closed": true,
+    "status": "closed_by_exact_modular_row_combination",
+    "rows": 322,
+    "basis_dimension": 244,
+    "multiplier_count": 22,
+    "new_residual_atom_count": 32,
+    "new_residual_bad_count": 0,
+    "new_residual_binary_bad_count": 0,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 32,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 322,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    }
+  }
+}

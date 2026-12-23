@@ -49,14 +49,25 @@ Priority order: hold new feature work until the development `tomont_p384` target
 Every ask in the 2026-12-23 review is captured here; each closes only with a receipt and actual command output.
 
 - [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite, witness `dev_real_p384` (~338 MiB, < 3 min), previous blocker `carry_s48` removed; run stops at `carry_s48`/4-level split limit (~1.52 GiB). Remaining dump has 7 bad atoms: carries `carry_s48`/`s47`/`s35`/`s34`, 2 halves of one value, input `val a_3`; input atoms never settle by case split, all 7 must cancel. *Acceptance:* generic cancellation without splitting inputs + offline dump result + live verdict/blocker + receipt.
+  > Doctrine: objective=soundness; tbc_impact=unchanged
 - [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41,940 B, sha256 `9182a9da…`, copy in `research/receipts/t11_137_2_measurements/`). *Acceptance:* (a) PASS — independent check confirms integer multipliers, recomputed combination equals declared, residual-minus-combination divisible by p in every coefficient and constant, rows valid, no target/modulus/atom special cases; or (b) FAIL — exact missing fact/remainder. On PASS, generic verified closure over working+derived rows counts before further splits, emits certificate, fails closed with exact remainder; tests/fixture/receipt. Live bridge wiring deferred to `T11.135.1`; refreeze once after solver work.
   *Review resolution:* mod-p closure wiring is part of `T11.135.1`; generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline ~7 s (22 checked multipliers). Root experiment/kernel replay done or blocked per below.
   *Progress (receipts `t11_137_2_modular_closure_solve.md`, `t11_137_2_root_and_rows.md`, `t11_137_2_sum_s37_and_output_write_check.md`, `t11_137_2_carry_s36_contradiction.md`):* saved dump PASS (p384 prime; `--mode modular` 9 remainders; `--mode joint` 322 rows/basis 244/22 verified multipliers; 4 tests). Root dump (`25ec3005…`, 262 rows, bad=2 split=2 forced=42): old joint remainder 1302 `rem_32(sum_s37)` **superseded** by generic synthetic-bound tightening (rem `0..1`, quo `0..0`); root joint now closes with 3 verified multipliers (290 rows, basis 229), forcing 80 `carry_s48=0` and 1302 `rem_32(sum_s37)=0` (equiv `carry_s36=73` via rows 145/269). Stricter bounds make run11/run7 criteria honestly not met (tests updated). Native decoded dev `tomont_p384` simulation 3007 cases: `carry_s36=0` all; `carry_s48` not global (2505 ones; 0 on 500 `a<p` branch). `carry_s36=1` root dump (row 262 `-1*73=1`, sha `40a1920e…`): exact rational infeasibility verified, 10 eq rows/19 bounds, RHS `-1/2^64` => `0<=-1` (`1<=0`); no cert without assumption. Kernel: no verdict; generic selftest 343; no dump replay path; run3 stopped `FWD_SPLIT_LIMIT` depth4; plan contradiction then 3-multiplier. Write gate now fails closed on unknown/indexed addressing (10 tests; resolved accepted); `emit.rs` sha `957f…` => T11.118.20 prereg re-frozen/measurement rerun.
+  > Doctrine: objective=soundness; tbc_impact=unchanged
 - [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though 4..9 were kernel-checked last week. *Review corrections:* 4..9 verdicts came from hand-written OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter — label "hand-guided"; census rows read "never emitted", not "drifted"; do NOT port OCaml strategies (decision 0038). Mod-p solve covers `tomont`/`montmul`/`montsqr` every width: each `a_i*b_j` product one atom; Montgomery mostly linear mod p; low-limb cancellation and final bound still need reasoning. *Acceptance:* root cause + labels/census correction + generic restoration or mod-p coverage + tests/receipt, or exact blocker.
   *Progress:* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 hand-guided via that OCaml path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker; no unsound restoration.
+  > Doctrine: objective=explicit_epistemic_boundaries; tbc_impact=unchanged
 - [ ] **T11.137.4 (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while keeping the Rust-only ban for creating/editing/relying on new Python and every other Python invocation, and preserving frozen oracles for provenance. *Acceptance:* AGENTS.md rule 11 amended unambiguously + receipt.
   *Progress (2026-12-23; receipt `research/receipts/t11_137_intake_and_montmul_width_regression.md`):* AGENTS.md rule 11 amended with the sole read-only committed frozen-gate-oracle exception; Rust-only ban retained otherwise (diff in receipt §2).
+  > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
 - [ ] **T11.137.5 (P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress reports reflect the order; work stays sequential.
+  > Doctrine: objective=explicit_epistemic_boundaries; tbc_impact=unchanged
+- [ ] **T11.137.6 (P0) Root-thesis correction: case condition, re-solve without `carry_s48=0`, other top-level cases.** Review correction: the saved "root" dump is inside one case (`a < p` with top limb at max); `carry_s48=0` is assumed there (`carry_s48` is 1 in 2505/3007 global samples). Actions: (1) re-solve without `carry_s48=0`; if it still closes, generalise; (2) if not, dump and solve the other top-level cases (a handful of small certificates beats 35 branches); (3) write the case condition into every dump so a branch cannot be mistaken for root. *Acceptance:* offline re-solve result + other-case dumps/certificates or exact blockers + case-condition field in dumps + receipt.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* (1) `branch_elim --mode joint --no-joint-pin-forcing` on the root dump does not close: unsplit bad atoms `carry_s48`, `rem_32(sum_s37)`, `quo_32(sum_s37)`; 288 rows, basis 227, modular closure false with 14 exact remainders (`&(val sum_s32)` first). The default closure depends on pin-forcing under the case assumption. (2) other top-level case dumps not yet produced; (3) case-condition field not yet written (dump writer is protected OCaml WIP). Box open.
+  > Doctrine: objective=soundness; tbc_impact=unchanged
+- [ ] **T11.137.7 (P0) Byte-order 16-row admission path and five failing tests.** Review: census refresh is authorised by the owner (do it when reaching this item); admission needs `arm/proofs/base.ml`, locked with human proofs — if it holds only shared machine semantics, allow that one file by hash and log it (do not unlock the folder); if it contains proofs, extract the definitions; clear the five failing tests (fixtures lagging source edits); then strict 262 is within reach. *Acceptance:* authorised emission-census refresh + `arm/proofs/base.ml` classification and hash-allow or definition extraction + five test fixes + honest strict count/receipt.
+  *Progress (2026-12-23):* intake only; no census write, no locked proof path read/unlocked, no strict-count change (strict 246, clean-provenance 1). Five failing tests from the T11.120.8 receipt are fixture drift behind source edits: `t11_131_7h` 2 (`arith_derive/relationship_discovery.rs` 67,444 vs fixture 58,195), `t11_131_2b` 2 and `evidence_lifecycle` 1 (`emit.rs` sha `e331b1d8…`/`82e09828…` vs current `957f331f…`). Box open.
+  > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
 
 ---
 
@@ -802,40 +813,6 @@ of the previous memory and evidence that the improvement transfers.
 
 *Progress (`t11_125_quotient_calculus_and_certificate_ir.md`):* native modules/CLIs/schema/tests for `.1` quotient calculus, `.2` telescope reuse 2..9, `.3` certificate IR/DAG, `.5` bounded replay (HOL checker open); concrete/symbolic only, no verdict path. Blockers: `.4` T11.135.1 WIP/no verdict; `.6` production integration. Boxes open.
 
-- [ ] **T11.125.1 (P0) Shared certified quotient calculus.** Establish once and
-  reuse across arithmetic families: floor and ceiling identities, truncation
-  error, reciprocal approximation (e.g. Barrett), high-word multiplication,
-  quotient-error bounds, correction-count derivation
-  (`q-k <= qhat <= q => 0 <= x-qhat*p < (k+1)*p`, at most k conditional
-  subtractions), conditional correction, radix decomposition and congruence
-  preservation. Compact mathematical constructions, not enormous symbolic
-  expansions; exact certificates and independent checking. *Acceptance:*
-  generic calculus + proofs/checker + tests and transfer to at least one
-  arithmetic family; pushed/mirrored.
-
-- [ ] **T11.125.2 (P0) Certificate generalisation across four reuse levels.**
-  Instance -> structural (register/schedule transfer) -> parametric (limb
-  widths/constants/admissible moduli) -> compositional (combine independently
-  established constructions). Establish the general weighted-carry telescoping
-  identity once (`ca_i+b_i+k_i=r_i+B*k_{i+1} => cA+D+k0=R+B^n*kn`), instantiate
-  per machine-specific limb width and independently verify each instantiation;
-  reduce discovery cost, certificate size, intermediate theorems, symbolic
-  expansion, kernel allocation and routine-specific machinery. *Acceptance:*
-  level-stage ledger + parametric/compositional implementation/transfer tests
-  or exact blockers; pushed/mirrored.
-
-- [ ] **T11.125.3 (P0) Shared certificate intermediate representation and DAG.**
-  Define a compact certificate IR with node variants at least
-  `LinearCombination`, `Inequality`, `QuotientBound`, `Congruence`,
-  `ProductIdentity`, `RangePreservation`, `Instantiation`, `Composition`;
-  nodes reference existing mathematical objects by compact identifiers rather
-  than recursively duplicating contents; the authoritative checker validates
-  each node's mathematical consequence, applicability and dependency closure.
-  Use it as the common foundation for snapshots, canonicalisation,
-  generalisation, DSFB and memory-aware execution; measure structural sharing.
-  *Acceptance:* schema/checker/compact-dag implementation + tests and measured
-  sharing/size; pushed/mirrored.
-
 - [ ] **T11.125.4 (P0) Completed bounded-certificate execution verdict and
   measured memory.** Close the remaining quotient-integer-rounding/decide-
   outside gap and obtain a completed authoritative kernel verdict with measured
@@ -844,6 +821,7 @@ of the previous memory and evidence that the improvement transfers.
   assumptions, permanent guard in every bridge, and classified refusal with no
   silent fallback. *Acceptance:* completed verdict + measured memory + tests/
   receipt or exact blocker; pushed/mirrored.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: no completed authoritative kernel verdict with measured peak memory; quotient-integer-rounding/decide-outside gap open; dev `tomont_p384` run3 stopped `FWD_SPLIT_LIMIT` depth 4 (`carry_s48`) with no verdict; active T11.135.1/T11.137.2 bridge WIP and protected OCaml. Box open.
 
 - [ ] **T11.125.5 (P0) Compact certificate DAG, streaming replay and reflective
   checking.** Measure compact certificate structural sharing; replay streaming
@@ -852,6 +830,7 @@ of the previous memory and evidence that the improvement transfers.
   consumes compact certificates without weakening executable refinement or
   independent adjudication. *Acceptance:* prototype/formal soundness proof +
   measurements/tests or exact blockers; pushed/mirrored.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* streaming-replay prototype/tests/measurements pass; exact blocker: HOL Light compact-checker specification and soundness proof not mechanised; no reflective HOL checker or authoritative verdict-path change. Box open.
 
 - [ ] **T11.125.6 (P0) Production integration and coverage acceleration.**
   Integrate bounded certificates with snapshots, canonicalisation,
@@ -863,6 +842,7 @@ of the previous memory and evidence that the improvement transfers.
   *Acceptance:*
   end-to-end production improvement + coverage tracking receipt or exact
   blockers; pushed/mirrored.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: bounded-certificate IR/generalisation hooks are standalone modules/CLIs not wired into snapshots/canonicalisation/generalisation/liveness/DSFB/dependency invalidation/memory-aware planning; active OCaml bridge WIP; no strict admission or coverage increment measured. Box open.
 
 ## T11.126 — Linearise word operations and carry rows; mathematical transactions and evidence discipline (review intake 2026-12-19)
 
@@ -881,39 +861,6 @@ bounded over-limit split fallback yet. The missing experiment is eliminating
 binary carry atoms by general row-combination linear algebra before splitting,
 and proving capabilities are discovered rather than human-supplied.
 
-- [ ] **T11.127.1 (P0) Branch-53/root carry-chain elimination experiment.**
-  Classify branch 53's 12 residual `bitval` atoms (`branch19_dump.txt`/`run11_dump.txt`),
-  link carries, compute an integer left-nullspace basis over the 12 carry
-  columns, apply cancelling combinations offline first, then wire general
-  "eliminate binary atoms by linear algebra before splitting" into the bridge
-  with certificate replay. Remove chain-specific code (`FWD_WC_TEL_2`/`FWD_WC_TEL_3`);
-  no target/modulus/literal/atom-name special case; keep `fwd_split_limit=4`, fail
-  closed. Validate chain fixtures 2–9, private witness, then `tomont_p384` (<=2
-  binary atoms/branch, minutes at ~1 GiB). *Acceptance:* offline+production
-  implementation/tests + dev verdict or exact blocker + measurements/receipt.
-
-- [ ] **T11.127.2 (P0) Track the proof tree, not only closed branches.**
-  Extend `tools/doctrine_progress.py` and reports with outer branches,
-  maximum atoms per branch, total split nodes and elimination effectiveness;
-  verify metrics fall as elimination works and add check/tests; do not let a
-  rising tree look like progress. *Acceptance:* tracked metrics/tests/receipt;
-  pushed/mirrored.
-  Progress: `src/tools/proof_tree_metrics.rs` + schema/tests derive committed `t11_135_1` counters (33/32/40-41/34), fail closed on inconsistent counters and report `tree_rising`; `research/receipts/t11_127_measurements/`. `doctrine_progress` left unchanged to keep fixtures green; box open.
-
-- [ ] **T11.127.3 (P0) Declared construction-boundary decision record.**
-  Write a decision record distinguishing allowed written-once knowledge
-  (kernel, instruction semantics, primitive inference rules, general
-  algorithms with no domain content: exact linear algebra, LP, integer
-  rounding, unification/anti-unification, induction schema, search) from
-  disallowed human-supplied knowledge (family-specific strategies/templates,
-  particular-operation lemmas shaped by a known proof). Freeze the primitive
-  set; require every capability beyond it to carry a discovery log; define a
-  "discovered" construction level. Record the forward-Montgomery bridge's
-  hand-written lines and telescoping advice as the wrong side of this line and
-  plan removal of chain-specific code. *Acceptance:* decision + boundary
-  schema/check/tests + receipt; pushed/mirrored.
-  Progress: decision `0038`, declaration `research/construction-boundary.json`, schema `tekmerion.construction-boundary/1`, checker/tests freeze 11 primitives, require discovery logs and refuse undeclared/domain-specific primitives; forward-Montgomery bridge lines recorded wrong-side with removal plan; OCaml WIP not edited. Box open.
-
 - [ ] **T11.127.4 (P0) Theory exploration and library learning.** Collect the
   system's own successful certificates across instances (chains of length
   2..9 from self-generated programs), anti-unify their shared shape (e.g.
@@ -925,15 +872,7 @@ and proving capabilities are discovered rather than human-supplied.
   prototype/library/schema/tests + measured lemma reuse or exact blocker;
   pushed/mirrored.
   Progress: `src/tools/theory_exploration.rs` anti-unifies 16 self-generated width-2..9 certificates, checks the width-generic telescope conjecture by symbolic base/step induction, files a discovery-logged lemma and measures reuse (steps and certificate bytes reduced); arXiv sources recorded. Box open.
-
-- [ ] **T11.127.5 (P0) System-generated corpus independent of human routines.**
-  Generate programs from the instruction grammar (random adds/subs with
-  carries, selects, masks, shifts, compositions), derive each spec from the
-  exact arithmetic oracle rather than human judgement, keep generated and
-  private corpora separate, and raise difficulty as capability improves.
-  *Acceptance:* generator/corpus/provenance ledger/tests + measurements;
-  pushed/mirrored.
-  Progress: `src/tools/instruction_corpus.rs` deterministic SplitMix64 grammar generator with exact arithmetic oracle, generated/private separation, capability-scaled difficulty and provenance ledger; sample under `research/receipts/t11_127_measurements/`; protected paths unopened. Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* current 16 source certificates come from constructed fixture instances, not the system's real elimination row combinations; relabel as generalised from constructed examples, anti-unify real branch-53/other elimination rows (T11.136.12), grow corpus past 5 programs, and HOL replay of the induction check remains open. Box open.
 
 - [ ] **T11.127.6 (P0) Measurable-progress proof search.** Treat construction
   as search over primitives (simulate, linearise, eliminate, round, split,
@@ -944,60 +883,7 @@ and proving capabilities are discovered rather than human-supplied.
   and transfer to sealed closures on unseen families. *Acceptance:* search
   prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
   Progress: `src/tools/progress_search.rs` implements all seven primitives with guidance metrics, obstruction-to-subgoal handling, discovered fraction, library growth/reuse and synthetic `sub_borrow_conservation` transfer; sealed-closure transfer is an exact blocker (protected targets unprobed). Box open.
-
-- [ ] **T11.127.7 (P0) Generic conditional-select and binary-product handling.**
-  Prove once by induction on n a limb-wise select lemma (select by flag b over
-  n limbs gives val R = if b then X else D); split only on chain-out/select
-  flags (at most 4, within `fwd_split_limit`); linearise a product b*v exactly
-  with z >= 0, z <= v, z <= (2^64-1)*b, z >= v - (2^64-1)*(1-b). Add a
-  chain-compression pass to `fwd_linearise_decoded` that builds the carry
-  dataflow graph, finds maximal carry/borrow chains, replaces each with a
-  telescope instance of its length, replaces recognised limb selects with the
-  select lemma, allows splits only on remaining chain-out/select flags, and
-  refuses beyond 4. *Acceptance:* generic implementation/tests/measurements or
-  exact blocker; pushed/mirrored.
-  Progress: `src/tools/conditional_select.rs`, schema/CLI/tests `tests/t11_127_part2_select.rs` and fixtures `tests/fixtures/t11_127_part2/`. Select lemma verified (18 instances, widths 2..9,12); binary-product linearisation 8 cases; fixture cancels 2 chains/1 select, refuses >4 splits; certificate 1,781 B. OCaml wiring blocked by WIP. Receipt `t11_127_select_obstructions_propagation_metrics.md`; box open.
-
-- [ ] **T11.127.8 (P0) Domain-aware DSFB obstruction classification.** Classify
-  residual obstructions by the mathematical information needed to eliminate
-  them: linear underdetermination, range ambiguity, binary ambiguity, integer
-  ambiguity, modular ambiguity, quotient ambiguity, nonlinear ambiguity,
-  iterative ambiguity, conditional ambiguity; map each class to candidate
-  resolution and let residuals guide both search and calculus choice. Integrate
-  with DSFB/defeater ledgers and separate rational obstructions from true
-  domain obstructions. *Acceptance:* classifier/ledger integration/tests +
-  measured discovery or exact blocker; pushed/mirrored.
-  Progress: `src/tools/obstruction_domains.rs` + schema/CLI + `tests/t11_127_part2_obstruction_domains.rs`. Nine fail-closed classes; rational separated; `defeater_ledger_addendum` (committed ledger unedited). Fixtures: 54 classified (8 rational, 46 domain), 23 skipped. Box open.
-
-- [ ] **T11.127.9 (P0) Unified certified constraint-propagation engine.**
-  Propagate newly established facts incrementally to a fixed point or exact
-  obstruction across binary, integer/divisibility, interval, affine, modular,
-  polynomial, quotient and conditional domains; every propagated fact carries
-  a compact independently checkable derivation; eliminate determined
-  variables before expensive analysis and integrate with DSFB. *Acceptance:*
-  generic propagation/calculus/tests + measured reduction or exact blocker;
-  pushed/mirrored.
-  Progress: `src/tools/constraint_propagation.rs` + schema/CLI + `tests/t11_127_part2_propagation.rs`. Certified fixed point over 8 domains with checkable derivations, DSFB hook, fail-closed refusal; synthetic 22 constraints -> 60 facts, 12 variables eliminated. Prototype only; box open.
-
-- [ ] **T11.127.10 (P0) Mathematical liveness as an invariant and memory-aware
-  schedule.** Distinguish foundational immutable state, established task
-  state, speculative state and replay frontier; define live dependency
-  frontier L_pi(t) and peak live state M_pi = max_t sum_{v in L_pi(t)} s(v);
-  investigate schedules minimising peak live state while controlling
-  recomputation and preserving dependency order; connect to graph pebbling and
-  register allocation; demonstrate lifetime properties with repeated tests.
-  *Acceptance:* liveness/scheduler prototype/report/tests or exact blockers;
-  pushed/mirrored.
-  Progress: `src/tools/memory_efficiency/liveness.rs` extended with four state classes, frontier checks, repeated-run invariance, schema/CLI and `tests/t11_127_part2_liveness_amplification.rs`. Fixture 6 nodes/104 bytes: foundational 8, established 56, speculative 32, replay 8; peak live 72 bytes; 8 runs single digest. Schedule comparison `unbalanced_branch_pair(1,8,4,16)`: peak 40 -> 32 (200,000 ppm; Sethi-Ullman/greedy 40). Structural accounting only; box open.
-
-- [ ] **T11.127.11 (P1) Permanent computational amplification metrics.**
-  Track structural (total/unique nodes), allocation (allocated/peak live),
-  replay (checker work/certificate operations), representation (kernel size/
-  compact IR size), failure retention (post-failure live minus pre-attempt),
-  discovery (candidate work/useful relationships), and certificate
-  amplification (intermediate proof/final evidence); make replay amplification
-  visible and gate regressions. *Acceptance:* metrics/report/tests;
-  pushed/mirrored.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* measured transfer is synthetic only (`sub_borrow_conservation` fixtures); sealed-closure transfer was not probed; discovered-fraction counts a lemma generalised from constructed examples; real-row discovery/relabel tracked by T11.136.12. Box open.
 
 - [ ] **T11.127.12 (P1) Memory-complexity research programme.** Build
   controlled admissible populations independently varying arithmetic width,
@@ -1019,8 +905,10 @@ and proving capabilities are discovered rather than human-supplied.
   Progress: honest plan/blocker recorded: prospective leverage `L(c)=Delta accepted/C_engineering` requires end-to-end strict admissions on admissible workloads and the active T11.135.1/protected-target boundaries; no admission or leverage number claimed. Native primitives exist for later attribution; box open.
 
 - [ ] **T11.127.15 (P0) Closed-loop autonomous construction engine.** Join the existing parts (refusal -> propose facts -> test -> prove -> retry) into one unattended loop with nobody intervening. Parts: relations found by running the decoded code (not hand-enumerated), an intervention count per target measuring independence, and loop invariants. Acceptance replay: remove hand-supplied rules, run the saved dumps, and count how many the engine recovers with no human input. *Acceptance:* implementation/tests + measured replay/compression/recovery/receipt; pushed/mirrored.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: existing parts are not joined into one production loop — `closed_loop.rs` is a residual-driven trait driver over a caller `Prover` with no offline concrete prover; `progress_search.rs` runs on synthetic telescope tasks; `branch_explain` consumes already-linearised saved dumps (not decoded-code simulation); no decoded-code→relations generator wired to a proof/retry loop, no kernel dump replay path, and no intervention-count/invariant ledger for a unified loop. Box open.
 
 - [ ] **T11.127.16 (P1) Successor capabilities and constant-time proofs.** Add tracked items for code generation, search over instruction choices, cycle measurement, and constant-time properties; bring constant-time forward because working proofs exist and crypto libraries require it. *Acceptance:* tracked items/evidence or exact blockers; pushed/mirrored.
+  *Progress (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* tracked items exist in the open backlog (code generation T11.75.8; instruction-choice search/superoptimiser T11.74.10; constant-time T11.114.8, T11.115.14, T11.73.10; cycle/latency T11.115.21) and working constant-time evidence exists (`relational_ct.rs` + `tests/relational_ct.rs`, kernel-checked XCII.697/XCII.710 with stated models). Exact blockers: no active promoted constant-time item, no dedicated cycle-measurement implementation, hardware latency assumptions are caller-supplied and not proved, and there is no general constant-time verifier/certificate pipeline or coverage/admission row. Box open.
 
 - [ ] **T11.127.14 (P1) Separate implementation-isolated from end-to-end
   architectural comparisons.** Extend the measurement gate to distinguish
@@ -1032,8 +920,7 @@ and proving capabilities are discovered rather than human-supplied.
   not require identical intermediate representations where that would block
   evaluating better algorithms; never compare different theorem semantics.
   *Acceptance:* gate/schema/report/tests; pushed/mirrored.
-  Progress: honest plan/blocker recorded: separating implementation-isolated from end-to-end architectural comparisons requires extending the measurement gate with identical-workload/policy vs architectural classes and eight dimensions; current native work adds structural metrics and a regression gate only and does not claim the extended gate. Box open.
-  Progress: `src/tools/amplification_metrics.rs` + schema/CLI + tests in `tests/t11_127_part2_liveness_amplification.rs`. Deterministic structural metrics from committed memory-efficiency report, memory ledger (40 boundaries: 5 workloads x 8) and DSFB benchmark; regression gate rejects replay regression/limit breach. Measured: sharing 180,374,644 ppm (2047 expanded vs 11 unique nodes; 1759 vs 317,279 bytes); allocation 5,462,732 ppm (1759/322); replay 1,260,914 ppm (28,160/22,333 model bytes); replay retention 62,036,111 ppm; boundary max 48,123,870 ppm; failure retention 0 bytes; discovery 8,600,000 ppm (172/20). Structural accounting, not RSS. Box open.
+  Progress: honest plan/blocker recorded: separating implementation-isolated from end-to-end architectural comparisons requires extending the measurement gate with identical-workload/policy vs architectural classes and eight dimensions; the current amplification metrics report/regression gate is structural only and does not claim the extended gate. Box open.
 
 ## T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)
 
@@ -1046,38 +933,7 @@ and proving capabilities are discovered rather than human-supplied.
   *Acceptance:* formal specification/soundness proofs or exact blockers +
   prototype/tests/receipt; pushed/mirrored.
   Progress: `src/tools/assurance_algebra.rs` + schema/CLI/tests + decision 0040; 9/9 invariant checks, 16 formulas/5120 rule checks/256 statements, invalid-promoted=0. Blocker: executable fragment checks, not formal HOL proof. Box open.
-
-- [ ] **T11.128.2 (P0) Adopt the six timeless architectural laws and seven
-  foundational capabilities.** Update doctrine/decision 0031 with: mathematics
-  must outlive implementation; trust must be reconstructable; knowledge must
-  be cumulative; nothing unverified may silently acquire verified status;
-  complexity must justify its existence; assurance machinery must itself be
-  subject to assurance. Cover soundness, semantic correspondence, canonical
-  mathematical knowledge, formal evidence lifecycle, recoverable foundations,
-  resource-efficient reasoning, explicit epistemic boundaries; require every
-  future TODO addition to advance one objective without expanding the TCB.
-  *Acceptance:* doctrine/decision/checklist/check/receipt; pushed/mirrored.
-  Progress: decision 0039, DOCTRINE §8, checklist/baseline and `src/tools/doctrine_laws.rs`; `--check`: laws=6 capabilities=7 entries=4 todo_items=93 grandfathered=93 new_declared=0 problems=0. Box open.
-
-- [ ] **T11.128.3 (P0) DSSE, in-toto and SARIF as first-class projections of one
-  canonical evidence model.** Implement typed adapters/schemas from canonical
-  proof/assumption/defeater/dependency evidence to authenticated DSSE
-  envelopes, in-toto statements and SARIF findings; preserve one authoritative
-  mathematical state with multiple interoperable representations; ensure
-  deterministic round-trip/lossless projection and no independent reporting
-  subsystems. *Acceptance:* canonical model + adapters/schemas/tests/receipt;
-  pushed/mirrored.
-  Progress: `evidence_projection.rs` + schemas + 4 tests; 3 lossless/deterministic projections, 21/21 tamper/malformed refused. Blocker: fixture HMAC only, no external PKI. Box open.
-
-- [ ] **T11.128.4 (P0) Tekmerion in-toto predicate namespace.** Define and
-  validate predicate types `formal-proof/v1`, `checker-soundness/v1`,
-  `assumption-closure/v1`, `defeater-status/v1`, `semantic-equivalence/v1`,
-  `resource-bound/v1`, `evidence-applicability/v1`, `assurance-closure/v1`,
-  `evidence-invalidation/v1` with canonical JSON schema, digest fields
-  (theorem/certificate/semantics/checker/assumption/defeater/dependency/SARIF)
-  and namespace control. *Acceptance:* schemas/validators/tests/receipt;
-  pushed/mirrored.
-  Progress: `in_toto_predicates.rs` + 9 schemas + 3 tests; 9/9 valid, 14/14 namespace/field/digest refusals; fixed namespace, fail-closed. Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: universal soundness properties are executable finite-model checks and proof sketches for a declared small fragment, not a mechanised HOL/Lean theorem; no kernel-checked algebra soundness proof. Box open.
 
 - [ ] **T11.128.5 (P0) Formalised assurance acceptance gate.** Require all
   applicable conditions: cryptographic authenticity/authorised signer; exact
@@ -1089,25 +945,7 @@ and proving capabilities are discovered rather than human-supplied.
   *Acceptance:* formal policy/soundness proof or exact blocker + gate/tests/
   receipt; pushed/mirrored.
   Progress: `assurance_gate.rs` + schema/tests; 9 conditions, 19 adversarial refused, 512 states/9216 transitions/0 violations. Blocker: no external PKI; prototype, not parser proof. Box open.
-
-- [ ] **T11.128.6 (P0) Extended assurance stack with distinct failure modes.**
-  P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible
-  builds, Merkle evidence DAG, independent proof replay. P1: SACM, SPDX/
-  CycloneDX inventories, transparency logs, TUF, RFC3161 timestamps. Enforce
-  each as a policy-participating mechanism, not a standards collection.
-  *Acceptance:* architecture/adapters/policy/tests or exact blocker;
-  pushed/mirrored.
-  Progress: `assurance_stack.rs` + schema/tests (3 passed); 10 mechanisms, 54 failure codes, 49/49 adversarial refused; live-external refused on 5 blockers (SLSA, Sigstore, transparency log, TUF, RFC3161). Box open.
-
-- [ ] **T11.128.7 (P0) Continuous cryptographic mathematical assurance.** On
-  dependency change, issue authenticated invalidation records, identify
-  affected downstream claims, preserve independently unaffected proofs, and
-  issue replacement attestations after successful reverification; demonstrate
-  with a dependency-change simulation and policy gate. Target: Proven,
-  Authenticated, Traceable, Reproducible, Independently verifiable,
-  Continuously applicable. *Acceptance:* prototype/simulation/policy/tests/
-  receipt; pushed/mirrored.
-  Progress: `assurance_continuity.rs` + schema/tests; 6 claims, 3+2 affected, 3+4 preserved, 2 invalidations, 5 replacements, 9 tamper refusals. Blocker: fixture HMAC, no external PKI. Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: formal policy/soundness proof not mechanised (exhaustive 512-state/9216-transition executable model only) and no external PKI/Fulcio identity; parser/HMAC proof absent. Box open.
 
 - [ ] **T11.128.8 (P0) Executable checker refinement boundary extended.**
   Extend executable correspondence to `RustAccept(b) => exists c, Decode(b)=c
@@ -1118,6 +956,7 @@ and proving capabilities are discovered rather than human-supplied.
   *Acceptance:* refinement statement/proof or exact blocker + tests/receipt;
   pushed/mirrored.
   Progress: `checker_refinement.rs` + schemas + 4 tests; 29 obligations (4 accept validated, 25 reject refused), serialization 11/11; no TCB expansion. Blocker: formal Lean/HOL proof open (`verification/tnps/README.md` G2/G3). Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: no mechanised Lean/HOL refinement proof connecting Rust `Certificate::parse` + `native::check` to the Lean model (`verification/tnps/README.md` G2/G3 open); executable obligation matrix only. Box open.
 
 
 ## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)

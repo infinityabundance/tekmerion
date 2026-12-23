@@ -68,13 +68,7 @@
       "tbc_impact": "unchanged",
       "rationale": "Native assurance algebra with executable semantics, round-trip/corruption and soundness checks; no verdict-path or TCB change."
     },
-    {
-      "id": "entry-t11-128-2",
-      "todo_id": "T11.128.2",
-      "objective": "explicit_epistemic_boundaries",
-      "tbc_impact": "unchanged",
-      "rationale": "Adopt the six laws and seven capabilities with a fail-closed checklist/TODO declaration checker; no TCB expansion."
-    },
+
     {
       "id": "entry-t11-128-5",
       "todo_id": "T11.128.5",
@@ -82,13 +76,7 @@
       "tbc_impact": "unchanged",
       "rationale": "Nine-condition fail-closed assurance gate with real HMAC-SHA-256 over declared test fixtures and exhaustive condition-state model; no TCB expansion."
     },
-    {
-      "id": "entry-t11-128-7",
-      "todo_id": "T11.128.7",
-      "objective": "formal_evidence_lifecycle",
-      "tbc_impact": "unchanged",
-      "rationale": "Continuous assurance prototype reusing certificate_ir dependency closure with authenticated invalidation records and replacement attestations; no TCB expansion."
-    },
+
     {
       "id": "entry-t11-127-15",
       "todo_id": "T11.127.15",

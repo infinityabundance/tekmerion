@@ -1,0 +1,77 @@
+{
+  "mode": "joint_binary",
+  "criterion": {
+    "blocker": {
+      "statement": "offline criterion (exact modular closure over working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case) not met",
+      "unsplit_bad_atoms": [
+        {
+          "atom": 80,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 1302,
+          "name": "&synthetic rem_32(sum_s37)"
+        },
+        {
+          "atom": 1303,
+          "name": "&synthetic quo_32(sum_s37)"
+        }
+      ],
+      "unsplit_bad_binary_atoms": [
+        {
+          "atom": 80,
+          "name": "&(bitval carry_s48)"
+        },
+        {
+          "atom": 1302,
+          "name": "&synthetic rem_32(sum_s37)"
+        }
+      ],
+      "unsplit_constant_bad": false
+    },
+    "flag_split_criterion_met": false,
+    "met": false,
+    "modular_closure_direct_met": false,
+    "statement": "joint elimination over every binary atom (carries first, select flags last); success requires exact verified modular closure over the working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)",
+    "unsplit_constant_divisible_by_modulus": true,
+    "unsplit_zero_bad_binary_atoms": false
+  },
+  "closure": {
+    "closed": false,
+    "status": "not_in_row_span_mod_candidate_modulus",
+    "rows": 288,
+    "basis_dimension": 227,
+    "multiplier_count": null,
+    "remainder_count": 14,
+    "remainder_names": [
+      "&(val sum_s32)",
+      "&(val sum_s33)",
+      "&(val sum_s34)",
+      "&(val sum_s35)",
+      "&(val sum_s36)",
+      "&(val sum_s88)",
+      "&(val sum_s92)",
+      "&(val sum_s93)",
+      "&(val sum_s94)",
+      "&(val sum_s95)",
+      "&(val sum_s96)",
+      "&synthetic rem_32(sum_s37)",
+      "&synthetic quo_32(sum_s97)",
+      "&synthetic rem_32((word_sub (word 0) sum_s21))"
+    ],
+    "first_remainder": {
+      "atom": 189,
+      "name": "&(val sum_s32)",
+      "remainder_coefficient_centered": "340282367000166625977638945021017194497",
+      "remainder_coefficient_mod_modulus": "340282367000166625977638945021017194497"
+    }
+  },
+  "rows_summary": {
+    "derived_rows_added": 24,
+    "elimination_rows_added": 2,
+    "final_rows": 288,
+    "forced_rows": [],
+    "initial_dump_rows": 262
+  },
+  "pin_forcing_events": 0
+}

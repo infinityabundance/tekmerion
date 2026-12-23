@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 110,
-    "archive": 1569,
+    "active": 95,
+    "archive": 1586,
     "blocked": 100,
-    "done": 1569,
+    "done": 1586,
     "in_progress": 222,
-    "open": 2065,
+    "open": 2050,
     "open_backlog": 1955,
-    "todo": 1743,
-    "total": 3634
+    "todo": 1728,
+    "total": 3636
   },
   "duplicate_ids": [
     "A1",
@@ -11540,41 +11540,48 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.125",
       "id": "T11.125.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.125 \u2014 Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.125.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Shared certified quotient calculus.** Establish once and reuse across arithmetic families: floor and ceiling identities, truncation error, reciprocal approximation (e.g. Ba..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.125",
       "id": "T11.125.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_quotient_calculus_and_certificate_ir.md",
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.125 \u2014 Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.125.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Certificate generalisation across four reuse levels.** Instance -> structural (register/schedule transfer) -> parametric (limb widths/constants/admissible moduli) -> compos..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.125",
       "id": "T11.125.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.125 \u2014 Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.125.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Shared certificate intermediate representation and DAG.** Define a compact certificate IR with node variants at least `LinearCombination`, `Inequality`, `QuotientBound`, `C..."
     },
     {
@@ -11845,41 +11852,47 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Branch-53/root carry-chain elimination experiment.** Classify branch 53's 12 residual `bitval` atoms (`branch19_dump.txt`/`run11_dump.txt`), link carries, compute an intege..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.10",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Mathematical liveness as an invariant and memory-aware schedule.** Distinguish foundational immutable state, established task state, speculative state and replay frontier;..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.11",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Permanent computational amplification metrics.** Track structural (total/unique nodes), allocation (allocated/peak live), replay (checker work/certificate operations), repr..."
     },
     {
@@ -11949,30 +11962,32 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_127_measurements/"
+        "research/receipts/t11_125_127_128_completion_audit.md"
       ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Track the proof tree, not only closed branches.** Extend `tools/doctrine_progress.py` and reports with outer branches, maximum atoms per branch, total split nodes and elimi..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Declared construction-boundary decision record.** Write a decision record distinguishing allowed written-once knowledge (kernel, instruction semantics, primitive inference..."
     },
     {
@@ -11990,17 +12005,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_127_measurements/"
+        "research/receipts/t11_127_measurements/",
+        "research/receipts/t11_125_127_128_completion_audit.md"
       ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) System-generated corpus independent of human routines.** Generate programs from the instruction grammar (random adds/subs with carries, selects, masks, shifts, compositions..."
     },
     {
@@ -12018,41 +12034,47 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Generic conditional-select and binary-product handling.** Prove once by induction on n a limb-wise select lemma (select by flag b over n limbs gives val R = if b then X els..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Domain-aware DSFB obstruction classification.** Classify residual obstructions by the mathematical information needed to eliminate them: linear underdetermination, range am..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.127",
       "id": "T11.127.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.127 \u2014 Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.127.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Unified certified constraint-propagation engine.** Propagate newly established facts incrementally to a fixed point or exact obstruction across binary, integer/divisibility..."
     },
     {
@@ -12070,41 +12092,47 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.128",
       "id": "T11.128.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.128 \u2014 Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.128.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Adopt the six timeless architectural laws and seven foundational capabilities.** Update doctrine/decision 0031 with: mathematics must outlive implementation; trust must be..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.128",
       "id": "T11.128.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.128 \u2014 Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.128.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) DSSE, in-toto and SARIF as first-class projections of one canonical evidence model.** Implement typed adapters/schemas from canonical proof/assumption/defeater/dependency e..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.128",
       "id": "T11.128.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.128 \u2014 Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.128.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Tekmerion in-toto predicate namespace.** Define and validate predicate types `formal-proof/v1`, `checker-soundness/v1`, `assumption-closure/v1`, `defeater-status/v1`, `sema..."
     },
     {
@@ -12122,28 +12150,32 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.128",
       "id": "T11.128.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.128 \u2014 Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.128.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Extended assurance stack with distinct failure modes.** P0: SLSA build provenance, Sigstore/private PKI identity/trust, reproducible builds, Merkle evidence DAG, independen..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.128",
       "id": "T11.128.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_125_127_128_completion_audit.md"
+      ],
       "section": "T11.128 \u2014 Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.128.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Continuous cryptographic mathematical assurance.** On dependency change, issue authenticated invalidation records, identify affected downstream claims, preserve independent..."
     },
     {
@@ -13583,6 +13615,32 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress repor..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Root-thesis correction: case condition, re-solve without `carry_s48=0`, other top-level cases.** Review correction: the saved \"root\" dump is inside one case (`a < p` with t..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.137.7",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Byte-order 16-row admission path and five failing tests.** Review: census refresh is authorised by the owner (do it when reaching this item); admission needs `arm/proofs/ba..."
     },
     {
       "acceptance_present": false,

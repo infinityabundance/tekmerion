@@ -1,0 +1,97 @@
+{
+  "schema": "tekmerion.branch-elimination-experiment/1",
+  "mode": "joint_binary",
+  "criterion": true,
+  "modular_met": true,
+  "initial_residual_atom_count": 20,
+  "round0_residual_bad_count": 9,
+  "round0_residual_binary_bad_count": 5,
+  "rounds": [
+    {
+      "round": 0,
+      "status": "added_rows",
+      "target_column_count": 15,
+      "rows_added_this_round": 6,
+      "residual_binary_bad_count": 5,
+      "residual_bad_count": 9,
+      "basis_emitted": 31
+    },
+    {
+      "round": 1,
+      "status": "fixed_point_no_new_rows",
+      "target_column_count": 11,
+      "rows_added_this_round": 0,
+      "residual_binary_bad_count": 1,
+      "residual_bad_count": 2,
+      "basis_emitted": 28
+    }
+  ],
+  "round0_linear_algebra": {
+    "basis_dimension": 31,
+    "columns": 15,
+    "left_nullity": 31,
+    "rank": 15,
+    "relevant_rows": 46
+  },
+  "rows_summary": {
+    "initial": 268,
+    "derived": 24,
+    "elimination": 6,
+    "final": 299,
+    "forced": [
+      {
+        "name": "&synthetic rem_32(sum_s157)",
+        "value": "0"
+      }
+    ]
+  },
+  "final_bad_atoms": [
+    "&synthetic quo_32(sum_s157)"
+  ],
+  "final_bad_binary": 0,
+  "closure": {
+    "closed": true,
+    "status": "closed_by_exact_modular_row_combination",
+    "rows": 299,
+    "basis_dimension": 231,
+    "multiplier_count": 20,
+    "multipliers_emitted": 20,
+    "multiplier_rows": [
+      4,
+      6,
+      11,
+      13,
+      15,
+      23,
+      122,
+      124,
+      144,
+      150,
+      168,
+      174,
+      181,
+      194,
+      197,
+      211,
+      224,
+      267,
+      271,
+      298
+    ],
+    "new_residual_atom_count": 24,
+    "new_residual_bad_count": 0,
+    "new_residual_binary_bad_count": 0,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 24,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 299,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    }
+  }
+}

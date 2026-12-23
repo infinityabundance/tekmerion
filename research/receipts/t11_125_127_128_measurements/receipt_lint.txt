@@ -1,0 +1,4 @@
+receipt_lint: 2 receipt(s) carry an appended correction (historical claims acknowledged):
+  corrected TODO.md
+  corrected Tekmerion 898 proof compiler roadmap.md
+receipt_lint: 0 offender(s), 2 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion

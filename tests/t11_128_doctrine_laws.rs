@@ -121,8 +121,8 @@ fn committed_laws_checklist_and_checker_pass() {
         check.get_u64("todo_item_count")
     );
     assert_eq!(check.get_u64("new_declared_count"), Some(0));
-    assert_eq!(check.get_u64("checklist_entry_count"), Some(21));
-    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 110);
+    assert_eq!(check.get_u64("checklist_entry_count"), Some(19));
+    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 90);
     let artifacts = report.get("artifacts").expect("artifacts");
     for name in ["decision", "doctrine", "checklist", "baseline", "todo"] {
         assert_eq!(

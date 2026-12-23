@@ -615,6 +615,27 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.125/T11.127/T11.128 completion audit and root case-condition correction
+  (2026-12-23).** Archived with per-item evidence: T11.125.1/.2/.3,
+  T11.127.1/.2/.3/.5/.7/.8/.9/.10/.11 and T11.128.2/.3/.4/.6/.7. Remaining
+  items keep exact blockers and are not falsely closed: T11.125.4/.5/.6
+  (kernel verdict/measured memory, HOL compact checker, production integration),
+  T11.127.4/.6/.12/.13/.14/.15/.16 (real-row theory corpus, synthetic-only
+  transfer, measurement populations, no unified autonomous loop, successor
+  capability blockers) and T11.128.1/.5/.8 (mechanised soundness/refinement
+  proofs). Offline branch-33 `--mode joint` closes mod p with 20 verified
+  multipliers over 299 rows (basis 231), 0 bad binaries and one non-binary
+  residual `quo_32(sum_s157)`; the saved refusal dump closes with 22 verified
+  multipliers (322 rows, basis 244). The root dump is inside one case: with
+  `--no-joint-pin-forcing` it does **not** close (288 rows, basis 227, 14 exact
+  remainders; unsplit bad atoms `carry_s48`, `rem_32(sum_s37)`, `quo_32(sum_s37)`),
+  so the review asks are captured as T11.137.6 (root thesis/case-condition dumps)
+  and T11.137.7 (byte-order 16-row admission path, census refresh, `arm/proofs/base.ml`
+  decision, five failing tests). Doctrine declarations and baseline/checklist
+  updated (95 TODO items, 19 checklist entries); no strict-coverage change
+  (246 strict, clean-provenance 1). Receipt
+  [`t11_125_127_128_completion_audit.md`](research/receipts/t11_125_127_128_completion_audit.md).
+
 - **Exact modular-closure solve on the saved `tomont_p384` branch (T11.137.2).**
   The saved development refusal dump (41,940 B, sha256 `9182a9da…`) closes offline
   under `--mode joint` over 322 working+derived rows (basis 244) with 22 integer

@@ -1,0 +1,39 @@
+{
+  "criterion": true,
+  "modular_met": true,
+  "closure": {
+    "closed": true,
+    "status": "closed_by_exact_modular_row_combination",
+    "rows": 290,
+    "basis_dimension": 229,
+    "multiplier_count": 3,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 20,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 290,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    }
+  },
+  "rows_summary": {
+    "initial": 262,
+    "derived": 24,
+    "elimination": 2,
+    "final": 290,
+    "forced": [
+      {
+        "name": "&(bitval carry_s48)",
+        "value": "0"
+      },
+      {
+        "name": "&synthetic rem_32(sum_s37)",
+        "value": "0"
+      }
+    ]
+  }
+}
