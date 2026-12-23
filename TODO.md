@@ -182,19 +182,22 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   pushed/mirrored.
 
 - [ ] **T11.120.7 (P0) Automatic dev-row freeze-drift census check.** Add a
-  census/check proving the current freeze can re-emit every committed dev row
-  (catching row/engine drift such as the legacy-guard mismatch automatically),
-  with permanent tests and report/`--check`. *Acceptance:* tool/check/tests/
-  report/receipt; pushed/mirrored.
-  *Progress:* native `dev_row_freeze_census` checks frozen emitter digests and `--plan-only` on 55 committed rows; 3 tests. Report: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86, `montmul` n4..n9, `madd` n4; `research/receipts/t11_120-measurements/dev_row_freeze_census.json`); `--check` exits 1 until T11.120.6 repairs drift.
+  census/check proving the current freeze re-emits every committed dev row
+  (catches legacy-guard drift), tests/report/`--check`.
+  *Acceptance:* tool/check/tests/report/receipt; pushed/mirrored.
+  *Progress:* `dev_row_freeze_census` (3 tests) checks frozen digests and
+  `--plan-only` on 55 rows: 44 reemitted, 11 drifted (`cmul` n6/n9 arm+x86,
+  `montmul` n4..n9, `madd` n4; `research/receipts/t11_120-measurements/dev_row_freeze_census.json`);
+  `--check` exits 1 until T11.120.6 repairs drift.
 
 - [ ] **T11.120.8 (P0) Repair the 33 pending self-containment rows (review
-  priority 1).** Repair/replace through sanctioned generation/admission tooling
-  (no raw answer/ledger edits; exact blockers where not yet repairable) so
-  strict admissions can grow back toward 279, while keeping the 33 rows
-  explicitly pending until repaired. *Acceptance:* repair plan/tooling/tests,
-  repaired rows or exact blockers, strict headline updated honestly;
-  pushed/mirrored.
+  priority 1).** Sanctioned generation/admission repair (no raw edits), else
+  exact blockers, toward 279; pending until repaired. *Acceptance:*
+  plan/tooling/tests, repairs or exact blockers, honest headline.
+  *Progress:* `self_containment_repair`
+  `self-containment-pending-repair-plan.{json,md}`: 33 pending/0 repairable/33 exact-blocked (src-change/consulted/emitter-unbound/evidence;
+  2 spent-manifest), headline 246+33; 7 tests; receipt
+  `t11_120_8_pending_self_containment_repair.md`.
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes

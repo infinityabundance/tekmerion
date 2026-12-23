@@ -25,7 +25,7 @@ No `answer.fed` file and no coverage cell is edited.
 | `research/axis-a/coverage.csv` | `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4` |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` |
 | `research/axis-a/self-containment-admission-status.json` | `98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0` |
-| `src/tools/emit.rs` | `d2ff76291491ac787de43e7228cda549cf6c44f849f06bb83d020629fd89b91d` |
+| `src/tools/emit.rs` | `553547b8e26069426453a047de516a41069265ee20414e60ea031a365eae4246` |
 | `src/tools/shift_ir.rs` | `ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0` |
 | `tools/answer_self_containment_allowlist.json` | `567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2` |
 
@@ -44,7 +44,7 @@ No `answer.fed` file and no coverage cell is edited.
 | `lemma2` | 1 | 1 | prove (inherited from `lemma1`) | `define_or_derive_proof_local_helper` | `src/tools/shift_ir.rs:shift_small_shr_tactic@744` |
 | `mmlemma` | 3 | 3 | prove | `define_or_derive_proof_local_helper` | `src/tools/emit.rs:mont_shift_cancel_lemmas@4791`; `src/tools/emit.rs:mont_reduction_simulation@4842`; `src/tools/emit.rs:MONT_P384_MUL_CLOSE@32163`; `src/tools/emit.rs:MONT_P384_SQR_CLOSE@32268`; `src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32922`; `src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33109`; `src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33397`; `src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33529`; `src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34283`; `src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34499`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34784`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34927` |
 | `p256k1redlemma` | 2 | 2 | prove | `define_or_derive_proof_local_helper` | `src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31427`; `src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31530` |
-| `swlemma` | 5 | 5 | WORD_RULE | `define_or_derive_proof_local_helper` | `src/tools/emit.rs:mont_shift_cancel_lemmas@4791`; `src/tools/emit.rs:mont_reduction_simulation@4842`; `src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33397`; `src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33529`; `src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34283`; `src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34499`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34784`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34927`; `src/tools/emit.rs:emit_x86@40428` |
+| `swlemma` | 5 | 5 | WORD_RULE | `define_or_derive_proof_local_helper` | `src/tools/emit.rs:mont_shift_cancel_lemmas@4791`; `src/tools/emit.rs:mont_reduction_simulation@4842`; `src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33397`; `src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33529`; `src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34283`; `src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34499`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34784`; `src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34927`; `src/tools/emit.rs:emit_x86@40603` |
 
 ## Shared template / repair groups
 
@@ -272,7 +272,7 @@ Shared name groups (explicit):
   - `src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE` (const, declared lines 34499–34624); occurrence lines 34526; origin `literal_template_reference`
   - `src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE` (const, declared lines 34784–34926); occurrence lines 34818; origin `literal_template_reference`
   - `src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE` (const, declared lines 34927–35059); occurrence lines 34959; origin `literal_template_reference`
-  - `src/tools/emit.rs:emit_x86` (fn, declared lines 40428–45115); occurrence lines 43553; origin `literal_template_reference`
+  - `src/tools/emit.rs:emit_x86` (fn, declared lines 40603–45340); occurrence lines 43778; origin `literal_template_reference`
 - repair class: `define_or_derive_proof_local_helper`; recoverable by own construction: true; blocker codes: `template-ported-from-consulted-proof`, `src-change-requires-identity-refreeze-new-emission`
 - repair requirement: Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.
 

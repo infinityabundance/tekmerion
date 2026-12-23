@@ -1,0 +1,2 @@
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (113308 bytes), research/axis-a/self-containment-pending-repair-plan.md (13430 bytes)
+self_containment_repair: pending=33 blocked_exact=33 repairable=0 repaired=0 pending_after=33 strict_headline="246 self-contained accepted + 33 pending repair" headline_updated=false

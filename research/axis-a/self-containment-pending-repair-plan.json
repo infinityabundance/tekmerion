@@ -1,0 +1,2610 @@
+{
+ "dimension": "self_containment_pending_repair_plan",
+ "expected": {
+  "distinct_unbound_identifiers": 12,
+  "name_row_counts": {
+   "mmlemma": 3,
+   "swlemma": 5
+  },
+  "pending_repair_rows": 33,
+  "unbound_identifier_occurrences": 37
+ },
+ "headline_update": {
+  "changed": false,
+  "current": "246 self-contained accepted + 33 pending repair",
+  "honest": true,
+  "previous": "246 self-contained accepted + 33 pending repair",
+  "reason": "No row has complete sanctioned repair evidence; raw answer/ledger edits are refused, so the strict headline is reported unchanged rather than inflated.",
+  "statement": "Strict headline remains \"246 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 exact-blocked, 0 repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+ },
+ "headline_updated": false,
+ "note": "Deterministic per-row repair plan for the pending self-containment rows. It reads committed data only, starts no proof/kernel work, and never edits raw answers or ledger records.",
+ "official_coverage": {
+  "headline": "279/898",
+  "official_accepted_rows": 279,
+  "total_rows": 898
+ },
+ "rows": [
+  {
+   "answer_bytes": 667,
+   "answer_path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed",
+   "answer_sha256": "ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76",
+   "arch": "arm",
+   "base": "bignum_bigendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 667 bytes sha256 ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 667,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT",
+   "theorem": "BIGNUM_BIGENDIAN_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 729,
+   "answer_path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/answer.fed",
+   "answer_sha256": "c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9",
+   "arch": "arm",
+   "base": "bignum_bigendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 729 bytes sha256 c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 729,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT",
+   "theorem": "BIGNUM_TOBEBYTES_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 667,
+   "answer_path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/answer.fed",
+   "answer_sha256": "cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741",
+   "arch": "arm",
+   "base": "bignum_bigendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 667 bytes sha256 cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 667,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT",
+   "theorem": "BIGNUM_BIGENDIAN_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 729,
+   "answer_path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/answer.fed",
+   "answer_sha256": "704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d",
+   "arch": "arm",
+   "base": "bignum_bigendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 729 bytes sha256 704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 729,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT",
+   "theorem": "BIGNUM_TOBEBYTES_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 691,
+   "answer_path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/answer.fed",
+   "answer_sha256": "86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be",
+   "arch": "arm",
+   "base": "bignum_littleendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 691 bytes sha256 86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 691,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT",
+   "theorem": "BIGNUM_LITTLEENDIAN_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 12,
+     "lines": [
+      12
+     ],
+     "name": "BIGNUM_FROMLEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 713,
+   "answer_path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/answer.fed",
+   "answer_sha256": "21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804",
+   "arch": "arm",
+   "base": "bignum_littleendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 713 bytes sha256 21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804 and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 713,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT",
+   "theorem": "BIGNUM_TOLEBYTES_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMLEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 691,
+   "answer_path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/answer.fed",
+   "answer_sha256": "63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd",
+   "arch": "arm",
+   "base": "bignum_littleendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 691 bytes sha256 63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 691,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT",
+   "theorem": "BIGNUM_LITTLEENDIAN_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 12,
+     "lines": [
+      12
+     ],
+     "name": "BIGNUM_FROMLEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 713,
+   "answer_path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/answer.fed",
+   "answer_sha256": "88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39",
+   "arch": "arm",
+   "base": "bignum_littleendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 713 bytes sha256 88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39 and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 713,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT",
+   "theorem": "BIGNUM_TOLEBYTES_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMLEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 5118,
+   "answer_path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "cedd63fb37276dc2f3cdb9e31d3d02527a141077a399a6447270eeeefdc71233",
+   "arch": "arm",
+   "base": "bignum_montmul_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 5118 bytes sha256 cedd63fb37276dc2f3cdb9e31d3d02527a141077a399a6447270eeeefdc71233 and still has unbound proof-local identifiers: mmlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@32922"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 5118,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "cedd63fb37276dc2f3cdb9e31d3d02527a141077a399a6447270eeeefdc71233",
+    "unbound_identifiers": [
+     "mmlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_AMONTMUL_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 24,
+     "lines": [
+      24
+     ],
+     "name": "mmlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 5048,
+   "answer_path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "a0c35c3bebba7eb2a26d32fb6406fa90580608bce47282c71aa37ea2960426cb",
+   "arch": "arm",
+   "base": "bignum_montmul_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 5048 bytes sha256 a0c35c3bebba7eb2a26d32fb6406fa90580608bce47282c71aa37ea2960426cb and still has unbound proof-local identifiers: mmlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32163"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 5048,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "a0c35c3bebba7eb2a26d32fb6406fa90580608bce47282c71aa37ea2960426cb",
+    "unbound_identifiers": [
+     "mmlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTMUL_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 29,
+     "lines": [
+      29
+     ],
+     "name": "mmlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 10131,
+   "answer_path": "research/axis-a/observations/arm__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/answer.fed",
+   "answer_sha256": "23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680",
+   "arch": "arm",
+   "base": "bignum_montmul_p521_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 10131 bytes sha256 23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680 and still has unbound proof-local identifiers: BIGNUM_FROM_MEMORY_LT_P521"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32372"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 10131,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_montmul_p521_alt__BIGNUM_MONTMUL_P521_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680",
+    "unbound_identifiers": [
+     "BIGNUM_FROM_MEMORY_LT_P521"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTMUL_P521_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 201,
+     "lines": [
+      201
+     ],
+     "name": "BIGNUM_FROM_MEMORY_LT_P521",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 4955,
+   "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "43b39f76d745a531daf11ef3fcc622003e331870f33c83f0b5512e17826a3929",
+   "arch": "arm",
+   "base": "bignum_montsqr_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 4955 bytes sha256 43b39f76d745a531daf11ef3fcc622003e331870f33c83f0b5512e17826a3929 and still has unbound proof-local identifiers: mmlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32268"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 4955,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "43b39f76d745a531daf11ef3fcc622003e331870f33c83f0b5512e17826a3929",
+    "unbound_identifiers": [
+     "mmlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTSQR_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 28,
+     "lines": [
+      28
+     ],
+     "name": "mmlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 10434,
+   "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p521_alt__BIGNUM_MONTSQR_P521_ALT_CORRECT/answer.fed",
+   "answer_sha256": "97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3",
+   "arch": "arm",
+   "base": "bignum_montsqr_p521_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 10434 bytes sha256 97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3 and still has unbound proof-local identifiers: BIGNUM_FROM_MEMORY_LT_P521"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_montsqr_p521_alt__BIGNUM_MONTSQR_P521_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32599"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 10434,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_montsqr_p521_alt__BIGNUM_MONTSQR_P521_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3",
+    "unbound_identifiers": [
+     "BIGNUM_FROM_MEMORY_LT_P521"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTSQR_P521_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 208,
+     "lines": [
+      208
+     ],
+     "name": "BIGNUM_FROM_MEMORY_LT_P521",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 8501,
+   "answer_path": "research/axis-a/observations/arm__bignum_mul_6_12__BIGNUM_MUL_6_12_CORRECT/answer.fed",
+   "answer_sha256": "b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f",
+   "arch": "arm",
+   "base": "bignum_mul_6_12",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 8501 bytes sha256 b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f and still has unbound proof-local identifiers: ADK_36_TAC"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_mul_6_12__BIGNUM_MUL_6_12_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "replace_proof_local_tactic"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30825"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 8501,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_mul_6_12__BIGNUM_MUL_6_12_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "b2bb697b8e19668fde7dab84f4339fba8e5756a0ba3652df137ee470523c3f5f",
+    "unbound_identifiers": [
+     "ADK_36_TAC"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT",
+   "theorem": "BIGNUM_MUL_6_12_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 30,
+     "lines": [
+      30,
+      50,
+      133
+     ],
+     "name": "ADK_36_TAC",
+     "occurrences": 3
+    }
+   ]
+  },
+  {
+   "answer_bytes": 4953,
+   "answer_path": "research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/answer.fed",
+   "answer_sha256": "58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c",
+   "arch": "arm",
+   "base": "bignum_mul_p256k1_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "spent-manifest-not-committed",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 4953 bytes sha256 58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c and still has unbound proof-local identifiers: p256k1redlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "spent-manifest-not-committed",
+     "evidence": "research/axis-a/observations/*/emit.log",
+     "reason": "committed emit.log requires --spent-manifest .bench/xcii39/spent-union.json (git-ignored .bench path)"
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31427"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 4953,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_mul_p256k1_alt__BIGNUM_MUL_P256K1_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "58c19973a923b4ac14ccca3f1f74ef191ba184431e5551aa0fc146051c5a478c",
+    "unbound_identifiers": [
+     "p256k1redlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_mul_p256k1_alt.BIGNUM_MUL_P256K1_ALT_CORRECT",
+   "theorem": "BIGNUM_MUL_P256K1_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 33,
+     "lines": [
+      33
+     ],
+     "name": "p256k1redlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 10444,
+   "answer_path": "research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/answer.fed",
+   "answer_sha256": "5515ae157857cbe9963e2a47eb1a0c019d0b6921686735e9a4ad41d5daa73f5c",
+   "arch": "arm",
+   "base": "bignum_shl_small",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 10444 bytes sha256 5515ae157857cbe9963e2a47eb1a0c019d0b6921686735e9a4ad41d5daa73f5c and still has unbound proof-local identifiers: lemma1"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/shift_ir.rs:shift_small_tactic@320"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 10444,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_shl_small__BIGNUM_SHL_SMALL_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "5515ae157857cbe9963e2a47eb1a0c019d0b6921686735e9a4ad41d5daa73f5c",
+    "unbound_identifiers": [
+     "lemma1"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT",
+   "theorem": "BIGNUM_SHL_SMALL_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 144,
+     "lines": [
+      144
+     ],
+     "name": "lemma1",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 12241,
+   "answer_path": "research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/answer.fed",
+   "answer_sha256": "b789ceed7c5ba2558c06dcbec448834bb76a9e91a6697178e21733c1114abb21",
+   "arch": "arm",
+   "base": "bignum_shr_small",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 12241 bytes sha256 b789ceed7c5ba2558c06dcbec448834bb76a9e91a6697178e21733c1114abb21 and still has unbound proof-local identifiers: lemma1, lemma2"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/shift_ir.rs:shift_small_shr_tactic@744"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 12241,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_shr_small__BIGNUM_SHR_SMALL_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "b789ceed7c5ba2558c06dcbec448834bb76a9e91a6697178e21733c1114abb21",
+    "unbound_identifiers": [
+     "lemma1",
+     "lemma2"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT",
+   "theorem": "BIGNUM_SHR_SMALL_CORRECT",
+   "unbound_count": 2,
+   "unbound_identifiers": [
+    {
+     "first_line": 141,
+     "lines": [
+      141,
+      224
+     ],
+     "name": "lemma1",
+     "occurrences": 2
+    },
+    {
+     "first_line": 166,
+     "lines": [
+      166
+     ],
+     "name": "lemma2",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 4920,
+   "answer_path": "research/axis-a/observations/arm__bignum_sqr_p256k1_alt__BIGNUM_SQR_P256K1_ALT_CORRECT/answer.fed",
+   "answer_sha256": "ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56",
+   "arch": "arm",
+   "base": "bignum_sqr_p256k1_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "spent-manifest-not-committed",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 4920 bytes sha256 ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56 and still has unbound proof-local identifiers: p256k1redlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "spent-manifest-not-committed",
+     "evidence": "research/axis-a/observations/*/emit.log",
+     "reason": "committed emit.log requires --spent-manifest .bench/xcii39/spent-union.json (git-ignored .bench path)"
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__bignum_sqr_p256k1_alt__BIGNUM_SQR_P256K1_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31530"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 4920,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__bignum_sqr_p256k1_alt__BIGNUM_SQR_P256K1_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "ce2a1c9bfc6337d8510302d6990981331e6d34485c031aa3297e8d33c660ae56",
+    "unbound_identifiers": [
+     "p256k1redlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT",
+   "theorem": "BIGNUM_SQR_P256K1_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 32,
+     "lines": [
+      32
+     ],
+     "name": "p256k1redlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 903,
+   "answer_path": "research/axis-a/observations/arm__word_negmodinv__WORD_NEGMODINV_CORRECT/answer.fed",
+   "answer_sha256": "d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db",
+   "arch": "arm",
+   "base": "word_negmodinv",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 903 bytes sha256 d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db and still has unbound proof-local identifiers: WORD_NEGMODINV_SEED_LEMMA_16"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/arm__word_negmodinv__WORD_NEGMODINV_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:word_newton_tactic@8266"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 903,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/arm__word_negmodinv__WORD_NEGMODINV_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "d8687d0596af489c1e40d4bd8757ace1c8317a4bd39f8d397d3d01a3d7d600db",
+    "unbound_identifiers": [
+     "WORD_NEGMODINV_SEED_LEMMA_16"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "arm.word_negmodinv.WORD_NEGMODINV_CORRECT",
+   "theorem": "WORD_NEGMODINV_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 13,
+     "lines": [
+      13
+     ],
+     "name": "WORD_NEGMODINV_SEED_LEMMA_16",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 667,
+   "answer_path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed",
+   "answer_sha256": "ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76",
+   "arch": "x86",
+   "base": "bignum_bigendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 667 bytes sha256 ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 667,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT",
+   "theorem": "BIGNUM_BIGENDIAN_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 729,
+   "answer_path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/answer.fed",
+   "answer_sha256": "c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9",
+   "arch": "x86",
+   "base": "bignum_bigendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 729 bytes sha256 c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 729,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT",
+   "theorem": "BIGNUM_TOBEBYTES_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 667,
+   "answer_path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/answer.fed",
+   "answer_sha256": "cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741",
+   "arch": "x86",
+   "base": "bignum_bigendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 667 bytes sha256 cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741 and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 667,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT",
+   "theorem": "BIGNUM_BIGENDIAN_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 729,
+   "answer_path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/answer.fed",
+   "answer_sha256": "704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d",
+   "arch": "x86",
+   "base": "bignum_bigendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 729 bytes sha256 704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d and still has unbound proof-local identifiers: BIGNUM_FROMBEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 729,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d",
+    "unbound_identifiers": [
+     "BIGNUM_FROMBEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT",
+   "theorem": "BIGNUM_TOBEBYTES_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMBEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 691,
+   "answer_path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/answer.fed",
+   "answer_sha256": "86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be",
+   "arch": "x86",
+   "base": "bignum_littleendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 691 bytes sha256 86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 691,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT",
+   "theorem": "BIGNUM_LITTLEENDIAN_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 12,
+     "lines": [
+      12
+     ],
+     "name": "BIGNUM_FROMLEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 713,
+   "answer_path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/answer.fed",
+   "answer_sha256": "21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804",
+   "arch": "x86",
+   "base": "bignum_littleendian_4",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 713 bytes sha256 21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804 and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_4_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 713,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_4_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT",
+   "theorem": "BIGNUM_TOLEBYTES_4_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMLEBYTES_4_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 691,
+   "answer_path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/answer.fed",
+   "answer_sha256": "63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd",
+   "arch": "x86",
+   "base": "bignum_littleendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 691 bytes sha256 63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 691,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT",
+   "theorem": "BIGNUM_LITTLEENDIAN_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 12,
+     "lines": [
+      12
+     ],
+     "name": "BIGNUM_FROMLEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 713,
+   "answer_path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/answer.fed",
+   "answer_sha256": "88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39",
+   "arch": "x86",
+   "base": "bignum_littleendian_6",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 713 bytes sha256 88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39 and still has unbound proof-local identifiers: BIGNUM_FROMLEBYTES_6_CORRECT"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "inline_derived_from_bytes_core"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:byte_order_derive@7984"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 713,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39",
+    "unbound_identifiers": [
+     "BIGNUM_FROMLEBYTES_6_CORRECT"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT",
+   "theorem": "BIGNUM_TOLEBYTES_6_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 11,
+     "lines": [
+      11
+     ],
+     "name": "BIGNUM_FROMLEBYTES_6_CORRECT",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 6427,
+   "answer_path": "research/axis-a/observations/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT/answer.fed",
+   "answer_sha256": "e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f",
+   "arch": "x86",
+   "base": "bignum_montmul_p384",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 6427 bytes sha256 e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f and still has unbound proof-local identifiers: swlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34784"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 6427,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "e5a84c0efe713c99cd051f6e74626105d1c8648743571187bd61998043fdeb4f",
+    "unbound_identifiers": [
+     "swlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT",
+   "theorem": "BIGNUM_MONTMUL_P384_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 39,
+     "lines": [
+      39
+     ],
+     "name": "swlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 6231,
+   "answer_path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258",
+   "arch": "x86",
+   "base": "bignum_montmul_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 6231 bytes sha256 0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258 and still has unbound proof-local identifiers: swlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34283"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 6231,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_AMONTMUL_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "0fa3f131d7b63ccf0af27206822477b047f9fe0ec085773134941d41b3223258",
+    "unbound_identifiers": [
+     "swlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_AMONTMUL_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 34,
+     "lines": [
+      34
+     ],
+     "name": "swlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 6177,
+   "answer_path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578",
+   "arch": "x86",
+   "base": "bignum_montmul_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 6177 bytes sha256 2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578 and still has unbound proof-local identifiers: swlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33397"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 6177,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "2dc1536f00049a206d8c0cc726f3f03761a6f9531d7251774faec97588b52578",
+    "unbound_identifiers": [
+     "swlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTMUL_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 39,
+     "lines": [
+      39
+     ],
+     "name": "swlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 5981,
+   "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p384__BIGNUM_MONTSQR_P384_CORRECT/answer.fed",
+   "answer_sha256": "29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d",
+   "arch": "x86",
+   "base": "bignum_montsqr_p384",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 5981 bytes sha256 29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d and still has unbound proof-local identifiers: swlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_montsqr_p384__BIGNUM_MONTSQR_P384_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@34927"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 5981,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_montsqr_p384__BIGNUM_MONTSQR_P384_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d",
+    "unbound_identifiers": [
+     "swlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT",
+   "theorem": "BIGNUM_MONTSQR_P384_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 37,
+     "lines": [
+      37
+     ],
+     "name": "swlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 5800,
+   "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e",
+   "arch": "x86",
+   "base": "bignum_montsqr_p384_alt",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 5800 bytes sha256 2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e and still has unbound proof-local identifiers: swlemma"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33529"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 5800,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__bignum_montsqr_p384_alt__BIGNUM_MONTSQR_P384_ALT_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e",
+    "unbound_identifiers": [
+     "swlemma"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_MONTSQR_P384_ALT_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 37,
+     "lines": [
+      37
+     ],
+     "name": "swlemma",
+     "occurrences": 1
+    }
+   ]
+  },
+  {
+   "answer_bytes": 908,
+   "answer_path": "research/axis-a/observations/x86__word_negmodinv__WORD_NEGMODINV_CORRECT/answer.fed",
+   "answer_sha256": "8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd",
+   "arch": "x86",
+   "base": "word_negmodinv",
+   "blocker_codes": [
+    "sanctioned-emitter-output-still-unbound",
+    "sanctioned-repair-evidence-missing",
+    "src-change-requires-identity-refreeze-new-emission",
+    "template-ported-from-consulted-proof"
+   ],
+   "classification": "pending_repair_unbound",
+   "disposition": "blocked_exact",
+   "exact_blockers": [
+    {
+     "code": "sanctioned-emitter-output-still-unbound",
+     "evidence": "research/axis-a/observations/*/emitted.answer",
+     "reason": "committed emitted.answer is 908 bytes sha256 8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd and still has unbound proof-local identifiers: WORD_NEGMODINV_SEED_LEMMA_16"
+    },
+    {
+     "code": "sanctioned-repair-evidence-missing",
+     "evidence": "research/receipts/xcii755-self-containment-replay-gate.md",
+     "reason": "No complete sanctioned repair evidence is committed for this row: emission commit/receipt, evaluator OK/receipt, sealed-replay receipt, sanctioned admission channel/receipt, new answer digest and clean live scanner status are all required."
+    },
+    {
+     "code": "src-change-requires-identity-refreeze-new-emission",
+     "evidence": "research/decisions/0015-answer-self-containment-audit.md",
+     "reason": "The repair site is in src/tools/emit.rs or src/tools/shift_ir.rs; changing it requires the repository identity/refreeze protocol, a fresh sanctioned emission and re-verification."
+    },
+    {
+     "code": "template-ported-from-consulted-proof",
+     "evidence": "research/axis-a/evidence-refusals.csv",
+     "reason": "The unbound name originates in an emitter/template ported from earlier consulted-proof work; evidence-refusals.csv classifies the upstream helper forbidden/target-local and decisions 0015/0016 forbid loading or copying it."
+    }
+   ],
+   "pending_repair": true,
+   "query_path": "research/axis-a/observations/x86__word_negmodinv__WORD_NEGMODINV_CORRECT/statement.txt",
+   "repair_change_classes": [
+    "define_or_derive_proof_local_helper"
+   ],
+   "repair_evidence": null,
+   "repair_sites": [
+    "src/tools/emit.rs:word_newton_tactic@8266"
+   ],
+   "repair_status": "pending_repair",
+   "repair_strategy_registered": true,
+   "repairable_via_existing_generation": false,
+   "repaired": false,
+   "sanctioned_generation": {
+    "bytes": 908,
+    "exists": true,
+    "matches_answer": true,
+    "path": "research/axis-a/observations/x86__word_negmodinv__WORD_NEGMODINV_CORRECT/emitted.answer",
+    "self_contained": false,
+    "sha256": "8ffa31bbfe65089a29bc38183275dbf91d5c0774ee904f0e4040ed28340827cd",
+    "unbound_identifiers": [
+     "WORD_NEGMODINV_SEED_LEMMA_16"
+    ]
+   },
+   "strict_admission_eligible": false,
+   "task": "x86.word_negmodinv.WORD_NEGMODINV_CORRECT",
+   "theorem": "WORD_NEGMODINV_CORRECT",
+   "unbound_count": 1,
+   "unbound_identifiers": [
+    {
+     "first_line": 13,
+     "lines": [
+      13
+     ],
+     "name": "WORD_NEGMODINV_SEED_LEMMA_16",
+     "occurrences": 1
+    }
+   ]
+  }
+ ],
+ "sanctioned_path": {
+  "evidence_keys": [
+   "emitter_commit",
+   "emission_receipt",
+   "evaluator_verdict",
+   "evaluator_receipt",
+   "sealed_replay_receipt",
+   "admission_channel",
+   "admission_receipt",
+   "new_answer_sha256",
+   "live_scanner_status"
+  ],
+  "protected_write_patterns": [
+   "research/axis-a/coverage.csv",
+   "research/axis-a/answer-self-containment.json",
+   "tools/answer_self_containment_allowlist.json",
+   "research/axis-a/self-containment-admission-status.json",
+   "research/axis-a/evidence-refusals.csv",
+   "src/tools/emit.rs",
+   "src/tools/shift_ir.rs",
+   "research/axis-a/observations"
+  ],
+  "raw_mutation_policy": "Raw mutation of answer.fed, coverage.csv, observations, scanner/status reports, allowlist, evidence-refusals or emitter sources is refused by refuse_raw_mutation/refuse_raw_edit. Repairs must use sanctioned generation and admission.",
+  "workflow": [
+   "1. Change the emitter/template source so each unbound helper is defined or derived from allowed library primitives; record the identity/refreeze decision.",
+   "2. Regenerate with the sanctioned emitter into a non-protected staging path and scan the new bytes; only a self_contained answer can proceed.",
+   "3. Run the official evaluator and dependency-closed/sealed replay on the new answer bytes and record receipts under research/receipts/.",
+   "4. Admit through sanctioned admission and supply complete repair evidence; never edit answer.fed or coverage.csv directly."
+  ]
+ },
+ "schema": "tekmerion.self-containment-pending-repair-plan.v1",
+ "source_hashes": {
+  "research/axis-a/answer-self-containment.json": "190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f",
+  "research/axis-a/coverage.csv": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+  "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
+  "research/axis-a/self-containment-admission-status.json": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
+  "src/tools/emit.rs": "553547b8e26069426453a047de516a41069265ee20414e60ea031a365eae4246",
+  "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
+  "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
+ },
+ "strict_admission": {
+  "blocked_exact_rows": 33,
+  "pending_after_repair": 33,
+  "pending_repair_unbound": 33,
+  "repairable_via_existing_generation": 0,
+  "repaired_by_sanctioned_tooling": 0,
+  "self_contained_accepted": 246,
+  "status_report_unchanged": true,
+  "strict_admission_eligible_rows": 246,
+  "strict_admission_ineligible_rows": 33
+ },
+ "strict_headline": "246 self-contained accepted + 33 pending repair",
+ "strict_headline_honest": true,
+ "summary": {
+  "blocked_exact_rows": 33,
+  "blocker_counts": {
+   "sanctioned-emitter-output-still-unbound": 33,
+   "sanctioned-repair-evidence-missing": 33,
+   "spent-manifest-not-committed": 2,
+   "src-change-requires-identity-refreeze-new-emission": 33,
+   "template-ported-from-consulted-proof": 33
+  },
+  "disposition_counts": {
+   "blocked_exact": 33
+  },
+  "distinct_unbound_identifiers": 12,
+  "pending_after_repair": 33,
+  "pending_repair_rows": 33,
+  "repair_change_class_counts": {
+   "define_or_derive_proof_local_helper": 16,
+   "inline_derived_from_bytes_core": 16,
+   "replace_proof_local_tactic": 1
+  },
+  "repair_status_counts": {
+   "pending_repair": 33
+  },
+  "repairable_via_existing_generation": 0,
+  "repaired_by_sanctioned_tooling": 0,
+  "strict_admission_eligible_rows_in_plan": 0,
+  "unbound_identifier_occurrences": 37
+ },
+ "task": "T11.120.8"
+}

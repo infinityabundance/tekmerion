@@ -1,0 +1,2 @@
+self_containment_repair: probe unbound=33
+self_containment_repair: pending=33 blocked_exact=33 repairable=0 repaired=0 pending_after=33 strict_headline="246 self-contained accepted + 33 pending repair" headline_updated=false

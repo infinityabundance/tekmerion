@@ -284,6 +284,7 @@ pub mod sealed_select;
 pub mod sealed_spend;
 pub mod sealed_spend_gate;
 pub mod select_sealed_targets;
+pub mod self_containment_repair;
 pub mod self_containment_replay;
 pub mod self_containment_status;
 pub mod session_budget;

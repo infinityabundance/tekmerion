@@ -10873,7 +10873,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Automatic dev-row freeze-drift census check.** Add a census/check proving the current freeze can re-emit every committed dev row (catching row/engine drift such as the lega..."
+      "title": "(P0) Automatic dev-row freeze-drift census check.** Add a census/check proving the current freeze re-emits every committed dev row (catches legacy-guard drift), tests/report/`--..."
     },
     {
       "acceptance_present": true,
@@ -10886,7 +10886,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Repair the 33 pending self-containment rows (review priority 1).** Repair/replace through sanctioned generation/admission tooling (no raw answer/ledger edits; exact blocker..."
+      "title": "(P0) Repair the 33 pending self-containment rows (review priority 1).** Sanctioned generation/admission repair (no raw edits), else exact blockers, toward 279; pending until rep..."
     },
     {
       "acceptance_present": true,
