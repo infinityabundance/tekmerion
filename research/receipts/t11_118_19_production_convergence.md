@@ -369,6 +369,14 @@ No commit or push was performed; the untracked
 `Tekmerion 898 proof compiler roadmap.md` was present before this task and was
 not touched.
 
+## Review correction — 2026-12-23 intake
+
+The `cmul` task-id registry blocker recorded in §5 is **overruled**. Required
+follow-up: register `cmul` in `BIGNUM_OPS`, refresh the affected fixture with a
+written `fixture_refresh` reason, and rehearse through the real spend command
+without any protected spend; update docs where the blocker is stated. This note
+supersedes the blocker's disposition, not the recorded measurements.
+
 ## Repository-state correction (T11.134.5)
 
 <!-- receipt-state-lint: corrected -->

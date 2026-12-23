@@ -226,3 +226,20 @@ No `answer.fed`, `coverage.csv`, scanner/status report, allowlist, evidence refu
 - Repair of the 33 rows is **not** claimed and no answer was replaced. All 33 remain explicitly `pending_repair_unbound`; the strict headline stays `246 self-contained accepted + 33 pending repair`.
 - `probe_row_generation` executed the current sanctioned emitter for each row into `/tmp` and confirmed all 33 outputs remain unbound; it did not run the HOL Light evaluator, sealed replay or admission, and the committed plan itself uses committed `emitted.answer` bytes only (no `.bench` or proof reads).
 - The pre-existing pending-repair report drift noted above is reported, not silently repaired; repairing that stale committed report is outside T11.120.8 and would change an unrelated committed derived artifact.
+
+## 5. Review correction — 2026-12-23 intake
+
+- Relabel the pending disposition from "blocked_exactly" to **"needs emitter
+  change and refreeze"**; keep strict count and clean-provenance count separate.
+- 16 of 33 rows are big/little-endian byte routines at 4 and 6 limbs; they need
+  four missing theorems per architecture (`FROMBEBYTES`/`FROMLEBYTES`), no
+  carries/modulus/loops. First check whether a self-contained proof of
+  `FROMBEBYTES`/`FROMLEBYTES` already exists; closing this group moves strict
+  count **246 → 262**.
+- `swlemma`/`mmlemma` cover 8 p384 rows; leave for the mod-p solve (it may make
+  both lemmas unnecessary). `BIGNUM_FROM_MEMORY_LT_P521` (2 rows) is a small
+  comparison bound.
+- Two p256k1 rows depend on a git-ignored `.bench/` manifest — commit it or
+  regenerate rows without it; audit other accepted rows for `.bench/` reliance.
+- Two regression tests fail because `emit.rs` changed; refreeze once before any
+  sealed run after solver work. The counts in this receipt are unchanged.

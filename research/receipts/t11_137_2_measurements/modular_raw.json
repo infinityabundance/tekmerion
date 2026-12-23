@@ -1,0 +1,222 @@
+{
+  "authority": "bounded exact BigInt/rational experiment over a read-only committed branch dump; diagnostic only, not on the verdict path",
+  "candidate_modulus": {
+    "available": true,
+    "source": "gcd of recorded residual coefficients on non-bad atoms",
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "config": {
+    "binary_target_includes_non_bitval": false,
+    "criterion_binary_threshold": 2,
+    "include_fixed_rows": false,
+    "include_propagation": false,
+    "max_basis_per_round": 64,
+    "max_new_rows_per_round": 64,
+    "max_rounds": 12,
+    "max_total_rows": 2048,
+    "round_zero_uses_dump_residual": false
+  },
+  "criterion": {
+    "binary_threshold": 2,
+    "closed": false,
+    "met": false,
+    "minimum_residual_binary_bad_count": null,
+    "statement": "residual binary bitval count <= 2 or branch closes (divisible residual / contradiction)"
+  },
+  "initial_state": {
+    "dump_rows": 292,
+    "fixed_rows": [],
+    "fixed_rows_added": 0,
+    "free_atoms": [
+      {
+        "atom": 67,
+        "name": "&(bitval carry_s30)"
+      },
+      {
+        "atom": 69,
+        "name": "&(bitval carry_s33)"
+      },
+      {
+        "atom": 72,
+        "name": "&(bitval carry_s36)"
+      },
+      {
+        "atom": 113,
+        "name": "&(val a_0)"
+      },
+      {
+        "atom": 114,
+        "name": "&(val a_1)"
+      },
+      {
+        "atom": 115,
+        "name": "&(val a_2)"
+      },
+      {
+        "atom": 116,
+        "name": "&(val a_3)"
+      },
+      {
+        "atom": 117,
+        "name": "&(val a_4)"
+      },
+      {
+        "atom": 118,
+        "name": "&(val a_5)"
+      },
+      {
+        "atom": 190,
+        "name": "&(val sum_s34)"
+      },
+      {
+        "atom": 191,
+        "name": "&(val sum_s35)"
+      },
+      {
+        "atom": 192,
+        "name": "&(val sum_s36)"
+      }
+    ],
+    "propagation": {
+      "contradiction": false,
+      "ran": false,
+      "rounds": 0
+    },
+    "residual_bad_count": 7,
+    "residual_binary_bad_atoms": [
+      {
+        "atom": 79,
+        "name": "&(bitval carry_s48)"
+      },
+      {
+        "atom": 78,
+        "name": "&(bitval carry_s47)"
+      },
+      {
+        "atom": 71,
+        "name": "&(bitval carry_s35)"
+      },
+      {
+        "atom": 70,
+        "name": "&(bitval carry_s34)"
+      }
+    ],
+    "residual_binary_bad_count": 4,
+    "residual_constant_bad": true,
+    "working_rows": 292,
+    "working_rows_note": "working rows are the dump rows plus any recorded fixed rows configured by include_fixed_rows"
+  },
+  "mode": "modular_closure",
+  "result": {
+    "closed": false,
+    "closure": {
+      "available": true,
+      "basis_dimension": 218,
+      "closed": false,
+      "remainder_complete": true,
+      "remainder_entries": [
+        {
+          "atom": 191,
+          "name": "&(val sum_s35)",
+          "remainder_coefficient_centered": "2135987036418233318804808348297974416088651824397828586421205484012254224667361829998855886733312",
+          "remainder_coefficient_mod_modulus": "2135987036418233318804808348297974416088651824397828586421205484012254224667361829998855886733312"
+        },
+        {
+          "atom": 192,
+          "name": "&(val sum_s36)",
+          "remainder_coefficient_centered": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+          "remainder_coefficient_mod_modulus": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873"
+        },
+        {
+          "atom": 244,
+          "name": "&(val (word_and (word 4294967295) sum_s37))",
+          "remainder_coefficient_centered": "-9173994463960286046443283581324139852450536098757569018013939094812152621515477447990335428763676902948864",
+          "remainder_coefficient_mod_modulus": "39402006187220484748318754053700330223755599418014910569190724386231782676684717707531788640268602573097930070163455"
+        },
+        {
+          "atom": 275,
+          "name": "&(val (word_subword (word_join sum_s53 (word_sub (word 0) sum_s51)) (32,64)))",
+          "remainder_coefficient_centered": "-9173994466096273082364193663487577380145455822519408672092987234728482758184155538443797750936655313764352",
+          "remainder_coefficient_mod_modulus": "39402006187220484746182767017779420141592161890319990845428884732152734536768387570863110549815140250924951659347967"
+        },
+        {
+          "atom": 276,
+          "name": "&(val (word_subword (word_join sum_s83 (word_sub (word 0) sum_s81)) (32,64)))",
+          "remainder_coefficient_centered": "-497323236525578731392698443564114723375218879524112815601100559349231008595638403203072",
+          "remainder_coefficient_mod_modulus": "39402006196394479212279040099646290568554160539072748224384178680870502891972757513446165528909706993265968569909247"
+        },
+        {
+          "atom": 281,
+          "name": "&(val (word_ushr sum_s53 32))",
+          "remainder_coefficient_centered": "2135987035423586845985235064014169866455883682254735117511682422729630958965342203182389408038911",
+          "remainder_coefficient_mod_modulus": "2135987035423586845985235064014169866455883682254735117511682422729630958965342203182389408038911"
+        },
+        {
+          "atom": 282,
+          "name": "&(val (word_ushr sum_s83 32))",
+          "remainder_coefficient_centered": "-9173994466096273082364193663487577380145455822519408672092987234728482758184155538443797750936655313764352",
+          "remainder_coefficient_mod_modulus": "39402006187220484746182767017779420141592161890319990845428884732152734536768387570863110549815140250924951659347967"
+        },
+        {
+          "atom": 287,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s51) 32))",
+          "remainder_coefficient_centered": "9173994466096273082364193663487577380145455822519408672092987234728482758184155538443797750936655313764352",
+          "remainder_coefficient_mod_modulus": "9173994466096273082364193663487577380145455822519408672092987234728482758184155538443797750936655313764352"
+        },
+        {
+          "atom": 288,
+          "name": "&(val (word_ushr (word_sub (word 0) sum_s81) 32))",
+          "remainder_coefficient_centered": "497323236525578731392698443564114723375218879524112815601100559349231008595638403203072",
+          "remainder_coefficient_mod_modulus": "497323236525578731392698443564114723375218879524112815601100559349231008595638403203072"
+        }
+      ],
+      "remainder_entries_emitted": 9,
+      "remainder_nonzero_count": 9,
+      "row_reduction_failures": 0,
+      "rows": 292,
+      "status": "not_in_row_span_mod_candidate_modulus"
+    },
+    "contradiction": false,
+    "criterion_binary_met": false,
+    "initial_binary_bad_count": 4,
+    "mode": "modular_closure",
+    "rounds_run": 1,
+    "termination": "not_in_row_span_mod_candidate_modulus"
+  },
+  "root_state_reconstruction": {
+    "available_from_dump": [
+      "atom expressions and ids",
+      "linear rows with exact integer/rational coefficients",
+      "atom interval bounds",
+      "recorded forced atom values",
+      "split atom list and bad atom list",
+      "recorded residual linear form and constant",
+      "header counts and tag (e.g. split_refuse)"
+    ],
+    "not_in_dump": [
+      "branch index and the earlier outer-split decisions",
+      "original target/goal expression before the first outer split",
+      "decoded instruction mnemonics",
+      "which recorded forced values came from split pins versus propagation",
+      "the row/propagation state at the root before any outer split"
+    ],
+    "note": "The committed dump is a branch snapshot. The pre-first-split root state cannot be reconstructed from it without fabricating earlier branch pins or the original goal; this experiment analyses the committed snapshot only (with or without the recorded fixed rows, as configured).",
+    "possible": false
+  },
+  "rounds": [],
+  "schema": "tekmerion.branch-elimination-experiment/1",
+  "source": {
+    "bytes": 41940,
+    "file": "research/receipts/t11_137_2_measurements/fwd_refusal_dump.txt",
+    "header": {
+      "bad": "7",
+      "forced": "81",
+      "n_atoms": "296",
+      "n_bounds": "592",
+      "n_rows": "292",
+      "split": "7",
+      "tag": "split_depth_limit"
+    },
+    "sha256": "9182a9daca3a10ca83482ec36fdb3ddcce779673193b89fe2e4216083a03fee1"
+  }
+}

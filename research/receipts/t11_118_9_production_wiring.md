@@ -267,3 +267,14 @@ A  research/receipts/t11_118_9_production_wiring.md
   validation; it does not claim a new kernel-checked row or a sealed capture
   speed-up.
 - **No commit/push:** all edits left in the working tree for the orchestrator.
+
+## Review correction — 2026-12-23 intake
+
+This work is relabelled **preflight/cross-check**, not production wiring: with
+`--lattice-preflight` off output is unchanged; the source recogniser refuses
+real interleaved routines and the shape comes from the decoded plan. Do NOT
+build the product/reduction splitter: the exact modular-closure solve (T11.137.2)
+makes it unnecessary, and if it fails it names exactly what information a
+splitter would have to add. `emit.rs` changed, so refreeze once before any
+sealed run after solver work lands. The recorded blocker and counts above are
+unchanged.

@@ -306,6 +306,19 @@ in any decision, and no Python was run afterwards.
 - `research/receipts/t11_137_intake_and_montmul_width_regression.md` — this
   receipt.
 
+## Review correction — 2026-12-23 intake
+
+- Widths 4..9 kernel verdicts were produced via the committed hand-written
+  OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust
+  emitter; label them **hand-guided** wherever cited. In the dev-row census
+  those rows must read **"never emitted"**, not "drifted" (different fixes).
+- Do **not** port hand-written OCaml strategies into the emitter (wrong side of
+  the decision 0038 boundary). The modular-closure solve (T11.137.2) covers
+  `tomont`, `montmul` and `montsqr` at every width: treat each product
+  `a_i*b_j` as one atom; Montgomery becomes mostly linear mod p; two parts still
+  need reasoning — why the low limb cancels each reduction step, and the final
+  bound.
+
 ## Repository-state correction (T11.134.5)
 
 <!-- receipt-state-lint: corrected -->

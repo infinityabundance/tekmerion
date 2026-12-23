@@ -1,0 +1,6 @@
+== joint_after.err
+cap.sh: preflight memory available_gb=83 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2025764 rc=0 sampled_group_peak_rss_kb=11824 max_process_vmhwm_kb=11892 elapsed_s=7.359
+== modular_after.err
+cap.sh: preflight memory available_gb=82 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2026043 rc=0 sampled_group_peak_rss_kb=5812 max_process_vmhwm_kb=5812 elapsed_s=0.657

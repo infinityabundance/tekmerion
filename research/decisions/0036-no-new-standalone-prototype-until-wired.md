@@ -78,6 +78,13 @@ shared arithmetic-derivation path.
   recogniser refuses them until a product-phase splitter exists.  The decoded
   plan lowerer is deliberately recorded as the sound fallback, not a claim that
   the source recogniser parsed the mixed routine.
+- **Review correction (2026-12-23).** Relabel this work as **preflight/
+  cross-check**, not production wiring: with the flag off output is unchanged,
+  the source recogniser refuses real interleaved routines, and the shape comes
+  from the decoded plan. Do NOT build the product/reduction splitter; the
+  modular-closure solve (T11.137.2) makes it unnecessary, and if that fails it
+  names exactly what information a splitter would have to add. `emit.rs` changed,
+  so refreeze once before any sealed run after solver work lands.
 - **v4 single source of truth.**
   `reserve_scope::validate_v4_contract_fields` is called by
   `derive_target_contract_from_query` (emission) and by

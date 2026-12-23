@@ -1,0 +1,229 @@
+{
+  "source": {
+    "bytes": 41940,
+    "file": "research/receipts/t11_137_2_measurements/fwd_refusal_dump.txt",
+    "header": {
+      "bad": "7",
+      "forced": "81",
+      "n_atoms": "296",
+      "n_bounds": "592",
+      "n_rows": "292",
+      "split": "7",
+      "tag": "split_depth_limit"
+    },
+    "sha256": "9182a9daca3a10ca83482ec36fdb3ddcce779673193b89fe2e4216083a03fee1"
+  },
+  "candidate_modulus": {
+    "available": true,
+    "source": "gcd of recorded residual coefficients on non-bad atoms",
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "criterion": {
+    "blocker": null,
+    "flag_split_criterion_met": true,
+    "met": true,
+    "modular_closure_direct_met": true,
+    "statement": "joint elimination over every binary atom (carries first, select flags last); success requires exact verified modular closure over the working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)",
+    "unsplit_constant_divisible_by_modulus": true,
+    "unsplit_zero_bad_binary_atoms": false
+  },
+  "modular_closure_direct": {
+    "all_coefficients_and_constant_divisible": true,
+    "available": true,
+    "basis_dimension": 244,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 32,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 322,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    },
+    "closed": true,
+    "exact_recomputation_identity": true,
+    "multiplier_count": 22,
+    "multipliers": [
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:70",
+        "row_id": 70,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:71",
+        "row_id": 71,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:72",
+        "row_id": 72,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:78",
+        "row_id": 78,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:79",
+        "row_id": 79,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:91",
+        "row_id": 91,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:96",
+        "row_id": 96,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:98",
+        "row_id": 98,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:115",
+        "row_id": 115,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:116",
+        "row_id": 116,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:117",
+        "row_id": 117,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:125",
+        "row_id": 125,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:126",
+        "row_id": 126,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:135",
+        "row_id": 135,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:137",
+        "row_id": 137,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:168",
+        "row_id": 168,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:181",
+        "row_id": 181,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988921512610985123836915463214586500255640375627028129280431942903015833379636173078631410769399382015",
+        "multiplier": "-18347988921512610985123836915463214586500255640375627028129280431942903015833379636173078631410769399382015",
+        "origin": "working_row:220",
+        "row_id": 220,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:223",
+        "row_id": 223,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:225",
+        "row_id": 225,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-9173994461824299010522373498813326057016707842064142870855392903561812018905262760116949630663922240454656",
+        "multiplier": "-9173994461824299010522373498813326057016707842064142870855392903561812018905262760116949630663922240454656",
+        "origin": "working_row:319",
+        "row_id": 319,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:320",
+        "row_id": 320,
+        "row_scale_for_integerisation": "1"
+      }
+    ],
+    "multipliers_emitted": 22,
+    "new_residual_atom_count": 32,
+    "new_residual_bad_count": 0,
+    "new_residual_binary_bad_atoms": [],
+    "new_residual_binary_bad_count": 0,
+    "new_residual_constant": "-57586096543337297833846201602234726956173731508486694973111091598135441419261438936534752336510649532425986774846567972955256884726110844181705203884865564669116416",
+    "row_reduction_failures": 0,
+    "rows": 322,
+    "status": "closed_by_exact_modular_row_combination"
+  },
+  "result": {
+    "criterion_met": true,
+    "final_residual_bad_atoms_count": 1,
+    "final_residual_bad_binary_count": 1,
+    "final_residual_constant_bad": false,
+    "final_residual_divisible": false,
+    "flag_split_criterion_met": true,
+    "modular_closure_direct_met": true,
+    "residual_depends_only_on_select_flags": false,
+    "rounds_run": 2,
+    "rows_added_total": 4,
+    "status": "fixed_point_no_new_rows",
+    "unsplit_met": false
+  }
+}

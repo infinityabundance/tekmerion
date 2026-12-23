@@ -11120,9 +11120,7 @@
       "id": "T11.122.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/decisions/0037-existing-host-exclusive-continuation-protocol.md"
-      ],
+      "receipts": [],
       "section": "T11.122 \u2014 Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -11856,7 +11854,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Branch-53/root carry-chain elimination experiment.** Step 0: dump and classify branch 53's 12 residual `bitval` atoms from `branch19_dump.txt`/`run11_dump.txt` (`rows_acc`/..."
+      "title": "(P0) Branch-53/root carry-chain elimination experiment.** Classify branch 53's 12 residual `bitval` atoms (`branch19_dump.txt`/`run11_dump.txt`), link carries, compute an intege..."
     },
     {
       "acceptance_present": true,
@@ -13112,7 +13110,7 @@
       "source": "TODO.md",
       "status": "in-progress",
       "status_char": "~",
-      "title": "(P0) Run the tomont_p384 branch-53 experiment with the obstruction explainer first.** Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_..."
+      "title": "(P0) Run the tomont_p384 branch-53 experiment with the obstruction explainer first.** Classify branch 53's 12 residual `bitval` atoms/carry chain, compute cancelling linear comb..."
     },
     {
       "acceptance_present": true,
@@ -13476,7 +13474,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Freeze attempt-2 preregistration history.** The attempt-2 builder and expected fixture must use digests recorded at the time, not today's source files; restore the historic..."
+      "title": "(P0) Freeze attempt-2 preregistration history and preregistration reproducibility.** The attempt-2 builder and expected fixture must use digests recorded at the time, not today'..."
     },
     {
       "acceptance_present": true,
@@ -13536,12 +13534,15 @@
       "id": "T11.137.2",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_2_measurements/",
+        "research/receipts/t11_137_2_modular_closure_solve.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Modular-closure linear solve mod p before splits.** Run the modular-closure linear solve modulo prime p on the refusal dump offline first: if the residual lies in the row s..."
+      "title": "(P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure modulo candidate p on the s..."
     },
     {
       "acceptance_present": true,
@@ -13556,7 +13557,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are now refused with \"decoded plan has no sound close\" (n4/n6 reason `montgomery-word..."
+      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` dev widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word..."
     },
     {
       "acceptance_present": true,

@@ -49,6 +49,8 @@ A brief that lets the agent guess is a bug in the brief.
 - Work is committed and pushed to `staging` continuously so nothing is lost.
 - Release: `git checkout main && git merge --ff-only staging`, bump the version, tag,
   `cargo publish`, push.
+- **Owner directive (2026-12-23):** future pushes go to `main`; the orchestrator handles
+  pushes. Subagents do not commit or push.
 
 ## 6. Verification on return
 
@@ -185,3 +187,29 @@ and only then dispatches the next. Items are never worked in parallel.
   replay) and bound every command with a timeout.
 - Any Python invocation outside that sole exception is an instant failure regardless of
   result or convenience.
+
+## 12. Sequential TODO Completion Directive (standing)
+
+This directive is a standing rule for every orchestrator and subagent.
+
+- Work `TODO.md` in **chronological order, oldest-open-first, starting at T11.118**: one
+  item at a time, completing it before moving on, with no skipping ahead.
+- Before starting an item, restate and write down its acceptance criteria.
+- First check whether later work already satisfies an item. If it does, close it with an
+  evidence link, or record it as **superseded** with the reason.
+- Complete items through **production wiring + tests** (decision 0036). A standalone module
+  or diagnostic does **not** count as completion.
+- Close an item only when **every** acceptance criterion is met with a receipt in the same
+  commit. Never weaken a criterion to close an item.
+- If an item is blocked by something later in the list, **pull that blocking item forward**,
+  complete or unblock it, then return to the original item.
+- If an item is blocked by a user decision or hardware, mark it **blocked** with the exact
+  need and continue to the next unblocked item.
+- Do not add new `TODO.md` items unless an open item needs them.
+- Do not spend the sealed reserve or change the trust guard without asking.
+- Do not refreeze after each item. Batch emitter changes and refreeze **once per group**.
+- After each group (T11.118, T11.120, ...) report what was closed, superseded, or blocked,
+  and report coverage changes with **strict** and **clean-provenance** counts separately.
+- Push to `main` (orchestrator handles pushes; subagents do not commit or push). Keep
+  `README.md` and the documentation updated alongside the work.
+- Before any heavy run, record `free -g` and apply rule 7a (memory check/preflight).

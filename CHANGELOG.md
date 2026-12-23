@@ -97,7 +97,12 @@ Receipts `XCII.687`–`XCII.763`.
   across seven categories; receipt lint checks count arithmetic and acronym
   expansion; and an append-only hash-chained engine prediction log records
   **2/2** prospective predictions correctly observed in the committed calibration
-  report. **Limit:** the 33 unbound rows remain in the ledger pending
+  report. **Review correction (2026-12-23):** the 33 unbound rows are relabelled
+  "needs emitter change and refreeze"; 16 byte-routine rows at 4/6 limbs need
+  `FROMBEBYTES`/`FROMLEBYTES` (target strict 246→262), 8 p384 rows covered by
+  `swlemma`/`mmlemma` are deferred to the mod-p solve, and 2 p256k1 rows depend on a
+  git-ignored `.bench/` manifest (commit it or regenerate). Strict and
+  clean-provenance counts remain separate. **Limit:** the 33 unbound rows remain in the ledger pending
   repair/removal review with no coverage edit; the mutation and red-team results
   are bounded tooling evidence, not kernel soundness proofs; prediction
   calibration has only 2 scored records.
@@ -394,7 +399,8 @@ remains development-exposed. Receipts `XCII.651`–`XCII.659`.
   The width-parametric Montgomery telescope/carry helpers are committed under
   `research/dev-corpus/shared/mont_telescopes.ml` and `research/dev-corpus/mont/`, rebuilt and
   kernel-load-tested from committed sources only; the XCII.637/638 montmul widths 4–9
-  closure is verified and recorded (all `3n−1` top-carry zeros, n=4..9). **Limit:**
+  closure is **hand-guided** via committed OCaml helpers (`mont_help_widths.ml`/
+  `mont_telescopes.ml`), not the Rust emitter (all `3n−1` top-carry zeros, n=4..9). **Limit:**
   development-corpus library only; not benchmark coverage, not a sealed result and no
   synthesis/generality claim. The dashboard also derives reserve-spend status from
   `research/axis-a/sealed-reserve-spent.json` (4 spent, 36 active; archived 40-task v1).
@@ -489,11 +495,13 @@ Rust-checker refinement are claimed. Receipts `XCII.599`–`XCII.650`.
 
 ### Development-corpus Montgomery and n25519
 
-- **Montgomery multiplication widths 4–9 kernel-checked (XCII.632, XCII.637, XCII.638).**
+- **Montgomery multiplication widths 4–9 hand-guided kernel-checked (XCII.632, XCII.637, XCII.638).**
   All six private ARM `montmul` widths 4–9 return sealed `CheckedVerdict` (`hyp=0`,
-  `frees=0`, `mask=[1,2,3]`) with all `3n−1` top-carry zeros derived; width 9 ran under a
-  recorded 6 G single-proof cap. **Limit:** private development corpus, not benchmark
-  coverage.
+  `frees=0`, `mask=[1,2,3]`) with all `3n−1` top-carry zeros derived via committed
+  hand-guided OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust
+  emitter; width 9 ran under a recorded 6 G single-proof cap. **Limit:** private
+  development corpus, not benchmark coverage; the dev-row census labels these rows
+  "never emitted", not "drifted".
 - **ARM special-form reduction family 6/6, x86 reduction family refused (XCII.642,
   XCII.643).** `sfs15`/`sfs32` at n=5,6,7 all return sealed `CheckedVerdict` (6/6); the
   x86 `lg`/`adx` reduction-family representatives are `REFUSED` (`TacticException` /

@@ -1,0 +1,32 @@
+{
+  "modular_closure_direct": {
+    "closed": true,
+    "status": "closed_by_exact_modular_row_combination",
+    "basis_dimension": 244,
+    "rows": 322,
+    "multiplier_count": 22,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 32,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 322,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    },
+    "exact_recomputation_identity": true,
+    "all_coefficients_and_constant_divisible": true
+  },
+  "criterion": {
+    "blocker": null,
+    "flag_split_criterion_met": true,
+    "met": true,
+    "modular_closure_direct_met": true,
+    "statement": "joint elimination over every binary atom (carries first, select flags last); success requires exact verified modular closure over the working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)",
+    "unsplit_constant_divisible_by_modulus": true,
+    "unsplit_zero_bad_binary_atoms": false
+  }
+}

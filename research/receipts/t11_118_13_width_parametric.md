@@ -255,3 +255,16 @@ todo_lint: OK TODO.md=97231 bytes limit=100000 index=research/todo-index.json ar
 
 The `T11.118.13` box remains open with a progress note pointing at this receipt;
 the acceptance clause "pushed/mirrored" is not performed by a subagent task.
+
+## 8. Review correction — 2026-12-23 intake
+
+- The measured before/after numbers are a **model of proof cost** (the module's
+  own declared algorithms), not real emitter or kernel proof steps; the exact
+  algebra was checked in Rust, not in HOL Light.
+- A hand-supplied-provenance note is recorded under decision 0038: the
+  per-width Montgomery helpers were written/guided by hand, so the lemmas in
+  `width_parametric.rs` carry hand-supplied/hand-guided provenance.
+- New ask: put the ten lemmas in a new separate `.ml` file and check them in HOL
+  Light today (induction structure + certificates already exist), then connect
+  to the bridge and re-run `dev_real_p384` before/after comparing kernel time
+  and memory.

@@ -3690,8 +3690,154 @@ struct ModBasisEntry {
     weights: BTreeMap<usize, BigInt>,
 }
 
+fn parsed_display_names(parsed: &ParsedDump) -> BTreeMap<i64, String> {
+    parsed
+        .atoms
+        .iter()
+        .map(|(atom, expr)| (*atom, display_expr(expr)))
+        .collect()
+}
+
+fn modular_row_valid(row: &Row, names: &BTreeMap<i64, String>) -> bool {
+    if row.1.denominator().is_zero() {
+        return false;
+    }
+    let mut seen: BTreeSet<i64> = BTreeSet::new();
+    for (atom, coeff) in row.0.iter() {
+        if !seen.insert(*atom) {
+            return false;
+        }
+        if coeff.denominator().is_zero() {
+            return false;
+        }
+        if !names.contains_key(atom) {
+            return false;
+        }
+    }
+    true
+}
+
+/// Independent exact recomputation of `sum(multiplier_i * row_i)`. This is
+/// deliberately a separate accumulation path from `combine_rows` so the
+/// certificate verifier does not merely trust the expression that built the
+/// combination.
+fn recompute_row_combination(multipliers: &[(usize, Frac)], rows: &[Row]) -> Row {
+    let mut acc: BTreeMap<i64, Frac> = BTreeMap::new();
+    let mut constant = fzero();
+    for (index, multiplier) in multipliers {
+        let Some((terms, row_constant)) = rows.get(*index) else {
+            continue;
+        };
+        for (atom, coeff) in terms.iter() {
+            let product = coeff.mul(multiplier);
+            let next = match acc.get(atom) {
+                Some(old) => old.add(&product),
+                None => product,
+            };
+            if next.is_zero() {
+                acc.remove(atom);
+            } else {
+                acc.insert(*atom, next);
+            }
+        }
+        constant = constant.add(&row_constant.mul(multiplier));
+    }
+    let mut terms = Terms::new();
+    for (atom, coeff) in acc {
+        terms.set_raw(atom, coeff);
+    }
+    (terms, constant)
+}
+
+struct ModularCertificateVerification {
+    multipliers_are_integers: bool,
+    row_indices_valid: bool,
+    rows_valid: bool,
+    recomputed_combination_identity: bool,
+    residual_minus_combination_divisible: bool,
+    constant_divisible: bool,
+    coefficients_checked: usize,
+    rows_checked: usize,
+    all_ok: bool,
+}
+
+fn verify_modular_certificate(
+    names: &BTreeMap<i64, String>,
+    rows: &[Row],
+    residual: &Row,
+    multipliers: &[(usize, Frac)],
+    modulus: &BigInt,
+) -> ModularCertificateVerification {
+    let mut multipliers_are_integers = true;
+    let mut row_indices_valid = true;
+    for (index, multiplier) in multipliers {
+        if !f_is_integer(multiplier) {
+            multipliers_are_integers = false;
+        }
+        if *index >= rows.len() {
+            row_indices_valid = false;
+        }
+    }
+    let rows_checked = rows.len();
+    let rows_valid = rows.iter().all(|row| modular_row_valid(row, names));
+    let declared = combine_rows(multipliers, rows);
+    let independent = recompute_row_combination(multipliers, rows);
+    let recomputed_combination_identity =
+        declared.0.eq_content(&independent.0) && declared.1 == independent.1;
+    let residual_minus_combination = add_rows(residual, &scale_row(&declared, &fint(-1)));
+    let coefficients_checked = residual_minus_combination.0.len();
+    let coefficients_divisible = residual_minus_combination
+        .0
+        .iter()
+        .all(|(_, coeff)| f_is_integer(coeff) && coeff.numerator().floor_mod(modulus).is_zero());
+    let constant_divisible = f_is_integer(&residual_minus_combination.1)
+        && residual_minus_combination
+            .1
+            .numerator()
+            .floor_mod(modulus)
+            .is_zero();
+    let residual_minus_combination_divisible = coefficients_divisible && constant_divisible;
+    let all_ok = multipliers_are_integers
+        && row_indices_valid
+        && rows_valid
+        && recomputed_combination_identity
+        && residual_minus_combination_divisible;
+    ModularCertificateVerification {
+        multipliers_are_integers,
+        row_indices_valid,
+        rows_valid,
+        recomputed_combination_identity,
+        residual_minus_combination_divisible,
+        constant_divisible,
+        coefficients_checked,
+        rows_checked,
+        all_ok,
+    }
+}
+
+fn modular_closure_verified_closed(doc: &Json) -> bool {
+    doc.get("available").and_then(Json::as_bool) == Some(true)
+        && doc.get("closed").and_then(Json::as_bool) == Some(true)
+        && doc
+            .get("certificate_verification")
+            .and_then(|verification| verification.get("all_ok"))
+            .and_then(Json::as_bool)
+            == Some(true)
+}
+
+fn centered_mod(value: &BigInt, modulus: &BigInt) -> BigInt {
+    let half = modulus.floor_div(&BigInt::from_i64(2));
+    let normalized = mod_norm(value, modulus);
+    if normalized > half {
+        normalized.sub(modulus)
+    } else {
+        normalized
+    }
+}
+
 fn modular_closure_solve(
     parsed: &ParsedDump,
+    names: &BTreeMap<i64, String>,
     rows: &[Row],
     residual: &Row,
     modulus: &BigInt,
@@ -3709,6 +3855,20 @@ fn modular_closure_solve(
                     parsed.atoms.len(),
                     config.max_linear_atoms
                 )),
+            ),
+        ]));
+    }
+    if !rows.iter().all(|row| modular_row_valid(row, names)) {
+        return Ok(Json::object([
+            ("available", Json::Bool(false)),
+            ("closed", Json::Bool(false)),
+            ("status", Json::Str("invalid_working_row_set".to_string())),
+            (
+                "reason",
+                Json::Str(
+                    "a working/derived row failed structural validation (dangling atom, duplicate term, or zero denominator); refusing modular closure"
+                        .to_string(),
+                ),
             ),
         ]));
     }
@@ -3813,21 +3973,35 @@ fn modular_closure_solve(
         mod_weights_add_scaled(&mut used_weights, &entry.weights, &factor, modulus);
     }
 
-    let half = modulus.floor_div(&BigInt::from_i64(2));
     if !rem.is_empty() {
         let remainder_keys: Vec<i64> = rem.keys().copied().collect();
         let remainder_json: Vec<Json> = remainder_keys
             .iter()
             .take(64)
             .map(|key| {
-                if *key == MOD_CONST_KEY {
-                    Json::object([
-                        ("atom", Json::Null),
-                        ("name", Json::Str("constant".to_string())),
-                    ])
+                let value = &rem[key];
+                let centered = centered_mod(value, modulus);
+                let (atom_value, name_value) = if *key == MOD_CONST_KEY {
+                    (Json::Null, Json::Str("constant".to_string()))
                 } else {
-                    atom_ref_json(parsed, *key)
-                }
+                    let docs = atom_ref_json(parsed, *key);
+                    (
+                        docs.get("atom").cloned().unwrap_or(Json::Null),
+                        docs.get("name").cloned().unwrap_or(Json::Null),
+                    )
+                };
+                Json::object([
+                    ("atom", atom_value),
+                    ("name", name_value),
+                    (
+                        "remainder_coefficient_mod_modulus",
+                        Json::Str(value.to_string()),
+                    ),
+                    (
+                        "remainder_coefficient_centered",
+                        Json::Str(centered.to_string()),
+                    ),
+                ])
             })
             .collect();
         return Ok(Json::object([
@@ -3851,20 +4025,21 @@ fn modular_closure_solve(
                 "remainder_entries_emitted",
                 Json::UInt(remainder_json.len() as u64),
             ),
+            ("remainder_complete", Json::Bool(remainder_keys.len() <= 64)),
             ("remainder_entries", Json::Arr(remainder_json)),
         ]));
     }
 
-    // residual = sum used_weights_i * cleared_row_i (mod p), so adding
-    // -used_weights to the residual cancels every coefficient modulo p.
+    // residual = sum used_weights_i * cleared_row_i (mod p), so subtracting
+    // used_weights * cleared_row cancels every coefficient modulo p.
     let mut multipliers: Vec<(usize, Frac)> = Vec::new();
     let mut certificate_json = Vec::new();
     for (index, weight) in used_weights.iter() {
-        let y = mod_norm(&weight.neg(), modulus);
+        let y = mod_norm(weight, modulus);
         if y.is_zero() {
             continue;
         }
-        let centered = if y > half { y.sub(modulus) } else { y };
+        let centered = centered_mod(&y, modulus);
         // cleared_row = row_scale * original_row, so the exact multiplier on
         // the original working row is centered * row_scale.
         let original_multiplier = centered.mul(&row_scales[*index]);
@@ -3881,20 +4056,41 @@ fn modular_closure_solve(
         ]));
     }
     let combined = combine_rows(&multipliers, rows);
-    let recomputed = combine_rows(&multipliers, rows);
-    let exact_identity = recomputed.0.eq_content(&combined.0) && recomputed.1 == combined.1;
-    let new_residual = add_rows(residual, &combined);
+    let verification = verify_modular_certificate(names, rows, residual, &multipliers, modulus);
+    let new_residual = add_rows(residual, &scale_row(&combined, &fint(-1)));
     let bad_set: BTreeSet<i64> = parsed.bad.iter().copied().collect();
     let stats_after = classify_residual(parsed, &new_residual, &bad_set, Some(modulus), rows);
-    let exact_integer = new_residual.0.iter().all(|(_, coeff)| f_is_integer(coeff))
-        && f_is_integer(&new_residual.1);
-    let all_divisible = exact_integer
-        && new_residual
-            .0
-            .iter()
-            .all(|(_, coeff)| coeff.numerator().floor_mod(modulus).is_zero())
-        && new_residual.1.numerator().floor_mod(modulus).is_zero();
-    let closed = stats_after.closed && all_divisible;
+    let closed = verification.all_ok && stats_after.closed;
+    let verification_json = Json::object([
+        ("multipliers_are_integers", bool_json(verification.multipliers_are_integers)),
+        ("row_indices_valid", bool_json(verification.row_indices_valid)),
+        ("rows_valid", bool_json(verification.rows_valid)),
+        (
+            "recomputed_combination_identity",
+            bool_json(verification.recomputed_combination_identity),
+        ),
+        (
+            "residual_minus_combination_divisible_by_modulus",
+            bool_json(verification.residual_minus_combination_divisible),
+        ),
+        (
+            "constant_divisible_by_modulus",
+            bool_json(verification.constant_divisible),
+        ),
+        (
+            "coefficients_checked",
+            Json::UInt(verification.coefficients_checked as u64),
+        ),
+        ("rows_checked", Json::UInt(verification.rows_checked as u64)),
+        ("all_ok", bool_json(verification.all_ok)),
+        (
+            "statement",
+            Json::Str(
+                "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+                    .to_string(),
+            ),
+        ),
+    ]);
     Ok(Json::object([
         ("available", Json::Bool(true)),
         ("closed", Json::Bool(closed)),
@@ -3921,11 +4117,15 @@ fn modular_closure_solve(
             Json::UInt(certificate_json.len() as u64),
         ),
         ("multipliers", Json::Arr(certificate_json)),
-        ("exact_recomputation_identity", bool_json(exact_identity)),
+        (
+            "exact_recomputation_identity",
+            bool_json(verification.recomputed_combination_identity),
+        ),
         (
             "all_coefficients_and_constant_divisible",
-            bool_json(all_divisible),
+            bool_json(verification.residual_minus_combination_divisible),
         ),
+        ("certificate_verification", verification_json),
         (
             "new_residual_atom_count",
             Json::UInt(new_residual.0.len() as u64),
@@ -6419,15 +6619,22 @@ fn joint_split_cases(
                 &child.bounds,
                 &child.select_atoms,
             );
-            let met = final_class.bad_binary_atoms.is_empty() && !final_class.constant_bad;
-            let child_closure =
-                match modular_closure_solve(parsed, &child.rows, base_residual, modulus, config) {
-                    Ok(doc) => doc,
-                    Err(error) => Json::object([
-                        ("available", Json::Bool(false)),
-                        ("reason", Json::Str(error.message)),
-                    ]),
-                };
+            let child_closure = match modular_closure_solve(
+                parsed,
+                &child.names,
+                &child.rows,
+                base_residual,
+                modulus,
+                config,
+            ) {
+                Ok(doc) => doc,
+                Err(error) => Json::object([
+                    ("available", Json::Bool(false)),
+                    ("reason", Json::Str(error.message)),
+                ]),
+            };
+            let met = (final_class.bad_binary_atoms.is_empty() && !final_class.constant_bad)
+                || modular_closure_verified_closed(&child_closure);
             if !met {
                 all_met = false;
             }
@@ -6573,7 +6780,7 @@ fn run_joint_binary_experiment(
         &state.select_atoms,
     );
     let joint_closure_json = |rows: &[Row]| -> Json {
-        match modular_closure_solve(parsed, rows, base_residual, modulus, config) {
+        match modular_closure_solve(parsed, &state.names, rows, base_residual, modulus, config) {
             Ok(doc) => doc,
             Err(error) => Json::object([
                 ("available", Json::Bool(false)),
@@ -6582,6 +6789,7 @@ fn run_joint_binary_experiment(
         }
     };
     let modular_closure = joint_closure_json(&state.rows);
+    let modular_closure_met = modular_closure_verified_closed(&modular_closure);
     let (split_cases, flag_split_met) = if config.joint_flag_splits {
         joint_split_cases(parsed, &state, base_residual, modulus, config, &pairs)?
     } else {
@@ -6595,7 +6803,8 @@ fn run_joint_binary_experiment(
             .bad_binary_atoms
             .iter()
             .all(|atom| state.select_atoms.contains(atom));
-    let criterion_met = unsplit_met || (config.joint_flag_splits && flag_split_met);
+    let criterion_met =
+        unsplit_met || modular_closure_met || (config.joint_flag_splits && flag_split_met);
     let blocker = if criterion_met {
         Json::Null
     } else {
@@ -6603,7 +6812,7 @@ fn run_joint_binary_experiment(
             (
                 "statement",
                 Json::Str(
-                    "offline criterion (0 bad binary atoms and constant divisible by p in every active select-flag split case) not met"
+                    "offline criterion (exact modular closure over working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case) not met"
                         .to_string(),
                 ),
             ),
@@ -6661,6 +6870,10 @@ fn run_joint_binary_experiment(
                     Json::Bool(residual_only_select),
                 ),
                 ("unsplit_met", Json::Bool(unsplit_met)),
+                (
+                    "modular_closure_direct_met",
+                    Json::Bool(modular_closure_met),
+                ),
                 (
                     "flag_split_criterion_met",
                     Json::Bool(config.joint_flag_splits && flag_split_met),
@@ -6775,7 +6988,7 @@ fn run_joint_binary_experiment(
             Json::object([
                 (
                     "statement",
-                    Json::Str("joint elimination over every binary atom (carries first, select flags last); success requires 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)".to_string()),
+                    Json::Str("joint elimination over every binary atom (carries first, select flags last); success requires exact verified modular closure over the working+derived rows, or 0 bad binary atoms and constant divisible by p in every active select-flag split case (or 0 bad binary atoms unsplit with constant divisible by p)".to_string()),
                 ),
                 (
                     "unsplit_zero_bad_binary_atoms",
@@ -6784,6 +6997,10 @@ fn run_joint_binary_experiment(
                 (
                     "unsplit_constant_divisible_by_modulus",
                     Json::Bool(unsplit_constant_divisible),
+                ),
+                (
+                    "modular_closure_direct_met",
+                    Json::Bool(modular_closure_met),
                 ),
                 (
                     "flag_split_criterion_met",
@@ -6994,7 +7211,10 @@ pub fn run_branch_elimination_experiment(
                 rows.clear();
             }
             let closure = match modulus.as_ref() {
-                Some(p) => modular_closure_solve(&parsed, &rows, &base_residual, p, config)?,
+                Some(p) => {
+                    let names = parsed_display_names(&parsed);
+                    modular_closure_solve(&parsed, &names, &rows, &base_residual, p, config)?
+                }
                 None => Json::object([
                     ("available", Json::Bool(false)),
                     (

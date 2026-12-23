@@ -151,3 +151,17 @@ against the schema and checker, and checks fail-closed refusal of:
 
 The declaration does not make a claim about the HOL Light kernel, does not edit
 the OCaml WIP, and remains not on the verdict path.
+
+## 6. Hand-supplied provenance note — Montgomery helper lemmas (2026-12-23 review)
+
+The per-width Montgomery helper lemmas in the committed dev corpus
+(`research/dev-corpus/mont/mont_help_extra.ml`, `mont_help_widths.ml` and
+`research/dev-corpus/shared/mont_telescopes.ml`) were written/guided by hand.
+The eight generic width-parametric schemas and two block-composition lemmas in
+`src/tools/width_parametric.rs` were shaped from those helpers. For provenance
+purposes they carry **hand-supplied / hand-guided** domain content and are not
+claimed as discovered from the frozen primitives; their before/after operation
+counts measure the module's own declared algorithms, not real emitter or kernel
+proof steps, and the exact algebra was checked in Rust, not in HOL Light. This
+note records provenance only and does not change the frozen primitive set or
+the checker declaration.
