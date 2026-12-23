@@ -219,13 +219,14 @@ pub use relational_canonical::{
 pub use relational_ct::*;
 pub use relational_ir::*;
 pub use relationship_discovery::{
-    discover_relationships, discover_relationships_with_budgets,
+    discover_relationships, discover_relationships_from_semantics,
+    discover_relationships_from_semantics_with_budgets, discover_relationships_with_budgets,
     discover_relationships_with_candidates, discover_relationships_with_verifier,
-    AdoptedRelationship, CandidateDecisionRecord, CandidateDisposition, CandidateOutcome,
-    CandidateStatus, CarryBoundCertificate, DiscoveredRelationships, MachineSemantics,
-    RecurrenceStep, RelationshipCandidate, RelationshipClass, RelationshipDiscoveryStep,
-    RelationshipRefusal, RelationshipVerifier, SuppliedNonnegativityWitness, VerificationEvidence,
-    VerificationOutcome,
+    generate_candidates_from_semantics, AdoptedRelationship, CandidateDecisionRecord,
+    CandidateDisposition, CandidateOutcome, CandidateStatus, CarryBoundCertificate,
+    DiscoveredRelationships, MachineSemantics, RecurrenceStep, RelationshipCandidate,
+    RelationshipClass, RelationshipDiscoveryStep, RelationshipRefusal, RelationshipVerifier,
+    SuppliedNonnegativityWitness, VerificationEvidence, VerificationOutcome,
 };
 pub use remainder::*;
 pub use returned::{derive_return_transition, ReturnTransition};

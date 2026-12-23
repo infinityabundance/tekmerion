@@ -1241,6 +1241,283 @@ fn serialization_checks(
     checks
 }
 
+/// Executable soundness obligations (G3 executable-refinement coverage) for
+/// the new arithmetic and acceptance paths integrated by T11.118.19.
+///
+/// Each obligation exercises the *authoritative replay boundary* of one path:
+/// an accepted input must pass its exact independent checker, and a tampered or
+/// unguarded input must be refused.  These are executable obligations only;
+/// they do not replace the open Lean/HOL formal refinement blocker recorded in
+/// `formal_proof_blocker`.
+fn g3_acceptance_obligations() -> Vec<Json> {
+    use crate::tools::arith_derive::{
+        accumulator_solve_report, build_synthetic_certificate, check_certificate, find_certificate,
+        AccumulatorCertificate, AccumulatorComponent, BasePoly, Budgets, LinearEquation,
+        SolveStatus,
+    };
+    // The helper is local so the obligation matrix stays self-contained.
+    let mut obligations: Vec<Json> = Vec::new();
+    let push = |obligations: &mut Vec<Json>,
+                id: &str,
+                path: &str,
+                expected_accepted: bool,
+                actual_accepted: bool,
+                detail: String| {
+        let passed = expected_accepted == actual_accepted;
+        obligations.push(Json::object([
+            ("obligation_id", Json::Str(id.to_string())),
+            ("path", Json::Str(path.to_string())),
+            ("expected_accepted", Json::Bool(expected_accepted)),
+            ("actual_accepted", Json::Bool(actual_accepted)),
+            ("passed", Json::Bool(passed)),
+            ("detail", Json::Str(detail)),
+        ]));
+    };
+
+    // 1. Accumulator certificate production acceptance: a solved combination
+    // must replay exactly; a tampered coefficient vector must be refused.
+    {
+        let mut c1 = LinearEquation::zero();
+        c1.add_term(
+            crate::tools::arith_derive::Quantity::value("A"),
+            BasePoly::constant(1),
+        );
+        c1.add_term(
+            crate::tools::arith_derive::Quantity::value("B"),
+            BasePoly::constant(-1),
+        );
+        let mut c2 = LinearEquation::zero();
+        c2.add_term(
+            crate::tools::arith_derive::Quantity::value("B"),
+            BasePoly::constant(1),
+        );
+        c2.add_term(
+            crate::tools::arith_derive::Quantity::value("C"),
+            BasePoly::constant(-1),
+        );
+        let mut target = LinearEquation::zero();
+        target.add_term(
+            crate::tools::arith_derive::Quantity::value("A"),
+            BasePoly::constant(1),
+        );
+        target.add_term(
+            crate::tools::arith_derive::Quantity::value("C"),
+            BasePoly::constant(-1),
+        );
+        let components = vec![
+            AccumulatorComponent {
+                label: "c1".to_string(),
+                equation: c1,
+            },
+            AccumulatorComponent {
+                label: "c2".to_string(),
+                equation: c2,
+            },
+        ];
+        let report = accumulator_solve_report(&components, &target);
+        let positive = match &report {
+            Ok(report) if report.status == SolveStatus::Solved => {
+                let cert = AccumulatorCertificate {
+                    components: components.clone(),
+                    coefficients: report.coefficients.clone(),
+                    target: target.clone(),
+                    report: report.clone(),
+                };
+                cert.check().is_ok()
+            }
+            _ => false,
+        };
+        push(
+            &mut obligations,
+            "G3.ACC.01",
+            "accumulator_certificate.replay",
+            true,
+            positive,
+            "synthetic in-span accumulator system must solve and replay".to_string(),
+        );
+        let mut tampered = report.ok().map(|report| AccumulatorCertificate {
+            components: components.clone(),
+            coefficients: report.coefficients.clone(),
+            target: target.clone(),
+            report,
+        });
+        if let Some(cert) = tampered.as_mut() {
+            if let Some(first) = cert.coefficients.first_mut() {
+                *first = BasePoly::constant(7);
+            }
+        }
+        let rejected = tampered
+            .as_ref()
+            .map(|cert| cert.check().is_err())
+            .unwrap_or(false);
+        push(
+            &mut obligations,
+            "G3.ACC.02",
+            "accumulator_certificate.tamper_refusal",
+            false,
+            !rejected,
+            "a tampered accumulator coefficient vector must never replay".to_string(),
+        );
+    }
+
+    // 2. Exact linear-certificate finder acceptance: an in-span target is
+    // certified; an out-of-span target is refused.
+    {
+        use crate::tools::arith_derive::{Fraction, LinearForm};
+        let fact = LinearForm::zero()
+            .with_atom("x", Fraction::one())
+            .with_atom("y", Fraction::from_i64(-1));
+        let in_span = LinearForm::zero()
+            .with_atom("x", Fraction::one())
+            .with_atom("y", Fraction::from_i64(-1));
+        let out = LinearForm::zero().with_atom("x", Fraction::one());
+        let positive = find_certificate(&[fact.clone()], &in_span).is_certified();
+        let negative = !find_certificate(&[fact], &out).in_span();
+        push(
+            &mut obligations,
+            "G3.LIN.01",
+            "linear_certificate.find_certificate.in_span",
+            true,
+            positive,
+            "an in-span target must produce a certified rational combination".to_string(),
+        );
+        push(
+            &mut obligations,
+            "G3.LIN.02",
+            "linear_certificate.find_certificate.out_of_span",
+            false,
+            !negative,
+            "an out-of-span target must never be certified".to_string(),
+        );
+    }
+
+    // 3. Certified DSFB candidate verification: an entailed equality is
+    // certified; a false unit relation is refused.
+    {
+        use crate::tools::arith_derive::{Fraction, LinearForm};
+        use crate::tools::arith_derive::{
+            MachineSemantics, RelationshipCandidate, VerificationOutcome,
+        };
+        let fact = LinearForm::zero()
+            .with_atom("x", Fraction::one())
+            .with_atom("y", Fraction::from_i64(-1));
+        let semantics = MachineSemantics::new(vec![fact]);
+        let good = RelationshipCandidate::Equality {
+            left: "x".to_string(),
+            right: "y".to_string(),
+        };
+        let bad = RelationshipCandidate::Unit {
+            atom: Some("x".to_string()),
+        };
+        let good_accepted = matches!(
+            semantics.verify_candidate(&good, &Budgets::default()),
+            Ok(VerificationOutcome::Certified { .. })
+        );
+        let bad_refused = matches!(
+            semantics.verify_candidate(&bad, &Budgets::default()),
+            Ok(VerificationOutcome::Refused(_)) | Err(_)
+        );
+        push(
+            &mut obligations,
+            "G3.DSFB.01",
+            "relationship_discovery.verified_equality",
+            true,
+            good_accepted,
+            "a relation entailed by the admissible semantics must be certified".to_string(),
+        );
+        push(
+            &mut obligations,
+            "G3.DSFB.02",
+            "relationship_discovery.refused_unsound_candidate",
+            false,
+            !bad_refused,
+            "a candidate not entailed by the admissible semantics must be refused".to_string(),
+        );
+    }
+
+    // 4. Compact arithmetic certificate acceptance: a certificate that checks
+    // is accepted; a tampered boundary word must be refused.
+    {
+        let positive = build_synthetic_certificate(8)
+            .ok()
+            .map(|cert| check_certificate(&cert).is_ok())
+            .unwrap_or(false);
+        let rejected = build_synthetic_certificate(8)
+            .ok()
+            .map(|mut cert| {
+                if let Some(step) = cert.local_steps.first_mut() {
+                    step.before.word = step.before.word.wrapping_add(1);
+                }
+                check_certificate(&cert).is_err()
+            })
+            .unwrap_or(false);
+        push(
+            &mut obligations,
+            "G3.COMPACT.01",
+            "compact_certificate.check_certificate.valid",
+            true,
+            positive,
+            "a synthetic width-8 compact arithmetic certificate must pass its exact checker"
+                .to_string(),
+        );
+        push(
+            &mut obligations,
+            "G3.COMPACT.02",
+            "compact_certificate.check_certificate.tamper_refusal",
+            false,
+            !rejected,
+            "a tampered compact certificate boundary must be refused".to_string(),
+        );
+    }
+
+    // 5. Constant-multiply-mod production acceptance: a full-reduction query
+    // parses; a product-bound guard is refused by the same parser.
+    {
+        let query = include_str!("../../research/dev-corpus/cmul/query_cmul_dev_n6.txt");
+        let positive = crate::tools::emit::parse_spec(query).is_ok();
+        let bad_query = query.replace("a < p_cmul_dev_n6", "a < 2 EXP 384");
+        let negative_refused =
+            bad_query != query && crate::tools::emit::parse_spec(&bad_query).is_err();
+        push(
+            &mut obligations,
+            "G3.CMUL.01",
+            "emit.parse_spec.full_reduction_cmul",
+            true,
+            positive,
+            "the committed full-reduction cmul query must parse".to_string(),
+        );
+        push(
+            &mut obligations,
+            "G3.CMUL.02",
+            "emit.parse_spec.product_bound_guard_refusal",
+            false,
+            !negative_refused,
+            "a product-bound `a < 2^w` guard must not be accepted as full modular reduction"
+                .to_string(),
+        );
+    }
+
+    obligations
+}
+
+fn g3_acceptance_section() -> Json {
+    let obligations = g3_acceptance_obligations();
+    let passed = obligations
+        .iter()
+        .filter(|entry| entry.get_bool("passed") == Some(true))
+        .count() as u64;
+    let count = obligations.len() as u64;
+    Json::object([
+        ("schema", Json::Str("tekmerion.g3-acceptance-coverage/v1".to_string())),
+        ("scope", Json::Str("Executable soundness obligations for the arithmetic acceptance paths added by T11.118.19; authoritative replay boundaries only, not a formal refinement proof.".to_string())),
+        ("obligations", Json::Arr(obligations)),
+        ("count", Json::UInt(count)),
+        ("passed", Json::UInt(passed)),
+        ("all_passed", Json::Bool(passed == count && count > 0)),
+        ("formal_refinement_status", Json::Str("open".to_string())),
+    ])
+}
+
 pub fn build_report() -> Result<Json, RefinementError> {
     let cases = obligation_cases();
     let mut matrix = Vec::new();
@@ -1394,6 +1671,10 @@ pub fn build_report() -> Result<Json, RefinementError> {
                         .unwrap_or(Json::Null),
                 ),
             ]),
+        ),
+        (
+            "g3_acceptance_coverage",
+            g3_acceptance_section(),
         ),
         (
             "refinement_boundary",

@@ -3,7 +3,7 @@
   "task": "T11.116.11",
   "receipt": "XCII.733",
   "tool": "tools/sparse_linear_cert.rs",
-  "tool_sha256": "d9cb892ba4631168aae9b3fe8970895866036f40e72d0d4a98d8df36b3d7588c",
+  "tool_sha256": "ba6cd136876d2f86ccff1698c0cc5702fb3f2a72fe750ebdd80ea8b53f847d54",
   "native_arith_check_path": "tools/native_arith_check.rs",
   "native_arith_check_sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe",
   "measurement_note": "in_process_bench timings are from the tool's own Instant-based bench subcommand with the stated warmup/iterations; isolated_cli_solve peak_rss_kb is VmHWM reported by a separate single-solve subprocess (includes process startup and input parsing).  No HOL/kernel timing is measured or claimed.",

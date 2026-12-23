@@ -3,7 +3,7 @@
   "task": "T11.116.12",
   "receipt": "XCII.734",
   "tool": "tools/incremental_dsfb.rs",
-  "tool_sha256": "1d5e2c53be9cf56d4257a3295b7e87baf69560bbb2c0e9edf6eadfd77f8dca31",
+  "tool_sha256": "0a3dd5c510c882e4868a4a04fe2dbadbe5100ac35518a48bcd83521be081c884",
   "native_arith_check_path": "tools/native_arith_check.rs",
   "native_arith_check_sha256": "b5e8bf77ee295706dfceb859a30d8bef08909f3ea6ee1499a7fee562307562fe",
   "measurement_note": "in_process_bench timings are from the tool's own Instant-based bench subcommand with the stated warmup/iterations.  incremental is the task-local RREF/nullspace restriction/residual-propagation engine; full_recompute is this prototype's own baseline mode that rebuilds the complete state from all rows after each accepted relationship.  isolated_cli_peak_rss_kb is VmHWM of one solve subprocess including process startup and input parsing.  No HOL/kernel timing is measured or claimed.",

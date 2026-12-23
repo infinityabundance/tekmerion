@@ -97,6 +97,19 @@ without production wiring.
   coverage progression toward 898/898. *Acceptance:* concrete checked
   integration/measurement or named blocker; no prototype-only claim;
   pushed/mirrored.
+  *Progress (2026-12-23; receipt `research/receipts/t11_118_19_production_convergence.md`):*
+  adaptive solver wired into accumulator arithmetic generation through the
+  shared context (LinearCertificate and solve-complete fallback); sealed
+  acceleration firing control checks policy/mode and records cold/warm
+  equivalence; 10 executable G3 obligations pass (formal refinement open);
+  faithful DSFB candidate generation and discovery from admissible semantics;
+  object-driven ARM/x86 full-reduction cmul route checked (task-id registry
+  broadening named blocker); compiler memory-layout policy measured
+  (44,480 ppm matched reduction; Rust layout on production solver path named
+  blocker); real cmul machine-code lifecycle measured (111 instructions, 0
+  unsupported, 834-byte tactic); protected evaluation not probed (blocker);
+  coverage unchanged 279/898 with named blockers; 8 new integration tests and
+  lib 1372 tests pass; not pushed, box stays open for orchestrator review.
 
 - [ ] **T11.118.20 (P1) Cross-family transfer and compounding-knowledge experiments.** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, arithmetic families, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
 

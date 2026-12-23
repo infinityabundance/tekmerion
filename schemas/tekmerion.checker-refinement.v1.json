@@ -29,6 +29,7 @@
     "categories": { "type": "array", "items": { "type": "object" } },
     "summary": { "type": "object" },
     "verdict_serialization": { "type": "object" },
+    "g3_acceptance_coverage": { "type": "object" },
     "refinement_boundary": { "type": "object" },
     "formal_proof_blocker": { "type": "object" },
     "limitations": {

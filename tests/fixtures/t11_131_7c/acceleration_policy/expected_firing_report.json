@@ -1,4 +1,11 @@
 {
+  "cold_warm_equivalence": {
+    "all_cold_warm_semantically_equal": true,
+    "cached_equals_uncached_rows": 2,
+    "cold": "uncached reference simulation per object",
+    "rows": 2,
+    "warm": "cached simulation plus cached replay per object"
+  },
   "committed_baseline": "research/receipts/xcii724-instruction-sim-cache-report.json",
   "context": {
     "algorithm_digest": "0f0b340ded620d115536f59c62de2f534d278f1f8cc31f4b679dadc7812c5c4f",
@@ -9,6 +16,13 @@
   "invariant": "acceleration-speed-only",
   "limits": "Isolated effect-level cache firing control on committed ELF fixture objects; it is not a HOL kernel run and makes no kernel-speedup, coverage, admission or reserve claim.",
   "mode": "sealed",
+  "policy_compliant": true,
+  "policy_modes": [
+    "development",
+    "production",
+    "sealed"
+  ],
+  "policy_sha256": "82577964c0ba6221a2ccb1d1d2538e0a8914de7551b3d46071e42aa16568f95d",
   "rows": [
     {
       "arch": "arm",
@@ -40,9 +54,11 @@
   "sample_source": "committed fixture objects; cached path vs uncached reference",
   "schema": "tekmerion.sealed-safe-acceleration-firing-control/v1",
   "summary": {
+    "cold_warm_semantically_equivalent": true,
     "matches_committed_report": true,
     "matching_rows": 2,
     "mismatching_rows": 0,
+    "policy_compliant": true,
     "rows": 2,
     "verdict_identical": true
   },

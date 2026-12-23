@@ -852,6 +852,18 @@ impl AlgebraicResidual {
     ) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
         discover_relationships_for_residual(facts, self, candidates, semantics, context, budgets)
     }
+
+    /// Discover typed relationships using candidates generated from the
+    /// admissible semantics facts (T11.118.19).
+    pub fn discover_relationships_from_semantics(
+        &self,
+        facts: &CertifiedFactSet,
+        semantics: &MachineSemantics,
+        context: &ObstructionContext,
+        budgets: &Budgets,
+    ) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+        discover_relationships_from_semantics_for_residual(facts, self, semantics, context, budgets)
+    }
 }
 
 /// Convert a defect-module [`LinearEquation`] into a [`LinearForm`] over QQ.
@@ -1033,6 +1045,50 @@ pub fn discover_relationships_for_residual(
         facts,
         residual.relation(),
         candidates,
+        semantics,
+        context,
+        budgets,
+    )
+}
+
+/// Request typed obstruction-directed relationship discovery for a target
+/// equation using candidates generated from the admissible semantics facts
+/// (T11.118.19).
+pub fn discover_relationships_from_semantics_for_fact_set(
+    facts: &CertifiedFactSet,
+    target: &LinearEquation,
+    semantics: &MachineSemantics,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    let forms: Vec<LinearForm> = facts
+        .facts()
+        .iter()
+        .map(|fact| linear_form_of_relation(&fact.relation))
+        .collect::<Result<_, _>>()?;
+    let target_form = linear_form_of_relation(target)?;
+    crate::tools::arith_derive::relationship_discovery::discover_relationships_from_semantics(
+        &forms,
+        &target_form,
+        semantics,
+        context,
+        budgets,
+    )
+}
+
+/// Request typed obstruction-directed relationship discovery for an
+/// [`AlgebraicResidual`] using candidates generated from the admissible
+/// semantics facts (T11.118.19).
+pub fn discover_relationships_from_semantics_for_residual(
+    facts: &CertifiedFactSet,
+    residual: &AlgebraicResidual,
+    semantics: &MachineSemantics,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    discover_relationships_from_semantics_for_fact_set(
+        facts,
+        residual.relation(),
         semantics,
         context,
         budgets,

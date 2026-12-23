@@ -19357,17 +19357,35 @@ fn accumulator_driver(
     let Some(relations) = arith_derive::decoded_madd_relations(outer, summation) else {
         return template(false);
     };
-    let Ok(certificate) = arith_derive::accumulator_certificate(&relations) else {
+    // T11.118.19: the arithmetic-generation accumulator path owns a shared
+    // typed construction context with the adaptive exact solver capability.
+    // The solver fallback runs through `solve_complete_in_context` inside the
+    // accumulator module, so the production arithmetic path records the exact
+    // workspace, dependency graph and residual obligation rather than using a
+    // throwaway context.  This changes no emitted byte.
+    let mut context = crate::tools::construction_context::ConstructionContext::development_with(&[
+        crate::tools::construction_context::CacheCapability::AdaptiveExactSolve,
+    ]);
+    let Ok(certificate) =
+        arith_derive::accumulator_certificate_in_context(&mut context, &relations)
+    else {
         return template(false);
     };
     // Trace hook only: gated on an env var and written to stderr, so the
     // default stdout and the emitted answer bytes are unchanged.
     if std::env::var_os("TEKMERION_CERT_TRACE").is_some() {
+        let summary = context.summary();
         eprintln!(
-            "CERTIFICATE_TRACE target=accumulator path={:?} finder_used={} components={}",
+            "CERTIFICATE_TRACE target=accumulator path={:?} finder_used={} components={} context_digest={} context_nodes={} context_edges={} context_semantics={} context_workspace={} context_residual_discharged={}",
             certificate.provenance(),
             certificate.certificate_finder_used(),
-            certificate.components.len()
+            certificate.components.len(),
+            summary.digest,
+            summary.dependency_nodes,
+            summary.dependency_edges,
+            summary.semantics_entries,
+            summary.workspace_entries,
+            summary.residual_discharged
         );
     }
     if certificate.coefficients != expected {

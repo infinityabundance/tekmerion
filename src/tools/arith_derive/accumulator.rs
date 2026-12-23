@@ -32,13 +32,18 @@
 
 use super::defect::linear_form_of_relation;
 use super::exact_int::ExactInt;
-use super::expr::{BasePoly, LinearEquation, Quantity};
+use super::expr::{Base, BasePoly, LinearEquation, Quantity};
 use super::inverse::SearchBudget;
 use super::linear_certificate::{
     find_certificate_with_budgets, BudgetExceeded, Budgets, ObstructionRefusal,
 };
 use super::remainder::MaddRelations;
-use super::solve::{solve_complete, SolvePath, SolveReport, SolveStatus};
+use super::solve::{
+    solve_complete, solve_complete_in_context, SolvePath, SolveReport, SolveStatus,
+};
+use crate::tools::construction_context::{
+    sha256_hex, CacheCapability, ConstructionContext, ContextRefusal,
+};
 
 /// One named component equation of the accumulator conservation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,6 +78,53 @@ pub enum AccumulatorRefusal {
     /// The solver did not return `Solved`, or its answer did not replay.
     NotSolvable(String),
 }
+
+/// A typed refusal from the context-aware accumulator production path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AccumulatorContextRefusal {
+    /// The mathematical construction or solver refused.
+    Accumulator(AccumulatorRefusal),
+    /// The shared construction context refused (capability, conflict or state).
+    Context(ContextRefusal),
+}
+
+impl From<AccumulatorRefusal> for AccumulatorContextRefusal {
+    fn from(value: AccumulatorRefusal) -> Self {
+        AccumulatorContextRefusal::Accumulator(value)
+    }
+}
+
+impl From<ContextRefusal> for AccumulatorContextRefusal {
+    fn from(value: ContextRefusal) -> Self {
+        AccumulatorContextRefusal::Context(value)
+    }
+}
+
+impl AccumulatorContextRefusal {
+    /// Stable refusal code used in traces and tests.
+    pub fn code(&self) -> &'static str {
+        match self {
+            AccumulatorContextRefusal::Accumulator(AccumulatorRefusal::MissingComponent(_)) => {
+                "accumulator-missing-component"
+            }
+            AccumulatorContextRefusal::Accumulator(AccumulatorRefusal::NotSolvable(_)) => {
+                "accumulator-not-solvable"
+            }
+            AccumulatorContextRefusal::Context(refusal) => refusal.code(),
+        }
+    }
+}
+
+impl std::fmt::Display for AccumulatorContextRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AccumulatorContextRefusal::Accumulator(refusal) => write!(f, "{refusal:?}"),
+            AccumulatorContextRefusal::Context(refusal) => write!(f, "{refusal}"),
+        }
+    }
+}
+
+impl std::error::Error for AccumulatorContextRefusal {}
 
 /// Why the exact rational linear-certificate finder could not supply the
 /// accumulator coefficients and the [`solve_complete`] fallback must run.
@@ -256,26 +308,18 @@ pub fn linear_certificate_coefficients(
     })
 }
 
-/// Build the accumulator certificate from the decoded `madd` relations.
-///
-/// The three components are
-///
-/// ```text
-/// pre-state  A - C_k - Z_k - S_k       = 0   the per-pass invariant before the append
-/// carry      A' - A - P                = 0   the accumulator / carry transition
-/// append     S_{k+1} - S_k - P         = 0   the appended term (the product identity)
-/// ```
-///
-/// and the target is `A' - C_k - Z_k - S_{k+1} = 0`.  The solver is asked to
-/// express the target as a combination of the components; the returned
-/// coefficients are stored, and the combination is replayed before the
-/// certificate is returned.  If a decoded symbol the construction needs is
-/// absent, the result is [`AccumulatorRefusal::MissingComponent`]; if the
-/// solver does not return `Solved` (or its answer does not replay), the result
-/// is [`AccumulatorRefusal::NotSolvable`].
-pub fn accumulator_certificate(
+/// Canonical text rendering of an equation, independent of insertion order.
+fn equation_canonical_text(equation: &LinearEquation) -> String {
+    let order: Vec<super::expr::Monomial> =
+        equation.canonical_monomials().keys().cloned().collect();
+    equation.render_monomials_with(Base::Symbol, &order)
+}
+
+/// Build the three accumulator components and conservation target from the
+/// decoded `madd` relations.
+fn build_accumulator_system(
     relations: &MaddRelations,
-) -> Result<AccumulatorCertificate, AccumulatorRefusal> {
+) -> Result<(Vec<AccumulatorComponent>, LinearEquation), AccumulatorRefusal> {
     // The symbols the construction reads.  `A`, `Z_k` and the two `S` atoms are
     // decoded quantities that must be present in their relations; `P` is the
     // decoded inner contribution; `C_k` is the coarse carrier symbol and `A'`
@@ -340,37 +384,145 @@ pub fn accumulator_certificate(
     target.add_term(z, neg_one.clone());
     target.add_term(s_post, neg_one);
 
-    let components = vec![
-        AccumulatorComponent {
-            label: "pre-state".to_string(),
-            equation: pre_state,
-        },
-        AccumulatorComponent {
-            label: "carry".to_string(),
-            equation: carry,
-        },
-        AccumulatorComponent {
-            label: "append".to_string(),
-            equation: append,
-        },
-    ];
-    // Production path: the exact rational linear-certificate finder.  When the
-    // component system is in the rational linear fragment and the finder
-    // certifies it with denominator 1 (an integral lambda), its exact lambda
-    // vector drives the certificate.  Otherwise (outside fragment, budget stop,
-    // non-unit denominator, or a failed replay) fall back to solve_complete and
-    // preserve its result.
-    let report = accumulator_solve_report(&components, &target)?;
-    let certificate = AccumulatorCertificate {
-        components,
-        coefficients: report.coefficients.clone(),
+    Ok((
+        vec![
+            AccumulatorComponent {
+                label: "pre-state".to_string(),
+                equation: pre_state,
+            },
+            AccumulatorComponent {
+                label: "carry".to_string(),
+                equation: carry,
+            },
+            AccumulatorComponent {
+                label: "append".to_string(),
+                equation: append,
+            },
+        ],
         target,
-        report,
-    };
-    certificate
-        .check()
-        .map_err(AccumulatorRefusal::NotSolvable)?;
-    Ok(certificate)
+    ))
+}
+
+/// Build the accumulator certificate from the decoded `madd` relations.
+///
+/// The three components are
+///
+/// ```text
+/// pre-state  A - C_k - Z_k - S_k       = 0   the per-pass invariant before the append
+/// carry      A' - A - P                = 0   the accumulator / carry transition
+/// append     S_{k+1} - S_k - P         = 0   the appended term (the product identity)
+/// ```
+///
+/// and the target is `A' - C_k - Z_k - S_{k+1} = 0`.  The solver is asked to
+/// express the target as a combination of the components; the returned
+/// coefficients are stored, and the combination is replayed before the
+/// certificate is returned.  If a decoded symbol the construction needs is
+/// absent, the result is [`AccumulatorRefusal::MissingComponent`]; if the
+/// solver does not return `Solved` (or its answer does not replay), the result
+/// is [`AccumulatorRefusal::NotSolvable`].
+pub fn accumulator_certificate(
+    relations: &MaddRelations,
+) -> Result<AccumulatorCertificate, AccumulatorRefusal> {
+    let mut context = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+    match accumulator_certificate_in_context(&mut context, relations) {
+        Ok(certificate) => Ok(certificate),
+        Err(AccumulatorContextRefusal::Accumulator(refusal)) => Err(refusal),
+        Err(AccumulatorContextRefusal::Context(refusal)) => Err(AccumulatorRefusal::NotSolvable(
+            format!("construction context refused: {refusal}"),
+        )),
+    }
+}
+
+/// Build the accumulator certificate through a caller-owned shared
+/// [`ConstructionContext`] (T11.118.19).
+///
+/// This is the production arithmetic-generation consumer of the adaptive exact
+/// solver: the context must permit [`CacheCapability::AdaptiveExactSolve`], the
+/// decoded relations, components and target are recorded as content-addressed
+/// semantics/workspace entries with a dependency chain, and the run's residual
+/// obligation is discharged only after the combination replays exactly.  The
+/// solver fallback in [`accumulator_solve_report_in_context`] runs
+/// [`solve_complete_in_context`], so a real arithmetic-generation call carries
+/// the exact workspace and dependency graph instead of a throwaway context.
+pub fn accumulator_certificate_in_context(
+    context: &mut ConstructionContext,
+    relations: &MaddRelations,
+) -> Result<AccumulatorCertificate, AccumulatorContextRefusal> {
+    context.require_capability(
+        CacheCapability::AdaptiveExactSolve,
+        "accumulator-certificate",
+    )?;
+    let (components, target) = build_accumulator_system(relations)?;
+    let relation_text = format!(
+        "carrier_in={}\ncarrier_out={}\nremainder_in={}\nweighted={}",
+        equation_canonical_text(&relations.carrier_in),
+        equation_canonical_text(&relations.carrier_out),
+        equation_canonical_text(&relations.remainder_in),
+        equation_canonical_text(&relations.weighted),
+    );
+    let relation_digest = sha256_hex(relation_text.as_bytes());
+    context.record_semantics(
+        &format!("accumulator.relations:{relation_digest}"),
+        &relation_text,
+    )?;
+    let relation_node = format!("accumulator:relations:{relation_digest}");
+    context.record_dependency(&relation_node, "madd-relations", &relation_digest, &[])?;
+    let run_index = context.residual_state().entries().len();
+    let residual_key = format!("accumulator.certificate:{relation_digest}:{run_index}");
+    context.open_residual(
+        &residual_key,
+        "accumulator-conservation-replay",
+        &format!("components={}", components.len()),
+    )?;
+    let outcome = (|| -> Result<AccumulatorCertificate, AccumulatorContextRefusal> {
+        let report = accumulator_solve_report_in_context(context, &components, &target)?;
+        let certificate = AccumulatorCertificate {
+            components,
+            coefficients: report.coefficients.clone(),
+            target,
+            report,
+        };
+        certificate
+            .check()
+            .map_err(|detail| AccumulatorRefusal::NotSolvable(detail))?;
+        let mut result_text = format!(
+            "status={:?};path={:?};steps={};coefficients={}",
+            certificate.report.status,
+            certificate.report.path,
+            certificate.report.steps,
+            certificate.coefficients.len()
+        );
+        for (index, coefficient) in certificate.coefficients.iter().enumerate() {
+            result_text.push_str(&format!(
+                ";coefficient[{index}]={}",
+                coefficient.render(Base::Symbol)
+            ));
+        }
+        let result_digest = sha256_hex(result_text.as_bytes());
+        context.record_semantics(&format!("accumulator.result:{result_digest}"), &result_text)?;
+        context.record_exact_int(
+            &format!("accumulator.coefficients:{result_digest}"),
+            certificate.coefficients.len() as i128,
+        )?;
+        let result_node = format!("accumulator:result:{result_digest}");
+        context.record_dependency(
+            &result_node,
+            "accumulator-certificate",
+            &result_digest,
+            &[&relation_node],
+        )?;
+        Ok(certificate)
+    })();
+    match outcome {
+        Ok(certificate) => {
+            context.discharge_residual(&residual_key, "combination replayed exactly")?;
+            Ok(certificate)
+        }
+        Err(error) => {
+            let _ = context.mark_residual(&residual_key, &error.code());
+            Err(error)
+        }
+    }
 }
 
 /// Produce the accumulator solve report from the components and target.
@@ -386,29 +538,112 @@ pub fn accumulator_solve_report(
     components: &[AccumulatorComponent],
     target: &LinearEquation,
 ) -> Result<SolveReport, AccumulatorRefusal> {
-    if let Ok(solution) = linear_certificate_coefficients(components, target, &Budgets::default()) {
-        if replay_accumulator_combination(components, &solution.coefficients, target).is_ok() {
-            return Ok(SolveReport {
-                status: SolveStatus::Solved,
-                path: SolvePath::LinearCertificate,
-                coefficients: solution.coefficients,
-                certificate: None,
-                steps: solution.eliminations.min(usize::MAX as u64) as usize,
-            });
+    let mut context = ConstructionContext::development_with(&[CacheCapability::AdaptiveExactSolve]);
+    match accumulator_solve_report_in_context(&mut context, components, target) {
+        Ok(report) => Ok(report),
+        Err(AccumulatorContextRefusal::Accumulator(refusal)) => Err(refusal),
+        Err(AccumulatorContextRefusal::Context(refusal)) => Err(AccumulatorRefusal::NotSolvable(
+            format!("construction context refused: {refusal}"),
+        )),
+    }
+}
+
+/// Produce the accumulator solve report through a caller-owned shared
+/// [`ConstructionContext`] (T11.118.19).
+///
+/// The linear-certificate finder path records its exact elimination/fill-in
+/// counts and result semantics in the context.  The `solve_complete` fallback
+/// is [`solve_complete_in_context`], so the adaptive exact solver records its
+/// target/columns/result dependency chain and residual obligation in the same
+/// context instead of a throwaway one.
+pub fn accumulator_solve_report_in_context(
+    context: &mut ConstructionContext,
+    components: &[AccumulatorComponent],
+    target: &LinearEquation,
+) -> Result<SolveReport, AccumulatorContextRefusal> {
+    context.require_capability(CacheCapability::AdaptiveExactSolve, "accumulator-solve")?;
+    let target_text = equation_canonical_text(target);
+    let target_digest = sha256_hex(target_text.as_bytes());
+    context.record_semantics(&format!("accumulator.target:{target_digest}"), &target_text)?;
+    let mut components_text = String::new();
+    for (index, component) in components.iter().enumerate() {
+        components_text.push_str(&format!(
+            "component[{index}]:{}={}\n",
+            component.label,
+            equation_canonical_text(&component.equation)
+        ));
+    }
+    let components_digest = sha256_hex(components_text.as_bytes());
+    context.record_semantics(
+        &format!("accumulator.components:{components_digest}"),
+        &components_text,
+    )?;
+    let target_node = format!("accumulator:target:{target_digest}");
+    let components_node = format!("accumulator:components:{components_digest}");
+    context.record_dependency(&target_node, "accumulator-target", &target_digest, &[])?;
+    context.record_dependency(
+        &components_node,
+        "accumulator-components",
+        &components_digest,
+        &[],
+    )?;
+    let run_index = context.residual_state().entries().len();
+    let residual_key = format!("accumulator.solve:{components_digest}:{run_index}");
+    context.open_residual(
+        &residual_key,
+        "accumulator-solve-report",
+        &format!("components={}", components.len()),
+    )?;
+    let outcome = (|| -> Result<SolveReport, AccumulatorContextRefusal> {
+        if let Ok(solution) =
+            linear_certificate_coefficients(components, target, &Budgets::default())
+        {
+            if replay_accumulator_combination(components, &solution.coefficients, target).is_ok() {
+                context.record_semantics("accumulator.solve.path", "linear-certificate")?;
+                context.record_exact_int(
+                    &format!("accumulator.eliminations:{components_digest}"),
+                    solution.eliminations as i128,
+                )?;
+                context.record_exact_int(
+                    &format!("accumulator.fill_in:{components_digest}"),
+                    solution.fill_in as i128,
+                )?;
+                return Ok(SolveReport {
+                    status: SolveStatus::Solved,
+                    path: SolvePath::LinearCertificate,
+                    coefficients: solution.coefficients,
+                    certificate: None,
+                    steps: solution.eliminations.min(usize::MAX as u64) as usize,
+                });
+            }
+        }
+        context.record_semantics("accumulator.solve.path", "solve-complete-fallback")?;
+        let columns: Vec<LinearEquation> = components
+            .iter()
+            .map(|component| component.equation.clone())
+            .collect();
+        let report =
+            solve_complete_in_context(context, target, &columns, &SearchBudget::unlimited())?;
+        if report.status != SolveStatus::Solved {
+            return Err(AccumulatorContextRefusal::Accumulator(
+                AccumulatorRefusal::NotSolvable(format!(
+                    "the solver did not solve the target conservation: {:?}",
+                    report
+                )),
+            ));
+        }
+        Ok(report)
+    })();
+    match outcome {
+        Ok(report) => {
+            context.discharge_residual(&residual_key, "accumulator solve report produced")?;
+            Ok(report)
+        }
+        Err(error) => {
+            let _ = context.mark_residual(&residual_key, &error.code());
+            Err(error)
         }
     }
-    let columns: Vec<LinearEquation> = components
-        .iter()
-        .map(|component| component.equation.clone())
-        .collect();
-    let report = solve_complete(target, &columns, &SearchBudget::unlimited());
-    if report.status != SolveStatus::Solved {
-        return Err(AccumulatorRefusal::NotSolvable(format!(
-            "the solver did not solve the target conservation: {:?}",
-            report
-        )));
-    }
-    Ok(report)
 }
 
 /// Render a relation over its own support, for diagnostics.

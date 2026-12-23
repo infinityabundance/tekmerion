@@ -760,6 +760,32 @@ impl MachineSemantics {
         &self.facts
     }
 
+    /// Generate typed relationship candidates from the admissible semantics
+    /// facts (T11.118.19).
+    ///
+    /// Every generated candidate is faithful to a supplied semantics fact (or
+    /// its negation/scaling), so it is entailed by construction and is still
+    /// independently verified by [`Self::verify_candidate`] before any discovery
+    /// selection.  Facts that cannot be represented faithfully by a typed
+    /// candidate class are skipped rather than guessed or linearised.
+    pub fn generate_candidates(&self) -> Vec<RelationshipCandidate> {
+        generate_candidates_from_semantics(self)
+    }
+
+    /// Discover typed relationships using candidates generated from the
+    /// admissible semantics facts (T11.118.19).  No external candidate list is
+    /// required; every candidate is exact-verified against the same semantics
+    /// before adoption.
+    pub fn discover_from_semantics(
+        &self,
+        facts: &[LinearForm],
+        target: &LinearForm,
+        budgets: &Budgets,
+    ) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+        let candidates = self.generate_candidates();
+        discover_relationships_with_budgets(facts, target, &candidates, self, budgets)
+    }
+
     /// Verify one candidate exactly against the supplied semantics facts.
     ///
     /// A linear relation `r` is adopted exactly when `r` lies in the rational
@@ -1373,6 +1399,165 @@ pub fn discover_relationships_with_verifier(
     }))
 }
 
+/// Generate typed relationship candidates from the admissible exact linear
+/// semantics facts (T11.118.19).
+///
+/// The generator is structural and faithful: each candidate's
+/// [`RelationshipCandidate::linear_relation`] is exactly the source fact (or a
+/// nonzero rational multiple of it), so the candidate is entailed by the
+/// admissible semantics.  The classes generated are:
+///
+/// * one-atom zero fact -> `Unit { atom }`;
+/// * two-atom fact -> `Equality` (when `x - y = 0`), `CarryBound` (when
+///   `atom + residue = upper >= 0` and the semantics supplies an explicit
+///   nonnegative witness for the residue), or `AffineConservation`;
+/// * three-atom `x - y - m*q = 0` fact -> `Congruence` with explicit quotient
+///   witness `q` (with a positive modulus when the orientation/negation admits
+///   one).
+///
+/// A fact outside those faithful shapes is skipped; nothing is guessed,
+/// approximated or silently linearised.  Duplicate candidates are removed while
+/// preserving first-seen deterministic order.
+pub fn generate_candidates_from_semantics(
+    semantics: &MachineSemantics,
+) -> Vec<RelationshipCandidate> {
+    let mut out: Vec<RelationshipCandidate> = Vec::new();
+    let mut push_unique = |candidate: RelationshipCandidate| {
+        if !out.contains(&candidate) {
+            out.push(candidate);
+        }
+    };
+    for fact in &semantics.facts {
+        let mut terms: Vec<(String, Fraction)> = fact
+            .atoms()
+            .map(|atom| (atom.clone(), fact.coefficient(atom)))
+            .filter(|(_, coeff)| !coeff.is_zero())
+            .collect();
+        terms.sort_by(|left, right| left.0.cmp(&right.0));
+        let constant = fact.constant().clone();
+        match terms.as_slice() {
+            [(atom, _)] if constant.is_zero() => {
+                push_unique(RelationshipCandidate::Unit {
+                    atom: Some(atom.clone()),
+                });
+            }
+            [(left, left_coeff), (right, right_coeff)] => {
+                let one = Fraction::one();
+                let neg_one = Fraction::from_i64(-1);
+                let is_one = |value: &Fraction| fraction_cmp(value, &one) == Ordering::Equal;
+                let is_neg_one =
+                    |value: &Fraction| fraction_cmp(value, &neg_one) == Ordering::Equal;
+                if constant.is_zero() && is_one(left_coeff) && is_neg_one(right_coeff) {
+                    push_unique(RelationshipCandidate::Equality {
+                        left: left.clone(),
+                        right: right.clone(),
+                    });
+                } else if constant.is_zero() && is_neg_one(left_coeff) && is_one(right_coeff) {
+                    push_unique(RelationshipCandidate::Equality {
+                        left: right.clone(),
+                        right: left.clone(),
+                    });
+                } else {
+                    // CarryBound: atom + residue = upper with upper >= 0 and an
+                    // explicit supplied nonnegativity witness for the residue.
+                    let mut emitted_carry = false;
+                    if is_one(left_coeff) && is_one(right_coeff) {
+                        let upper = constant.neg();
+                        if fraction_cmp(&upper, &Fraction::zero()) != Ordering::Less {
+                            for (atom, residue) in [(left, right), (right, left)] {
+                                if let Some(witness) = semantics.nonnegativity_for(residue) {
+                                    if fraction_cmp(&witness.lower, &Fraction::zero())
+                                        != Ordering::Less
+                                    {
+                                        push_unique(RelationshipCandidate::CarryBound {
+                                            atom: atom.clone(),
+                                            upper: upper.clone(),
+                                            residue_atom: residue.clone(),
+                                        });
+                                        emitted_carry = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if !emitted_carry {
+                        push_unique(RelationshipCandidate::AffineConservation {
+                            x: left.clone(),
+                            a: left_coeff.clone(),
+                            y: right.clone(),
+                            b: right_coeff.clone(),
+                            c: constant.neg(),
+                        });
+                    }
+                }
+            }
+            [(a, ca), (b, cb), (q, cq)] if constant.is_zero() => {
+                let one = Fraction::one();
+                let neg_one = Fraction::from_i64(-1);
+                let is_one = |value: &Fraction| fraction_cmp(value, &one) == Ordering::Equal;
+                let is_neg_one =
+                    |value: &Fraction| fraction_cmp(value, &neg_one) == Ordering::Equal;
+                let ordered = [(a, ca), (b, cb), (q, cq)];
+                let mut emitted = false;
+                for sign in [Fraction::one(), neg_one.clone()] {
+                    for (x_idx, (x, x_coeff)) in ordered.iter().enumerate() {
+                        if fraction_cmp(&x_coeff.mul(&sign), &one) != Ordering::Equal {
+                            continue;
+                        }
+                        for (y_idx, (y, y_coeff)) in ordered.iter().enumerate() {
+                            if x_idx == y_idx
+                                || fraction_cmp(&y_coeff.mul(&sign), &neg_one) != Ordering::Equal
+                            {
+                                continue;
+                            }
+                            let q_idx = 3 - x_idx - y_idx;
+                            let (quotient, q_coeff) = &ordered[q_idx];
+                            let modulus = q_coeff.mul(&sign).neg();
+                            if modulus.is_zero() {
+                                continue;
+                            }
+                            // Prefer a positive modulus when both orientations exist.
+                            if fraction_cmp(&modulus, &Fraction::zero()) == Ordering::Less {
+                                continue;
+                            }
+                            push_unique(RelationshipCandidate::Congruence {
+                                x: x.to_string(),
+                                y: y.to_string(),
+                                modulus,
+                                quotient_atom: Some(quotient.to_string()),
+                            });
+                            emitted = true;
+                            break;
+                        }
+                        if emitted {
+                            break;
+                        }
+                    }
+                    if emitted {
+                        break;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Discover typed relationships using candidates generated from the supplied
+/// admissible semantics (T11.118.19).
+pub fn discover_relationships_from_semantics(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    semantics: &MachineSemantics,
+    context: &ObstructionContext,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    let candidates = generate_candidates_from_semantics(semantics);
+    discover_relationships_with_candidates(facts, target, &candidates, semantics, context, budgets)
+}
+
 /// Discover typed relationships from `candidates` using supplied exact machine
 /// semantics, with explicit obstruction context and budgets.
 pub fn discover_relationships_with_candidates(
@@ -1395,6 +1580,21 @@ pub fn discover_relationships_with_candidates(
 
 /// Discover typed relationships from `candidates` using supplied exact machine
 /// semantics and explicit budgets (default obstruction context).
+pub fn discover_relationships_from_semantics_with_budgets(
+    facts: &[LinearForm],
+    target: &LinearForm,
+    semantics: &MachineSemantics,
+    budgets: &Budgets,
+) -> Result<Option<DiscoveredRelationships>, ObstructionRefusal> {
+    discover_relationships_from_semantics(
+        facts,
+        target,
+        semantics,
+        &ObstructionContext::default(),
+        budgets,
+    )
+}
+
 pub fn discover_relationships_with_budgets(
     facts: &[LinearForm],
     target: &LinearForm,

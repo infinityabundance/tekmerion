@@ -1946,6 +1946,26 @@ pub fn check_isolation(policy: &J, request: &J, mode: &str) -> R<J> {
 }
 
 fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
+    // T11.118.19: policy compliance is part of the firing-control firing
+    // condition.  The firing control is a sealed acceleration path, so it
+    // validates the committed policy and the requested mode before any cached
+    // or uncached simulation is compared; a missing/tampered policy refuses
+    // fail-closed instead of producing an unbacked equivalence report.
+    let policy = load_policy(root, None)?;
+    let policy_result = validate_policy(&policy, root, true)?;
+    let policy_path = root.join(POLICY_REL);
+    let policy_sha256 = sha256_file(&policy_path)?;
+    let policy_modes: BTreeSet<String> = object_keys(policy.get("modes").unwrap_or(&J::Null));
+    require(
+        policy_modes.contains(mode),
+        "firing-mode-not-permitted",
+        mode,
+    )?;
+    require(
+        policy_result.get("ok").and_then(J::as_bool) == Some(true),
+        "firing-policy-invalid",
+        mode,
+    )?;
     let context = isc::default_context(root)
         .map_err(|error| PolicyRefusal::new("firing-context-missing", error))?;
     let sealed_dir = workdir.join("sealed");
@@ -2039,9 +2059,17 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
             row.insert("matches_committed_report", J::Null);
         }
     }
+    let row_count = rows.len();
     let matching_rows = rows
         .iter()
         .filter(|row| row.get("verdict").and_then(J::as_str) == Some("identical"))
+        .count();
+    let cold_warm_equal_rows = rows
+        .iter()
+        .filter(|row| {
+            is_true_exact(row.get("cached_equals_uncached"))
+                && is_true_exact(row.get("cached_replay_equals_uncached"))
+        })
         .count();
     let all_committed = !matches_committed.is_empty() && matches_committed.iter().all(|v| *v);
     let matches_committed_report = if committed_objects.is_empty() {
@@ -2059,7 +2087,23 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
             J::str("committed fixture objects; cached path vs uncached reference"),
         ),
         ("committed_baseline", J::str(COMMITTED_FIRING_REPORT)),
+        ("policy_compliant", J::Bool(true)),
+        ("policy_sha256", J::str(policy_sha256)),
+        ("policy_modes", J::Arr(policy_modes.iter().map(J::str).collect())),
         ("context", context.as_dict()),
+        (
+            "cold_warm_equivalence",
+            obj(vec![
+                ("cold", J::str("uncached reference simulation per object")),
+                ("warm", J::str("cached simulation plus cached replay per object")),
+                ("rows", J::Int(row_count as i64)),
+                ("cached_equals_uncached_rows", J::Int(cold_warm_equal_rows as i64)),
+                (
+                    "all_cold_warm_semantically_equal",
+                    J::Bool(cold_warm_equal_rows == row_count && row_count > 0),
+                ),
+            ]),
+        ),
         ("rows", J::Arr(rows)),
         (
             "summary",
@@ -2073,6 +2117,11 @@ fn disassemble_and_simulate(root: &Path, workdir: &Path, mode: &str) -> R<J> {
                 (
                     "verdict_identical",
                     J::Bool(matching_rows == SAMPLE_OBJECTS.len()),
+                ),
+                ("policy_compliant", J::Bool(true)),
+                (
+                    "cold_warm_semantically_equivalent",
+                    J::Bool(cold_warm_equal_rows == row_count && row_count > 0),
                 ),
                 ("matches_committed_report", matches_committed_report),
             ]),
