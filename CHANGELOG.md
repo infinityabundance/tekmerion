@@ -615,6 +615,28 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 paired binary-atom inference (2026-12-24b).** Generic rule in
+  `tools/bridge_fwd_mont.ml` (`fwd_pair_infer_rows`/`solve_residual`): order
+  leftover 0/1 residual atoms by bound width (unbounded widest), group by
+  coefficient modulo the candidate modulus, test every 0/1 assignment of each
+  group of at most four atoms by exact integer bounds propagation, prove one
+  kernel interval contradiction per excluded assignment, and derive the
+  shared-sum equality row by binary case analysis while preserving the
+  hypotheses of every row/bound used; add the rows and re-solve before any
+  split (split remains fail-closed at `fwd_split_limit=4`). No atom-name,
+  modulus-literal, target or routine special cases. Offline: new root dump
+  (12 residual binary atoms in 6 coefficient-mod-p pairs) derives 6 pair facts
+  `a+b=1` and closes mod p with 6 independently verified exact multipliers;
+  older root dump derives both residual atoms `=0` and closes with 2 verified
+  multipliers; 4/4 Rust `--mode paired` tests; OCaml selftest 406 checks /
+  0 failures. Live under unchanged inputs/caps: `dev_real_p384` remains
+  kernel-checked (4 outer / 4 completions / 0 split / 0 binary atoms, 202.8 s,
+  401,204 KB sampled peak); development `tomont_p384` advances from the root
+  refusal (1/0/0/12, 141 s) to 3 outer branches / 2 completions / 0 split
+  nodes / max 19 binary atoms and refuses later on 6 residual binary atoms
+  (limit 4) in 542.2 s, 985,300 KB sampled peak, 935,148 KB max VmHWM, with no
+  kernel verdict (a refusal, not infeasibility). Receipt
+  [`t11_138_paired_carry_inference.md`](research/receipts/t11_138_paired_carry_inference.md).
 - **T11.138 mission governance and controlled baseline-vs-new comparison
   (2026-12-24).** `AGENTS.md` §13 states the mission, development discipline,
   authority boundaries, progress rules, three evaluation populations and

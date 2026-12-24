@@ -3233,6 +3233,220 @@ let fwd_modular_reduce rows residual modulus =
   end;;
 
 (* ------------------------------------------------------------------------- *)
+(* T11.138: generic paired binary-atom inference.                            *)
+(*                                                                           *)
+(* When exact modular reduction over the working rows leaves a residual     *)
+(* whose non-modulus-zero coefficients sit on width-one 0/1 atoms, group    *)
+(* those atoms by their residual coefficient modulo the modulus and, for a   *)
+(* group of at most four atoms, test every 0/1 assignment by exact integer  *)
+(* interval propagation with the atom values pinned.  If every assignment    *)
+(* that is not refuted by a kernel-checked contradiction has the same sum,  *)
+(* the shared sum is derived as an equality row by binary case analysis      *)
+(* (one contradiction proof per excluded assignment).  The rule inspects no *)
+(* atom name, target, modulus literal or routine; every derived row keeps   *)
+(* the hypotheses of the rows and bounds it used.  All dimensions are capped *)
+(* and any failure refuses by returning no rows.                             *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_pair_max_group = 4;;
+let fwd_pair_max_groups = 16;;
+let fwd_pair_max_derived = 16;;
+
+let fwd_pair_tbl_find tbl a =
+  try snd (List.find (fun (b,_) -> aconv a b) tbl)
+  with Not_found -> (None, None);;
+
+let fwd_pair_tbl_set tbl a entry =
+  (a, entry) :: List.filter (fun (b,_) -> not (aconv a b)) tbl;;
+
+let fwd_pair_bound_width tbl a =
+  let (lo,hi) = fwd_pair_tbl_find tbl a in
+  match lo,hi with
+  | Some(lv,_), Some(hv,_) -> (false, Num.sub_num hv lv)
+  | _ -> (true, fwd_zero);;
+
+let fwd_pair_order_atoms tbl atoms =
+  let indexed = List.mapi (fun i a -> (i,a,fwd_pair_bound_width tbl a)) atoms in
+  let cmp (i1,_,(u1,w1)) (i2,_,(u2,w2)) =
+    if u1 <> u2 then (if u1 then -1 else 1)
+    else if Num.lt_num w1 w2 then 1
+    else if Num.lt_num w2 w1 then -1
+    else compare i1 i2 in
+  List.map (fun (_,a,_) -> a) (List.sort cmp indexed);;
+
+let fwd_pair_pin_bounds a v eq_th =
+  let n = bridge_int_lit v in
+  let lo_goal = BRIDGE_INT_LE n a in
+  let hi_goal = BRIDGE_INT_LE a n in
+  let lo_th = MP (fwd_prove_imps "fwd_pair_pin" [eq_th] lo_goal) eq_th in
+  let hi_th = MP (fwd_prove_imps "fwd_pair_pin" [eq_th] hi_goal) eq_th in
+  (Some(v,lo_th), Some(v,hi_th));;
+
+(* A refuted 0/1 assignment gives a curried implication to F whose hypotheses
+   are only the rows/bounds used by the kernel interval plan. *)
+let fwd_pair_refute_assignment rows tbl assignment =
+  let k = List.length assignment in
+  if k = 0 || k > fwd_pair_max_group then None else
+  let eq_tms = List.map (fun (a,v) -> mk_eq(a, bridge_int_lit v)) assignment in
+  let hs = List.map ASSUME eq_tms in
+  try
+    let tbl_aug = ref tbl in
+    List.iteri (fun idx (a,v) ->
+        if idx < k - 1 then
+          let eq_th = List.nth hs idx in
+          let entry = fwd_pair_pin_bounds a v eq_th in
+          tbl_aug := fwd_pair_tbl_set !tbl_aug a entry) assignment;
+    let (a_last,v_last) = List.nth assignment (k - 1) in
+    match fwd_cert_interval_contradiction rows !tbl_aug a_last v_last with
+    | None -> None
+    | Some neq_th ->
+        let fth = MP (NOT_ELIM neq_th) (List.nth hs (k - 1)) in
+        let curried =
+          List.fold_left (fun th eq -> DISCH eq th) fth (List.rev eq_tms) in
+        Some curried
+  with Failure _ -> None;;
+
+let fwd_pair_assignments ats =
+  let rec go = function
+    | [] -> [[]]
+    | a :: rest ->
+        let tails = go rest in
+        List.concat (List.map (fun tail ->
+            [(a, fwd_zero) :: tail; (a, fwd_one) :: tail]) tails) in
+  go ats;;
+
+let fwd_pair_sum_for_values vals =
+  List.fold_left (fun acc v -> Num.add_num acc v) fwd_zero vals;;
+
+let fwd_pair_find_refutation refutations vals =
+  let same_list a b =
+    List.length a = List.length b &&
+    List.for_all2 (fun x y -> Num.eq_num x y) a b in
+  try Some (snd (List.find (fun (vs,_) -> same_list vs vals) refutations))
+  with Not_found -> None;;
+
+(* Derive `sum_{a in ats} a = sum' by binary case analysis over the certified
+   0/1 bounds: every assignment either directly implies the goal (when its
+   sum is `sum') or has a refutation theorem from the interval plan. *)
+let fwd_pair_prove_shared_sum rows tbl ats refutations sum =
+  let k = List.length ats in
+  if k = 0 || k > fwd_pair_max_group then None else
+  let bin_bounds = List.map (fun a ->
+      let (lo,hi) = fwd_pair_tbl_find tbl a in
+      match lo,hi with
+      | Some(lv,lth), Some(hv,hth)
+          when Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one ->
+          Some (lth,hth)
+      | _ -> None) ats in
+  if List.exists (fun b -> b = None) bin_bounds then None else
+  let bounds = List.map (function
+      | Some x -> x
+      | None -> failwith "FWD_PAIR_BOUNDS") bin_bounds in
+  let sum_tm = bridge_lf_term (List.map (fun a -> (a, fwd_one)) ats, fwd_zero) in
+  let goal = mk_eq(sum_tm, bridge_int_lit sum) in
+  let rec prove i assumptions =
+    if i = k then begin
+      let vals = List.map (fun (_,v,_) -> v) assumptions in
+      let leaf_sum = fwd_pair_sum_for_values vals in
+      if Num.eq_num leaf_sum sum then begin
+        let ths = List.map (fun (_,_,h) -> h) assumptions in
+        let imp = fwd_prove_imps "fwd_pair_sum_case" ths goal in
+        List.fold_left (fun acc h -> MP acc h) imp ths
+      end else
+        match fwd_pair_find_refutation refutations vals with
+        | Some rth ->
+            let fth =
+              List.fold_left (fun acc (_,_,h) -> MP acc h) rth assumptions in
+            CONTR goal fth
+        | None -> failwith "FWD_PAIR_REFUTATION_MISSING"
+    end else begin
+      let a = List.nth ats i in
+      let (lth,hth) = List.nth bounds i in
+      let disj = MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lth hth) in
+      let branch v =
+        let eq_tm = mk_eq(a, bridge_int_lit v) in
+        let h = ASSUME eq_tm in
+        prove (i + 1) (assumptions @ [(a,v,h)]) in
+      DISJ_CASES disj (branch fwd_zero) (branch fwd_one)
+    end in
+  try
+    let th = prove 0 [] in
+    (match fwd_elim_row_form th with
+     | Some form -> Some(th,form)
+     | None -> None)
+  with Failure _ -> None;;
+
+let fwd_pair_infer_rows rows tbl residual modulus bad_atoms =
+  if not (Num.is_integer_num modulus) || Num.le_num modulus fwd_zero then []
+  else begin
+    try
+      let existing_forms = List.map snd rows in
+      let is_binary_01 a =
+        match fwd_pair_tbl_find tbl a with
+        | Some(lv,_), Some(hv,_) ->
+            Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+        | _ -> false in
+      let residue_of a =
+        let k = bridge_lf_coeff a (fst residual) in
+        if not (Num.is_integer_num k) then None
+        else Some (fwd_mod_norm k modulus) in
+      let candidates = List.filter (fun a ->
+          is_binary_01 a &&
+          (match residue_of a with Some _ -> true | None -> false)) bad_atoms in
+      let ordered = fwd_pair_order_atoms tbl candidates in
+      let add_group a residue groups =
+        let rec go done_ = function
+          | [] -> List.rev ((residue,[a]) :: done_)
+          | (r,ats) :: rest ->
+              if Num.eq_num r residue then
+                List.rev_append done_ ((r, ats @ [a]) :: rest)
+              else go ((r,ats) :: done_) rest in
+        go [] groups in
+      let groups = List.fold_left (fun groups a ->
+          match residue_of a with
+          | Some r -> add_group a r groups
+          | None -> groups) [] ordered in
+      let derived = ref [] in
+      let ngroups = ref 0 in
+      List.iter (fun (_, ats) ->
+          if List.length !derived < fwd_pair_max_derived &&
+             !ngroups < fwd_pair_max_groups then begin
+            incr ngroups;
+            if List.length ats >= 1 && List.length ats <= fwd_pair_max_group then begin
+              let assignments = fwd_pair_assignments ats in
+              let refutations = ref [] in
+              let survivors = ref [] in
+              List.iter (fun assignment ->
+                  match fwd_pair_refute_assignment rows tbl assignment with
+                  | Some rth ->
+                      let vals = List.map snd assignment in
+                      refutations := (vals, rth) :: !refutations
+                  | None ->
+                      let vals = List.map snd assignment in
+                      let s = fwd_pair_sum_for_values vals in
+                      survivors := (vals, s) :: !survivors) assignments;
+              match !survivors with
+              | [] -> ()
+              | (_, s0) :: rest_surv ->
+                  let same_sum =
+                    List.for_all (fun (_,s) -> Num.eq_num s s0) rest_surv in
+                  if same_sum then begin
+                    match fwd_pair_prove_shared_sum rows tbl ats !refutations s0 with
+                    | Some(th,form) ->
+                        let dup = List.exists (fun f ->
+                            fwd_elim_forms_proportional f form) existing_forms ||
+                          List.exists (fun (_,f) ->
+                            fwd_elim_forms_proportional f form) !derived in
+                        if not dup then derived := (th,form) :: !derived
+                    | None -> ()
+                  end
+            end
+          end) groups;
+      List.rev !derived
+    with Failure _ -> []
+  end;;
+
+(* ------------------------------------------------------------------------- *)
 (* T11.127.7: carry-dataflow compression and limb-select recognition.        *)
 (*                                                                           *)
 (* The carry graph is built from the shape of the current linear rows only:  *)
@@ -5309,7 +5523,19 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                   (match try_binary_elimination () with
                    | Some res -> res
                    | None ->
-                   if root_branch && not !root_dump_written then begin
+                   (* T11.138: generic paired binary-atom inference.  Derives
+                      shared-sum facts (e.g. exactly-one carry pairs) from
+                      bounds propagation with kernel contradiction proofs,
+                      adds them as equality rows, and re-solves before any
+                      split is attempted. *)
+                   let pair_rows =
+                     try fwd_pair_infer_rows !rows_acc !tbl_ref residual pnum bad_atoms
+                     with Failure _ -> [] in
+                   if pair_rows <> [] then begin
+                     rows_acc := !rows_acc @ pair_rows;
+                     solve_residual !rows_acc !forced_acc !tbl_ref
+                   end else begin
+                   (if root_branch && not !root_dump_written then begin
                      root_dump_written := true;
                      let wrote =
                        fwd_root_dump ~atoms ~rows_acc:!rows_acc
@@ -5317,7 +5543,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                          ~split:split_cands ~residual ~tag:"root_state" in
                      if wrote && fwd_root_dump_only () then
                        failwith "FWD_ROOT_DUMP_ONLY"
-                   end;
+                   end);
                    match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
                        (match try_probe_restart () with
@@ -5362,7 +5588,8 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                  split_req := Some (a, lo_th, hi_th);
                                  failwith "FWD_SPLIT_BLOCKED"
                              | None -> uncertifiable ())
-                        | None -> uncertifiable ()))
+                        | None -> uncertifiable ())
+                   end)
             end else begin
               let bad_now = List.map fst bad in
               fwd_dump_refusal ~atoms ~rows_acc:!rows_acc

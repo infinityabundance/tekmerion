@@ -359,6 +359,106 @@ let () =
        (match ne_opt with Some th -> th | None -> ASSUME `F`) = None)
 ;;
 
+(* --- 5a3. Generic paired binary-atom inference (T11.138) ---------- *)
+
+let () =
+  let x = var "px" and y = var "py" and u = var "paux" and v = var "paux2" in
+  let z0 = i 0 and o1 = i 1 and mod5 = i 5 in
+  let bin_tbl vars =
+    List.concat (List.map (fun a ->
+      let lo = ASSUME (le (lit z0) a) in
+      let hi = ASSUME (le a (lit o1)) in
+      [(a, (Some(z0,lo), Some(o1,hi)))]) vars) in
+  let row_of_form form =
+    let (xs,c) = form in
+    let lhs = bridge_lf_term (xs, fwd_zero) in
+    let rhs = bridge_int_lit (Num.minus_num c) in
+    (ASSUME (mk_eq(lhs, rhs)), form) in
+  let tbl = bin_tbl [x;y;u;v] in
+  let rows = [
+    row_of_form ([(x, i 1); (u, i 1)], i (-1));
+    row_of_form ([(y, i 1); (v, i 1)], i (-1));
+    row_of_form ([(u, i 1); (v, i 1)], i (-1));
+  ] in
+  let residual = ([(x, i 2); (y, i 2); (u, i 5)], i 3) in
+  let allowed =
+    List.map (fun (th,_) -> concl th) rows @
+    List.concat (List.map (fun (_,(lo,hi)) ->
+      (match lo with Some(_,th) -> [concl th] | None -> []) @
+      (match hi with Some(_,th) -> [concl th] | None -> [])) tbl) in
+  let check_stamps name th =
+    check (name ^ ": stamps bounded")
+      (List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th)) in
+  let check_hyps allowed name th =
+    check (name ^ ": hypotheses from inputs only")
+      (List.for_all (fun h -> List.exists (aconv h) allowed) (hyp th)) in
+  let check_hyps_inputs = check_hyps allowed in
+  (match fwd_pair_refute_assignment rows tbl [(x,z0);(y,z0)] with
+   | Some th ->
+       let shape_ok = match concl th with
+         | Comb(Comb(Const("==>",_),_),_) -> true
+         | _ -> false in
+       check "pair: excluded (0,0) assignment refuted implication" shape_ok;
+       check_hyps_inputs "pair refute" th;
+       check_stamps "pair refute" th
+   | None -> check "pair: excluded (0,0) assignment refuted implication" false);
+  check "pair: feasible (0,1) assignment not refuted"
+    (fwd_pair_refute_assignment rows tbl [(x,z0);(y,o1)] = None);
+  let derived = fwd_pair_infer_rows rows tbl residual mod5 [x;y] in
+  check "pair: derives exactly one shared-sum row" (List.length derived = 1);
+  (match derived with
+   | [(th,form)] ->
+       check "pair: conclusion is x + y = 1"
+         (aconv (concl th) (mk_eq(mk_binop bridge_int_add_tm x y, lit o1)));
+       check "pair: form is x + y - 1"
+         (let (xs,c) = form in
+          Num.eq_num (bridge_lf_coeff x xs) (i 1) &&
+          Num.eq_num (bridge_lf_coeff y xs) (i 1) &&
+          List.length xs = 2 && Num.eq_num c (i (-1)));
+       check_hyps_inputs "pair derived" th;
+       check_stamps "pair derived" th;
+       check "pair: derived fact is not unconditional" (hyp th <> [])
+   | _ -> check "pair: conclusion is x + y = 1" false);
+  (* Singleton group forces u = 0. *)
+  let rows_u = [row_of_form ([(u, i 1); (v, i 1)], i 0)] in
+  let tbl_u = bin_tbl [u;v] in
+  let residual_u = ([(u, i 3)], i 0) in
+  let allowed_u =
+    List.map (fun (th,_) -> concl th) rows_u @
+    List.concat (List.map (fun (_,(lo,hi)) ->
+      (match lo with Some(_,th) -> [concl th] | None -> []) @
+      (match hi with Some(_,th) -> [concl th] | None -> [])) tbl_u) in
+  let derived_u = fwd_pair_infer_rows rows_u tbl_u residual_u mod5 [u] in
+  check "singleton: derives one forced-zero row" (List.length derived_u = 1);
+  (match derived_u with
+   | [(th,form)] ->
+       check "singleton: conclusion is u = 0"
+         (aconv (concl th) (mk_eq(u, lit z0)));
+       check "singleton: form is u"
+         (Num.eq_num (bridge_lf_coeff u (fst form)) (i 1) &&
+          List.length (fst form) = 1 && Num.eq_num (snd form) z0);
+       check_hyps allowed_u "singleton derived" th;
+       check_stamps "singleton derived" th
+   | _ -> check "singleton: conclusion is u = 0" false);
+  (* Unconstrained binary pair has no shared sum: no fact derived. *)
+  check "pair: free binary atoms derive no shared sum"
+    (fwd_pair_infer_rows [] (bin_tbl [x;y])
+       ([(x, i 2); (y, i 2)], i 3) mod5 [x;y] = []);
+  (* Width ordering: unbounded is widest, then finite widths descending. *)
+  let w1 = var "pw1" and w2 = var "pw2" and wtop = var "pwt" in
+  let tbl_w = [
+    (w1, (Some(z0, ASSUME (le (lit z0) w1)),
+          Some(o1, ASSUME (le w1 (lit o1)))));
+    (w2, (Some(z0, ASSUME (le (lit z0) w2)),
+          Some(i 3, ASSUME (le w2 (lit (i 3))))));
+  ] in
+  let order = fwd_pair_order_atoms tbl_w [w1; wtop; w2] in
+  check "pair: atom width order widest first (unbounded widest)"
+    (match order with
+     | [a;b;c] -> aconv a wtop && aconv b w2 && aconv c w1
+     | _ -> false)
+;;
+
 (* --- 5b. Bounded linear contradiction core ------------------------ *)
 
 let () =

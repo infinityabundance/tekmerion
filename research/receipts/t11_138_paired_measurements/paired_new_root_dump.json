@@ -1,0 +1,556 @@
+{
+  "authority": "exact BigInt/rational interval propagation and modular row algebra over a read-only committed branch dump; offline diagnostic mirror of tools/bridge_fwd_mont.ml fwd_pair_infer_rows, not a kernel verdict",
+  "candidate_modulus": {
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "criterion": {
+    "certificate_verification_all_ok": true,
+    "facts_derived": 6,
+    "met": true,
+    "modular_closure_closed": true,
+    "statement": "every excluded 0/1 assignment refuted by exact integer interval propagation, all surviving assignments share the derived sum, and exact modular closure over the extended rows verifies"
+  },
+  "facts_derived": 6,
+  "grouping": {
+    "groups": 6,
+    "groups_checked": 6,
+    "order": "bound width widest first; unbounded widest; ties by atom id",
+    "ordered_candidates": 12
+  },
+  "initial_bad_atoms": [
+    {
+      "atom": 64,
+      "name": "&(bitval carry_s198)"
+    },
+    {
+      "atom": 45,
+      "name": "&(bitval carry_s168)"
+    },
+    {
+      "atom": 27,
+      "name": "&(bitval carry_s138)"
+    },
+    {
+      "atom": 7,
+      "name": "&(bitval carry_s108)"
+    },
+    {
+      "atom": 100,
+      "name": "&(bitval carry_s78)"
+    },
+    {
+      "atom": 81,
+      "name": "&(bitval carry_s48)"
+    },
+    {
+      "atom": 57,
+      "name": "&(bitval carry_s187)"
+    },
+    {
+      "atom": 39,
+      "name": "&(bitval carry_s157)"
+    },
+    {
+      "atom": 21,
+      "name": "&(bitval carry_s127)"
+    },
+    {
+      "atom": 114,
+      "name": "&(bitval carry_s97)"
+    },
+    {
+      "atom": 93,
+      "name": "&(bitval carry_s67)"
+    },
+    {
+      "atom": 75,
+      "name": "&(bitval carry_s37)"
+    }
+  ],
+  "mode": "paired_carry",
+  "modular_closure_direct": {
+    "all_coefficients_and_constant_divisible": true,
+    "available": true,
+    "basis_dimension": 196,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 26,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 284,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    },
+    "closed": true,
+    "exact_recomputation_identity": true,
+    "multiplier_count": 6,
+    "multipliers": [
+      {
+        "centered_mod_modulus": "2135987036418233318804808348297974416088651824397828586421205484012254224667361829998855886733312",
+        "multiplier": "2135987036418233318804808348297974416088651824397828586421205484012254224667361829998855886733312",
+        "origin": "working_row:278",
+        "row_id": 278,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "115792089264276142090721624801893421303298994787994962092745248076792575557632",
+        "multiplier": "115792089264276142090721624801893421303298994787994962092745248076792575557632",
+        "origin": "working_row:279",
+        "row_id": 279,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "6277101736848182401166692341332123086322820870600132657152",
+        "multiplier": "6277101736848182401166692341332123086322820870600132657152",
+        "origin": "working_row:280",
+        "row_id": 280,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "340282367000166625977638945021017194497",
+        "multiplier": "340282367000166625977638945021017194497",
+        "origin": "working_row:281",
+        "row_id": 281,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-9173994461824299010522373498813326057016707842064142870855392903561812018905262760116949630663922240454656",
+        "multiplier": "-9173994461824299010522373498813326057016707842064142870855392903561812018905262760116949630663922240454656",
+        "origin": "working_row:282",
+        "row_id": 282,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+        "multiplier": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+        "origin": "working_row:283",
+        "row_id": 283,
+        "row_scale_for_integerisation": "1"
+      }
+    ],
+    "multipliers_emitted": 6,
+    "new_residual_atom_count": 26,
+    "new_residual_bad_count": 0,
+    "new_residual_binary_bad_atoms": [],
+    "new_residual_binary_bad_count": 0,
+    "new_residual_constant": "-4562440617622195218888502007173395858980546644128092314814925594445659143486847527503289743051660244710990725834527511637921644137606143691679878237722138177152685868303451892922527489256849406",
+    "row_reduction_failures": 0,
+    "rows": 284,
+    "status": "closed_by_exact_modular_row_combination"
+  },
+  "paired_facts": [
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 7,
+          "name": "&(bitval carry_s108)"
+        },
+        {
+          "atom": 114,
+          "name": "&(bitval carry_s97)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "2135987036418233318804808348297974416088651824397828586421205484012254224667361829998855886733312",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 7,
+            "coefficient": "1",
+            "name": "&(bitval carry_s108)"
+          },
+          {
+            "atom": 114,
+            "coefficient": "1",
+            "name": "&(bitval carry_s97)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 21,
+          "name": "&(bitval carry_s127)"
+        },
+        {
+          "atom": 27,
+          "name": "&(bitval carry_s138)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "115792089264276142090721624801893421303298994787994962092745248076792575557632",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 21,
+            "coefficient": "1",
+            "name": "&(bitval carry_s127)"
+          },
+          {
+            "atom": 27,
+            "coefficient": "1",
+            "name": "&(bitval carry_s138)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 39,
+          "name": "&(bitval carry_s157)"
+        },
+        {
+          "atom": 45,
+          "name": "&(bitval carry_s168)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "6277101736848182401166692341332123086322820870600132657152",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 39,
+            "coefficient": "1",
+            "name": "&(bitval carry_s157)"
+          },
+          {
+            "atom": 45,
+            "coefficient": "1",
+            "name": "&(bitval carry_s168)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 57,
+          "name": "&(bitval carry_s187)"
+        },
+        {
+          "atom": 64,
+          "name": "&(bitval carry_s198)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "340282367000166625977638945021017194497",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 57,
+            "coefficient": "1",
+            "name": "&(bitval carry_s187)"
+          },
+          {
+            "atom": 64,
+            "coefficient": "1",
+            "name": "&(bitval carry_s198)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 75,
+          "name": "&(bitval carry_s37)"
+        },
+        {
+          "atom": 81,
+          "name": "&(bitval carry_s48)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "39402006187220484750454741089621240306266413213448738825884150533390328867935058310142003328141988371197684732657663",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 75,
+            "coefficient": "1",
+            "name": "&(bitval carry_s37)"
+          },
+          {
+            "atom": 81,
+            "coefficient": "1",
+            "name": "&(bitval carry_s48)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 93,
+          "name": "&(bitval carry_s67)"
+        },
+        {
+          "atom": 100,
+          "name": "&(bitval carry_s78)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 93,
+            "coefficient": "1",
+            "name": "&(bitval carry_s67)"
+          },
+          {
+            "atom": 100,
+            "coefficient": "1",
+            "name": "&(bitval carry_s78)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "rows_summary": {
+    "rows_added": 6,
+    "rows_after": 284,
+    "rows_before": 278
+  },
+  "schema": "tekmerion.paired-carry-inference/1",
+  "source": {
+    "bytes": 55699,
+    "file": "tests/fixtures/t11_138/root_new_dump.txt",
+    "header": {
+      "bad": "12",
+      "forced": "20",
+      "n_atoms": "297",
+      "n_bounds": "594",
+      "n_rows": "278",
+      "split": "12",
+      "tag": "root_state"
+    },
+    "sha256": "f53e33f00d2ef21c868087652a88526a75fb303c9c63e32000e8d1b3b7c50428"
+  }
+}

@@ -3142,6 +3142,15 @@ pub enum EliminationMode {
     /// right side is negative (Farkas-style certificate). If no contradiction
     /// is found the result is reported as no-certificate, never as feasible.
     LinearInfeasibility,
+    /// T11.138 generic paired binary-atom inference: leftover residual atoms
+    /// with certified 0/1 bounds are grouped by their residual coefficient
+    /// modulo the candidate modulus (atoms ordered widest bound first); for
+    /// each group of at most four atoms every 0/1 assignment is tested by
+    /// exact integer interval propagation with the values pinned. If all
+    /// surviving assignments share the same sum, that shared sum is emitted
+    /// as an equality row and modular closure is re-run over the extended
+    /// row system.
+    PairedCarry,
 }
 
 impl EliminationMode {
@@ -3152,6 +3161,7 @@ impl EliminationMode {
             EliminationMode::ModularClosure => "modular_closure",
             EliminationMode::JointBinary => "joint_binary",
             EliminationMode::LinearInfeasibility => "linear_infeasibility",
+            EliminationMode::PairedCarry => "paired_carry",
         }
     }
 }
@@ -7775,6 +7785,301 @@ fn run_joint_binary_experiment(
     ]))
 }
 
+// ---------------------------------------------------------------------------
+// T11.138: generic paired binary-atom inference (offline mirror)
+// ---------------------------------------------------------------------------
+
+fn paired_is_binary_01(bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>, atom: i64) -> bool {
+    match bounds.get(&atom) {
+        Some((Some(lo), Some(hi))) => lo.is_zero() && f_is_one(hi),
+        _ => false,
+    }
+}
+
+fn paired_bound_width(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atom: i64,
+) -> (bool, Frac) {
+    match bounds.get(&atom) {
+        Some((Some(lo), Some(hi))) => (false, hi.sub(lo)),
+        _ => (true, fzero()),
+    }
+}
+
+fn paired_atom_order(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    atoms: &[i64],
+) -> Vec<i64> {
+    let mut out = atoms.to_vec();
+    out.sort_by(|a, b| {
+        let (ua, wa) = paired_bound_width(bounds, *a);
+        let (ub, wb) = paired_bound_width(bounds, *b);
+        match (ua, ub) {
+            (true, true) => a.cmp(b),
+            (true, false) => std::cmp::Ordering::Less,
+            (false, true) => std::cmp::Ordering::Greater,
+            (false, false) => wb.cmp(&wa).then_with(|| a.cmp(b)),
+        }
+    });
+    out
+}
+
+fn paired_assignment_values(k: usize) -> Vec<Vec<u8>> {
+    (0..(1usize << k))
+        .map(|mask| (0..k).map(|i| ((mask >> i) & 1) as u8).collect())
+        .collect()
+}
+
+fn paired_assignment_json(values: &[u8], sum: i64) -> Json {
+    Json::object([
+        (
+            "values",
+            Json::Arr(values.iter().map(|v| Json::UInt(*v as u64)).collect()),
+        ),
+        ("sum", Json::Int(sum)),
+    ])
+}
+
+fn run_paired_carry_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+    residual: &Row,
+    modulus: &BigInt,
+    bad_set: &BTreeSet<i64>,
+    config: &EliminationConfig,
+) -> Result<Json, BranchExplainError> {
+    let names = parsed_display_names(parsed);
+    let mut rows = parsed.rows.clone();
+    let bounds = prepared_bounds(parsed);
+    let initial_class = classify_residual(parsed, residual, bad_set, Some(modulus), &rows);
+    let mut candidates: Vec<i64> = Vec::new();
+    for atom in initial_class.bad_atoms.iter() {
+        if !paired_is_binary_01(&bounds, *atom) {
+            continue;
+        }
+        if let Some(coeff) = residual.0.get(*atom) {
+            if f_is_integer(coeff) && !coeff.is_zero() {
+                candidates.push(*atom);
+            }
+        }
+    }
+    let ordered = paired_atom_order(&bounds, &candidates);
+    let mut groups: Vec<(BigInt, Vec<i64>)> = Vec::new();
+    for atom in ordered {
+        let coeff = residual.0.get(atom).cloned().unwrap_or_else(fzero);
+        let residue = coeff.numerator().floor_mod(modulus);
+        if let Some((_, atoms)) = groups.iter_mut().find(|(r, _)| *r == residue) {
+            atoms.push(atom);
+        } else {
+            groups.push((residue, vec![atom]));
+        }
+    }
+    let mut facts_json: Vec<Json> = Vec::new();
+    let mut new_rows: Vec<Row> = Vec::new();
+    let mut groups_checked = 0usize;
+    let mut facts_derived = 0usize;
+    for (residue, group) in groups.iter() {
+        if groups_checked >= 16 || facts_derived >= 16 {
+            break;
+        }
+        if group.is_empty() || group.len() > 4 {
+            continue;
+        }
+        groups_checked += 1;
+        let assignments = paired_assignment_values(group.len());
+        let mut excluded: Vec<(Vec<u8>, i64)> = Vec::new();
+        let mut survivors: Vec<(Vec<u8>, i64)> = Vec::new();
+        for values in assignments.iter() {
+            let mut pinned = bounds.clone();
+            for (atom, v) in group.iter().zip(values.iter()) {
+                let fv = Frac::from_i64(*v as i64);
+                pinned.insert(*atom, (Some(fv.clone()), Some(fv)));
+            }
+            let sum: i64 = values.iter().map(|v| *v as i64).sum();
+            match propagate_bounds(&rows, pinned) {
+                None => excluded.push((values.clone(), sum)),
+                Some(_) => survivors.push((values.clone(), sum)),
+            }
+        }
+        if survivors.is_empty() {
+            continue;
+        }
+        let shared = survivors[0].1;
+        if survivors.iter().any(|(_, s)| *s != shared) {
+            continue;
+        }
+        let mut terms = Terms::new();
+        for atom in group.iter() {
+            terms.set_raw(*atom, fone());
+        }
+        let row: Row = (terms, fint(-shared));
+        if new_rows
+            .iter()
+            .any(|r| r.0.eq_content(&row.0) && r.1 == row.1)
+        {
+            continue;
+        }
+        new_rows.push(row.clone());
+        facts_derived += 1;
+        facts_json.push(Json::object([
+            (
+                "atoms",
+                Json::Arr(
+                    group
+                        .iter()
+                        .map(|a| joint_atom_ref(&names, *a))
+                        .collect(),
+                ),
+            ),
+            (
+                "coefficient_residue_mod_modulus",
+                Json::Str(residue.to_string()),
+            ),
+            ("group_size", Json::UInt(group.len() as u64)),
+            (
+                "assignments_total",
+                Json::UInt((1usize << group.len()) as u64),
+            ),
+            (
+                "excluded_assignments",
+                Json::Arr(
+                    excluded
+                        .iter()
+                        .map(|(v, s)| paired_assignment_json(v, *s))
+                        .collect(),
+                ),
+            ),
+            (
+                "surviving_assignments",
+                Json::Arr(
+                    survivors
+                        .iter()
+                        .map(|(v, s)| paired_assignment_json(v, *s))
+                        .collect(),
+                ),
+            ),
+            ("shared_sum", Json::Int(shared)),
+            (
+                "strategy",
+                Json::Str(
+                    "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned"
+                        .to_string(),
+                ),
+            ),
+            ("row", joint_row_json(&row, &names)),
+            (
+                "premise_note",
+                Json::Str(
+                    "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis"
+                        .to_string(),
+                ),
+            ),
+        ]));
+    }
+    let rows_before = rows.len();
+    rows.extend(new_rows.iter().cloned());
+    let closure = modular_closure_solve(parsed, &names, &rows, residual, modulus, config)?;
+    let closure_closed = modular_closure_verified_closed(&closure);
+    let certificate_all_ok = closure
+        .get("certificate_verification")
+        .and_then(|v| v.get("all_ok"))
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let criterion_met = closure_closed && certificate_all_ok;
+    Ok(Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.paired-carry-inference/1".to_string()),
+        ),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::object(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::Str(v.clone()))),
+                    ),
+                ),
+            ]),
+        ),
+        ("mode", Json::Str("paired_carry".to_string())),
+        (
+            "candidate_modulus",
+            Json::object([("value", Json::Str(modulus.to_string()))]),
+        ),
+        (
+            "initial_bad_atoms",
+            Json::Arr(
+                initial_class
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(&names, *atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "grouping",
+            Json::object([
+                ("ordered_candidates", Json::UInt(candidates.len() as u64)),
+                ("groups", Json::UInt(groups.len() as u64)),
+                ("groups_checked", Json::UInt(groups_checked as u64)),
+                (
+                    "order",
+                    Json::Str("bound width widest first; unbounded widest; ties by atom id".to_string()),
+                ),
+            ]),
+        ),
+        (
+            "paired_facts",
+            Json::Arr(facts_json),
+        ),
+        ("facts_derived", Json::UInt(facts_derived as u64)),
+        (
+            "rows_summary",
+            Json::object([
+                ("rows_before", Json::UInt(rows_before as u64)),
+                ("rows_added", Json::UInt(new_rows.len() as u64)),
+                ("rows_after", Json::UInt(rows.len() as u64)),
+            ]),
+        ),
+        ("modular_closure_direct", closure),
+        (
+            "criterion",
+            Json::object([
+                (
+                    "statement",
+                    Json::Str(
+                        "every excluded 0/1 assignment refuted by exact integer interval propagation, all surviving assignments share the derived sum, and exact modular closure over the extended rows verifies"
+                            .to_string(),
+                    ),
+                ),
+                ("facts_derived", Json::UInt(facts_derived as u64)),
+                ("modular_closure_closed", Json::Bool(closure_closed)),
+                (
+                    "certificate_verification_all_ok",
+                    Json::Bool(certificate_all_ok),
+                ),
+                ("met", Json::Bool(criterion_met)),
+            ]),
+        ),
+        (
+            "authority",
+            Json::Str(
+                "exact BigInt/rational interval propagation and modular row algebra over a read-only committed branch dump; offline diagnostic mirror of tools/bridge_fwd_mont.ml fwd_pair_infer_rows, not a kernel verdict"
+                    .to_string(),
+            ),
+        ),
+    ]))
+}
+
 pub fn run_branch_elimination_experiment(
     path: &Path,
     config: &EliminationConfig,
@@ -7915,6 +8220,26 @@ pub fn run_branch_elimination_experiment(
                 &parsed,
                 &base_residual,
                 p,
+                config,
+            );
+        }
+        EliminationMode::PairedCarry => {
+            let Some(p) = modulus.as_ref() else {
+                return Err(BranchExplainError::new(
+                    "refused",
+                    "paired-carry-no-modulus",
+                    "paired binary-atom inference requires a candidate modulus from the residual",
+                )
+                .with_file(path));
+            };
+            return run_paired_carry_experiment(
+                path,
+                &bytes,
+                &digest,
+                &parsed,
+                &base_residual,
+                p,
+                &bad_set,
                 config,
             );
         }
