@@ -615,6 +615,27 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 split conditions as atoms: generic conditional-select
+  linearisation (2026-12-24g).** `tools/bridge_fwd_mont.ml` no longer calls
+  `BRIDGE_SPLIT_CONDITIONS_KEEP_TAC` up front: constant-branch conditionals
+  `&(val(if c then x else y))` are rewritten by proved lemmas to
+  `&(val y) + &(bitval c)*(&(val x)-&(val y))` (bitval 0/1 atom kept; `~t`
+  via `FWD_BITVAL_NOT`; nested `word_not` resolved recursively), with closed
+  rewrite theorems embedded in assumptions and `w_eq_int_th` and no
+  branch-local fact asserted. A residual condition bitval triggers a lazy
+  word-level condition split where conditionals are still visible; refinement
+  occurs only on solver failure and `fwd_split_limit=4` stays fail-closed.
+  Generic only; no target/modulus/literal/atom-name special cases. Selftest
+  `checks=434 failures=0`; Rust 8b 9/9, 8e 9/9, 8f memory_ledger 22/22, 8d 16
+  passed/1 pre-existing failure, `t11_138` 5/5+5/5. `dev_real_p384` is
+  kernel-checked with 3 outer branches/completions (was 4;
+  `conclusion_sha256=0a8ded2b…`). Development `tomont_p384` remains unproved
+  in the bounded 1800 s run: timeout at 104 outer branches / 66 completions,
+  no verdict; the expected branch collapse (~12 or fewer) was not achieved
+  (blocker: round-wise/non-constant-select decomposition; signed binary-product
+  lemma proved but not wired). Development-only; coverage unchanged
+  (279/898). Receipt
+  [`t11_138_split_conditions_as_atoms.md`](research/receipts/t11_138_split_conditions_as_atoms.md).
 - **T11.138 branch-cost reduction, generic caching and live development
   `tomont_p384` kernel verdict (2026-12-24f).** `tools/bridge_fwd_mont.ml`
   adds bounded content-addressed caches keyed by exact goal/premise/row

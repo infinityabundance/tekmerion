@@ -2535,6 +2535,58 @@ let FWD_BINARY_PRODUCT_LEMMA = prove
         ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FWD_BINARY_PRODUCT_ONE THEN
         ASM_REWRITE_TAC[] ] ]);;
 
+(* T11.138 split conditions as atoms: generic conditional-select and signed
+   binary-product lemmas.  The conditional identity keeps `bitval c` as an
+   integer 0/1 atom; the signed product lemma bounds `z = b * v` for either
+   sign of a bounded difference `v`.  All are pure INT proofs, no new rules. *)
+let FWD_BITVAL_INT_CASES = prove
+ (`!(b:bool). (&(bitval b):int = &0) \/ (&(bitval b):int = &1)`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN
+  CONV_TAC INT_REDUCE_CONV);;
+let FWD_INT_VAL_COND = prove
+ (`!(c:bool) (x:N word) (y:N word).
+     &(val(if c then x else y)):int = if c then &(val x) else &(val y)`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[COND_CLAUSES; BITVAL_CLAUSES]);;
+let FWD_INT_COND_LINEAR = prove
+ (`!(c:bool) (a:int) (d:int).
+     (if c then a else d):int = d + &(bitval c) * (a - d)`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[COND_CLAUSES; BITVAL_CLAUSES] THEN
+  CONV_TAC INT_RING);;
+let FWD_INT_VAL_COND_SELECT = prove
+ (`!(c:bool) (x:N word) (y:N word).
+     &(val(if c then x else y)):int =
+       &(val y) + &(bitval c) * (&(val x) - &(val y))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[FWD_INT_VAL_COND; FWD_INT_COND_LINEAR]);;
+let FWD_INT_DIFF_BOUNDS = prove
+ (`!(m:int) (x:int) (y:int).
+     &0 <= x /\ x <= m /\ &0 <= y /\ y <= m ==>
+     --m <= x - y /\ x - y <= m`,
+  REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN ASSUME_TAC) THEN
+  ASM_INT_ARITH_TAC);;
+let FWD_BINARY_PRODUCT_SIGNED = prove
+ (`!(b:int) (v:int) (z:int) (m:int).
+     (b = &0 \/ b = &1) /\ --m <= v /\ v <= m /\ z = b * v ==>
+     --(m * b) <= z /\ z <= m * b /\
+     v - m * (&1 - b) <= z /\ z <= v + m * (&1 - b)`,
+  REPEAT GEN_TAC THEN DISCH_THEN (CONJUNCTS_THEN ASSUME_TAC) THEN
+  DISJ_CASES_TAC (ASSUME `(b:int) = &0 \/ b = &1`) THENL
+   [ SUBST_ALL_TAC (ASSUME `(b:int) = &0`) THEN
+     SUBGOAL_THEN `z:int = &0` SUBST_ALL_TAC THENL
+      [ ASM_REWRITE_TAC[INT_MUL_LZERO] ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[INT_MUL_LZERO; INT_NEG_0; INT_SUB_REFL;
+                     INT_SUB_RZERO; INT_ADD_RID; INT_ADD_LID; INT_MUL_RID] THEN
+     ASM_INT_ARITH_TAC ;
+     SUBST_ALL_TAC (ASSUME `(b:int) = &1`) THEN
+     SUBGOAL_THEN `z:int = v` SUBST_ALL_TAC THENL
+      [ ASM_REWRITE_TAC[INT_MUL_LID] ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[INT_MUL_LID; INT_SUB_REFL; INT_SUB_RZERO;
+                     INT_ADD_RID] THEN
+     ASM_INT_ARITH_TAC ]);;
+
 (* Build the exact two-value disjunction `target = lit a \/ target = lit(a+1)`
    from the width-one bound theorems, using the proved adjacent case rule.
    This is the offset-binary split rule (z = target - a in {0,1}); the
@@ -6201,6 +6253,227 @@ let fwd_linearise_decoded rows atoms tbl0 =
   (base_rows, rows, atoms, tbl_final, mask_records,
    refused1 @ refused2 @ neg_refused);;
 
+(* T11.138: generic conditional-select linearisation for the decoded route.
+   Every conditional `&(val (if c then x else y))` with constant branches is
+   rewritten into the linear form `&(val y) + &(bitval c) * (&(val x) -
+   &(val y))` (the `bitval c` 0/1 atom is kept).  A negated condition `~t`
+   also gets its bitval-complement link `&(bitval(~t)) = &1 - &(bitval t)` via
+   the proved `FWD_BITVAL_NOT` lemma.  Nothing inspects a target, modulus,
+   literal or atom name; an unsupported conditional shape refuses fail-closed
+   (the decoded tactic then falls back to the lazy word-level condition split,
+   where the signed binary-product lemma `FWD_BINARY_PRODUCT_SIGNED` bounds
+   any non-constant branch difference). *)
+
+let fwd_cond_word_has_condition w =
+  find_terms is_cond w <> [];;
+
+let fwd_cond_int_simp_conv tm =
+  let rec go t =
+    if is_comb t then begin
+      let th = MK_COMB(go (rator t), go (rand t)) in
+      let t' = rand (concl th) in
+      let th2 =
+        try BRIDGE_VAL_WORD_CONV t'
+        with Failure _ ->
+          (try
+             if type_of t' = `:int` && frees t' = [] then begin
+               let r = INT_REDUCE_CONV t' in
+               if aconv (rand (concl r)) t' then REFL t' else r
+             end else REFL t'
+           with _ -> REFL t')
+      in TRANS th th2
+    end else if is_abs t then
+      let (v,b) = dest_abs t in ABS v (go b)
+    else
+      try BRIDGE_VAL_WORD_CONV t
+      with Failure _ ->
+        (try
+           if type_of t = `:int` && frees t = [] then begin
+             let r = INT_REDUCE_CONV t in
+             if aconv (rand (concl r)) t then REFL t else r
+           end else REFL t
+         with _ -> REFL t)
+  in go tm;;
+
+let fwd_val_word_int_eq w =
+  let atom = fwd_mk_int_val_atom w in
+  let vth = BRIDGE_VAL_WORD_CONV (rand atom) in
+  AP_TERM bridge_int_of_num_tm vth;;
+
+let fwd_cond_bitval_tm c =
+  mk_comb(bridge_int_of_num_tm, mk_comb(`bitval:bool->num`, c));;
+
+(* Condition bit-valued atoms introduced by the conditional linearisation.  A
+   lazy split prefers one of these atoms when the solver leaves it residual;
+   the list is cleared with the other per-attempt scratch state. *)
+let fwd_cond_b_atom c =
+  let t = match c with
+    | Comb(Const("~",_), t) when type_of t = fwd_bool_ty -> t
+    | _ -> c in
+  fwd_cond_bitval_tm t;;
+let fwd_cond_b_atoms : term list ref = ref [];;
+let fwd_cond_b_map : (term * term) list ref = ref [];;
+let fwd_cond_record_b c =
+  let atom = fwd_cond_b_atom c in
+  if not (List.exists (aconv atom) !fwd_cond_b_atoms) then
+    fwd_cond_b_atoms := !fwd_cond_b_atoms @ [atom];
+  if not (List.exists (fun (a,_) -> aconv a atom) !fwd_cond_b_map) then
+    fwd_cond_b_map := !fwd_cond_b_map @ [(atom, c)];;
+
+(* Set when the solver leaves a condition bit-valued atom residual at the top
+   level of a close attempt.  The decoded tactic catches the tagged failure
+   and performs the lazy condition split at the point where conditionals are
+   still visible in the word-level assumptions, so the branch facts also drive
+   the existing word-mask rewrites. *)
+let fwd_cond_request : term option ref = ref None;;
+
+let fwd_cond_eliminate_term tm =
+  let cache = ref [] in
+  let cache_find a =
+    try Some (snd (List.find (fun (a',_) -> aconv a' a) !cache))
+    with Not_found -> None in
+  let cache_add a eqth rhs =
+    if cache_find a = None then cache := !cache @ [(a,(eqth,rhs))] in
+  let rec process_word w =
+    if not (fwd_cond_word_has_condition w) then ()
+    else if is_cond w then begin
+      let (c,(x,y)) = dest_cond w in
+      fwd_cond_record_b c;
+      let atom = fwd_mk_int_val_atom w in
+      if cache_find atom = None then begin
+        if type_of x <> type_of y then
+          failwith "FWD_COND_REFUSED: conditional branches have distinct word widths";
+        let bits = bridge_word_width (type_of x) in
+        let lem0 = INST_TYPE [bridge_finty bits, `:N`] FWD_INT_VAL_COND_SELECT in
+        let eq0 = ISPECL [c; x; y] lem0 in
+        let xc = fwd_dest_word_const x and yc = fwd_dest_word_const y in
+        let eq_final =
+          match xc, yc with
+          | Some nx, Some ny ->
+              let hx = fwd_val_word_int_eq x and hy = fwd_val_word_int_eq y in
+              let rhs0 = rand (concl eq0) in
+              let rw = REWRITE_CONV [hx; hy] rhs0 in
+              let rhs1 = rand (concl rw) in
+              let xlit = bridge_int_lit nx and ylit = bridge_int_lit ny in
+              let dlit = bridge_int_lit (Num.sub_num nx ny) in
+              let hlit = prove(mk_eq(mk_binop bridge_int_sub_tm xlit ylit, dlit),
+                               CONV_TAC INT_REDUCE_CONV) in
+              let rw2 = REWRITE_CONV [hlit] rhs1 in
+              let eqc = TRANS eq0 (TRANS rw rw2) in
+              (match c with
+               | Comb(Const("~",_), t) when type_of t = fwd_bool_ty ->
+                   let link = ISPEC t FWD_BITVAL_NOT in
+                   let rc = rand (concl eqc) in
+                   let rl = REWRITE_CONV [link] rc in
+                   TRANS eqc rl
+               | _ -> eqc)
+          | _ ->
+              failwith ("FWD_COND_NONCONSTANT: conditional difference is not constant: " ^
+                        string_of_term w)
+        in
+        let rhs = rand (concl eq_final) in
+        cache_add atom eq_final rhs;
+        process_word x;
+        process_word y
+      end
+    end else begin
+      match w with
+      | Comb(Const("word_not",_), w0) ->
+          let atom = fwd_mk_int_val_atom w in
+          if cache_find atom = None then begin
+            let bits = bridge_word_width (type_of w0) in
+            let lem0 = fwd_norm_word_th
+                (INST_TYPE [bridge_finty bits, `:N`] FWD_VAL_WORD_NOT) in
+            let eq0 = ISPEC w0 lem0 in
+            let rhs0 = rand (concl eq0) in
+            let simp = fwd_cond_int_simp_conv rhs0 in
+            let eq_final = TRANS eq0 simp in
+            let rhs = rand (concl eq_final) in
+            cache_add atom eq_final rhs;
+            process_word w0
+          end
+      | _ ->
+          failwith ("FWD_COND_REFUSED: unsupported word operation containing a condition: " ^
+                    string_of_term w)
+    end
+  in
+  let keys = find_terms (fun t ->
+      match fwd_dest_val_word_atom t with
+      | Some w -> fwd_cond_word_has_condition w
+      | None -> false) tm in
+  List.iter (fun a ->
+      match fwd_dest_val_word_atom a with
+      | Some w -> if cache_find a = None then process_word w
+      | None -> ()) keys;
+  (* Resolve a term by substituting every cached conditional atom with its
+     linear definition, recursing through the definition's right-hand side so
+     nested conditionals (for example `word_not (if ...)`) disappear as well.
+     Each cache entry's right-hand side refers only to strictly smaller word
+     terms, so the recursion terminates. *)
+  let rec resolve t =
+    match cache_find t with
+    | Some (eq, rhs) ->
+        let rw = resolve rhs in
+        TRANS eq rw
+    | None ->
+        if is_comb t then MK_COMB(resolve (rator t), resolve (rand t))
+        else if is_abs t then
+          let (v,b) = dest_abs t in ABS v (resolve b)
+        else REFL t
+  in
+  let rw = resolve tm in
+  let tm' = rand (concl rw) in
+  let rec covered t =
+    if is_cond t then false
+    else if cache_find t <> None then false
+    else if is_comb t then covered (rator t) && covered (rand t)
+    else if is_abs t then covered (rand t)
+    else true
+  in
+  if not (covered tm') then
+    failwith "FWD_COND_REFUSED: unhandled conditional remained after linearisation";
+  let facts =
+    List.fold_left (fun acc (a,_) ->
+        let th = resolve a in
+        let c = concl th in
+        if List.exists (fun th' -> aconv (concl th') c) acc then acc
+        else acc @ [th]) [] !cache in
+  (tm', rw, facts);;
+
+(* Outermost conditional terms only: a conditional nested in a branch need
+   only be considered once the enclosing branch is chosen. *)
+let rec fwd_cond_outermost tm acc =
+  if is_cond tm then tm :: acc
+  else if is_comb tm then
+    fwd_cond_outermost (rand tm) (fwd_cond_outermost (rator tm) acc)
+  else if is_abs tm then fwd_cond_outermost (rand tm) acc
+  else acc;;
+
+let fwd_cond_select_is_constant tm =
+  let (_,(x,y)) = dest_cond tm in
+  match fwd_dest_word_const x, fwd_dest_word_const y with
+  | Some _, Some _ -> true
+  | _ -> false;;
+
+let fwd_pick_nonconst_condition asl w =
+  let terms =
+    List.rev (fwd_cond_outermost w []) @
+    List.concat (List.map (fun (_,th) ->
+        List.rev (fwd_cond_outermost (concl th) [])) asl) in
+  match List.find_opt (fun ct -> not (fwd_cond_select_is_constant ct)) terms with
+  | Some ct -> let (c,_) = dest_cond ct in Some c
+  | None -> None;;
+
+let fwd_keep_split_tac c : tactic =
+  let truerule = ASSUME c
+  and falserule = EQF_INTRO (ASSUME (mk_neg c)) in
+  let close rule fact =
+    RULE_ASSUM_TAC(REWRITE_RULE[rule; COND_CLAUSES; BITVAL_CLAUSES]) THEN
+    CONV_TAC(REWRITE_CONV[rule; COND_CLAUSES; BITVAL_CLAUSES]) THEN
+    ASSUME_TAC fact in
+  ASM_CASES_TAC c THENL
+    [close truerule (ASSUME c); close falserule (ASSUME (mk_neg c))];;
+
 let fwd_expand_bignum_int w_num =
   let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
   let eq = AP_TERM `int_of_num:num->int` w_conv in
@@ -6395,6 +6668,18 @@ let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->
 let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let (rterm, rnum, operand, pterm, pnum, w_num) = fwd_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = fwd_expand_bignum_int w_num in
+  let (w_int_tm, w_cond_th, _) = fwd_cond_eliminate_term w_int_tm in
+  let w_eq_int_th = TRANS w_eq_int_th w_cond_th in
+  (* Conditional atoms are rewritten into linear combinations of existing
+     atoms; the rewrite theorem is closed and is embedded in each transformed
+     assumption and in `w_eq_int_th`, so no branch-local fact is asserted. *)
+  let asl_lin =
+    List.map (fun (name,th) ->
+        let t = concl th in
+        if find_terms is_cond t = [] then (name, th)
+        else
+          let (t', eqth, _) = fwd_cond_eliminate_term t in
+          (name, EQ_MP eqth th)) asl in
   let w_form = match bridge_lf_of_term w_int_tm with
     | Some f -> f
     | None -> failwith "FWD_REAL: cannot linearise written bignum" in
@@ -6406,7 +6691,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
     fwd_timeout_reset ();
     let final_th =
       try
-        let asl_cur = asl @ extra in
+        let asl_cur = asl_lin @ extra in
         let bool_rows = fwd_bool_fact_rows asl_cur in
         let ineq_ths = fwd_ineq_ths asl_cur in
         let rows = fwd_initial_rows asl_cur @ bool_rows in
@@ -6757,6 +7042,44 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       (List.length !refused) (List.length bad)
                       (String.concat ", " (List.map string_of_term bad_atoms))
                       (List.hd (List.rev !refused))) in
+                  let cond_lazy_pick () =
+                    let split_fixed a =
+                      List.exists (fun (_,th) ->
+                          let t = concl th in
+                          is_eq t && aconv (lhand t) a) extra in
+                    let pick a =
+                      let (lo_opt, hi_opt) = fwd_tbl_find !tbl_ref a in
+                      match fwd_cert_split_info lo_opt hi_opt with
+                      | Some(base, lo_th, hi_th) ->
+                          ignore base;
+                          Some (a, lo_th, hi_th)
+                      | None -> None in
+                    let rec go = function
+                      | [] -> None
+                      | a :: rest ->
+                          if List.exists (aconv a) !fwd_cond_b_atoms &&
+                             List.exists (aconv a) bad_atoms &&
+                             not (split_fixed a) then
+                            (match pick a with Some r -> Some r | None -> go rest)
+                          else go rest in
+                    go !fwd_cond_b_atoms in
+                  let cond_tactic_split () =
+                    match cond_lazy_pick () with
+                    | Some (a, _, _) when extra = [] ->
+                        (match List.find_opt (fun (a', _) -> aconv a' a)
+                                 !fwd_cond_b_map with
+                         | Some (_, c) -> Some c
+                         | None -> None)
+                    | _ -> None in
+                  let raise_cond_split c =
+                    fwd_cond_request := Some c;
+                    failwith "FWD_COND_SPLIT_REQUEST" in
+                  let lazy_cond_split () =
+                    match cond_lazy_pick () with
+                    | Some (a, lo_th, hi_th) ->
+                        split_req := Some (a, lo_th, hi_th);
+                        failwith "FWD_SPLIT_BLOCKED"
+                    | None -> () in
                   fwd_timeout_tick ();
                   (match try_binary_elimination () with
                    | Some res -> res
@@ -6819,28 +7142,39 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            (try_contra ();
-                             fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
-                               ~tbl:!tbl_ref ~forced:!forced_acc
-                               ~bad:bad_atoms
-                               ~split:(List.filter fwd_elim_term_is_bitval bad_atoms)
-                               ~residual ~tag:"split_refuse";
-                             failwith (Printf.sprintf
-                               "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                               n fwd_split_limit)))
+                            (match cond_tactic_split () with
+                             | Some c -> raise_cond_split c
+                             | None ->
+                                 (lazy_cond_split ();
+                                  try_contra ();
+                                  fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                                    ~tbl:!tbl_ref ~forced:!forced_acc
+                                    ~bad:bad_atoms
+                                    ~split:(List.filter fwd_elim_term_is_bitval bad_atoms)
+                                    ~residual ~tag:"split_refuse";
+                                  failwith (Printf.sprintf
+                                    "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                                    n fwd_split_limit))))
                    | _ when split_over_limit ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
-                            (try_contra ();
-                             fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
-                               ~tbl:!tbl_ref ~forced:!forced_acc
-                               ~bad:bad_atoms ~split:split_cands ~residual
-                               ~tag:"split_refuse";
-                             failwith (Printf.sprintf
-                               "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                               (List.length split_cands) fwd_split_limit)))
+                            (match cond_tactic_split () with
+                             | Some c -> raise_cond_split c
+                             | None ->
+                                 (lazy_cond_split ();
+                                  try_contra ();
+                                  fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
+                                    ~tbl:!tbl_ref ~forced:!forced_acc
+                                    ~bad:bad_atoms ~split:split_cands ~residual
+                                    ~tag:"split_refuse";
+                                  failwith (Printf.sprintf
+                                    "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
+                                    (List.length split_cands) fwd_split_limit))))
                    | _ ->
+                       (match cond_tactic_split () with
+                        | Some c -> raise_cond_split c
+                        | None -> ());
                        let split_atom =
                          match List.find_opt (fun a ->
                              List.exists (aconv a) select_atoms) split_cands with
@@ -7002,14 +7336,27 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
 let fwd_close_branch_tac : tactic = fun (asl,w) ->
   fwd_clear_attempt_refs ();
   bridge_clear_attempt_caches ();
+  fwd_cond_b_atoms := [];
+  fwd_cond_b_map := [];
+  fwd_cond_request := None;
   fwd_stat_branch_begin asl w;
   match fwd_close_branch_tac_body (asl,w) with
   | result ->
       fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_timeout_clear (); fwd_stat_emit "branch_ok"; result
   | exception exn ->
       fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_timeout_clear (); fwd_stat_emit "branch_exn"; raise exn;;
+
+let rec fwd_cond_split_then_close_tac (asl,w) =
+  match fwd_pick_nonconst_condition asl w with
+  | Some c ->
+      (fwd_keep_split_tac c THENL
+         [fwd_cond_split_then_close_tac; fwd_cond_split_then_close_tac])
+        (asl,w)
+  | None -> fwd_close_branch_tac (asl,w);;
 
 
 
@@ -7019,24 +7366,57 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
    with 1 <= C <= 4096) and otherwise dispatches to the decoded linear
    certificate close above.  The choice is a structural property of the
    modulus/exponent relation, never of a task id or modulus name. *)
+let fwd_all_condition_terms asl w =
+  let collect tm =
+    List.map (fun t -> fst (dest_cond t)) (find_terms is_cond tm) in
+  let conds = collect w @
+              List.concat (List.map (fun (_,th) -> collect (concl th)) asl) in
+  List.fold_left (fun acc c ->
+      if List.exists (aconv c) acc then acc else acc @ [c]) [] conds;;
+
+let rec fwd_decoded_after_flag_tac : tactic = fun (asl,w) ->
+  try
+    (RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+     BRIDGE_DECIDE_BITVALS_TAC THEN
+     RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
+     RULE_ASSUM_TAC fwd_norm_th THEN
+     RULE_ASSUM_TAC (REWRITE_RULE FWD_WORD_CMP_RULES) THEN
+     REWRITE_TAC FWD_WORD_CMP_RULES THEN
+     BRIDGE_DECIDE_BITVALS_TAC THEN
+     RULE_ASSUM_TAC fwd_norm_th THEN
+     fwd_cond_split_then_close_tac) (asl,w)
+  with Failure s ->
+    if s = "FWD_COND_SPLIT_REQUEST" then
+      (* Lazy condition split: only a condition whose bit-valued atom the
+         solver left residual is split, and it is split at the word-level
+         point where the conditionals are still present, so the branch facts
+         also drive the existing word-mask rewrites. *)
+      (match !fwd_cond_request with
+       | Some c ->
+           fwd_cond_request := None;
+           (fwd_keep_split_tac c THENL
+              [fwd_decoded_after_flag_tac; fwd_decoded_after_flag_tac]) (asl,w)
+       | None -> failwith s)
+    else
+      (* A residual that could not be certified while a conditional is still
+         present in the word-level state: split that condition lazily and
+         retry; otherwise propagate the failure unchanged. *)
+      (match fwd_all_condition_terms asl w with
+       | c :: _ ->
+           (fwd_keep_split_tac c THENL
+              [fwd_decoded_after_flag_tac; fwd_decoded_after_flag_tac]) (asl,w)
+       | [] -> failwith s);;
+
 let BRIDGE_FWD_MONT_DECODED_TAC exp pth : tactic =
   let _ = exp in
+  fwd_cond_request := None;
   RULE_ASSUM_TAC(REWRITE_RULE [REAL_OF_NUM_CLAUSES; REAL_BITVAL_NOT;
                               ADD_CLAUSES; VAL_WORD_BITVAL]) THEN
   BRIDGE_REWRITE_MODULUS pth THEN
   fwd_factor_rewrite_tac THEN
   BRIDGE_CANON_ZERO_SELECT_TAC THEN
   REWRITE_TAC[FWD_WORD_FLAG_TRUE] THEN
-  BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
-  RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  RULE_ASSUM_TAC (REWRITE_RULE FWD_WORD_CMP_RULES) THEN
-  REWRITE_TAC FWD_WORD_CMP_RULES THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  fwd_close_branch_tac;;
+  fwd_decoded_after_flag_tac;;
 
 let BRIDGE_FWD_MONT_REF_TAC expand pth : tactic =
   fun (asl,w) ->

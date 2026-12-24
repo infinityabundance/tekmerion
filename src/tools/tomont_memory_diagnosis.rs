@@ -85,24 +85,17 @@ pub const CSAT_MARK_GOAL_NEW: &str = r#"let csat_mark_goal (label : string) : ta
 
 pub const DECODED_OLD: &str = r#"let BRIDGE_FWD_MONT_DECODED_TAC exp pth : tactic =
   let _ = exp in
+  fwd_cond_request := None;
   RULE_ASSUM_TAC(REWRITE_RULE [REAL_OF_NUM_CLAUSES; REAL_BITVAL_NOT;
                               ADD_CLAUSES; VAL_WORD_BITVAL]) THEN
   BRIDGE_REWRITE_MODULUS pth THEN
   fwd_factor_rewrite_tac THEN
   BRIDGE_CANON_ZERO_SELECT_TAC THEN
   REWRITE_TAC[FWD_WORD_FLAG_TRUE] THEN
-  BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
-  RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  RULE_ASSUM_TAC (REWRITE_RULE FWD_WORD_CMP_RULES) THEN
-  REWRITE_TAC FWD_WORD_CMP_RULES THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  fwd_close_branch_tac"#;
+  fwd_decoded_after_flag_tac"#;
 pub const DECODED_NEW: &str = r#"let BRIDGE_FWD_MONT_DECODED_TAC exp pth : tactic =
   let _ = exp in
+  fwd_cond_request := None;
   Tek_mem_probe.mark_tac "bridge:decoded:entry" THEN
   RULE_ASSUM_TAC(REWRITE_RULE [REAL_OF_NUM_CLAUSES; REAL_BITVAL_NOT;
                               ADD_CLAUSES; VAL_WORD_BITVAL]) THEN
@@ -115,26 +108,7 @@ pub const DECODED_NEW: &str = r#"let BRIDGE_FWD_MONT_DECODED_TAC exp pth : tacti
   Tek_mem_probe.mark_tac "bridge:decoded:canon" THEN
   REWRITE_TAC[FWD_WORD_FLAG_TRUE] THEN
   Tek_mem_probe.mark_tac "bridge:decoded:flag" THEN
-  BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:split" THEN
-  RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:norm_assum" THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:bitvals1" THEN
-  RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:real2int" THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:norm1" THEN
-  RULE_ASSUM_TAC (REWRITE_RULE FWD_WORD_CMP_RULES) THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:cmp_assum" THEN
-  REWRITE_TAC FWD_WORD_CMP_RULES THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:cmp_goal" THEN
-  BRIDGE_DECIDE_BITVALS_TAC THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:bitvals2" THEN
-  RULE_ASSUM_TAC fwd_norm_th THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:norm2" THEN
-  Tek_mem_probe.mark_tac "bridge:decoded:close" THEN
-  fwd_close_branch_tac"#;
+  fwd_decoded_after_flag_tac"#;
 
 pub const PROPAGATE_OLD: &str = "    let changed = ref false in\n    let tbl' = List.fold_left (fun tbl (th,form) ->\n        fwd_try_row tbl th form changed) tbl rows in";
 pub const PROPAGATE_NEW: &str = "    let changed = ref false in\n    Tek_mem_probe.trace_stage (Printf.sprintf \"bridge:propagate:%d:before\" it);\n    let tbl' = List.fold_left (fun tbl (th,form) ->\n        fwd_try_row tbl th form changed) tbl rows in\n    Tek_mem_probe.trace_stage (Printf.sprintf \"bridge:propagate:%d:after\" it);";
