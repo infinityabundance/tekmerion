@@ -459,6 +459,103 @@ let () =
      | _ -> false)
 ;;
 
+(* --- 5a4. Explanation-producing conflict generalisation (T11.138.T2) --- *)
+
+let () =
+  let x = var "ex_x" and z = var "ex_z" in
+  let z0 = i 0 and o1 = i 1 and five = i 5 in
+  let bounds = [
+    (x, (Some z0, Some o1));
+    (z, (Some z0, Some five));
+  ] in
+  let form = ([(x, i 2); (z, i 1)], i (-1)) in
+  let ex = fwd_cert_explain [form] bounds x o1 in
+  check "explain: contradiction explanation returned and verified"
+    (match ex with Some (_, verified) -> verified | None -> false);
+  (match ex with
+   | Some (premises, _) ->
+       check "explain: includes used row, pin and lower bound"
+         (List.exists (fwd_cert_prem_eq (fcp_row 0)) premises &&
+          List.exists (fwd_cert_prem_eq (fcp_pin x o1)) premises &&
+          List.exists (fwd_cert_prem_eq (fcp_bound z 0)) premises);
+       check "explain: excludes unused upper bound"
+         (not (List.exists (fwd_cert_prem_eq (fcp_bound z 1)) premises))
+   | None ->
+       check "explain: includes used row, pin and lower bound" false;
+       check "explain: excludes unused upper bound" false);
+  check "explain: feasible pin yields no conflict"
+    (fwd_cert_explain [form] bounds x z0 = None);
+  (* Cross-residue shared-sum inference over arbitrary names. *)
+  let a = var "cx_a" and b = var "cx_b" and u = var "cx_u" and v = var "cx_v" in
+  let bin_tbl vars =
+    List.concat (List.map (fun a ->
+      let lo = ASSUME (le (lit z0) a) in
+      let hi = ASSUME (le a (lit o1)) in
+      [(a, (Some(z0,lo), Some(o1,hi)))]) vars) in
+  let row_of_form form =
+    let (xs,c) = form in
+    (ASSUME (mk_eq(bridge_lf_term (xs, fwd_zero), bridge_int_lit (Num.minus_num c))), form) in
+  let tbl = bin_tbl [a;b;u;v] in
+  let rows = [
+    row_of_form ([(a, i 1); (u, i 1)], i (-1));
+    row_of_form ([(b, i 1); (v, i 1)], i (-1));
+    row_of_form ([(u, i 1); (v, i 1)], i (-1));
+  ] in
+  let residual = ([(a, i 2); (b, i 3); (u, i 5)], i 0) in
+  let cross = fwd_cross_pair_infer_rows rows tbl residual (i 5) [a;b] in
+  check "cross-residue: derives one shared-sum row" (List.length cross = 1);
+  (match cross with
+   | [(th,form)] ->
+       check "cross-residue: conclusion is a + b = 1"
+         (aconv (concl th) (mk_eq(mk_binop bridge_int_add_tm a b, lit o1)));
+       check "cross-residue: form is a + b - 1"
+         (Num.eq_num (bridge_lf_coeff a (fst form)) (i 1) &&
+          Num.eq_num (bridge_lf_coeff b (fst form)) (i 1) &&
+          List.length (fst form) = 2 && Num.eq_num (snd form) (i (-1)));
+       check "cross-residue: hypotheses from inputs only"
+         (let allowed = List.map (fun (t,_) -> concl t) rows @
+            List.concat (List.map (fun (_,(lo,hi)) ->
+              (match lo with Some(_,t) -> [concl t] | None -> []) @
+              (match hi with Some(_,t) -> [concl t] | None -> [])) tbl) in
+          List.for_all (fun h -> List.exists (aconv h) allowed) (hyp th))
+   | _ -> check "cross-residue: conclusion is a + b = 1" false);
+  (* Forced-binary probing over any certified 0/1 atom (not only bad). *)
+  let t = var "fc_t" and w = var "fc_w" in
+  let tbl_f = [
+    (t, (Some(z0, ASSUME (le (lit z0) t)),
+         Some(o1, ASSUME (le t (lit o1)))));
+    (w, (Some(z0, ASSUME (le (lit z0) w)),
+         Some(z0, ASSUME (le w (lit z0)))));
+  ] in
+  let rows_f = [row_of_form ([(t, i 1); (w, i 1)], i 0)] in
+  let forced = fwd_forced_binary_infer_rows rows_f tbl_f [t;w] (i 5) in
+  check "forced-binary: derives one forced equality" (List.length forced = 1);
+  (match forced with
+   | [(th,form)] ->
+       check "forced-binary: conclusion is t = 0"
+         (aconv (concl th) (mk_eq(t, lit z0)));
+       check "forced-binary: form is t"
+         (Num.eq_num (bridge_lf_coeff t (fst form)) (i 1) &&
+          List.length (fst form) = 1 && Num.eq_num (snd form) z0)
+   | _ -> check "forced-binary: conclusion is t = 0" false);
+  (* Non-binary bound/affine residual elimination. *)
+  let wb = var "nb_w" and y = var "nb_y" in
+  let tbl_nb = [
+    (wb, (Some(z0, ASSUME (le (lit z0) wb)),
+          Some(i 100, ASSUME (le wb (lit (i 100))))));
+    (y, (Some(z0, ASSUME (le (lit z0) y)),
+         Some(o1, ASSUME (le y (lit o1)))));
+  ] in
+  let residual_nb = ([(wb, i 2)], i 0) in
+  let rows_nb = [row_of_form ([(wb, i 1); (y, i 5)], i 0)] in
+  let reduced = fwd_nonbinary_affine_eliminate rows_nb tbl_nb residual_nb (i 5) in
+  check "nonbinary-affine: eliminates non-binary leftover when bad count drops"
+    (not (List.exists (fun (a,k) -> aconv a wb &&
+         not (Num.eq_num (Num.mod_num k (i 5)) fwd_zero)) (fst reduced)) &&
+     List.for_all (fun (_,k) ->
+         Num.eq_num (Num.mod_num k (i 5)) fwd_zero) (fst reduced))
+;;
+
 (* --- 5b. Bounded linear contradiction core ------------------------ *)
 
 let () =
@@ -506,6 +603,11 @@ let () =
   ignore (Gc.full_major ());
   let before = (Gc.quick_stat ()).Gc.live_words in
   let holder = ref (Some (Array.make (8 * 1024 * 1024) 0)) in
+  (* Large arrays are allocated directly in the major heap, where
+     quick_stat live_words is refreshed at the next collection.  Force one
+     major collection (the holder keeps the array live) so the transient
+     growth measurement is deterministic rather than GC-schedule dependent. *)
+  ignore (Gc.full_major ());
   let big_quick = (Gc.quick_stat ()).Gc.live_words in
   let growth_bytes = (big_quick - before) * (Sys.word_size / 8) in
   holder := None;

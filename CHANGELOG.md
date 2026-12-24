@@ -615,6 +615,29 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 conflict generalisation, cross-residue inference and non-binary
+  affine elimination (2026-12-24c).** Generic rules in
+  `tools/bridge_fwd_mont.ml` (`fwd_cert_explain`,
+  `fwd_cross_pair_infer_rows`, `fwd_forced_binary_infer_rows`,
+  `fwd_nonbinary_affine_eliminate`, wired in `solve_residual`) and the Rust
+  `branch_elim --mode conflict` mirror: premise-provenance exact interval
+  propagation with single-deletion minimal sufficient-cause explanations;
+  cross-residue pair shared-sum facts; failed-literal forced-binary probing
+  over every certified 0/1 atom; identity-verified non-binary unit-affine
+  elimination accepted only when it reduces mod-p bad atoms without
+  increasing non-binary leftovers. No atom-name, modulus-literal, target or
+  routine special cases; `fwd_split_limit=4` stays fail-closed. Offline on
+  the 6-binary-atom T11.138 refusal dump: `carry_s67+carry_s78=1` plus 11
+  forced facts including `245=0`, mod-p bad atoms 8 -> 6, exact modular
+  closure with 18 independently verified multipliers and remainder 0, every
+  explanation verified; Rust 4/4 new tests + 4/4 earlier paired tests and
+  6/6 + 6/6 existing branch suites; OCaml selftest `checks=418
+  failures=0`. Live unchanged inputs/caps: `dev_real_p384` kernel-checked
+  (4/4/0/0, 201.0 s); development `tomont_p384` reaches 17 outer branches /
+  16 completions / 2 split nodes / max 17 binary atoms and hits the 2800 s
+  inner timeout (`kernel rc=124`, 2,887.3 s, 1,110,288 KB sampled peak,
+  1,060,484 KB max VmHWM), no verdict. Receipt
+  [`t11_138_conflict_generalisation.md`](research/receipts/t11_138_conflict_generalisation.md).
 - **T11.138 paired binary-atom inference (2026-12-24b).** Generic rule in
   `tools/bridge_fwd_mont.ml` (`fwd_pair_infer_rows`/`solve_residual`): order
   leftover 0/1 residual atoms by bound width (unbounded widest), group by

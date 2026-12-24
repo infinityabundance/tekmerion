@@ -1,0 +1,25 @@
+FACT shared_sum 92:&(bitval carry_s67)+99:&(bitval carry_s78) sum=1 strategy=cross_residue_pair
+  excluded [0,0] pins ["92=0","99=0"] rows 72,78 bounds 91:lo,98:lo,211:lo,219:hi,234:lo premises=9 minimal=true verified=true
+  excluded [1,1] pins ["92=1","99=1"] rows 78,79,80,81,140,146,152,193 bounds 86:hi,88:hi,89:hi,197:hi,198:hi,199:hi,204:hi,207:hi,208:hi,210:lo,211:lo,212:lo,214:lo,215:lo,216:lo,217:lo,218:lo,219:lo,234:hi premises=29 minimal=true verified=true
+FACT forced_binary 13:&(bitval carry_s119) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["13=1"] rows 49,50,154,155,166,183 bounds 129:hi,131:lo,132:lo,248:hi,272:hi premises=12 minimal=true verified=true
+FACT forced_binary 32:&(bitval carry_s149) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["32=1"] rows 31,32,156,157,167,182 bounds 148:hi,150:lo,151:lo,249:hi,273:hi premises=12 minimal=true verified=true
+FACT forced_binary 50:&(bitval carry_s179) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["50=1"] rows 13,14,158,159,168,181 bounds 166:hi,168:lo,169:lo,250:hi,274:hi premises=12 minimal=true verified=true
+FACT forced_binary 73:&(bitval carry_s36) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["73=1"] rows 97,98,99,109,111,112,121,187,272 bounds 9:hi,68:hi,70:hi,93:hi,114:hi,116:hi,117:hi,118:hi,120:hi,128:hi,187:hi,188:hi,189:lo,190:lo,191:lo,192:lo,193:lo,221:hi,226:hi premises=29 minimal=true verified=true
+FACT forced_binary 76:&(bitval carry_s42) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["76=1"] rows 94,151,264 bounds 74:lo,75:hi,189:hi,194:hi,196:lo,235:hi,245:lo premises=11 minimal=true verified=true
+FACT forced_binary 77:&(bitval carry_s45) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["77=1"] rows 93,94,151,264 bounds 74:lo,75:hi,189:hi,190:hi,194:hi,196:lo,197:lo,235:hi,239:hi,245:lo premises=15 minimal=true verified=true
+FACT forced_binary 85:&(bitval carry_s59) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["85=1"] rows 85,86,162,163,170,179 bounds 202:hi,204:lo,205:lo,252:hi,276:hi premises=12 minimal=true verified=true
+FACT forced_binary 105:&(bitval carry_s89) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["105=1"] rows 67,68,164,171,294 bounds 222:hi,224:lo,225:lo,253:hi,277:hi premises=11 minimal=true verified=true
+FACT forced_binary 194:&(val sum_s37) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["194=1"] rows 96,97,98,99,109,111,112,121,187,272 bounds 9:hi,68:hi,70:hi,74:lo,93:hi,114:hi,116:hi,117:hi,118:hi,120:hi,128:hi,187:hi,188:hi,189:lo,190:lo,191:lo,192:lo,193:lo,221:hi,226:hi,235:hi premises=32 minimal=true verified=true
+FACT forced_binary 245:&(val (word_and (word 4294967295) sum_s37)) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["245=1"] rows 99,109,111,112,121,145,151,187,188,272 bounds 9:hi,68:hi,70:hi,74:lo,93:hi,114:hi,116:hi,117:hi,118:hi,120:hi,128:hi,187:hi,188:hi,189:lo,190:lo,191:lo,192:lo,193:lo,221:hi,226:hi,235:hi,293:lo premises=33 minimal=true verified=true
+FACT forced_binary 293:&(val (word_xor (word_and (word 4294967295) sum_s37) sum_s37)) forced=0 strategy=failed_literal_probing
+  excluded [1] pins ["293=1"] rows 151,264 bounds 74:lo,194:hi,235:hi,245:lo premises=7 minimal=true verified=true

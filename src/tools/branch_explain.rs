@@ -3151,6 +3151,15 @@ pub enum EliminationMode {
     /// as an equality row and modular closure is re-run over the extended
     /// row system.
     PairedCarry,
+    /// T11.138.T2 conflict generalisation and cross-residue inference:
+    /// explanation-producing interval propagation with premise dependency
+    /// tracking and single-deletion minimal conflict cores, cross-residue
+    /// pair shared-sum facts, failed-literal forced-binary facts over every
+    /// certified 0/1 atom, and generic bound/affine elimination of
+    /// non-binary residual leftovers. Every emitted fact carries an
+    /// independently re-checkable explanation; modular closure is re-run
+    /// over the extended row system.
+    ConflictGeneralisation,
 }
 
 impl EliminationMode {
@@ -3162,6 +3171,7 @@ impl EliminationMode {
             EliminationMode::JointBinary => "joint_binary",
             EliminationMode::LinearInfeasibility => "linear_infeasibility",
             EliminationMode::PairedCarry => "paired_carry",
+            EliminationMode::ConflictGeneralisation => "conflict_generalisation",
         }
     }
 }
@@ -8080,6 +8090,1082 @@ fn run_paired_carry_experiment(
     ]))
 }
 
+// ---------------------------------------------------------------------------
+// T11.138.T2: explanation-producing propagation, cross-residue grouping,
+// failed-literal forced binary atoms and non-binary affine elimination.
+// ---------------------------------------------------------------------------
+
+type Bounds = BTreeMap<i64, (Option<Frac>, Option<Frac>)>;
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Premise {
+    Pin(i64, u8),
+    Bound(i64, u8),
+    Row(usize),
+}
+
+impl Premise {
+    fn json(&self, names: &BTreeMap<i64, String>) -> Json {
+        match self {
+            Premise::Row(index) => Json::object([
+                ("kind", Json::Str("row".to_string())),
+                ("row_id", Json::UInt(*index as u64)),
+            ]),
+            Premise::Bound(atom, side) => Json::object([
+                ("kind", Json::Str("bound".to_string())),
+                ("atom", Json::Int(*atom)),
+                ("name", Json::Str(joint_atom_name(names, *atom))),
+                (
+                    "side",
+                    Json::Str(if *side == 0 { "lower" } else { "upper" }.to_string()),
+                ),
+            ]),
+            Premise::Pin(atom, value) => Json::object([
+                ("kind", Json::Str("pin".to_string())),
+                ("atom", Json::Int(*atom)),
+                ("name", Json::Str(joint_atom_name(names, *atom))),
+                ("value", Json::UInt(*value as u64)),
+            ]),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct BoundState {
+    lo: Option<(Frac, BTreeSet<Premise>)>,
+    hi: Option<(Frac, BTreeSet<Premise>)>,
+}
+
+fn premise_union(first: &BTreeSet<Premise>, second: &BTreeSet<Premise>) -> BTreeSet<Premise> {
+    let mut out = first.clone();
+    out.extend(second.iter().cloned());
+    out
+}
+
+fn collect_propagation_atoms(
+    rows: &[Row],
+    bounds0: &Bounds,
+    pins: &BTreeMap<i64, u8>,
+) -> BTreeSet<i64> {
+    let mut atoms = BTreeSet::new();
+    for atom in bounds0.keys() {
+        atoms.insert(*atom);
+    }
+    for atom in pins.keys() {
+        atoms.insert(*atom);
+    }
+    for (terms, _) in rows.iter() {
+        for (atom, coeff) in terms.iter() {
+            if !coeff.is_zero() {
+                atoms.insert(*atom);
+            }
+        }
+    }
+    atoms
+}
+
+/// Exact integer interval propagation with premise provenance. Only premises
+/// in `allowed` may be used. Returns `Ok(bounds)` at a fixed point, or
+/// `Err(conflict)` where `conflict` is the union of premise identifiers used
+/// by the two contradictory bounds (a sufficient cause, independently
+/// checkable by replaying with that premise set alone).
+fn propagate_explained(
+    rows: &[Row],
+    bounds0: &Bounds,
+    pins: &BTreeMap<i64, u8>,
+    allowed: &BTreeSet<Premise>,
+) -> Result<BTreeMap<i64, BoundState>, BTreeSet<Premise>> {
+    let atoms = collect_propagation_atoms(rows, bounds0, pins);
+    let mut states: BTreeMap<i64, BoundState> = BTreeMap::new();
+    for atom in atoms.iter() {
+        let mut state = BoundState { lo: None, hi: None };
+        if let Some(&value) = pins.get(atom) {
+            if allowed.contains(&Premise::Pin(*atom, value)) {
+                let mut deps = BTreeSet::new();
+                deps.insert(Premise::Pin(*atom, value));
+                let fv = Frac::from_i64(value as i64);
+                state.lo = Some((fv.clone(), deps.clone()));
+                state.hi = Some((fv, deps));
+            }
+        }
+        if state.lo.is_none() && state.hi.is_none() {
+            if let Some((lo, hi)) = bounds0.get(atom) {
+                if let Some(value) = lo {
+                    if allowed.contains(&Premise::Bound(*atom, 0)) {
+                        let mut deps = BTreeSet::new();
+                        deps.insert(Premise::Bound(*atom, 0));
+                        state.lo = Some((value.clone(), deps));
+                    }
+                }
+                if let Some(value) = hi {
+                    if allowed.contains(&Premise::Bound(*atom, 1)) {
+                        let mut deps = BTreeSet::new();
+                        deps.insert(Premise::Bound(*atom, 1));
+                        state.hi = Some((value.clone(), deps));
+                    }
+                }
+            }
+        }
+        states.insert(*atom, state);
+    }
+    let mut changed = true;
+    let mut rounds = 0usize;
+    while changed && rounds < 100 {
+        rounds += 1;
+        changed = false;
+        for (row_index, (terms, constant)) in rows.iter().enumerate() {
+            if !allowed.contains(&Premise::Row(row_index)) {
+                continue;
+            }
+            let items: Vec<(i64, Frac)> = terms
+                .iter()
+                .map(|(atom, coeff)| (*atom, coeff.clone()))
+                .collect();
+            for (x, kx) in items.iter() {
+                if kx.is_zero() {
+                    continue;
+                }
+                let mut lsum = constant.clone();
+                let mut usum = constant.clone();
+                let mut okl = true;
+                let mut oku = true;
+                let mut deps_l: BTreeSet<Premise> = BTreeSet::new();
+                let mut deps_u: BTreeSet<Premise> = BTreeSet::new();
+                deps_l.insert(Premise::Row(row_index));
+                deps_u.insert(Premise::Row(row_index));
+                for (a, ka) in items.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let state = match states.get(a) {
+                        Some(s) => s,
+                        None => {
+                            okl = false;
+                            oku = false;
+                            break;
+                        }
+                    };
+                    if !ka.is_negative() {
+                        match &state.lo {
+                            Some((value, deps)) => {
+                                lsum = lsum.add(&ka.mul(value));
+                                deps_l.extend(deps.iter().cloned());
+                            }
+                            None => okl = false,
+                        }
+                        match &state.hi {
+                            Some((value, deps)) => {
+                                usum = usum.add(&ka.mul(value));
+                                deps_u.extend(deps.iter().cloned());
+                            }
+                            None => oku = false,
+                        }
+                    } else {
+                        match &state.hi {
+                            Some((value, deps)) => {
+                                lsum = lsum.add(&ka.mul(value));
+                                deps_l.extend(deps.iter().cloned());
+                            }
+                            None => okl = false,
+                        }
+                        match &state.lo {
+                            Some((value, deps)) => {
+                                usum = usum.add(&ka.mul(value));
+                                deps_u.extend(deps.iter().cloned());
+                            }
+                            None => oku = false,
+                        }
+                    }
+                }
+                if !(okl || oku) {
+                    continue;
+                }
+                let b1 = lsum.neg().div(kx);
+                let b2 = usum.neg().div(kx);
+                let entry = states
+                    .entry(*x)
+                    .or_insert(BoundState { lo: None, hi: None });
+                // One-sided updates: each derived bound is justified only by
+                // the sum and bounds that imply it. This mirrors the
+                // one-sided integer interval narrowing in the production
+                // bridge and keeps premise provenance exact.
+                if oku {
+                    if !kx.is_negative() {
+                        let lo_v = f_ceil(&b2);
+                        if entry.lo.as_ref().map(|(v, _)| lo_v > *v).unwrap_or(true) {
+                            entry.lo = Some((lo_v, deps_u.clone()));
+                            changed = true;
+                        }
+                    } else {
+                        let hi_v = f_floor(&b2);
+                        if entry.hi.as_ref().map(|(v, _)| hi_v < *v).unwrap_or(true) {
+                            entry.hi = Some((hi_v, deps_u.clone()));
+                            changed = true;
+                        }
+                    }
+                }
+                if okl {
+                    if !kx.is_negative() {
+                        let hi_v = f_floor(&b1);
+                        if entry.hi.as_ref().map(|(v, _)| hi_v < *v).unwrap_or(true) {
+                            entry.hi = Some((hi_v, deps_l.clone()));
+                            changed = true;
+                        }
+                    } else {
+                        let lo_v = f_ceil(&b1);
+                        if entry.lo.as_ref().map(|(v, _)| lo_v > *v).unwrap_or(true) {
+                            entry.lo = Some((lo_v, deps_l.clone()));
+                            changed = true;
+                        }
+                    }
+                }
+                if let (Some((lo, lo_deps)), Some((hi, hi_deps))) = (&entry.lo, &entry.hi) {
+                    if hi < lo {
+                        return Err(premise_union(lo_deps, hi_deps));
+                    }
+                }
+            }
+        }
+    }
+    Ok(states)
+}
+
+fn all_premises(rows: &[Row], bounds0: &Bounds, pins: &BTreeMap<i64, u8>) -> BTreeSet<Premise> {
+    let mut out = BTreeSet::new();
+    for index in 0..rows.len() {
+        out.insert(Premise::Row(index));
+    }
+    for (atom, (lo, hi)) in bounds0.iter() {
+        if lo.is_some() {
+            out.insert(Premise::Bound(*atom, 0));
+        }
+        if hi.is_some() {
+            out.insert(Premise::Bound(*atom, 1));
+        }
+    }
+    for (atom, value) in pins.iter() {
+        out.insert(Premise::Pin(*atom, *value));
+    }
+    out
+}
+
+fn pins_from_allowed(pins: &BTreeMap<i64, u8>, allowed: &BTreeSet<Premise>) -> BTreeMap<i64, u8> {
+    let mut out = BTreeMap::new();
+    for (atom, value) in pins.iter() {
+        if allowed.contains(&Premise::Pin(*atom, *value)) {
+            out.insert(*atom, *value);
+        }
+    }
+    out
+}
+
+fn minimize_conflict(
+    rows: &[Row],
+    bounds0: &Bounds,
+    pins: &BTreeMap<i64, u8>,
+    initial: &BTreeSet<Premise>,
+) -> (BTreeSet<Premise>, bool) {
+    let mut current = initial.clone();
+    let candidates: Vec<Premise> = initial.iter().cloned().collect();
+    for premise in candidates {
+        if !current.contains(&premise) {
+            continue;
+        }
+        let mut trial = current.clone();
+        trial.remove(&premise);
+        let trial_pins = pins_from_allowed(pins, &trial);
+        if propagate_explained(rows, bounds0, &trial_pins, &trial).is_err() {
+            current = trial;
+        }
+    }
+    let final_pins = pins_from_allowed(pins, &current);
+    let verified = propagate_explained(rows, bounds0, &final_pins, &current).is_err();
+    (current, verified)
+}
+
+fn explanation_json(
+    conflict: &BTreeSet<Premise>,
+    names: &BTreeMap<i64, String>,
+    verified: bool,
+) -> Json {
+    let premises: Vec<Json> = conflict.iter().map(|p| p.json(names)).collect();
+    let rows_used = conflict
+        .iter()
+        .filter(|p| matches!(p, Premise::Row(_)))
+        .count();
+    let bounds_used = conflict
+        .iter()
+        .filter(|p| matches!(p, Premise::Bound(_, _)))
+        .count();
+    let pins_used: Vec<Json> = conflict
+        .iter()
+        .filter_map(|p| match p {
+            Premise::Pin(atom, value) => Some(Json::object([
+                ("atom", Json::Int(*atom)),
+                ("name", Json::Str(joint_atom_name(names, *atom))),
+                ("value", Json::UInt(*value as u64)),
+            ])),
+            _ => None,
+        })
+        .collect();
+    Json::object([
+        ("premises", Json::Arr(premises)),
+        ("premise_count", Json::UInt(conflict.len() as u64)),
+        ("rows_used", Json::UInt(rows_used as u64)),
+        ("bounds_used", Json::UInt(bounds_used as u64)),
+        ("pins_used", Json::Arr(pins_used)),
+        (
+            "sufficient_cause",
+            Json::Str(
+                "the listed rows, bounds and pinned 0/1 values alone make exact integer interval propagation infeasible"
+                    .to_string(),
+            ),
+        ),
+        ("minimal_by_single_deletion", Json::Bool(true)),
+        ("independently_verified", Json::Bool(verified)),
+    ])
+}
+
+fn row_proportional(first: &Row, second: &Row) -> bool {
+    let mut ratio: Option<Frac> = None;
+    for (atom, coeff) in first.0.iter() {
+        let other = match second.0.get(*atom) {
+            Some(value) => value,
+            None => return false,
+        };
+        if coeff.is_zero() {
+            continue;
+        }
+        let candidate = other.div(coeff);
+        match &ratio {
+            Some(existing) => {
+                if *existing != candidate {
+                    return false;
+                }
+            }
+            None => ratio = Some(candidate),
+        }
+    }
+    if first.0.len() != second.0.len() {
+        return false;
+    }
+    let Some(scale) = ratio else {
+        return first.1 == second.1;
+    };
+    first.1.mul(&scale) == second.1
+}
+
+fn row_json_brief(row: &Row, names: &BTreeMap<i64, String>) -> Json {
+    joint_row_json(row, names)
+}
+
+fn evaluate_affine_interval(row: &Row, target: i64, bounds: &Bounds) -> Option<(Frac, Frac)> {
+    let coeff = row.0.get(target)?.clone();
+    if coeff.is_zero() {
+        return None;
+    }
+    let mut lo_constraint = row.1.clone();
+    let mut hi_constraint = row.1.clone();
+    for (atom, ka) in row.0.iter() {
+        if *atom == target || ka.is_zero() {
+            continue;
+        }
+        let (lo, hi) = bounds.get(atom).cloned().unwrap_or((None, None));
+        if !ka.is_negative() {
+            lo_constraint = lo_constraint.add(&ka.mul(&lo?));
+            hi_constraint = hi_constraint.add(&ka.mul(&hi?));
+        } else {
+            lo_constraint = lo_constraint.add(&ka.mul(&hi?));
+            hi_constraint = hi_constraint.add(&ka.mul(&lo?));
+        }
+    }
+    let b1 = lo_constraint.neg().div(&coeff);
+    let b2 = hi_constraint.neg().div(&coeff);
+    let (low, high) = if b1 <= b2 { (b1, b2) } else { (b2, b1) };
+    Some((f_ceil(&low), f_floor(&high)))
+}
+
+fn bad_counts_for_residual(residual: &Row, modulus: &BigInt, bounds: &Bounds) -> (usize, usize) {
+    let mut total = 0usize;
+    let mut nonbinary = 0usize;
+    for (atom, coeff) in residual.0.iter() {
+        if !coeff_is_bad_mod(coeff, modulus) {
+            continue;
+        }
+        total += 1;
+        if !paired_is_binary_01(bounds, *atom) {
+            nonbinary += 1;
+        }
+    }
+    (total, nonbinary)
+}
+
+fn run_conflict_generalisation_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+    residual: &Row,
+    modulus: &BigInt,
+    bad_set: &BTreeSet<i64>,
+    config: &EliminationConfig,
+) -> Result<Json, BranchExplainError> {
+    let names = parsed_display_names(parsed);
+    let bounds0 = prepared_bounds(parsed);
+    let rows = parsed.rows.clone();
+    let initial_class = classify_residual(parsed, residual, bad_set, Some(modulus), &rows);
+    let constant_bad = coeff_is_bad_mod(&residual.1, modulus);
+
+    let mut new_rows: Vec<Row> = Vec::new();
+    let mut facts_json: Vec<Json> = Vec::new();
+    let mut conflict_clauses: Vec<Json> = Vec::new();
+    let mut explanations_ok = true;
+    let mut facts_derived = 0usize;
+
+    let mut push_row = |row: &Row| -> bool {
+        if rows.iter().any(|existing| row_proportional(existing, row))
+            || new_rows
+                .iter()
+                .any(|existing| row_proportional(existing, row))
+        {
+            return false;
+        }
+        new_rows.push(row.clone());
+        true
+    };
+
+    // Candidate binary bad atoms with integer residual coefficients.
+    let mut binary_candidates: Vec<(i64, BigInt)> = Vec::new();
+    for atom in initial_class.bad_atoms.iter() {
+        if !paired_is_binary_01(&bounds0, *atom) {
+            continue;
+        }
+        if let Some(coeff) = residual.0.get(*atom) {
+            if f_is_integer(coeff) && !coeff.is_zero() {
+                binary_candidates.push((*atom, mod_norm(coeff.numerator(), modulus)));
+            }
+        }
+    }
+    let ordered_atoms = paired_atom_order(
+        &bounds0,
+        &binary_candidates
+            .iter()
+            .map(|(atom, _)| *atom)
+            .collect::<Vec<_>>(),
+    );
+    let residue_of = |atom: i64| -> BigInt {
+        binary_candidates
+            .iter()
+            .find(|(a, _)| *a == atom)
+            .map(|(_, r)| r.clone())
+            .unwrap_or_else(BigInt::zero)
+    };
+
+    // Groups: same-residue groups (size 1..4) plus all cross-residue pairs.
+    let mut groups: Vec<(Vec<i64>, String)> = Vec::new();
+    let mut same_groups: Vec<(BigInt, Vec<i64>)> = Vec::new();
+    for atom in ordered_atoms.iter() {
+        let residue = residue_of(*atom);
+        if let Some((_, group)) = same_groups.iter_mut().find(|(r, _)| *r == residue) {
+            group.push(*atom);
+        } else {
+            same_groups.push((residue, vec![*atom]));
+        }
+    }
+    for (_, group) in same_groups.iter() {
+        // Singletons are handled uniformly by failed-literal probing below
+        // (with the same excluded-assignment explanation), so only multi-atom
+        // same-residue groups are tested as groups here.
+        if group.len() >= 2 && group.len() <= 4 {
+            groups.push((group.clone(), "same_residue".to_string()));
+        }
+    }
+    let mut seen_pairs: BTreeSet<Vec<i64>> = BTreeSet::new();
+    for i in 0..ordered_atoms.len() {
+        for j in (i + 1)..ordered_atoms.len() {
+            let a = ordered_atoms[i];
+            let b = ordered_atoms[j];
+            if residue_of(a) == residue_of(b) {
+                continue;
+            }
+            let mut key = vec![a, b];
+            key.sort_unstable();
+            if seen_pairs.insert(key.clone()) {
+                groups.push((vec![a, b], "cross_residue_pair".to_string()));
+            }
+        }
+    }
+
+    let mut groups_checked = 0usize;
+    let mut cross_pairs_tested = 0usize;
+    let mut same_groups_tested = 0usize;
+    for (group, strategy) in groups.iter() {
+        if groups_checked >= 64 || facts_derived >= 64 {
+            break;
+        }
+        groups_checked += 1;
+        if strategy == "cross_residue_pair" {
+            cross_pairs_tested += 1;
+        } else {
+            same_groups_tested += 1;
+        }
+        let assignments = paired_assignment_values(group.len());
+        let mut excluded: Vec<(Vec<u8>, i64, Json)> = Vec::new();
+        let mut survivors: Vec<(Vec<u8>, i64)> = Vec::new();
+        for values in assignments.iter() {
+            let mut pins = BTreeMap::new();
+            for (atom, value) in group.iter().zip(values.iter()) {
+                pins.insert(*atom, *value);
+            }
+            let sum: i64 = values.iter().map(|v| *v as i64).sum();
+            let allowed = all_premises(&rows, &bounds0, &pins);
+            match propagate_explained(&rows, &bounds0, &pins, &allowed) {
+                Err(initial_conflict) => {
+                    let (conflict, verified) =
+                        minimize_conflict(&rows, &bounds0, &pins, &initial_conflict);
+                    if !verified {
+                        explanations_ok = false;
+                    }
+                    let explanation = explanation_json(&conflict, &names, verified);
+                    if conflict_clauses.len() < 128 {
+                        conflict_clauses.push(Json::object([
+                            (
+                                "group",
+                                Json::Arr(
+                                    group.iter().map(|a| joint_atom_ref(&names, *a)).collect(),
+                                ),
+                            ),
+                            ("grouping", Json::Str(strategy.clone())),
+                            (
+                                "excluded_values",
+                                Json::Arr(values.iter().map(|v| Json::UInt(*v as u64)).collect()),
+                            ),
+                            ("sum", Json::Int(sum)),
+                            ("explanation", explanation.clone()),
+                        ]));
+                    }
+                    excluded.push((values.clone(), sum, explanation));
+                }
+                Ok(_) => survivors.push((values.clone(), sum)),
+            }
+        }
+        if survivors.is_empty() {
+            continue;
+        }
+        let shared = survivors[0].1;
+        if survivors.iter().any(|(_, sum)| *sum != shared) {
+            continue;
+        }
+        let mut terms = Terms::new();
+        for atom in group.iter() {
+            terms.set_raw(*atom, fone());
+        }
+        let row: Row = (terms, fint(-shared));
+        if !push_row(&row) {
+            continue;
+        }
+        facts_derived += 1;
+        let residues: Vec<Json> = group
+            .iter()
+            .map(|atom| {
+                let mut entry = joint_atom_ref(&names, *atom);
+                if let Json::Obj(map) = &mut entry {
+                    map.insert(
+                        "residue_mod_modulus".to_string(),
+                        Json::Str(residue_of(*atom).to_string()),
+                    );
+                }
+                entry
+            })
+            .collect();
+        facts_json.push(Json::object([
+            ("kind", Json::Str("shared_sum".to_string())),
+            ("strategy", Json::Str(strategy.clone())),
+            (
+                "atoms",
+                Json::Arr(group.iter().map(|a| joint_atom_ref(&names, *a)).collect()),
+            ),
+            ("atom_residues", Json::Arr(residues)),
+            ("group_size", Json::UInt(group.len() as u64)),
+            ("shared_sum", Json::Int(shared)),
+            (
+                "excluded_assignments",
+                Json::Arr(
+                    excluded
+                        .iter()
+                        .map(|(values, sum, explanation)| Json::object([
+                            (
+                                "values",
+                                Json::Arr(values.iter().map(|v| Json::UInt(*v as u64)).collect()),
+                            ),
+                            ("sum", Json::Int(*sum)),
+                            ("explanation", explanation.clone()),
+                        ]))
+                        .collect(),
+                ),
+            ),
+            (
+                "surviving_assignments",
+                Json::Arr(
+                    survivors
+                        .iter()
+                        .map(|(values, sum)| paired_assignment_json(values, *sum))
+                        .collect(),
+                ),
+            ),
+            ("row", row_json_brief(&row, &names)),
+            (
+                "premise_note",
+                Json::Str(
+                    "every excluded assignment has a minimal-by-single-deletion sufficient cause (rows, bounds, pins) independently re-verified by exact interval propagation; the production kernel replays one contradiction per excluded case and proves the shared sum by binary case analysis"
+                        .to_string(),
+                ),
+            ),
+        ]));
+    }
+
+    // (a) Failed-literal forced binary atoms over every certified 0/1 atom.
+    let mut forced_probed = 0usize;
+    let mut forced_atoms: Vec<i64> = bounds0
+        .keys()
+        .copied()
+        .filter(|atom| paired_is_binary_01(&bounds0, *atom))
+        .collect();
+    forced_atoms.sort_unstable();
+    for atom in forced_atoms {
+        if forced_probed >= 256 || facts_derived >= 64 {
+            break;
+        }
+        forced_probed += 1;
+        let mut refuted: Vec<(u8, Json)> = Vec::new();
+        for value in [0u8, 1u8] {
+            let mut pins = BTreeMap::new();
+            pins.insert(atom, value);
+            let allowed = all_premises(&rows, &bounds0, &pins);
+            if let Err(initial_conflict) = propagate_explained(&rows, &bounds0, &pins, &allowed) {
+                let (conflict, verified) =
+                    minimize_conflict(&rows, &bounds0, &pins, &initial_conflict);
+                if !verified {
+                    explanations_ok = false;
+                }
+                refuted.push((value, explanation_json(&conflict, &names, verified)));
+            }
+        }
+        if refuted.len() != 1 {
+            continue;
+        }
+        let (excluded_value, explanation) = &refuted[0];
+        let forced_value = 1u8 - *excluded_value;
+        let mut terms = Terms::new();
+        terms.set_raw(atom, fone());
+        let row: Row = (terms, fint(-(forced_value as i64)));
+        if !push_row(&row) {
+            continue;
+        }
+        facts_derived += 1;
+        facts_json.push(Json::object([
+            ("kind", Json::Str("forced_binary".to_string())),
+            ("strategy", Json::Str("failed_literal_probing".to_string())),
+            ("atoms", Json::Arr(vec![joint_atom_ref(&names, atom)])),
+            ("group_size", Json::UInt(1)),
+            ("forced_value", Json::UInt(forced_value as u64)),
+            (
+                "excluded_assignments",
+                Json::Arr(vec![Json::object([
+                    (
+                        "values",
+                        Json::Arr(vec![Json::UInt(*excluded_value as u64)]),
+                    ),
+                    ("explanation", explanation.clone()),
+                ])]),
+            ),
+            ("row", row_json_brief(&row, &names)),
+            (
+                "premise_note",
+                Json::Str(
+                    "the excluded value is refuted by a minimal-by-single-deletion sufficient cause; the production kernel turns the interval contradiction into the forced equality via the binary bound theorem"
+                        .to_string(),
+                ),
+            ),
+        ]));
+    }
+
+    // (c) Non-binary leftovers: bound/affine analysis and identity-verified
+    // residual affine elimination when it strictly reduces the bad atom count
+    // without increasing the non-binary bad atom count.
+    let mut nonbinary_bad: Vec<i64> = Vec::new();
+    for atom in initial_class.bad_atoms.iter() {
+        if !paired_is_binary_01(&bounds0, *atom) {
+            nonbinary_bad.push(*atom);
+        }
+    }
+    nonbinary_bad.sort_unstable();
+    let mut nonbinary_json: Vec<Json> = Vec::new();
+    let mut affine_identity_ok = true;
+    for atom in nonbinary_bad.iter() {
+        let mut candidates: Vec<(usize, Frac, Row)> = Vec::new();
+        for (index, row) in rows.iter().enumerate() {
+            if let Some(coeff) = row.0.get(*atom) {
+                if f_is_one(coeff) || f_is_minus_one(coeff) {
+                    candidates.push((index, coeff.clone(), row.clone()));
+                }
+            }
+        }
+        let mut candidate_json: Vec<Json> = Vec::new();
+        for (index, coeff, row) in candidates.iter().take(8) {
+            let interval = evaluate_affine_interval(row, *atom, &bounds0);
+            let (lo, hi) = bounds0.get(atom).cloned().unwrap_or((None, None));
+            let tightened = match (&interval, &lo, &hi) {
+                (Some((new_lo, new_hi)), Some(old_lo), Some(old_hi)) => {
+                    new_lo > old_lo || new_hi < old_hi
+                }
+                _ => false,
+            };
+            candidate_json.push(Json::object([
+                ("row_id", Json::UInt(*index as u64)),
+                ("atom_coefficient", f_json(coeff)),
+                ("constant", f_json(&row.1)),
+                (
+                    "other_terms",
+                    Json::UInt(row.0.len().saturating_sub(1) as u64),
+                ),
+                (
+                    "affine_interval",
+                    match interval {
+                        Some((l, h)) => Json::Arr(vec![f_json(&l), f_json(&h)]),
+                        None => Json::Null,
+                    },
+                ),
+                ("strictly_tightens_bound", Json::Bool(tightened)),
+            ]));
+        }
+        nonbinary_json.push(Json::object([
+            ("atom", joint_atom_ref(&names, *atom)),
+            (
+                "bounds",
+                match bounds0.get(atom) {
+                    Some((lo, hi)) => Json::Arr(vec![
+                        lo.as_ref().map(f_json).unwrap_or(Json::Null),
+                        hi.as_ref().map(f_json).unwrap_or(Json::Null),
+                    ]),
+                    None => Json::Null,
+                },
+            ),
+            ("unit_affine_candidates", Json::Arr(candidate_json)),
+        ]));
+    }
+    // Residual affine elimination search (bounded, deterministic).
+    let baseline_counts = bad_counts_for_residual(residual, modulus, &bounds0);
+    let mut options_per_atom: Vec<Vec<Option<(usize, Frac, Row)>>> = Vec::new();
+    for atom in nonbinary_bad.iter().take(3) {
+        let mut opts: Vec<Option<(usize, Frac, Row)>> = Vec::new();
+        opts.push(None);
+        for (index, row) in rows.iter().enumerate() {
+            if let Some(coeff) = row.0.get(*atom) {
+                if f_is_one(coeff) || f_is_minus_one(coeff) {
+                    opts.push(Some((index, coeff.clone(), row.clone())));
+                    if opts.len() > 4 {
+                        break;
+                    }
+                }
+            }
+        }
+        options_per_atom.push(opts);
+    }
+    let mut combinations: Vec<Vec<Option<(usize, Frac, Row)>>> = vec![Vec::new()];
+    for opts in options_per_atom.iter() {
+        let mut next = Vec::new();
+        for prefix in combinations.iter() {
+            for opt in opts.iter() {
+                let mut item = prefix.clone();
+                item.push(opt.clone());
+                if next.len() < 128 {
+                    next.push(item);
+                }
+            }
+        }
+        combinations = next;
+    }
+    let mut best: Option<(usize, usize, Vec<usize>, Row, Vec<(usize, Frac)>)> = None;
+    let mut combinations_tested = 0usize;
+    for combo in combinations.iter() {
+        combinations_tested += 1;
+        let mut candidate = residual.clone();
+        let mut multipliers: Vec<(usize, Frac)> = Vec::new();
+        let mut row_ids: Vec<usize> = Vec::new();
+        let mut valid = true;
+        for (slot, opt) in combo.iter().enumerate() {
+            let Some((index, row_coeff, row)) = opt else {
+                continue;
+            };
+            let atom = nonbinary_bad[slot];
+            let Some(res_coeff) = candidate.0.get(atom).cloned() else {
+                continue;
+            };
+            if res_coeff.is_zero() {
+                continue;
+            }
+            let lam = res_coeff.div(row_coeff);
+            if !f_is_integer(&lam) {
+                valid = false;
+                break;
+            }
+            let scaled = scale_row(row, &lam);
+            candidate = add_rows(&candidate, &scale_row(&scaled, &fint(-1)));
+            multipliers.push((*index, lam));
+            row_ids.push(*index);
+        }
+        if !valid {
+            continue;
+        }
+        let (total, nonbinary) = bad_counts_for_residual(&candidate, modulus, &bounds0);
+        if total >= baseline_counts.0 || nonbinary > baseline_counts.1 {
+            continue;
+        }
+        let better = match &best {
+            None => true,
+            Some((best_nonbinary, best_total, best_rows, _, _)) => {
+                (nonbinary, total, &row_ids) < (*best_nonbinary, *best_total, best_rows)
+            }
+        };
+        if better {
+            best = Some((nonbinary, total, row_ids, candidate, multipliers));
+        }
+    }
+    let affine_elimination_json = match best {
+        Some((nonbinary, total, row_ids, candidate, multipliers)) => {
+            // Independent exact identity check: residual - candidate equals
+            // the exact integer combination of the used rows.
+            let mut combination: Row = (Terms::new(), fzero());
+            for (index, lam) in multipliers.iter() {
+                combination = add_rows(&combination, &scale_row(&rows[*index], lam));
+            }
+            let difference = add_rows(residual, &scale_row(&candidate, &fint(-1)));
+            let identity_ok = combination.0.eq_content(&difference.0)
+                && combination.1 == difference.1;
+            if !identity_ok {
+                affine_identity_ok = false;
+            }
+            Json::object([
+                ("accepted", Json::Bool(true)),
+                ("row_ids", Json::Arr(row_ids.iter().map(|i| Json::UInt(*i as u64)).collect())),
+                (
+                    "multipliers",
+                    Json::Arr(
+                        multipliers
+                            .iter()
+                            .map(|(i, lam)| {
+                                Json::object([
+                                    ("row_id", Json::UInt(*i as u64)),
+                                    ("multiplier", f_json(lam)),
+                                ])
+                            })
+                            .collect(),
+                    ),
+                ),
+                (
+                    "bad_counts_before",
+                    Json::object([
+                        ("total", Json::UInt(baseline_counts.0 as u64)),
+                        ("nonbinary", Json::UInt(baseline_counts.1 as u64)),
+                    ]),
+                ),
+                (
+                    "bad_counts_after",
+                    Json::object([
+                        ("total", Json::UInt(total as u64)),
+                        ("nonbinary", Json::UInt(nonbinary as u64)),
+                    ]),
+                ),
+                (
+                    "residual_after",
+                    Json::Arr(
+                        candidate
+                            .0
+                            .iter()
+                            .filter(|(_, coeff)| coeff_is_bad_mod(coeff, modulus))
+                            .map(|(atom, _)| joint_atom_ref(&names, *atom))
+                            .collect(),
+                    ),
+                ),
+                ("identity_verified", Json::Bool(identity_ok)),
+                (
+                    "criterion",
+                    Json::Str(
+                        "accepted only when the integer affine elimination strictly reduces the mod-p bad atom count without increasing the non-binary bad atom count; the residual difference equals the exact integer row combination"
+                            .to_string(),
+                    ),
+                ),
+            ])
+        }
+        None => Json::object([
+            ("accepted", Json::Bool(false)),
+            (
+                "reason",
+                Json::Str(
+                    "no bounded unit-affine elimination reduced the mod-p bad atom count without increasing non-binary leftovers"
+                        .to_string(),
+                ),
+            ),
+        ]),
+    };
+
+    let rows_before = parsed.rows.len();
+    let mut rows_ext = parsed.rows.clone();
+    rows_ext.extend(new_rows.iter().cloned());
+    let closure = modular_closure_solve(parsed, &names, &rows_ext, residual, modulus, config)?;
+    let closure_closed = modular_closure_verified_closed(&closure);
+    let certificate_all_ok = closure
+        .get("certificate_verification")
+        .and_then(|v| v.get("all_ok"))
+        .and_then(Json::as_bool)
+        .unwrap_or(false);
+    let criterion_met =
+        closure_closed && certificate_all_ok && explanations_ok && affine_identity_ok;
+    let forced_facts_count = facts_json
+        .iter()
+        .filter(|f| f.get("kind").and_then(Json::as_str) == Some("forced_binary"))
+        .count() as u64;
+
+    Ok(Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.conflict-generalisation/1".to_string()),
+        ),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::object(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                            .collect::<Vec<(String, Json)>>(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "mode",
+            Json::Str("conflict_generalisation".to_string()),
+        ),
+        (
+            "candidate_modulus",
+            Json::object([("value", Json::Str(modulus.to_string()))]),
+        ),
+        (
+            "initial_bad_atoms",
+            Json::Arr(
+                initial_class
+                    .bad_atoms
+                    .iter()
+                    .map(|atom| joint_atom_ref(&names, *atom))
+                    .collect(),
+            ),
+        ),
+        ("constant_bad_mod_modulus", Json::Bool(constant_bad)),
+        (
+            "grouping",
+            Json::object([
+                (
+                    "ordered_binary_candidates",
+                    Json::UInt(ordered_atoms.len() as u64),
+                ),
+                (
+                    "same_residue_groups",
+                    Json::UInt(same_groups.len() as u64),
+                ),
+                ("groups_total", Json::UInt(groups.len() as u64)),
+                ("groups_checked", Json::UInt(groups_checked as u64)),
+                (
+                    "same_residue_groups_tested",
+                    Json::UInt(same_groups_tested as u64),
+                ),
+                (
+                    "cross_residue_pairs_tested",
+                    Json::UInt(cross_pairs_tested as u64),
+                ),
+                (
+                    "order",
+                    Json::Str(
+                        "bound width widest first; unbounded widest; ties by atom id"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        ("group_facts", Json::Arr(facts_json)),
+        ("conflict_clauses", Json::Arr(conflict_clauses)),
+        (
+            "forced_binary_probing",
+            Json::object([
+                ("atoms_probed", Json::UInt(forced_probed as u64)),
+                (
+                    "forced_facts",
+                    Json::UInt(forced_facts_count),
+                ),
+            ]),
+        ),
+        (
+            "nonbinary_affine_analysis",
+            Json::object([
+                ("atoms", Json::Arr(nonbinary_json)),
+                (
+                    "combinations_tested",
+                    Json::UInt(combinations_tested as u64),
+                ),
+                ("residual_elimination", affine_elimination_json),
+            ]),
+        ),
+        (
+            "facts_derived",
+            Json::UInt(facts_derived as u64),
+        ),
+        (
+            "rows_summary",
+            Json::object([
+                ("rows_before", Json::UInt(rows_before as u64)),
+                ("rows_added", Json::UInt(new_rows.len() as u64)),
+                ("rows_after", Json::UInt(rows_ext.len() as u64)),
+            ]),
+        ),
+        ("modular_closure_direct", closure),
+        (
+            "criterion",
+            Json::object([
+                (
+                    "statement",
+                    Json::Str(
+                        "every emitted fact has an independently re-verified minimal-by-single-deletion sufficient-cause explanation; non-binary affine elimination is identity-verified; and exact modular closure over the extended rows verifies its certificate"
+                            .to_string(),
+                    ),
+                ),
+                ("facts_derived", Json::UInt(facts_derived as u64)),
+                ("explanations_verified", Json::Bool(explanations_ok)),
+                ("affine_identity_verified", Json::Bool(affine_identity_ok)),
+                ("modular_closure_closed", Json::Bool(closure_closed)),
+                (
+                    "certificate_verification_all_ok",
+                    Json::Bool(certificate_all_ok),
+                ),
+                ("met", Json::Bool(criterion_met)),
+            ]),
+        ),
+        (
+            "authority",
+            Json::Str(
+                "exact BigInt/rational interval propagation with premise provenance and exact modular row algebra over a read-only committed branch dump; offline diagnostic mirror of tools/bridge_fwd_mont.ml conflict generalisation, not a kernel verdict"
+                    .to_string(),
+            ),
+        ),
+    ]))
+}
+
 pub fn run_branch_elimination_experiment(
     path: &Path,
     config: &EliminationConfig,
@@ -8233,6 +9319,26 @@ pub fn run_branch_elimination_experiment(
                 .with_file(path));
             };
             return run_paired_carry_experiment(
+                path,
+                &bytes,
+                &digest,
+                &parsed,
+                &base_residual,
+                p,
+                &bad_set,
+                config,
+            );
+        }
+        EliminationMode::ConflictGeneralisation => {
+            let Some(p) = modulus.as_ref() else {
+                return Err(BranchExplainError::new(
+                    "refused",
+                    "conflict-no-modulus",
+                    "conflict generalisation requires a candidate modulus from the residual",
+                )
+                .with_file(path));
+            };
+            return run_conflict_generalisation_experiment(
                 path,
                 &bytes,
                 &digest,

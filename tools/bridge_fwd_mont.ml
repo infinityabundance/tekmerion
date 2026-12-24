@@ -1671,6 +1671,80 @@ let fwd_cert_interval_contradiction rows tbl target pin =
         Some (NOT_INTRO (DISCH pin_eq_tm fth))
   with Failure _ -> None;;
 
+(* Explanation-producing conflict generalisation for the bounded integer
+   interval plan: collect the base premises (rows and bound sides) actually
+   reached from the contradictory fact pair, then minimise the set by
+   single-deletion replay through the same exact plan. Every premise keeps
+   its identity so the kernel contradiction's hypotheses can be checked
+   against the explanation. *)
+(* Premises are plain tuples (kind, atom option, index/side, pin value) so
+   the HOL Light top-level parser needs no local type declaration. *)
+let fwd_cert_zero = Num.num_of_int 0;;
+let fcp_row i = ("row", None, i, fwd_cert_zero);;
+let fcp_bound a s = ("bound", Some a, s, fwd_cert_zero);;
+let fcp_pin a v = ("pin", Some a, 0, v);;
+
+let fwd_cert_prem_eq p q =
+  let (pk, pa, pi, pv) = p and (qk, qa, qi, qv) = q in
+  pk = qk && pi = qi &&
+  (match pa, qa with
+   | None, None -> true
+   | Some a, Some b -> aconv a b
+   | _ -> false) &&
+  (pk <> "pin" || Num.eq_num pv qv);;
+
+let fwd_cert_prem_mem p l = List.exists (fwd_cert_prem_eq p) l;;
+
+let fwd_cert_prem_add p l =
+  if fwd_cert_prem_mem p l then l else p :: l;;
+
+let fwd_cert_explain forms bounds target pin =
+  let filter_rows trial forms =
+    let i = ref (-1) in
+    List.filter_map (fun f ->
+        incr i;
+        if fwd_cert_prem_mem (fcp_row !i) trial then Some f else None) forms in
+  let filter_bounds trial bounds =
+    List.map (fun (a,(lo,hi)) ->
+        let lo' =
+          if fwd_cert_prem_mem (fcp_bound a 0) trial then lo else None in
+        let hi' =
+          if fwd_cert_prem_mem (fcp_bound a 1) trial then hi else None in
+        (a,(lo',hi'))) bounds in
+  let run trial =
+    fwd_cert_int_plan (filter_rows trial forms)
+      (filter_bounds trial bounds) target pin in
+  match fwd_cert_int_plan forms bounds target pin with
+  | None -> None
+  | Some (atoms, facts, nfacts, loid, hiid) ->
+      let visited = Array.make (max nfacts 1) false in
+      let premises = ref [fcp_pin target pin] in
+      let rec walk id =
+        if id >= 0 && id < nfacts && not visited.(id) then begin
+          visited.(id) <- true;
+          let (ai, side, v, row, deps) = facts.(id) in
+          (match row with
+           | Some ri -> premises := fwd_cert_prem_add (fcp_row ri) !premises
+           | None ->
+               if not (aconv atoms.(ai) target && Num.eq_num v pin) then
+                 premises := fwd_cert_prem_add (fcp_bound atoms.(ai) side) !premises);
+          List.iter walk deps
+        end in
+      walk loid; walk hiid;
+      let current = ref !premises in
+      List.iter (fun p ->
+          if fwd_cert_prem_mem p !current then
+            let (pk, _, _, _) = p in
+            if pk = "pin" then ()
+            else begin
+              let trial =
+                List.filter (fun q -> not (fwd_cert_prem_eq q p)) !current in
+              if run trial <> None then current := trial
+            end)
+        !premises;
+      let verified = run !current <> None in
+      Some (List.rev !current, verified);;
+
 (* END FWD_CERT_STANDALONE *)
 
 (* BEGIN FWD_WORD_STANDALONE *)
@@ -3707,6 +3781,247 @@ let fwd_select_resolve_rows rows atoms =
       | _ -> ()) atoms;
   (List.rev !out, List.rev !flags);;
 
+(* T11.138.T2: generic cross-residue pair inference, explanation-based
+   forced-binary probing and non-binary bound/affine elimination.  Every
+   rule is structural over certified bounds, integer rows and the candidate
+   modulus; no atom name, literal, target or routine is inspected.  All
+   dimensions are capped and any failure returns no rows (fail-closed). *)
+
+let fwd_cross_pair_max_pairs = 16;;
+let fwd_cross_pair_max_derived = 16;;
+let fwd_forced_binary_max = 64;;
+let fwd_nonbinary_max_atoms = 3;;
+let fwd_nonbinary_max_rows_each = 4;;
+let fwd_nonbinary_max_combos = 64;;
+
+let fwd_pair_tbl_values tbl =
+  List.map (fun (a,(lo,hi)) ->
+      let lv = match lo with Some(v,_) -> Some v | None -> None in
+      let hv = match hi with Some(v,_) -> Some v | None -> None in
+      (a,(lv,hv))) tbl;;
+
+let fwd_pair_form_infeasible forms bounds0 assignment =
+  match assignment with
+  | [] -> false
+  | (target,_) :: _ ->
+      let bounds = List.fold_left (fun b (a,v) ->
+          fwd_cert_bound_set b a (Some v) (Some v)) bounds0 assignment in
+      let (_, infeasible) = fwd_cert_interval_narrow forms bounds target in
+      infeasible;;
+
+let fwd_cross_pair_infer_rows rows tbl residual modulus bad_atoms =
+  if not (Num.is_integer_num modulus) || Num.le_num modulus fwd_zero then []
+  else begin
+    try
+      let existing_forms = List.map snd rows in
+      let forms = existing_forms in
+      let bounds0 = fwd_pair_tbl_values tbl in
+      let is_binary_01 a =
+        match fwd_pair_tbl_find tbl a with
+        | Some(lv,_), Some(hv,_) ->
+            Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+        | _ -> false in
+      let residue_of a =
+        let k = bridge_lf_coeff a (fst residual) in
+        if not (Num.is_integer_num k) || Num.eq_num k fwd_zero then None
+        else Some (fwd_mod_norm k modulus) in
+      let candidates = List.filter (fun a ->
+          is_binary_01 a &&
+          (match residue_of a with Some _ -> true | None -> false)) bad_atoms in
+      let ordered = fwd_pair_order_atoms tbl candidates in
+      let derived = ref [] in
+      let pairs_checked = ref 0 in
+      let n = List.length ordered in
+      let rec i_loop i =
+        if i < n && !pairs_checked < fwd_cross_pair_max_pairs &&
+           List.length !derived < fwd_cross_pair_max_derived then begin
+          let a = List.nth ordered i in
+          let rec j_loop j =
+            if j < n && !pairs_checked < fwd_cross_pair_max_pairs &&
+               List.length !derived < fwd_cross_pair_max_derived then begin
+              let b = List.nth ordered j in
+              let ra = residue_of a and rb = residue_of b in
+              let same_residue = match ra, rb with
+                | Some x, Some y -> Num.eq_num x y
+                | _ -> true in
+              if not same_residue then begin
+                incr pairs_checked;
+                let ats = [a; b] in
+                let assignments = fwd_pair_assignments ats in
+                let excluded = ref [] in
+                let survivors = ref [] in
+                List.iter (fun assignment ->
+                    if fwd_pair_form_infeasible forms bounds0 assignment then
+                      excluded := assignment :: !excluded
+                    else begin
+                      let vals = List.map snd assignment in
+                      let s = fwd_pair_sum_for_values vals in
+                      survivors := (vals, s) :: !survivors
+                    end) assignments;
+                match !survivors with
+                | [] -> ()
+                | (_, s0) :: rest_surv ->
+                    let same_sum =
+                      List.for_all (fun (_,s) -> Num.eq_num s s0) rest_surv in
+                    if same_sum then begin
+                      let fail = ref false in
+                      let refutations = ref [] in
+                      List.iter (fun assignment ->
+                          if not !fail then
+                            match fwd_pair_refute_assignment rows tbl assignment with
+                            | Some rth ->
+                                let vals = List.map snd assignment in
+                                refutations := (vals, rth) :: !refutations
+                            | None -> fail := true) (List.rev !excluded);
+                      if not !fail then begin
+                        match fwd_pair_prove_shared_sum rows tbl ats !refutations s0 with
+                        | Some(th,form) ->
+                            let dup =
+                              List.exists (fun f ->
+                                  fwd_elim_forms_proportional f form) existing_forms ||
+                              List.exists (fun (_,f) ->
+                                  fwd_elim_forms_proportional f form) !derived in
+                            if not dup then derived := (th,form) :: !derived
+                        | None -> ()
+                      end
+                    end
+              end;
+              j_loop (j + 1)
+            end in
+          j_loop (i + 1);
+          i_loop (i + 1)
+        end in
+      i_loop 0;
+      List.rev !derived
+    with Failure _ -> []
+  end;;
+
+let fwd_forced_binary_infer_rows rows tbl atoms modulus =
+  if not (Num.is_integer_num modulus) || Num.le_num modulus fwd_zero then []
+  else begin
+    try
+      let forms = List.map snd rows in
+      let bounds0 = fwd_pair_tbl_values tbl in
+      let one = fwd_one and zero = fwd_zero in
+      let already a v =
+        let eq_form = ([(a, one)], Num.minus_num v) in
+        List.exists (fun (_,f) ->
+            fwd_elim_forms_proportional f eq_form) rows in
+      let derived = ref [] in
+      let count = ref 0 in
+      List.iter (fun a ->
+          if !count < fwd_forced_binary_max then
+            match fwd_pair_tbl_find tbl a with
+            | Some(lv,lo_th), Some(hv,hi_th)
+              when Num.eq_num lv zero && Num.eq_num hv one ->
+                if not (already a zero || already a one) then begin
+                  match fwd_cert_probe_binary forms bounds0 a with
+                  | Some forced_v ->
+                      let excluded = Num.sub_num one forced_v in
+                      (match fwd_cert_interval_contradiction rows tbl a excluded with
+                       | Some not_eq_th ->
+                           (match fwd_cert_force_value_from_contradiction
+                                    a forced_v lo_th hi_th not_eq_th with
+                            | Some eqth ->
+                                (match fwd_elim_row_form eqth with
+                                 | Some form ->
+                                     let dup =
+                                       List.exists (fun (_,f) ->
+                                           fwd_elim_forms_proportional f form) rows ||
+                                       List.exists (fun (_,f) ->
+                                           fwd_elim_forms_proportional f form) !derived in
+                                     if not dup then begin
+                                       derived := (eqth,form) :: !derived;
+                                       incr count
+                                     end
+                                 | None -> ())
+                            | None -> ())
+                       | None -> ())
+                  | None -> ()
+                end
+            | _ -> ()) atoms;
+      List.rev !derived
+    with Failure _ -> []
+  end;;
+
+let fwd_nonbinary_affine_eliminate rows tbl residual modulus =
+  if not (Num.is_integer_num modulus) || Num.le_num modulus fwd_zero then residual
+  else begin
+    let is_binary_01 a =
+      match fwd_pair_tbl_find tbl a with
+      | Some(lv,_), Some(hv,_) ->
+          Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+      | _ -> false in
+    let bad_counts form =
+      List.fold_left (fun (tot,nb) (a,k) ->
+          if Num.eq_num (Num.mod_num k modulus) fwd_zero then (tot,nb)
+          else (tot + 1, nb + (if is_binary_01 a then 0 else 1)))
+        (0,0) (fst form) in
+    let (base_total, base_nonbin) = bad_counts residual in
+    let nonbin = List.filter_map (fun (a,k) ->
+        if Num.eq_num (Num.mod_num k modulus) fwd_zero || is_binary_01 a then None
+        else Some a) (fst residual) in
+    let nonbin = List.fold_left (fun acc a ->
+        if List.exists (aconv a) acc then acc else a :: acc) [] nonbin in
+    let nonbin = List.rev nonbin in
+    let take n l =
+      let rec go n l = match n,l with
+        | 0,_ | _,[] -> [] | n,x::xs -> x :: go (n-1) xs in go n l in
+    let nonbin = take fwd_nonbinary_max_atoms nonbin in
+    if nonbin = [] then residual else begin
+      let row_forms = List.mapi (fun i (_,f) -> (i,f)) rows in
+      let options_for a =
+        let cands = List.filter (fun (_,((xs,_))) ->
+            let k = bridge_lf_coeff a xs in
+            Num.eq_num (Num.abs_num k) fwd_one) row_forms in
+        None :: List.map (fun (i,f) -> Some(i,f))
+          (take fwd_nonbinary_max_rows_each cands) in
+      let opts = List.map options_for nonbin in
+      let rec products = function
+        | [] -> [[]]
+        | grp :: rest ->
+            let tails = products rest in
+            List.concat (List.map (fun tail ->
+                List.map (fun x -> x :: tail) grp) tails) in
+      let combos = take fwd_nonbinary_max_combos (products opts) in
+      let apply combo =
+        try
+          let cand = ref residual in
+          let ok = ref true in
+          List.iter2 (fun a opt ->
+              if !ok then begin
+                match opt with
+                | None -> ()
+                | Some(_, row_form) ->
+                    let (xs, _) = row_form in
+                    let k = bridge_lf_coeff a xs in
+                    let rc = bridge_lf_coeff a (fst !cand) in
+                    let lam = if Num.lt_num fwd_zero k then rc else Num.minus_num rc in
+                    if not (Num.is_integer_num lam) then ok := false
+                    else
+                      cand := bridge_lf_add !cand
+                          (bridge_lf_scale (Num.minus_num lam) row_form)
+              end) nonbin combo;
+          if !ok then Some !cand else None
+        with Failure _ -> None in
+      let best = ref None in
+      List.iter (fun combo ->
+          match apply combo with
+          | None -> ()
+          | Some cand ->
+              let (tot, nb) = bad_counts cand in
+              if tot < base_total && nb <= base_nonbin then begin
+                let key = (nb, tot) in
+                let better = match !best with
+                  | None -> true
+                  | Some((bn, bt), _, _) -> key < (bn, bt) in
+                if better then best := Some(key, cand, combo) end) combos;
+      match !best with
+      | Some(_, cand, _) -> cand
+      | None -> residual
+    end
+  end;;
+
 (* END FWD_WORD_STANDALONE *)
 
 let FWD_OF_NUM_ADD = prove
@@ -5337,6 +5652,13 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           | Some form -> form
           | None -> target_form in
         let residual = fwd_unit_elim target_form row_forms free_atoms in
+        (* T11.138.T2: generic bound/affine elimination of non-binary
+           residual leftovers using unit-coefficient rows when it strictly
+           reduces the mod-p bad atom count without increasing non-binary
+           leftovers (identity is an exact integer row combination). *)
+        let residual =
+          try fwd_nonbinary_affine_eliminate rows_acc tbl_acc residual pnum
+          with Failure _ -> residual in
         (* T11.127.1: exact modular closure before any forcing or split.  Only
            a verified closure replaces the residual; every cap or replay
            failure leaves it unchanged (fail-closed). *)
@@ -5523,14 +5845,29 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                   (match try_binary_elimination () with
                    | Some res -> res
                    | None ->
-                   (* T11.138: generic paired binary-atom inference.  Derives
-                      shared-sum facts (e.g. exactly-one carry pairs) from
-                      bounds propagation with kernel contradiction proofs,
-                      adds them as equality rows, and re-solves before any
-                      split is attempted. *)
+                   (* T11.138/T11.138.T2: generic binary-atom inference:
+                      same-residue grouped shared-sum facts, cross-residue
+                      pair shared-sum facts with cheap infeasibility
+                      pre-screening, failed-literal forced binary facts over
+                      every certified 0/1 atom (explanation-producing
+                      conflict generalisation), each replayed in the kernel
+                      with premise hypotheses preserved. Added as equality
+                      rows and re-solved before any split is attempted. *)
+                   let safe f = try f () with Failure _ -> [] in
+                   let combined =
+                     safe (fun () ->
+                         fwd_pair_infer_rows !rows_acc !tbl_ref residual pnum bad_atoms) @
+                     safe (fun () ->
+                         fwd_cross_pair_infer_rows !rows_acc !tbl_ref residual pnum bad_atoms) @
+                     safe (fun () ->
+                         fwd_forced_binary_infer_rows !rows_acc !tbl_ref atoms pnum) in
                    let pair_rows =
-                     try fwd_pair_infer_rows !rows_acc !tbl_ref residual pnum bad_atoms
-                     with Failure _ -> [] in
+                     List.fold_left (fun acc (th,form) ->
+                         if List.exists (fun (_,f) ->
+                             fwd_elim_forms_proportional f form) !rows_acc ||
+                            List.exists (fun (_,f) ->
+                                fwd_elim_forms_proportional f form) acc
+                         then acc else acc @ [(th,form)]) [] combined in
                    if pair_rows <> [] then begin
                      rows_acc := !rows_acc @ pair_rows;
                      solve_residual !rows_acc !forced_acc !tbl_ref
