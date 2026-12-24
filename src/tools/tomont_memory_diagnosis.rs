@@ -194,8 +194,8 @@ pub fn bridge_stage_patches() -> Vec<(&'static str, &'static str, &'static str)>
         ),
         (
             "bridge_propagated",
-            "      let tbl = fwd_propagate rows tbl0 in",
-            "      let tbl = fwd_propagate rows tbl0 in\n      let () = Tek_mem_probe.stage_terms \"bridge:propagated\"\n        (w :: List.map (fun (_,th) -> concl th) asl) in",
+            "      let tbl = fwd_propagate_checked rows tbl0 in",
+            "      let tbl = fwd_propagate_checked rows tbl0 in\n      let () = Tek_mem_probe.stage_terms \"bridge:propagated\"\n        (w :: List.map (fun (_,th) -> concl th) asl) in",
         ),
         (
             "solve_residual",
@@ -266,6 +266,11 @@ pub fn legacy_anchors() -> Vec<(&'static str, &'static str, &'static str)> {
             "trace_update_tbl_hi",
             "        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n          MP imp eqth in",
             "        Tek_mem_probe.trace_stage \"bridge:update_tbl:hi:entry\";\n        let hi_th = let imp = prove(bridge_mk_imps [eqth] hi_goal, INT_ARITH_TAC) in\n          MP imp eqth in\n        Tek_mem_probe.trace_stage \"bridge:update_tbl:hi:exit\";",
+        ),
+        (
+            "bridge_propagated",
+            "      let tbl = fwd_propagate rows tbl0 in",
+            "      let tbl = fwd_propagate rows tbl0 in\n      let () = Tek_mem_probe.stage_terms \"bridge:propagated\"\n        (w :: List.map (fun (_,th) -> concl th) asl) in",
         ),
         (
             "before_cert",

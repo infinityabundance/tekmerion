@@ -21,7 +21,7 @@ use crate::tools::failure_explain::EXPLANATION_SCHEMA;
 use crate::tools::json::Json;
 use crate::tools::py_json;
 use crate::tools::receipts_dfs::{
-    parse_dump_text, unit_elim, BigRat, BoundsMap, Frac, ParsedDump, Row, Terms,
+    lp_feasible, parse_dump_text, unit_elim, BigRat, BoundsMap, Frac, ParsedDump, Row, Terms,
 };
 use crate::tools::sha256;
 
@@ -3326,11 +3326,119 @@ impl LinearProof {
 #[derive(Clone, Debug)]
 struct LinearConflict {
     proof: LinearProof,
+    /// Atom whose crossed bounds produced the propagation conflict; `-1` for
+    /// the exact rational Farkas LP fallback (no single atom).
     atom: i64,
     lo: Frac,
     hi: Frac,
     rounds: usize,
     tightenings: usize,
+    method: &'static str,
+}
+
+/// Exact rational linear (Farkas) contradiction over the dump's equality rows
+/// and bound inequalities, mirroring the bridge's `fwd_try_linear_contradiction`
+/// closure used when interval propagation does not converge within its cap.
+/// Returns a verified multiplier proof `sum(lambda_i row_i) + sum(mu_j bound_j)
+/// = 0 <= rhs < 0`; `None` if the bounded LP finds no certificate or any limit
+/// is exceeded (fail-closed).
+fn linear_farkas_proof(parsed: &ParsedDump) -> Option<LinearProof> {
+    const MAX_ATOMS: usize = 512;
+    const MAX_ROWS: usize = 512;
+    const MAX_BOUNDS: usize = 2048;
+    const MAX_CELLS: usize = 2_000_000;
+    const MAX_ITER: usize = 50_000;
+    let mut atom_set: BTreeSet<i64> = BTreeSet::new();
+    for (terms, _) in parsed.rows.iter() {
+        for (atom, coeff) in terms.iter() {
+            if !coeff.is_zero() {
+                atom_set.insert(*atom);
+            }
+        }
+    }
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(bound) = parsed.bounds.get(atom) {
+            if bound.lo.is_some() || bound.hi.is_some() {
+                atom_set.insert(atom);
+            }
+        }
+    }
+    let atoms: Vec<i64> = atom_set.into_iter().collect();
+    let n = atoms.len();
+    let m = parsed.rows.len();
+    let mut bound_list: Vec<(i64, u8, Frac)> = Vec::new();
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(bound) = parsed.bounds.get(atom) {
+            if let Some(lo) = &bound.lo {
+                bound_list.push((atom, 0, lo.clone()));
+            }
+            if let Some(hi) = &bound.hi {
+                bound_list.push((atom, 1, hi.clone()));
+            }
+        }
+    }
+    let k = bound_list.len();
+    if n == 0 || n > MAX_ATOMS || m > MAX_ROWS || k > MAX_BOUNDS {
+        return None;
+    }
+    let ncols = 2 * m + k + 1;
+    if (n + 1).saturating_mul(ncols) > MAX_CELLS {
+        return None;
+    }
+    let idx: BTreeMap<i64, usize> = atoms.iter().enumerate().map(|(i, a)| (*a, i)).collect();
+    let mut matrix: Vec<Vec<Frac>> = vec![vec![fzero(); ncols]; n + 1];
+    let mut rhs: Vec<Frac> = vec![fzero(); n + 1];
+    for (i, (terms, constant)) in parsed.rows.iter().enumerate() {
+        for (atom, coeff) in terms.iter() {
+            if let Some(&v) = idx.get(atom) {
+                matrix[v][i] = coeff.clone();
+                matrix[v][m + i] = coeff.neg();
+            }
+        }
+        let b = constant.neg();
+        matrix[n][i] = b.clone();
+        matrix[n][m + i] = b.neg();
+    }
+    for (j, (atom, side, value)) in bound_list.iter().enumerate() {
+        if let Some(&v) = idx.get(atom) {
+            let coeff = if *side == 0 { fone().neg() } else { fone() };
+            matrix[v][2 * m + j] = coeff;
+        }
+        let d = if *side == 0 {
+            value.neg()
+        } else {
+            value.clone()
+        };
+        matrix[n][2 * m + j] = d;
+    }
+    matrix[n][2 * m + k] = fone();
+    rhs[n] = fone().neg();
+    let z = match lp_feasible(&matrix, &rhs, ncols, MAX_ITER) {
+        Ok(Some(z)) => z,
+        _ => return None,
+    };
+    let mut proof = LinearProof::default();
+    for i in 0..m {
+        let lambda = z[i].sub(&z[m + i]);
+        if !lambda.is_zero() {
+            proof.add_equality(i, lambda);
+        }
+    }
+    for j in 0..k {
+        let mu = z[2 * m + j].clone();
+        if mu.is_negative() {
+            return None;
+        }
+        if !mu.is_zero() {
+            let (atom, side, _) = &bound_list[j];
+            proof.add_inequality(*atom, *side, mu);
+        }
+    }
+    if verify_linear_proof(parsed, &proof).is_ok() {
+        Some(proof)
+    } else {
+        None
+    }
 }
 
 fn linear_conflict_if_crossed(
@@ -3358,6 +3466,7 @@ fn linear_conflict_if_crossed(
         hi: h.clone(),
         rounds,
         tightenings,
+        method: "exact-rational-interval-propagation",
     })
 }
 
@@ -3515,6 +3624,19 @@ fn linear_infeasibility_proof(parsed: &ParsedDump) -> Option<LinearConflict> {
                     }
                 }
             }
+        }
+    }
+    if changed && rounds >= MAX_ROUNDS {
+        if let Some(proof) = linear_farkas_proof(parsed) {
+            return Some(LinearConflict {
+                proof,
+                atom: -1,
+                lo: fzero(),
+                hi: fzero(),
+                rounds,
+                tightenings,
+                method: "exact-rational-farkas-lp",
+            });
         }
     }
     None
@@ -3821,13 +3943,18 @@ fn run_linear_infeasibility_experiment(
                 ("infeasible", Json::Bool(verified)),
                 (
                     "contradiction_atom",
-                    Json::object([
-                        ("atom", Json::Int(conflict.atom)),
-                        ("name", Json::Str(atom_expr(parsed, conflict.atom))),
-                        ("derived_lower", f_json(&conflict.lo)),
-                        ("derived_upper", f_json(&conflict.hi)),
-                    ]),
+                    if conflict.atom >= 0 {
+                        Json::object([
+                            ("atom", Json::Int(conflict.atom)),
+                            ("name", Json::Str(atom_expr(parsed, conflict.atom))),
+                            ("derived_lower", f_json(&conflict.lo)),
+                            ("derived_upper", f_json(&conflict.hi)),
+                        ])
+                    } else {
+                        Json::Null
+                    },
                 ),
+                ("method", Json::Str(conflict.method.to_string())),
                 (
                     "rounds",
                     Json::UInt(conflict.rounds as u64),
@@ -3839,7 +3966,11 @@ fn run_linear_infeasibility_experiment(
                 (
                     "certificate",
                     Json::object([
-                        ("method", Json::Str("exact rational interval-propagation provenance over dump rows and bounds (no integer rounding)".to_string())),
+                        ("method", Json::Str(if conflict.atom >= 0 {
+                            "exact rational interval-propagation provenance over dump rows and bounds (no integer rounding)".to_string()
+                        } else {
+                            "exact rational linear (Farkas) LP certificate over dump rows and bounds".to_string()
+                        })),
                         ("equality_multipliers", equality_multipliers),
                         ("bound_multipliers", bound_multipliers),
                         (

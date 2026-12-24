@@ -588,7 +588,26 @@ let () =
      | Some _ -> true
      | None -> false);
   check "lc: consistent free bounds yield none"
-    (fwd_lc_contradiction 1 [||] [| (0, 0, i 0); (0, 1, i 1) |] = None)
+    (fwd_lc_contradiction 1 [||] [| (0, 0, i 0); (0, 1, i 1) |] = None);
+  (* Unit-slack rational cycle: u = z - y + 1, y = 2x, 2x = z - w with
+     u,w pinned to 0.  Interval propagation walks the upper bound down one
+     unit per round; the exact Farkas closure finds the contradiction at once. *)
+  let cycle_rows = [|
+    ([(3, i 1); (2, i (-1)); (1, i 1)], i (-1));
+    ([(1, i 1); (0, i (-2))], i 0);
+    ([(0, i 2); (2, i (-1)); (4, i 1)], i 0);
+  |] in
+  let cycle_box = [|
+    (0, 0, i 0); (0, 1, i 500);
+    (1, 0, i 0); (1, 1, i 500);
+    (2, 0, i 0); (2, 1, i 500);
+    (3, 0, i 0); (3, 1, i 0);
+    (4, 0, i 0); (4, 1, i 0);
+  |] in
+  check "lc: non-convergent unit-slack cycle yields exact rational contradiction"
+    (match fwd_lc_contradiction 5 cycle_rows cycle_box with
+     | Some (rs, bs) -> rs <> [] && bs <> []
+     | None -> false)
 ;;
 
 (* --- 6. Failed-proof transient heap reclaim (T11.124.2) ------------ *)
@@ -1491,6 +1510,35 @@ let () =
      is_forall (concl FWD_SELECT_WORD_EQ) &&
      is_forall (concl FWD_LIMB_SELECT_LEMMA) &&
      is_forall (concl FWD_BINARY_PRODUCT_LEMMA));
+  check "t138 big-M implication lemmas are theorems"
+    (hyp FWD_BIG_M_IMPL_ONE = [] && hyp FWD_BIG_M_IMPL_ZERO = [] &&
+     is_forall (concl FWD_BIG_M_IMPL_ONE) &&
+     is_forall (concl FWD_BIG_M_IMPL_ZERO) &&
+     hyp FWD_BITVAL_INT_CASES = [] && hyp FWD_INT_VAL_COND_SELECT = [] &&
+     hyp FWD_INT_DIFF_BOUNDS = [] && hyp FWD_BINARY_PRODUCT_SIGNED = []);
+  (* Relevance classification: irrelevant / eliminable / dependent /
+     necessary on a synthetic row graph, plus modulus-zero elimination. *)
+  let gx = var "rel_gx" and hx = var "rel_hx" in
+  let ccb = bit_atom "rel_cb" and ccc = bit_atom "rel_cc" in
+  let ccf = bit_atom "rel_cf" and ccd = bit_atom "rel_cd" in
+  let rel_rows = [
+    row_of_form ([(gx, one); (hx, one)], zero);
+    row_of_form ([(hx, one); (ccb, one)], zero);
+    row_of_form ([(ccb, one); (ccc, one)], zero);
+    row_of_form ([(gx, one); (ccf, one)], zero)] in
+  let rel_res = ([(gx, one); (ccf, one); (ccb, one)], zero) in
+  let rel_cls = fwd_condition_classify ~modulus:None ~goal_atoms:[gx]
+      ~residual:rel_res ~fixed:[] ~rows:(List.map snd rel_rows)
+      [ccb; ccc; ccf; ccd] in
+  let cls_of a = snd (List.find (fun (b,_) -> aconv a b) rel_cls) in
+  check "t138 relevance classes: irrelevant/eliminable/dependent/necessary"
+    (cls_of ccd = "irrelevant" && cls_of ccc = "eliminable" &&
+     cls_of ccb = "dependent" && cls_of ccf = "necessary");
+  let rel_mod = fwd_condition_classify ~modulus:(Some (i 2))
+      ~goal_atoms:[gx] ~residual:([(gx, one); (ccf, i 2)], zero)
+      ~fixed:[] ~rows:[([(gx, one); (ccf, i 2)], zero)] [ccf] in
+  check "t138 relevance: modulus-zero residual coefficient is eliminable"
+    (match rel_mod with [(_, c)] -> c = "eliminable" | _ -> false);
 
   (* Exact modular reduction before any split: closed, outside span and
      fail-closed refusals. *)

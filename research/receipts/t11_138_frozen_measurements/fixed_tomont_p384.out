@@ -1,0 +1,1 @@
+cap.sh: preflight memory available_gb=64 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0

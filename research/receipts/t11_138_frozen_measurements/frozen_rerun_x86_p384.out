@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: patch: expected 1 ARM_ACCSTEPS_TAC call, got 0
+cap.sh: group=24108 rc=1 sampled_group_peak_rss_kb=29028 max_process_vmhwm_kb=14856 elapsed_s=0.160

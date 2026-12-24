@@ -1352,7 +1352,7 @@ fn rref_sparse(
 // Exact simplex feasibility (lp.py port)
 // ---------------------------------------------------------------------------
 
-fn lp_feasible(
+pub(crate) fn lp_feasible(
     matrix: &[Vec<BigRat>],
     rhs: &[BigRat],
     ncols: usize,

@@ -1,0 +1,4 @@
+tomont_memory_diagnosis: markers=194 out=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_phase2/frozen_p521.json
+tomont_memory_diagnosis: peak_marker=bridge:after_lt rss_kb=506884 gc_live_words=53765867 gc_heap_words=55337123 unique_nodes=256 total_nodes=263 sharing_ratio=1.027344
+tomont_memory_diagnosis: tree_counters=outer_branches=1 branch_completions=0 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=False run_rc=5

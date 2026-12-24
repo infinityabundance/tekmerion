@@ -615,6 +615,28 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 generalisation implications, frozen runs and mask-pairs-off
+  (2026-12-24h).** Generic big-M implication rows (`FWD_BIG_M_IMPL_ONE` /
+  `FWD_BIG_M_IMPL_ZERO`, probe/pin/propagate) and per-goal relevance logs are
+  wired; selftest `checks=438 failures=0`; Rust implication 4/4, propagation
+  fallback 4/4, paired 5/5, conflict 5/5, branch-explain 6/6. Frozen worktree
+  `beee73e9` (`bridge_fwd_mont.ml` sha256 `0970dae1…`) checks x86
+  `bignum_tomont_real_x86_p384` (answer `9038ed98…`, 127.8 s, peak 453 MB) but
+  refuses ARM `bignum_tomont_real_p521` with
+  `Failure("fwd_propagate: iteration limit")` (141.8 s, peak 535 MB, 1/0/0/0);
+  the named missing inference is the exact rational Farkas fallback for
+  non-convergent interval propagation, present in the main tree
+  (`fwd_propagate_checked`). Main four-run: `dev_real_p384` checked 3/3 (146.8 s),
+  x86 p384 checked, p521 checked 2/2 (140.5 s), and `tomont_p384` with
+  `TEKMERION_FWD_DISABLE_MASK_PAIRS=1` checked (191 outer / 128 completions,
+  2392.3 s, cgroup peak 833,088 KB; conclusion `41ad628a…`); mask pairs off
+  therefore still closes. `tomont_p384` aims `<2259 s` and far fewer than 128
+  branches were not met; 160 congruence relevance exceptions and the unlogged
+  range classification are recorded gaps. Frozen regression was not run and
+  sealed `x86.bignum_tomont_p384` was not spent (no preregistration/authorization;
+  no protected target probed). Development-only; coverage unchanged (279/898).
+  Receipt
+  [`t11_138_generalisation_implications.md`](research/receipts/t11_138_generalisation_implications.md).
 - **T11.138 split conditions as atoms: generic conditional-select
   linearisation (2026-12-24g).** `tools/bridge_fwd_mont.ml` no longer calls
   `BRIDGE_SPLIT_CONDITIONS_KEEP_TAC` up front: constant-branch conditionals
