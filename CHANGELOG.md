@@ -615,6 +615,23 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 generic bounded timeout-state dump and extended `tomont_p384`
+  run (2026-12-24e).** `tools/bridge_fwd_mont.ml` now writes the latest branch
+  state through the existing bounded, safe-path-guarded dump writer on
+  `SIGTERM`/`SIGINT`/`SIGALRM` and at configurable interval/phase points
+  (`TEKMERION_FWD_TIMEOUT_DUMP`, `TEKMERION_FWD_DUMP_INTERVAL`,
+  `TEKMERION_FWD_DUMP_PHASES`), with no target/modulus/atom special cases and
+  `fwd_split_limit=4` unchanged; selftest `checks=428 failures=0`. The extended
+  5900 s live development `tomont_p384` run reached 39 outer branches / 38
+  completions / 4 split nodes / max 12 binary atoms and wrote a 55,673-byte
+  signal-time dump (`n_atoms=295 n_rows=333 n_bounds=590 bad=10
+  tag=timeout_signal_-11`, sha256 `8a9fef96…`; 6,069.5 s wrapper, 1,192,112 KB
+  cgroup peak, no verdict). The new fixture closes offline under
+  `branch_elim --mode conflict` with 40 facts, rows 333 -> 373, 9 independently
+  verified multipliers and remainder 0 (paired leaves 1 remainder entry); no
+  new inference was required. `dev_real_p384` remains kernel-checked
+  (4/4/0/0, 199.5 s). Receipt
+  [`t11_138_tomont_timeout_state.md`](research/receipts/t11_138_tomont_timeout_state.md).
 - **T11.138 widest-first modular reduction, reduced residual and parity
   classes (2026-12-24d).** `fwd_modular_reduce` in
   `tools/bridge_fwd_mont.ml` now stable-sorts atoms by bound width (widest

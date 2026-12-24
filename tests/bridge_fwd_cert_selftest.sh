@@ -74,6 +74,10 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               fwd_dump_default_path fwd_dump_resolve fwd_dump_select_path \
               fwd_dump_write_to fwd_root_dump_resolve fwd_root_dump_select_path \
               fwd_root_dump_only fwd_root_dump \
+              fwd_timeout_dump_resolve fwd_timeout_dump_select_path \
+              fwd_timeout_interval_resolve fwd_timeout_phases_resolve \
+              fwd_timeout_due fwd_timeout_signal_code fwd_timeout_register \
+              fwd_timeout_do_write fwd_timeout_tick fwd_timeout_clear \
               fwd_elim_forms_proportional cap_added \
               FWD_BITVAL_INT_EQ_ONE FWD_BITVAL_INT_EQ_ZERO FWD_WORD_NE_01 \
               FWD_SELECT_WORD_BOOL FWD_SELECT_WORD_GEN \

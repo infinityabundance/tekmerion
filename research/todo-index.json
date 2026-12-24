@@ -13680,7 +13680,8 @@
         "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md",
         "research/receipts/t11_138_paired_carry_inference.md",
         "research/receipts/t11_138_conflict_generalisation.md",
-        "research/receipts/t11_138_widest_first_reduction.md"
+        "research/receipts/t11_138_widest_first_reduction.md",
+        "research/receipts/t11_138_tomont_timeout_state.md"
       ],
       "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
       "source": "TODO.md",

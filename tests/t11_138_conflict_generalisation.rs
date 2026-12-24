@@ -26,6 +26,11 @@ use tekmerion::tools::json::{self, Json};
 const FIXTURE: &str = "tests/fixtures/t11_138/tomont_refusal_dump.txt";
 const RECEIPT: &str = "research/receipts/t11_138_paired_measurements/tomont_p384_refusal_dump.txt";
 const FIXTURE_SHA256: &str = "768517c9f788496c576b6aa99bade28af747817f1c9fd85a1ed2d5c665ab4ef1";
+const TIMEOUT_FIXTURE: &str = "tests/fixtures/t11_138/tomont_timeout_dump.txt";
+const TIMEOUT_RECEIPT: &str =
+    "research/receipts/t11_138_timeout_measurements/tomont_timeout_dump.txt";
+const TIMEOUT_FIXTURE_SHA256: &str =
+    "8a9fef9678a8a9234cbe04d8a7bcefa4f5de6d5154166f0df5460a5df49bd0c2";
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -438,6 +443,60 @@ fn t11_138_t2_refusal_dump_derives_cross_residue_and_forced_facts_and_closes() {
     let (referenced, referenced_fact_rows, _diff_terms, _exact_zero) =
         verify_extended_certificate(&doc, &text);
     assert!(referenced >= 12);
+    assert!(referenced_fact_rows >= 1);
+}
+
+#[test]
+fn t11_138_t2_timeout_state_dump_closes_with_verified_multipliers() {
+    let fixture = fs::read(repo_root().join(TIMEOUT_FIXTURE)).expect("read timeout fixture");
+    let receipt = fs::read(repo_root().join(TIMEOUT_RECEIPT)).expect("read timeout receipt");
+    assert_eq!(fixture, receipt);
+    assert_eq!(fixture.len(), 55673);
+    assert_eq!(
+        tekmerion::tools::sha256::hex(&fixture),
+        TIMEOUT_FIXTURE_SHA256
+    );
+    let text = String::from_utf8_lossy(&fixture);
+    let header = text.lines().next().expect("header");
+    assert!(header.contains("n_atoms=295"));
+    assert!(header.contains("n_rows=333"));
+    assert!(header.contains("n_bounds=590"));
+    assert!(header.contains("bad=10"));
+    assert!(header.contains("split=10"));
+    assert!(header.contains("forced=95"));
+    assert!(header.contains("tag=timeout_signal_-11"));
+
+    let out = run(&["--mode", "conflict", TIMEOUT_FIXTURE]);
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    let doc = parse_json(&out.stdout);
+    assert_eq!(str_field(&doc, "mode"), Some("conflict_generalisation"));
+    assert_eq!(u64_field(&doc, "facts_derived"), Some(40));
+    let facts = doc
+        .get("group_facts")
+        .and_then(Json::as_array)
+        .expect("group facts");
+    assert_eq!(facts.len(), 40);
+    assert!(facts.iter().all(explanation_verified));
+    let summary = doc.get("rows_summary").expect("rows summary");
+    assert_eq!(u64_field(summary, "rows_before"), Some(333));
+    assert_eq!(u64_field(summary, "rows_added"), Some(40));
+    assert_eq!(u64_field(summary, "rows_after"), Some(373));
+    let closure = doc.get("modular_closure_direct").expect("modular closure");
+    assert_eq!(bool_field(closure, "closed"), Some(true));
+    assert_eq!(u64_field(closure, "multiplier_count"), Some(9));
+    assert_eq!(u64_field(closure, "new_residual_bad_count"), Some(0));
+    assert_eq!(u64_field(closure, "new_residual_binary_bad_count"), Some(0));
+    let criterion = doc.get("criterion").expect("criterion");
+    assert_eq!(bool_field(criterion, "explanations_verified"), Some(true));
+    assert_eq!(
+        bool_field(criterion, "certificate_verification_all_ok"),
+        Some(true)
+    );
+    assert_eq!(bool_field(criterion, "modular_closure_closed"), Some(true));
+    assert_eq!(bool_field(criterion, "met"), Some(true));
+    let (referenced, referenced_fact_rows, _diff_terms, _exact_zero) =
+        verify_extended_certificate(&doc, &text);
+    assert_eq!(referenced, 9);
     assert!(referenced_fact_rows >= 1);
 }
 

@@ -1281,7 +1281,75 @@ let () =
      fwd_dump_refusal_to missing ~atoms:[x] ~rows_acc:[] ~tbl:[]
        ~forced:[] ~bad:[x] ~split:[x] ~residual:([(x, one)], zero)
        ~tag:"missing";
-     not (Sys.file_exists missing))
+     not (Sys.file_exists missing));
+  check "timeout: path resolves explicit and fallback destinations"
+    (fwd_timeout_dump_resolve None (Some "/tmp/fb.txt") = "/tmp/fb.txt" &&
+     fwd_timeout_dump_resolve (Some "") (Some "/tmp/fb.txt") = "/tmp/fb.txt" &&
+     fwd_timeout_dump_resolve (Some "/tmp/t.txt") (Some "/tmp/fb.txt") =
+       "/tmp/t.txt" &&
+     fwd_timeout_dump_resolve None None = fwd_dump_default_path);
+  check "timeout: interval parsing accepts positive finite values only"
+    (fwd_timeout_interval_resolve None = None &&
+     fwd_timeout_interval_resolve (Some "") = None &&
+     fwd_timeout_interval_resolve (Some "0") = None &&
+     fwd_timeout_interval_resolve (Some "-3") = None &&
+     fwd_timeout_interval_resolve (Some "abc") = None &&
+     fwd_timeout_interval_resolve (Some "1e9") = None &&
+     (match fwd_timeout_interval_resolve (Some "2.5") with
+      | Some v -> v = 2.5 | None -> false));
+  check "timeout: phase parsing accepts positive integers only"
+    (fwd_timeout_phases_resolve None = None &&
+     fwd_timeout_phases_resolve (Some "") = None &&
+     fwd_timeout_phases_resolve (Some "0") = None &&
+     fwd_timeout_phases_resolve (Some "-2") = None &&
+     fwd_timeout_phases_resolve (Some "x") = None &&
+     fwd_timeout_phases_resolve (Some "3") = Some 3);
+  check "timeout: due predicate fires on phase or elapsed interval"
+    (not (fwd_timeout_due ~phase:1 ~interval:(Some 10.0)
+            ~every_phases:(Some 3) ~elapsed:1.0) &&
+     fwd_timeout_due ~phase:3 ~interval:(Some 10.0)
+       ~every_phases:(Some 3) ~elapsed:1.0 &&
+     fwd_timeout_due ~phase:1 ~interval:(Some 10.0)
+       ~every_phases:None ~elapsed:10.5 &&
+     not (fwd_timeout_due ~phase:0 ~interval:None
+            ~every_phases:None ~elapsed:100.0));
+  check "timeout: signal exit codes are explicit"
+    (fwd_timeout_signal_code Sys.sigint = 130 &&
+     fwd_timeout_signal_code Sys.sigterm = 143 &&
+     fwd_timeout_signal_code Sys.sigalrm = 142 &&
+     fwd_timeout_signal_code Sys.sigusr1 = 1);
+  let tmp_timeout = Filename.temp_file "fwd_timeout_selftest" ".txt" in
+  (try Sys.remove tmp_timeout with _ -> ());
+  fwd_timeout_register (fun tag ->
+      fwd_dump_write_to tmp_timeout ~atoms:[x; y]
+        ~rows_acc:[o1] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+        ~residual:([(x, one)], zero) ~tag);
+  fwd_timeout_do_write "timeout_selftest";
+  let timeout_ok =
+    Sys.file_exists tmp_timeout &&
+    (let ic = open_in_bin tmp_timeout in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     n > 0 && n <= fwd_dump_max_bytes &&
+     contains "tag=timeout_selftest" s &&
+     contains "n_atoms=" s && starts_with "n_atoms=" s) in
+  check "timeout: registered state writer uses shared bounded format"
+    timeout_ok;
+  (try Sys.remove tmp_timeout with _ -> ());
+  let bad_timeout = "/tmp/fwd_timeout_selftest/answer.txt" in
+  (try Sys.remove bad_timeout with _ -> ());
+  fwd_timeout_register (fun tag ->
+      fwd_dump_write_to bad_timeout ~atoms:[x]
+        ~rows_acc:[] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
+        ~residual:([(x, one)], zero) ~tag);
+  fwd_timeout_do_write "timeout_blocked";
+  check "timeout: protected destination is refused"
+    (not (Sys.file_exists bad_timeout));
+  fwd_timeout_clear ();
+  fwd_timeout_do_write "timeout_cleared";
+  check "timeout: cleared state writes nothing"
+    (not (Sys.file_exists tmp_timeout))
 ;;
 
 (* --- 11. Offline validation on saved branch-33 row/bound data

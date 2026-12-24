@@ -3032,6 +3032,121 @@ let fwd_root_dump ~atoms ~rows_acc ~tbl ~forced ~bad ~split ~residual ~tag =
   let path = try fwd_root_dump_select_path () with _ -> "" in
   fwd_dump_write_to path ~atoms ~rows_acc ~tbl ~forced ~bad ~split
     ~residual ~tag;;
+
+(* T11.138.T4: generic, bounded timeout/interval branch-state dump.        *)
+(* Diagnostic only: destination is env-gated and passes the same safe path  *)
+(* guard as refusal dumps; the writer is the shared bounded writer.  No    *)
+(* target, modulus or atom name is inspected.                               *)
+let fwd_timeout_dump_resolve timeout_opt fallback_opt =
+  match timeout_opt with
+  | Some p when p <> "" -> p
+  | _ ->
+      (match fallback_opt with
+       | Some p when p <> "" -> p
+       | _ -> fwd_dump_default_path);;
+
+let fwd_timeout_dump_select_path () =
+  let fallback =
+    try fwd_dump_resolve (Sys.getenv_opt "TEKMERION_FWD_DUMP")
+    with _ -> fwd_dump_default_path in
+  try fwd_timeout_dump_resolve
+        (Sys.getenv_opt "TEKMERION_FWD_TIMEOUT_DUMP") (Some fallback)
+  with _ -> fallback;;
+
+let fwd_timeout_interval_resolve env_opt =
+  match env_opt with
+  | Some s when s <> "" ->
+      (try
+         let v = float_of_string s in
+         if v > 0.0 && v < 1.0e9 then Some v else None
+       with _ -> None)
+  | _ -> None;;
+
+let fwd_timeout_phases_resolve env_opt =
+  match env_opt with
+  | Some s when s <> "" ->
+      (try
+         let v = int_of_string s in
+         if v > 0 then Some v else None
+       with _ -> None)
+  | _ -> None;;
+
+let fwd_timeout_interval () =
+  try fwd_timeout_interval_resolve
+        (Sys.getenv_opt "TEKMERION_FWD_DUMP_INTERVAL")
+  with _ -> None;;
+
+let fwd_timeout_phases () =
+  try fwd_timeout_phases_resolve
+        (Sys.getenv_opt "TEKMERION_FWD_DUMP_PHASES")
+  with _ -> None;;
+
+let fwd_timeout_due ~phase ~interval ~every_phases ~elapsed =
+  let by_phases = match every_phases with
+    | Some n -> n > 0 && phase > 0 && phase mod n = 0
+    | None -> false in
+  let by_interval = match interval with
+    | Some t -> t > 0.0 && elapsed >= t
+    | None -> false in
+  by_phases || by_interval;;
+
+let fwd_timeout_signal_code signum =
+  if signum = Sys.sigint then 130
+  else if signum = Sys.sigterm then 143
+  else if signum = Sys.sigalrm then 142
+  else 1;;
+
+let fwd_timeout_active : (string -> bool) option ref = ref None;;
+let fwd_timeout_phase = ref 0;;
+let fwd_timeout_last_write = ref 0.0;;
+let fwd_timeout_installed = ref false;;
+let fwd_timeout_writing = ref false;;
+
+let fwd_timeout_clear () =
+  fwd_timeout_active := None;;
+
+let fwd_timeout_do_write tag =
+  if not !fwd_timeout_writing then begin
+    fwd_timeout_writing := true;
+    (try
+       match !fwd_timeout_active with
+       | Some dump -> ignore (dump tag)
+       | None -> ()
+     with _ -> ());
+    fwd_timeout_last_write := (try Sys.time () with _ -> 0.0);
+    fwd_timeout_writing := false
+  end;;
+
+let fwd_timeout_signal_handler signum =
+  fwd_timeout_do_write (Printf.sprintf "timeout_signal_%d" signum);
+  exit (fwd_timeout_signal_code signum);;
+
+let fwd_timeout_register dump =
+  fwd_timeout_active := Some dump;
+  if not !fwd_timeout_installed then begin
+    fwd_timeout_installed := true;
+    (try Sys.set_signal Sys.sigterm
+           (Sys.Signal_handle fwd_timeout_signal_handler) with _ -> ());
+    (try Sys.set_signal Sys.sigint
+           (Sys.Signal_handle fwd_timeout_signal_handler) with _ -> ());
+    (try Sys.set_signal Sys.sigalrm
+           (Sys.Signal_handle fwd_timeout_signal_handler) with _ -> ())
+  end;;
+
+let fwd_timeout_reset () =
+  fwd_timeout_phase := 0;
+  fwd_timeout_last_write := (try Sys.time () with _ -> 0.0);;
+
+let fwd_timeout_tick () =
+  incr fwd_timeout_phase;
+  let phase = !fwd_timeout_phase in
+  let interval = fwd_timeout_interval () in
+  let phases = fwd_timeout_phases () in
+  let elapsed =
+    try Sys.time () -. !fwd_timeout_last_write with _ -> 0.0 in
+  if fwd_timeout_due ~phase ~interval ~every_phases:phases ~elapsed then
+    fwd_timeout_do_write "phase_state";;
+
 (* Unit elimination for the quotient residual (port of the offline model). *)
 let fwd_unit_elim target rows free =
   let cur = ref target in
@@ -5742,6 +5857,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let rec prove_depth extra =
     split_req := None;
     fwd_contra_ref := None;
+    fwd_timeout_reset ();
     let final_th =
       try
         let asl_cur = asl @ extra in
@@ -5768,6 +5884,13 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
         fwd_derive_mask_pairs (base_rows @ forced_rows) (rows @ forced_rows)
           tbl mask_records in
       let rows_plus = rows @ forced_rows @ pair_rows in
+      (let timeout_path () =
+         try fwd_timeout_dump_select_path ()
+         with _ -> fwd_dump_default_path in
+       fwd_timeout_register (fun tag ->
+           fwd_dump_write_to (timeout_path ()) ~atoms ~rows_acc:rows_plus
+             ~tbl ~forced ~bad:[] ~split:[] ~residual:target_form ~tag);
+       fwd_timeout_tick ());
       let row_forms = List.map snd rows_plus in
       let input_atoms =
         List.concat (List.filter_map (fun (_,(xs,_)) ->
@@ -5853,6 +5976,21 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
       let root_dump_written = ref false in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths := ineq_ths;
+        let state_rows = ref rows_acc in
+        let state_forced = ref forced_acc in
+        let state_tbl = ref tbl_acc in
+        let state_res = ref target_form in
+        let state_bad = ref ([] : term list) in
+        let state_split = ref ([] : term list) in
+        let timeout_dump_now tag =
+          let path =
+            try fwd_timeout_dump_select_path ()
+            with _ -> fwd_dump_default_path in
+          fwd_dump_write_to path ~atoms ~rows_acc:!state_rows
+            ~tbl:!state_tbl ~forced:!state_forced ~bad:!state_bad
+            ~split:!state_split ~residual:!state_res ~tag in
+        fwd_timeout_register timeout_dump_now;
+        fwd_timeout_tick ();
         let row_forms = List.map snd rows_acc in
         let free_atoms = List.filter (fun a ->
             not (List.exists (fun (a',_,_) -> aconv a a') forced_acc))
@@ -5901,6 +6039,10 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
             (* constant not divisible: keep going with atoms *) bad else bad in
         let bad = List.filter (fun (a,_) ->
             not (List.exists (fun (a',_,_) -> aconv a a') forced_acc)) bad in
+        state_res := residual;
+        state_bad := List.map fst bad;
+        state_split := List.map fst bad;
+        fwd_timeout_tick ();
         let residual_divisible =
           List.for_all (fun (_,k) ->
             Num.eq_num (Num.mod_num k pnum) fwd_zero) (fst residual) &&
@@ -5921,14 +6063,17 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
         else begin
           let progressed = ref false in
           let refused = ref [] in
-          let rows_acc = ref rows_acc in
-          let forced_acc = ref forced_acc in
-          let tbl_ref = ref tbl_acc in
+          let rows_acc = state_rows in
+          let forced_acc = state_forced in
+          let tbl_ref = state_tbl in
           (let bad_now = List.map fst bad in
+           state_bad := bad_now;
+           state_split := bad_now;
            last_dump_closure := Some (fun tag ->
                fwd_dump_refusal ~atoms ~rows_acc:!rows_acc
                  ~tbl:!tbl_ref ~forced:!forced_acc ~bad:bad_now
-                 ~split:bad_now ~residual ~tag));
+                 ~split:bad_now ~residual ~tag);
+           fwd_timeout_tick ());
           List.iter (fun (a,_) ->
             if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
               match fwd_try_force_atom !rows_acc !tbl_ref a 6 with
@@ -6064,6 +6209,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                       (List.length !refused) (List.length bad)
                       (String.concat ", " (List.map string_of_term bad_atoms))
                       (List.hd (List.rev !refused))) in
+                  fwd_timeout_tick ();
                   (match try_binary_elimination () with
                    | Some res -> res
                    | None ->
@@ -6293,9 +6439,11 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
   bridge_clear_attempt_caches ();
   match fwd_close_branch_tac_body (asl,w) with
   | result ->
-      fwd_clear_attempt_refs (); bridge_clear_attempt_caches (); result
+      fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_timeout_clear (); result
   | exception exn ->
-      fwd_clear_attempt_refs (); bridge_clear_attempt_caches (); raise exn;;
+      fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_timeout_clear (); raise exn;;
 
 
 
