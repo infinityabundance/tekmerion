@@ -3186,11 +3186,28 @@ let fwd_word_collect_atoms rows =
           if List.exists (aconv a) acc then acc else acc @ [a]) acc xs)
     [] rows;;
 
-let fwd_modular_reduce rows residual modulus =
+let fwd_modular_reduce rows residual modulus tbl =
   let nrows = List.length rows in
   let atoms = fwd_word_collect_atoms rows @ List.map fst (fst residual) in
   let atoms = List.fold_left (fun acc a ->
       if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
+  (* Pivots should fall on wide atoms so the reduced remainder concentrates
+     on narrow (e.g. 0/1) atoms.  Stable-sort by bound width widest first,
+     treating unbounded atoms as widest; ties keep their original order. *)
+  let bound_width a =
+    let (lo,hi) =
+      try snd (List.find (fun (b,_) -> aconv a b) tbl)
+      with Not_found -> (None, None) in
+    match lo, hi with
+    | Some(lv,_), Some(hv,_) -> (false, Num.sub_num hv lv)
+    | _ -> (true, fwd_zero) in
+  let indexed = List.mapi (fun i a -> (i, a, bound_width a)) atoms in
+  let cmp (i1,_,(u1,w1)) (i2,_,(u2,w2)) =
+    if u1 <> u2 then (if u1 then -1 else 1)
+    else if Num.lt_num w1 w2 then 1
+    else if Num.lt_num w2 w1 then -1
+    else compare i1 i2 in
+  let atoms = List.map (fun (_, a, _) -> a) (List.sort cmp indexed) in
   let natoms = List.length atoms in
   let ncols = natoms + 1 in
   if Num.le_num modulus fwd_zero || not (Num.is_integer_num modulus) then
@@ -3273,36 +3290,42 @@ let fwd_modular_reduce rows residual modulus =
                   (fwd_mod_vec_scale modulus factor bw);
               changed := true
         done;
-        if !rem <> [] then ("not_in_span", residual, 0) else begin
-          (* Multipliers on the original rows, centered modulo the modulus. *)
-          let half = Num.quo_num modulus (Num.num_of_int 2) in
-          let center k =
-            let k = fwd_mod_norm k modulus in
-            if Num.lt_num half k then Num.sub_num k modulus else k in
-          let multipliers = List.map (fun (ri,k) ->
-              let (_,_,_,lcm,_) = cleared_rows.(ri) in
-              (ri, center (Num.mult_num k lcm))) !used in
-          let multipliers = List.filter (fun (_,k) ->
-              not (Num.eq_num k fwd_zero)) multipliers in
-          (* Exact recomputation of residual - sum multiplier * row. *)
-          let comb = List.fold_left (fun acc (ri,k) ->
-              let form = snd (List.nth rows ri) in
-              bridge_lf_add acc (bridge_lf_scale k form)) ([], fwd_zero) multipliers in
-          let diff = bridge_lf_add residual (bridge_lf_neg comb) in
+        (* Multipliers on the original rows, centered modulo the modulus. *)
+        let half = Num.quo_num modulus (Num.num_of_int 2) in
+        let center k =
+          let k = fwd_mod_norm k modulus in
+          if Num.lt_num half k then Num.sub_num k modulus else k in
+        let multipliers = List.map (fun (ri,k) ->
+            let (_,_,_,lcm,_) = cleared_rows.(ri) in
+            (ri, center (Num.mult_num k lcm))) !used in
+        let multipliers = List.filter (fun (_,k) ->
+            not (Num.eq_num k fwd_zero)) multipliers in
+        (* Exact recomputation of residual - sum multiplier * row. *)
+        let comb = List.fold_left (fun acc (ri,k) ->
+            let form = snd (List.nth rows ri) in
+            bridge_lf_add acc (bridge_lf_scale k form)) ([], fwd_zero) multipliers in
+        let diff = bridge_lf_add residual (bridge_lf_neg comb) in
+        (* Kernel replay of the exact multipliers; when the remainder is
+           nonzero the verified difference is returned as the reduced
+           residual so later inference sees the same narrow support. *)
+        let replay_ok =
+          if multipliers = [] then fwd_elim_form_eq ([], fwd_zero) comb
+          else
+            try
+              let replay = fwd_elim_combine_theorems rows multipliers in
+              match fwd_elim_row_form replay with
+              | Some replay_form -> fwd_elim_form_eq replay_form comb
+              | None -> false
+            with _ -> false in
+        if not replay_ok then ("refused_replay", residual, 0)
+        else if !rem <> [] then
+          ("reduced", diff, List.length multipliers)
+        else begin
           let divisible k = Num.eq_num (Num.mod_num k modulus) fwd_zero in
           let ok = List.for_all (fun (_,k) -> divisible k) (fst diff) &&
                    divisible (snd diff) in
-          if not ok then ("refused_divisibility", residual, 0) else begin
-            (* Kernel replay of the exact multipliers. *)
-            try
-              let weights = multipliers in
-              let replay = fwd_elim_combine_theorems rows weights in
-              match fwd_elim_row_form replay with
-              | Some replay_form when fwd_elim_form_eq replay_form comb ->
-                  ("closed", diff, List.length multipliers)
-              | _ -> ("refused_replay", residual, 0)
-            with _ -> ("refused_replay", residual, 0)
-          end
+          if not ok then ("refused_divisibility", residual, 0)
+          else ("closed", diff, List.length multipliers)
         end
   end;;
 
@@ -3519,6 +3542,195 @@ let fwd_pair_infer_rows rows tbl residual modulus bad_atoms =
       List.rev !derived
     with Failure _ -> []
   end;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.138.T3: parity-aware equivalence/complement classes over certified    *)
+(* 0/1 atoms.  Rows of the form `a - b = 0` or `a + b - 1 = 0` (with both   *)
+(* atoms certified 0/1) generate a union-find with parity; canonical          *)
+(* representatives preserve exact premise dependencies by replaying each      *)
+(* path relation as a kernel linear combination of the source rows.  The     *)
+(* residual is rewritten by subtracting exact verified relation forms, so    *)
+(* dependent binary atoms collapse to one independent decision.  All         *)
+(* dimensions are capped and any replay failure fails closed.                *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_parity_max_atoms = 256;;
+let fwd_parity_max_relations = 256;;
+
+let fwd_parity_wscale k w =
+  List.filter (fun (_,c) -> not (Num.eq_num c fwd_zero))
+    (List.map (fun (ri,c) -> (ri, Num.mult_num k c)) w);;
+
+let fwd_parity_wadd w1 w2 =
+  List.fold_left (fun acc (ri,c) ->
+      let rec upd = function
+        | [] -> [(ri,c)]
+        | (j,c0) :: rest when j = ri ->
+            let c' = Num.add_num c0 c in
+            if Num.eq_num c' fwd_zero then rest else (j,c') :: rest
+        | (j,c0) :: rest -> (j,c0) :: upd rest in
+      upd acc) w1 w2;;
+
+let fwd_parity_reduce rows tbl residual =
+  try
+    let is_binary_01 a =
+      match fwd_pair_tbl_find tbl a with
+      | Some(lv,_), Some(hv,_) ->
+          Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one
+      | _ -> false in
+    let atoms = ref [] in
+    let atom_index a =
+      let rec go i = function
+        | [] -> -1
+        | b :: rest -> if aconv a b then i else go (i+1) rest in
+      let i = go 0 !atoms in
+      if i >= 0 then Some i
+      else if List.length !atoms >= fwd_parity_max_atoms then None
+      else begin atoms := !atoms @ [a]; Some (List.length !atoms - 1) end in
+    let rels = ref [] in
+    let overflow = ref false in
+    let neg_one = Num.minus_num fwd_one in
+    List.iteri (fun ri (_, (xs,c)) ->
+        if not !overflow && List.length !rels < fwd_parity_max_relations then
+          match xs with
+          | [(a,ka); (b,kb)] when not (aconv a b) ->
+              let binary = is_binary_01 a && is_binary_01 b in
+              let unit q = Num.eq_num q fwd_one || Num.eq_num q neg_one in
+              if binary && unit ka && unit kb && Num.is_integer_num c then begin
+                let kb' = if Num.eq_num ka fwd_one then kb else Num.minus_num kb in
+                let c' = if Num.eq_num ka fwd_one then c else Num.minus_num c in
+                let rel =
+                  if Num.eq_num kb' neg_one && Num.eq_num c' fwd_zero then Some 0
+                  else if Num.eq_num kb' fwd_one && Num.eq_num c' neg_one then Some 1
+                  else None in
+                match rel with
+                | None -> ()
+                | Some rel ->
+                    (match atom_index a, atom_index b with
+                     | Some i, Some j -> rels := (i, j, rel, ri, ka) :: !rels
+                     | _ -> overflow := true)
+              end
+          | _ -> ()
+        else if List.length !rels >= fwd_parity_max_relations then
+          overflow := true) rows;
+    let m = List.length !atoms in
+    if !overflow || m = 0 || !rels = [] then (residual, 0, 0) else begin
+      let parent = Array.init m (fun i -> i) in
+      let parity = Array.make m 0 in
+      let rec find x =
+        if parent.(x) = x then (x, 0)
+        else begin
+          let p = parent.(x) in
+          let (r, pr) = find p in
+          let px = parity.(x) in
+          parent.(x) <- r;
+          parity.(x) <- px lxor pr;
+          (r, parity.(x))
+        end in
+      let accepted = ref [] in
+      List.iter (fun (i, j, rel, ri, ka) ->
+          let (ri', pi) = find i in
+          let (rj', pj) = find j in
+          if ri' <> rj' then begin
+            parent.(rj') <- ri';
+            parity.(rj') <- pi lxor pj lxor rel;
+            accepted := (i, j, rel, ri, ka) :: !accepted
+          end else if (pi lxor pj) = rel then
+            accepted := (i, j, rel, ri, ka) :: !accepted) !rels;
+      if !accepted = [] then (residual, 0, 0) else begin
+        let adj = Array.make m [] in
+        List.iter (fun (i, j, rel, ri, ka) ->
+            let s = if rel = 0 then fwd_one else neg_one in
+            let d = if rel = 0 then fwd_zero else fwd_one in
+            let w = [(ri, ka)] in
+            let rw = [(ri, Num.mult_num (Num.minus_num s) ka)] in
+            adj.(i) <- (j, s, d, w) :: adj.(i);
+            adj.(j) <- (i, s, d, rw) :: adj.(j)) (List.rev !accepted);
+        let can_s = Array.make m fwd_one in
+        let can_d = Array.make m fwd_zero in
+        let can_w = Array.make m [] in
+        let root_of = Array.make m (-1) in
+        let size_of = Array.make m 0 in
+        for r = 0 to m - 1 do
+          if parent.(r) = r && root_of.(r) < 0 then begin
+            root_of.(r) <- r;
+            let queue = Queue.create () in
+            Queue.add r queue;
+            let count = ref 0 in
+            while not (Queue.is_empty queue) do
+              let u = Queue.pop queue in
+              incr count;
+              List.iter (fun (v, s_e, d_e, w_e) ->
+                  if root_of.(v) < 0 then begin
+                    root_of.(v) <- r;
+                    can_s.(v) <- Num.mult_num s_e can_s.(u);
+                    can_d.(v) <- Num.mult_num s_e
+                        (Num.sub_num can_d.(u) d_e);
+                    can_w.(v) <- fwd_parity_wadd
+                        (fwd_parity_wscale s_e can_w.(u))
+                        (fwd_parity_wscale (Num.minus_num s_e) w_e);
+                    Queue.add v queue
+                  end) adj.(u)
+            done;
+            size_of.(r) <- !count
+          end
+        done;
+        let nclasses = Array.fold_left (fun acc sz ->
+            if sz >= 2 then acc + 1 else acc) 0 size_of in
+        let verified = Hashtbl.create 16 in
+        let relation_form idx =
+          match Hashtbl.find_opt verified idx with
+          | Some f -> Some f
+          | None ->
+              let root_idx = root_of.(idx) in
+              if root_idx < 0 || root_idx = idx || size_of.(root_idx) < 2 then None
+              else begin
+                let a = List.nth !atoms idx in
+                let rt = List.nth !atoms root_idx in
+                let s = can_s.(idx) and d = can_d.(idx) in
+                let rform = ([(a, fwd_one); (rt, Num.minus_num s)],
+                             Num.minus_num d) in
+                if can_w.(idx) = [] then None
+                else begin
+                  try
+                    let replay =
+                      fwd_elim_combine_theorems rows can_w.(idx) in
+                    match fwd_elim_row_form replay with
+                    | Some rf when fwd_elim_form_eq rf rform ->
+                        Hashtbl.add verified idx rform;
+                        Some rform
+                    | _ -> None
+                  with _ -> None
+                end
+              end in
+        let (xs0, _) = residual in
+        let cur = ref residual in
+        let subs = ref 0 in
+        let ok = ref true in
+        List.iter (fun (a, k) ->
+            if !ok && Num.is_integer_num k &&
+               not (Num.eq_num k fwd_zero) then begin
+              let idx_opt =
+                let rec go i = function
+                  | [] -> None
+                  | b :: rest -> if aconv a b then Some i else go (i+1) rest in
+                go 0 !atoms in
+              match idx_opt with
+              | Some idx ->
+                  (match relation_form idx with
+                   | Some rform ->
+                       cur := bridge_lf_add !cur
+                           (bridge_lf_neg (bridge_lf_scale k rform));
+                       incr subs
+                   | None -> ())
+              | None -> ()
+            end) xs0;
+        if not !ok then (residual, 0, 0)
+        else if !subs = 0 then (residual, nclasses, 0)
+        else (!cur, nclasses, !subs)
+      end
+    end
+  with Failure _ -> (residual, 0, 0);;
 
 (* ------------------------------------------------------------------------- *)
 (* T11.127.7: carry-dataflow compression and limb-select recognition.        *)
@@ -5669,10 +5881,20 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           if divisible residual then residual
           else if List.length rows_acc <= fwd_mod_max_rows &&
                   List.length (fwd_collect_atoms rows_acc) <= fwd_mod_max_columns then
-            (match fwd_modular_reduce rows_acc residual pnum with
+            (match fwd_modular_reduce rows_acc residual pnum tbl_acc with
              | ("closed", r', _) -> r'
+             | ("reduced", r', _) -> r'
              | _ -> residual)
           else residual in
+        (* T11.138.T3: parity-aware equivalence/complement classes collapse
+           dependent certified 0/1 atoms to canonical representatives; every
+           substituted relation is replayed in the kernel first and the
+           rewrite is an exact combination of existing rows (fail-closed). *)
+        let residual =
+          try
+            let (r_par, _, _) = fwd_parity_reduce rows_acc tbl_acc residual in
+            r_par
+          with Failure _ -> residual in
         let bad = List.filter (fun (a,k) ->
             not (Num.eq_num (Num.mod_num k pnum) fwd_zero)) (fst residual) in
         let bad = if not (Num.eq_num (Num.mod_num (snd residual) pnum) fwd_zero) then

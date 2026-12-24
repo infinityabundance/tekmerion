@@ -1427,30 +1427,61 @@ let () =
   let r1 = row_of_form ([(mx, one); (my, one)], zero) in
   let r2 = row_of_form ([(mx, one); (my, minus_one)], zero) in
   let res = ([(mx, i 2)], i 7) in
-  let (tag, diff, nmult) = fwd_modular_reduce [r1; r2] res (i 7) in
+  let (tag, diff, nmult) = fwd_modular_reduce [r1; r2] res (i 7) [] in
   check "modular: exact span mod 7 closes with verified multipliers"
     (tag = "closed" && nmult > 0 &&
      List.length (fst diff) = 0 &&
      Num.eq_num (Num.mod_num (snd diff) (i 7)) zero);
   let res_bad = ([(mz, one)], zero) in
-  let (tag_bad, diff_bad, n_bad) = fwd_modular_reduce [r1; r2] res_bad (i 7) in
-  check "modular: atom outside row span not closed"
-    (tag_bad = "not_in_span" && n_bad = 0 &&
+  let (tag_bad, diff_bad, n_bad) = fwd_modular_reduce [r1; r2] res_bad (i 7) [] in
+  check "modular: atom outside row span returns reduced residual"
+    (tag_bad = "reduced" && n_bad = 0 &&
      fwd_elim_form_eq diff_bad res_bad);
   let rfrac = row_of_form ([(mx, Num.div_num one (i 2))], zero) in
-  let (tag_frac, _, _) = fwd_modular_reduce [rfrac] res (i 7) in
+  let (tag_frac, _, _) = fwd_modular_reduce [rfrac] res (i 7) [] in
   check "modular: rational row coefficient refused fail-closed"
     (tag_frac = "refused_non_integer");
   let r_even = row_of_form ([(mx, i 2)], zero) in
-  let (tag_ni, _, _) = fwd_modular_reduce [r_even] res (i 6) in
+  let (tag_ni, _, _) = fwd_modular_reduce [r_even] res (i 6) [] in
   check "modular: non-invertible pivot refused fail-closed"
     (tag_ni = "refused_not_invertible");
-  let (tag_mod, _, _) = fwd_modular_reduce [r1] res zero in
+  let (tag_mod, _, _) = fwd_modular_reduce [r1] res zero [] in
   check "modular: nonpositive modulus refused fail-closed"
     (tag_mod = "refused_modulus");
-  let (tag_empty, _, _) = fwd_modular_reduce [] res (i 7) in
+  let (tag_empty, _, _) = fwd_modular_reduce [] res (i 7) [] in
   check "modular: empty row system is not in span"
     (tag_empty = "not_in_span");
+  (* Widest-first pivot selection: with a wide and narrow atom in one row and
+     residual wide - narrow, the pivot falls on the wide atom, so the reduced
+     residual is supported on the narrow atom. *)
+  let wide = var "mod_wide" and narrow = var "mod_narrow" in
+  let r_wn = row_of_form ([(narrow, one); (wide, one)], zero) in
+  let res_wn = ([(wide, one); (narrow, minus_one)], zero) in
+  let tbl_wf =
+    [(wide, (Some(zero, TRUTH), Some(i 10, TRUTH)));
+     (narrow, (Some(zero, TRUTH), Some(one, TRUTH)))] in
+  let (tag_wf, diff_wf, n_wf) =
+    fwd_modular_reduce [r_wn] res_wn (i 7) tbl_wf in
+  check "modular: widest-first pivot returns reduced residual on narrow atom"
+    (tag_wf = "reduced" && n_wf = 1 &&
+     Num.eq_num (bridge_lf_coeff narrow (fst diff_wf))
+       (Num.minus_num (i 2)) &&
+     Num.eq_num (bridge_lf_coeff wide (fst diff_wf)) zero);
+  (* Parity-aware equivalence/complement classes: x + y = 1 and x = z
+     collapse y and z onto the canonical representative x with verified
+     kernel relation replay; residual 2y + 3z becomes x + 2. *)
+  let px = var "par_x" and py = var "par_y" and pz = var "par_z" in
+  let pr1 = row_of_form ([(px, one); (py, one)], minus_one) in
+  let pr2 = row_of_form ([(px, one); (pz, minus_one)], zero) in
+  let ptbl =
+    [(px, (Some(zero, TRUTH), Some(one, TRUTH)));
+     (py, (Some(zero, TRUTH), Some(one, TRUTH)));
+     (pz, (Some(zero, TRUTH), Some(one, TRUTH)))] in
+  let pres = ([(py, i 2); (pz, i 3)], zero) in
+  let (pout, ncls, nsub) = fwd_parity_reduce [pr1; pr2] ptbl pres in
+  check "parity: equivalence/complement classes canonicalise residual"
+    (ncls = 1 && nsub = 2 &&
+     fwd_elim_form_eq pout ([(px, one)], i 2));
 
   (* Generic carry-chain compression on add/sub fixtures of length 2..9, with
      and without a final select row: one telescope row, internal carries

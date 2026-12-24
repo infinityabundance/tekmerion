@@ -615,6 +615,30 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 widest-first modular reduction, reduced residual and parity
+  classes (2026-12-24d).** `fwd_modular_reduce` in
+  `tools/bridge_fwd_mont.ml` now stable-sorts atoms by bound width (widest
+  first, unbounded widest) before pivot selection so pivots fall on wide
+  atoms, and when the remainder is nonzero returns the exact verified
+  reduced residual (`residual - replayed combination`) with status
+  `reduced`; `solve_residual` uses the residual for both `closed` and
+  `reduced`. The Rust `branch_elim --mode paired` mirror implements the
+  same reduction (ties by atom id) and a parity-aware union-find over
+  certified 0/1 equivalence/complement rows with canonical representative
+  substitution, exact witness recomputation and fail-closed refusal; the
+  OCaml bridge wires `fwd_parity_reduce` with kernel replay of each path
+  relation. Offline: new root 12 atoms -> 6 facts closed, old root 2 atoms
+  -> 2 facts closed, branch-3 dump reduces to 3 atoms (`carry_s67`,
+  `carry_s78`, low-half `sum_s37`) -> facts `s78+s67=1` and low-half `=0`
+  closed; parity classes 6 / 17 atoms, independent binary decisions 89 ->
+  78 (residual decisions unchanged at 3 because quotient modular reduction
+  already collapses them); Rust 5/5 + 4/4 + 6/6 + 6/6; OCaml selftest
+  `checks=420 failures=0`. Live unchanged inputs/caps: `dev_real_p384`
+  kernel-checked (4/4/0/0, 201.8 s); development `tomont_p384` reaches 19
+  outer branches / 18 completions / 2 split nodes / max 12 binary atoms and
+  hits the 2800 s inner timeout (`kernel rc=124`, 2,897.3 s, 1,100,980 KB
+  sampled peak, 1,051,572 KB max VmHWM), no verdict. Receipt
+  [`t11_138_widest_first_reduction.md`](research/receipts/t11_138_widest_first_reduction.md).
 - **T11.138 conflict generalisation, cross-residue inference and non-binary
   affine elimination (2026-12-24c).** Generic rules in
   `tools/bridge_fwd_mont.ml` (`fwd_cert_explain`,

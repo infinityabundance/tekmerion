@@ -7834,6 +7834,532 @@ fn paired_atom_order(
     out
 }
 
+fn row_is_integer_row(row: &Row) -> bool {
+    row.0.iter().all(|(_, coeff)| f_is_integer(coeff)) && f_is_integer(&row.1)
+}
+
+struct PairedModularReduction {
+    status: String,
+    reduced_residual: Row,
+    multiplier_count: usize,
+    remainder_keys: usize,
+    basis_dimension: usize,
+}
+
+/// Exact mirror of `fwd_modular_reduce` with widest-first atom ordering.
+/// Pivots fall on wide atoms so the remainder concentrates on narrow atoms;
+/// when the remainder is nonzero the verified reduced residual
+/// (`residual - sum multiplier_i * row_i`) is returned with status `"reduced"`.
+fn paired_modular_reduce(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+) -> PairedModularReduction {
+    let refused = |status: &str| PairedModularReduction {
+        status: status.to_string(),
+        reduced_residual: residual.clone(),
+        multiplier_count: 0,
+        remainder_keys: 0,
+        basis_dimension: 0,
+    };
+    if modulus.sign() <= 0 {
+        return refused("refused_modulus");
+    }
+    if rows.is_empty() {
+        return refused("not_in_span");
+    }
+    let mut atoms: Vec<i64> = Vec::new();
+    for row in rows.iter() {
+        for (atom, _) in row.0.iter() {
+            if !atoms.contains(atom) {
+                atoms.push(*atom);
+            }
+        }
+    }
+    for (atom, _) in residual.0.iter() {
+        if !atoms.contains(atom) {
+            atoms.push(*atom);
+        }
+    }
+    let mut indexed: Vec<(i64, (bool, Frac))> = atoms
+        .iter()
+        .map(|atom| {
+            let width = paired_bound_width(bounds, *atom);
+            (*atom, width)
+        })
+        .collect();
+    indexed.sort_by(|(a1, (u1, w1)), (a2, (u2, w2))| {
+        if u1 != u2 {
+            if *u1 {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Greater
+            }
+        } else {
+            w2.cmp(w1).then_with(|| a1.cmp(a2))
+        }
+    });
+    let atoms: Vec<i64> = indexed.into_iter().map(|(atom, _)| atom).collect();
+    if atoms.len() > 512 {
+        return refused("cap_columns");
+    }
+    if !rows.iter().all(row_is_integer_row) || !row_is_integer_row(residual) {
+        return refused("refused_non_integer");
+    }
+    let mut rank: BTreeMap<i64, usize> = BTreeMap::new();
+    for (index, atom) in atoms.iter().enumerate() {
+        rank.insert(*atom, index);
+    }
+    rank.insert(MOD_CONST_KEY, atoms.len());
+    let rank_of = |key: i64| rank.get(&key).copied().unwrap_or(usize::MAX);
+    let first_key_by_rank = |vec: &BTreeMap<i64, BigInt>| -> Option<i64> {
+        vec.keys().copied().min_by_key(|key| rank_of(*key))
+    };
+    let mut cleared_rows: Vec<Row> = Vec::with_capacity(rows.len());
+    let mut row_scales: Vec<BigInt> = Vec::with_capacity(rows.len());
+    let mut row_vecs: Vec<BTreeMap<i64, BigInt>> = Vec::with_capacity(rows.len());
+    for row in rows.iter() {
+        let Some((cleared, scale)) = integerize_row_mod(row, modulus) else {
+            return refused("refused_non_integer");
+        };
+        let Some(vec) = row_mod_vector(&cleared, modulus) else {
+            return refused("refused_non_integer");
+        };
+        cleared_rows.push(cleared);
+        row_scales.push(scale);
+        row_vecs.push(vec);
+    }
+    let Some(residual_mod) = row_mod_vector(residual, modulus) else {
+        return refused("refused_non_integer");
+    };
+    let mut residual_vec = residual_mod.clone();
+    let mut basis: BTreeMap<i64, ModBasisEntry> = BTreeMap::new();
+    for index in 0..cleared_rows.len() {
+        let mut vec = row_vecs[index].clone();
+        let mut weights: BTreeMap<usize, BigInt> = BTreeMap::new();
+        weights.insert(index, BigInt::one());
+        loop {
+            let pivot_key = vec
+                .keys()
+                .copied()
+                .filter(|key| basis.contains_key(key))
+                .min_by_key(|key| rank_of(*key));
+            let Some(key) = pivot_key else {
+                break;
+            };
+            let factor = vec.get(&key).cloned().unwrap_or_else(BigInt::zero);
+            let entry = &basis[&key];
+            mod_vector_sub_scaled(&mut vec, &entry.vec, &factor, modulus);
+            mod_weights_sub_scaled(&mut weights, &entry.weights, &factor, modulus);
+        }
+        if vec.is_empty() {
+            continue;
+        }
+        let pivot = first_key_by_rank(&vec).unwrap();
+        let pivot_coeff = vec[&pivot].clone();
+        let Some(inv) = mod_inv(&pivot_coeff, modulus) else {
+            return refused("refused_not_invertible");
+        };
+        if inv != BigInt::one() {
+            let keys: Vec<i64> = vec.keys().copied().collect();
+            for key in keys {
+                let value = mod_mul(&vec[&key], &inv, modulus);
+                if value.is_zero() {
+                    vec.remove(&key);
+                } else {
+                    vec.insert(key, value);
+                }
+            }
+            let weight_keys: Vec<usize> = weights.keys().copied().collect();
+            for key in weight_keys {
+                let value = mod_mul(&weights[&key], &inv, modulus);
+                if value.is_zero() {
+                    weights.remove(&key);
+                } else {
+                    weights.insert(key, value);
+                }
+            }
+        }
+        basis.insert(pivot, ModBasisEntry { vec, weights });
+    }
+    let mut rem: BTreeMap<i64, BigInt> = BTreeMap::new();
+    let mut used_weights: BTreeMap<usize, BigInt> = BTreeMap::new();
+    loop {
+        let pivot_key = residual_vec
+            .keys()
+            .copied()
+            .filter(|key| basis.contains_key(key))
+            .min_by_key(|key| rank_of(*key));
+        let Some(key) = pivot_key else {
+            break;
+        };
+        let factor = residual_vec.get(&key).cloned().unwrap_or_else(BigInt::zero);
+        let entry = &basis[&key];
+        mod_vector_sub_scaled(&mut residual_vec, &entry.vec, &factor, modulus);
+        mod_weights_add_scaled(&mut used_weights, &entry.weights, &factor, modulus);
+    }
+    rem.extend(residual_vec.iter().map(|(k, v)| (*k, v.clone())));
+    let basis_dimension = basis.len();
+    let remainder_keys = rem.len();
+    let mut multipliers: Vec<(usize, Frac)> = Vec::new();
+    for (index, weight) in used_weights.iter() {
+        let scaled = weight.mul(&row_scales[*index]);
+        let centered = centered_mod(&scaled, modulus);
+        if !centered.is_zero() {
+            multipliers.push((*index, fbig(&centered)));
+        }
+    }
+    let comb = combine_rows(&multipliers, rows);
+    let diff = add_rows(residual, &scale_row(&comb, &fint(-1)));
+    let replay_ok = match row_mod_vector(&comb, modulus) {
+        Some(comb_mod) => {
+            let mut expected = residual_mod.clone();
+            mod_vector_sub_scaled(&mut expected, &rem, &BigInt::one(), modulus);
+            // residual_mod minus rem is the in-span part; comb must match it.
+            let mut left = expected;
+            let mut right = comb_mod;
+            let keys: BTreeSet<i64> = left.keys().chain(right.keys()).copied().collect();
+            let mut same = true;
+            for key in keys {
+                let a = left.remove(&key).unwrap_or_else(BigInt::zero);
+                let b = right.remove(&key).unwrap_or_else(BigInt::zero);
+                if a != b {
+                    same = false;
+                    break;
+                }
+            }
+            same && left.is_empty() && right.is_empty()
+        }
+        None => false,
+    };
+    if !replay_ok {
+        return refused("refused_replay");
+    }
+    let multiplier_count = multipliers.len();
+    if !rem.is_empty() {
+        return PairedModularReduction {
+            status: "reduced".to_string(),
+            reduced_residual: diff,
+            multiplier_count,
+            remainder_keys,
+            basis_dimension,
+        };
+    }
+    let divisible =
+        |value: &Frac| f_is_integer(value) && value.numerator().floor_mod(modulus).is_zero();
+    let ok = diff.0.iter().all(|(_, coeff)| divisible(coeff)) && divisible(&diff.1);
+    if !ok {
+        return refused("refused_divisibility");
+    }
+    PairedModularReduction {
+        status: "closed".to_string(),
+        reduced_residual: diff,
+        multiplier_count,
+        remainder_keys,
+        basis_dimension,
+    }
+}
+
+struct PairedParityReduction {
+    status: String,
+    reduced_residual: Row,
+    classes: usize,
+    atoms_in_classes: usize,
+    substituted: usize,
+    residual_atom_count_before: usize,
+    residual_atom_count_after: usize,
+    representative: BTreeMap<i64, i64>,
+}
+
+struct ParityUf {
+    parent: Vec<usize>,
+    parity: Vec<u8>,
+}
+
+impl ParityUf {
+    fn new(n: usize) -> ParityUf {
+        ParityUf {
+            parent: (0..n).collect(),
+            parity: vec![0; n],
+        }
+    }
+
+    fn find(&mut self, x: usize) -> (usize, u8) {
+        if self.parent[x] == x {
+            return (x, 0);
+        }
+        let p = self.parent[x];
+        let (root, pr) = self.find(p);
+        let px = self.parity[x];
+        self.parent[x] = root;
+        self.parity[x] = px ^ pr;
+        (root, self.parity[x])
+    }
+}
+
+fn parity_witness_scale(k: &BigInt, w: &[(usize, BigInt)]) -> Vec<(usize, BigInt)> {
+    let mut out = Vec::new();
+    for (row_idx, coeff) in w.iter() {
+        let scaled = coeff.mul(k);
+        if !scaled.is_zero() {
+            out.push((*row_idx, scaled));
+        }
+    }
+    out
+}
+
+fn parity_witness_add(
+    first: &[(usize, BigInt)],
+    second: &[(usize, BigInt)],
+) -> Vec<(usize, BigInt)> {
+    let mut out: BTreeMap<usize, BigInt> = BTreeMap::new();
+    for (row_idx, coeff) in first.iter().chain(second.iter()) {
+        let next = match out.get(row_idx) {
+            Some(old) => old.add(coeff),
+            None => coeff.clone(),
+        };
+        if next.is_zero() {
+            out.remove(row_idx);
+        } else {
+            out.insert(*row_idx, next);
+        }
+    }
+    out.into_iter().collect()
+}
+
+fn paired_parity_reduce(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+) -> PairedParityReduction {
+    let unchanged = |classes: usize, atoms_in_classes: usize| PairedParityReduction {
+        status: "unchanged".to_string(),
+        reduced_residual: residual.clone(),
+        classes,
+        atoms_in_classes,
+        substituted: 0,
+        residual_atom_count_before: residual.0.len(),
+        residual_atom_count_after: residual.0.len(),
+        representative: BTreeMap::new(),
+    };
+    let mut atoms: Vec<i64> = Vec::new();
+    let mut atom_index: BTreeMap<i64, usize> = BTreeMap::new();
+    let mut rels: Vec<(usize, usize, u8, usize, BigInt)> = Vec::new();
+    let mut overflow = false;
+    for (ri, row) in rows.iter().enumerate() {
+        if rels.len() >= 256 {
+            break;
+        }
+        let terms: Vec<(i64, Frac)> = row.0.iter().map(|(a, c)| (*a, c.clone())).collect();
+        if terms.len() != 2 {
+            continue;
+        }
+        let (a, ka) = (&terms[0].0, &terms[0].1);
+        let (b, kb) = (&terms[1].0, &terms[1].1);
+        if a == b || !paired_is_binary_01(bounds, *a) || !paired_is_binary_01(bounds, *b) {
+            continue;
+        }
+        let ka_one = f_is_one(ka);
+        let ka_neg_one = f_is_minus_one(ka);
+        let kb_one = f_is_one(kb);
+        let kb_neg_one = f_is_minus_one(kb);
+        if !(ka_one || ka_neg_one) || !(kb_one || kb_neg_one) {
+            continue;
+        }
+        if !f_is_integer(&row.1) {
+            continue;
+        }
+        let neg_one = BigInt::from_i64(-1);
+        let kb_norm = if ka_one {
+            kb.numerator().clone()
+        } else {
+            kb.numerator().neg()
+        };
+        let c_norm = if ka_one {
+            row.1.numerator().clone()
+        } else {
+            row.1.numerator().neg()
+        };
+        let rel = if kb_norm == neg_one && c_norm.is_zero() {
+            Some(0u8)
+        } else if kb_norm == BigInt::one() && c_norm == neg_one {
+            Some(1u8)
+        } else {
+            None
+        };
+        let Some(rel) = rel else {
+            continue;
+        };
+        let mut idx_of = |atom: i64| -> Option<usize> {
+            if let Some(idx) = atom_index.get(&atom) {
+                return Some(*idx);
+            }
+            if atoms.len() >= 256 {
+                return None;
+            }
+            let idx = atoms.len();
+            atoms.push(atom);
+            atom_index.insert(atom, idx);
+            Some(idx)
+        };
+        let i_opt = idx_of(*a);
+        let j_opt = idx_of(*b);
+        match (i_opt, j_opt) {
+            (Some(i), Some(j)) => {
+                let ka_int = if ka_one {
+                    BigInt::one()
+                } else {
+                    BigInt::from_i64(-1)
+                };
+                rels.push((i, j, rel, ri, ka_int));
+            }
+            _ => {
+                overflow = true;
+                break;
+            }
+        }
+    }
+    let m = atoms.len();
+    if overflow || m == 0 || rels.is_empty() {
+        return unchanged(0, 0);
+    }
+    let mut uf = ParityUf::new(m);
+    let mut accepted: Vec<(usize, usize, u8, usize, BigInt)> = Vec::new();
+    for (i, j, rel, ri, ka) in rels.into_iter() {
+        let (ri_root, pi) = uf.find(i);
+        let (rj_root, pj) = uf.find(j);
+        if ri_root != rj_root {
+            uf.parent[rj_root] = ri_root;
+            uf.parity[rj_root] = pi ^ pj ^ rel;
+            accepted.push((i, j, rel, ri, ka));
+        } else if (pi ^ pj) == rel {
+            accepted.push((i, j, rel, ri, ka));
+        }
+    }
+    if accepted.is_empty() {
+        return unchanged(0, 0);
+    }
+    let mut adj: Vec<Vec<(usize, BigInt, BigInt, Vec<(usize, BigInt)>)>> = vec![Vec::new(); m];
+    for (i, j, rel, ri, ka) in accepted.into_iter() {
+        let s = if rel == 0 {
+            BigInt::one()
+        } else {
+            BigInt::from_i64(-1)
+        };
+        let d = if rel == 0 {
+            BigInt::zero()
+        } else {
+            BigInt::one()
+        };
+        let w = vec![(ri, ka.clone())];
+        let reverse_scale = s.neg();
+        let rw = vec![(ri, reverse_scale.mul(&ka))];
+        adj[i].push((j, s.clone(), d.clone(), w));
+        adj[j].push((i, s, d, rw));
+    }
+    let mut root_of: Vec<i64> = vec![-1; m];
+    let mut can_s: Vec<BigInt> = vec![BigInt::one(); m];
+    let mut can_d: Vec<BigInt> = vec![BigInt::zero(); m];
+    let mut can_w: Vec<Vec<(usize, BigInt)>> = vec![Vec::new(); m];
+    let mut size_of: Vec<usize> = vec![0; m];
+    for r in 0..m {
+        if uf.parent[r] != r || root_of[r] >= 0 {
+            continue;
+        }
+        root_of[r] = r as i64;
+        let mut queue = vec![r];
+        let mut head = 0usize;
+        let mut count = 0usize;
+        while head < queue.len() {
+            let u = queue[head];
+            head += 1;
+            count += 1;
+            let edges = adj[u].clone();
+            for (v, s_e, d_e, w_e) in edges {
+                if root_of[v] >= 0 {
+                    continue;
+                }
+                root_of[v] = r as i64;
+                can_s[v] = s_e.mul(&can_s[u]);
+                can_d[v] = s_e.mul(&can_d[u].sub(&d_e));
+                let first = parity_witness_scale(&s_e, &can_w[u]);
+                let second = parity_witness_scale(&s_e.neg(), &w_e);
+                can_w[v] = parity_witness_add(&first, &second);
+                queue.push(v);
+            }
+        }
+        size_of[r] = count;
+    }
+    let classes = size_of.iter().filter(|size| **size >= 2).count();
+    let atoms_in_classes = (0..m)
+        .filter(|idx| {
+            let root = root_of[*idx];
+            root >= 0 && size_of[root as usize] >= 2
+        })
+        .count();
+    let mut representative: BTreeMap<i64, i64> = BTreeMap::new();
+    for idx in 0..m {
+        let root = root_of[idx];
+        if root >= 0 && size_of[root as usize] >= 2 {
+            representative.insert(atoms[idx], atoms[root as usize]);
+        }
+    }
+    let mut cur = residual.clone();
+    let mut substituted = 0usize;
+    let original_terms: Vec<(i64, Frac)> =
+        residual.0.iter().map(|(a, c)| (*a, c.clone())).collect();
+    for (atom, coeff) in original_terms.iter() {
+        if !f_is_integer(coeff) || coeff.is_zero() {
+            continue;
+        }
+        let Some(idx) = atom_index.get(atom).copied() else {
+            continue;
+        };
+        let root = root_of[idx];
+        if root < 0 || root == idx as i64 || size_of[root as usize] < 2 {
+            continue;
+        }
+        let root_atom = atoms[root as usize];
+        let s = can_s[idx].clone();
+        let d = can_d[idx].clone();
+        let mut terms = Terms::new();
+        terms.set_raw(*atom, fone());
+        terms.set_raw(root_atom, fbig(&s.neg()));
+        let expected: Row = (terms, fbig(&d.neg()));
+        let witness: Vec<(usize, Frac)> = can_w[idx]
+            .iter()
+            .map(|(row_idx, coeff)| (*row_idx, fbig(coeff)))
+            .collect();
+        let combined = combine_rows(&witness, rows);
+        let replay_ok = combined.0.eq_content(&expected.0) && combined.1 == expected.1;
+        if !replay_ok || can_w[idx].is_empty() {
+            let mut refused = unchanged(classes, atoms_in_classes);
+            refused.status = "refused_replay".to_string();
+            refused.representative = representative;
+            return refused;
+        }
+        cur = add_rows(&cur, &scale_row(&expected, &coeff.neg()));
+        substituted += 1;
+    }
+    let after = cur.0.len();
+    if substituted == 0 {
+        let mut out = unchanged(classes, atoms_in_classes);
+        out.representative = representative;
+        return out;
+    }
+    PairedParityReduction {
+        status: "reduced".to_string(),
+        reduced_residual: cur,
+        classes,
+        atoms_in_classes,
+        substituted,
+        residual_atom_count_before: residual.0.len(),
+        residual_atom_count_after: after,
+        representative,
+    }
+}
+
 fn paired_assignment_values(k: usize) -> Vec<Vec<u8>> {
     (0..(1usize << k))
         .map(|mask| (0..k).map(|i| ((mask >> i) & 1) as u8).collect())
@@ -7863,13 +8389,40 @@ fn run_paired_carry_experiment(
     let names = parsed_display_names(parsed);
     let mut rows = parsed.rows.clone();
     let bounds = prepared_bounds(parsed);
-    let initial_class = classify_residual(parsed, residual, bad_set, Some(modulus), &rows);
+    let reduction = paired_modular_reduce(&bounds, &rows, residual, modulus);
+    let working_residual = match reduction.status.as_str() {
+        "closed" | "reduced" => reduction.reduced_residual.clone(),
+        _ => residual.clone(),
+    };
+    let modular_reduced_atom_count = working_residual.0.len();
+    let parity = paired_parity_reduce(&bounds, &rows, &working_residual);
+    let working_residual = match parity.status.as_str() {
+        "reduced" => parity.reduced_residual.clone(),
+        _ => working_residual,
+    };
+    let initial_class = classify_residual(parsed, &working_residual, bad_set, Some(modulus), &rows);
+    let unresolved_binary: Vec<i64> = initial_class
+        .bad_atoms
+        .iter()
+        .copied()
+        .filter(|atom| paired_is_binary_01(&bounds, *atom))
+        .collect();
+    let independent_decisions: BTreeSet<i64> = unresolved_binary
+        .iter()
+        .map(|atom| parity.representative.get(atom).copied().unwrap_or(*atom))
+        .collect();
+    let binary_atoms_total = bounds
+        .keys()
+        .filter(|atom| paired_is_binary_01(&bounds, **atom))
+        .count();
+    let independent_total =
+        binary_atoms_total.saturating_sub(parity.atoms_in_classes) + parity.classes;
     let mut candidates: Vec<i64> = Vec::new();
     for atom in initial_class.bad_atoms.iter() {
         if !paired_is_binary_01(&bounds, *atom) {
             continue;
         }
-        if let Some(coeff) = residual.0.get(*atom) {
+        if let Some(coeff) = working_residual.0.get(*atom) {
             if f_is_integer(coeff) && !coeff.is_zero() {
                 candidates.push(*atom);
             }
@@ -7878,7 +8431,7 @@ fn run_paired_carry_experiment(
     let ordered = paired_atom_order(&bounds, &candidates);
     let mut groups: Vec<(BigInt, Vec<i64>)> = Vec::new();
     for atom in ordered {
-        let coeff = residual.0.get(atom).cloned().unwrap_or_else(fzero);
+        let coeff = working_residual.0.get(atom).cloned().unwrap_or_else(fzero);
         let residue = coeff.numerator().floor_mod(modulus);
         if let Some((_, atoms)) = groups.iter_mut().find(|(r, _)| *r == residue) {
             atoms.push(atom);
@@ -8024,6 +8577,77 @@ fn run_paired_carry_experiment(
         (
             "candidate_modulus",
             Json::object([("value", Json::Str(modulus.to_string()))]),
+        ),
+        (
+            "paired_modular_reduction",
+            Json::object([
+                ("status", Json::Str(reduction.status.clone())),
+                (
+                    "multiplier_count",
+                    Json::UInt(reduction.multiplier_count as u64),
+                ),
+                (
+                    "remainder_nonzero_count",
+                    Json::UInt(reduction.remainder_keys as u64),
+                ),
+                (
+                    "basis_dimension",
+                    Json::UInt(reduction.basis_dimension as u64),
+                ),
+                (
+                    "reduced_residual_atom_count",
+                    Json::UInt(modular_reduced_atom_count as u64),
+                ),
+                (
+                    "order",
+                    Json::Str(
+                        "bound width widest first; unbounded widest; ties by atom id"
+                            .to_string(),
+                    ),
+                ),
+            ]),
+        ),
+        (
+            "paired_parity_reduction",
+            Json::object([
+                ("status", Json::Str(parity.status.clone())),
+                ("classes", Json::UInt(parity.classes as u64)),
+                ("atoms_in_classes", Json::UInt(parity.atoms_in_classes as u64)),
+                ("substituted_atoms", Json::UInt(parity.substituted as u64)),
+                (
+                    "residual_atom_count_before",
+                    Json::UInt(parity.residual_atom_count_before as u64),
+                ),
+                (
+                    "residual_atom_count_after",
+                    Json::UInt(parity.residual_atom_count_after as u64),
+                ),
+                (
+                    "binary_atoms_total",
+                    Json::UInt(binary_atoms_total as u64),
+                ),
+                (
+                    "independent_binary_decisions_total",
+                    Json::UInt(independent_total as u64),
+                ),
+                (
+                    "unresolved_binary_bad_atoms",
+                    Json::UInt(unresolved_binary.len() as u64),
+                ),
+                (
+                    "independent_binary_decisions_residual",
+                    Json::UInt(independent_decisions.len() as u64),
+                ),
+                (
+                    "reduction_in_residual_binary_decisions",
+                    Json::UInt(
+                        unresolved_binary
+                            .len()
+                            .saturating_sub(independent_decisions.len())
+                            as u64,
+                    ),
+                ),
+            ]),
         ),
         (
             "initial_bad_atoms",

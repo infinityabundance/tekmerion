@@ -13668,7 +13668,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Mission, authority and capability governance in AGENTS.md.** Implement the reviewer's proposed governance exactly: mission (deterministic mathematical engine independently..."
+      "title": "(P0) Mission, authority and capability governance in AGENTS.md.** Implement the reviewer's governance exactly in `AGENTS.md` \u00a712/\u00a713 (mission, discipline, authority, progress, e..."
     },
     {
       "acceptance_present": true,
@@ -13679,7 +13679,8 @@
       "receipts": [
         "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md",
         "research/receipts/t11_138_paired_carry_inference.md",
-        "research/receipts/t11_138_conflict_generalisation.md"
+        "research/receipts/t11_138_conflict_generalisation.md",
+        "research/receipts/t11_138_widest_first_reduction.md"
       ],
       "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
       "source": "TODO.md",

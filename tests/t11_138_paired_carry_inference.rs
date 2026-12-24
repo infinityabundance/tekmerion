@@ -23,6 +23,11 @@ const NEW_RECEIPT: &str = "research/receipts/t11_138_measurements/root_new_dump.
 const NEW_SHA256: &str = "f53e33f00d2ef21c868087652a88526a75fb303c9c63e32000e8d1b3b7c50428";
 const OLD_ROOT: &str = "tests/fixtures/t11_137_2/root_dump.txt";
 const OLD_SHA256: &str = "25ec30051261005e8bdbc97f50884c882812fdd69c203ac1f0f7e96137a97d4c";
+const TOMONT_BRANCH3: &str = "tests/fixtures/t11_138/tomont_refusal_dump.txt";
+const TOMONT_BRANCH3_RECEIPT: &str =
+    "research/receipts/t11_138_paired_measurements/tomont_p384_refusal_dump.txt";
+const TOMONT_BRANCH3_SHA256: &str =
+    "768517c9f788496c576b6aa99bade28af747817f1c9fd85a1ed2d5c665ab4ef1";
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -435,33 +440,137 @@ fn t11_138_old_root_dump_forces_both_residual_atoms_to_zero() {
 }
 
 #[test]
+fn t11_138_tomont_refusal_branch3_reduces_to_three_atoms_and_closes() {
+    let fixture = fs::read(repo_root().join(TOMONT_BRANCH3)).expect("read branch-3 fixture");
+    let receipt =
+        fs::read(repo_root().join(TOMONT_BRANCH3_RECEIPT)).expect("read branch-3 receipt");
+    assert_eq!(fixture, receipt);
+    assert_eq!(
+        tekmerion::tools::sha256::hex(&fixture),
+        TOMONT_BRANCH3_SHA256
+    );
+    let text = String::from_utf8_lossy(&fixture);
+    let out = run(&["--mode", "paired", TOMONT_BRANCH3]);
+    assert_eq!(out.code, 0, "stderr: {}", out.stderr);
+    let doc = parse_json(&out.stdout);
+    let reduction = doc
+        .get("paired_modular_reduction")
+        .expect("paired modular reduction");
+    assert_eq!(str_field(reduction, "status"), Some("reduced"));
+    assert!(
+        u64_field(reduction, "reduced_residual_atom_count").unwrap_or(0) > 0,
+        "reduced residual is nonempty"
+    );
+    let initial_bad = doc
+        .get("initial_bad_atoms")
+        .and_then(Json::as_array)
+        .expect("initial bad atoms");
+    let ids: Vec<i64> = initial_bad
+        .iter()
+        .map(|entry| entry.get("atom").and_then(Json::as_i64).expect("atom id"))
+        .collect();
+    let names: Vec<String> = initial_bad
+        .iter()
+        .map(|entry| {
+            entry
+                .get("name")
+                .and_then(Json::as_str)
+                .expect("atom name")
+                .to_string()
+        })
+        .collect();
+    assert_eq!(ids, vec![92, 99, 245]);
+    assert!(names[0].contains("carry_s67"), "names: {names:?}");
+    assert!(names[1].contains("carry_s78"), "names: {names:?}");
+    assert!(names[2].contains("word_and") && names[2].contains("sum_s37"));
+    assert_eq!(
+        u64_field(doc.get("grouping").expect("grouping"), "ordered_candidates"),
+        Some(3)
+    );
+    assert_eq!(u64_field(&doc, "facts_derived"), Some(2));
+    let facts = doc
+        .get("paired_facts")
+        .and_then(Json::as_array)
+        .expect("facts");
+    assert_eq!(facts.len(), 2);
+    let pair = facts
+        .iter()
+        .find(|fact| u64_field(fact, "group_size") == Some(2))
+        .expect("pair fact");
+    assert_eq!(i64_field(pair, "shared_sum"), Some(1));
+    let mut pair_atoms = fact_atoms(pair);
+    pair_atoms.sort_unstable();
+    assert_eq!(pair_atoms, vec![92, 99]);
+    let single = facts
+        .iter()
+        .find(|fact| u64_field(fact, "group_size") == Some(1))
+        .expect("singleton fact");
+    assert_eq!(i64_field(single, "shared_sum"), Some(0));
+    assert_eq!(fact_atoms(single), vec![245]);
+    let single_row = row_from_json(single.get("row").expect("singleton row"));
+    assert_eq!(single_row.terms.len(), 1);
+    assert_eq!(single_row.terms.get(&245), Some(&BigRat::one()));
+    assert_eq!(single_row.constant, BigRat::zero());
+    let criterion = doc.get("criterion").expect("criterion");
+    assert_eq!(bool_field(criterion, "met"), Some(true));
+    assert_eq!(bool_field(criterion, "modular_closure_closed"), Some(true));
+    assert_eq!(
+        bool_field(criterion, "certificate_verification_all_ok"),
+        Some(true)
+    );
+    let parity = doc
+        .get("paired_parity_reduction")
+        .expect("paired parity reduction");
+    assert_eq!(str_field(parity, "status"), Some("reduced"));
+    assert_eq!(u64_field(parity, "classes"), Some(6));
+    assert_eq!(u64_field(parity, "atoms_in_classes"), Some(17));
+    assert_eq!(u64_field(parity, "substituted_atoms"), Some(5));
+    assert_eq!(u64_field(parity, "residual_atom_count_before"), Some(26));
+    assert_eq!(u64_field(parity, "residual_atom_count_after"), Some(25));
+    assert_eq!(u64_field(parity, "binary_atoms_total"), Some(89));
+    assert_eq!(
+        u64_field(parity, "independent_binary_decisions_total"),
+        Some(78)
+    );
+    assert_eq!(u64_field(parity, "unresolved_binary_bad_atoms"), Some(3));
+    assert_eq!(
+        u64_field(parity, "independent_binary_decisions_residual"),
+        Some(3)
+    );
+    assert_eq!(
+        u64_field(parity, "reduction_in_residual_binary_decisions"),
+        Some(0)
+    );
+    let (_referenced, referenced_fact_rows, _diff_terms, _exact_zero) =
+        verify_certificate(&doc, &text);
+    assert_eq!(referenced_fact_rows, 2);
+}
+
+#[test]
 fn t11_138_paired_inference_is_behavioural_with_arbitrary_names() {
-    // Synthetic pair: x + u = 1, y + v = 1, u + v = 1 with all atoms in 0..1
-    // and residual 2x + 2y + 5u + 3 (modulus candidate 5). Bounds propagation
-    // refutes (0,0) and (1,1), leaving x + y = 1; residual minus 2*(x+y-1) is
-    // 5(u+1), divisible by 5. Atom names are arbitrary and deliberately do
-    // not look like carries or words.
-    let dump = "n_atoms=4 n_rows=3 n_bounds=8 bad=2 split=2 forced=0 tag=synthetic\n\
+    // Synthetic pair: 2x + 2y = 2 with x,y in 0..1, a non-bad atom u with
+    // coefficient 2 giving modulus candidate 2, and residual x + y - 1 + 2u.
+    // The row vanishes modulo 2, so exact modular reduction cannot close the
+    // residual; bounds propagation on the integer row refutes (0,0) and
+    // (1,1), leaving x + y = 1, and the derived fact closes the residual
+    // modulo 2 (the remaining 2u is divisible by 2). Atom names are arbitrary
+    // and deliberately do not look like carries.
+    let dump = "n_atoms=3 n_rows=1 n_bounds=6 bad=2 split=2 forced=0 tag=synthetic\n\
 atom 0 &(zz_x)\n\
 atom 1 &(qq_y)\n\
 atom 2 &(mm_u)\n\
-atom 3 &(nn_v)\n\
-row 0 c=-1 0:1 2:1\n\
-row 1 c=-1 1:1 3:1\n\
-row 2 c=-1 2:1 3:1\n\
+row 0 c=-2 0:2 1:2\n\
 bound 0 0 0\n\
 bound 1 0 1\n\
 bound 2 1 0\n\
 bound 3 1 1\n\
 bound 4 2 0\n\
 bound 5 2 1\n\
-bound 6 3 0\n\
-bound 7 3 1\n\
 bad 0\n\
 bad 1\n\
 split 0\n\
 split 1\n\
-residual c=3 0:2 1:2 2:5\n";
+residual c=-1 0:1 1:1 2:2\n";
     let path = std::env::temp_dir().join(format!(
         "tekmerion_t11_138_paired_{}.txt",
         std::process::id()

@@ -1,0 +1,11 @@
+transcript_tail:
+op_relations=
+cap.sh: TIMEOUT after 2800s; process group 559054 signalled (TERM then KILL)
+cap.sh: group=559054 rc=124 sampled_group_peak_rss_kb=1051572 max_process_vmhwm_kb=1051572 elapsed_s=2801.035 rlimit_as=disabled
+
+cgroup:
+cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p558020-i38288656.scope
+memory.peak_bytes=1146482688
+memory.events.max=0
+memory.events.oom=0
+memory.events.oom_kill=0

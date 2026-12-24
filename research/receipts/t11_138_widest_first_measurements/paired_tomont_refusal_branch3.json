@@ -1,0 +1,347 @@
+{
+  "authority": "exact BigInt/rational interval propagation and modular row algebra over a read-only committed branch dump; offline diagnostic mirror of tools/bridge_fwd_mont.ml fwd_pair_infer_rows, not a kernel verdict",
+  "candidate_modulus": {
+    "value": "39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258938001861606973112319"
+  },
+  "criterion": {
+    "certificate_verification_all_ok": true,
+    "facts_derived": 2,
+    "met": true,
+    "modular_closure_closed": true,
+    "statement": "every excluded 0/1 assignment refuted by exact integer interval propagation, all surviving assignments share the derived sum, and exact modular closure over the extended rows verifies"
+  },
+  "facts_derived": 2,
+  "grouping": {
+    "groups": 2,
+    "groups_checked": 2,
+    "order": "bound width widest first; unbounded widest; ties by atom id",
+    "ordered_candidates": 3
+  },
+  "initial_bad_atoms": [
+    {
+      "atom": 92,
+      "name": "&(bitval carry_s67)"
+    },
+    {
+      "atom": 99,
+      "name": "&(bitval carry_s78)"
+    },
+    {
+      "atom": 245,
+      "name": "&(val (word_and (word 4294967295) sum_s37))"
+    }
+  ],
+  "mode": "paired_carry",
+  "modular_closure_direct": {
+    "all_coefficients_and_constant_divisible": true,
+    "available": true,
+    "basis_dimension": 207,
+    "certificate_verification": {
+      "all_ok": true,
+      "coefficients_checked": 25,
+      "constant_divisible_by_modulus": true,
+      "multipliers_are_integers": true,
+      "recomputed_combination_identity": true,
+      "residual_minus_combination_divisible_by_modulus": true,
+      "row_indices_valid": true,
+      "rows_checked": 317,
+      "rows_valid": true,
+      "statement": "residual - sum(multiplier_i * row_i) has every coefficient and the constant divisible by the candidate modulus"
+    },
+    "closed": true,
+    "exact_recomputation_identity": true,
+    "multiplier_count": 19,
+    "multipliers": [
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:70",
+        "row_id": 70,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:71",
+        "row_id": 71,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:72",
+        "row_id": 72,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:78",
+        "row_id": 78,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:79",
+        "row_id": 79,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:91",
+        "row_id": 91,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:96",
+        "row_id": 96,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:98",
+        "row_id": 98,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:122",
+        "row_id": 122,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:123",
+        "row_id": 123,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "18347988925784585056965657080253257998758480029585861255199817613890107587653613647441562914277102853292032",
+        "multiplier": "18347988925784585056965657080253257998758480029585861255199817613890107587653613647441562914277102853292032",
+        "origin": "working_row:132",
+        "row_id": 132,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:134",
+        "row_id": 134,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:145",
+        "row_id": 145,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:178",
+        "row_id": 178,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:232",
+        "row_id": 232,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "multiplier": "4271974071841820164790043412258224389210234227070537181947204571820234011268484282866333453910017",
+        "origin": "working_row:311",
+        "row_id": 311,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:314",
+        "row_id": 314,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+        "multiplier": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+        "origin": "working_row:315",
+        "row_id": 315,
+        "row_scale_for_integerisation": "1"
+      },
+      {
+        "centered_mod_modulus": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "multiplier": "-18347988930056559128807477245043301411016704418796095482270354795837312159473847658710047197143436307202049",
+        "origin": "working_row:316",
+        "row_id": 316,
+        "row_scale_for_integerisation": "1"
+      }
+    ],
+    "multipliers_emitted": 19,
+    "new_residual_atom_count": 25,
+    "new_residual_bad_count": 0,
+    "new_residual_binary_bad_atoms": [],
+    "new_residual_binary_bad_count": 0,
+    "new_residual_constant": "-13407807929942597099574024998205846127518767826788787856935840483821907643878510923983075468692760999469475686536679622188013153938112762700218463403638783",
+    "row_reduction_failures": 0,
+    "rows": 317,
+    "status": "closed_by_exact_modular_row_combination"
+  },
+  "paired_facts": [
+    {
+      "assignments_total": 4,
+      "atoms": [
+        {
+          "atom": 92,
+          "name": "&(bitval carry_s67)"
+        },
+        {
+          "atom": 99,
+          "name": "&(bitval carry_s78)"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "9173994463960286045945960344914353210268193903949874639858587114603954053946115986052349938380903517519873",
+      "excluded_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0,
+            0
+          ]
+        },
+        {
+          "sum": 2,
+          "values": [
+            1,
+            1
+          ]
+        }
+      ],
+      "group_size": 2,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "-1",
+        "terms": [
+          {
+            "atom": 92,
+            "coefficient": "1",
+            "name": "&(bitval carry_s67)"
+          },
+          {
+            "atom": 99,
+            "coefficient": "1",
+            "name": "&(bitval carry_s78)"
+          }
+        ]
+      },
+      "shared_sum": 1,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1,
+            0
+          ]
+        },
+        {
+          "sum": 1,
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "assignments_total": 2,
+      "atoms": [
+        {
+          "atom": 245,
+          "name": "&(val (word_and (word 4294967295) sum_s37))"
+        }
+      ],
+      "coefficient_residue_mod_modulus": "39402006178046490282222480971336136560036437859448742249152197921975366975659558169573418429548890804718170665910270",
+      "excluded_assignments": [
+        {
+          "sum": 1,
+          "values": [
+            1
+          ]
+        }
+      ],
+      "group_size": 1,
+      "premise_note": "every excluded assignment is refuted by exact integer interval propagation using the dump rows and 0/1 bounds; the production kernel replays one contradiction proof per excluded assignment and derives the shared-sum equality by binary case analysis",
+      "row": {
+        "constant": "0",
+        "terms": [
+          {
+            "atom": 245,
+            "coefficient": "1",
+            "name": "&(val (word_and (word 4294967295) sum_s37))"
+          }
+        ]
+      },
+      "shared_sum": 0,
+      "strategy": "exact integer interval propagation over all dump rows and bounds with every 0/1 group assignment pinned",
+      "surviving_assignments": [
+        {
+          "sum": 0,
+          "values": [
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "paired_modular_reduction": {
+    "basis_dimension": 205,
+    "multiplier_count": 17,
+    "order": "bound width widest first; unbounded widest; ties by atom id",
+    "reduced_residual_atom_count": 26,
+    "remainder_nonzero_count": 4,
+    "status": "reduced"
+  },
+  "paired_parity_reduction": {
+    "atoms_in_classes": 17,
+    "binary_atoms_total": 89,
+    "classes": 6,
+    "independent_binary_decisions_residual": 3,
+    "independent_binary_decisions_total": 78,
+    "reduction_in_residual_binary_decisions": 0,
+    "residual_atom_count_after": 25,
+    "residual_atom_count_before": 26,
+    "status": "reduced",
+    "substituted_atoms": 5,
+    "unresolved_binary_bad_atoms": 3
+  },
+  "rows_summary": {
+    "rows_added": 2,
+    "rows_after": 317,
+    "rows_before": 315
+  },
+  "schema": "tekmerion.paired-carry-inference/1",
+  "source": {
+    "bytes": 57826,
+    "file": "tests/fixtures/t11_138/tomont_refusal_dump.txt",
+    "header": {
+      "bad": "8",
+      "forced": "45",
+      "n_atoms": "297",
+      "n_bounds": "594",
+      "n_rows": "315",
+      "split": "6",
+      "tag": "split_refuse"
+    },
+    "sha256": "768517c9f788496c576b6aa99bade28af747817f1c9fd85a1ed2d5c665ab4ef1"
+  }
+}

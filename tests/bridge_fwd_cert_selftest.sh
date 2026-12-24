@@ -80,6 +80,7 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               FWD_SELECT_WORD_NEG_GEN FWD_SELECT_WORD_EQ \
               FWD_LIMB_SELECT_LEMMA FWD_BINARY_PRODUCT_LEMMA \
               fwd_mod_max_rows fwd_mod_max_columns fwd_modular_reduce \
+              fwd_parity_max_atoms fwd_parity_reduce \
               fwd_chain_base fwd_chain_max_chains fwd_chain_max_length \
               fwd_chain_max_added fwd_build_carry_chains fwd_chain_combine \
               fwd_compress_carry_chains fwd_select_mask_parts \
