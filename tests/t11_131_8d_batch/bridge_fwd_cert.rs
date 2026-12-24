@@ -290,7 +290,7 @@ fn bounded_proof_interval_contradiction_is_generic_and_capped() {
         "fwd_cert_int_row_limit = 1024",
         "fwd_cert_int_atom_limit = 1024",
         "fwd_cert_int_fact_limit = 4096",
-        "fwd_cert_int_round_limit = 16",
+        "fwd_cert_int_round_limit = 100",
         "fwd_cert_int_plan",
         "fwd_cert_interval_contradiction",
         "fwd_cert_force_value_from_contradiction",

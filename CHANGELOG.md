@@ -615,6 +615,26 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 branch-cost reduction, generic caching and live development
+  `tomont_p384` kernel verdict (2026-12-24f).** `tools/bridge_fwd_mont.ml`
+  adds bounded content-addressed caches keyed by exact goal/premise/row
+  content (hyp-free implications/combinations re-applied by `MP` to current
+  premises; deterministic bounded `FWD_CERT_NOMATCH` fail cache; int-ring and
+  solve-linear caches), indexed exact interval fixed point
+  (`fwd_cert_int_round_limit=100`), LP entering-variable/Bland fallback,
+  hash-indexed CG form search, and per-branch `fwd_infer_max_facts=64` feeding
+  the generic pair/cross-pair/forced-binary/non-binary-affine rules before
+  splits; `w_lt` absorbs propagate iteration-limit as fail-closed and tries
+  `fwd_try_linear_contradiction` (4 hits). No target/modulus/atom special
+  cases; `fwd_split_limit=4` fail-closed unchanged. Selftest `checks=434
+  failures=0`; six Rust targets 28/28 (8d filter 16 passed/1 pre-existing
+  unrelated failure). Live development `tomont_p384`: 128 outer / 128
+  completions / 0 splits / 0 binary atoms, 2258.6 s, cgroup peak
+  1,377,062,912 B, kernel `===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT`
+  (`conclusion_sha256=41ad628a…`); `dev_real_p384` kernel-checked (4/4/0/0,
+  196.1 s; `conclusion_sha256=0a8ded2b…`). Development-only, not a sealed/
+  coverage claim (coverage unchanged 279/898). Receipt
+  [`t11_138_tomont_branch_cost.md`](research/receipts/t11_138_tomont_branch_cost.md).
 - **T11.138 generic bounded timeout-state dump and extended `tomont_p384`
   run (2026-12-24e).** `tools/bridge_fwd_mont.ml` now writes the latest branch
   state through the existing bounded, safe-path-guarded dump writer on

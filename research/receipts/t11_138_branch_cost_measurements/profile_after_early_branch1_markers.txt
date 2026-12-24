@@ -1,0 +1,14 @@
+label=bridge:entry wall_s=13.493181
+label=bridge:propagated wall_s=14.839249
+label=bridge:solve_residual:1 wall_s=33.218320
+label=bridge:solve_residual:2 wall_s=33.359567
+label=bridge:solve_residual:3 wall_s=34.862728
+label=bridge:before_linear wall_s=34.894269
+label=bridge:combined wall_s=34.918549
+label=bridge:before_cert wall_s=34.924397
+label=bridge:after_cert wall_s=36.153831
+label=bridge:before_lt wall_s=36.176322
+label=bridge:after_lt wall_s=36.837477
+label=bridge:done wall_s=36.852882
+label=bridge:entry wall_s=36.860673
+label=bridge:propagated wall_s=40.898110

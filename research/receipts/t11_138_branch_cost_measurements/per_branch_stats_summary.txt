@@ -1,0 +1,4 @@
+branches=128 pair_calls=149 pair_facts=538 pair_avg=4.203 pair_min=0 pair_max=21
+cross_calls=148 cross_facts=1410 cross_avg=11.016 cross_min=0 cross_max=99
+forced_calls=148 forced_facts=2282 forced_avg=17.828 forced_min=0 forced_max=95
+solver_states=386 states_avg=3.016 states_min=0 states_max=14

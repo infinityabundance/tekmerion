@@ -193,6 +193,9 @@ let () =
   ignore (expect_failure "cert: unprovable goal refused as NOMATCH"
     (fun s -> starts_with "FWD_CERT_NOMATCH" s)
     (fun () -> fwd_prove_imps "bad" badths badgoal));
+  ignore (expect_failure "cert: repeated unprovable goal refused as NOMATCH"
+    (fun s -> starts_with "FWD_CERT_NOMATCH" s)
+    (fun () -> fwd_prove_imps "bad2" badths badgoal));
 
   (* unsupported non-linear goal shape wrapped as guard *)
   let ngoal = le (mk_binop bridge_int_mul_tm a b) (lit (i 0)) in
@@ -1684,6 +1687,49 @@ let () =
          Num.eq_num (bridge_lf_coeff x_atom (fst form)) (Num.minus_num one) &&
          Num.eq_num (bridge_lf_coeff d_atom (fst form)) zero
      | _ -> false)
+;;
+
+(* --- cached implications and combinations preserve premise dependencies. *)
+let () =
+  let x = var "mcx" and y = var "mcy" in
+  let g = le x y in
+  let h = ASSUME g in
+  let imp1 = fwd_prove_imps "memo_imp" [h] g in
+  let imp2 = fwd_prove_imps "memo_imp" [h] g in
+  check "memo: cached implication is hyp-free and reusable"
+    (hyp imp2 = [] && aconv (concl imp1) (concl imp2));
+  let applied = MP imp2 h in
+  check "memo: applied cached implication keeps current hypotheses"
+    (aconv (concl applied) g &&
+     List.for_all (fun hp -> aconv hp (concl h)) (hyp applied));
+  let eq1 = eq x (lit (i 1)) and eq2 = eq y (lit (i 2)) in
+  let form1 =
+    match fwd_elim_row_form (ASSUME eq1) with
+    | Some f -> f | None -> failwith "memo form1" in
+  let form2 =
+    match fwd_elim_row_form (ASSUME eq2) with
+    | Some f -> f | None -> failwith "memo form2" in
+  let rows_a = [(ASSUME eq1, form1); (ASSUME eq2, form2)] in
+  let w = [(0, i 1); (1, i 1)] in
+  let th_a = fwd_elim_combine_cached rows_a w in
+  check "memo: combination theorem has source hypotheses"
+    (List.for_all (fun hp -> aconv hp eq1 || aconv hp eq2) (hyp th_a));
+  let extra1 = le (var "me1") (lit (i 0)) in
+  let extra2 = le (var "me2") (lit (i 0)) in
+  let imp1_tm = mk_imp(extra1, eq1) and imp2_tm = mk_imp(extra2, eq2) in
+  let th_b1 = MP (ASSUME imp1_tm) (ASSUME extra1) in
+  let th_b2 = MP (ASSUME imp2_tm) (ASSUME extra2) in
+  let rows_b = [(th_b1, form1); (th_b2, form2)] in
+  let th_b = fwd_elim_combine_cached rows_b w in
+  let allowed = [extra1; extra2; imp1_tm; imp2_tm] in
+  check "memo: cached combination re-applies current premises only"
+    (aconv (concl th_b) (concl th_a) &&
+     List.for_all (fun hp -> List.exists (aconv hp) allowed) (hyp th_b) &&
+     not (List.exists (aconv eq1) (hyp th_b)) &&
+     not (List.exists (aconv eq2) (hyp th_b)));
+  let raw = fwd_elim_combine_theorems rows_a w in
+  check "memo: cached combination matches direct combination"
+    (aconv (concl raw) (concl th_a))
 ;;
 
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
