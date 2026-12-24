@@ -1,0 +1,220 @@
+{
+  "authority": "exact rational provenance propagation over dump rows and bounds; diagnostic only, not a kernel verdict",
+  "mode": "linear_infeasibility",
+  "result": {
+    "bound_tightenings": 28,
+    "certificate": {
+      "bound_multipliers": [
+        {
+          "atom": 74,
+          "bound": "0",
+          "multiplier": "115792089237316195429848086744074588617446056455769168919023314059808932364289",
+          "name": "&(bitval carry_s37)",
+          "side": "lower"
+        },
+        {
+          "atom": 75,
+          "bound": "0",
+          "multiplier": "1",
+          "name": "&(bitval carry_s40)",
+          "side": "lower"
+        },
+        {
+          "atom": 75,
+          "bound": "0",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(bitval carry_s40)",
+          "side": "upper"
+        },
+        {
+          "atom": 186,
+          "bound": "4294967295",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s28)",
+          "side": "upper"
+        },
+        {
+          "atom": 189,
+          "bound": "18446744073709551615",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s32)",
+          "side": "upper"
+        },
+        {
+          "atom": 190,
+          "bound": "18446744073709551615",
+          "multiplier": "1",
+          "name": "&(val sum_s33)",
+          "side": "upper"
+        },
+        {
+          "atom": 191,
+          "bound": "18446744073709551615",
+          "multiplier": "18446744073709551616",
+          "name": "&(val sum_s34)",
+          "side": "upper"
+        },
+        {
+          "atom": 192,
+          "bound": "18446744073709551615",
+          "multiplier": "340282366920938463463374607431768211456",
+          "name": "&(val sum_s35)",
+          "side": "upper"
+        },
+        {
+          "atom": 193,
+          "bound": "18446744073709551615",
+          "multiplier": "6277101735386680763835789423207666416102355444464034512896",
+          "name": "&(val sum_s36)",
+          "side": "upper"
+        },
+        {
+          "atom": 195,
+          "bound": "4294967295",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s40)",
+          "side": "lower"
+        },
+        {
+          "atom": 196,
+          "bound": "0",
+          "multiplier": "1/18446744073709551616",
+          "name": "&(val sum_s42)",
+          "side": "lower"
+        },
+        {
+          "atom": 197,
+          "bound": "0",
+          "multiplier": "1",
+          "name": "&(val sum_s45)",
+          "side": "lower"
+        },
+        {
+          "atom": 198,
+          "bound": "0",
+          "multiplier": "18446744073709551616",
+          "name": "&(val sum_s46)",
+          "side": "lower"
+        },
+        {
+          "atom": 199,
+          "bound": "0",
+          "multiplier": "340282366920938463463374607431768211456",
+          "name": "&(val sum_s47)",
+          "side": "lower"
+        },
+        {
+          "atom": 200,
+          "bound": "0",
+          "multiplier": "6277101735386680763835789423207666416102355444464034512896",
+          "name": "&(val sum_s48)",
+          "side": "lower"
+        },
+        {
+          "atom": 235,
+          "bound": "0",
+          "multiplier": "115792089237316195429848086744074588617446056455769168919023314059808932364289/18446744073709551616",
+          "name": "&(val (word_not (word 18446744073709551615)))",
+          "side": "upper"
+        },
+        {
+          "atom": 239,
+          "bound": "0",
+          "multiplier": "1",
+          "name": "&(val (word_and (word 18446744073709551614) sum_s37))",
+          "side": "upper"
+        }
+      ],
+      "equality_multipliers": [
+        {
+          "multiplier": "6277101735386680763835789423207666416102355444464034512896",
+          "row": 90
+        },
+        {
+          "multiplier": "340282366920938463463374607431768211456",
+          "row": 91
+        },
+        {
+          "multiplier": "18446744073709551616",
+          "row": 92
+        },
+        {
+          "multiplier": "1",
+          "row": 93
+        },
+        {
+          "multiplier": "1/18446744073709551616",
+          "row": 94
+        },
+        {
+          "multiplier": "115792089237316195429848086744074588617446056455769168919023314059808932364289/18446744073709551616",
+          "row": 251
+        },
+        {
+          "multiplier": "1/18446744073709551616",
+          "row": 260
+        },
+        {
+          "multiplier": "-115792089237316195423570985008687907853269984665640564039457584007913129639936",
+          "row": 262
+        },
+        {
+          "multiplier": "115792089237316195429848086744074588617446056455769168919023314059808932364289/18446744073709551616",
+          "row": 263
+        }
+      ],
+      "method": "exact rational interval-propagation provenance over dump rows and bounds (no integer rounding)",
+      "verification": {
+        "bound_inequalities_used": 17,
+        "equality_rows_used": 9,
+        "lhs_cancelled_to_zero": true,
+        "multipliers_nonnegative": true,
+        "recomputed_weighted_sum": "sum(lambda_i * row_i) + sum(mu_j * bound_j) = 0 <= -1/18446744073709551616",
+        "rhs": "-1/18446744073709551616",
+        "rhs_negative": true,
+        "variables_checked": 24,
+        "verified": true
+      },
+      "verified": true,
+      "weighted_sum": {
+        "equivalent_contradiction": "1 <= 0",
+        "lhs": "0",
+        "normalized_inequality": "0 <= -1",
+        "normalized_rhs": "-1",
+        "normalized_scale": "18446744073709551616",
+        "rhs": "-1/18446744073709551616",
+        "rhs_negative": true
+      }
+    },
+    "contradiction_atom": {
+      "atom": 76,
+      "derived_lower": "1",
+      "derived_upper": "18446744073709551615/18446744073709551616",
+      "name": "&(bitval carry_s42)"
+    },
+    "infeasible": true,
+    "rounds": 3,
+    "status": "infeasible"
+  },
+  "schema": "tekmerion.branch-linear-infeasibility/1",
+  "source": {
+    "bytes": 40017,
+    "file": ".bench/t11_138_exp/carry_s48_a.txt",
+    "header": {
+      "bad": "2",
+      "forced": "42",
+      "n_atoms": "297",
+      "n_bounds": "594",
+      "n_rows": "264",
+      "split": "2",
+      "tag": "root_state"
+    },
+    "sha256": "95bd066ac0bb6ab69d1c5be4c0ff992978968675975d31fca02323cb94a76455"
+  },
+  "system": {
+    "bounded_atoms": 297,
+    "equalities": 264,
+    "inequalities": 594,
+    "variables": 297
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "authority": "exact rational provenance propagation over dump rows and bounds; diagnostic only, not a kernel verdict",
+  "mode": "linear_infeasibility",
+  "result": {
+    "infeasible": null,
+    "note": "rational interval propagation over the dump rows and bounds found no crossing bound; this reports no certificate, not rational feasibility",
+    "status": "no_certificate_found"
+  },
+  "schema": "tekmerion.branch-linear-infeasibility/1",
+  "source": {
+    "bytes": 39999,
+    "file": ".bench/t11_138_exp/carry_s48_a_rem_only.txt",
+    "header": {
+      "bad": "2",
+      "forced": "42",
+      "n_atoms": "297",
+      "n_bounds": "594",
+      "n_rows": "263",
+      "split": "2",
+      "tag": "root_state"
+    },
+    "sha256": "305df75391139fd4be77c933c78104134aef628cb5b654cf8b6c3f4b2ca839dc"
+  },
+  "system": {
+    "bounded_atoms": 297,
+    "equalities": 263,
+    "inequalities": 594,
+    "variables": 297
+  }
+}

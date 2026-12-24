@@ -188,12 +188,17 @@ and only then dispatches the next. Items are never worked in parallel.
 - Any Python invocation outside that sole exception is an instant failure regardless of
   result or convenience.
 
-## 12. Sequential TODO Completion Directive (standing)
+## 12. TODO Completion and Priority Directive (standing)
 
 This directive is a standing rule for every orchestrator and subagent.
 
-- Work `TODO.md` in **chronological order, oldest-open-first, starting at T11.118**: one
-  item at a time, completing it before moving on, with no skipping ahead.
+- `TODO.md` remains the single queue and every open item's acceptance conditions remain
+  binding. Rigid chronological execution is abandoned: select the next item by
+  **mathematical leverage and genuine dependencies**, not by "closest to closing".
+- Foundational mathematical research spanning multiple sessions without an immediate
+  scoreboard gain is permitted and expected; it is reported as research in progress
+  (see §13.4), not rejected for lacking an immediate scoreboard gain.
+- Work one item at a time, completing it before moving on; do not work items in parallel.
 - Before starting an item, restate and write down its acceptance criteria.
 - First check whether later work already satisfies an item. If it does, close it with an
   evidence link, or record it as **superseded** with the reason.
@@ -213,3 +218,65 @@ This directive is a standing rule for every orchestrator and subagent.
 - Push to `main` (orchestrator handles pushes; subagents do not commit or push). Keep
   `README.md` and the documentation updated alongside the work.
 - Before any heavy run, record `free -g` and apply rule 7a (memory check/preflight).
+
+## 13. Mission, authority and capability governance (standing)
+
+This section binds the orchestrator and every subagent together with §12.
+
+### 13.1 Mission
+
+Build a deterministic mathematical engine capable of independently constructing valid
+proofs for unfamiliar machine code, without human or AI-agent intervention during
+construction, ultimately generating the successor to s2n-bignum. The development agent
+builds mathematical intelligence into Tekmerion and must **never substitute its own
+intelligence for that of the engine**.
+
+### 13.2 Development discipline
+
+- Begin with the current authoritative evaluation results.
+- Identify the mathematical limitation whose resolution offers the greatest general
+  increase in engine capability.
+- Investigate implementation, constraints and evidence.
+- Develop general mechanisms and integrate them into the production path.
+- Evaluate under unchanged specifications, proof-access restrictions and resource
+  budgets.
+- Preserve all correctness and regression guarantees.
+
+### 13.3 Authority
+
+The agent may propose constructions, algorithms and implementation changes; it may
+**not independently certify its own success**. Mathematical validity is decided by the
+trusted proof checker; capability is decided by the independent evaluator;
+generalisation is decided by unseen populations. The authoritative evaluator, the blind
+corpus, the expected mathematical specifications and the admission policies must remain
+outside the development agent's modification authority.
+
+### 13.4 Progress
+
+- Implementation volume, documentation, receipts, prototypes and named blockers are
+  **not** evidence of increased capability.
+- Research not yet improving evaluated capability is reported as **research in progress**.
+- Prefer general mathematical advances over routine-specific solutions and easy
+  benchmark victories.
+- A failed experiment is knowledge, but not a newly established capability.
+- Do not weaken specifications, add routine-specific shortcuts, consult prohibited
+  proofs, manipulate evaluation conditions, or redefine success.
+- The objective is not to make the scoreboard pass; build an engine whose capabilities
+  make the scoreboard pass naturally.
+
+### 13.5 Evaluation populations
+
+Three populations are distinguished:
+
+- **development corpus** — the development agent has full access;
+- **regression corpus** — read-only for the agent; preserve established capabilities,
+  including 898/898;
+- **blind corpus** — no agent access; periodically refreshed with fresh routines,
+  incorrect implementations and unseen combinations.
+
+### 13.6 Priority
+
+Rigid chronological execution is abandoned, but the existing `TODO.md` and its
+acceptance conditions remain binding. Select work by mathematical leverage and genuine
+dependencies, not by "closest to closing"; allow foundational research spanning multiple
+sessions without immediate scoreboard gain.

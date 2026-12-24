@@ -1,0 +1,68 @@
+{
+  "emitter": "/tmp/tekmerion-new-aaeec970/target/debug/emit",
+  "emitter_sha256": "963234920d881462a45773f771612e5ca8960589be83444685c0a7b5fa10d661",
+  "checked": true,
+  "verdict_line": "===VERDICT=== status=checked theorem=P_TOMONT_REAL_P384_CORRECT conclusion_sha256=0a8ded2b3f39d04e29ee2557f3bee2b2dbc13eac3b9064f9cc63e9397d9af210 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+  "tree_counters": {
+    "branch_completions": 4,
+    "max_binary_atoms_per_branch": 0,
+    "outer_branches": 4,
+    "split_nodes": 0
+  },
+  "wall_s": 202.7387683391571,
+  "run_rc": 0,
+  "marker_count": 320,
+  "peak_marker": {
+    "label": "phase:answer_end",
+    "rss_kb": 238748,
+    "gc_live_words": 13660385,
+    "gc_heap_words": 15279284,
+    "unique_nodes": 0,
+    "total_nodes": 0,
+    "sharing_ratio": 0.0
+  },
+  "rss_summary": {
+    "max_peak_bytes": 376684544,
+    "max_bytes": 323645440,
+    "n_samples": 204,
+    "span_s": 202.651
+  },
+  "rss_stage": {
+    "boundary_epoch_s": 1798066597.396764,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 323645440,
+    "compile_stage_peak_bytes": 323645440,
+    "compile_stage_samples": 9,
+    "first_runtime_sample_peak_bytes": 376684544,
+    "input": "/tmp/tekmerion-new-aaeec970/.bench/t11_138_exp/dev_real_p384/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "compile",
+    "peak_through_first_runtime_sample_bytes": 376684544,
+    "runtime_stage_cumulative_peak_bytes": 376684544,
+    "runtime_stage_max_current_bytes": 270483456,
+    "runtime_stage_samples": 195,
+    "schema": "tekmerion.rss-stage-summary/v1"
+  },
+  "cap_lines": [
+    {
+      "line": "cap_rss.sh: WARNING: inherited RLIMIT_AS=4194304 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3456865 rc=0 sampled_group_peak_rss_kb=238748 max_process_vmhwm_kb=238748 elapsed_s=193.725 rlimit_as=disabled",
+      "source": "capture"
+    },
+    {
+      "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3455855-i36990432.scope rss_cap_bytes=2147483648 rss_cap=2G rc=0 memory.max=2147483648 memory.swap.max=0 memory.peak_bytes=376684544 memory.peak_kb=367856 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/tmp/tekmerion-new-aaeec970/.bench/t11_138_exp/dev_real_p384/rss-samples.jsonl rss_samples=204 rss_sampler_rc=0 decision=none rlimit_as=4194304",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3456865 rc=0 sampled_group_peak_rss_kb=238748 max_process_vmhwm_kb=238748 elapsed_s=193.725 rlimit_as=disabled",
+      "source": "transcript"
+    },
+    {
+      "line": "cap.sh: group=3455964 rc=0 sampled_group_peak_rss_kb=306096 max_process_vmhwm_kb=306096 elapsed_s=8.024 rlimit_as=disabled",
+      "source": "compile"
+    }
+  ]
+}

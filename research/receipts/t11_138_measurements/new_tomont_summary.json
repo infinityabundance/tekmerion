@@ -1,0 +1,64 @@
+{
+  "emitter": "/tmp/tekmerion-new-aaeec970/target/debug/emit",
+  "emitter_sha256": "963234920d881462a45773f771612e5ca8960589be83444685c0a7b5fa10d661",
+  "checked": false,
+  "verdict_line": null,
+  "tree_counters": {
+    "branch_completions": 0,
+    "max_binary_atoms_per_branch": 12,
+    "outer_branches": 1,
+    "split_nodes": 0
+  },
+  "wall_s": 139.76471281051636,
+  "run_rc": 5,
+  "marker_count": 737,
+  "peak_marker": {
+    "label": "bridge:tight:entry:278",
+    "rss_kb": 754700,
+    "gc_live_words": 34469361,
+    "gc_heap_words": 46069785,
+    "unique_nodes": 0,
+    "total_nodes": 0,
+    "sharing_ratio": 0.0
+  },
+  "rss_summary": {
+    "max_peak_bytes": 824475648,
+    "max_bytes": 823209984,
+    "n_samples": 141,
+    "span_s": 139.651
+  },
+  "rss_stage": {
+    "boundary_epoch_s": 1798071193.8061576,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 270209024,
+    "compile_stage_peak_bytes": 377651200,
+    "compile_stage_samples": 9,
+    "first_runtime_sample_peak_bytes": 377651200,
+    "input": "/tmp/tekmerion-new-aaeec970/.bench/t11_138_exp/tomont_p384_3000/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "runtime_or_unobserved",
+    "peak_through_first_runtime_sample_bytes": 377651200,
+    "runtime_stage_cumulative_peak_bytes": 824475648,
+    "runtime_stage_max_current_bytes": 823209984,
+    "runtime_stage_samples": 132,
+    "schema": "tekmerion.rss-stage-summary/v1"
+  },
+  "cap_lines": [
+    {
+      "line": "cap.sh: group=3844752 rc=0 sampled_group_peak_rss_kb=777848 max_process_vmhwm_kb=778528 elapsed_s=121.665 rlimit_as=disabled",
+      "source": "capture"
+    },
+    {
+      "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3843677-i37357966.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=824475648 memory.peak_kb=805152 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/tmp/tekmerion-new-aaeec970/.bench/t11_138_exp/tomont_p384_3000/rss-samples.jsonl rss_samples=141 rss_sampler_rc=0 decision=none rlimit_as=unlimited",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3844752 rc=0 sampled_group_peak_rss_kb=777848 max_process_vmhwm_kb=778528 elapsed_s=121.665 rlimit_as=disabled",
+      "source": "transcript"
+    },
+    {
+      "line": "cap.sh: group=3843817 rc=0 sampled_group_peak_rss_kb=319468 max_process_vmhwm_kb=306276 elapsed_s=7.830 rlimit_as=disabled",
+      "source": "compile"
+    }
+  ]
+}

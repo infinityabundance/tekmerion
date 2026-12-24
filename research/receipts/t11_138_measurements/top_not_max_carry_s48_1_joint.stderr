@@ -1,0 +1,2 @@
+cap.sh: preflight memory available_gb=67 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=3888129 rc=0 sampled_group_peak_rss_kb=7524 max_process_vmhwm_kb=7672 elapsed_s=1.732

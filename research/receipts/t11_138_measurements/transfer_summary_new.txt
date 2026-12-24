@@ -1,0 +1,1 @@
+rows=11 verdict_ok=11 accepted=8 refused=3 false_accepts=0 false_refusals=0

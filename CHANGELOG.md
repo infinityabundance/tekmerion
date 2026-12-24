@@ -615,6 +615,33 @@ sealed or blind result.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
+- **T11.138 mission governance and controlled baseline-vs-new comparison
+  (2026-12-24).** `AGENTS.md` §13 states the mission, development discipline,
+  authority boundaries, progress rules, three evaluation populations and
+  architecture gate; §12 abandons rigid chronological execution while keeping
+  `TODO.md` acceptance conditions binding and selecting by mathematical
+  leverage/genuine dependencies. Controlled worktrees at `3446a71c` and
+  `aaeec970` under identical specs/caps/budgets: `dev_real_p384` kernel-checked
+  at both (4/4/0/0 counters; 176.1 s, 286,796 KB max VmHWM baseline vs 203.8 s,
+  306,096 KB new); matched 3000 s development `tomont_p384` fails closed at both
+  — baseline `FWD_SPLIT_LIMIT` depth limit on `carry_s48` after 35 outer
+  branches / 34 completions / 46 split nodes / max 34 bad atoms in 2,992.2 s,
+  4,520,436 KB sampled group peak (4,651,458,560 B cgroup peak), new 12
+  residual binary atoms (limit 4) at 1/0/0/12 in 141.0 s, 842,960 KB sampled
+  group peak (780,248 KB max VmHWM). The 11 committed `t11_118_20` plan-only
+  fixtures are byte-identical (8 accepted / 3 refused / 0 false accepts); the
+  new production preflight traces 1,478 facts / 284 derived / 78 select chains
+  / 239 cancelled carries (baseline none). Offline `carry_s48` follow-ups:
+  `rem_32(sum_s37)=0` with `carry_s48=1` is linearly infeasible (9 equality
+  rows, 17 bounds, `0 <= -1/2^64`); top-limb-not-max case dumps with
+  `carry_s48=1`/`0` both force `rem_32(sum_s37)=1` and leave
+  `rem_32((word_sub (word 0) sum_s21))`. Smallest recorded missing inference:
+  live conditional-select/carry case split with per-case exact certificate.
+  **Limit:** no new closure/coverage/kernel verdict; `t11_118_20` prereg test
+  fails 2 at `aaeec970` (`emit.rs` `459646aa…` vs `957f331f…`, not refreshed);
+  named `p_384` forward-Montgomery preflight is still skipped
+  (`forward_mont=-`). Receipt
+  [`t11_138_governance_and_baseline_vs_new_experiment.md`](research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md).
 - **T11.127.1/.7/.9 proper production completion (2026-12-23).** Reopened
   and completed the weakly archived items with production wiring, behaviour
   tests, selftest and dev evidence (receipt

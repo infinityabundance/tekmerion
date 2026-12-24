@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 96,
+    "active": 100,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2051,
+    "open": 2055,
     "open_backlog": 1955,
-    "todo": 1729,
-    "total": 3637
+    "todo": 1733,
+    "total": 3641
   },
   "duplicate_ids": [
     "A1",
@@ -13654,6 +13654,62 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) `carry_s48` review follow-ups: no-pin facts, leftovers and offline case tests.** No-pin test removed two facts: keep the finding that `rem_32(sum_s37)=0` is equivalent to `..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md"
+      ],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Mission, authority and capability governance in AGENTS.md.** Implement the reviewer's proposed governance exactly: mission (deterministic mathematical engine independently..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md"
+      ],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Create a baseline worktree at `3446a71c` without altering the main working tree; build needed..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) `carry_s48` offline asks from T11.137.8 remain.** (a) keep `rem_32(sum_s37)=0` and set `carry_s48=1` \u2014 expect contradiction; (b) dump/solve the top-limb-not-max case with `..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Architecture extension gate following `e984db0`.** Do not extend the architecture following `e984db0` until the controlled comparison experiment establishes its contributio..."
     },
     {
       "acceptance_present": false,

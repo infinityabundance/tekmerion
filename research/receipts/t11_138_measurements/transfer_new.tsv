@@ -1,0 +1,12 @@
+id	arch	intent	exit	plan_only	verdict_ok	elapsed_ms	first_line
+cmul_arm_n5_baseline	arm	accept	0	1	1	17	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_arm_n5_altreg	arm	accept	0	1	1	17	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_arm_n5_sched	arm	accept	0	1	1	17	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_arm_n7_altreg	arm	accept	0	1	1	19	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_arm_n8_baseline	arm	accept	0	1	1	20	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_arm_n5_incorrect_nostore	arm	refuse	1	0	1	17	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_x86_n7_baseline	x86	accept	0	1	1	14	ROUTE_SELECTION basis=conclusion class=const-mul-mod
+cmul_x86_n7_bad_guard	x86	refuse	1	0	1	2	constant-multiply-mod query requires full-reduction guard `a < p_cross_cmul_x86_n7`; found []
+tomont_arm_n5_baseline	arm	accept	0	1	1	18	ROUTE_SELECTION basis=conclusion class=forward-mont
+tomont_arm_n7_altreg	arm	accept	0	1	1	20	ROUTE_SELECTION basis=conclusion class=forward-mont
+tomont_arm_n5_incorrect_nostore	arm	refuse	1	0	1	17	ROUTE_SELECTION basis=conclusion class=forward-mont

@@ -1,0 +1,4 @@
+mode=linear_infeasibility
+source=carry_s48=1 only (root dump row 262 c=-1 80:1)
+command=tools/cap.sh --timeout 120 16G -- target/debug/branch_elim --mode infeasibility .bench/t11_138_exp/carry_s48_a_carry_only.txt
+result=rc=124 timeout at the 120 s cap; no certificate and no closure claimed (not a result)

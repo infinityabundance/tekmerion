@@ -1,0 +1,11 @@
+SAME cmul_arm_n5_altreg.out
+SAME cmul_arm_n5_baseline.out
+SAME cmul_arm_n5_incorrect_nostore.out
+SAME cmul_arm_n5_sched.out
+SAME cmul_arm_n7_altreg.out
+SAME cmul_arm_n8_baseline.out
+SAME cmul_x86_n7_bad_guard.out
+SAME cmul_x86_n7_baseline.out
+SAME tomont_arm_n5_baseline.out
+SAME tomont_arm_n5_incorrect_nostore.out
+SAME tomont_arm_n7_altreg.out

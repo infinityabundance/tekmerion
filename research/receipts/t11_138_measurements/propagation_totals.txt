@@ -1,0 +1,1 @@
+traced_fixtures=10 facts=1478 derived=284 select_chains=78 select_carries_cancelled=239 original_affine=317

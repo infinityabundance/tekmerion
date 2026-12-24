@@ -1,0 +1,54 @@
+{
+  "emitter": "/tmp/tekmerion-baseline-3446a71c/target/debug/emit",
+  "emitter_sha256": "9488e84334d84fa1f617f8a0bafd9d0cad4b297f3d6a3bd56dca14d70300217b",
+  "checked": false,
+  "verdict_line": null,
+  "tree_counters": {
+    "branch_completions": 34,
+    "max_binary_atoms_per_branch": 34,
+    "outer_branches": 35,
+    "split_nodes": 46
+  },
+  "wall_s": 2947.6120088100433,
+  "run_rc": 5,
+  "rss_summary": {
+    "max_peak_bytes": 1605705728,
+    "max_bytes": 1605705728,
+    "n_samples": 2949,
+    "span_s": 2947.501
+  },
+  "rss_stage": {
+    "boundary_epoch_s": 1798068177.2763505,
+    "boundary_source": "capture/sealed.exe mtime (link completion, before kernel launch)",
+    "compile_stage_max_current_bytes": 262930432,
+    "compile_stage_peak_bytes": 262930432,
+    "compile_stage_samples": 8,
+    "first_runtime_sample_peak_bytes": 354471936,
+    "input": "/tmp/tekmerion-baseline-3446a71c/.bench/t11_138_exp/tomont_p384_3000/rss-samples.jsonl",
+    "note": "memory.peak_bytes is cumulative and sampled at the rss_sampler interval; compile_stage_peak_bytes is the high-water mark at the last compile-stage sample, first_runtime_sample_peak_bytes is the cumulative high-water mark observed at the first post-build sample (it includes any compile-stage peak that fell between samples), and runtime_stage_cumulative_peak_bytes includes any earlier compile peak",
+    "peak_stage": "runtime_or_unobserved",
+    "peak_through_first_runtime_sample_bytes": 354471936,
+    "runtime_stage_cumulative_peak_bytes": 1605705728,
+    "runtime_stage_max_current_bytes": 1605705728,
+    "runtime_stage_samples": 2941,
+    "schema": "tekmerion.rss-stage-summary/v1"
+  },
+  "cap_lines": [
+    {
+      "line": "cap.sh: group=3598522 rc=0 sampled_group_peak_rss_kb=1137868 max_process_vmhwm_kb=1137868 elapsed_s=1747.080 rlimit_as=disabled",
+      "source": "capture"
+    },
+    {
+      "line": "cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3597492-i37171349.scope rss_cap_bytes=8589934592 rss_cap=8G rc=5 memory.max=8589934592 memory.swap.max=0 memory.peak_bytes=1605705728 memory.peak_kb=1568072 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/tmp/tekmerion-baseline-3446a71c/.bench/t11_138_exp/tomont_p384_3000/rss-samples.jsonl rss_samples=2949 rss_sampler_rc=0 decision=none rlimit_as=unlimited",
+      "source": "capture"
+    },
+    {
+      "line": "cap.sh: group=3598522 rc=0 sampled_group_peak_rss_kb=1137868 max_process_vmhwm_kb=1137868 elapsed_s=1747.080 rlimit_as=disabled",
+      "source": "transcript"
+    },
+    {
+      "line": "cap.sh: group=3597607 rc=0 sampled_group_peak_rss_kb=286728 max_process_vmhwm_kb=286728 elapsed_s=7.517 rlimit_as=disabled",
+      "source": "compile"
+    }
+  ]
+}
