@@ -1,0 +1,35 @@
+=== arm.bignum_add.BIGNUM_ADD_CORRECT
+rc=0
+CheckedVerdict theorem=BIGNUM_ADD_CORRECT conclusion_sha256=9d9ec47e4885b1d3a26c56ebcdb18f56d6779833a21e8d053c848328d5c85c36 answer_sha256=8daa51554c10c44e30190c843f7ca3ff025ad74533439699f50b0465cdea7d14 object_sha256=69c1adeec1824d01f50298217c074efc6084dbb8d50bacabdb7d399ebfb1a1a1 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_add.BIGNUM_ADD_CORRECT
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempts=1 final=1 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+=== arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT
+rc=0
+CheckedVerdict theorem=BIGNUM_ADD_P25519_CORRECT conclusion_sha256=1bdedf0fb768a089b62d3529f92d6f3cbfeb4aaf86fa40e7f131c99967c3f252 answer_sha256=877d7d86c6fbc500dad132deec3656124d1054dd06443e797407c6a7183275f7 object_sha256=3f6d8da2074ed9128bc62405091a73035618808a054dc7c5498fc27089100c37 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempts=1 final=1 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+=== arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT
+rc=0
+CheckedVerdict theorem=BIGNUM_DEMONT_P256_CORRECT conclusion_sha256=f90aded4f491d3c61c0547c300af8e533540376b9e1f1925ccb072559a2c6dfc answer_sha256=f9e95c242bebbfd62c1c89dd4da49dee66ad24e943d311e95d7ea5a9d0790638 object_sha256=0083e9906f2a261ebaed82a4405454dfc7530e8a509b80a956834948f09a9808 hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_demont_p256.BIGNUM_DEMONT_P256_CORRECT
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempts=1 final=1 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+=== x86.bignum_add.BIGNUM_ADD_CORRECT
+rc=0
+CheckedVerdict theorem=BIGNUM_ADD_CORRECT conclusion_sha256=60ab91857b2496324d9ffb486dfcb65768baf9d829ea0cb64739332ee13def87 answer_sha256=2b098f2228bb6b5b320326b0fbbfbfd838e95cf703c260b520cecd8ab600757d object_sha256=b43f124749a231d992a08ca9f770cf166ff86f10d409d57a832a08091ee24490 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_add.BIGNUM_ADD_CORRECT
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempts=1 final=1 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+=== x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT
+rc=0
+CheckedVerdict theorem=BIGNUM_DEAMONT_P384_CORRECT conclusion_sha256=cdb201a841bfa085ff3d47101d54ce4ec61a42a7060e0a93f87b1a98182283da answer_sha256=2a78216c56acd5267e1ad0d12e1cd0d686f58f3d00960a3ed4ce483e8df79491 object_sha256=8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT
+attempts=2 final=2 outcome=checked hand_choice_count=0
+attempts=2 final=2 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0

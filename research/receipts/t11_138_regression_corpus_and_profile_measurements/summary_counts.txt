@@ -1,0 +1,33 @@
+frozen_outcomes
+    292 emitted
+    606 refused
+frozen_by_status
+    279 official_accepted/emitted
+     13 unsupported/emitted
+    606 unsupported/refused
+frozen_identity_accepted_emitted
+     23 -
+     89 no
+    167 yes
+baseline_outcomes
+    292 emitted
+    606 refused
+baseline_to_frozen
+    292 emitted->emitted
+    606 refused->refused
+emitted_sha_same_diff
+same=292 diff=0
+unsupported_emitted
+arm.bignum_mod_p384.BIGNUM_MOD_P384_CORRECT
+arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT
+x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
+x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT
+x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+x86.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT
+x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT

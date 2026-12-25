@@ -1,0 +1,1 @@
+DEV_ROWS=55 base_ok=48 frozen_ok=48 both_ok=48 both_refused=7 improved=0 regressed=0

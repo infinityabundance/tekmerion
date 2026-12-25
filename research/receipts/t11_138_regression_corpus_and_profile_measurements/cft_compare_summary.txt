@@ -1,0 +1,1 @@
+CFT_FIXTURES=11 base_accepted=8 frozen_accepted=8 base_false_accepts=0 frozen_false_accepts=0 base_false_refusals=0 frozen_false_refusals=0

@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 105,
+    "active": 108,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2060,
+    "open": 2063,
     "open_backlog": 1955,
-    "todo": 1738,
-    "total": 3646
+    "todo": 1741,
+    "total": 3649
   },
   "duplicate_ids": [
     "A1",
@@ -13361,7 +13361,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Two-value offset rewrite before elimination and quotient/remainder columns.** Rewrite every integer atom whose certified range spans exactly two consecutive values `[a,a+1]..."
+      "title": "(P0) Two-value offset rewrite before elimination and quotient/remainder columns.** Rewrite integer atoms whose certified range spans `[a,a+1]` as `lo + b` before elimination (qu..."
     },
     {
       "acceptance_present": true,
@@ -13465,7 +13465,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Port-closure small fixes and explanations.** Fix the two undefined-acronym `DSFB` receipt-lint offenders (`CHANGELOG.md`, `SOUNDNESS.md`) so root `receipt_lint .` is clean;..."
+      "title": "(P0) Port-closure small fixes and explanations.** Fix the two `DSFB` receipt-lint offenders (`CHANGELOG.md`, `SOUNDNESS.md`) so `receipt_lint .` is clean; record full-suite tota..."
     },
     {
       "acceptance_present": true,
@@ -13478,7 +13478,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) OTS target mismatches and stamped snapshots.** Identify the two target mismatches (`research/axis-a/sealed-reserve.json.ots`, `research/sealed/reserve-populations-v4-eligib..."
+      "title": "(P0) OTS target mismatches and stamped snapshots.** Identify the two mismatches (`research/axis-a/sealed-reserve.json.ots`, `research/sealed/reserve-populations-v4-eligibility.j..."
     },
     {
       "acceptance_present": true,
@@ -13504,7 +13504,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Freeze attempt-2 preregistration history and preregistration reproducibility.** The attempt-2 builder and expected fixture must use digests recorded at the time, not today'..."
+      "title": "(P0) Freeze attempt-2 preregistration history and reproducibility.** The attempt-2 builder/fixture must use digests recorded at the time; restore historical expected hashes so f..."
     },
     {
       "acceptance_present": true,
@@ -13517,7 +13517,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Fixture refresh requires a written reason per file.** Add a native refresh command/tool requiring a non-empty written reason for every refreshed fixture, use it for the fiv..."
+      "title": "(P0) Fixture refresh requires a written reason per file.** Add a native refresh command/tool requiring a non-empty written reason per refreshed fixture, use it for the five refr..."
     },
     {
       "acceptance_present": true,
@@ -13530,7 +13530,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Trust-guard change audit and refusal rerun.** Explain why the preregistration hash moved (`sealed_clean_capture.rs`/`library_trust_guard.rs`): record exact change or confir..."
+      "title": "(P0) Trust-guard change audit and refusal rerun.** Explain why the preregistration hash moved (`sealed_clean_capture.rs`/`library_trust_guard.rs`): record the change or confirm..."
     },
     {
       "acceptance_present": true,
@@ -13667,6 +13667,45 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Mission, authority and capability governance in AGENTS.md.** Implement the reviewer's governance exactly in `AGENTS.md` \u00a712/\u00a713 (mission, discipline, authority, progress, e..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.10",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete T11.138 acceptance via frozen evidence and capability-expansion profile.** Compare pre-T11.138 (`3446a71c`/HF `0a044d9`) vs frozen `0a443748` under identical specs..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.11",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Full read-only 898-row regression corpus on frozen `0a443748` (not CLI suites).** Report per-row checked/refused/errored; IDs of rows that checked before and do not now wit..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.138.12",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Keep carry-chain lemma work off the spend engine until after the spend.** Separate branch/deliverable; no bridge/engine edits pending prereg/authorization. *Acceptance:* se..."
     },
     {
       "acceptance_present": true,

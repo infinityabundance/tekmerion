@@ -613,6 +613,25 @@ sealed or blind result.
 
 ## [Unreleased]
 
+- **T11.138 full read-only 898-row regression corpus and capability profile
+  (2026-12-25; receipt
+  [`t11_138_regression_corpus_and_capability_profile.md`](research/receipts/t11_138_regression_corpus_and_capability_profile.md)).**
+  Frozen `0a443748` production entry over all 898 `coverage.csv` rows (recorded
+  accepted-row commands, plain entry for unsupported rows; not CLI suites):
+  **292 emitted** (279 `official_accepted` + 13 unsupported), **606 refused**,
+  **0 errored**; all 279 accepted rows preserved, 0 regressions. Baseline
+  `3446a71c` gives byte-identical results (292 emitted / 606 refused; sha
+  `same=292 diff=0`), dev corpus 55 rows 48/7 identical, cross-family fixtures
+  11 rows 8 accept / 3 deliberately incorrect refused (0 false accepts), and
+  instruction-corpus 60 equations / 11 cases hold; T11.138 expansion is
+  HOL-bridge only (`tomont_p384` baseline refused vs frozen checked; p521
+  refused at intermediate `beee73e9` vs frozen checked per prior receipts).
+  Fresh kernel spot checks 5/5 `CheckedVerdict hyp=0 frees=0 mask=[1,2,3]`.
+  Full 279-row fresh kernel replay blocked (~35.4 s/row, ~2.7 h; Python banned;
+  xcii34 needs locked proof prefixes), so literal `898/898` checked is not met,
+  the `x86.bignum_tomont_p384` preregistration was **not** written, and no
+  spend or protected probe occurred. Coverage unchanged (279/898).
+
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 
 - **T11.138 generalisation implications, frozen runs and mask-pairs-off
@@ -633,10 +652,16 @@ sealed or blind result.
   therefore still closes. `tomont_p384` aims `<2259 s` and far fewer than 128
   branches were not met; 160 congruence relevance exceptions and the unlogged
   range classification are recorded gaps. Frozen regression was not run and
-  sealed `x86.bignum_tomont_p384` was not spent (no preregistration/authorization;
+  `x86.bignum_tomont_p384` was not spent (no preregistration/authorization;
   no protected target probed). Development-only; coverage unchanged (279/898).
   Receipt
   [`t11_138_generalisation_implications.md`](research/receipts/t11_138_generalisation_implications.md).
+  The full 898-row frozen read-only regression and capability profile is
+  recorded separately in
+  [`t11_138_regression_corpus_and_capability_profile.md`](research/receipts/t11_138_regression_corpus_and_capability_profile.md)
+  (292 emitted / 606 refused / 0 errored; 5/5 fresh kernel spot checks; full
+  fresh kernel replay blocked; literal 898/898 checked not met; no prereg or
+  spend).
 - **T11.138 split conditions as atoms: generic conditional-select
   linearisation (2026-12-24g).** `tools/bridge_fwd_mont.ml` no longer calls
   `BRIDGE_SPLIT_CONDITIONS_KEEP_TAC` up front: constant-branch conditionals
