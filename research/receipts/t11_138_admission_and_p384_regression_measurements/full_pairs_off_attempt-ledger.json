@@ -1,0 +1,32 @@
+{
+  "arch": "arm",
+  "attempts": [
+    {
+      "adjudicator_rc": 0,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "adjudicated-checked",
+      "status": "passing",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/cur_pairs_off_full/capture/verdict.attempt1.transcript",
+      "transcript_bytes": 6849369,
+      "transcript_retained": true,
+      "transcript_sha256": "eef41088046e369770e2e58ad66eab9d1963d3d4e0b5752794aa58fe048bf0c4"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "checked",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+}

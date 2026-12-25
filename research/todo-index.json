@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 118,
+    "active": 119,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2073,
+    "open": 2074,
     "open_backlog": 1955,
-    "todo": 1751,
-    "total": 3659
+    "todo": 1752,
+    "total": 3660
   },
   "duplicate_ids": [
     "A1",
@@ -13491,7 +13491,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Repair the 11 drifted dev rows before citing scaling.** Regenerate/settle `montmul` n4..n9, `cmul` n6/n9 (arm+x86), and `madd` n4 through sanctioned tooling so the dev-row..."
+      "title": "(P0) Repair the 11 drifted dev rows before citing scaling.** Regenerate/settle `montmul` n4..n9, `cmul` n6/n9 (arm+x86), and `madd` n4 via sanctioned tooling so the census reach..."
     },
     {
       "acceptance_present": true,
@@ -13638,7 +13638,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Byte-order 16-row admission path and five failing tests.** Review: census refresh is authorised by the owner (do it when reaching this item); admission needs `arm/proofs/ba..."
+      "title": "(P0) Byte-order 16-row admission path and five failing tests.** Owner authorises census refresh when reaching this item. Admission needs `arm/proofs/base.ml` (locked with human..."
     },
     {
       "acceptance_present": true,
@@ -13718,7 +13718,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Build a baseline worktree at `3446a71c` without altering the main tree; run both versions on..."
+      "title": "(P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Build a baseline worktree at `3446a71c`; run both on identical obligations/specs/budgets/caps..."
     },
     {
       "acceptance_present": true,
@@ -13770,7 +13770,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Implication rows (big-M) for condition atoms.** For each condition c before solver: probe c and ~c (ASSUME, rewrite as `fwd_keep_split_tac`, propagate bounds, no certificat..."
+      "title": "(P0) Implication rows (big-M) for condition atoms.** For each condition c before the solver, probe c and ~c (ASSUME, `fwd_keep_split_tac`, propagate bounds, no certificate solve..."
     },
     {
       "acceptance_present": true,
@@ -13838,6 +13838,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits, add via `FWD_MASK_AN..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.11",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Admission path and P384 ablation.** Build transactional admission with all established checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; modify applicability only if new..."
     },
     {
       "acceptance_present": true,

@@ -1,0 +1,5 @@
+=== normalized branch-stats trace: current pairs-off vs frozen 0a443748 pairs-off (first 26 branches) ===
+branch_trace_diff_rc=0
+
+=== normalized branch-stats trace: current default vs frozen 0a443748 pairs-on (first 8 branches) ===
+pairs_on_trace_diff_rc=0

@@ -1,0 +1,4 @@
+tomont_memory_diagnosis: markers=322 out=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/frozen0a_pairs_on.json
+tomont_memory_diagnosis: peak_marker=bridge:solve_residual:1 rss_kb=480176 gc_live_words=47460081 gc_heap_words=51945925 unique_nodes=256 total_nodes=427 sharing_ratio=1.667969
+tomont_memory_diagnosis: tree_counters=outer_branches=14 branch_completions=6 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=False run_rc=5

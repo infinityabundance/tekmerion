@@ -1,0 +1,4 @@
+tomont_memory_diagnosis: markers=2405 out=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/cur_pairs_off_full.json
+tomont_memory_diagnosis: peak_marker=bridge:solve_residual:1 rss_kb=784212 gc_live_words=76046076 gc_heap_words=78069369 unique_nodes=256 total_nodes=427 sharing_ratio=1.667969
+tomont_memory_diagnosis: tree_counters=outer_branches=191 branch_completions=128 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=True run_rc=0

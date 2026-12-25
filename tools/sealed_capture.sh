@@ -32,7 +32,7 @@
 # Usage:
 #   tools/sealed_capture.sh --task <task> --arch <arm|x86> \
 #       --statement <file> --library-dir <dir> [--answer <file>] \
-#       [--expected-statements <csv>] [--object <path>] \
+#       [--expected-statements <csv>] [--artifact-bindings <csv>] [--object <path>] \
 #       [--mc-name <name>] [--exec-name <name>] [--exec-ctor <ctor>] \
 #       [--adjudicator <path>] [--extra-load-path <dir>]... [--extra-module <name>]
 #       [--derive-expected] [--sealed-manifest <json>] [--plan-only] \
@@ -43,6 +43,16 @@
 #                       (default: target/debug/adjudicate, or $TEKMERION_ADJUDICATOR).
 #                       A capture is admitted only when this returns a
 #                       CheckedVerdict; a zero kernel exit is not enough.
+#
+#   --expected-statements
+#                       alternate expected-statements CSV used while staging a
+#                       transactional admission (default:
+#                       research/axis-a/expected-statements.csv).
+#
+#   --artifact-bindings alternate artifact-bindings CSV used while staging a
+#                       transactional admission (default:
+#                       research/axis-a/artifact-bindings.csv).  The digest the
+#                       adjudicator checks is still read from this file.
 #
 #   --derive-expected   parse the specification statement in the sealed
 #                       environment and print its canonical conclusion digest;
@@ -126,6 +136,7 @@ while [ "$#" -gt 0 ]; do
     --extra-module) extra_modules+=("$2"); shift 2;;
     --answer) answer="$2"; shift 2;;
     --expected-statements) EXPECTED_CSV="$2"; shift 2;;
+    --artifact-bindings) ARTIFACTS="$2"; shift 2;;
     --object) object="$2"; shift 2;;
     --mc-name) mc_name="$2"; shift 2;;
     --exec-name) exec_name="$2"; shift 2;;
@@ -140,7 +151,7 @@ while [ "$#" -gt 0 ]; do
     --cap) CAP="$2"; shift 2;;
     --timeout) CAP_TIMEOUT="$2"; shift 2;;
     --workdir) workdir="$2"; shift 2;;
-    -h|--help) sed -n '2,74p' "$0"; exit 0;;
+    -h|--help) sed -n '2,80p' "$0"; exit 0;;
     *) echo "sealed: unknown argument $1" >&2; exit 2;;
   esac
 done

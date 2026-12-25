@@ -5,6 +5,7 @@
 //! `native::check` never calls them.
 
 pub mod acceleration_policy;
+pub mod admit_candidates;
 pub mod adversarial_path_matrix;
 pub mod agent_usability;
 pub mod ai_consumer;

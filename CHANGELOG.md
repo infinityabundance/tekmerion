@@ -7,6 +7,28 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-25
 
+T11.138/T11.139.11 sanctioned admission path and P384 regression ablation
+(working tree; receipt `research/receipts/t11_138_admission_and_p384_regression.md`):
+
+- New fail-closed transactional admission tool `tools::admit_candidates`
+  (`src/tools/admit_candidates.rs`, `src/bin/admit_candidates.rs`, 9 unit tests)
+  with expected-statement fresh derivation, artifact binding, frozen-emitter
+  determinism, self-containment, provenance, fresh kernel `CheckedVerdict`
+  (`hyp=0`, `frees=0`, `mask=[1,2,3]`) and established admission-evidence checks;
+  `--apply` is transactional with rollback and was not used. `tools/sealed_capture.sh`
+  gained an optional `--artifact-bindings <csv>` staging override.
+- Check-only run refuses all three candidates (`arm`/`x86`
+  `AMONTSQR_P256_ALT_CORRECT`, `x86.bignum_tomont_p256`) on exact established-cycle
+  blockers (audit/replay/emission/construction/evidence rows, locked semantics model,
+  token-LCS, Python-only historical evaluator); substantive fresh `CheckedVerdict`s
+  pass; coverage remains 279/898 with the 279-row invariant intact.
+- P384 ablation (`ae40ecac` vs frozen `0a443748`/`beee73e9`, 240 s arms): new
+  meaning-based mask inference is innocent (0/22 derived rows, 1.8–3.4% time); cost is
+  pre-existing mask-pair derivation and induced `cert_lp_fail`. Current engine with
+  `TEKMERION_FWD_DISABLE_MASK_PAIRS=1` restores `tomont_p384` checked verdict:
+  191/128 branches/completions, 2442.8 s, peak 817,352 KB (cgroup), `===CLOSED===`,
+  `hyp=0 frees=0 mask=[1,2,3]`. No engine code changed.
+
 T11.138/T11.139.10 meaning-based mask inference (working tree; receipt
 `research/receipts/t11_138_mask_semantics_p256.md`):
 

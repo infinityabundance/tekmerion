@@ -1,0 +1,17 @@
+out-of-band json: .bench/t11_138_p384_ablation/cur_pairs_off_full.json (not committed: 9029058 bytes > 8388608-byte evidence blob limit)
+8dcd8b1ce68a7ac95e897d85cb32ac417da15c12eb6711c2911006da437c3e79  .bench/t11_138_p384_ablation/cur_pairs_off_full.json
+eef41088046e369770e2e58ad66eab9d1963d3d4e0b5752794aa58fe048bf0c4  .bench/t11_138_p384_ablation/cur_pairs_off_full/capture/verdict.transcript
+eef41088046e369770e2e58ad66eab9d1963d3d4e0b5752794aa58fe048bf0c4  .bench/t11_138_p384_ablation/cur_pairs_off_full/capture/verdict.attempt1.transcript
+f778290ec80c62d65e46013a1847bb00978439a1f40361577bad6b3ada7a6f25  .bench/t11_138_p384_ablation/cur_pairs_off_full/capture/manifest.txt
+--- verdict markers in verdict.transcript ---
+26273:===CLOSED===
+26274:===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da
+--- rss/cap ---
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1633145-i47771933.scope rss_cap_bytes=17179869184 rss_cap=16G rc=0 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=836968448 memory.peak_kb=817352 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/cur_pairs_off_full/rss-samples.jsonl rss_samples=2444 rss_sampler_rc=0 decision=none rlimit_as=unlimited
+cap.sh: group=1633119 rc=0 sampled_group_peak_rss_kb=839148 max_process_vmhwm_kb=784212 elapsed_s=2442.813 rlimit_as=disabled
+--- rss_summary ---
+{"bytes":335040,"delta_first_last_bytes":60096512,"first_bytes":1794048,"first_elapsed_s":0.0,"first_epoch_s":1798227256.071,"input":"/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/cur_pairs_off_full/rss-samples.jsonl","last_bytes":61890560,"last_elapsed_s":2442.701,"last_epoch_s":1798229698.772,"max_bytes":835858432,"max_peak_bytes":836968448,"min_bytes":1794048,"n_samples":2444,"overall_slope_bytes_per_s":127164.604,"overall_slope_mib_per_s":0.121274,"path":"/mnt/1tb_kingston/Tekmerion/.bench/t11_138_p384_ablation/cur_pairs_off_full/rss-samples.jsonl","schema":"tekmerion.rss-sample-summary/v1","sha256":"b266a9ad8b50b1b60d845a7732e5f659a4c9f6007f842bdbf19289fa50a75baf","span_s":2442.701,"tail_samples":611,"tail_slope_bytes_per_s":20695.581,"tail_slope_mib_per_s":0.019737,"tail_window_s":610.675}
+--- tree_counters ---
+{"branch_completions":128,"max_binary_atoms_per_branch":0,"outer_branches":191,"split_nodes":0}
+--- verdict_line ---
+===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da

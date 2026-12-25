@@ -1,0 +1,283 @@
+{
+ "admitted": 0,
+ "applied": false,
+ "cap": "16G",
+ "free_text": "               total        used        free      shared  buff/cache   available\nMem:             125          36          85           0           4          88\nSwap:            125          92          33\n",
+ "refused": 3,
+ "results": [
+  {
+   "admitted": false,
+   "arch": "arm",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o",
+    "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+    "staged_new_row": false
+   },
+   "emitter": {
+    "answer_sha256": "297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=montgomery",
+     "ROUTE_REASON reason=montgomery idiom=montgomery-word-carry op=sqr almost=true product=1..79 reduction=47..79 correction=80..89 rotation=None..None selects=4 interface=\"t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence\"",
+     "ROUTE_SELECTION basis=conclusion class=montgomery",
+     "ROUTE_REASON reason=montgomery idiom=montgomery-word-carry op=sqr almost=true product=1..79 reduction=47..79 correction=80..89 rotation=None..None selects=4 interface=\"t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence\""
+    ],
+    "solver_label": "solver-free"
+   },
+   "existing_admission": {
+    "passed": false,
+    "problems": [
+     "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+     "existing-admission:dependency-closed-replay-row-missing",
+     "existing-admission:current-emission-row-missing",
+     "existing-admission:construction-record-missing",
+     "existing-admission:evidence-dimensions-row-missing",
+     "existing-admission:evidence-keys-row-missing",
+     "existing-admission:bound-observation-missing",
+     "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/arm/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+     "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+     "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+    ]
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "313b17b3bc7ae63982d3f49cfee412abd4029536cc04fc358051b95d55e3da0a",
+    "freshly_derived_sha256": "e26e0bbfadf31a0e183c3b5f01de85c57ddec1449ad6313f5383e49e564546c9",
+    "matches": true,
+    "recorded_sha256": "e26e0bbfadf31a0e183c3b5f01de85c57ddec1449ad6313f5383e49e564546c9",
+    "staged_new_row": false,
+    "statement_file_sha256": "ceddcb2c19e9bad59980798063ae9c386dd4f12e9cbd6dc95bfa63cf66575f09",
+    "statement_source": ".bench/problems.json#arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_138_admission/check3/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --arch arm --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "e26e0bbfadf31a0e183c3b5f01de85c57ddec1449ad6313f5383e49e564546c9",
+    "exec_ctor": "ARM_MK_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a",
+    "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+    "transcript_sha256": "72698ce7a668f7e85effd2d7f557064ebfa41935af340f1cdb0c068cff5d6225",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+    "existing-admission:dependency-closed-replay-row-missing",
+    "existing-admission:current-emission-row-missing",
+    "existing-admission:construction-record-missing",
+    "existing-admission:evidence-dimensions-row-missing",
+    "existing-admission:evidence-keys-row-missing",
+    "existing-admission:bound-observation-missing",
+    "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/arm/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+    "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+    "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 4,
+    "query_symbol_count": 41,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 89
+   },
+   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+   "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+  },
+  {
+   "admitted": false,
+   "arch": "x86",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+    "object_sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0",
+    "staged_new_row": false
+   },
+   "emitter": {
+    "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=montgomery",
+     "ROUTE_REASON reason=montgomery-x86 idiom=montgomery-word-carry op=sqr product=1..65 reduction=66..119 correction=120..133 rotation=None..None selects=4 interface=\"t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence\"",
+     "ROUTE_SELECTION basis=conclusion class=montgomery",
+     "ROUTE_REASON reason=montgomery-x86 idiom=montgomery-word-carry op=sqr product=1..65 reduction=66..119 correction=120..133 rotation=None..None selects=4 interface=\"t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence\""
+    ],
+    "solver_label": "solver-free"
+   },
+   "existing_admission": {
+    "passed": false,
+    "problems": [
+     "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+     "existing-admission:dependency-closed-replay-row-missing",
+     "existing-admission:current-emission-row-missing",
+     "existing-admission:construction-record-missing",
+     "existing-admission:evidence-dimensions-row-missing",
+     "existing-admission:evidence-keys-row-missing",
+     "existing-admission:bound-observation-missing",
+     "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/x86/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+     "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+     "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+    ]
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "8d2da0900418990b29672aa25435dc289ca631745ac03ecbf6d3e69aae9d9fbc",
+    "freshly_derived_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8",
+    "matches": true,
+    "recorded_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8",
+    "staged_new_row": false,
+    "statement_file_sha256": "f0e64d8ed5074a715d2c4f20fe1cdb068d8932f5bcd418fb25ebf2721c1a26e7",
+    "statement_source": ".bench/problems.json#x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_138_admission/check3/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8",
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0",
+    "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+    "transcript_sha256": "8c21702401e7ffcd82b08f8ddfedbd2b9a0db962134b36f9c8c893377c5f21c2",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+    "existing-admission:dependency-closed-replay-row-missing",
+    "existing-admission:current-emission-row-missing",
+    "existing-admission:construction-record-missing",
+    "existing-admission:evidence-dimensions-row-missing",
+    "existing-admission:evidence-keys-row-missing",
+    "existing-admission:bound-observation-missing",
+    "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/x86/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+    "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+    "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 5,
+    "query_symbol_count": 42,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 95
+   },
+   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+   "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+  },
+  {
+   "admitted": false,
+   "arch": "x86",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
+    "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
+    "staged_new_row": true
+   },
+   "emitter": {
+    "answer_sha256": "efd54c45903127906d77d0abebeadffb6dcaca3dcc504149cfbd978841e47568",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=forward-mont",
+     "ROUTE_REASON reason=forward-mont-x86 limbs=4 last=117",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=85 total=351",
+     "ROUTE_SELECTION basis=conclusion class=forward-mont",
+     "ROUTE_REASON reason=forward-mont-x86 limbs=4 last=117",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=85 total=351"
+    ],
+    "solver_label": "solver-assisted"
+   },
+   "existing_admission": {
+    "passed": false,
+    "problems": [
+     "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+     "existing-admission:dependency-closed-replay-row-missing",
+     "existing-admission:current-emission-row-missing",
+     "existing-admission:construction-record-missing",
+     "existing-admission:evidence-dimensions-row-missing",
+     "existing-admission:evidence-keys-row-missing",
+     "existing-admission:bound-observation-missing",
+     "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/x86/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+     "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+     "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+    ]
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "bc1a6b3291f9a15a415aa3c0a0391057e3389496a0f67ad1c3f1a59ff448c29f",
+    "freshly_derived_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
+    "matches": false,
+    "recorded_sha256": "",
+    "staged_new_row": true,
+    "statement_file_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
+    "statement_source": ".bench/problems.json#x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "efd54c45903127906d77d0abebeadffb6dcaca3dcc504149cfbd978841e47568",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_138_admission/check3/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_tomont_p256.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
+    "theorem": "BIGNUM_TOMONT_P256_CORRECT",
+    "transcript_sha256": "8f762e28d6a20a36101a423f97f36032d10acaf79e62d7d326fdfc9c753cb657",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "existing-admission:audit-identity-row-missing-or-answer-mismatch",
+    "existing-admission:dependency-closed-replay-row-missing",
+    "existing-admission:current-emission-row-missing",
+    "existing-admission:construction-record-missing",
+    "existing-admission:evidence-dimensions-row-missing",
+    "existing-admission:evidence-keys-row-missing",
+    "existing-admission:bound-observation-missing",
+    "existing-admission:isa-semantics-model-unavailable:.bench/s2n-bignum/x86/proofs/base.ml (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+    "existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)",
+    "existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)"
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 2869,
+    "query_symbol_count": 40,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 3420
+   },
+   "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+   "theorem": "BIGNUM_TOMONT_P256_CORRECT"
+  }
+ ],
+ "schema": "tekmerion.sanctioned-admission-transaction/v1",
+ "timeout_s": 900
+}

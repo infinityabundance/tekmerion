@@ -1,0 +1,52 @@
+=== FWD_MASK_PAIRS lines, arm1 current default ===
+FWD_MASK_PAIRS branch=1 elapsed_s=0.000 records=0 derived=0 disabled=false
+FWD_MASK_PAIRS branch=2 elapsed_s=7.157 records=1 derived=0 disabled=false
+FWD_MASK_PAIRS branch=3 elapsed_s=8.793 records=2 derived=0 disabled=false
+FWD_MASK_PAIRS branch=4 elapsed_s=12.617 records=3 derived=0 disabled=false
+FWD_MASK_PAIRS branch=5 elapsed_s=11.339 records=4 derived=0 disabled=false
+FWD_MASK_PAIRS branch=6 elapsed_s=13.413 records=5 derived=0 disabled=false
+FWD_MASK_PAIRS branch=7 elapsed_s=18.488 records=6 derived=0 disabled=false
+FWD_MASK_PAIRS branch=8 elapsed_s=17.239 records=6 derived=3 disabled=false
+FWD_MASK_PAIRS branch=9 elapsed_s=13.369 records=5 derived=0 disabled=false
+FWD_MASK_PAIRS branch=11 elapsed_s=10.480 records=4 derived=0 disabled=false
+=== FWD_MASK_PAIRS lines, arm2 current pairs-off (first 5) ===
+FWD_MASK_PAIRS branch=1 elapsed_s=0.000 records=0 derived=0 disabled=true
+FWD_MASK_PAIRS branch=2 elapsed_s=0.000 records=1 derived=0 disabled=true
+FWD_MASK_PAIRS branch=3 elapsed_s=0.000 records=2 derived=0 disabled=true
+FWD_MASK_PAIRS branch=4 elapsed_s=0.000 records=3 derived=0 disabled=true
+FWD_MASK_PAIRS branch=5 elapsed_s=0.000 records=4 derived=0 disabled=true
+=== mask_infer / derive_mask_pairs / dm_ / cert_lp stats, arm1 ===
+cert_lp_fail=68:0:88.196
+cert_lp_ok=133:0:20.729
+derive_mask_pairs=10:3:112.894
+dm_proof=37:0:113.851
+dm_proof_prep=38:0:0.085
+dm_prove_fail=34:0:0.000
+dm_prove_mp=3:0:1.978
+dm_records=38:38:0.000
+dm_row_add=3:0:0.000
+dm_setup=38:0:0.007
+dm_step1=38:0:0.029
+dm_step2=38:0:0.244
+mask_infer=23:0:4.381
+prove_imps_fail=34:0:111.789
+prove_imps_fail_miss=34:0:0.000
+=== same, arm2 ===
+cert_lp_ok=490:0:3.801
+derive_mask_pairs=27:0:0.000
+mask_infer=58:0:8.054
+=== same, arm4 frozen pairs-on ===
+cert_lp_fail=83:0:92.831
+cert_lp_ok=154:0:23.155
+derive_mask_pairs=11:3:110.965
+dm_proof=44:0:119.819
+dm_proof_prep=45:0:0.094
+dm_prove_fail=41:0:0.000
+dm_prove_mp=3:0:1.940
+dm_records=45:45:0.000
+dm_row_add=3:0:0.000
+dm_setup=45:0:0.009
+dm_step1=45:0:0.031
+dm_step2=45:0:0.264
+prove_imps_fail=41:0:117.785
+prove_imps_fail_miss=41:0:0.000
