@@ -55,6 +55,15 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+section "1c/7 no-Python execution shim selftest (T11.139.9)"
+
+if bash tools/no-python-shim/selftest.sh; then
+  printf 'OK: no-python-shim selftest passed\n'
+else
+  fail "no-python-shim selftest failed"
+fi
+
+# ---------------------------------------------------------------------------
 section "2/7 runner script syntax"
 
 if bash -n tools/run_traces.sh; then

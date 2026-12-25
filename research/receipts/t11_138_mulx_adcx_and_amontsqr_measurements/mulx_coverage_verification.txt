@@ -1,0 +1,4 @@
+mulx_steps_total=24
+accumulate_steps_total=90
+missing_mulx_count=0
+mulx_steps=5 6 8 10 15 18 21 24 30 33 37 40 48 51 54 57 65 68 71 74 82 85 89 92 

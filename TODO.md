@@ -78,7 +78,7 @@ Every ask in the 2026-12-23 review is captured here; each closes only with a rec
   *Progress (2026-12-24):* landed in `AGENTS.md` §12/§13; receipt `research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md`. Box open.
 - [ ] **T11.138.2 (P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Build a baseline worktree at `3446a71c` without altering the main tree; run both versions on identical obligations/specs/budgets/caps/proof-access: private witness `dev_real_p384` (kernel verdict/time/memory, branch counters), development `tomont_p384` refusal (same counters, reason, residual atoms, peak RSS, time), and unfamiliar/transfer population (`t11_118_20`; accepted/refused/false-accepts on plan-only/semantic checks). Record verbatim outputs; determine derivable-before-branching constraints and decisions eliminated by conditional-select/constraint propagation (branches, atoms, ops, memory); quantify transfer to unfamiliar implementations; P384 and tomont are investigative starts, not routine-specific targets. If construction fails, identify smallest missing general inference and implement generically with tests or record exact inference/evidence. *Acceptance:* receipt with verbatim tables/outputs, derivability/eliminated-decision analysis, transfer check, smallest missing inference (implemented or exact blocker), tests verbatim.
   *Progress (2026-12-24; `t11_138_governance_and_baseline_vs_new_experiment.md`):* matched 3000 s `tomont_p384` baseline 35/34/46/max34, 2992.2 s, 4.51 GB, depth-limit refusal on `carry_s48`; new 1/0/0/12, 141.0 s, 0.78 GB; `dev_real_p384` checked both (4/4/0/0), 176.1 vs 203.8 s; 11 plan-only fixtures identical 8/3/0; preflight cancels 239 carries. Box open.
-  *Progress (2026-12-24b–h; receipts `t11_138_*.md`):* paired/forced-binary/affine inference, widest-first modular reduction, parity classes, timeout dump, hyp-free caches, conditional-select linearisation + lazy split, implication rows, relevance logs, mask-off switch; selftest 438/0, Rust 138 4/4+5/5+5/5+4/4; dev `dev_real_p384` checked 3 branches, `tomont_p384` checked (mask off, 191/128, 2392.3 s). Box open.
+  *Progress (2026-12-24b–h; `t11_138_*.md`):* inference/modular/parity/implication/mask switch landed; selftest 438/0; dev `dev_real_p384` checked, `tomont_p384` checked mask off (2392.3 s). Box open.
 - [ ] **T11.138.3 (P0) `carry_s48` offline asks from T11.137.8 remain.** (a) keep `rem_32(sum_s37)=0` and set `carry_s48=1` — expect contradiction; (b) dump/solve the top-limb-not-max case with `carry_s48=1` then `0`; record the case condition in every dump. Investigative starting points. *Acceptance:* offline test outputs + dumps/certificates or exact blockers + case-condition field in dumps + receipt.
   *Progress (2026-12-24; receipt `t11_138_governance_and_baseline_vs_new_experiment.md`):* (a) infeasible certificate `0 <= -1/2^64`; rem-only no certificate; carry-only timeout 120 s (not a result); (b) both dumps `case=top_limb_not_max`, fail closed with `rem_32((word_sub (word 0) sum_s21))`. Box open.
 - [ ] **T11.138.4 (P0) Architecture extension gate following `e984db0`.** Do not extend the architecture following `e984db0` until the controlled comparison experiment establishes its contribution. Note: `e984db0` is not a valid object in this clone (`git cat-file -t e984db0` fails), so the gate is recorded verbatim for any architecture extension pending the baseline-vs-new experiment result. *Acceptance:* experiment establishes contribution (or exact result/blocker); no architecture extension before that.
@@ -93,9 +93,9 @@ Every ask in the 2026-12-23 review is captured here; each closes only with a rec
   *Progress (2026-12-24h; `t11_138_generalisation_implications.md`):* per-branch timing + `disabled=true`; `dev_real_p384` checked 3/3 (147.3 s); `tomont_p384` checked 191/128 (2392.3 s, cgroup 833,088 KB). Box open.
 - [ ] **T11.138.9 (P0) Mentorship asks.** Prove properties without resolving irrelevant conditions; distinguish unresolved vs genuinely independent decisions; exploit arithmetic meaning not Boolean/BDD compression (Bryant 1986); build on `95a84ba`/`77ed3e38`; demonstrate from a fresh invocation; measure eliminated conditions, independent decisions, branches, cost, memory, checked outcomes; generalise beyond P384. *Acceptance:* measurements/report + fresh-invocation demonstration + generalisation evidence or exact blocker + receipt.
 - [ ] **T11.138.10 (P0) Complete T11.138 acceptance via frozen evidence and capability-expansion profile.** Compare pre-T11.138 (`3446a71c`/HF `0a044d9`) vs frozen `0a443748` under identical specs/proof-access/budgets using existing infrastructure/frozen corpora (no new subsystem): width, architecture, arithmetic family, implementation structure, composition, soundness; distinguish newly provable vs faster; name missing general capability (not routine-specific repair); no coverage change without criteria. *Acceptance:* receipt with verbatim results/blockers.
-  *Progress (2026-12-25; `t11_138_279_regression_kernel_and_13_unsupported.md`):* all-898 emission baseline vs frozen 292 emitted/606 refused/0 errored; own-worktree baseline 288 same + 4 bridge-inlined diff (supersedes 292-identical); dev 55 48/7, cross-family 11 8/3, 0 false accepts; expansion HOL-bridge only; baseline HOL x86/p521 not rerun; 279/279 kernel-accounted. Box open.
+  *Progress (2026-12-25; `t11_138_279_regression_kernel_and_13_unsupported.md`):* 898 emission 292/606/0; profile/dev 48/7, cross-family 8/3, 0 false accepts; 279/279 kernel-accounted. Box open.
 - [ ] **T11.138.11 (P0) Full read-only 898-row regression corpus on frozen `0a443748` (not CLI suites).** Report per-row checked/refused/errored; IDs of rows that checked before and do not now with first failure; if and only if 898/898 write preregistration for `x86.bignum_tomont_p384` pinned `0a443748` and STOP for owner authorization (no probe/spend). *Acceptance:* results + totals + prereg or blocker.
-  *Progress (2026-12-25; receipt `research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md`):* frozen entry 292 emitted (279 accepted + 13 unsupported)/606 refused/0 errored, 279 preserved; 279/279 kernel-accounted (167 byte-exact identity + 112 fresh CheckedVerdict hyp=0 frees=0 mask=[1,2,3], 0 lost/0 mismatches); 13 unsupported checked (2 kernel-closed residual 0, 9 tactic failures incl. tomont_p384_alt FWD_SPLIT_LIMIT 87 atoms, 2 unbound mmlemma/swlemma, 3 cmul_alt capped_at_3G not retried); prereg `research/sealed/x86_bignum_tomont_p384/preregistration.json` pinned 0a443748 awaits owner authorization (no spend/probe); host memory forced caps 2–10G (16G preflight refused). Box open.
+  *Progress (2026-12-25; `t11_138_279_regression_kernel_and_13_unsupported.md`):* 292 emitted/606 refused/0 errored; 279 preserved (167 identity + 112 fresh CheckedVerdict, 0 lost); 13 unsupported checked; prereg pinned 0a443748 now withdrawn unspent (T11.139). Box open.
 - [ ] **T11.138.12 (P0) Keep carry-chain lemma work off the spend engine until after the spend.** Separate branch/deliverable; no bridge/engine edits pending prereg/authorization. *Acceptance:* separation recorded; spend engine untouched.
   *Progress (2026-12-25):* exploration only in `.bench/t11_138_explore/`; no integration; held. Box open.
 
@@ -130,10 +130,10 @@ without production wiring.
   coverage progression toward 898/898. *Acceptance:* concrete checked
   integration/measurement or named blocker; no prototype-only claim;
   pushed/mirrored.
-  *Progress (2026-12-23; `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):* adaptive solver wired; sealed acceleration policy/cold-warm equivalence; 10 G3 obligations pass (formal refinement open); faithful DSFB discovery; generic `cmul` registration; plan-only ARM/x86 `const-mul-mod` rehearsal accepted (no spend); memory-layout 44,480 ppm; cmul lifecycle 111 instructions/834-byte tactic; coverage 279/898; 8 new + lib 1373 tests pass; box open.
+  *Progress (2026-12-23; `research/receipts/t11_118_19_production_convergence.md`, `t11_118_19_cmul_registration.md`):* adaptive solver, sealed acceleration, 10 G3 obligations (formal refinement open), DSFB discovery, generic `cmul`, plan-only rehearsal, memory-layout 44,480 ppm, coverage 279/898, tests pass; box open.
 
 - [ ] **T11.118.20 (P1) Transfer and compounding-knowledge experiments within linear carry arithmetic (36 generated tasks in three related families; formerly called cross-family).** Freeze constructors/primitives after private witnesses; evaluate on fresh development population (registers, schedules, widths, modulus structures, deliberately incorrect implementations, exact production entry point); measure kernel success, new handwritten text, reused primitives, DSFB obstructions, time/memory, false acceptance/contract strengthening, and matched-budget ablations A–E. *Acceptance:* preregistered protocol + measured results or honest blocker; pushed/mirrored.
-  *Progress (2026-12-23; `t11_118_20_cross_family_transfer.md`, prereg/measurements):* freeze verified; 36 tasks/3 linear-carry families widths 3–12, 4 radix structures, 4 mutations; arms A/B/C/D/E 0/18/24/24/24, false accepts 6/0/0/0/0, E cuts eliminations 1842→1056; 11 plan-only fixtures 8 accepted/1 refused; 2 store-removal false accepts closed by generic output-word write gate (0 false accepts; 5 tests; re-frozen/re-run); kernel 0 (T11.135.1/T11.137.2 blocker); box open pending push/mirror.
+  *Progress (2026-12-23; `t11_118_20_cross_family_transfer.md`):* 36 tasks/3 families; arms A–E 0/18/24/24/24, false accepts 6/0/0/0/0; 2 store-removal false accepts closed generically (0 false accepts); kernel 0; box open.
 
 - [ ] **T11.118.21 (P1) Continue the remaining T11.116/T11.117 queue after the
   Do not silently drop open items: T11.116.26–30 (898 closure, service
@@ -189,22 +189,7 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   exact blockers, toward 279; pending until repaired. *Acceptance:*
   plan/tooling/tests, repairs or exact blockers, honest headline, relabelled
   plan, `.bench/` audit, refreeze, receipt.
-  *Progress:* plan: 33 pending, 0 repairable, 33
-  `needs_emitter_change_and_refreeze` (strict 246; clean-provenance 1
-  separate); receipts `t11_120_8_byte_order_repair.md`,
-  `t11_120_8_pending_self_containment_repair.md`,
-  `t11_120_8_byte_order_kernel_admission.md`. 16 byte-order rows emit
-  self-contained answers: 16/16 kernel `CheckedVerdict` (hyp=0/frees=0/
-  mask=[1,2,3]; 8 arm `ARM_MK_EXEC_RULE` once; 8 x86 attempt 1 structural
-  `bytes_loaded-constructor-mismatch`, automatic `X86_MK_CORE_EXEC_RULE`
-  switch, kernel deterministic); one batched refreeze + fixture refresh;
-  evaluator rehearsal 16/16 `OK` (bash/jq transcription, no Python); admission
-  **blocked**: census fail-closed/stale (decision 0034), then proof-access lock
-  `semantics-model-missing:arm/proofs/base.ml` (decision 0002). Strict stays
-  246 (not 262), clean-provenance 1; no reserve spent. `.bench/xcii39/
-  spent-union.json` maps to committed `research/axis-a/spent-union.json`.
-  17 rows remain: 8 p384 `swlemma`/`mmlemma`, 2
-  `BIGNUM_FROM_MEMORY_LT_P521`, 2 p256k1, 1 Karatsuba, 2 shift, 2 negmodinv.
+  *Progress (`t11_120_8_*.md`):* 33 pending, 0 repairable (strict 246; clean-provenance 1 separate); 16 byte-order rows 16/16 kernel `CheckedVerdict`, refreeze + fixture refresh, evaluator rehearsal 16/16 `OK`; admission **blocked** (stale census decision 0034; locked `arm/proofs/base.ml` decision 0002); 17 rows remain (8 p384 lemmas, 2 p521, 2 p256k1, 1 Karatsuba, 2 shift, 2 negmodinv).
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes
@@ -305,30 +290,22 @@ resource exhaustion is never treated as mathematical refutation.
   experiment and evidence untouched; reopen as a separately preregistered
   resource-corrected continuation seeking an authoritative kernel verdict on the
   exact frozen engine, answer `7ea3fd16…`, theorem statement, artifact,
-  admissible dependencies and sealed knowledge restrictions. Include all ten
-  review requirements: preserve every frozen input byte-for-byte; investigate
-  `RLIMIT_AS` vs OCaml heap/virtual address-space vs physical RSS/cgroup
-  enforcement; remove unnecessary virtual-address restrictions and use cgroup v2
-  physical-memory enforcement with sufficient host headroom; provision a
-  sufficiently large execution environment (preferably 128 GiB RAM or more,
-  e.g. a rented 256+ GiB machine if available and authorized — otherwise record
-  the exact hardware/credential blocker honestly); record RSS, PSS, virtual
-  memory, cgroup memory, allocation rates, GC statistics, elapsed time and
-  termination causes; avoid arbitrary ceilings that prevent adjudication; do
-  not modify proof/constructor/assumptions/knowledge to obtain success; execute
-  the preserved proof for a verdict; preserve all original and continuation
-  evidence and report the continuation separately without retroactively
-  changing the original result or misclassifying independence; if resources
-  still exhaust, identify the actual mechanism and an evidence-driven
-  remediation plan. Preregister and OTS-anchor the memory limit (~200G cgroup
-  `memory.max`, `memory.swap.max=0`), GC settings (defaults first; optional
-  lower `OCAMLRUNPARAM` `o` as a separately preregistered run), wall time
-  (several hours), any follow-up run, 1 s RSS + per-phase markers and outcome
-  classes before running. Run the private p384 witness on the same machine
-  first to confirm setup. *Acceptance:* stamped continuation preregistration,
-  environment/credentials audit and provisioning result or exact blocker,
-  witness check, preserved-proof execution, measurement/verdict or honest
-  resource-limit continuation report; pushed/mirrored.
+  admissible dependencies and sealed knowledge restrictions. Ten review
+  requirements: preserve frozen inputs byte-for-byte; compare RLIMIT_AS vs
+  OCaml heap/virtual vs physical RSS/cgroup; drop unnecessary virtual limits and
+  use cgroup v2 physical memory with headroom; provision >=128 GiB (e.g. rented
+  256+ GiB if authorised, else record exact hardware/credential blocker); record
+  RSS/PSS/virtual/cgroup/allocation/GC/time/termination; avoid arbitrary
+  ceilings; do not modify proof/constructor/assumptions/knowledge; execute the
+  preserved proof; preserve all evidence and report the continuation separately
+  without changing the original result or independence; if exhausted, identify
+  the mechanism and remediation plan. Preregister/OTS-anchor memory (~200G
+  cgroup `memory.max`, `memory.swap.max=0`), GC settings, wall time, follow-ups,
+  1 s RSS + phase markers and outcome classes; run the private p384 witness
+  first. *Acceptance:* stamped continuation preregistration, environment/
+  credentials audit and provisioning result or exact blocker, witness check,
+  preserved-proof execution, measurement/verdict or honest resource-limit
+  report; pushed/mirrored.
   **Partial / blocked (XCII.775):** OTS-anchored continuation preregistration
   exists at `research/sealed/reserve3/attempt2/reexecution/continuation/`
   (prereg `16252b04…`, `.ots` `af4347cb…`, 200G cgroup-only plan, 6h timeout,
@@ -1052,7 +1029,7 @@ implementation first.
   time) and report actual kernel verdict or exact blocker. *Acceptance:*
   offline basis/rows + general implementation/tests + dev verdict or exact
   blocker + measurement/receipt; pushed/mirrored.
-  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=343 failures=0`); `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 refused at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s), no verdict; mod-p closure wired before splits (saved branch closed ~7 s, 22 checked multipliers).
+  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, offset rewrite, rem/quo columns, dumps in (`checks=343 failures=0`); dev `dev_real_p384` checked; dev `tomont_p384` refused `FWD_SPLIT_LIMIT` depth 4; mod-p closure wired.
 
 
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the
@@ -1073,3 +1050,18 @@ implementation first.
   pushed/mirrored.
 
 ---
+
+## T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)
+
+Owner: sealed `x86.bignum_tomont_p384` spend NOT authorised; withdraw prereg unspent (record kept); leave `x86.bignum_tomont_p384_alt` alone as held-out. Mentorship: implementation-independent arithmetic structure recovery; independent-vs-representation classification of 17/34/87 residual atoms; certified canonicalisation across schedules/carries/conditionals; preserve 279-row regression and proof-access; new prereg for spend. Python: committed PATH shim refusing `python`/`python3`, selftest + activation docs; `hf`/`git-xet` unaffected.
+
+- [ ] **T11.139.1 (P0) Withdraw the p384 preregistration unspent.** Mark `research/sealed/x86_bignum_tomont_p384/preregistration.json` `withdrawn_unspent` + withdrawal record; preserve immutable fields; never open/probe/spend. *Acceptance:* withdrawn file + receipt; no probe.
+- [ ] **T11.139.2 (P0) Bind and admit the two AMONTSQR rows.** Bind expected statement + object for `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` and `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`; run normal checked path via sanctioned admission tooling only; never hand-edit coverage/ledger; if admitted 279→281. *Acceptance:* bindings + verdicts/admission or blocker + honest coverage + receipt.
+- [ ] **T11.139.3 (P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only (no special case; premise deps kept; `fwd_split_limit=4`); unit test; confirm re-emitted `x86.bignum_tomont_p256` includes every `mulx`. *Acceptance:* code/tests + re-emit + receipt.
+- [ ] **T11.139.4 (P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; on refusal dump state first. *Acceptance:* verdict/time/memory or refusal+dump + receipt.
+- [ ] **T11.139.5 (P0) Missing-equation refusal before the kernel.** Any multiply/add/subtract step producing no equation is refused by name (distinct from split-limit); generic + tests + diagnostics. *Acceptance:* code/tests/outputs + receipt.
+- [ ] **T11.139.6 (P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Private dev fixtures only + tests. *Acceptance:* fixtures/tests + receipt.
+- [ ] **T11.139.7 (P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg pinned to new engine revision for `x86.bignum_tomont_p384`, awaiting owner auth (no spend).** *Acceptance:* untouched p384_alt; gate; freeze/bridge sha; prereg + receipt.
+- [ ] **T11.139.8 (P1) Next leads.** Record `tomont_p521` `FWD_WORD_OP_REFUSED` (`shld` suspected) and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* read-only evidence + receipt.
+- [ ] **T11.139.9 (P0) Execution-level Python prevention.** Committed shim dir where `python`/`python3` exit nonzero; selftest + activation docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt.
+  *Progress (2026-12-25; `research/receipts/t11_138_mulx_adcx_and_amontsqr.md`):* 1/3/4/5/6/7/8/9 done w/ tests; 2 bindings+CheckedVerdicts, admission refused (coverage 279); new prereg awaits auth. Open.

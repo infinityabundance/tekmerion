@@ -1,0 +1,30 @@
+
+sbb_rr_mask.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_138_sbb_rr_mask>:
+   0:	endbr64
+   4:	mov    rdx,QWORD PTR [rsi]
+   7:	sub    rdx,0xffffffffffffffff
+   b:	mov    rcx,QWORD PTR [rsi+0x8]
+   f:	mov    r10d,0xffffffff
+  15:	sbb    rcx,r10
+  18:	mov    r8,QWORD PTR [rsi+0x10]
+  1c:	sbb    r8,0x0
+  20:	movabs r11,0xffffffff00000001
+  2a:	mov    r9,QWORD PTR [rsi+0x18]
+  2e:	sbb    r9,r11
+  31:	sbb    rax,rax
+  34:	and    r10,rax
+  37:	and    r11,rax
+  3a:	add    rdx,rax
+  3d:	mov    QWORD PTR [rdi],rdx
+  40:	adc    rcx,r10
+  43:	mov    QWORD PTR [rdi+0x8],rcx
+  47:	adc    r8,0x0
+  4b:	mov    QWORD PTR [rdi+0x10],r8
+  4f:	adc    r9,r11
+  52:	mov    QWORD PTR [rdi+0x18],r9
+  56:	ret

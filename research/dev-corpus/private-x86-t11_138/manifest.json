@@ -1,0 +1,42 @@
+{
+  "schema": "tekmerion.private-x86-fixtures.v1",
+  "task": "T11.138 step 6",
+  "private_development_fixtures": true,
+  "note": "Synthetic x86_64 development routines compiled locally for unit tests only. No benchmark task id, reserve id or protected target; no upstream proof, object or human proof was read.",
+  "targets_protected": false,
+  "fixtures": [
+    {
+      "name": "mulx_adcx_adox",
+      "symbol": "t11_138_mulx_adcx_adox",
+      "source": "mulx_adcx_adox.S",
+      "source_sha256": "7911f0f0f7cf6f1795af03a0487b862000f16570376a94774e5f61fca307d5d2",
+      "object": "mulx_adcx_adox.o",
+      "object_sha256": "efeff3f70c7a5e4911931c327857ca79bec13af7e111e21efbe737456b43c33a",
+      "disassembly": "mulx_adcx_adox.dis",
+      "disassembly_sha256": "37721feeb2dc5d0b97694f962fe455795e5350e7e94caf0552b4b6c66840c623",
+      "forms": ["mulx", "adcx", "adox"]
+    },
+    {
+      "name": "shld_fold",
+      "symbol": "t11_138_shld_fold",
+      "source": "shld_fold.S",
+      "source_sha256": "afcf356b2ea4d031567955926cf5c857563b8f69df3d506dd9e76d2004ed2878",
+      "object": "shld_fold.o",
+      "object_sha256": "e67ac4dc4fe7b56cf6852405bebed46da7cceadff95719c956fc34e1ce86f54b",
+      "disassembly": "shld_fold.dis",
+      "disassembly_sha256": "f09a80450fd18d54961ba55de613b284a3069a20a5ea1026ecfa90ca6f621e35",
+      "forms": ["shld"]
+    },
+    {
+      "name": "sbb_rr_mask",
+      "symbol": "t11_138_sbb_rr_mask",
+      "source": "sbb_rr_mask.S",
+      "source_sha256": "a86ad745b31f4fdaa594524ba128a36454198dbf87ee47d08c13c0b219991544",
+      "object": "sbb_rr_mask.o",
+      "object_sha256": "31eb56e15c08fa25acd8a9f928eb80784f3ddf9984664b91a932eac65955f5fa",
+      "disassembly": "sbb_rr_mask.dis",
+      "disassembly_sha256": "9b9c14c25d0c2d427e6db89f57bfa9ea5bd47477f7d092c84919463b35c1ce9a",
+      "forms": ["sbb r,r carry mask"]
+    }
+  ]
+}

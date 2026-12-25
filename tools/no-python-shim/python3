@@ -1,0 +1,5 @@
+#!/bin/sh
+# Tekmerion execution-level Python prevention shim (T11.139.9).
+# Refuses before any interpreter starts. AGENTS.md rule 11.
+echo "no-python-shim: refusing Python execution: $0 (AGENTS.md rule 11; remove tools/no-python-shim from PATH only for a permitted frozen-oracle replay)" >&2
+exit 126

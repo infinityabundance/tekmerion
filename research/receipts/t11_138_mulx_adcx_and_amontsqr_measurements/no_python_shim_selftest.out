@@ -1,0 +1,8 @@
+OK refused python rc=126
+OK refused python3 rc=126
+OK refused python3.14 rc=126
+OK direct shim refused rc=126
+OK git-xet unaffected
+OK hf shebang is absolute: #!/home/one/.local/share/pipx/venvs/huggingface-hub/bin/python -E
+OK hf unaffected (help exits 0)
+no-python-shim selftest: OK

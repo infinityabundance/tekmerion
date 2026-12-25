@@ -1,0 +1,16 @@
+cap.sh: preflight memory available_gb=100 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          24          93           5          13         100
+Swap:            125          23         102
+=== arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  refuse arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT: not-official-accepted
+=== x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  refuse x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT: not-official-accepted
+=== summary
+refused  arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT not-official-accepted
+refused  x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT not-official-accepted
+this_run 2
+index processed 2 admitted 0 refused 2
+wrote .bench/t11_138_mulx/admit_try/index.json
+cap.sh: group=2069485 rc=1 sampled_group_peak_rss_kb=5708 max_process_vmhwm_kb=5712 elapsed_s=0.096

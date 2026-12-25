@@ -37269,6 +37269,7 @@ fn build_arm_with_spec_mode(
             )));
         }
         accumulate = arm_forward_mont_accumulate(&steps, &accumulate, last);
+        check_forward_mont_equations("arm", &steps, &accumulate, last).map_err(EmitError::Other)?;
         emit_route_selection("forward-mont");
         println!(
             "ROUTE_REASON reason=forward-mont limbs={} last={last}",
@@ -37285,6 +37286,7 @@ fn build_arm_with_spec_mode(
         .join("\n")
     } else if matches!(spec.conclusion, Conclusion::NatConstantMulMod { .. }) {
         accumulate = arm_forward_mont_accumulate(&steps, &accumulate, last);
+        check_forward_mont_equations("arm", &steps, &accumulate, last).map_err(EmitError::Other)?;
         emit_route_selection("const-mul-mod");
         println!(
             "ROUTE_REASON reason=const-mul-mod limbs={} last={last}",
@@ -38239,7 +38241,10 @@ pub fn arm_forward_mont_accumulate(
 }
 
 /// The x86 sibling of [`arm_forward_mont_accumulate`]: all arithmetic rows
-/// (products, carries, subtractions/borrows) in the simulated span.
+/// (products, carries, subtractions/borrows) in the simulated span.  `mulx`
+/// writes its two 64x64 product halves without touching flags and `adcx`/`adox`
+/// drive the dual carry chains (CF/OF); all three must carry an accumulator
+/// relation or their products/sums produce no equation.
 pub fn x86_forward_mont_accumulate(
     steps: &[derive::Step],
     derived: &[usize],
@@ -38250,7 +38255,7 @@ pub fn x86_forward_mont_accumulate(
         if step.index <= last
             && matches!(
                 step.mnemonic.as_str(),
-                "mul" | "add" | "adc" | "sub" | "sbb"
+                "mul" | "mulx" | "add" | "adc" | "adcx" | "adox" | "sub" | "sbb"
             )
         {
             out.push(step.index);
@@ -38259,6 +38264,58 @@ pub fn x86_forward_mont_accumulate(
     out.sort_unstable();
     out.dedup();
     out
+}
+
+/// Product and value add/sub mnemonics that must carry an accumulator relation
+/// in a forward-Montgomery or constant-multiply-mod simulation.
+///
+/// The bridge derives a solver equation only for steps named in the emitted
+/// accumulate list; an arithmetic step left out of that list produces no
+/// equation at all.  The sets are structural (they match the two accumulate
+/// builders exactly) and never inspect a task id, modulus or register name.
+pub fn forward_mont_equation_mnemonics(arch: &str) -> &'static [&'static str] {
+    match arch {
+        "x86" => &["mul", "mulx", "add", "adc", "adcx", "adox", "sub", "sbb"],
+        _ => &["mul", "umulh", "adds", "adcs", "adc", "subs", "sbcs", "add", "sub"],
+    }
+}
+
+/// Fail closed before any kernel run when a product or add/sub step in the
+/// simulated `1..=last` span produces no accumulator equation.
+///
+/// The refusal names each missing step (index, mnemonic and operands) and uses
+/// the distinct `FWD_MISSING_EQUATION` token, so a construction that silently
+/// omits an arithmetic relation is never confused with `FWD_SPLIT_LIMIT` (a
+/// residual binary atom reached after the equations were built).
+pub fn check_forward_mont_equations(
+    arch: &str,
+    steps: &[derive::Step],
+    accumulate: &[usize],
+    last: usize,
+) -> std::result::Result<(), String> {
+    let covered: BTreeSet<usize> = accumulate.iter().copied().collect();
+    let required = forward_mont_equation_mnemonics(arch);
+    let missing: Vec<String> = steps
+        .iter()
+        .filter(|step| step.index <= last && required.contains(&step.mnemonic.as_str()))
+        .filter(|step| !covered.contains(&step.index))
+        .map(|step| {
+            if step.operands.is_empty() {
+                format!("s{} {}", step.index, step.mnemonic)
+            } else {
+                format!("s{} {} {}", step.index, step.mnemonic, step.operands.join(","))
+            }
+        })
+        .collect();
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "FWD_MISSING_EQUATION: {} product/add-sub step(s) produce no accumulator equation in the simulated span (arch={arch}, last={last}): {}",
+            missing.len(),
+            missing.join("; ")
+        ))
+    }
 }
 
 /// The accumulate set decoded from the instruction stream for an architecture.
@@ -40368,6 +40425,7 @@ fn build_x86_with_spec_mode(
             )));
         }
         accumulate = x86_forward_mont_accumulate(&steps, &accumulate, last);
+        check_forward_mont_equations("x86", &steps, &accumulate, last).map_err(EmitError::Other)?;
         emit_route_selection("forward-mont");
         println!(
             "ROUTE_REASON reason=forward-mont-x86 limbs={} last={last}",
@@ -40385,6 +40443,7 @@ fn build_x86_with_spec_mode(
         // the decoded forward-Montgomery route.  No task/modulus/register
         // spelling participates.
         accumulate = x86_forward_mont_accumulate(&steps, &accumulate, last);
+        check_forward_mont_equations("x86", &steps, &accumulate, last).map_err(EmitError::Other)?;
         emit_route_selection("const-mul-mod");
         println!(
             "ROUTE_REASON reason=const-mul-mod-x86 limbs={} last={last}",
@@ -42260,15 +42319,38 @@ mod backend_tests {
             (3, "adc"),
             (4, "sub"),
             (5, "sbb"),
-            (6, "ret"),
+            (6, "mulx"),
+            (7, "adcx"),
+            (8, "adox"),
+            (9, "shld"),
+            (10, "ret"),
         ]
         .iter()
         .map(|&(i, m)| derive::Step::new(i, m, Vec::new()))
         .collect();
         assert_eq!(
-            x86_forward_mont_accumulate(&x86, &[3], 6),
-            vec![1, 2, 3, 4, 5]
+            x86_forward_mont_accumulate(&x86, &[3], 10),
+            vec![1, 2, 3, 4, 5, 6, 7, 8]
         );
+        // The span clips at `last`: `adox` (8) is outside a `1--7` run.
+        assert_eq!(
+            x86_forward_mont_accumulate(&x86, &[3], 7),
+            vec![1, 2, 3, 4, 5, 6, 7]
+        );
+
+        // A missing equation is refused by name, distinctly from a split
+        // limit: the pre-fix accumulate list omits mulx/adcx/adox.
+        let pre_fix = vec![1, 2, 3, 4, 5];
+        let err = check_forward_mont_equations("x86", &x86, &pre_fix, 10)
+            .expect_err("pre-fix accumulate list must refuse");
+        assert!(err.contains("FWD_MISSING_EQUATION"), "{err}");
+        assert!(err.contains("s6 mulx"), "{err}");
+        assert!(err.contains("s7 adcx"), "{err}");
+        assert!(err.contains("s8 adox"), "{err}");
+        assert!(!err.contains("shld"), "shifts do not produce equations: {err}");
+        assert!(check_forward_mont_equations("x86", &x86, &[1, 2, 3, 4, 5, 6, 7, 8], 10).is_ok());
+        // A step outside the simulated span is not required.
+        assert!(check_forward_mont_equations("x86", &x86, &[1, 2, 3, 4, 5, 6, 7], 7).is_ok());
     }
 
     #[test]

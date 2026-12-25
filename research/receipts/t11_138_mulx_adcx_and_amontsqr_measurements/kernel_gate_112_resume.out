@@ -1,0 +1,31 @@
+cap.sh: preflight memory available_gb=105 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+[071] x86.bignum_double_p256.BIGNUM_DOUBLE_P256_CORRECT rc=0 checked_clean sha_match=yes
+[072] x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT rc=0 checked_clean sha_match=yes
+[073] x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT rc=0 checked_clean sha_match=yes
+[074] x86.bignum_double_p521.BIGNUM_DOUBLE_P521_CORRECT rc=0 checked_clean sha_match=yes
+[075] x86.bignum_double_sm2.BIGNUM_DOUBLE_SM2_CORRECT rc=0 checked_clean sha_match=yes
+[076] x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT rc=0 checked_clean sha_match=yes
+[077] x86.bignum_half_p256k1.BIGNUM_HALF_P256K1_CORRECT rc=0 checked_clean sha_match=yes
+[078] x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT rc=0 checked_clean sha_match=yes
+[079] x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT rc=0 checked_clean sha_match=yes
+[080] x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT rc=0 checked_clean sha_match=yes
+[081] x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT rc=0 checked_clean sha_match=yes
+[082] x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT rc=0 checked_clean sha_match=yes
+[083] x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT rc=0 checked_clean sha_match=yes
+[084] x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT rc=0 checked_clean sha_match=yes
+[085] x86.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT rc=0 checked_clean sha_match=yes
+[086] x86.bignum_mod_n256k1_4.BIGNUM_MOD_N256K1_4_CORRECT rc=0 checked_clean sha_match=yes
+[087] x86.bignum_mod_nsm2_4.BIGNUM_MOD_NSM2_4_CORRECT rc=0 checked_clean sha_match=yes
+[088] x86.bignum_mod_sm2_4.BIGNUM_MOD_SM2_4_CORRECT rc=0 checked_clean sha_match=yes
+[089] x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT rc=0 checked_clean sha_match=yes
+[090] x86.bignum_neg_p256.BIGNUM_NEG_P256_CORRECT rc=0 checked_clean sha_match=yes
+[091] x86.bignum_neg_p256k1.BIGNUM_NEG_P256K1_CORRECT rc=0 checked_clean sha_match=yes
+[092] x86.bignum_neg_p384.BIGNUM_NEG_P384_CORRECT rc=0 checked_clean sha_match=yes
+[093] x86.bignum_neg_p521.BIGNUM_NEG_P521_CORRECT rc=0 checked_clean sha_match=yes
+[094] x86.bignum_neg_sm2.BIGNUM_NEG_SM2_CORRECT rc=0 checked_clean sha_match=yes
+[095] x86.bignum_optneg_p25519.BIGNUM_OPTNEG_P25519_CORRECT rc=0 checked_clean sha_match=yes
+[096] x86.bignum_optneg_sm2.BIGNUM_OPTNEG_SM2_CORRECT rc=0 checked_clean sha_match=yes
+[097] x86.bignum_sub_p25519.BIGNUM_SUB_P25519_CORRECT rc=0 checked_clean sha_match=yes
+[098] x86.bignum_sub_p256.BIGNUM_SUB_P256_CORRECT rc=0 checked_clean sha_match=yes
+cap.sh: TIMEOUT after 3600s; process group 2820992 signalled (TERM then KILL)
+cap.sh: group=2820992 rc=124 sampled_group_peak_rss_kb=736216 max_process_vmhwm_kb=670420 elapsed_s=3601.029

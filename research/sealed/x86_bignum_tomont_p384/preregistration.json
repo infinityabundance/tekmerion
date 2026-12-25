@@ -1,6 +1,6 @@
 {
   "schema": "tekmerion.preregistration.v1",
-  "status": "awaiting_owner_authorization",
+  "status": "withdrawn_unspent",
   "generated_for": "T11.138.11 (step 4) — written after the 279-row accepted regression kernel gate passed on frozen 0a443748; STOP for owner authorization (no probe, no spend)",
   "generated_at_utc": "2026-12-25T07:15:37Z",
   "target": {
@@ -125,7 +125,17 @@
   "owner_authorization": {
     "required": true,
     "granted": false,
-    "note": "No spend, probe or cold kernel replay of x86.bignum_tomont_p384 was performed. This preregistration awaits explicit owner authorization. Preflight stamping, harness/guard manifests and an OTS proof are to be produced only under the authorized reserve protocol."
+    "withdrawn_unspent": true,
+    "note": "No spend, probe or cold kernel replay of x86.bignum_tomont_p384 was performed. Owner decision: the sealed x86.bignum_tomont_p384 spend is NOT authorised. This preregistration is withdrawn unspent; the immutable record is preserved. Preflight stamping, harness/guard manifests and an OTS proof were not produced."
+  },
+  "withdrawal": {
+    "status": "withdrawn_unspent",
+    "withdrawn_at_utc": "2026-12-25",
+    "authority": "repository owner decision",
+    "reason": "sealed x86.bignum_tomont_p384 spend not authorised",
+    "spent": false,
+    "probed": false,
+    "note": "Original preregistration fields preserved; only status, owner_authorization.withdrawn_unspent and this withdrawal record were added. No target probe, decode, disassembly, kernel replay or spend occurred."
   },
   "no_spend_statement": "No protected target was probed, decoded, disassembled or spent in producing this preregistration; no protected proof file was read or opened."
 }

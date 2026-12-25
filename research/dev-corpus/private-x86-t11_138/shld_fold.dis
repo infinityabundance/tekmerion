@@ -1,0 +1,24 @@
+
+shld_fold.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_138_shld_fold>:
+   0:	endbr64
+   4:	mov    rax,QWORD PTR [rsi+0x18]
+   8:	mov    r8,QWORD PTR [rsi+0x10]
+   c:	mov    r9,QWORD PTR [rsi+0x8]
+  10:	mov    rcx,QWORD PTR [rsi]
+  13:	shld   r10,r9,0x1
+  18:	shld   r9,r8,0x1
+  1d:	shld   r8,rcx,0x1
+  22:	shl    rcx,1
+  25:	cmp    rax,rcx
+  28:	adc    rdx,0x0
+  2c:	cmove  rax,rdx
+  30:	mov    QWORD PTR [rdi],rcx
+  33:	mov    QWORD PTR [rdi+0x8],r8
+  37:	mov    QWORD PTR [rdi+0x10],r9
+  3b:	mov    QWORD PTR [rdi+0x18],r10
+  3f:	ret

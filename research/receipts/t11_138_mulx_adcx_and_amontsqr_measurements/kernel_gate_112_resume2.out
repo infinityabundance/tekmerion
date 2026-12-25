@@ -1,0 +1,16 @@
+cap.sh: preflight memory available_gb=101 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+[099] x86.bignum_sub_p256k1.BIGNUM_SUB_P256K1_CORRECT rc=0 checked_clean sha_match=yes
+[100] x86.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT rc=0 checked_clean sha_match=yes
+[101] x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT rc=0 checked_clean sha_match=yes
+[102] x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT rc=0 checked_clean sha_match=yes
+[103] x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT rc=0 checked_clean sha_match=yes
+[104] x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT rc=0 checked_clean sha_match=yes
+[105] x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT rc=0 checked_clean sha_match=yes
+[106] x86.bignum_triple_p256k1_alt.BIGNUM_TRIPLE_P256K1_ALT_CORRECT rc=0 checked_clean sha_match=yes
+[107] x86.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT rc=0 checked_clean sha_match=yes
+[108] x86.bignum_triple_p384_alt.BIGNUM_TRIPLE_P384_ALT_CORRECT rc=0 checked_clean sha_match=yes
+[109] x86.bignum_triple_p521.BIGNUM_TRIPLE_P521_CORRECT rc=0 checked_clean sha_match=yes
+[110] x86.bignum_triple_p521_alt.BIGNUM_TRIPLE_P521_ALT_CORRECT rc=0 checked_clean sha_match=yes
+[111] x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT rc=0 checked_clean sha_match=yes
+cap.sh: TIMEOUT after 2400s; process group 3322947 signalled (TERM then KILL)
+cap.sh: group=3322947 rc=124 sampled_group_peak_rss_kb=1572828 max_process_vmhwm_kb=1515676 elapsed_s=2401.030

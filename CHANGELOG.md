@@ -5,6 +5,30 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
+## [Unreleased] - 2026-12-25
+
+T11.139 owner-decision fix (working tree; receipt
+`research/receipts/t11_138_mulx_adcx_and_amontsqr.md`):
+
+- The sealed `x86.bignum_tomont_p384` spend was withdrawn unspent; its
+  preregistration is preserved as `withdrawn_unspent`, and the held-out
+  `x86.bignum_tomont_p384_alt` was not tuned.
+- `x86_forward_mont_accumulate` now includes `mulx`, `adcx`, and `adox`; the
+  re-emitted `x86.bignum_tomont_p256` accumulate list covers all 24 `mulx`
+  steps. A generic pre-kernel `FWD_MISSING_EQUATION` refusal names any
+  product/add/sub step that would produce no equation.
+- `x86.bignum_tomont_p256` kernel-refuses with 5 residual binary atoms (was 17)
+  at the unchanged split limit 4; `x86.bignum_cmul_p256` now reaches the 16G
+  cap (`capped_at_16G`, not retried; no verdict).
+- The two `AMONTSQR_P256_ALT` rows gained expected-statement/object bindings and
+  returned sealed `CheckedVerdict`s; sanctioned admission refused
+  `not-official-accepted`, so coverage remains **279/898**.
+- Engine refreeze (`research/sealed/frozen.json` sha256 `2f18d4a6…`; bridge
+  sha256 `84e9ffb2…`), new engine-revision preregistration awaiting owner
+  authorization (no spend), private x86 fixtures for `mulx`/`adcx`/`adox`,
+  `shld`, and `sbb r,r` masks, and an execution-level refusal shim in
+  `tools/no-python-shim/` (selftest OK; `hf`/`git-xet` unaffected).
+
 ## [0.5.7] - 2026-12-19
 
 Release preparation for the post-0.5.6 work on `staging` from `v0.5.6`

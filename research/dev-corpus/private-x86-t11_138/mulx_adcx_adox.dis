@@ -1,0 +1,15 @@
+
+mulx_adcx_adox.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_138_mulx_adcx_adox>:
+   0:	endbr64
+   4:	mov    rdx,QWORD PTR [rsi]
+   7:	mulx   r9,r8,rcx
+   c:	adcx   r9,r8
+  12:	adox   r10,r9
+  18:	mov    QWORD PTR [rdi],r10
+  1b:	mov    QWORD PTR [rdi+0x8],r9
+  1f:	ret
