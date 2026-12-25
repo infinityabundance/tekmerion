@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=54 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: markers=0 out=.bench/t11_138_debug_cond3/tomont.json
+tomont_memory_diagnosis: tree_counters=outer_branches=0 branch_completions=0 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=False run_rc=1
+cap.sh: group=645587 rc=1 sampled_group_peak_rss_kb=161656 max_process_vmhwm_kb=116076 elapsed_s=4.817

@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=54 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: markers=229 out=.bench/t11_138_debug_cond2/tomont.json
+tomont_memory_diagnosis: peak_marker=bridge:entry rss_kb=310092 gc_live_words=31707554 gc_heap_words=34447542 unique_nodes=256 total_nodes=257 sharing_ratio=1.003906
+tomont_memory_diagnosis: tree_counters=outer_branches=3 branch_completions=0 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=False run_rc=5
+cap.sh: group=637629 rc=1 sampled_group_peak_rss_kb=383288 max_process_vmhwm_kb=338080 elapsed_s=73.321

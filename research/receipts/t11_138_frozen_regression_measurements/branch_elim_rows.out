@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=54 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+branch-elimination experiment: mode=rows_homogeneous file=.bench/t11_138_debug_cond5_branch.txt
+  initial: rows=174 binary_bad=0 bad=0 constant_bad=null
+  round 0: binary_bad=0 bad=0 constant_bad=null closed=false status=no_binary_residual_atoms
+  criterion: met=true closed=false min_binary=0
+cap.sh: group=659326 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
