@@ -89,7 +89,9 @@ for wanted in FWD_VAL_WORD_NOT_ZERO \
               fwd_chain_max_added fwd_build_carry_chains fwd_chain_combine \
               fwd_compress_carry_chains fwd_select_mask_parts \
               fwd_select_word_parts fwd_row_forced_value \
-              fwd_select_resolve_rows fwd_split_limit; do
+              fwd_select_resolve_rows fwd_split_limit \
+              FWD_VAL_WORD_MASK FWD_INT_SMALL2_CASES \
+              fwd_mask_max_split_atoms fwd_mask_infer_rows; do
   if ! grep -q "$wanted" "$word_block"; then
     echo "FAIL: $wanted not found in the extracted word block" >&2
     exit 1

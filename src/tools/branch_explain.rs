@@ -3160,6 +3160,13 @@ pub enum EliminationMode {
     /// independently re-checkable explanation; modular closure is re-run
     /// over the extended row system.
     ConflictGeneralisation,
+    /// T11.138 generic meaning-based mask inference: for each residual word
+    /// `word_and(word K, w)`, find the defining row of `&(val w)` with a bitval
+    /// carry/borrow bit of coefficient magnitude 2^width, validate the mask
+    /// relation by bounded exact interval refutation over the row's other
+    /// small atoms, add `w = (2^width-1)*c` and `word_and(K,w) = K*c`, and
+    /// re-solve the row system.
+    MaskSemantics,
 }
 
 impl EliminationMode {
@@ -3172,6 +3179,7 @@ impl EliminationMode {
             EliminationMode::LinearInfeasibility => "linear_infeasibility",
             EliminationMode::PairedCarry => "paired_carry",
             EliminationMode::ConflictGeneralisation => "conflict_generalisation",
+            EliminationMode::MaskSemantics => "mask_semantics",
         }
     }
 }
@@ -9921,6 +9929,803 @@ fn run_conflict_generalisation_experiment(
     ]))
 }
 
+// ---------------------------------------------------------------------------
+// T11.138 generic meaning-based mask inference (offline mirror)
+// ---------------------------------------------------------------------------
+
+#[derive(Clone)]
+struct MaskWordFacts {
+    word_key: String,
+    word_atom: i64,
+    carry_atom: i64,
+    polarity: String,
+    bits: u64,
+    base: BigInt,
+    constants: Vec<(i64, BigInt)>, // word_and atom, K
+}
+
+#[derive(Clone)]
+struct MaskDerivedRow {
+    row: Row,
+    origin: String,
+}
+
+fn mask_bounds_map(parsed: &ParsedDump) -> Bounds {
+    let mut bounds = BTreeMap::new();
+    for atom in parsed.bounds.sorted_keys() {
+        if let Some(bound) = parsed.bounds.get(atom) {
+            bounds.insert(atom, (bound.lo.clone(), bound.hi.clone()));
+        }
+    }
+    bounds
+}
+
+fn mask_val_word_expr(parsed: &ParsedDump, atom: i64) -> Option<(SExpr, String)> {
+    let text = atom_expr(parsed, atom);
+    let expr = parse_val_word_expr(&text)?;
+    let key = sexpr_canonical(&expr);
+    Some((expr, key))
+}
+
+fn mask_word_const(expr: &SExpr) -> Option<BigInt> {
+    let SExpr::List(items) = expr else {
+        return None;
+    };
+    if items.len() != 2 {
+        return None;
+    }
+    let SExpr::Sym(head) = &items[0] else {
+        return None;
+    };
+    if head != "word" {
+        return None;
+    }
+    let SExpr::Sym(text) = &items[1] else {
+        return None;
+    };
+    BigInt::from_decimal(text)
+}
+
+fn mask_word_and_parts(expr: &SExpr) -> Option<(BigInt, SExpr, bool)> {
+    let SExpr::List(items) = expr else {
+        return None;
+    };
+    if items.len() != 3 {
+        return None;
+    }
+    let SExpr::Sym(head) = &items[0] else {
+        return None;
+    };
+    if head != "word_and" {
+        return None;
+    }
+    if let Some(k) = mask_word_const(&items[1]) {
+        if mask_word_const(&items[2]).is_none() {
+            return Some((k, items[2].clone(), true));
+        }
+    }
+    if let Some(k) = mask_word_const(&items[2]) {
+        if mask_word_const(&items[1]).is_none() {
+            return Some((k, items[1].clone(), false));
+        }
+    }
+    None
+}
+
+fn mask_is_bitval_atom(parsed: &ParsedDump, atom: i64) -> bool {
+    is_bitval_expr(&atom_expr(parsed, atom))
+}
+
+fn mask_find_val_atom(
+    parsed: &ParsedDump,
+    word_key: &str,
+    excluded: &BTreeSet<i64>,
+) -> Option<i64> {
+    let mut ids: Vec<i64> = parsed.atoms.keys().copied().collect();
+    ids.sort_unstable();
+    for id in ids {
+        if excluded.contains(&id) {
+            continue;
+        }
+        if let Some((_, key)) = mask_val_word_expr(parsed, id) {
+            if key == word_key {
+                return Some(id);
+            }
+        }
+    }
+    None
+}
+
+fn mask_word_base(bounds: &Bounds, va: i64) -> Option<BigInt> {
+    let (Some(_lo), Some(hi)) = bounds.get(&va).cloned()? else {
+        return None;
+    };
+    if !f_is_integer(&hi) {
+        return None;
+    }
+    let plus = hi.numerator().add(&BigInt::one());
+    pow2_exponent(&plus)?;
+    Some(plus)
+}
+
+fn mask_small_atom_hi(bounds: &Bounds, atom: i64) -> Option<u64> {
+    let (Some(lo), Some(hi)) = bounds.get(&atom).cloned()? else {
+        return None;
+    };
+    if !lo.is_zero() || !f_is_integer(&hi) {
+        return None;
+    }
+    let v = hi.numerator().to_i64()?;
+    if v == 1 || v == 2 {
+        Some(v as u64)
+    } else {
+        None
+    }
+}
+
+/// Exact rational interval propagation over the rows and bounds with the
+/// supplied pins; returns `None` exactly when a bound crosses.
+fn mask_propagate(
+    rows: &[Row],
+    bounds0: &Bounds,
+    pins: &BTreeMap<i64, Frac>,
+) -> Option<(BTreeMap<i64, Frac>, BTreeMap<i64, Frac>)> {
+    let mut lo: BTreeMap<i64, Frac> = BTreeMap::new();
+    let mut hi: BTreeMap<i64, Frac> = BTreeMap::new();
+    for (atom, (l, h)) in bounds0.iter() {
+        if let Some(v) = l {
+            lo.insert(*atom, v.clone());
+        }
+        if let Some(v) = h {
+            hi.insert(*atom, v.clone());
+        }
+    }
+    for (atom, v) in pins.iter() {
+        lo.insert(*atom, v.clone());
+        hi.insert(*atom, v.clone());
+    }
+    let mut changed = true;
+    let mut rounds = 0usize;
+    while changed && rounds < 100 {
+        rounds += 1;
+        changed = false;
+        for (terms, constant) in rows.iter() {
+            for (x, kx) in terms.iter() {
+                if kx.is_zero() {
+                    continue;
+                }
+                let mut ok = true;
+                let mut rhs_hi = constant.neg().div(kx);
+                for (a, ka) in terms.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let q = ka.neg().div(kx);
+                    if q.is_zero() {
+                        continue;
+                    }
+                    let bound = if !q.is_negative() {
+                        hi.get(a).cloned()
+                    } else {
+                        lo.get(a).cloned()
+                    };
+                    match bound {
+                        Some(v) => rhs_hi = rhs_hi.add(&q.mul(&v)),
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if ok {
+                    let tighter = hi.get(x).map(|old| rhs_hi < *old).unwrap_or(true);
+                    if tighter {
+                        hi.insert(*x, rhs_hi);
+                        changed = true;
+                    }
+                    if let (Some(l), Some(h)) = (lo.get(x), hi.get(x)) {
+                        if h < l {
+                            return None;
+                        }
+                    }
+                }
+                let mut ok = true;
+                let mut rhs_neg = constant.div(kx);
+                for (a, ka) in terms.iter() {
+                    if a == x || ka.is_zero() {
+                        continue;
+                    }
+                    let p = ka.div(kx);
+                    if p.is_zero() {
+                        continue;
+                    }
+                    let bound = if !p.is_negative() {
+                        hi.get(a).cloned()
+                    } else {
+                        lo.get(a).cloned()
+                    };
+                    match bound {
+                        Some(v) => rhs_neg = rhs_neg.add(&p.mul(&v)),
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if ok {
+                    let lo_new = rhs_neg.neg();
+                    let tighter = lo.get(x).map(|old| lo_new > *old).unwrap_or(true);
+                    if tighter {
+                        lo.insert(*x, lo_new);
+                        changed = true;
+                    }
+                    if let (Some(l), Some(h)) = (lo.get(x), hi.get(x)) {
+                        if h < l {
+                            return None;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Some((lo, hi))
+}
+
+fn mask_interval_infeasible(rows: &[Row], bounds0: &Bounds, pins: &BTreeMap<i64, Frac>) -> bool {
+    mask_propagate(rows, bounds0, pins).is_none()
+}
+
+fn mask_make_row(terms: Vec<(i64, Frac)>, constant: Frac) -> Row {
+    let mut t = Terms::new();
+    for (atom, coeff) in terms {
+        t.set_raw(atom, coeff);
+    }
+    (t, constant)
+}
+
+fn mask_assignments(small: &[(i64, u64)]) -> Vec<Vec<(i64, Frac)>> {
+    let mut out = vec![Vec::new()];
+    for (atom, hi) in small.iter() {
+        let mut next = Vec::new();
+        for prefix in out.iter() {
+            for v in 0..=*hi {
+                let mut item = prefix.clone();
+                item.push((*atom, Frac::from_i64(v as i64)));
+                next.push(item);
+            }
+        }
+        out = next;
+    }
+    out
+}
+
+fn mask_validate_polarity(
+    rows: &[Row],
+    bounds0: &Bounds,
+    row: &Row,
+    va: i64,
+    ca: i64,
+    small: &[(i64, u64)],
+    base: &BigInt,
+    reverse: bool,
+) -> bool {
+    let bm1 = fbig(&base.sub(&BigInt::one()));
+    let kva = row.0.get(va).cloned().unwrap_or_else(fzero);
+    if !(f_is_one(&kva) || f_is_minus_one(&kva)) {
+        return false;
+    }
+    for assignment in mask_assignments(small) {
+        let mut pins: BTreeMap<i64, Frac> = BTreeMap::new();
+        for (a, v) in assignment.iter() {
+            pins.insert(*a, v.clone());
+        }
+        if mask_interval_infeasible(rows, bounds0, &pins) {
+            continue;
+        }
+        for ca_v in 0i64..=1 {
+            let mut pins2 = pins.clone();
+            pins2.insert(ca, Frac::from_i64(ca_v));
+            if mask_interval_infeasible(rows, bounds0, &pins2) {
+                continue;
+            }
+            let mut sum = row.1.clone();
+            let mut ok = true;
+            for (a, k) in row.0.iter() {
+                if *a == va || k.is_zero() {
+                    continue;
+                }
+                match pins2.get(a) {
+                    Some(v) => sum = sum.add(&k.mul(v)),
+                    None => {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if !ok {
+                return false;
+            }
+            let va_val = sum.neg().div(&kva);
+            let ca_f = fint(ca_v);
+            let target = if !reverse {
+                bm1.mul(&ca_f)
+            } else {
+                bm1.sub(&bm1.mul(&ca_f))
+            };
+            if va_val != target {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn mask_offline_infer(
+    parsed: &ParsedDump,
+    bounds0: &Bounds,
+    rows: &[Row],
+    bad_atoms: &[i64],
+) -> (Vec<MaskWordFacts>, Vec<MaskDerivedRow>) {
+    let mut groups: Vec<(String, Vec<(i64, BigInt, bool)>)> = Vec::new();
+    for atom in bad_atoms.iter() {
+        let Some((expr, _)) = mask_val_word_expr(parsed, *atom) else {
+            continue;
+        };
+        let Some((k, w, left)) = mask_word_and_parts(&expr) else {
+            continue;
+        };
+        let key = sexpr_canonical(&w);
+        if let Some(group) = groups.iter_mut().find(|g| g.0 == key) {
+            group.1.push((*atom, k, left));
+        } else {
+            groups.push((key, vec![(*atom, k, left)]));
+        }
+    }
+    let existing_keys: BTreeSet<ElimRowKey> = rows.iter().map(elim_row_key).collect();
+    let mut facts = Vec::new();
+    let mut derived: Vec<MaskDerivedRow> = Vec::new();
+    for (word_key, entries) in groups.iter() {
+        let excluded: BTreeSet<i64> = entries.iter().map(|(atom, _, _)| *atom).collect();
+        let Some(va) = mask_find_val_atom(parsed, word_key, &excluded) else {
+            continue;
+        };
+        let Some(base) = mask_word_base(bounds0, va) else {
+            continue;
+        };
+        let bits = pow2_exponent(&base).unwrap_or(0);
+        if bits == 0 {
+            continue;
+        }
+        let mut done = false;
+        for row in rows.iter() {
+            if done {
+                break;
+            }
+            let Some(kva) = row.0.get(va) else {
+                continue;
+            };
+            if !(f_is_one(kva) || f_is_minus_one(kva)) {
+                continue;
+            }
+            let mut bvals: Vec<i64> = Vec::new();
+            for (a, k) in row.0.iter() {
+                if mask_is_bitval_atom(parsed, *a)
+                    && f_is_integer(k)
+                    && abs_big(k.numerator()) == base
+                {
+                    if !bvals.contains(a) {
+                        bvals.push(*a);
+                    }
+                }
+            }
+            if bvals.len() != 1 {
+                continue;
+            }
+            let ca = bvals[0];
+            let mut small: Vec<(i64, u64)> = Vec::new();
+            let mut small_ok = true;
+            for (a, k) in row.0.iter() {
+                if *a == va || *a == ca || k.is_zero() {
+                    continue;
+                }
+                match mask_small_atom_hi(bounds0, *a) {
+                    Some(hi) => {
+                        if !small.iter().any(|(a0, _)| a0 == a) {
+                            small.push((*a, hi));
+                        }
+                    }
+                    None => {
+                        small_ok = false;
+                        break;
+                    }
+                }
+            }
+            if !small_ok || small.len() > 3 {
+                continue;
+            }
+            let cases: u64 = small.iter().map(|(_, h)| h + 1).product();
+            if cases > 27 {
+                continue;
+            }
+            for reverse in [false, true] {
+                if !mask_validate_polarity(rows, bounds0, row, va, ca, &small, &base, reverse) {
+                    continue;
+                }
+                let bm1 = base.sub(&BigInt::one());
+                let bm1f = fbig(&bm1);
+                let mut new_rows: Vec<MaskDerivedRow> = Vec::new();
+                let value_row = if !reverse {
+                    mask_make_row(vec![(va, fone()), (ca, bm1f.neg())], fzero())
+                } else {
+                    mask_make_row(vec![(va, fone()), (ca, bm1f.clone())], bm1f.neg())
+                };
+                new_rows.push(MaskDerivedRow {
+                    row: value_row,
+                    origin: format!(
+                        "derived:mask_value:{}:{}",
+                        word_key,
+                        if reverse { "reverse" } else { "normal" }
+                    ),
+                });
+                let mut constants = Vec::new();
+                for (a_k, kval, _left) in entries.iter() {
+                    if !(kval < &base) {
+                        continue;
+                    }
+                    let kf = fbig(kval);
+                    let and_row = if !reverse {
+                        mask_make_row(vec![(*a_k, fone()), (ca, kf.neg())], fzero())
+                    } else {
+                        mask_make_row(vec![(*a_k, fone()), (ca, kf.clone())], kf.neg())
+                    };
+                    constants.push((*a_k, kval.clone()));
+                    new_rows.push(MaskDerivedRow {
+                        row: and_row,
+                        origin: format!("derived:mask_and:{}:atom{}", word_key, a_k),
+                    });
+                }
+                if constants.len() != entries.len() {
+                    continue;
+                }
+                for item in new_rows.iter() {
+                    let key = elim_row_key(&item.row);
+                    if !existing_keys.contains(&key)
+                        && !derived.iter().any(|d| elim_row_key(&d.row) == key)
+                    {
+                        derived.push(item.clone());
+                    }
+                }
+                facts.push(MaskWordFacts {
+                    word_key: word_key.clone(),
+                    word_atom: va,
+                    carry_atom: ca,
+                    polarity: if reverse { "reverse" } else { "normal" }.to_string(),
+                    bits,
+                    base: base.clone(),
+                    constants,
+                });
+                done = true;
+                break;
+            }
+        }
+    }
+    (facts, derived)
+}
+
+fn mask_nonbinary_affine_eliminate(
+    rows: &[Row],
+    bounds0: &Bounds,
+    residual: &Row,
+    modulus: &BigInt,
+) -> Row {
+    if modulus.sign() <= 0 {
+        return residual.clone();
+    }
+    let is_binary_01 = |a: i64| paired_is_binary_01(bounds0, a);
+    let bad_counts = |form: &Row| -> (usize, usize) {
+        let mut total = 0usize;
+        let mut nonbin = 0usize;
+        for (a, k) in form.0.iter() {
+            if coeff_is_bad_mod(k, modulus) {
+                total += 1;
+                if !is_binary_01(*a) {
+                    nonbin += 1;
+                }
+            }
+        }
+        (total, nonbin)
+    };
+    let (base_total, base_nonbin) = bad_counts(residual);
+    let mut seen = BTreeSet::new();
+    let mut nonbin: Vec<i64> = Vec::new();
+    for (a, k) in residual.0.iter() {
+        if coeff_is_bad_mod(k, modulus) && !is_binary_01(*a) && seen.insert(*a) {
+            nonbin.push(*a);
+        }
+    }
+    nonbin.truncate(3);
+    if nonbin.is_empty() {
+        return residual.clone();
+    }
+    let options_for = |a: i64| -> Vec<Option<usize>> {
+        let mut out = vec![None];
+        let mut count = 0usize;
+        for (index, row) in rows.iter().enumerate() {
+            if let Some(k) = row.0.get(a) {
+                if f_is_one(k) || f_is_minus_one(k) {
+                    out.push(Some(index));
+                    count += 1;
+                    if count >= 4 {
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    };
+    let opts: Vec<Vec<Option<usize>>> = nonbin.iter().map(|a| options_for(*a)).collect();
+    let mut combos: Vec<Vec<Option<usize>>> = vec![Vec::new()];
+    for group in opts.iter() {
+        let mut next = Vec::new();
+        for prefix in combos.iter() {
+            for opt in group.iter() {
+                if next.len() >= 64 {
+                    break;
+                }
+                let mut item = prefix.clone();
+                item.push(*opt);
+                next.push(item);
+            }
+        }
+        combos = next;
+    }
+    let mut best: Option<((usize, usize), Row)> = None;
+    for combo in combos.iter() {
+        let mut cand = residual.clone();
+        let mut ok = true;
+        for (slot, opt) in combo.iter().enumerate() {
+            let Some(index) = opt else {
+                continue;
+            };
+            let a = nonbin[slot];
+            let row_form = &rows[*index];
+            let ka = row_form.0.get(a).cloned().unwrap_or_else(fzero);
+            let rc = cand.0.get(a).cloned().unwrap_or_else(fzero);
+            if rc.is_zero() {
+                continue;
+            }
+            let lam = if !ka.is_negative() { rc } else { rc.neg() };
+            if !f_is_integer(&lam) {
+                ok = false;
+                break;
+            }
+            cand = add_rows(&cand, &scale_row(row_form, &lam.neg()));
+        }
+        if !ok {
+            continue;
+        }
+        let (total, nb) = bad_counts(&cand);
+        if total < base_total && nb <= base_nonbin {
+            let key = (nb, total);
+            if best.as_ref().map(|(bk, _)| key < *bk).unwrap_or(true) {
+                best = Some((key, cand));
+            }
+        }
+    }
+    best.map(|(_, r)| r).unwrap_or_else(|| residual.clone())
+}
+
+fn run_mask_semantics_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+    base_residual: &Row,
+    modulus: &BigInt,
+    bad_set: &BTreeSet<i64>,
+) -> Result<Json, BranchExplainError> {
+    let names = parsed_display_names(parsed);
+    let bounds0 = mask_bounds_map(parsed);
+    let rows0 = parsed.rows.clone();
+    let bad_atoms: Vec<i64> = parsed.bad.clone();
+    let (facts, derived) = mask_offline_infer(parsed, &bounds0, &rows0, &bad_atoms);
+    let mut rows_full = rows0.clone();
+    for item in derived.iter() {
+        rows_full.push(item.row.clone());
+    }
+    let free = derive_input_free_atoms(parsed);
+    let residual_unit = unit_elim(base_residual, &rows_full, &free).0;
+    let residual_nonbin =
+        mask_nonbinary_affine_eliminate(&rows_full, &bounds0, &residual_unit, modulus);
+    let residual_mod = match paired_modular_reduce(&bounds0, &rows_full, &residual_nonbin, modulus)
+    {
+        reduction if reduction.status == "closed" || reduction.status == "reduced" => {
+            reduction.reduced_residual
+        }
+        _ => residual_nonbin.clone(),
+    };
+    let residual_parity = match paired_parity_reduce(&bounds0, &rows_full, &residual_mod) {
+        parity if parity.status == "reduced" => parity.reduced_residual,
+        _ => residual_mod.clone(),
+    };
+    let class = classify_residual(parsed, &residual_parity, bad_set, Some(modulus), &rows_full);
+    let mut leftover_binary: Vec<i64> = Vec::new();
+    for atom in class.bad_atoms.iter() {
+        if paired_is_binary_01(&bounds0, *atom) {
+            leftover_binary.push(*atom);
+        }
+    }
+    let mut decision_atoms = leftover_binary.clone();
+    for fact in facts.iter() {
+        if !decision_atoms.contains(&fact.carry_atom)
+            && paired_is_binary_01(&bounds0, fact.carry_atom)
+        {
+            decision_atoms.push(fact.carry_atom);
+        }
+    }
+    let mut surviving: Vec<Vec<(i64, i64)>> = Vec::new();
+    let mut word_goals_hold = true;
+    let mut and_goals_hold = true;
+    let n = decision_atoms.len();
+    if n <= 8 {
+        for mask in 0u64..(1u64 << n) {
+            let mut pins: BTreeMap<i64, Frac> = BTreeMap::new();
+            let mut assignment: Vec<(i64, i64)> = Vec::new();
+            for (i, atom) in decision_atoms.iter().enumerate() {
+                let v = ((mask >> i) & 1) as i64;
+                pins.insert(*atom, Frac::from_i64(v));
+                assignment.push((*atom, v));
+            }
+            let Some((lo, hi)) = mask_propagate(&rows_full, &bounds0, &pins) else {
+                continue;
+            };
+            for fact in facts.iter() {
+                let c_val = assignment
+                    .iter()
+                    .find(|(a, _)| *a == fact.carry_atom)
+                    .map(|(_, v)| *v)
+                    .unwrap_or(0);
+                let bm1f = fbig(&fact.base.sub(&BigInt::one()));
+                let cf = fint(c_val);
+                let expected_word = if fact.polarity == "normal" {
+                    bm1f.mul(&cf)
+                } else {
+                    bm1f.sub(&bm1f.mul(&cf))
+                };
+                let ok_word = match (lo.get(&fact.word_atom), hi.get(&fact.word_atom)) {
+                    (Some(l), Some(h)) => *l == expected_word && *h == expected_word,
+                    _ => false,
+                };
+                if !ok_word {
+                    word_goals_hold = false;
+                }
+                for (a_k, k_big) in fact.constants.iter() {
+                    let kf = fbig(k_big);
+                    let expected_and = if fact.polarity == "normal" {
+                        kf.mul(&cf)
+                    } else {
+                        kf.sub(&kf.mul(&cf))
+                    };
+                    let ok_and = match (lo.get(a_k), hi.get(a_k)) {
+                        (Some(l), Some(h)) => *l == expected_and && *h == expected_and,
+                        _ => false,
+                    };
+                    if !ok_and {
+                        and_goals_hold = false;
+                    }
+                }
+            }
+            surviving.push(assignment);
+        }
+    }
+    let fact_json: Vec<Json> = facts
+        .iter()
+        .map(|fact| {
+            let constants: Vec<Json> = fact
+                .constants
+                .iter()
+                .map(|(atom, k)| {
+                    Json::object([
+                        ("atom", joint_atom_ref(&names, *atom)),
+                        ("constant", Json::Str(k.to_string())),
+                    ])
+                })
+                .collect();
+            Json::object([
+                ("word_key", Json::Str(fact.word_key.clone())),
+                ("word_atom", joint_atom_ref(&names, fact.word_atom)),
+                ("carry_atom", joint_atom_ref(&names, fact.carry_atom)),
+                ("polarity", Json::Str(fact.polarity.clone())),
+                ("bits", Json::UInt(fact.bits)),
+                ("base", Json::Str(fact.base.to_string())),
+                ("constants", Json::Arr(constants)),
+            ])
+        })
+        .collect();
+    let derived_json: Vec<Json> = derived
+        .iter()
+        .map(|item| {
+            Json::object([
+                ("origin", Json::Str(item.origin.clone())),
+                ("row", joint_row_json(&item.row, &names)),
+            ])
+        })
+        .collect();
+    let survivor_json: Vec<Json> = surviving
+        .iter()
+        .map(|assignment| {
+            let values: Vec<Json> = assignment
+                .iter()
+                .map(|(atom, v)| {
+                    Json::object([
+                        ("atom", joint_atom_ref(&names, *atom)),
+                        ("value", Json::Int(*v)),
+                    ])
+                })
+                .collect();
+            Json::object([("values", Json::Arr(values))])
+        })
+        .collect();
+    let leftover_json: Vec<Json> = class
+        .bad_atoms
+        .iter()
+        .map(|atom| joint_atom_ref(&names, *atom))
+        .collect();
+    Ok(Json::object([
+        (
+            "schema",
+            Json::Str("tekmerion.branch-mask-semantics-experiment/1".to_string()),
+        ),
+        (
+            "authority",
+            Json::Str("offline meaning-based mask inference mirror of tools/bridge_fwd_mont.ml fwd_mask_infer_rows over a read-only committed branch dump; diagnostic only, not a kernel verdict".to_string()),
+        ),
+        ("mode", Json::Str("mask_semantics".to_string())),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+            ]),
+        ),
+        ("candidate_modulus", Json::Str(modulus.to_string())),
+        ("mask_facts", Json::Arr(fact_json)),
+        ("derived_rows", Json::Arr(derived_json)),
+        ("leftover_bad_atoms", Json::Arr(leftover_json)),
+        (
+            "leftover_bad_atoms_count",
+            Json::UInt(class.bad_atoms.len() as u64),
+        ),
+        (
+            "mask_carry_atoms",
+            Json::Arr(
+                facts
+                    .iter()
+                    .map(|f| joint_atom_ref(&names, f.carry_atom))
+                    .collect(),
+            ),
+        ),
+        (
+            "decision_atoms",
+            Json::Arr(
+                decision_atoms
+                    .iter()
+                    .map(|a| joint_atom_ref(&names, *a))
+                    .collect(),
+            ),
+        ),
+        ("surviving_case_count", Json::UInt(surviving.len() as u64)),
+        ("surviving_cases", Json::Arr(survivor_json)),
+        ("word_relation_goal_holds", Json::Bool(word_goals_hold)),
+        ("word_and_goals_hold", Json::Bool(and_goals_hold)),
+        (
+            "both_goals_hold",
+            Json::Bool(word_goals_hold && and_goals_hold),
+        ),
+    ]))
+}
+
 pub fn run_branch_elimination_experiment(
     path: &Path,
     config: &EliminationConfig,
@@ -10102,6 +10907,25 @@ pub fn run_branch_elimination_experiment(
                 p,
                 &bad_set,
                 config,
+            );
+        }
+        EliminationMode::MaskSemantics => {
+            let Some(p) = modulus.as_ref() else {
+                return Err(BranchExplainError::new(
+                    "refused",
+                    "mask-no-modulus",
+                    "mask semantics requires a candidate modulus from the residual",
+                )
+                .with_file(path));
+            };
+            return run_mask_semantics_experiment(
+                path,
+                &bytes,
+                &digest,
+                &parsed,
+                &base_residual,
+                p,
+                &bad_set,
             );
         }
         EliminationMode::ModularClosure => {

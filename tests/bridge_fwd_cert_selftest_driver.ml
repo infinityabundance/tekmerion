@@ -1780,5 +1780,100 @@ let () =
     (aconv (concl raw) (concl th_a))
 ;;
 
+(* --- T11.138 generic meaning-based mask inference (kernel-checked). --- *)
+let () =
+  check "mask_sem: FWD_VAL_WORD_MASK closed"
+    (hyp FWD_VAL_WORD_MASK = [] &&
+     List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of FWD_VAL_WORD_MASK));
+  check "mask_sem: FWD_INT_SMALL2_CASES closed"
+    (hyp FWD_INT_SMALL2_CASES = [] &&
+     List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of FWD_INT_SMALL2_CASES));
+  let b64 = fwd_pow2 64 in
+  let bm1 = Num.sub_num b64 fwd_one in
+  let i n = Num.num_of_int n in
+  let one = fwd_one and minus_one = Num.minus_num fwd_one in
+  let bit_atom name =
+    mk_comb(bridge_int_of_num_tm,
+      mk_comb(mk_const("bitval",[]), mk_var(name, `:bool`))) in
+  let row_of_form form =
+    let lhs = bridge_lf_term (fst form, fwd_zero) in
+    let rhs = bridge_int_lit (Num.minus_num (snd form)) in
+    let tm = mk_eq(lhs, rhs) in
+    (ASSUME tm, form, tm) in
+  let assume_bound a v side =
+    let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) a
+               else BRIDGE_INT_LE a (bridge_int_lit v) in
+    ASSUME goal in
+  let set_bound tbl a lo hi =
+    let lo_th = assume_bound a lo 0 in
+    let hi_th = assume_bound a hi 1 in
+    fwd_pair_tbl_set tbl a ((Some(lo,lo_th)),(Some(hi,hi_th))) in
+  let tyw = `:int64` in
+  let w = mk_var("mw", tyw) in
+  let va = fwd_mask_val_atom 64 w in
+  let bc1 = mk_var("mc1", `:bool`) in
+  let bc2 = mk_var("mc2", `:bool`) in
+  let c1 = mk_comb(bridge_int_of_num_tm, mk_comb(mk_const("bitval",[]), bc1)) in
+  let c2 = mk_comb(bridge_int_of_num_tm, mk_comb(mk_const("bitval",[]), bc2)) in
+  let K = i 4294967295 in
+  let word_c = mk_const("word",[bridge_finty 64, `:N`]) in
+  let and_c = mk_const("word_and",[bridge_finty 64, `:N`]) in
+  let wand = mk_comb(mk_comb(and_c, mk_comb(word_c, mk_numeral K)), w) in
+  let aK = fwd_mask_val_atom 64 wand in
+  (* Binary small-atom case: -B*c1 + va + c2 = 0 with c2 in 0..1. *)
+  let row_form = ([(c1, Num.minus_num b64); (va, one); (c2, one)], i 0) in
+  let (row_th, row_form', row_tm) = row_of_form row_form in
+  let rows = [(row_th, row_form')] in
+  let tbl = [] in
+  let tbl = set_bound tbl va (i 0) bm1 in
+  let tbl = set_bound tbl c1 (i 0) (i 1) in
+  let tbl = set_bound tbl c2 (i 0) (i 1) in
+  let derived = fwd_mask_infer_rows ~max_derived:8 rows tbl [aK] in
+  check "mask_sem: binary row derives value and word_and rows"
+    (List.length derived = 2);
+  let has_form pred = List.exists (fun (_,form) -> pred form) derived in
+  check "mask_sem: value row va = (B-1)*c1"
+    (has_form (fun (xs,c) ->
+       Num.eq_num c fwd_zero &&
+       Num.eq_num (bridge_lf_coeff va xs) one &&
+       Num.eq_num (bridge_lf_coeff c1 xs) (Num.minus_num bm1) &&
+       Num.eq_num (bridge_lf_coeff c2 xs) fwd_zero));
+  check "mask_sem: word_and row aK = K*c1"
+    (has_form (fun (xs,c) ->
+       Num.eq_num c fwd_zero &&
+       Num.eq_num (bridge_lf_coeff aK xs) one &&
+       Num.eq_num (bridge_lf_coeff c1 xs) (Num.minus_num K) &&
+       Num.eq_num (bridge_lf_coeff va xs) fwd_zero));
+  check "mask_sem: derived row hypotheses from source premises"
+    (List.for_all (fun (th,_) ->
+       List.for_all (fun h -> aconv h row_tm ||
+         (match h with
+          | Comb(Comb(Const("int_le",_),_),_) ->
+              List.exists (fun a ->
+                aconv (lhand h) a || aconv (rand h) a) [va;c1;c2]
+          | _ -> false)) (hyp th)) derived);
+  (* Ternary small-atom case: -B*c1 + va + s = 0 and s - c1 = 0 with s in 0..2. *)
+  let s = mk_var("ms", `:int`) in
+  let row_form2 = ([(c1, Num.minus_num b64); (va, one); (s, one)], i 0) in
+  let row_form2b = ([(s, one); (c1, minus_one)], i 0) in
+  let (r2, f2, _) = row_of_form row_form2 in
+  let (r2b, f2b, _) = row_of_form row_form2b in
+  let rows2 = [(r2, f2); (r2b, f2b)] in
+  let tbl2 = [] in
+  let tbl2 = set_bound tbl2 va (i 0) bm1 in
+  let tbl2 = set_bound tbl2 c1 (i 0) (i 1) in
+  let tbl2 = set_bound tbl2 s (i 0) (i 2) in
+  let derived2 = fwd_mask_infer_rows ~max_derived:8 rows2 tbl2 [aK] in
+  check "mask_sem: ternary 0..2 row derives both rows"
+    (List.length derived2 = 2 &&
+     List.exists (fun (_,form) ->
+       Num.eq_num (bridge_lf_coeff va (fst form)) one &&
+       Num.eq_num (bridge_lf_coeff c1 (fst form)) (Num.minus_num bm1)) derived2 &&
+     List.exists (fun (_,form) ->
+       Num.eq_num (bridge_lf_coeff aK (fst form)) one &&
+       Num.eq_num (bridge_lf_coeff c1 (fst form)) (Num.minus_num K)) derived2);
+  check "mask_sem: split limit unchanged" (fwd_split_limit = 4)
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

@@ -12,7 +12,7 @@ use tekmerion::tools::branch_explain::{
 use tekmerion::tools::json;
 
 fn usage() -> String {
-    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint|infeasibility|paired|conflict] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
+    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint|infeasibility|paired|conflict|mask] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
 }
 
 fn main() -> ExitCode {
@@ -44,6 +44,7 @@ fn main() -> ExitCode {
                     "conflict" | "conflict_generalisation" | "generalised" => {
                         EliminationMode::ConflictGeneralisation
                     }
+                    "mask" | "mask_semantics" => EliminationMode::MaskSemantics,
                     other => {
                         eprintln!("branch_elim: unknown mode {other}");
                         return ExitCode::from(2);

@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=94 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_mask_work/frozen1.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1007886 rc=0 sampled_group_peak_rss_kb=16792 max_process_vmhwm_kb=16792 elapsed_s=0.068
+cap.sh: preflight memory available_gb=94 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_mask_work/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=1007951 rc=0 sampled_group_peak_rss_kb=3376 max_process_vmhwm_kb=17472 elapsed_s=0.046

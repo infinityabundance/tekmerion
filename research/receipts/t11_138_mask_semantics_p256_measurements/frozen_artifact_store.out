@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=94 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+store: emit digest=2f46e532867980076f907ca357d4ae230c8fbdd16fbe3bb44eee1404d25c37eb uncompressed=9427672 stored=3029764 path=research/sealed/artifacts/sha256/2f46e532867980076f907ca357d4ae230c8fbdd16fbe3bb44eee1404d25c37eb.xz
+store: emit_x86 digest=493b52625f7ae3d4fc1a42532c0ce3bf417bd26d187d951a3566ce6ef5f78b3f uncompressed=9568656 stored=3056524 path=research/sealed/artifacts/sha256/493b52625f7ae3d4fc1a42532c0ce3bf417bd26d187d951a3566ce6ef5f78b3f.xz
+store=ok stored=2 total_store_bytes=116828372 budget_bytes=20971520
+cap.sh: group=1008150 rc=0 sampled_group_peak_rss_kb=180728 max_process_vmhwm_kb=156072 elapsed_s=2.982

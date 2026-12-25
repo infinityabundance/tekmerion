@@ -4944,6 +4944,374 @@ let fwd_nonbinary_affine_eliminate rows tbl residual modulus =
   fwd_stat_call "nonbinary_affine" (Sys.time () -. t0) changed;
   res;;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.138 generic meaning-based mask inference.                             *)
+(*                                                                           *)
+(* For a word w appearing in a residual atom `&(val (word_and (word K) w))`  *)
+(* (or with the operands swapped), find a row defining `&(val w)` whose unit *)
+(* coefficient on `&(val w)` pairs with a unique bitval atom                *)
+(* `c = &(bitval b)` of coefficient magnitude 2^width.  Using the row and    *)
+(* certified bounds (splitting only on the row's other small atoms certified  *)
+(* in 0..2 and refuting infeasible assignments through the bounded integer   *)
+(* interval plan) prove `w = word_neg(word(bitval p))` for p = b or p = ~b,  *)
+(* then add the linear rows `&(val w) = (2^width-1) * &(bitval p)` and, via  *)
+(* FWD_MASK_AND_WORD, `&(val (word_and (word K) w)) = &K * &(bitval p)` for  *)
+(* each constant K.  No target, modulus, literal or atom name is inspected;  *)
+(* every dimension is capped and any failure returns no rows (fail-closed).  *)
+(* ------------------------------------------------------------------------- *)
+
+let FWD_VAL_WORD_MASK = prove
+ (`!(p:bool). &(val(word_neg(word(bitval p):N word))):int =
+     &(2 EXP dimindex(:N) - 1) * &(bitval p)`,
+  GEN_TAC THEN
+  REWRITE_TAC[INT_VAL_WORD_MASK; GSYM FWD_INT_EXP_PRED_POW]);;
+
+let FWD_INT_SMALL2_CASES = INT_ARITH
+ (`!(x:int). &0 <= x /\ x <= &2
+     ==> x = &0 \/ (x = &1 \/ x = &2)`);;
+
+let fwd_mask_max_split_atoms = 3;;
+let fwd_mask_max_cases = 27;;
+let fwd_mask_max_derived = 32;;
+
+let fwd_mask_debug_enabled () =
+  try Sys.getenv_opt "TEKMERION_FWD_MASK_DEBUG" = Some "1"
+  with _ -> false;;
+
+let fwd_mask_debug msg =
+  if fwd_mask_debug_enabled () then
+    (try Printf.eprintf "FWD_MASK_DEBUG: %s\n%!" msg with _ -> ());;
+
+(* Normalise closed num/int constants without depending on definitions       *) 
+(* outside the standalone blocks.                                            *)
+let rec fwd_mask_num_const_conv tm =
+  if is_comb tm then begin
+    let th1 = fwd_mask_num_const_conv (rator tm) in
+    let th2 = fwd_mask_num_const_conv (rand tm) in
+    let th = MK_COMB(th1, th2) in
+    let th = match rand (concl th) with
+      | Comb(Const("int_of_num",_), n)
+          when type_of n = `:num` && frees n = [] && not (is_numeral n) ->
+          (try
+             let nth = NUM_REDUCE_CONV n in
+             if aconv (rand (concl nth)) n then th else
+               let res = AP_TERM `int_of_num:num->int` nth in
+               TRANS th res
+           with _ -> th)
+      | _ -> th in
+    let t = rand (concl th) in
+    if type_of t = `:int` && frees t = [] then
+      (try
+         let nth = INT_REDUCE_CONV t in
+         if aconv (rand (concl nth)) t then th else TRANS th nth
+       with _ -> th)
+    else th
+  end else if is_abs tm then
+    let (v,b) = dest_abs tm in
+    ABS v (fwd_mask_num_const_conv b)
+  else REFL tm;;
+
+let fwd_mask_norm_th th =
+  CONV_RULE (DEPTH_CONV DIMINDEX_CONV THENC fwd_mask_num_const_conv) th;;
+
+let fwd_mask_val_word t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
+  | _ -> None;;
+
+let fwd_mask_bitval_bool t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+
+let fwd_mask_word_const_of_term t =
+  match t with
+  | Comb(Const("word",_), n) when is_numeral n ->
+      (try Some(dest_numeral n) with _ -> None)
+  | _ -> None;;
+
+let fwd_mask_word_and_parts t =
+  match t with
+  | Comb(Comb(Const("word_and",_), a), b) ->
+      (match fwd_mask_word_const_of_term a,
+             fwd_mask_word_const_of_term b with
+       | Some k, None -> Some(k, b, true)
+       | None, Some k -> Some(k, a, false)
+       | _ -> None)
+  | _ -> None;;
+
+let fwd_mask_val_term bits w =
+  let tyv = List.hd (tyvars (get_const_type "val")) in
+  mk_comb(mk_const("val",[bridge_finty bits, tyv]), w);;
+
+let fwd_mask_val_atom bits w =
+  mk_comb(bridge_int_of_num_tm, fwd_mask_val_term bits w);;
+
+let fwd_mask_lit n = mk_comb(bridge_int_of_num_tm, mk_numeral n);;
+
+let fwd_mask_prove_num_side side =
+  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+  with _ -> failwith "FWD_MASK_SIDE";;
+
+let fwd_mask_row_of_th th =
+  let thn = fwd_mask_norm_th th in
+  match fwd_elim_row_form thn with
+  | Some f -> if fwd_lf_zero f then None else Some(thn, f)
+  | None -> None;;
+
+let fwd_mask_row_candidates bits va tbl rows =
+  List.filter_map (fun (th,((xs,_) as form)) ->
+      let kva = bridge_lf_coeff va xs in
+      if not (Num.eq_num (Num.abs_num kva) fwd_one) then None else
+      let bvals = List.filter_map (fun (a,k) ->
+          match fwd_mask_bitval_bool a with
+          | Some b when Num.eq_num (Num.abs_num k) (fwd_pow2 bits) ->
+              Some(a,b)
+          | _ -> None) xs in
+      match bvals with
+      | [(ca,b)] ->
+          let others = List.filter (fun (a,_) ->
+              not (aconv a va) && not (aconv a ca)) xs in
+          let rec collect acc = function
+            | [] -> Some(List.rev acc)
+            | (a,k)::rest ->
+                if Num.eq_num k fwd_zero then collect acc rest else
+                let (lo_opt, hi_opt) = fwd_pair_tbl_find tbl a in
+                (match lo_opt, hi_opt with
+                 | Some(lv,lth), Some(hv,hth)
+                   when Num.is_integer_num lv && Num.is_integer_num hv &&
+                        Num.eq_num lv fwd_zero &&
+                        (Num.eq_num hv fwd_one || Num.eq_num hv fwd_two) ->
+                     collect ((a,lth,hv,hth) :: acc) rest
+                 | _ -> None) in
+          (match collect [] others with
+           | None -> None
+           | Some small ->
+               let ncases = List.fold_left (fun acc (_,_,hv,_) ->
+                   Num.mult_num acc (Num.add_num hv fwd_one)) fwd_one small in
+               if List.length small > fwd_mask_max_split_atoms ||
+                  Num.lt_num (Num.num_of_int fwd_mask_max_cases) ncases
+               then None
+               else Some(th,form,ca,b,small))
+      | _ -> None) rows;;
+
+let fwd_mask_row_atoms xs =
+  List.fold_left (fun acc (a,_) ->
+      if List.exists (aconv a) acc then acc else a :: acc) [] xs;;
+
+let fwd_mask_bound_ths tbl atoms pinned =
+  List.concat (List.map (fun a ->
+      if List.exists (aconv a) pinned then [] else
+      let (lo_opt, hi_opt) = fwd_pair_tbl_find tbl a in
+      (match lo_opt with Some(_,th) -> [th] | None -> []) @
+      (match hi_opt with Some(_,th) -> [th] | None -> [])) atoms);;
+
+let fwd_mask_leaf rows tbl row_th xs goal assumptions =
+  let pinned = List.map (fun (a,_,_) -> a) assumptions in
+  let bths = fwd_mask_bound_ths tbl (fwd_mask_row_atoms xs) pinned in
+  let ass_ths = List.map (fun (_,_,h) -> h) assumptions in
+  let ths = (row_th :: bths) @ ass_ths in
+  let proved =
+    if List.length ths <= fwd_int_arith_guard_limit then
+      (try
+         let imp = fwd_prove_imps "fwd_mask_value_case" ths goal in
+         Some (List.fold_left (fun acc h -> MP acc h) imp ths)
+       with Failure _ -> None)
+    else None in
+  match proved with
+  | Some th -> th
+  | None ->
+      if assumptions = [] then failwith "FWD_MASK_UNPROVEN" else
+      let assignment = List.map (fun (a,v,_) -> (a,v)) assumptions in
+      (match fwd_pair_refute_assignment rows tbl assignment with
+       | Some rth ->
+           let fth =
+             List.fold_left (fun acc (_,_,h) -> MP acc h) rth assumptions in
+           CONTR goal fth
+       | None -> failwith "FWD_MASK_UNPROVEN");;
+
+let fwd_mask_prove_cases rows tbl row_th xs goal small =
+  let rec build idx assumptions =
+    if idx = List.length small then
+      fwd_mask_leaf rows tbl row_th xs goal assumptions
+    else
+      let (a, lo_th, hv, hi_th) = List.nth small idx in
+      let branch v =
+        let eq_tm = mk_eq(a, fwd_mask_lit (Num.num_of_int v)) in
+        let h = ASSUME eq_tm in
+        build (idx + 1) (assumptions @ [(a, Num.num_of_int v, h)]) in
+      if Num.eq_num hv fwd_one then begin
+        let disj = MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lo_th hi_th) in
+        DISJ_CASES disj (branch 0) (branch 1)
+      end else begin
+        let disj = MP (SPEC a FWD_INT_SMALL2_CASES) (CONJ lo_th hi_th) in
+        let t0 = branch 0 in
+        let t1 = branch 1 in
+        let t2 = branch 2 in
+        let a1 = mk_eq(a, fwd_mask_lit (Num.num_of_int 1)) in
+        let a2 = mk_eq(a, fwd_mask_lit (Num.num_of_int 2)) in
+        let hd12 = ASSUME (mk_disj(a1, a2)) in
+        let t12 = DISJ_CASES hd12 t1 t2 in
+        DISJ_CASES disj t0 t12
+      end in
+  build 0 [];;
+
+let fwd_mask_try_polarity rows tbl row_th form ca b small bits reverse w entries =
+  let xs = fst form in
+  let B = fwd_pow2 bits in
+  let bm1 = Num.sub_num B fwd_one in
+  let p = if reverse then mk_neg b else b in
+  let mv_base = fwd_mask_norm_th
+      (SPEC p (INST_TYPE [bridge_finty bits,`:N`] FWD_VAL_WORD_MASK)) in
+  let (mv, mvr) =
+    if not reverse then
+      let (_, r) = dest_eq (concl mv_base) in (mv_base, r)
+    else begin
+      let mv1 = CONV_RULE (RAND_CONV (REWRITE_CONV[FWD_BITVAL_NOT])) mv_base in
+      let rhs1 = rand (concl mv1) in
+      let target = mk_binop `(-):int->int->int` (bridge_int_lit bm1)
+          (mk_binop bridge_int_mul_tm (bridge_int_lit bm1) ca) in
+      let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in
+      (TRANS mv1 heq, target)
+    end in
+  let (mvl, _) = dest_eq (concl mv) in
+  let mask_word_lem = match fwd_mask_val_word mvl with
+    | Some mw -> mw
+    | None -> failwith "FWD_MASK_VALUE_SHAPE" in
+  fwd_mask_debug "mv ok";
+  let va = fwd_mask_val_atom bits w in
+  let goal_tm = mk_eq(va, mvr) in
+  let goal_th = fwd_mask_prove_cases rows tbl row_th xs goal_tm small in
+  fwd_mask_debug "goal_th ok";
+  let val_w = fwd_mask_val_term bits w in
+  let val_mw = fwd_mask_val_term bits mask_word_lem in
+  let val_eq = TRANS goal_th (SYM mv) in
+  let num_iff = ISPECL [val_w; val_mw] INT_OF_NUM_EQ in
+  let num_eq =
+    try EQ_MP num_iff val_eq
+    with Failure s ->
+      if fwd_mask_debug_enabled () then
+        fwd_mask_debug (Printf.sprintf
+            "num_eq fail s=%s\n  val_eq=%s\n  iff=%s" s
+            (string_of_term (concl val_eq)) (string_of_term (concl num_iff)));
+      failwith "FWD_MASK_NUM_EQ" in
+  let word_iff = ISPECL [w; mask_word_lem] VAL_EQ in
+  let word_eq =
+    try EQ_MP word_iff num_eq
+    with Failure s ->
+      if fwd_mask_debug_enabled () then
+        fwd_mask_debug (Printf.sprintf
+            "word_eq fail s=%s\n  num_eq=%s\n  iff=%s" s
+            (string_of_term (concl num_eq)) (string_of_term (concl word_iff)));
+      failwith "FWD_MASK_WORD_EQ" in
+  fwd_mask_debug "word_eq ok";
+  let value_row = match fwd_mask_row_of_th goal_th with
+    | Some r -> r
+    | None -> failwith "FWD_MASK_VALUE_ROW" in
+  let and_rows = List.map (fun (aK,k,left) ->
+      if not (Num.lt_num k B) then failwith "FWD_MASK_CONST_RANGE" else
+      let lem0 = INST_TYPE [bridge_finty bits,`:N`]
+          (if left then FWD_MASK_AND_WORD else FWD_MASK_AND_WORD_SYM) in
+      let lem = fwd_mask_norm_th (SPECL [p; w; mk_numeral k] lem0) in
+      let (ant,_) = dest_imp (concl lem) in
+      let (side, eqprem) = dest_conj ant in
+      let side_th = fwd_mask_prove_num_side side in
+      if not (aconv eqprem (concl word_eq)) then
+        failwith "FWD_MASK_WORD_EQ" else
+      let and_th = MP lem (CONJ side_th word_eq) in
+      let (alhs,_) = dest_eq (concl and_th) in
+      if not (aconv alhs aK) then failwith "FWD_MASK_AND_ATOM" else
+      let and_th = if reverse then begin
+          let and1 = CONV_RULE (RAND_CONV (REWRITE_CONV[FWD_BITVAL_NOT])) and_th in
+          let rhs1 = rand (concl and1) in
+          let target = mk_binop `(-):int->int->int` (bridge_int_lit k)
+              (mk_binop bridge_int_mul_tm (bridge_int_lit k) ca) in
+          let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in
+          TRANS and1 heq
+        end else and_th in
+      match fwd_mask_row_of_th and_th with
+      | Some r -> r
+      | None -> failwith "FWD_MASK_AND_ROW") entries in
+  fwd_mask_debug "and_rows ok";
+  value_row :: and_rows;;
+
+let fwd_mask_infer_rows_raw ?(max_derived = fwd_mask_max_derived)
+    rows tbl bad_atoms =
+  if max_derived <= 0 then [] else
+  try
+    let existing = List.map snd rows in
+    let derived = ref [] in
+    let is_dup form =
+      List.exists (fun f -> fwd_elim_forms_proportional f form) existing ||
+      List.exists (fun (_,f) -> fwd_elim_forms_proportional f form) !derived in
+    let add_row (th,form) =
+      if List.length !derived < max_derived && not (is_dup form) then
+        derived := (th,form) :: !derived in
+    let groups = ref [] in
+    List.iter (fun a ->
+        match fwd_mask_val_word a with
+        | Some wand ->
+            (match fwd_mask_word_and_parts wand with
+             | Some(k,w,left) ->
+                 let rec upd = function
+                   | [] -> [(w,[(a,k,left)])]
+                   | (w0,es)::rest when aconv w0 w ->
+                       (w0, es @ [(a,k,left)]) :: rest
+                   | g::rest -> g :: upd rest in
+                 groups := upd !groups
+             | None -> ())
+        | None -> ()) bad_atoms;
+    if fwd_mask_debug_enabled () then
+      fwd_mask_debug (Printf.sprintf "bad=%d groups=%d atoms=[%s]"
+          (List.length bad_atoms) (List.length !groups)
+          (String.concat "; " (List.map string_of_term bad_atoms)));
+    List.iter (fun (w, entries) ->
+        let bits = bridge_word_width (type_of w) in
+        let B = fwd_pow2 bits in
+        let entries = List.filter (fun (_,k,_) -> Num.lt_num k B) entries in
+        fwd_mask_debug (Printf.sprintf "word bits=%d entries=%d total=%d"
+            bits (List.length entries) (List.length !groups));
+        if entries <> [] && List.length !derived < max_derived then begin
+          let va = fwd_mask_val_atom bits w in
+          let cands = fwd_mask_row_candidates bits va tbl rows in
+          fwd_mask_debug (Printf.sprintf "row_candidates=%d"
+              (List.length cands));
+          let added_before = List.length !derived in
+          let rec try_cands = function
+            | [] -> ()
+            | (row_th, form, ca, b, small) :: rest ->
+                if List.length !derived > added_before then ()
+                else begin
+                  let attempt reverse =
+                    try
+                      let new_rows =
+                        fwd_mask_try_polarity rows tbl row_th form ca b small
+                          bits reverse w entries in
+                      fwd_mask_debug (Printf.sprintf
+                          "polarity reverse=%b rows=%d" reverse
+                          (List.length new_rows));
+                      List.iter add_row new_rows
+                    with Failure s ->
+                      fwd_mask_debug (Printf.sprintf
+                          "polarity reverse=%b failed: %s" reverse s) in
+                  attempt false;
+                  if List.length !derived = added_before then attempt true;
+                  if List.length !derived = added_before then try_cands rest
+                end in
+          try_cands cands
+        end) !groups;
+    List.rev !derived
+  with Failure s ->
+    fwd_mask_debug ("raw failure: " ^ s);
+    [];;
+
+let fwd_mask_infer_rows ?(max_derived = fwd_mask_max_derived)
+    rows tbl bad_atoms =
+  let t0 = Sys.time () in
+  let res = fwd_mask_infer_rows_raw ~max_derived rows tbl bad_atoms in
+  fwd_stat_call "mask_infer" (Sys.time () -. t0) (List.length res);
+  res;;
+
 (* END FWD_WORD_STANDALONE *)
 
 let FWD_OF_NUM_ADD = prove
@@ -7657,8 +8025,16 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                              !rows_acc !tbl_ref atoms pnum) in
                    infer_facts_left :=
                      max 0 (remaining () - List.length forced_inferred);
+                   let mask_inferred =
+                     if remaining () <= 0 then [] else
+                       safe (fun () ->
+                           fwd_mask_infer_rows ~max_derived:(remaining ())
+                             !rows_acc !tbl_ref bad_atoms) in
+                   infer_facts_left :=
+                     max 0 (remaining () - List.length mask_inferred);
                    let combined =
-                     pair_inferred @ cross_inferred @ forced_inferred in
+                     pair_inferred @ cross_inferred @ forced_inferred @
+                     mask_inferred in
                    let pair_rows =
                      List.fold_left (fun acc (th,form) ->
                          if List.exists (fun (_,f) ->

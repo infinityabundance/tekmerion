@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=97 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: markers=1721 out=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384.json
+tomont_memory_diagnosis: peak_marker=bridge:solve_residual:1 rss_kb=1106900 gc_live_words=36404461 gc_heap_words=63207223 unique_nodes=256 total_nodes=427 sharing_ratio=1.667969
+tomont_memory_diagnosis: tree_counters=outer_branches=134 branch_completions=88 split_nodes=0 max_binary_atoms_per_branch=0
+tomont_memory_diagnosis: verdict_checked=False run_rc=5
+cap.sh: group=556709 rc=1 sampled_group_peak_rss_kb=1163436 max_process_vmhwm_kb=1106900 elapsed_s=3017.751

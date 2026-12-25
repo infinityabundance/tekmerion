@@ -7,6 +7,29 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-25
 
+T11.138/T11.139.10 meaning-based mask inference (working tree; receipt
+`research/receipts/t11_138_mask_semantics_p256.md`):
+
+- Production bridge infers `w=(2^64-1)c` (normal/reverse) masks from defining
+  rows and bounds with bounded small-atom splits, adds `word_and`/value rows via
+  `FWD_MASK_AND_WORD` and re-solves at unchanged `fwd_split_limit=4`; generic,
+  no name/literal special cases; offline Rust mirror and new test/driver checks
+  (bridge selftest 440 checks; 21 targeted Rust tests pass).
+- `tomont_p256` dump: 3 residual atoms + `carry_s107`, 4 decision cases, both
+  goals hold. `x86.bignum_tomont_p256` emitted tactic kernel-closes
+  (`===CLOSED===`, `subgoals=0`, unsupported row => `Residual`,
+  `verified_close=false`; coverage unchanged 279/898).
+- Private routines: `dev_real_p384`, `x86_p384`, `p521` checked; `tomont_p384`
+  timed out at the 3000 s inner budget after 134 branches / 88 completions.
+  `x86.bignum_cmul_p256` retried under 16G: `capped_at_16G` (rc=134, state
+  saved; not retried at a higher cap).
+- 279 accepted rows re-emitted `rc=0` and byte-identical to frozen
+  `results_frozen_898.tsv` (279/279); AMONTSQR admission still refused
+  `not-official-accepted` (279/898, no sanctioned ledger writer).
+- Refrozen `research/sealed/frozen.json` sha256 `84842fda…` (bridge
+  `3854d6a4…`; release `emit` `2f46e532…`, `emit_x86` `493b5262…`); no sealed
+  target probed or spent, held-out `x86.bignum_tomont_p384_alt` untouched.
+
 T11.139 owner-decision fix (working tree; receipt
 `research/receipts/t11_138_mulx_adcx_and_amontsqr.md`):
 

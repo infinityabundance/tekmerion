@@ -1,0 +1,272 @@
+{
+  "authority": "offline meaning-based mask inference mirror of tools/bridge_fwd_mont.ml fwd_mask_infer_rows over a read-only committed branch dump; diagnostic only, not a kernel verdict",
+  "both_goals_hold": true,
+  "candidate_modulus": "115792089210356248762697446949407573530086143415290314195533631308867097853951",
+  "decision_atoms": [
+    {
+      "atom": 9,
+      "name": "&(bitval carry_s113)"
+    },
+    {
+      "atom": 60,
+      "name": "&(bitval carry_s93)"
+    },
+    {
+      "atom": 176,
+      "name": "&(val sum_s94)"
+    },
+    {
+      "atom": 5,
+      "name": "&(bitval carry_s107)"
+    }
+  ],
+  "derived_rows": [
+    {
+      "origin": "derived:mask_value:sum_s107:normal",
+      "row": {
+        "constant": "0",
+        "terms": [
+          {
+            "atom": 120,
+            "coefficient": "1",
+            "name": "&(val sum_s107)"
+          },
+          {
+            "atom": 5,
+            "coefficient": "-18446744073709551615",
+            "name": "&(bitval carry_s107)"
+          }
+        ]
+      }
+    },
+    {
+      "origin": "derived:mask_and:sum_s107:atom179",
+      "row": {
+        "constant": "0",
+        "terms": [
+          {
+            "atom": 179,
+            "coefficient": "1",
+            "name": "&(val (word_and (word 18446744069414584321) sum_s107))"
+          },
+          {
+            "atom": 5,
+            "coefficient": "-18446744069414584321",
+            "name": "&(bitval carry_s107)"
+          }
+        ]
+      }
+    },
+    {
+      "origin": "derived:mask_and:sum_s107:atom180",
+      "row": {
+        "constant": "0",
+        "terms": [
+          {
+            "atom": 180,
+            "coefficient": "1",
+            "name": "&(val (word_and (word 4294967295) sum_s107))"
+          },
+          {
+            "atom": 5,
+            "coefficient": "-4294967295",
+            "name": "&(bitval carry_s107)"
+          }
+        ]
+      }
+    }
+  ],
+  "leftover_bad_atoms": [
+    {
+      "atom": 9,
+      "name": "&(bitval carry_s113)"
+    },
+    {
+      "atom": 60,
+      "name": "&(bitval carry_s93)"
+    },
+    {
+      "atom": 176,
+      "name": "&(val sum_s94)"
+    }
+  ],
+  "leftover_bad_atoms_count": 3,
+  "mask_carry_atoms": [
+    {
+      "atom": 5,
+      "name": "&(bitval carry_s107)"
+    }
+  ],
+  "mask_facts": [
+    {
+      "base": "18446744073709551616",
+      "bits": 64,
+      "carry_atom": {
+        "atom": 5,
+        "name": "&(bitval carry_s107)"
+      },
+      "constants": [
+        {
+          "atom": {
+            "atom": 179,
+            "name": "&(val (word_and (word 18446744069414584321) sum_s107))"
+          },
+          "constant": "18446744069414584321"
+        },
+        {
+          "atom": {
+            "atom": 180,
+            "name": "&(val (word_and (word 4294967295) sum_s107))"
+          },
+          "constant": "4294967295"
+        }
+      ],
+      "polarity": "normal",
+      "word_atom": {
+        "atom": 120,
+        "name": "&(val sum_s107)"
+      },
+      "word_key": "sum_s107"
+    }
+  ],
+  "mode": "mask_semantics",
+  "schema": "tekmerion.branch-mask-semantics-experiment/1",
+  "source": {
+    "bytes": 31450,
+    "file": "research/receipts/t11_138_mulx_adcx_and_amontsqr_measurements/tomont_p256_refusal_dump.txt",
+    "sha256": "d23dea1c489419c6d2284a629350d2934b7df1b22b4472fa709e9b1238fcb827"
+  },
+  "surviving_case_count": 4,
+  "surviving_cases": [
+    {
+      "values": [
+        {
+          "atom": {
+            "atom": 9,
+            "name": "&(bitval carry_s113)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 60,
+            "name": "&(bitval carry_s93)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 176,
+            "name": "&(val sum_s94)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 5,
+            "name": "&(bitval carry_s107)"
+          },
+          "value": 0
+        }
+      ]
+    },
+    {
+      "values": [
+        {
+          "atom": {
+            "atom": 9,
+            "name": "&(bitval carry_s113)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 60,
+            "name": "&(bitval carry_s93)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 176,
+            "name": "&(val sum_s94)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 5,
+            "name": "&(bitval carry_s107)"
+          },
+          "value": 1
+        }
+      ]
+    },
+    {
+      "values": [
+        {
+          "atom": {
+            "atom": 9,
+            "name": "&(bitval carry_s113)"
+          },
+          "value": 1
+        },
+        {
+          "atom": {
+            "atom": 60,
+            "name": "&(bitval carry_s93)"
+          },
+          "value": 1
+        },
+        {
+          "atom": {
+            "atom": 176,
+            "name": "&(val sum_s94)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 5,
+            "name": "&(bitval carry_s107)"
+          },
+          "value": 1
+        }
+      ]
+    },
+    {
+      "values": [
+        {
+          "atom": {
+            "atom": 9,
+            "name": "&(bitval carry_s113)"
+          },
+          "value": 1
+        },
+        {
+          "atom": {
+            "atom": 60,
+            "name": "&(bitval carry_s93)"
+          },
+          "value": 0
+        },
+        {
+          "atom": {
+            "atom": 176,
+            "name": "&(val sum_s94)"
+          },
+          "value": 1
+        },
+        {
+          "atom": {
+            "atom": 5,
+            "name": "&(bitval carry_s107)"
+          },
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "word_and_goals_hold": true,
+  "word_relation_goal_holds": true
+}

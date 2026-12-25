@@ -1,0 +1,26 @@
+cap.sh: preflight memory available_gb=94 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/cmul_p256_cap/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=44 total=351
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/cmul_p256_cap/emitted.tactic mode=answer task=x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT entry=0 last=41 neg=false accumulate=[3, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18, 19, 21, 22, 23, 24, 25, 27, 28, 29, 33, 34, 36, 38, 40] bytes=417615
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/cmul_p256_cap/emitted.tactic bytes=417615 sha256=402362d8f94e9de5b651ee9cfad0ee97c98863849a4b3814a59090ba6886fd2a
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=a8d3b5a472ac47da8741fbd567910a9560f3decf09770c263cea96ec58ca71f5
+CAPTURE_ATTEMPT_ID=6013f7832ad233ece50c54f80ffdb9a0d36dc34dc5c3b6c44ebce0182e3fa4e7
+=== capture exit rc=134 ===
+CAPTURE_OUTCOME={"outcome":"ProcessFailed","problem":"a8d3b5a472ac47da8741fbd567910a9560f3decf09770c263cea96ec58ca71f5","attempt":"6013f7832ad233ece50c54f80ffdb9a0d36dc34dc5c3b6c44ebce0182e3fa4e7","reason":"capture exited 134"}
+EMITTED_SUBGOALS=unknown reason=the capture process failed (ProcessFailed)
+cap.sh: group=1009141 rc=22 sampled_group_peak_rss_kb=16532904 max_process_vmhwm_kb=16493004 elapsed_s=381.867

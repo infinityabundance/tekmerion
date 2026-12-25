@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 117,
+    "active": 118,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2072,
+    "open": 2073,
     "open_backlog": 1955,
-    "todo": 1750,
-    "total": 3658
+    "todo": 1751,
+    "total": 3659
   },
   "duplicate_ids": [
     "A1",
@@ -13822,7 +13822,22 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Withdraw the p384 preregistration unspent.** Mark `research/sealed/x86_bignum_tomont_p384/preregistration.json` `withdrawn_unspent` + withdrawal record; preserve immutable..."
+      "title": "(P0) Withdraw the p384 preregistration unspent.** Mark prereg `withdrawn_unspent` + record; preserve immutable fields; never open/probe/spend. *Acceptance:* withdrawn file + rec..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.10",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_138_mask_semantics_p256.md"
+      ],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits, add via `FWD_MASK_AN..."
     },
     {
       "acceptance_present": true,
@@ -13835,7 +13850,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Bind and admit the two AMONTSQR rows.** Bind expected statement + object for `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` and `x86.bignum_montsqr_p256_alt..."
+      "title": "(P0) Bind and admit the two AMONTSQR rows.** Bind expected/object for both `AMONTSQR_P256_ALT` rows (arm+x86); sanctioned checked admission only; never hand-edit coverage/ledger..."
     },
     {
       "acceptance_present": true,
@@ -13848,7 +13863,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only (no special case; premise deps kept; `fwd_split_limit=4`); unit test; confirm re-emitted `x86.bi..."
+      "title": "(P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only; unit test; confirm re-emitted p256 covers every `mulx`. *Acceptance:* code/tests + re-emit + re..."
     },
     {
       "acceptance_present": true,
@@ -13874,7 +13889,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Missing-equation refusal before the kernel.** Any multiply/add/subtract step producing no equation is refused by name (distinct from split-limit); generic + tests + diagnos..."
+      "title": "(P0) Missing-equation refusal before the kernel.** Any product/add/sub step without an equation is refused by name (distinct from split-limit); generic + tests. *Acceptance:* co..."
     },
     {
       "acceptance_present": true,
@@ -13887,7 +13902,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Private dev fixtures only + tests. *Acceptance:* fixtures/tests + receipt."
+      "title": "(P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Dev fixtures + tests. *Acceptance:* fixtures/tests + receipt."
     },
     {
       "acceptance_present": true,
@@ -13900,7 +13915,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg pinned to new engine revision for `x86.bignum_tomont_p384`, awaiting ow..."
+      "title": "(P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg for `x86.bignum_tomont_p384`, awaiting owner auth (no spend).** *Accept..."
     },
     {
       "acceptance_present": true,
@@ -13913,7 +13928,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Next leads.** Record `tomont_p521` `FWD_WORD_OP_REFUSED` (`shld` suspected) and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* read-only evidence +..."
+      "title": "(P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* read-only evidence + receipt."
     },
     {
       "acceptance_present": true,
@@ -13928,7 +13943,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Execution-level Python prevention.** Committed shim dir where `python`/`python3` exit nonzero; selftest + activation docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/sel..."
+      "title": "(P0) Execution-level Python prevention.** Committed shim dir refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt...."
     },
     {
       "acceptance_present": false,

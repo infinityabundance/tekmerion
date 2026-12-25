@@ -1,0 +1,15 @@
+cap_rss.sh: WARNING: inherited RLIMIT_AS=16777216 is active; cgroup memory.max is not the sole memory limit (invoke cap_rss.sh standalone or via tools/cap.sh --no-rlimit)
+cap.sh: TIMEOUT after 3000s; process group 558095 signalled (TERM then KILL)
+attempts=1 final=1 outcome=incomplete hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=124 adjudicator_rc=None status=failed reason=kernel-exit-124 switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/capture/verdict.attempt1.transcript sha256=ae56cc2d5835b0a8a38c4e124adfb71eb021c8441f8a6c332632fd52f08d93c1 failure_class=process_failure message_bytes=451 message_lines=4
+attempts=1 final=1 outcome=incomplete hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=124 adjudicator_rc=None status=failed reason=kernel-exit-124 switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/capture/verdict.attempt1.transcript sha256=ae56cc2d5835b0a8a38c4e124adfb71eb021c8441f8a6c332632fd52f08d93c1 failure_class=process_failure message_bytes=451 message_lines=4
+attempt_ledger: OK
+answer=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/prof.answer sha256=08e99926c4c6bc2f6edc846f76bf563426b759c6333d92edc8c64f4fd23e78ce
+attempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/capture/attempt-ledger.json
+exec_ctor_attempts=1
+===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0 attempts=1 manual_switch=0 hand_choice_count=0
+attempts=1 final=1 outcome=refused hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=124 adjudicator_rc=1 status=failed reason=adjudicator-rejected-rc-1 switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/capture/verdict.attempt1.transcript sha256=ae56cc2d5835b0a8a38c4e124adfb71eb021c8441f8a6c332632fd52f08d93c1 failure_class=process_failure message_bytes=451 message_lines=4
+sealed: REFUSED: adjudicator rejected the capture (adjudicator rc=1, kernel rc=124)
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p556985-i46660773.scope rss_cap_bytes=17179869184 rss_cap=16G rc=5 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=1166856192 memory.peak_kb=1139508 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_mask_work/tomont_p384/rss-samples.jsonl rss_samples=3018 rss_sampler_rc=0 decision=none rlimit_as=16777216
