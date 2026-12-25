@@ -1,0 +1,11 @@
+accepted_rows=279
+identity_confirmed=167
+identity_confirmed_mismatches=0
+freshly_kernel_checked=112
+fresh_kernel_checked_clean_hyp0_frees0_mask123=112
+fresh_kernel_missing=0
+fresh_kernel_failures=0
+total_accounted=279
+lost=0
+note_23_of_112 = "23 identity_match='-' rows had frozen bytes equal to committed current-emission emitted_sha256 and answer.fed, but no observations/<slug>/emitted.answer file; included in the 112 fresh checks per the brief"
+note_89_of_112 = "89 identity_match='no' rows had freshly emitted bytes differing from the committed accepted bytes; all 89 kernel-check clean on frozen 0a443748"

@@ -1,0 +1,3 @@
+67	accepted_112	x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT	x86	sealed	5	18	6G	58	unknown		attempts=2 final=2 outcome=refused hand_choice_count=0	cap.sh: group=1355414 rc=0 sampled_group_peak_rss_kb=305992 max_process_vmhwm_kb=305992 elapsed_s=55.491	Failed after (user) CPU time of 7.50000000025e-05: Failure("X86_CONV: can't find `bytes_loaded .. .. bignum_demont_p384_tmc` from ths")
+68	accepted_112	x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT	x86	sealed	1	18	6G	0	build_failed				sealed: COMPILE FAILED
+70	accepted_112	x86.bignum_double_p25519.BIGNUM_DOUBLE_P25519_CORRECT	x86	sealed	1	18	6G	7	build_failed				sealed: LINK FAILED

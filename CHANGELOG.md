@@ -613,6 +613,7 @@ sealed or blind result.
 
 ## [Unreleased]
 
+- **T11.138 279 accepted-row regression kernel accounting, 13 unsupported emitted-row kernel checks, and `x86.bignum_tomont_p384` preregistration (2026-12-25; receipt [`t11_138_279_regression_kernel_and_13_unsupported.md`](research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md)).** `AGENTS.md` §13.5 now says every accepted row still checks (currently 279). Baseline `3446a71c` sweep rerun from inside its own worktree (bridge sha256 `1f07c903…`, 219,704 B) corrects the earlier 292-identical claim: **288 emitted answers identical + 4 different** (the four `x86.bignum_tomont_{p256,p256_alt,p384_alt,p521}` rows inlining `BRIDGE_FWD_MONT_REF_TAC`), 606 refusals identical, 0 outcome changes. Of 279 accepted rows, **167** answers are byte-exact accepted bytes (current-emission `emitted_sha256` = `answer.fed` = observation `emitted.answer`; 0 mismatches) and **112** were freshly kernel-checked on frozen `0a443748` one at a time: all 112 `CheckedVerdict ... hyp=0 frees=0 mask=[1, 2, 3]` with matching answer digests, 0 lost. The 13 unsupported emitted rows were kernel-checked with `capture_emitted` (no expected/artifact bindings exist; x86 retried with the documented core constructor): `arm`/`x86.bignum_montsqr_p256_alt` kernel-closed residual 0 (no admission), nine established tactic failures (`x86.bignum_tomont_p384_alt` `FWD_SPLIT_LIMIT` 87 atoms; `tomont_p521` `FWD_WORD_OP_REFUSED`; `x86.bignum_cmul_p256` already-spent `BRIDGE_CMUL_TAC` failure), two compile `mmlemma`/`swlemma` obstructions, three `cmul_*_alt` `capped_at_3G` (not retried). `research/sealed/x86_bignum_tomont_p384/preregistration.json` is pinned to `0a443748` and awaits owner authorization (no spend/probe). Kernel-check caps were 2–10G because host memory was below the 16G preflight (16G refused at available 33G); the receipt discloses this and one accidental `python3 --version` probe. Coverage unchanged (279/898).
 - **T11.138 full read-only 898-row regression corpus and capability profile
   (2026-12-25; receipt
   [`t11_138_regression_corpus_and_capability_profile.md`](research/receipts/t11_138_regression_corpus_and_capability_profile.md)).**
@@ -630,7 +631,7 @@ sealed or blind result.
   Full 279-row fresh kernel replay blocked (~35.4 s/row, ~2.7 h; Python banned;
   xcii34 needs locked proof prefixes), so literal `898/898` checked is not met,
   the `x86.bignum_tomont_p384` preregistration was **not** written, and no
-  spend or protected probe occurred. Coverage unchanged (279/898).
+  spend or protected probe occurred. Coverage unchanged (279/898). **Correction (2026-12-25):** see the `t11_138_279_regression_kernel_and_13_unsupported.md` bullet above: the own-worktree baseline rerun gives 288 same + 4 bridge-inlined diffs (not 292 identical), the 279 accepted rows are fully accounted (167 byte-exact + 112 fresh kernel-checked), and the `x86.bignum_tomont_p384` preregistration is written and awaits owner authorization.
 
 ### Development-only arithmetic closure and width lemmas (2026-12-23)
 

@@ -1,0 +1,131 @@
+{
+  "schema": "tekmerion.preregistration.v1",
+  "status": "awaiting_owner_authorization",
+  "generated_for": "T11.138.11 (step 4) — written after the 279-row accepted regression kernel gate passed on frozen 0a443748; STOP for owner authorization (no probe, no spend)",
+  "generated_at_utc": "2026-12-25T07:15:37Z",
+  "target": {
+    "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "arch": "x86",
+    "family": "p384",
+    "op": "tomont",
+    "operation_class": "forward_montgomery_conversion",
+    "query_shape_class": "forward_montgomery_conversion",
+    "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+    "limb_count": 6,
+    "modulus_class": {
+      "modulus_bits": 384,
+      "modulus_symbol": "p_384",
+      "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+      "residue_bit_length": 129,
+      "residue_class": "multi_limb",
+      "word_boundary_mersenne": false
+    },
+    "active_reserve_file": "research/axis-a/sealed-reserve.json",
+    "active_reserve_file_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+    "active_reserve_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+    "active_reserve_size": 32,
+    "already_spent": false,
+    "protected_probe_performed": false
+  },
+  "frozen_engine_pin": {
+    "kind": "commit-sha",
+    "commit": "0a443748f21f7694a530960fdd9003ef7e769155",
+    "short": "0a443748",
+    "worktree": "/tmp/tekmerion-frozen-0a443748",
+    "engine_binaries": {
+      "emit": {
+        "path": "target/debug/emit",
+        "profile": "debug",
+        "sha256": "f602997eb2d038335dd528db8463f88d78eb25172c1eaaa4ccb89c6eb04949a1"
+      },
+      "emit_x86": {
+        "path": "target/debug/emit_x86",
+        "profile": "debug",
+        "sha256": "aa6547dd44829cc888aab60d06e73b22cdcf2ca1f7e809926ecf98abfbca99cd"
+      }
+    },
+    "adjudicator": {
+      "path": "target/debug/adjudicate",
+      "sha256": "e71dbbe9b6f1733abe9183d44d10509ffd909ad9546e0d780597f1b5a29163d4"
+    },
+    "capture_outcome": {
+      "path": "target/debug/capture_outcome",
+      "sha256": "34e2292e4b47063a5e1786e50bd660aa669d5beeea0e5326b67bf3c216608736"
+    },
+    "source_and_input_digests": {
+      "src/tools/emit.rs": "459646aace44e621bfcd130a1678d850bac2ff480ab9435405f0d5ce6576af91",
+      "tools/bridge_fwd_mont.ml": "84e9ffb2d85bace0f0d878b382b2df217c2ce4e363bde88caf7f930861fa5669",
+      "tools/sealed_capture.sh": "2896a6e8d1562324066a2697944c97de09827523c8330c8d485ab5a33fd6dc18",
+      "tools/capture_emitted.sh": "444ba8652f5e72a5775ec8639351ff6a453b0d84d4549224c818101edb36dd28",
+      "tools/cap.sh": "d3e0a26f92a0a71ed40af6a9a062cbc93cf5e46fd8a23bf450b4f9842ac09cc1",
+      ".bench/problems.json": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+      "research/axis-a/expected-statements.csv": "7834c5238307eee28143c2a14e4d0736553c970c028e77795f3f298eec38e6b7",
+      "research/axis-a/artifact-bindings.csv": "b60ae1e3c07e12232fab94b6df21d117c5f35da5c79974d6547031ceda765067",
+      "research/axis-a/reserve-target-contracts-v4.json": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47",
+      "research/axis-a/coverage.csv": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+      "research/sealed/frozen.json": "c96dc657f2e1686aebb8296a86948b3911711df33625f87a22c6405ee79de86e"
+    }
+  },
+  "regression_gate": {
+    "satisfied": true,
+    "accepted_rows": 279,
+    "identity_confirmed_byte_exact": 167,
+    "freshly_kernel_checked": 112,
+    "fresh_kernel_checked_clean": 112,
+    "fresh_kernel_failures": 0,
+    "total_accounted": 279,
+    "lost": 0,
+    "receipt": "research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md",
+    "note": "Every accepted row still checks: 167 answers are byte-exact accepted bytes and 112 were freshly kernel-checked on frozen 0a443748 with CheckedVerdict hyp=0 frees=0 mask=[1,2,3]."
+  },
+  "attempt_budget": {
+    "max_attempts": 1,
+    "max_targets": 1,
+    "one_target_only": true,
+    "spent_targets_planned": [
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "stopping_rule": "Exactly one emission attempt with the frozen 0a443748 engine inside the sealed jail; only if an answer is emitted, exactly one cold kernel replay of that same target under the sealed-clean image. No retry, no second target, no modified target-specific constructor or routing after seeing the result; any refusal, residual, crash or cap is the recorded result and stops."
+  },
+  "execution_mode": {
+    "capture_mode": "cold",
+    "memory_cap": "16G",
+    "one_heavy_process_at_a_time": true,
+    "extra_modules": [],
+    "preloaded_mont_help": false,
+    "fork_server_used": false
+  },
+  "claim_class": "templated",
+  "claim_class_detail": "templated, not discovered: the constructor route is the templated forward-Montgomery route witnessed on private/development routines (arm.bignum_tomont_real_p384, x86.bignum_tomont_real_x86_p384 and the private tomont family); no algorithmic discovery claim is made and no coverage or admission claim is made unless the sanctioned protocol admits it.",
+  "blindness_check": {
+    "finding": "Not blind. The target id and the op token 'tomont' are publicly enumerated in research/axis-a/sealed-reserve.json, research/axis-a/reserve-target-contracts-v4.json and receipts.",
+    "needles": "the selected task id and the op token 'tomont'",
+    "selected_ops_named": [
+      "tomont"
+    ],
+    "selected_task_ids_named": [
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ]
+  },
+  "generator_exposure": {
+    "independently_constructed": false,
+    "read_upstream_source": false,
+    "disassembled_upstream_object": false,
+    "private_routines": [
+      "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+    ],
+    "statement": "The generator/constructor was written without reading or disassembling the upstream target source or object; the upstream proof file for the target was never read, listed or hashed. No protected target was probed for this preregistration."
+  },
+  "related_unsupported_observation": {
+    "note": "Among the 13 unsupported rows that emitted on frozen 0a443748, x86.bignum_tomont_p384_alt failed in its emitted answer tactic with FWD_SPLIT_LIMIT refusing to split 87 residual binary atoms (limit 4); x86.bignum_tomont_p256/alt failed with 17/34 residual binary atoms and x86.bignum_tomont_p521 with FWD_WORD_OP_REFUSED. No engine tuning on these rows (or on the alternate) was performed before the sealed spend.",
+    "evidence": "research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md"
+  },
+  "owner_authorization": {
+    "required": true,
+    "granted": false,
+    "note": "No spend, probe or cold kernel replay of x86.bignum_tomont_p384 was performed. This preregistration awaits explicit owner authorization. Preflight stamping, harness/guard manifests and an OTS proof are to be produced only under the authorized reserve protocol."
+  },
+  "no_spend_statement": "No protected target was probed, decoded, disassembled or spent in producing this preregistration; no protected proof file was read or opened."
+}

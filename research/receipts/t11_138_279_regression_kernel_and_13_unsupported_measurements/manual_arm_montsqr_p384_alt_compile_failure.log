@@ -1,0 +1,31 @@
+=== emitter ===
+$ emit --task arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT --mode answer --out /tmp/t11_138_kernel_check/wd/dbg_msq384/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=montgomery
+ROUTE_REASON reason=montgomery idiom=montgomery-word-carry op=sqr almost=true product=1..197 reduction=95..197 correction=198..213 rotation=None..None selects=6 interface="t + m*n = 0 (mod 2^64) per word with m = t0*n' (mod 2^64); 2^L*t = x*y (mod p), t < 2^L + p; correction selects t or t-p and the conclusion is the congruence"
+wrote /tmp/t11_138_kernel_check/wd/dbg_msq384/emitted.tactic mode=answer task=arm.bignum_montsqr_p384_alt.BIGNUM_AMONTSQR_P384_ALT_CORRECT accumulate=[7, 10, 13, 17, 20, 22, 24, 26, 28, 30, 32, 34, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 102, 103, 105, 106, 107, 108, 109, 110, 118, 119, 121, 122, 123, 124, 125, 126, 134, 135, 137, 138, 139, 140, 141, 142, 150, 151, 153, 154, 155, 156, 157, 158, 166, 167, 169, 170, 171, 172, 173, 174, 182, 183, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 199, 201, 203, 204, 205, 206, 207] bytes=5025
+emitted tactic: /tmp/t11_138_kernel_check/wd/dbg_msq384/emitted.tactic bytes=5025 sha256=4271695cec0989408ef77795e918b04bb457d3582dc95acf5e898858f6dfe11d
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=ac2760ed4a12b3ea98cdf47f9805a6932ecb1ffe2bdf1fab9fd73bacd99d5956
+CAPTURE_ATTEMPT_ID=4bba419f80ec98d9270d920dd1ded05d2185e120d0f3fe7198b7c579974ee161
+COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=17 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "capture.ml", line 47, characters 40-47:
+47 |   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN
+                                             ^^^^^^^
+Error: Unbound value mmlemma
+cap.sh: group=1721903 rc=2 sampled_group_peak_rss_kb=19084 max_process_vmhwm_kb=13156 elapsed_s=0.167

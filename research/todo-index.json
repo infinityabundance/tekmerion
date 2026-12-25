@@ -13687,7 +13687,9 @@
       "id": "T11.138.11",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md"
+      ],
       "section": "T11.138 \u2014 Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
       "source": "TODO.md",
       "status": "todo",

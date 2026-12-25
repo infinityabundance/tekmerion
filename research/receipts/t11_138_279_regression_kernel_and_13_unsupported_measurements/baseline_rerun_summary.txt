@@ -1,0 +1,24 @@
+baseline_commit=3446a71c
+baseline_worktree=/tmp/tekmerion-baseline-3446a71c
+baseline_emit_sha256=9488e84334d84fa1f617f8a0bafd9d0cad4b297f3d6a3bd56dca14d70300217b
+baseline_emit_x86_sha256=ea92bb6a6936d54d0063d67608a419241bdc3a3c8a312ae2767408c518065099
+baseline_bridge_fwd_mont_sha256=1f07c9037c1e1ed6bc9e20e8b223ee6a38eef5babfa8fdadba4d34b45b1ba70d
+baseline_bridge_fwd_mont_bytes=219704
+frozen_bridge_fwd_mont_sha256=84e9ffb2d85bace0f0d878b382b2df217c2ce4e363bde88caf7f930861fa5669
+frozen_bridge_fwd_mont_bytes=352082
+cwd_used=/tmp/tekmerion-baseline-3446a71c
+note="Earlier sweep ran emit from main-repo CWD; guard::repo_root() resolved to main, so baseline answers inlined the new 352082-byte bridge for the four BRIDGE_FWD_MONT_REF_TAC rows and appeared byte-identical to frozen. This rerun cd'd into the baseline worktree, so emit read the baseline 219704-byte bridge."
+baseline_rows=898
+baseline_emitted=292
+baseline_refused=606
+baseline_errored=0
+frozen_emitted=292
+frozen_refused=606
+frozen_errored=0
+emitted_outcome_changes=0
+emitted_same_sha=288
+emitted_diff_sha=4
+refused_same=606
+diff_rows="x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT, x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT, x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT, x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT"
+cap_line="cap.sh: preflight memory available_gb=33 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0"
+cap_group_line="cap.sh: group=898898 rc=0 sampled_group_peak_rss_kb=205252 max_process_vmhwm_kb=190812 elapsed_s=458.142"

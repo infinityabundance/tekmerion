@@ -270,7 +270,7 @@ Three populations are distinguished:
 
 - **development corpus** — the development agent has full access;
 - **regression corpus** — read-only for the agent; preserve established capabilities,
-  including 898/898;
+  including that every accepted row still checks (currently 279);
 - **blind corpus** — no agent access; periodically refreshed with fresh routines,
   incorrect implementations and unseen combinations.
 
