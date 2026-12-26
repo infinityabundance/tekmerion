@@ -41,7 +41,7 @@ derived in `research/doctrine-progress.json` from the cited committed files.
 |---|---|---|---|---|
 | **I1** | Never compute twice what can be snapshotted. | `src/tools/math_state_snapshot.rs` (nine-layer content-addressed snapshots, trust fence, branch/rollback/merge; decision 0017); `src/tools/mathematical_transaction.rs` (`StateSnapshot` isolation/verified restore); `src/tools/failed_construction_benchmark.rs` immutable theorem-list snapshot restore. | **prototype**: snapshots do not marshal HOL theorem values (decision 0017 forbids it) and are not yet wired into the production construction path. Measured: transaction restore 100/100 with zero node-delta, benchmark restore 100/100 with max abs delta 352 B. | `transactions.restore`, `transactions.snapshot_isolation`, `failed_construction.restore`; check mode requires the reported restore/isolation fields and consistency. |
 | **I2** | Never solve twice what can be canonicalised. | Canonical certificates and parsers in `src/tools/linear_bound_cert.rs`, `tools/sparse_linear_cert.rs`, `tools/incremental_dsfb.rs`; canonical JSON/manifest content addressing in `src/tools/evidence_store.rs` and `src/tools/math_state_snapshot.rs`; structural node identity in `src/tools/mathematical_transaction.rs`. | **prototype**: canonical certificate/JSON forms exist, but T11.118.11 certified proof-preserving canonicalisation and equivalence recognition remains open; hash/content identity is never assumed to imply semantic equality. | `compact_evidence`, `transactions.snapshot_isolation`; canonical identity must be backed by exact replay/certificate checking. |
-| **I3** | Never prove individually what can be generalised. | Bounded generic kernel rules in `tools/bridge_fwd_mont.ml` (carry rows, linear-combination certificate, CG rounding, bounded split, binary-force/carry aggregate; receipts `t11_126_1/.9/.10`); width-parametric lemmas (XCII.729); capability/primitive decomposition in `src/tools/coverage_frontier.rs`. | **prototype**: generic close stops on the 19th outer branch of development `tomont_p384` with `FWD_SPLIT_LIMIT` on 12 residual binary atoms (limit 4); T11.118.13 compositional width-parametric construction remains open; 619 of 898 tasks remain unsupported. | `open_blockers.fwd_mont_branch_19_residual_binary_atoms`, `coverage.unsupported`; blocker must report exact caps and fail-closed refusal. |
+| **I3** | Never prove individually what can be generalised. | Bounded generic kernel rules in `tools/bridge_fwd_mont.ml` (carry rows, linear-combination certificate, CG rounding, bounded split, binary-force/carry aggregate; receipts `t11_126_1/.9/.10`); width-parametric lemmas (XCII.729); capability/primitive decomposition in `src/tools/coverage_frontier.rs`. | **prototype**: generic close stops on the 19th outer branch of development `tomont_p384` with `FWD_SPLIT_LIMIT` on 12 residual binary atoms (limit 4); T11.118.13 compositional width-parametric construction remains open; 615 of 898 tasks remain unsupported. | `open_blockers.fwd_mont_branch_19_residual_binary_atoms`, `coverage.unsupported`; blocker must report exact caps and fail-closed refusal. |
 | **I4** | Never reconstruct what can be incrementally extended. | `tools/incremental_dsfb.rs` / `src/tools/incremental_dsfb_bench.rs` (incremental exact RREF, right-nullspace restriction, residual propagation, obstruction-directed candidate rejection; XCII.734); persistent DAG/map updates in `src/tools/mathematical_transaction.rs`; incremental re-checking in `src/tools/lemma_cache.rs`. | **prototype**: XCII.734 measured 5.777 ms vs 56.017 ms (9.70x), 3,715 vs 41,132 terms and 124 vs 1,534 row reductions on the longest fixture with identical certificate digests, but the engine is not wired into the production emitter. | `failed_construction.scaling`, `transactions.verified_commit`; report measured incremental gains only as prototype measurements until production-wired and matched. |
 | **I5** | Never expand what can be represented compactly. | Compact bounded linear certificates in `tools/bridge_fwd_mont.ml` (T11.123.9); compact obstruction records (bounded at 1,024 B) in `src/tools/mathematical_transaction.rs`; content-addressed compressed/deduplicated evidence in `src/tools/evidence_store.rs`; canonical multiplier/witness certificates in `src/tools/linear_bound_cert.rs`. | **prototype**: compact evidence measured 21.007816x overall (32 receipts, 50,524,301 B → 2,405,024 B), 23.761471x object compression and 1,966,080 B dedup savings; 45.942979x on the 192,182,696 B trace; stores remain out-of-band prototypes, and emitter symbolic expansion (T11.123.6) is open. | `compact_evidence.receipts`, `compact_evidence.huge`, `transactions.failure_rollback.uniform_obstruction`; evidence blobs must stay below 8 MiB and stores must report `within_commit_limit=true` and zero orphans. |
 | **I6** | Never retain what is mathematically dead. | Failure rollback/arenas/weak interning in `src/tools/mathematical_transaction.rs`; abandoned-state reclamation benchmark in `src/tools/failed_construction_benchmark.rs`; source-level bounded attempt-scoped caches in `tools/bridge.ml` (T11.126.14); attempt-scoped reference clearing in `tools/bridge_fwd_mont.ml` (T11.126.4). | **prototype** overall, though the bridge cache cleanup is source-wired: T11.126.14 measured aggregate cache entries 200 → 64, context terms 4 → 0, payload 32,552 B → 10,624 B, and exception/normal exit clears to zero. Emitter last-use dead-fact elimination and pebbling (T11.123.4/.11) remain open. | `failed_construction.scaling.slope_bytes_per_failure` (measured 0.000000 B/failure, live delta constant 64 B over N=1..10,000), `transactions.failure_rollback` (node/byte slopes 0.0), `failed_construction.restore`. |
@@ -109,8 +109,8 @@ baseline, or finds the proof-consultations log non-empty.
 
 Required tracked gates:
 
-- **Coverage/assurance:** official accepted 279/898 (31.07%), unsupported 619,
-  recorded failures/superseded 0/0; strict self-containment 246 accepted + 33
+- **Coverage/assurance:** official accepted 283/898 (31.51%), unsupported 615,
+  recorded failures/superseded 0/0; strict self-containment 250 accepted + 33
   pending repair (12 distinct unbound identifiers, 37 occurrences); post-lock
   clean-provenance self-contained 1; proof-consultations log 0 lines.
 - **Memory ladder:** pinned pre-programme completed baseline 404,275,200 B
@@ -133,14 +133,14 @@ Required tracked gates:
 - **Blockers:** forward-Montgomery 19th branch has 12 residual binary atoms
   (split limit 4), peak cgroup 1,233,027,072 B, checked=false, run_rc=5; the
   sub-gigabyte completed-proof target (threshold 1 GiB = 1,073,741,824 B) is not
-  met; 619 unsupported coverage rows and 33 pending strict-repair rows remain.
-- **Blob discipline:** committed report JSON is 45,525 B and Markdown 22,157 B
+  met; 615 unsupported coverage rows and 33 pending strict-repair rows remain.
+- **Blob discipline:** committed report JSON is 45,719 B and Markdown 22,247 B
   (both far below 8 MiB); every committed evidence blob stays below the 8 MiB
   hard limit.
 
 ## 6. Translation to strict admissions toward 898/898
 
-**898/898 is the objective; 279/898 is the current measured state.** Efficiency
+**898/898 is the objective; 283/898 is the current measured state.** Efficiency
 work does not add an accepted row by itself. The translation is:
 
 1. **Capability → constructor → row:** generic bounded certificates/generalised
@@ -156,7 +156,7 @@ work does not add an accepted row by itself. The translation is:
    attempt, without changing what counts as proof or importing prohibited
    knowledge.
 4. **Strict assurance grows separately:** repair of the 33 pending-repair rows
-   is a strict-admission action within the existing 279 accepted rows; growing
+   is a strict-admission action within the existing 283 accepted rows; growing
    the clean-provenance third headline (currently 1) is a provenance action;
    neither is substituted for official coverage and neither edits the
    historical ledger.

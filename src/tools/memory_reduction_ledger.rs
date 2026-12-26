@@ -617,13 +617,16 @@ pub fn build_report(root: &Path) -> Result<Json, LedgerError> {
         (
             "limitations",
             Json::Arr(
-                [
-                    "The ledger maps mechanisms and validates referenced paths; it does not integrate them into the production emitter or HOL verdict path.",
-                    "The anchored ladder is a set of arithmetic multiples of recorded completed-run peaks, not a claim that lower rungs were achieved.",
-                    "898/898 remains open: current committed figures are 279/898 accepted and 246/898 strict self-contained.",
+                vec![
+                    "The ledger maps mechanisms and validates referenced paths; it does not integrate them into the production emitter or HOL verdict path.".to_string(),
+                    "The anchored ladder is a set of arithmetic multiples of recorded completed-run peaks, not a claim that lower rungs were achieved.".to_string(),
+                    format!(
+                        "898/898 remains open: current committed figures are {}/{} accepted and {}/{} strict self-contained.",
+                        coverage.accepted, coverage.total, coverage.self_contained_rows, coverage.total
+                    ),
                 ]
-                .iter()
-                .map(|text| Json::Str((*text).to_string()))
+                .into_iter()
+                .map(Json::Str)
                 .collect(),
             ),
         ),

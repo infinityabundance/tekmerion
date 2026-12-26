@@ -577,7 +577,10 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                 ),
                 (
                     "routine_specific_proof_text",
-                    PValue::str("Sum of hand_choices.routine_specific_hand_authored_texts in the committed construction records, reported separately for the 7 official accepted records and the 5 dev-corpus records."),
+                    PValue::str(format!(
+                        "Sum of hand_choices.routine_specific_hand_authored_texts in the committed construction records, reported separately for the {} official accepted records and the {} dev-corpus records.",
+                        official_record_summary.records, dev_record_summary.records
+                    )),
                 ),
                 (
                     "general_certified_primitives",
@@ -851,7 +854,9 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
             PValue::obj(vec![
                 (
                     "target_coverage",
-                    PValue::str("898/898 official_accepted tasks (current 279/898)"),
+                    PValue::str(format!(
+                        "898/898 official_accepted tasks (current {accepted}/{total_tasks})"
+                    )),
                 ),
                 (
                     "L_math",
@@ -880,7 +885,10 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                         ),
                         (
                             "note",
-                            PValue::str("Only 7 of 279 accepted rows have a committed construction record, so this is not a full-corpus count."),
+                            PValue::str(format!(
+                                "Only {} of {accepted} accepted rows have a committed construction record, so this is not a full-corpus count.",
+                                official_record_summary.records
+                            )),
                         ),
                     ]),
                 ),
@@ -963,13 +971,22 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
         (
             "limitations",
             PValue::Arr(vec![
-                PValue::str("Supported obligations are the 279 official_accepted rows; the 898 target is the full benchmark denominator."),
-                PValue::str("Specialised construction rules are the 81 named templates in template-provenance.json, not every hand-authored line or proof step."),
-                PValue::str("Routine-specific proof text is inventoried only for the 7 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record."),
+                PValue::str(format!(
+                    "Supported obligations are the {accepted} official_accepted rows; the 898 target is the full benchmark denominator."
+                )),
+                PValue::str(format!(
+                    "Specialised construction rules are the {templates_total} named templates in template-provenance.json, not every hand-authored line or proof step."
+                )),
+                PValue::str(format!(
+                    "Routine-specific proof text is inventoried only for the {} official accepted construction records and {} dev-corpus records; the remaining accepted rows have no committed construction record.",
+                    official_record_summary.records, dev_record_summary.records
+                )),
                 PValue::str("General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted."),
                 PValue::str("Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows."),
                 PValue::str("Private-corpus success is 5/5 over committed dev-corpus construction records only; success outside the sealed/private corpus remains 0 and no independent unfamiliar-population or external-generalisation claim is made."),
-                PValue::str("Strictly admissible coverage is the committed self-containment status (246/898) and is separate from the 279/898 historical accepted ledger."),
+                PValue::str(format!(
+                    "Strictly admissible coverage is the committed self-containment status ({self_contained_rows}/{total_tasks}) and is separate from the {accepted}/898 historical accepted ledger."
+                )),
             ]),
         ),
     ]))

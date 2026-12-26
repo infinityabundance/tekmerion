@@ -276,7 +276,7 @@ fn sampled_mutation_sample_fixture_and_bad_check() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(
         stdout(&out),
-        "sampled_mutation: sample check OK rows=48 population=246 strata=35\n"
+        "sampled_mutation: sample check OK rows=48 population=250 strata=36\n"
     );
 
     // `sample` reproduces the committed bytes.
@@ -324,7 +324,7 @@ fn sampled_mutation_run_check_matches_committed_evidence() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(
         stdout(&out),
-        "sampled_mutation: run check OK sample=48 instruction=293/309 statement=96/96\n"
+        "sampled_mutation: run check OK sample=48 instruction=481/500 statement=96/96\n"
     );
     let _ = fs::remove_dir_all(&tmp);
 }

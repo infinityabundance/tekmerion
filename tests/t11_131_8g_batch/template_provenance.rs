@@ -249,7 +249,7 @@ fn committed_row_view_counts_and_separation() {
         counts,
         &["rows_by_template_origin_exposure_summary"],
     ));
-    assert!(!summary_counts.contains_key("unknown-needs-review"));
+    assert_eq!(summary_counts.get("unknown-needs-review"), Some(&2));
     let by_template = pv_path(&doc, &["accepted_rows_by_template"])
         .as_obj()
         .unwrap();
@@ -281,8 +281,9 @@ fn committed_row_view_counts_and_separation() {
             pv_bool(row, &["strict_admission_eligible"]),
             status == "self_contained"
         );
-        let expected_relation = if pv_str(row, &["construction_receipt_timestamp"]) < lock_timestamp
-        {
+        let expected_relation = if pv_str(row, &["construction_receipt_timestamp"]) == "unknown" {
+            "unknown"
+        } else if pv_str(row, &["construction_receipt_timestamp"]) < lock_timestamp {
             "pre-lock"
         } else {
             "post-lock"
@@ -315,6 +316,14 @@ fn committed_row_view_counts_and_separation() {
                 .map(|v| v.as_str().unwrap_or("").to_string())
                 .collect();
             assert_eq!(tag_classes, row_classes);
+        } else if pv_str(row, &["origin_resolution"]) == "unresolved" {
+            let oc = pv_path(row, &["origin_classification"]);
+            assert_eq!(pv_str(oc, &["status"]), "unresolved");
+            assert!(!pv_str(oc, &["unresolved_reason"]).is_empty());
+            assert_eq!(
+                pv_str(row, &["template_origin_exposure_summary"]),
+                "unknown-needs-review"
+            );
         } else {
             assert_eq!(
                 pv_str(row, &["origin_resolution"]),
@@ -418,14 +427,22 @@ fn unmatched_route_classification_spot_checks() {
     assert!(
         pv_str(r, &["origin_classification", "human_proof_consulted"]).contains("exposure=unknown")
     );
-    let needs_review = pv_arr(&doc, &["rows"])
+    let mut needs_review: Vec<String> = pv_arr(&doc, &["rows"])
         .iter()
         .filter(|row| {
             pv_arr(row, &["template_ids"]).is_empty()
                 && pv_str(row, &["template_origin_exposure_summary"]) == "unknown-needs-review"
         })
-        .count();
-    assert_eq!(needs_review, 0);
+        .map(|row| pv_str(row, &["task"]).to_string())
+        .collect();
+    needs_review.sort();
+    assert_eq!(
+        needs_review,
+        vec![
+            "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT".to_string(),
+            "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT".to_string(),
+        ]
+    );
 }
 
 #[test]
@@ -487,6 +504,18 @@ fn source_tags_schema_and_construction_records() {
     assert!(!records.is_empty());
     for path in records {
         let record = parse_pv_file(&path);
+        let task = pv_str(&record, &["task"]).to_string();
+        let row = row_by_task(&rows_doc, &task);
+        if pv_arr(row, &["template_ids"]).is_empty() {
+            // An unresolved row has no matched template tags; the schema
+            // requires a non-empty templates array whenever the tag exists, so
+            // the honest state is to omit template_provenance.
+            assert!(
+                record.get("template_provenance").is_none(),
+                "{task}: unresolved construction record must not carry template_provenance"
+            );
+            continue;
+        }
         let tag = pv_path(&record, &["template_provenance"]);
         assert_eq!(pv_str(tag, &["schema"]), tp::CONSTRUCTION_TAG_SCHEMA);
         assert_eq!(pv_str(tag, &["map"]), tp::MAP_JSON_REL);

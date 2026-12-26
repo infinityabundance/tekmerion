@@ -306,9 +306,11 @@ pub fn build_dashboard_ext(
     map.insert("schema".into(), Json::Str(COVERAGE_SCHEMA.to_string()));
     map.insert(
         "baseline".into(),
-        Json::Str(
-            "279/898 official_accepted from research/axis-a/coverage-summary.json".to_string(),
-        ),
+        Json::Str(format!(
+            "{}/{} official_accepted from research/axis-a/coverage-summary.json",
+            summary_accepted.unwrap_or(row_accepted),
+            summary_total.unwrap_or(row_total)
+        )),
     );
     let mut inputs = BTreeMap::new();
     inputs.insert("coverage_csv".into(), file_identity(&csv_path, &csv_bytes));
@@ -998,7 +1000,7 @@ mod tests {
     }
 
     #[test]
-    fn repo_dashboard_matches_baseline_279_of_898() {
+    fn repo_dashboard_matches_current_baseline_of_898() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
         let dashboard = build_dashboard(repo, &CoverageFilters::default(), false, true, None)
             .expect("dashboard");

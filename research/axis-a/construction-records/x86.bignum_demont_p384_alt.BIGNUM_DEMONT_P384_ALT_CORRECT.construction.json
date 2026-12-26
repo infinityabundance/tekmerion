@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
+      "sha256": "056fb452803b46c35acf1d9a614a21d39f051e2ad8c230e8b246739216081a0e",
       "role": "the general decoded x86 Montgomery-reduction shift-cancel constructor (XCII.667)"
     },
     {
@@ -259,7 +259,7 @@
   "template_provenance": {
     "schema": "tekmerion.template-provenance-tag/1",
     "map": "research/axis-a/template-provenance.json",
-    "map_sha256": "b5101113f287e1ba9bb5a8f9eb8b00d8e96d6b12e54e9876e91e54741ef41ecb",
+    "map_sha256": "71f9d9dc65624bd5c25985b7b9db4746d8d02a9fcd3df7f713070a5113358105",
     "templates": [
       {
         "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE",

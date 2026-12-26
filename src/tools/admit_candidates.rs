@@ -42,17 +42,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use crate::tools::admission_lifecycle as lifecycle;
 use crate::tools::answer_self_containment;
 use crate::tools::csv;
+use crate::tools::current_evidence;
+use crate::tools::evidence_construction;
+use crate::tools::evidence_metrics as metrics;
+use crate::tools::evidence_util as eu;
 use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
+use std::time::Instant;
 
 pub const VERDICT_RECEIPT_REL: &str = "research/receipts/t11_138_admission_verdicts.csv";
 pub const TRANSACTION_REL: &str = "research/receipts/t11_138_admission_transaction.json";
 pub const RECORDS_DIR_REL: &str = "research/receipts/t11_138_admission_records";
-pub const CONSTRUCTION_RECEIPT_REL: &str =
-    "research/receipts/t11_138_admission_and_p384_regression.md";
+pub const CONSTRUCTION_RECEIPT_REL: &str = "research/receipts/t11_139_admission_lifecycle.md";
 pub const SCHEMA: &str = "tekmerion.sanctioned-admission-transaction/v1";
 pub const RECORD_SCHEMA: &str = "tekmerion.sanctioned-admission-record/v1";
 
@@ -630,10 +635,12 @@ fn emit_answer(
     statement: &Path,
     out_a: &Path,
     out_b: &Path,
-) -> Result<(String, Vec<String>), String> {
-    let (_name, emitter, _sha) = frozen_emitter(root, arch)?;
+) -> Result<(String, Vec<String>, String, String, String), String> {
+    let (_name, emitter, emitter_sha) = frozen_emitter(root, arch)?;
+    let emitter_rel = relative_to(root, &emitter);
     let mut routes = Vec::new();
     let mut digests = Vec::new();
+    let mut command = String::new();
     for out in [out_a, out_b] {
         let args = vec![
             "--task".to_string(),
@@ -647,6 +654,16 @@ fn emit_answer(
             "--query".to_string(),
             statement.to_string_lossy().into_owned(),
         ];
+        if command.is_empty() {
+            command = format!(
+                "{} --task {} --mode answer --out {} --object {} --query {}",
+                emitter_rel,
+                task,
+                relative_to(root, out),
+                relative_to(root, object),
+                relative_to(root, statement)
+            );
+        }
         let (rc, text) = run_captured(&emitter, &args, root)?;
         if rc != 0 {
             return Err(format!("emitter-refused:rc={rc}:{}", text.trim()));
@@ -670,7 +687,7 @@ fn emit_answer(
     if !routes.iter().any(|l| l.starts_with("ROUTE_SELECTION ")) {
         return Err("emitter-route-selection-missing".to_string());
     }
-    Ok((digests.remove(0), routes))
+    Ok((digests.remove(0), routes, emitter_rel, emitter_sha, command))
 }
 
 fn provenance_evidence(root: &Path) -> Result<Json, Vec<String>> {
@@ -934,6 +951,56 @@ struct CandidateContext {
     library_dir: PathBuf,
 }
 
+#[derive(Clone)]
+struct StagedCandidate {
+    task: String,
+    arch: String,
+    base: String,
+    theorem: String,
+    slug: String,
+    op: String,
+    family: String,
+    solver: String,
+    object_actual: PathBuf,
+    object_rel: String,
+    object_sha: String,
+    statement_actual: PathBuf,
+    statement_file_sha: String,
+    expected_statement_sha: String,
+    statement_source: String,
+    answer_actual: PathBuf,
+    answer_sha: String,
+    answer_bytes: Vec<u8>,
+    capture_workdir: PathBuf,
+    capture_log_path: PathBuf,
+    capture_log_text: String,
+    capture_elapsed_s: f64,
+    adjudicator_actual: PathBuf,
+    emitter_command: String,
+    emitter_rel: String,
+    emitter_sha: String,
+    staged_expected_row: Option<String>,
+    staged_artifact_row: Option<String>,
+}
+
+struct PreparedUpdate {
+    expected_text: String,
+    artifacts_text: String,
+    coverage_text: String,
+    summary_text: String,
+    replay_text: String,
+    audit_text: String,
+    emission_text: String,
+    dimensions_text: String,
+    keys_text: String,
+    verdict_text: String,
+    transaction: Json,
+    files: Vec<(String, Vec<u8>)>,
+    staged_expected_rows: usize,
+    staged_artifact_rows: usize,
+    admitted_tasks: Vec<String>,
+}
+
 struct CandidateOutcome {
     task: String,
     arch: String,
@@ -946,6 +1013,7 @@ struct CandidateOutcome {
     answer_bytes: Option<Vec<u8>>,
     statement_bytes: Option<Vec<u8>>,
     answer_sha: Option<String>,
+    staged: Option<StagedCandidate>,
 }
 
 fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> CandidateOutcome {
@@ -957,6 +1025,8 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
     let mut answer_bytes = None;
     let mut statement_bytes = None;
     let mut answer_sha_out = None;
+    let mut staged_candidate: Option<StagedCandidate> = None;
+    let mut capture_context: Option<(PathBuf, PathBuf, String, f64)> = None;
 
     let (arch, base, theorem) = match task_parts(task) {
         Ok(parts) => parts,
@@ -973,6 +1043,7 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
                 answer_bytes,
                 statement_bytes,
                 answer_sha: answer_sha_out,
+                staged: None,
             }
         }
     };
@@ -1199,14 +1270,20 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
     let mut answer_path = None;
     let mut emitted_answer_sha = String::new();
     let mut route_lines: Vec<String> = Vec::new();
+    let mut emitter_rel_out = String::new();
+    let mut emitter_sha_out = String::new();
+    let mut emitter_command_out = String::new();
     if statement_path.is_file() {
         if let Some(object) = &object_path {
             let out_a = slug_dir.join("emitted.answer");
             let out_b = slug_dir.join("emitted.answer.second");
             match emit_answer(root, task, arch, object, &statement_path, &out_a, &out_b) {
-                Ok((digest, routes)) => {
+                Ok((digest, routes, emitter_rel, emitter_sha, command)) => {
                     emitted_answer_sha = digest;
                     route_lines = routes;
+                    emitter_rel_out = emitter_rel;
+                    emitter_sha_out = emitter_sha;
+                    emitter_command_out = command;
                     answer_path = Some(out_a);
                 }
                 Err(error) => reasons.push(error),
@@ -1318,9 +1395,17 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
                 "--workdir".to_string(),
                 capture_workdir.to_string_lossy().into_owned(),
             ];
+            let capture_started = Instant::now();
             match run_captured(&cap_tool, &args, root) {
                 Ok((rc, text)) => {
+                    let capture_elapsed = capture_started.elapsed().as_secs_f64();
                     let _ = fs::write(slug_dir.join("capture.out"), &text);
+                    capture_context = Some((
+                        capture_workdir.clone(),
+                        slug_dir.join("capture.out"),
+                        text.clone(),
+                        capture_elapsed,
+                    ));
                     let expected_for_verdict = if derived_expected.is_empty() {
                         recorded_expected.clone()
                     } else {
@@ -1434,15 +1519,57 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
         }
     }
 
-    // Established admission-evidence cycle artifacts (historical re_adjudicate /
-    // evidence_dimensions requirements).
-    let existing_admission_problems = if emitted_answer_sha.is_empty() {
-        vec!["existing-admission:emitted-answer-unavailable".to_string()]
-    } else {
-        existing_admission_requirements(root, task, arch, base, theorem, &emitted_answer_sha)
-    };
-    for problem in &existing_admission_problems {
-        reasons.push(problem.clone());
+    // The seven admission-evidence records are generated and validated in
+    // `finalize_staged_evidence`; here we keep only the raw capture facts.
+    let existing_admission_problems: Vec<String> = Vec::new();
+    if emitted_answer_sha.is_empty() {
+        reasons.push("existing-admission:emitted-answer-unavailable".to_string());
+    } else if reasons.is_empty() {
+        if let (
+            Some(answer),
+            Some(object),
+            Some((capture_workdir, capture_log_path, capture_log_text, capture_elapsed_s)),
+        ) = (&answer_path, &object_path, &capture_context)
+        {
+            let statement_file_sha = statement_sha
+                .clone()
+                .unwrap_or_else(|| sha256_file(&statement_path).unwrap_or_default());
+            let expected_for_stage = if derived_expected.is_empty() {
+                recorded_expected.clone()
+            } else {
+                derived_expected.clone()
+            };
+            staged_candidate = Some(StagedCandidate {
+                task: task.to_string(),
+                arch: arch.to_string(),
+                base: base.to_string(),
+                theorem: theorem.to_string(),
+                slug: slug.clone(),
+                op: op.clone(),
+                family: family.clone(),
+                solver: solver.to_string(),
+                object_actual: object.clone(),
+                object_rel: object_rel.clone(),
+                object_sha: object_sha.clone(),
+                statement_actual: statement_path.clone(),
+                statement_file_sha,
+                expected_statement_sha: expected_for_stage,
+                statement_source: format!(".bench/problems.json#{task}.query"),
+                answer_actual: answer.clone(),
+                answer_sha: emitted_answer_sha.clone(),
+                answer_bytes: answer_bytes.clone().unwrap_or_default(),
+                capture_workdir: capture_workdir.clone(),
+                capture_log_path: capture_log_path.clone(),
+                capture_log_text: capture_log_text.clone(),
+                capture_elapsed_s: *capture_elapsed_s,
+                adjudicator_actual: root.join("target/debug/adjudicate"),
+                emitter_command: emitter_command_out.clone(),
+                emitter_rel: emitter_rel_out.clone(),
+                emitter_sha: emitter_sha_out.clone(),
+                staged_expected_row: staged_expected_row.clone(),
+                staged_artifact_row: staged_artifact_row.clone(),
+            });
+        }
     }
 
     if reasons.is_empty() {
@@ -1566,7 +1693,863 @@ fn check_candidate(root: &Path, task: &str, ctx: &CandidateContext) -> Candidate
         answer_bytes,
         statement_bytes,
         answer_sha: answer_sha_out,
+        staged: staged_candidate,
     }
+}
+
+fn parse_csv_map_text(text: &str) -> Result<BTreeMap<String, BTreeMap<String, String>>, String> {
+    let rows = csv::parse_dicts(text)?;
+    let mut map = BTreeMap::new();
+    for row in rows {
+        if let Some(task) = row.get("task") {
+            map.insert(task.clone(), row);
+        }
+    }
+    Ok(map)
+}
+
+fn git_head_full(root: &Path) -> Result<String, String> {
+    let output = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(root)
+        .output()
+        .map_err(|error| format!("git-head: {error}"))?;
+    if !output.status.success() {
+        return Err("git-head:rev-parse-failed".into());
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
+fn staged_coverage_line(staged: &StagedCandidate) -> String {
+    format_coverage_row(
+        &staged.task,
+        &staged.arch,
+        &staged.op,
+        &staged.family,
+        "official_accepted",
+        if staged.solver.is_empty() {
+            "solver-free"
+        } else {
+            &staged.solver
+        },
+        "structural",
+        &format!("generated:{CONSTRUCTION_RECEIPT_REL}"),
+    )
+}
+
+fn build_replay_row(staged: &StagedCandidate) -> Json {
+    Json::object([
+        ("task", Json::Str(staged.task.clone())),
+        ("arch", Json::Str(staged.arch.clone())),
+        ("status", Json::Str("PASS".into())),
+        ("axiom_mask_ids", Json::array([Json::Int(1), Json::Int(2), Json::Int(3)])),
+        ("axiom_mask_standard", Json::Bool(true)),
+        ("extra_axiom_ids", Json::array(Vec::<Json>::new())),
+        ("nhyps", Json::Int(0)),
+        ("nfrees", Json::Int(0)),
+        ("session_registry_size", Json::Int(3)),
+        ("session_axioms_count", Json::Int(3)),
+        ("wall_s_task_local", Json::Null),
+        ("estimate_xcii21_prove_s", Json::Null),
+        ("chunk", Json::Str(format!("t11_139_{}", staged.arch))),
+        (
+            "defining_upstream_file",
+            Json::Str(format!(
+                ".bench/s2n-bignum/{}/proofs/{}.ml",
+                staged.arch, staged.base
+            )),
+        ),
+        (
+            "benchmark_template",
+            Json::Str(format!("ml_files/{}/{}.ml", staged.arch, staged.base)),
+        ),
+        ("answer_sha256", Json::Str(staged.answer_sha.clone())),
+        (
+            "capture_transcript_sha256",
+            Json::Str(sha256::hex(staged.capture_log_text.as_bytes())),
+        ),
+        ("identity", Json::Str("sealed-capture-admission".into())),
+        (
+            "method",
+            Json::Str(
+                "no-prefix sealed capture over the genuine X25 prelude; the upstream target proof is reachable=no read=no (not on the load path); the fresh CheckedVerdict reports hyp=0 frees=0 mask=[1,2,3]"
+                    .into(),
+            ),
+        ),
+        ("admission_receipt", Json::Str(CONSTRUCTION_RECEIPT_REL.into())),
+        (
+            "construction",
+            Json::Str(format!("generated:{CONSTRUCTION_RECEIPT_REL}")),
+        ),
+    ])
+}
+
+fn append_fields_row(text: &mut String, fields: &[String]) {
+    if !text.ends_with('\n') {
+        let terminator = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        text.push_str(terminator);
+    }
+    let terminator = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let escaped: Vec<String> = fields.iter().map(|f| csv::escape_field(f)).collect();
+    text.push_str(&escaped.join(","));
+    text.push_str(terminator);
+}
+
+fn write_staged_file(workdir: &Path, rel: &str, bytes: &[u8]) {
+    let path = workdir.join("staged").join(rel);
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let _ = fs::write(path, bytes);
+}
+
+fn finalize_staged_evidence(
+    root: &Path,
+    workdir: &Path,
+    outcomes: &mut [CandidateOutcome],
+    cap: &str,
+    timeout_s: i64,
+) -> Result<Option<PreparedUpdate>, String> {
+    let staged_indices: Vec<usize> = outcomes
+        .iter()
+        .enumerate()
+        .filter(|(_, outcome)| outcome.staged.is_some())
+        .map(|(index, _)| index)
+        .collect();
+    if staged_indices.is_empty() {
+        return Ok(None);
+    }
+    let base_expected = fs::read_to_string(root.join("research/axis-a/expected-statements.csv"))
+        .unwrap_or_default();
+    let base_artifacts = fs::read_to_string(root.join("research/axis-a/artifact-bindings.csv"))
+        .map_err(|error| format!("artifact-bindings unreadable: {error}"))?;
+    let base_coverage = fs::read_to_string(root.join("research/axis-a/coverage.csv"))
+        .map_err(|error| format!("coverage unreadable: {error}"))?;
+    let base_summary = fs::read_to_string(root.join("research/axis-a/coverage-summary.json"))
+        .map_err(|error| format!("summary unreadable: {error}"))?;
+    let base_emission =
+        fs::read_to_string(root.join("research/axis-a/current-emission.csv")).unwrap_or_default();
+    let base_dimensions = fs::read_to_string(root.join("research/axis-a/evidence-dimensions.csv"))
+        .map_err(|error| format!("evidence-dimensions unreadable: {error}"))?;
+    let base_keys = fs::read_to_string(root.join("research/axis-a/evidence-keys.csv"))
+        .map_err(|error| format!("evidence-keys unreadable: {error}"))?;
+    let base_replay =
+        fs::read_to_string(root.join("research/receipts/xcii25-dependency-closed-replay.json"))
+            .map_err(|error| format!("replay unreadable: {error}"))?;
+    let mut new_expected = base_expected.clone();
+    let mut staged_expected_rows = 0usize;
+    let mut new_artifacts = base_artifacts.clone();
+    let mut staged_artifact_rows = 0usize;
+    for index in &staged_indices {
+        let staged = outcomes[*index].staged.as_ref().unwrap();
+        if let Some(row) = &staged.staged_expected_row {
+            new_expected = append_csv_row(&new_expected, row);
+            staged_expected_rows += 1;
+        }
+        if let Some(row) = &staged.staged_artifact_row {
+            new_artifacts = append_csv_row(&new_artifacts, row);
+            staged_artifact_rows += 1;
+        }
+    }
+    let expected_map = parse_csv_map_text(&new_expected)?;
+    let artifacts_map = parse_csv_map_text(&new_artifacts)?;
+    let mut new_coverage = base_coverage.clone();
+    for index in &staged_indices {
+        let staged = outcomes[*index].staged.as_ref().unwrap();
+        let line = staged_coverage_line(staged);
+        new_coverage = replace_coverage_row(&new_coverage, &staged.task, &line)
+            .map_err(|error| format!("{error}:{}", staged.task))?;
+    }
+    let mut replay_rows: Vec<Json> = Vec::new();
+    for index in &staged_indices {
+        let staged = outcomes[*index].staged.as_ref().unwrap();
+        replay_rows.push(build_replay_row(staged));
+    }
+    let repo_head = git_head_full(root)?;
+    let extensions_rows = replay_rows.clone();
+    let extension = Json::object([
+        ("receipt", Json::Str(CONSTRUCTION_RECEIPT_REL.into())),
+        ("repo_branch", Json::Str("staging".into())),
+        ("repo_head", Json::Str(repo_head)),
+        (
+            "question",
+            Json::Str(
+                "Do the frozen-emitter answers for the sanctioned admission candidates close in the genuine no-prefix stamped kernel session with hyp=0, frees=0 and axiom mask [1,2,3]?"
+                    .into(),
+            ),
+        ),
+        ("tasks", Json::Int(replay_rows.len() as i64)),
+        ("closed", Json::Int(replay_rows.len() as i64)),
+        ("passes", Json::Int(replay_rows.len() as i64)),
+        (
+            "method",
+            Json::Str(
+                "each fresh CheckedVerdict is produced by the sanctioned admission sealed capture over the genuine X25 prelude; the upstream target proof is not on the load path (reachable=no read=no); rows are appended to top-level rows and mirrored here"
+                    .into(),
+            ),
+        ),
+        ("rows", Json::array(extensions_rows)),
+        (
+            "note",
+            Json::Str(
+                "T11.139.14 sanctioned admission lifecycle under decisions 0042 and 0043; historical rows are byte-preserved"
+                    .into(),
+            ),
+        ),
+    ]);
+    let replay_text =
+        lifecycle::append_replay_rows_and_extension(&base_replay, &replay_rows, &extension)?;
+    let parsed_replay = json::parse_exact(replay_text.as_bytes())?;
+    let (replay_map, _events, rejections) = current_evidence::resolve(&parsed_replay);
+    if !rejections.is_empty() {
+        return Err(format!(
+            "replay-resolver-rejected:{}",
+            rejections
+                .iter()
+                .take(5)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    let replay_digest = sha256::hex(replay_text.as_bytes());
+    let (audit_doc, audit_text) =
+        lifecycle::build_audit_document(root, &replay_text, &new_coverage)?;
+    let audit_map: BTreeMap<String, Json> = audit_doc
+        .get("tasks")
+        .and_then(Json::as_array)
+        .map(|rows| {
+            rows.iter()
+                .filter_map(|row| row.get_str("task").map(|t| (t.to_string(), row.clone())))
+                .collect()
+        })
+        .unwrap_or_default();
+    let ctx = eu::EvidenceContext::new(root.to_path_buf());
+    let source_identity = metrics::emitter_source_identity(&ctx);
+    let mut all_files: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut dimension_rows: Vec<Vec<String>> = Vec::new();
+    let mut key_rows: Vec<Vec<String>> = Vec::new();
+    let mut emission_rows: Vec<BTreeMap<String, String>> = Vec::new();
+    let mut task_records: Vec<Json> = Vec::new();
+    let mut admitted_tasks: Vec<String> = Vec::new();
+    for (position, index) in staged_indices.iter().enumerate() {
+        let staged = outcomes[*index].staged.clone().unwrap();
+        let task = staged.task.clone();
+        let mut stage_problems: Vec<String> = Vec::new();
+        let audit_row = audit_map.get(&task).cloned().unwrap_or(Json::Null);
+        if audit_row.get_str("task").is_none() {
+            stage_problems
+                .push("existing-admission:audit-identity-row-missing-or-answer-mismatch".into());
+        } else if audit_row
+            .get_str("answer_sha256")
+            .map(|s| s.trim().to_ascii_lowercase())
+            .as_deref()
+            != Some(staged.answer_sha.as_str())
+        {
+            stage_problems.push("existing-admission:audit-identity-row-answer-mismatch".into());
+        }
+        let audit_answer = audit_row
+            .get_str("answer_sha256")
+            .unwrap_or(&staged.answer_sha)
+            .to_string();
+        let emission_result = lifecycle::build_emission_row(&lifecycle::EmissionRowInput {
+            root,
+            task: &task,
+            emitted_sha: &staged.answer_sha,
+            audit_sha: &audit_answer,
+            command: &staged.emitter_command,
+            emitter_rel: &staged.emitter_rel,
+            emitter_sha: &staged.emitter_sha,
+        });
+        let emission_row = match emission_result {
+            Ok(row) => {
+                if row.get("matches").map(String::as_str) != Some("yes") {
+                    stage_problems.push(
+                        "existing-admission:current-emission-row-does-not-bind-emitted-answer:matches=no"
+                            .into(),
+                    );
+                }
+                emission_rows.push(row.clone());
+                row
+            }
+            Err(error) => {
+                stage_problems.push(format!(
+                    "existing-admission:current-emission-row-missing:{error}"
+                ));
+                BTreeMap::new()
+            }
+        };
+        let construction_rel = format!(
+            "research/axis-a/construction-records/{}.construction.json",
+            task
+        );
+        let mut construction_entry: Option<evidence_construction::ConstructionEntry> = None;
+        let solver_label = if staged.solver.is_empty() {
+            "solver-free"
+        } else {
+            staged.solver.as_str()
+        };
+        match lifecycle::build_construction_record(
+            root,
+            &lifecycle::ConstructionInputs {
+                task: &task,
+                arch: &staged.arch,
+                theorem: &staged.theorem,
+                object_rel: &staged.object_rel,
+                object_sha: &staged.object_sha,
+                statement_source: &staged.statement_source,
+                statement_file_sha: &staged.statement_file_sha,
+                expected_conclusion_sha: &staged.expected_statement_sha,
+                answer_sha: &staged.answer_sha,
+                answer_bytes: staged.answer_bytes.len() as i64,
+                solver_label,
+                receipt_rel: CONSTRUCTION_RECEIPT_REL,
+            },
+        ) {
+            Ok(record) => {
+                let text = lifecycle::json_pretty(&record);
+                let sha = sha256::hex(text.as_bytes());
+                let record_path = root.join(&construction_rel);
+                let problems = lifecycle::validate_construction_record(root, &record, &record_path);
+                if !problems.is_empty() {
+                    for problem in problems {
+                        stage_problems.push(format!(
+                            "existing-admission:construction-record-invalid:{problem}"
+                        ));
+                    }
+                } else {
+                    construction_entry = Some(evidence_construction::ConstructionEntry {
+                        record: record.clone(),
+                        path: construction_rel.clone(),
+                        sha256: sha.clone(),
+                    });
+                }
+                all_files.push((construction_rel.clone(), text.into_bytes()));
+            }
+            Err(error) => stage_problems.push(format!(
+                "existing-admission:construction-record-missing:{error}"
+            )),
+        }
+        // decision 0042: locked_not_consulted text provenance
+        let mut text_provenance_summary = Json::Null;
+        let mut text_provenance_file: Option<(String, Vec<u8>)> = None;
+        if lifecycle::has_measured_provenance(root, &task) {
+            text_provenance_summary = Json::object([(
+                "status",
+                Json::Str("measured-token-lcs-present-in-xcii22-audit".into()),
+            )]);
+        } else {
+            let manifest_path = staged.capture_workdir.join("manifest.txt");
+            let manifest_text = fs::read_to_string(&manifest_path).unwrap_or_default();
+            let manifest_rel = format!(
+                "research/axis-a/observations/{}/run/manifest.txt",
+                staged.slug
+            );
+            let provenance_value = format!("generated:{CONSTRUCTION_RECEIPT_REL}");
+            let extra_evidence = vec![(
+                "decision-0002".to_string(),
+                lifecycle::DECISION_0002_REL.to_string(),
+                String::new(),
+            )];
+            match lifecycle::build_locked_not_consulted(
+                root,
+                &task,
+                &staged.arch,
+                &provenance_value,
+                &manifest_rel,
+                &manifest_text,
+                &extra_evidence,
+            ) {
+                Ok(record) => {
+                    let problems = lifecycle::validate_locked_not_consulted(
+                        root,
+                        &task,
+                        &staged.arch,
+                        &record,
+                        Some(&manifest_text),
+                    );
+                    for problem in problems {
+                        stage_problems.push(problem);
+                    }
+                    let text = lifecycle::json_pretty(&record);
+                    let path_rel = format!(
+                        "{}/{}.json",
+                        lifecycle::TEXT_PROVENANCE_DIR_REL,
+                        staged.slug
+                    );
+                    text_provenance_summary = Json::object([
+                        ("path", Json::Str(path_rel.clone())),
+                        ("sha256", Json::Str(sha256::hex(text.as_bytes()))),
+                        (
+                            "status",
+                            Json::Str(lifecycle::LOCKED_NOT_CONSULTED_STATUS.into()),
+                        ),
+                        (
+                            "measurement",
+                            Json::Str(lifecycle::NOT_MEASURED_LABEL.into()),
+                        ),
+                        ("overlap", Json::Null),
+                        ("record", record),
+                    ]);
+                    text_provenance_file = Some((path_rel, text.into_bytes()));
+                }
+                Err(error) => {
+                    if error.starts_with(lifecycle::TEXT_PROVENANCE_REFUSAL) {
+                        stage_problems.push(error);
+                    } else {
+                        stage_problems
+                            .push(format!("{}:{error}", lifecycle::TEXT_PROVENANCE_REFUSAL));
+                    }
+                }
+            }
+        }
+        if let Some(file) = text_provenance_file {
+            all_files.push(file);
+        }
+        // decision 0043: externally produced isolated official-evaluator receipt
+        let mut historically_accepted = false;
+        let mut historically_reason = String::new();
+        let mut evaluator_summary = Json::Null;
+        match lifecycle::validate_official_evaluator_receipt(root, &task, &staged.answer_sha) {
+            Ok(receipt) => {
+                historically_accepted = true;
+                let receipt_path = lifecycle::official_eval_receipt_path(root, &staged.slug);
+                evaluator_summary = Json::object([
+                    ("status", Json::Str("OK".into())),
+                    ("receipt_path", Json::Str(relative_to(root, &receipt_path))),
+                    (
+                        "receipt_sha256",
+                        Json::Str(sha256_file(&receipt_path).unwrap_or_default()),
+                    ),
+                    (
+                        "verdict",
+                        Json::Str(receipt.get_str("verdict").unwrap_or("").to_string()),
+                    ),
+                ]);
+            }
+            Err(error) if error.starts_with("missing:") => {
+                historically_reason = "no-OK-row-in-frozen-verdict-receipts".into();
+                let rel_path = format!(
+                    "{}/{}.json",
+                    lifecycle::OFFICIAL_EVAL_RECEIPTS_DIR_REL,
+                    staged.slug
+                );
+                stage_problems.push(format!(
+                    "existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at {rel_path}; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)"
+                ));
+                evaluator_summary = Json::object([
+                    ("status", Json::Str("missing".into())),
+                    ("receipt_path", Json::Str(rel_path)),
+                ]);
+            }
+            Err(error) => {
+                historically_reason = format!("official-evaluator-receipt-invalid:{error}");
+                stage_problems.push(format!("official-evaluator-receipt-invalid:{error}"));
+                evaluator_summary = Json::object([
+                    ("status", Json::Str("invalid".into())),
+                    ("reason", Json::Str(error)),
+                ]);
+            }
+        }
+        // semantics, bound observation, dimensions and keys
+        let semantics_result = lifecycle::derive_semantics_model(root, &staged.arch);
+        let mut semantics_summary = Json::Null;
+        let mut observation_summary = Json::Null;
+        let mut dimensions_values: BTreeMap<String, String> = BTreeMap::new();
+        match semantics_result {
+            Err(error) => stage_problems.push(format!(
+                "existing-admission:semantics-model-recorded-digest-unproven:{error}"
+            )),
+            Ok(semantics) => {
+                semantics_summary = semantics.derivation.clone();
+                let obs_input = lifecycle::ObservationBuildInput {
+                    root,
+                    task: &task,
+                    arch: &staged.arch,
+                    capture_workdir: &staged.capture_workdir,
+                    capture_log_path: &staged.capture_log_path,
+                    capture_log_text: &staged.capture_log_text,
+                    object_actual: &staged.object_actual,
+                    object_rel: &staged.object_rel,
+                    object_sha: &staged.object_sha,
+                    statement_actual: &staged.statement_actual,
+                    statement_file_sha: &staged.statement_file_sha,
+                    expected_statement_sha: &staged.expected_statement_sha,
+                    statement_source: &staged.statement_source,
+                    answer_actual: &staged.answer_actual,
+                    answer_sha: &staged.answer_sha,
+                    adjudicator_actual: &staged.adjudicator_actual,
+                    semantics: &semantics,
+                    exposure: "unknown",
+                    audit_answer_sha: &audit_answer,
+                    emission_path: "standard",
+                    cap,
+                    timeout_s,
+                    expected: &expected_map,
+                };
+                match lifecycle::build_observation(&obs_input) {
+                    Ok(built) => {
+                        for problem in &built.validation.problems {
+                            stage_problems.push(format!("bound-observation:{problem}"));
+                        }
+                        let obs_path_rel =
+                            format!("{}/observation.json", built.observation_dir_rel);
+                        let obs_sha = built
+                            .files
+                            .iter()
+                            .find(|(path, _)| path == &obs_path_rel)
+                            .map(|(_, bytes)| sha256::hex(bytes))
+                            .unwrap_or_default();
+                        observation_summary = Json::object([
+                            ("status", Json::Str("bound-observation/v1".into())),
+                            ("path", Json::Str(obs_path_rel.clone())),
+                            ("sha256", Json::Str(obs_sha.clone())),
+                            ("K_proof", Json::Str(built.validation.proof_key.clone())),
+                            (
+                                "K_construction",
+                                Json::Str(built.validation.construction_key.clone()),
+                            ),
+                            (
+                                "K_observation",
+                                Json::Str(built.validation.observation_key.clone()),
+                            ),
+                            (
+                                "problems",
+                                Json::array(
+                                    built
+                                        .validation
+                                        .problems
+                                        .iter()
+                                        .cloned()
+                                        .map(Json::Str)
+                                        .collect::<Vec<_>>(),
+                                ),
+                            ),
+                        ]);
+                        for (rel_path, bytes) in &built.files {
+                            all_files.push((rel_path.clone(), bytes.clone()));
+                        }
+                        if let Some(entry) = construction_entry.as_ref() {
+                            let coverage_row: BTreeMap<String, String> = [
+                                ("task".to_string(), task.clone()),
+                                ("arch".to_string(), staged.arch.clone()),
+                                ("op".to_string(), staged.op.clone()),
+                                ("family".to_string(), staged.family.clone()),
+                                ("status".to_string(), "official_accepted".to_string()),
+                                ("solver".to_string(), solver_label.to_string()),
+                                ("provenance".to_string(), "structural".to_string()),
+                                (
+                                    "construction".to_string(),
+                                    format!("generated:{CONSTRUCTION_RECEIPT_REL}"),
+                                ),
+                            ]
+                            .into_iter()
+                            .collect();
+                            let dim =
+                                lifecycle::build_dimensions_rows(&lifecycle::DimensionsInput {
+                                    root,
+                                    task: &task,
+                                    arch: &staged.arch,
+                                    coverage_row: &coverage_row,
+                                    expected: &expected_map,
+                                    artifacts: &artifacts_map,
+                                    replay: &replay_map,
+                                    replay_digest: &replay_digest,
+                                    audit_row: &audit_row,
+                                    emission_row: &emission_row,
+                                    construction_entry: entry,
+                                    observation: &built.validation,
+                                    observation_path_rel: &obs_path_rel,
+                                    observation_sha256: &obs_sha,
+                                    historically_accepted,
+                                    historically_reason: &historically_reason,
+                                    semantics: &semantics,
+                                    source_identity: &source_identity,
+                                });
+                            dimensions_values = dim.values.clone();
+                            for problem in &dim.problems {
+                                stage_problems.push(problem.clone());
+                            }
+                            if dimensions_values
+                                .get("currently_admissible")
+                                .map(String::as_str)
+                                != Some("yes")
+                            {
+                                stage_problems.push(format!(
+                                    "existing-admission:evidence-dimensions-not-admissible:currently_admissible={}",
+                                    dimensions_values
+                                        .get("currently_admissible")
+                                        .cloned()
+                                        .unwrap_or_default()
+                                ));
+                            }
+                            dimension_rows.push(dim.row);
+                            key_rows.push(dim.key_row);
+                        } else {
+                            stage_problems
+                                .push("existing-admission:evidence-dimensions-row-missing".into());
+                            stage_problems
+                                .push("existing-admission:evidence-keys-row-missing".into());
+                        }
+                    }
+                    Err(error) => {
+                        stage_problems.push(format!("bound-observation:{error}"));
+                        stage_problems.push("existing-admission:bound-observation-missing".into());
+                        stage_problems
+                            .push("existing-admission:evidence-dimensions-row-missing".into());
+                        stage_problems.push("existing-admission:evidence-keys-row-missing".into());
+                    }
+                }
+            }
+        }
+        let mut record = outcomes[*index].record.clone();
+        let replay_row_for_task = replay_rows.get(position).cloned().unwrap_or(Json::Null);
+        let admission_lifecycle = Json::object([
+            (
+                "schema",
+                Json::Str("tekmerion.admission-lifecycle/v1".into()),
+            ),
+            ("task", Json::Str(task.clone())),
+            (
+                "construction_receipt",
+                Json::Str(CONSTRUCTION_RECEIPT_REL.into()),
+            ),
+            (
+                "construction_record",
+                Json::object([
+                    ("path", Json::Str(construction_rel.clone())),
+                    (
+                        "sha256",
+                        Json::Str(
+                            construction_entry
+                                .as_ref()
+                                .map(|entry| entry.sha256.clone())
+                                .unwrap_or_default(),
+                        ),
+                    ),
+                ]),
+            ),
+            ("text_provenance", text_provenance_summary),
+            ("official_evaluator", evaluator_summary),
+            ("semantics_derivation", semantics_summary),
+            ("bound_observation", observation_summary),
+            (
+                "evidence_dimensions",
+                Json::object(
+                    dimensions_values
+                        .iter()
+                        .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                        .collect::<Vec<_>>(),
+                ),
+            ),
+            ("replay_row", replay_row_for_task),
+            ("audit_row", audit_row),
+            (
+                "current_emission_row",
+                Json::object(
+                    emission_row
+                        .iter()
+                        .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                        .collect::<Vec<_>>(),
+                ),
+            ),
+            (
+                "records",
+                Json::array(
+                    [
+                        "audit-identity",
+                        "dependency-closed-replay",
+                        "current-emission",
+                        "construction-record",
+                        "evidence-dimensions",
+                        "evidence-keys",
+                        "bound-observation",
+                        "text-provenance-locked-not-consulted",
+                        "official-evaluator-receipt",
+                    ]
+                    .into_iter()
+                    .map(|name| Json::object([("name", Json::Str(name.to_string()))]))
+                    .collect::<Vec<_>>(),
+                ),
+            ),
+        ]);
+        if let Some(map) = record.as_obj_mut() {
+            map.insert("admission_lifecycle".into(), admission_lifecycle);
+            map.insert(
+                "reasons".into(),
+                Json::array(
+                    outcomes[*index]
+                        .reasons
+                        .iter()
+                        .chain(stage_problems.iter())
+                        .cloned()
+                        .map(Json::Str)
+                        .collect::<Vec<_>>(),
+                ),
+            );
+            map.insert(
+                "admitted".into(),
+                Json::Bool(outcomes[*index].reasons.is_empty() && stage_problems.is_empty()),
+            );
+            map.insert(
+                "existing_admission".into(),
+                Json::object([
+                    ("passed", Json::Bool(stage_problems.is_empty())),
+                    (
+                        "problems",
+                        Json::array(
+                            stage_problems
+                                .iter()
+                                .cloned()
+                                .map(Json::Str)
+                                .collect::<Vec<_>>(),
+                        ),
+                    ),
+                ]),
+            );
+        }
+        outcomes[*index].reasons.extend(stage_problems);
+        outcomes[*index].admitted = outcomes[*index].reasons.is_empty();
+        outcomes[*index].record = record.clone();
+        task_records.push(record.clone());
+        let record_text = lifecycle::json_pretty(&record);
+        all_files.push((
+            format!("{}/{}.json", RECORDS_DIR_REL, staged.slug),
+            record_text.clone().into_bytes(),
+        ));
+        all_files.push((
+            format!(
+                "research/axis-a/observations/{}/admission.json",
+                staged.slug
+            ),
+            record_text.into_bytes(),
+        ));
+        if outcomes[*index].reasons.is_empty() {
+            admitted_tasks.push(task.clone());
+        }
+    }
+    let mut dimensions_text = base_dimensions.clone();
+    for row in &dimension_rows {
+        append_fields_row(&mut dimensions_text, row);
+    }
+    let mut keys_text = base_keys.clone();
+    for row in &key_rows {
+        append_fields_row(&mut keys_text, row);
+    }
+    let mut emission_text = base_emission.clone();
+    let emission_header: Vec<String> = crate::tools::csv::parse(
+        base_emission.lines().next().unwrap_or("task,emission_path,emitted_sha256,audit_sha256,matches,command,compiler_revision,emitter_sha256,emitter_bytes_sha256,emitter_source_sha256"),
+    )
+    .ok()
+    .and_then(|mut rows| rows.drain(..).next())
+    .unwrap_or_default();
+    for row in &emission_rows {
+        let fields: Vec<String> = emission_header
+            .iter()
+            .map(|column| row.get(column).cloned().unwrap_or_default())
+            .collect();
+        append_fields_row(&mut emission_text, &fields);
+    }
+    let mut verdict_text = String::from("Problem,Verdict\n");
+    for task in &admitted_tasks {
+        verdict_text.push_str(&format!("{task},OK\n"));
+    }
+    let summary_text = update_summary(&base_summary, &new_coverage, admitted_tasks.len())?;
+    let before_coverage_sha = sha256::hex(base_coverage.as_bytes());
+    let after_coverage_sha = sha256::hex(new_coverage.as_bytes());
+    let transaction = Json::object([
+        ("schema", Json::Str(SCHEMA.into())),
+        ("applied", Json::Bool(true)),
+        ("coverage_before_sha256", Json::Str(before_coverage_sha)),
+        ("coverage_after_sha256", Json::Str(after_coverage_sha)),
+        ("tasks", Json::array(task_records)),
+        (
+            "staged_expected_rows",
+            Json::Int(staged_expected_rows as i64),
+        ),
+        (
+            "staged_artifact_rows",
+            Json::Int(staged_artifact_rows as i64),
+        ),
+        ("verdict_receipt", Json::Str(VERDICT_RECEIPT_REL.into())),
+        (
+            "construction_receipt",
+            Json::Str(CONSTRUCTION_RECEIPT_REL.into()),
+        ),
+        ("replay_sha256", Json::Str(replay_digest.clone())),
+        (
+            "audit_sha256",
+            Json::Str(sha256::hex(audit_text.as_bytes())),
+        ),
+        (
+            "current_emission_sha256",
+            Json::Str(sha256::hex(emission_text.as_bytes())),
+        ),
+        (
+            "evidence_dimensions_rows",
+            Json::Int(dimension_rows.len() as i64),
+        ),
+        ("evidence_keys_rows", Json::Int(key_rows.len() as i64)),
+    ]);
+    let transaction_text = lifecycle::json_pretty(&transaction);
+    all_files.push((TRANSACTION_REL.to_string(), transaction_text.into_bytes()));
+    // Write the staged evidence mirror under the git-ignored workdir for
+    // inspection; no repository file is written in check mode.
+    for (rel, bytes) in [
+        (
+            "research/axis-a/expected-statements.csv",
+            new_expected.as_bytes(),
+        ),
+        (
+            "research/axis-a/artifact-bindings.csv",
+            new_artifacts.as_bytes(),
+        ),
+        ("research/axis-a/coverage.csv", new_coverage.as_bytes()),
+        (
+            "research/axis-a/coverage-summary.json",
+            summary_text.as_bytes(),
+        ),
+        (
+            "research/receipts/xcii25-dependency-closed-replay.json",
+            replay_text.as_bytes(),
+        ),
+        (
+            "research/receipts/xcii329-accepted-identity-audit.json",
+            audit_text.as_bytes(),
+        ),
+        (
+            "research/axis-a/current-emission.csv",
+            emission_text.as_bytes(),
+        ),
+        (
+            "research/axis-a/evidence-dimensions.csv",
+            dimensions_text.as_bytes(),
+        ),
+        ("research/axis-a/evidence-keys.csv", keys_text.as_bytes()),
+        (VERDICT_RECEIPT_REL, verdict_text.as_bytes()),
+    ] {
+        write_staged_file(workdir, rel, bytes);
+    }
+    for (rel, bytes) in &all_files {
+        write_staged_file(workdir, rel, bytes);
+    }
+    Ok(Some(PreparedUpdate {
+        expected_text: new_expected,
+        artifacts_text: new_artifacts,
+        coverage_text: new_coverage,
+        summary_text,
+        replay_text,
+        audit_text,
+        emission_text,
+        dimensions_text,
+        keys_text,
+        verdict_text,
+        transaction,
+        files: all_files,
+        staged_expected_rows,
+        staged_artifact_rows,
+        admitted_tasks,
+    }))
 }
 
 /// One atomic file write: `before == None` means the file did not exist.
@@ -1852,7 +2835,7 @@ fn update_summary(summary_text: &str, coverage_text: &str, added: usize) -> Resu
         let marker = "t11_138_admission_verdicts.csv";
         if !source.contains(marker) {
             source.push_str(&format!(
-                " + {marker} ({added}; sanctioned transactional admission of the two AMONTSQR p256_alt rows and x86.bignum_tomont_p256)"
+                " + {marker} ({added}; sanctioned transactional admission under decisions 0042/0043)"
             ));
             obj.insert("source".into(), Json::Str(source));
         }
@@ -1861,6 +2844,67 @@ fn update_summary(summary_text: &str, coverage_text: &str, added: usize) -> Resu
         "{}\n",
         gov_util::encode_pretty_sorted(&summary, 2, true)
     ))
+}
+
+fn build_prepared_write_ops(root: &Path, prepared: &PreparedUpdate) -> Vec<WriteOp> {
+    let mut ops: Vec<WriteOp> = Vec::new();
+    let mut push = |rel: &str, bytes: Vec<u8>| {
+        let path = root.join(rel);
+        if let Ok(existing) = fs::read(&path) {
+            if existing == bytes {
+                return;
+            }
+        }
+        ops.push(WriteOp {
+            path,
+            before: None,
+            after: bytes,
+        });
+    };
+    push(
+        "research/axis-a/expected-statements.csv",
+        prepared.expected_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/artifact-bindings.csv",
+        prepared.artifacts_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/coverage.csv",
+        prepared.coverage_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/coverage-summary.json",
+        prepared.summary_text.clone().into_bytes(),
+    );
+    push(
+        "research/receipts/xcii25-dependency-closed-replay.json",
+        prepared.replay_text.clone().into_bytes(),
+    );
+    push(
+        "research/receipts/xcii329-accepted-identity-audit.json",
+        prepared.audit_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/current-emission.csv",
+        prepared.emission_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/evidence-dimensions.csv",
+        prepared.dimensions_text.clone().into_bytes(),
+    );
+    push(
+        "research/axis-a/evidence-keys.csv",
+        prepared.keys_text.clone().into_bytes(),
+    );
+    push(
+        VERDICT_RECEIPT_REL,
+        prepared.verdict_text.clone().into_bytes(),
+    );
+    for (rel, bytes) in &prepared.files {
+        push(rel, bytes.clone());
+    }
+    ops
 }
 
 pub fn run_cli(argv: &[String]) -> i32 {
@@ -1984,6 +3028,34 @@ pub fn run_cli(argv: &[String]) -> i32 {
         eprintln!("admit_candidates: checking {task}");
         outcomes.push(check_candidate(&root, task, &ctx));
     }
+    let prepared = match finalize_staged_evidence(&root, &workdir, &mut outcomes, &cap, timeout) {
+        Ok(value) => value,
+        Err(error) => {
+            for outcome in outcomes.iter_mut() {
+                if outcome.staged.is_some() {
+                    outcome.reasons.push(format!("admission-lifecycle:{error}"));
+                }
+            }
+            None
+        }
+    };
+    for outcome in outcomes.iter_mut() {
+        outcome.admitted = outcome.reasons.is_empty() && outcome.staged.is_some();
+        if let Some(map) = outcome.record.as_obj_mut() {
+            map.insert("admitted".into(), Json::Bool(outcome.admitted));
+            map.insert(
+                "reasons".into(),
+                Json::array(
+                    outcome
+                        .reasons
+                        .iter()
+                        .cloned()
+                        .map(Json::Str)
+                        .collect::<Vec<_>>(),
+                ),
+            );
+        }
+    }
     let failed: Vec<&CandidateOutcome> = outcomes.iter().filter(|o| !o.admitted).collect();
     let mut summary = Json::object([
         ("schema", Json::Str(SCHEMA.into())),
@@ -2027,64 +3099,54 @@ pub fn run_cli(argv: &[String]) -> i32 {
         }
     } else {
         let coverage_path = root.join("research/axis-a/coverage.csv");
-        let summary_path = root.join("research/axis-a/coverage-summary.json");
-        let expected_path = root.join("research/axis-a/expected-statements.csv");
-        let artifacts_path = root.join("research/axis-a/artifact-bindings.csv");
-        let coverage_text = match fs::read_to_string(&coverage_path) {
-            Ok(text) => text,
-            Err(error) => {
-                eprintln!("admit_candidates: REFUSED: coverage unreadable: {error}");
-                return 3;
+        let Some(prepared) = prepared.as_ref() else {
+            eprintln!("admit_candidates: REFUSED: transaction build: no staged evidence");
+            exit = 1;
+            if let Some(path) = out_json {
+                let text = format!("{}\n", gov_util::encode_pretty_sorted(&summary, 1, true));
+                let _ = fs::write(&path, text);
             }
+            return 1;
         };
-        let summary_text = match fs::read_to_string(&summary_path) {
-            Ok(text) => text,
-            Err(error) => {
-                eprintln!("admit_candidates: REFUSED: summary unreadable: {error}");
-                return 3;
+        let before = sha256::hex(prepared.coverage_text.as_bytes());
+        let mut ops = build_prepared_write_ops(&root, prepared);
+        match apply_write_ops(&mut ops, None) {
+            Ok(()) => {
+                let after = ops
+                    .iter()
+                    .find(|op| op.path == coverage_path)
+                    .map(|op| sha256::hex(&op.after))
+                    .unwrap_or_default();
+                println!("=== admitted {}", outcomes.len());
+                for outcome in &outcomes {
+                    println!("  admit {}", outcome.task);
+                }
+                println!(
+                    "coverage_before_sha256 {}",
+                    prepared
+                        .transaction
+                        .get_str("coverage_before_sha256")
+                        .unwrap_or(&before)
+                );
+                println!(
+                    "coverage_after_sha256 {}",
+                    prepared
+                        .transaction
+                        .get_str("coverage_after_sha256")
+                        .unwrap_or(&after)
+                );
+                println!("transaction {TRANSACTION_REL}");
+                let _ = before;
+                if let Some(obj) = summary.as_obj_mut() {
+                    obj.insert("admitted".into(), Json::Int(outcomes.len() as i64));
+                    obj.insert("refused".into(), Json::Int(0));
+                }
+                summary = prepared.transaction.clone();
             }
-        };
-        let expected_text = fs::read_to_string(&expected_path).unwrap_or_default();
-        let artifacts_text = fs::read_to_string(&artifacts_path).unwrap_or_default();
-        let built = build_update_ops(
-            &root,
-            &outcomes,
-            &coverage_text,
-            &summary_text,
-            &expected_text,
-            &artifacts_text,
-        );
-        match built {
             Err(error) => {
-                eprintln!("admit_candidates: REFUSED: transaction build: {error}");
+                eprintln!("admit_candidates: REFUSED: transaction rolled back: {error}");
                 exit = 1;
             }
-            Ok((mut ops, transaction)) => match apply_write_ops(&mut ops, None) {
-                Ok(()) => {
-                    let before = sha256::hex(coverage_text.as_bytes());
-                    let after = ops
-                        .iter()
-                        .find(|op| op.path == coverage_path)
-                        .map(|op| sha256::hex(&op.after))
-                        .unwrap_or_default();
-                    println!("=== admitted {}", outcomes.len());
-                    for outcome in &outcomes {
-                        println!("  admit {}", outcome.task);
-                    }
-                    println!("coverage_before_sha256 {before}");
-                    println!("coverage_after_sha256 {after}");
-                    println!("transaction {TRANSACTION_REL}");
-                    if let Some(obj) = summary.as_obj_mut() {
-                        obj.insert("admitted".into(), Json::Int(outcomes.len() as i64));
-                        obj.insert("refused".into(), Json::Int(0));
-                    }
-                    summary = transaction;
-                }
-                Err(error) => {
-                    eprintln!("admit_candidates: REFUSED: transaction rolled back: {error}");
-                    exit = 1;
-                }
-            },
         }
     }
     if let Some(path) = out_json {

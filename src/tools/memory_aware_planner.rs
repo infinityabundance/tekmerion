@@ -1097,14 +1097,17 @@ pub fn build_report(root: &Path) -> Result<Json, PlannerError> {
         (
             "limitations",
             Json::Arr(
-                [
-                    "All ledger density ratios are derived from committed structural/instrumentation facts and are not process RSS or HOL kernel memory claims.",
-                    "The predicted candidate uses a documented structural ratio from the certificate-IR streaming replay and is labelled predicted; it is not a completed verdict and does not share the kernel-checked assurance contract.",
-                    "The planner prototype ranks supplied candidates; it is not wired into DSFB discovery or the production emitter.",
-                    "Only 246/898 accepted coverage is strict self-contained; per-row memory peaks for those 246 remain unavailable as recorded in T11.124.11 metrics.",
+                vec![
+                    "All ledger density ratios are derived from committed structural/instrumentation facts and are not process RSS or HOL kernel memory claims.".to_string(),
+                    "The predicted candidate uses a documented structural ratio from the certificate-IR streaming replay and is labelled predicted; it is not a completed verdict and does not share the kernel-checked assurance contract.".to_string(),
+                    "The planner prototype ranks supplied candidates; it is not wired into DSFB discovery or the production emitter.".to_string(),
+                    format!(
+                        "Only {}/{} accepted coverage is strict self-contained; per-row memory peaks for those {} remain unavailable as recorded in T11.124.11 metrics.",
+                        coverage.self_contained_rows, coverage.total_rows, coverage.self_contained_rows
+                    ),
                 ]
-                .iter()
-                .map(|text| Json::Str((*text).to_string()))
+                .into_iter()
+                .map(Json::Str)
                 .collect(),
             ),
         ),

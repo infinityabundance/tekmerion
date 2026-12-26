@@ -1,0 +1,11 @@
+cap.sh: preflight memory available_gb=89 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+admit_candidates: checking x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+admit_candidates: checking x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+admit_candidates: checking x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+admit_candidates: REFUSED 4 of 4 candidates
+  refuse arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+  refuse x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+  refuse x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+  refuse x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+cap.sh: group=2261090 rc=1 sampled_group_peak_rss_kb=822852 max_process_vmhwm_kb=717384 elapsed_s=741.210

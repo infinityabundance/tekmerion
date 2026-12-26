@@ -787,7 +787,14 @@ pub fn derive_status(root: &Path) -> Result<PValue, String> {
         ("generated_by", PValue::str("tools/clean_provenance_status.py")),
         (
             "scope",
-            PValue::str("Separate third headline over the 279 official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the 279/898 historical accepted ledger, the 246 strict self-contained accepted (+33 pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified."),
+            PValue::str(format!(
+                "Separate third headline over the {} official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the {}/{} historical accepted ledger, the {} strict self-contained accepted (+{} pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified.",
+                accepted.len(),
+                accepted.len(),
+                coverage.len(),
+                strict_self_val,
+                strict_pending_val
+            )),
         ),
         ("separate_from_official_coverage", PValue::Bool(true)),
         ("separate_from_strict_self_containment", PValue::Bool(true)),
@@ -914,10 +921,14 @@ pub fn render_md(doc: &PValue) -> String {
             .to_string(),
     );
     lines.push(String::new());
-    lines.push(
-        "This is a **separate third headline** over the 279 official accepted rows. It is not the 279/898 historical accepted count, not the 246 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim."
-            .to_string(),
-    );
+    let c = doc.get("counts").cloned().unwrap_or(PValue::Null);
+    lines.push(format!(
+        "This is a **separate third headline** over the {} official accepted rows. It is not the {}/898 historical accepted count, not the {} strict self-contained accepted (+{} pending repair) status, and not an independent-construction claim.",
+        pv_str(c.get("official_accepted_rows")),
+        pv_str(c.get("official_accepted_rows")),
+        pv_str(c.get("strict_self_contained_accepted")),
+        pv_str(c.get("strict_pending_repair"))
+    ));
     lines.push(String::new());
     lines.push(format!("- headline: **{}**", pv_str(doc.get("headline"))));
     lines.push(format!(
@@ -939,7 +950,6 @@ pub fn render_md(doc: &PValue) -> String {
     lines.push(String::new());
     lines.push("## Counts".to_string());
     lines.push(String::new());
-    let c = doc.get("counts").cloned().unwrap_or(PValue::Null);
     lines.push(format!(
         "- official accepted rows: **{}**",
         pv_str(c.get("official_accepted_rows"))

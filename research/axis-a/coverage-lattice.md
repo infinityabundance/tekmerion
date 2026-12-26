@@ -1,8 +1,8 @@
 # Coverage lattice (T11.23.8)
 
 Generated from `research/axis-a/coverage.csv` by `tools/coverage_lattice.py`.
-Source SHA-256: `200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4`.
-Rows: **619** unsupported targets (one row each).
+Source SHA-256: `0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea`.
+Rows: **615** unsupported targets (one row each).
 
 ## Method
 
@@ -34,7 +34,7 @@ Rows: **619** unsupported targets (one row each).
 | `edwards25519` | 54 |
 | `mod` | 50 |
 | `p521` | 48 |
-| `montsqr` | 40 |
+| `montsqr` | 38 |
 | `montmul` | 36 |
 | `inv` | 30 |
 | `p256` | 27 |
@@ -48,10 +48,10 @@ Rows: **619** unsupported targets (one row each).
 | `montinv` | 18 |
 | `sm2` | 16 |
 | `aes` | 13 |
-| `tomont` | 13 |
 | `invsqrt` | 12 |
 | `secp256k1` | 12 |
 | `sqrt` | 12 |
+| `tomont` | 11 |
 | `sha3` | 10 |
 | `deamont` | 9 |
 | `emontredc` | 7 |
@@ -88,13 +88,13 @@ Rows: **619** unsupported targets (one row each).
 
 | capability | targets | rarest rows | frontier rows | effort |
 |---|---:|---:|---:|---:|
-| `range` | 614 | 0 | 12 | 3 |
-| `carry-conservation` | 535 | 0 | 10 | 3 |
-| `modular-reduction` | 497 | 0 | 101 | 5 |
-| `product-channel` | 450 | 1 | 59 | 4 |
-| `positional-weight` | 405 | 73 | 0 | 3 |
+| `range` | 610 | 0 | 12 | 3 |
+| `carry-conservation` | 531 | 0 | 10 | 3 |
+| `modular-reduction` | 493 | 0 | 101 | 5 |
+| `product-channel` | 446 | 1 | 59 | 4 |
+| `positional-weight` | 401 | 73 | 0 | 3 |
 | `nested-induction` | 254 | 22 | 254 | 6 |
-| `quotient-witness` | 249 | 192 | 249 | 6 |
+| `quotient-witness` | 245 | 188 | 245 | 6 |
 | `padding` | 233 | 190 | 0 | 2 |
 | `lane-semantics` | 67 | 29 | 0 | 5 |
 | `abi-region` | 58 | 34 | 3 | 2 |
@@ -105,14 +105,14 @@ Rows: **619** unsupported targets (one row each).
 
 | rank | capability | targets | rarest | frontier | effort | ratio |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `range` | 614 | 0 | 12 | 3 | 204.67 |
-| 2 | `carry-conservation` | 535 | 0 | 10 | 3 | 178.33 |
-| 3 | `positional-weight` | 405 | 73 | 0 | 3 | 135.00 |
+| 1 | `range` | 610 | 0 | 12 | 3 | 203.33 |
+| 2 | `carry-conservation` | 531 | 0 | 10 | 3 | 177.00 |
+| 3 | `positional-weight` | 401 | 73 | 0 | 3 | 133.67 |
 | 4 | `padding` | 233 | 190 | 0 | 2 | 116.50 |
-| 5 | `product-channel` | 450 | 1 | 59 | 4 | 112.50 |
-| 6 | `modular-reduction` | 497 | 0 | 101 | 5 | 99.40 |
+| 5 | `product-channel` | 446 | 1 | 59 | 4 | 111.50 |
+| 6 | `modular-reduction` | 493 | 0 | 101 | 5 | 98.60 |
 | 7 | `nested-induction` | 254 | 22 | 254 | 6 | 42.33 |
-| 8 | `quotient-witness` | 249 | 192 | 249 | 6 | 41.50 |
+| 8 | `quotient-witness` | 245 | 188 | 245 | 6 | 40.83 |
 | 9 | `abi-region` | 58 | 34 | 3 | 2 | 29.00 |
 | 10 | `relational` | 54 | 52 | 3 | 2 | 27.00 |
 | 11 | `lane-semantics` | 67 | 29 | 0 | 5 | 13.40 |
@@ -120,7 +120,7 @@ Rows: **619** unsupported targets (one row each).
 
 The ratio is the requested ordering device. `targets` is an upper bound on unlocked targets (a shared capability is listed by many rows); `rarest` and `frontier` are sharper lower bounds. `rarest` is 0 for a capability that is never the sole bottleneck; `frontier` counts rows where it is the hardest required capability. `padding` (effort 2) ranks above `product-channel` (effort 4) precisely because it is cheap and shared, not because it is more fundamental.
 
-Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `nested-induction` (254), `quotient-witness` (249), `modular-reduction` (101), `product-channel` (59), `range` (12), `carry-conservation` (10), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
+Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `nested-induction` (254), `quotient-witness` (245), `modular-reduction` (101), `product-channel` (59), `range` (12), `carry-conservation` (10), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
 
 ## Estimated difficulty distribution
 
@@ -142,7 +142,7 @@ Read as *where the hard work is* (rows in which the capability is the highest-ef
 | 21 | 4 |
 | 22 | 2 |
 | 23 | 69 |
-| 24 | 141 |
+| 24 | 137 |
 | 25 | 15 |
 | 26 | 109 |
 | 27 | 5 |

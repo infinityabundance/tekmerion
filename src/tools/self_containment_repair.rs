@@ -615,7 +615,7 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
         );
     }
     let headline_statement = format!(
-        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 283 without sanctioned evidence."
     );
     // The clean-provenance third headline is derived by its own native tool
     // from committed data and is reported separately: proving a row's lemma
@@ -1357,7 +1357,7 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
             );
         }
         let statement = format!(
-            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 283 without sanctioned evidence."
         );
         if let Some((_, J::Obj(update_members))) =
             members.iter_mut().find(|(k, _)| k == "headline_update")

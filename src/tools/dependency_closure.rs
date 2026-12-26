@@ -26,7 +26,7 @@ use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
-pub const ACCEPTED_ROWS: usize = 279;
+pub const ACCEPTED_ROWS: usize = 283;
 pub const METRIC: &str = "evidence-record completeness";
 pub const METRIC_SLUG: &str = "evidence-record-completeness";
 
@@ -1107,7 +1107,9 @@ fn write_md(
     lines.push(String::new());
     lines.push("## 2. Inputs and component source".to_string());
     lines.push(String::new());
-    lines.push("The authoritative table is `research/axis-a/evidence-dimensions.csv` (279 accepted rows). The per-row component values are the same task's row in `research/axis-a/evidence-keys.csv`. Nothing is borrowed from a sibling row or a different table.".to_string());
+    lines.push(format!(
+        "The authoritative table is `research/axis-a/evidence-dimensions.csv` ({ACCEPTED_ROWS} accepted rows). The per-row component values are the same task's row in `research/axis-a/evidence-keys.csv`. Nothing is borrowed from a sibling row or a different table."
+    ));
     lines.push(String::new());
     lines.push("| completeness component | source column in `evidence-keys.csv` |".to_string());
     lines.push("|---|---|".to_string());

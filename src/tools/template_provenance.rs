@@ -4500,11 +4500,7 @@ pub fn write_construction_records(
             .get("task")
             .map(|v| pv_str_like(v))
             .unwrap_or_default();
-        let Some(tags) = tags_by_task.get(&task).filter(|tags| !tags.is_empty()) else {
-            return Err(format!(
-                "template_provenance: no matched template provenance for construction record {name}"
-            ));
-        };
+        let tags = tags_by_task.get(&task).filter(|tags| !tags.is_empty());
         let mut changed_evidence = false;
         if let Some(PValue::Arr(items)) = record.get_mut("evidence") {
             for item in items.iter_mut() {
@@ -4519,8 +4515,19 @@ pub fn write_construction_records(
                 }
             }
         }
-        let tag = tag_object(&task, tags, &record, map_sha256);
-        record.set("template_provenance", tag);
+        if let Some(tags) = tags {
+            let tag = tag_object(&task, tags, &record, map_sha256);
+            record.set("template_provenance", tag);
+        } else if let Some(members) = record.as_obj_mut() {
+            // An unresolved row has no matched template tags; the construction
+            // record schema requires a non-empty templates array when the tag
+            // is present, so the honest state is to omit the tag entirely.
+            let before = members.len();
+            members.retain(|(key, _)| key != "template_provenance");
+            if members.len() != before {
+                changed_evidence = true;
+            }
+        }
         let text = format!("{}\n", record.dumps_pretty(2, false, false));
         if original_text != text {
             fs::write(&path, text.as_bytes()).map_err(|error| error.to_string())?;
@@ -4696,33 +4703,37 @@ pub fn check_construction_records(
             .map(|v| pv_str_like(v))
             .unwrap_or_default();
         record_digests.insert(task.clone(), sha256::hex(&data));
-        let Some(tags) = tags_by_task.get(&task).filter(|tags| !tags.is_empty()) else {
-            problems.push(format!("{name}: no matched template tags"));
-            continue;
-        };
-        let expected = tag_object(&task, tags, &record, map_sha256);
-        let actual = record.get("template_provenance");
-        let Some(actual) = actual.filter(|v| matches!(v, PValue::Obj(_))) else {
-            problems.push(format!("{name}: missing template_provenance"));
-            continue;
-        };
-        if !pv_py_eq(Some(&expected), Some(actual)) {
-            let mut keys: BTreeSet<String> = BTreeSet::new();
-            if let PValue::Obj(members) = &expected {
-                for (k, _) in members {
-                    keys.insert(k.clone());
+        let tags = tags_by_task.get(&task).filter(|tags| !tags.is_empty());
+        if let Some(tags) = tags {
+            let expected = tag_object(&task, tags, &record, map_sha256);
+            let actual = record.get("template_provenance");
+            if let Some(actual) = actual.filter(|v| matches!(v, PValue::Obj(_))) {
+                if !pv_py_eq(Some(&expected), Some(actual)) {
+                    let mut keys: BTreeSet<String> = BTreeSet::new();
+                    if let PValue::Obj(members) = &expected {
+                        for (k, _) in members {
+                            keys.insert(k.clone());
+                        }
+                    }
+                    if let PValue::Obj(members) = actual {
+                        for (k, _) in members {
+                            keys.insert(k.clone());
+                        }
+                    }
+                    for key in keys {
+                        if !pv_py_eq(expected.get(&key), actual.get(&key)) {
+                            problems
+                                .push(format!("{name}: template_provenance.{key} stale/mismatch"));
+                        }
+                    }
                 }
+            } else {
+                problems.push(format!("{name}: missing template_provenance"));
             }
-            if let PValue::Obj(members) = actual {
-                for (k, _) in members {
-                    keys.insert(k.clone());
-                }
-            }
-            for key in keys {
-                if !pv_py_eq(expected.get(&key), actual.get(&key)) {
-                    problems.push(format!("{name}: template_provenance.{key} stale/mismatch"));
-                }
-            }
+        } else if record.get("template_provenance").is_some() {
+            problems.push(format!(
+                "{name}: template_provenance present for an unresolved row with no matched template tags"
+            ));
         }
         if let Some(PValue::Arr(items)) = record.get("evidence") {
             for item in items {

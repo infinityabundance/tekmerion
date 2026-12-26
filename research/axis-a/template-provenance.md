@@ -19,7 +19,7 @@ claim: `independently_built` is `false` for every template and every row.
 - constants: **77**; dynamic template functions: **4**
 - related lemma/template source groups: **8**
 - unknown-needs-review templates: **0**; pre-lock-unknown templates: **31**
-- row origin resolution: `classified-from-construction-receipt`=171, `matched-template`=108
+- row origin resolution: `classified-from-construction-receipt`=171, `matched-template`=110, `unresolved`=2
 - exposure classes: `consulted-proof-derived`=44, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=3, `pre-lock-unknown`=31
 - legacy exposure classes: `candidate-clean`=3, `development-exposed`=44, `unknown`=34
 - template rows with proof-local helper names: 21
@@ -39,64 +39,64 @@ claim: `independently_built` is `false` for every template and every row.
 | `emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION` | `src/tools/emit.rs` | 4842-4879 | 1777 | `de86d5fba48f1a280dd3979985e15b114fef319c` | 2026-12-16 | `consulted-proof-derived` | `development-exposed` | mmlemma,mmlemma_comm,swlemma,trivsublemma |
 | `emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE` | `src/tools/emit.rs` | 4976-4990 | 632 | `de86d5fba48f1a280dd3979985e15b114fef319c` | 2026-12-16 | `consulted-proof-derived` | `development-exposed` | none |
 | `emit.rs::dynamic::MONT_UNGUARDED_CLOSE` | `src/tools/emit.rs` | 5001-5026 | 1112 | `9241fb96483aff99da95ffb7f768991c7efb1937` | 2026-12-16 | `post-lock-no-human-proof-recorded` | `candidate-clean` | none |
-| `emit.rs::NEG_CF_REWRITE` | `src/tools/emit.rs` | 5895-5895 | 61 | `d19388d196b580c6da33badd54080a214fb9b545` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::PHASE_PREFIX` | `src/tools/emit.rs` | 5982-5982 | 65 | `17544cbddd56d71d814e4174df54b9b2987f601b` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::INIT_MARK` | `src/tools/emit.rs` | 5984-5984 | 35 | `17544cbddd56d71d814e4174df54b9b2987f601b` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::TEKMERION_ARM_SIMULATION` | `src/tools/emit.rs` | 6332-6332 | 26 | `7546ac20cfeb798f8f9d1fde17b80180ce8b0b87` | 2026-11-28 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MEASURE_PREAMBLE_PORTABLE` | `src/tools/emit.rs` | 6349-6350 | 95 | `afec547c59b3d909fd8c122866c62d68a52ecd4a` | 2026-11-29 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MEASURE_PREAMBLE_INSTRUMENTED` | `src/tools/emit.rs` | 6354-6355 | 96 | `afec547c59b3d909fd8c122866c62d68a52ecd4a` | 2026-11-29 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::TEKMERION_ARM_TACTIC` | `src/tools/emit.rs` | 6389-7111 | 31982 | `7546ac20cfeb798f8f9d1fde17b80180ce8b0b87` | 2026-11-28 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE` | `src/tools/emit.rs` | 8219-8224 | 353 | `fa75ab10d3ec10b4f7992b2124b37a46f5f1053f` | 2026-12-03 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::WORD_BYTE_REVERSE_X86_CLOSE` | `src/tools/emit.rs` | 8227-8231 | 273 | `fa75ab10d3ec10b4f7992b2124b37a46f5f1053f` | 2026-12-03 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MULADD_FOLD_N_HELPER` | `src/tools/emit.rs` | 17807-17819 | 565 | `6b8aa7caff0b408311e32992d81a74ba0c708bae` | 2026-12-07 | `pre-lock-local-source` | `unknown` | none |
-| `emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 18586-18665 | 12858 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::TAIL#break_p3_chain` | `src/tools/emit.rs` | 19370-19370 | 17 | `7944435f1147bc644fd5701878bc73a446a78086` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::TAIL#break_accumulator_chain` | `src/tools/emit.rs` | 19516-19516 | 38 | `1fc86929da1e3cea4e2834a1a752bd63dfa56846` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_PROLOGUE_BRANCH_HELPERS` | `src/tools/emit.rs` | 19598-19622 | 1441 | `8864a7f53a5bb41c746a7789e26a5185f70bd5a5` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_ACC_CLOSE_HELPERS` | `src/tools/emit.rs` | 19633-19664 | 1569 | `fdb8e31c301807348079e8cf7f5d7ff6e5e3c023` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_ZERO_TRIP_HELPERS` | `src/tools/emit.rs` | 19675-19721 | 2502 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_ZERO_TRIP_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 19734-19775 | 13908 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 19799-19960 | 11620 | `aca7b89a25fdf6abe877331e58a9dc181af68f7c` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_BITVAL_CONG_LEMMA` | `src/tools/emit.rs` | 19986-19990 | 201 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_STORE_CARRY_LEMMA` | `src/tools/emit.rs` | 19993-20008 | 978 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_SHIFT_CARRY_LEMMA` | `src/tools/emit.rs` | 20011-20028 | 1086 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_SHIFT_NO_TOP_LEMMA` | `src/tools/emit.rs` | 20031-20046 | 864 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_TOP_BOUND_LEMMA` | `src/tools/emit.rs` | 20049-20067 | 1072 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::EXIT_SUM_BOUND_LEMMA` | `src/tools/emit.rs` | 20070-20101 | 1724 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::TAIL#break_zero_trip_close` | `src/tools/emit.rs` | 20356-20356 | 17 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::MADD_X86_INIT_HELPERS` | `src/tools/emit.rs` | 20618-20707 | 4948 | `07e92f2db5f38436c9ce14732d26dd5413d7dd7f` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::X86_PADOWN_BRANCH_HELPERS` | `src/tools/emit.rs` | 20710-20773 | 3508 | `60141a79cc022dbec65d60c06323b9c93b0a57b8` | 2026-12-09 | `pre-lock-unknown` | `unknown` | none |
-| `emit.rs::KARATSUBA_MUL_6_12_CLOSE` | `src/tools/emit.rs` | 30936-31134 | 8340 | `03242f27f090ec57d9a74f0da54ff3ca97692592` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | ADK_36_TAC |
-| `emit.rs::MODMUL_P256K1_MUL_CLOSE` | `src/tools/emit.rs` | 31538-31633 | 4794 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | p256k1redlemma |
-| `emit.rs::MODMUL_P256K1_SQR_CLOSE` | `src/tools/emit.rs` | 31641-31735 | 4761 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | p256k1redlemma |
-| `emit.rs::MODMUL_P521_MUL_CLOSE` | `src/tools/emit.rs` | 31743-31903 | 7318 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MODMUL_P521_SQR_CLOSE` | `src/tools/emit.rs` | 31911-32094 | 8311 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_P256_MUL_CLOSE` | `src/tools/emit.rs` | 32111-32191 | 3759 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_P256_SQR_CLOSE` | `src/tools/emit.rs` | 32194-32271 | 3666 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_P384_MUL_CLOSE` | `src/tools/emit.rs` | 32274-32376 | 4889 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
-| `emit.rs::MONT_P384_SQR_CLOSE` | `src/tools/emit.rs` | 32379-32480 | 4796 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
-| `emit.rs::MONT_P521_MUL_CLOSE` | `src/tools/emit.rs` | 32483-32707 | 9972 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
-| `emit.rs::MONT_P521_SQR_CLOSE` | `src/tools/emit.rs` | 32710-32941 | 10275 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
-| `emit.rs::MONT_AMONTMUL_P256_ALT_CLOSE` | `src/tools/emit.rs` | 32948-33028 | 3827 | `3e1b113858c8a7514a06a68bb9fb07dd25403175` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE` | `src/tools/emit.rs` | 33033-33136 | 4959 | `3e1b113858c8a7514a06a68bb9fb07dd25403175` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
-| `emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE` | `src/tools/emit.rs` | 33139-33216 | 3737 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_AMONTSQR_P384_ALT_CLOSE` | `src/tools/emit.rs` | 33220-33321 | 4866 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | mmlemma |
-| `emit.rs::MONT_X86_P256_MUL_CLOSE` | `src/tools/emit.rs` | 33342-33422 | 3703 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_P256_SQR_CLOSE` | `src/tools/emit.rs` | 33425-33505 | 3731 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_P384_MUL_CLOSE` | `src/tools/emit.rs` | 33508-33637 | 6016 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_P384_SQR_CLOSE` | `src/tools/emit.rs` | 33640-33760 | 5639 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_P521_MUL_CLOSE` | `src/tools/emit.rs` | 33763-34035 | 12290 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
-| `emit.rs::MONT_X86_P521_SQR_CLOSE` | `src/tools/emit.rs` | 34038-34303 | 12092 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
-| `emit.rs::MONT_X86_AMONTMUL_P256_ALT_CLOSE` | `src/tools/emit.rs` | 34308-34388 | 3747 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE` | `src/tools/emit.rs` | 34394-34523 | 6070 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE` | `src/tools/emit.rs` | 34526-34606 | 3777 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_AMONTSQR_P384_ALT_CLOSE` | `src/tools/emit.rs` | 34610-34730 | 5685 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE` | `src/tools/emit.rs` | 34736-34811 | 3543 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_MULX_P256_MONTSQR_CLOSE` | `src/tools/emit.rs` | 34817-34889 | 3445 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
-| `emit.rs::MONT_X86_MULX_P384_MONTMUL_CLOSE` | `src/tools/emit.rs` | 34895-35032 | 6266 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_MULX_P384_MONTSQR_CLOSE` | `src/tools/emit.rs` | 35038-35165 | 5820 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
-| `emit.rs::MONT_X86_MULX_P521_MONTMUL_CLOSE` | `src/tools/emit.rs` | 35171-35430 | 12213 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
-| `emit.rs::MONT_X86_MULX_P521_MONTSQR_CLOSE` | `src/tools/emit.rs` | 35436-35725 | 13351 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::NEG_CF_REWRITE` | `src/tools/emit.rs` | 5897-5897 | 61 | `d19388d196b580c6da33badd54080a214fb9b545` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::PHASE_PREFIX` | `src/tools/emit.rs` | 5984-5984 | 65 | `17544cbddd56d71d814e4174df54b9b2987f601b` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::INIT_MARK` | `src/tools/emit.rs` | 5986-5986 | 35 | `17544cbddd56d71d814e4174df54b9b2987f601b` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::TEKMERION_ARM_SIMULATION` | `src/tools/emit.rs` | 6334-6334 | 26 | `7546ac20cfeb798f8f9d1fde17b80180ce8b0b87` | 2026-11-28 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MEASURE_PREAMBLE_PORTABLE` | `src/tools/emit.rs` | 6351-6352 | 95 | `afec547c59b3d909fd8c122866c62d68a52ecd4a` | 2026-11-29 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MEASURE_PREAMBLE_INSTRUMENTED` | `src/tools/emit.rs` | 6356-6357 | 96 | `afec547c59b3d909fd8c122866c62d68a52ecd4a` | 2026-11-29 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::TEKMERION_ARM_TACTIC` | `src/tools/emit.rs` | 6391-7113 | 31982 | `7546ac20cfeb798f8f9d1fde17b80180ce8b0b87` | 2026-11-28 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE` | `src/tools/emit.rs` | 8221-8226 | 353 | `fa75ab10d3ec10b4f7992b2124b37a46f5f1053f` | 2026-12-03 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::WORD_BYTE_REVERSE_X86_CLOSE` | `src/tools/emit.rs` | 8229-8233 | 273 | `fa75ab10d3ec10b4f7992b2124b37a46f5f1053f` | 2026-12-03 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MULADD_FOLD_N_HELPER` | `src/tools/emit.rs` | 17809-17821 | 565 | `6b8aa7caff0b408311e32992d81a74ba0c708bae` | 2026-12-07 | `pre-lock-local-source` | `unknown` | none |
+| `emit.rs::X86_EXIT_CONSERVATION_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 18588-18667 | 12858 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::TAIL#break_p3_chain` | `src/tools/emit.rs` | 19372-19372 | 17 | `7944435f1147bc644fd5701878bc73a446a78086` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::TAIL#break_accumulator_chain` | `src/tools/emit.rs` | 19652-19652 | 38 | `1fc86929da1e3cea4e2834a1a752bd63dfa56846` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_PROLOGUE_BRANCH_HELPERS` | `src/tools/emit.rs` | 19734-19758 | 1441 | `8864a7f53a5bb41c746a7789e26a5185f70bd5a5` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_ACC_CLOSE_HELPERS` | `src/tools/emit.rs` | 19769-19800 | 1569 | `fdb8e31c301807348079e8cf7f5d7ff6e5e3c023` | 2026-12-06 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_ZERO_TRIP_HELPERS` | `src/tools/emit.rs` | 19811-19857 | 2502 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_ZERO_TRIP_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 19870-19911 | 13908 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_ZERO_TRIP_X86_CLOSE_TEMPLATE` | `src/tools/emit.rs` | 19935-20096 | 11620 | `aca7b89a25fdf6abe877331e58a9dc181af68f7c` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_BITVAL_CONG_LEMMA` | `src/tools/emit.rs` | 20122-20126 | 201 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_STORE_CARRY_LEMMA` | `src/tools/emit.rs` | 20129-20144 | 978 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_SHIFT_CARRY_LEMMA` | `src/tools/emit.rs` | 20147-20164 | 1086 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_SHIFT_NO_TOP_LEMMA` | `src/tools/emit.rs` | 20167-20182 | 864 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_TOP_BOUND_LEMMA` | `src/tools/emit.rs` | 20185-20203 | 1072 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::EXIT_SUM_BOUND_LEMMA` | `src/tools/emit.rs` | 20206-20237 | 1724 | `6dac22ea4ddb893d61073f2e7912ac3c0fc6bb56` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::TAIL#break_zero_trip_close` | `src/tools/emit.rs` | 20492-20492 | 17 | `4787af9004c5c1d6d3251fb27b5432d63d9fab8f` | 2026-12-07 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::MADD_X86_INIT_HELPERS` | `src/tools/emit.rs` | 20754-20843 | 4948 | `07e92f2db5f38436c9ce14732d26dd5413d7dd7f` | 2026-12-10 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::X86_PADOWN_BRANCH_HELPERS` | `src/tools/emit.rs` | 20846-20909 | 3508 | `60141a79cc022dbec65d60c06323b9c93b0a57b8` | 2026-12-09 | `pre-lock-unknown` | `unknown` | none |
+| `emit.rs::KARATSUBA_MUL_6_12_CLOSE` | `src/tools/emit.rs` | 31075-31273 | 8340 | `03242f27f090ec57d9a74f0da54ff3ca97692592` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | ADK_36_TAC |
+| `emit.rs::MODMUL_P256K1_MUL_CLOSE` | `src/tools/emit.rs` | 31677-31772 | 4794 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | p256k1redlemma |
+| `emit.rs::MODMUL_P256K1_SQR_CLOSE` | `src/tools/emit.rs` | 31780-31874 | 4761 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | p256k1redlemma |
+| `emit.rs::MODMUL_P521_MUL_CLOSE` | `src/tools/emit.rs` | 31882-32042 | 7318 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MODMUL_P521_SQR_CLOSE` | `src/tools/emit.rs` | 32050-32233 | 8311 | `8ad18b5bce54f7f568b97dd925bc919caf3f7386` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_P256_MUL_CLOSE` | `src/tools/emit.rs` | 32250-32330 | 3759 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_P256_SQR_CLOSE` | `src/tools/emit.rs` | 32333-32410 | 3666 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_P384_MUL_CLOSE` | `src/tools/emit.rs` | 32413-32515 | 4889 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
+| `emit.rs::MONT_P384_SQR_CLOSE` | `src/tools/emit.rs` | 32518-32619 | 4796 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
+| `emit.rs::MONT_P521_MUL_CLOSE` | `src/tools/emit.rs` | 32622-32846 | 9972 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::MONT_P521_SQR_CLOSE` | `src/tools/emit.rs` | 32849-33080 | 10275 | `8c05be4fff0e012021e4432d9111e61ca76086d4` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::MONT_AMONTMUL_P256_ALT_CLOSE` | `src/tools/emit.rs` | 33087-33167 | 3827 | `3e1b113858c8a7514a06a68bb9fb07dd25403175` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE` | `src/tools/emit.rs` | 33172-33275 | 4959 | `3e1b113858c8a7514a06a68bb9fb07dd25403175` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma |
+| `emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE` | `src/tools/emit.rs` | 33278-33355 | 3737 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_AMONTSQR_P384_ALT_CLOSE` | `src/tools/emit.rs` | 33359-33460 | 4866 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | mmlemma |
+| `emit.rs::MONT_X86_P256_MUL_CLOSE` | `src/tools/emit.rs` | 33481-33561 | 3703 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_P256_SQR_CLOSE` | `src/tools/emit.rs` | 33564-33644 | 3731 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_P384_MUL_CLOSE` | `src/tools/emit.rs` | 33647-33776 | 6016 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_P384_SQR_CLOSE` | `src/tools/emit.rs` | 33779-33899 | 5639 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_P521_MUL_CLOSE` | `src/tools/emit.rs` | 33902-34174 | 12290 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::MONT_X86_P521_SQR_CLOSE` | `src/tools/emit.rs` | 34177-34442 | 12092 | `c91ba8fb8911bd953bd6333cc1927d1f4157235a` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::MONT_X86_AMONTMUL_P256_ALT_CLOSE` | `src/tools/emit.rs` | 34447-34527 | 3747 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE` | `src/tools/emit.rs` | 34533-34662 | 6070 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE` | `src/tools/emit.rs` | 34665-34745 | 3777 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_AMONTSQR_P384_ALT_CLOSE` | `src/tools/emit.rs` | 34749-34869 | 5685 | `3827a048faa864635e49ad2ab1612ce8257bef85` | 2026-12-17 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE` | `src/tools/emit.rs` | 34875-34950 | 3543 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_MULX_P256_MONTSQR_CLOSE` | `src/tools/emit.rs` | 34956-35028 | 3445 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | none |
+| `emit.rs::MONT_X86_MULX_P384_MONTMUL_CLOSE` | `src/tools/emit.rs` | 35034-35171 | 6266 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_MULX_P384_MONTSQR_CLOSE` | `src/tools/emit.rs` | 35177-35304 | 5820 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | mmlemma,swlemma |
+| `emit.rs::MONT_X86_MULX_P521_MONTMUL_CLOSE` | `src/tools/emit.rs` | 35310-35569 | 12213 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
+| `emit.rs::MONT_X86_MULX_P521_MONTSQR_CLOSE` | `src/tools/emit.rs` | 35575-35864 | 13351 | `c34b235ad144b83d84768ae5a91f72f38e0e4f52` | 2026-12-02 | `consulted-proof-derived` | `development-exposed` | BIGNUM_FROM_MEMORY_LT_P521 |
 | `src/tools/inline_answer.rs::TACTIC_ADD_REF` | `src/tools/inline_answer.rs` | 48-60 | 846 | `f9a2e6525e51614f034e9ccccbe50492a8c9b1c9` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
 | `src/tools/inline_answer.rs::TACTIC_SUB` | `src/tools/inline_answer.rs` | 63-84 | 1322 | `f9a2e6525e51614f034e9ccccbe50492a8c9b1c9` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
 | `src/tools/inline_answer.rs::TACTIC_NEG` | `src/tools/inline_answer.rs` | 87-97 | 678 | `f9a2e6525e51614f034e9ccccbe50492a8c9b1c9` | 2026-11-24 | `pre-lock-unknown` | `unknown` | none |
@@ -138,7 +138,7 @@ claim: `independently_built` is `false` for every template and every row.
 | `emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION` | 4 | x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT, x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT, x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT, x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT |
 | `emit.rs::dynamic::MONT_SHIFT_CANCEL_CLOSE` | 2 | x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT, x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT |
 | `emit.rs::dynamic::MONT_UNGUARDED_CLOSE` | 3 | x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT, x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT, x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT |
-| `emit.rs::NEG_CF_REWRITE` | 16 | x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT, x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT, x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT, x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT … |
+| `emit.rs::NEG_CF_REWRITE` | 17 | x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT, x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT, x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT, x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT … |
 | `emit.rs::PHASE_PREFIX` | 0 | — |
 | `emit.rs::INIT_MARK` | 0 | — |
 | `emit.rs::TEKMERION_ARM_SIMULATION` | 48 | arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT, arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT, arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT, arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT … |
@@ -178,7 +178,7 @@ claim: `independently_built` is `false` for every template and every row.
 | `emit.rs::MONT_P521_SQR_CLOSE` | 1 | arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT |
 | `emit.rs::MONT_AMONTMUL_P256_ALT_CLOSE` | 1 | arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT |
 | `emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE` | 1 | arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT |
-| `emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE` | 0 | — |
+| `emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE` | 1 | arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT |
 | `emit.rs::MONT_AMONTSQR_P384_ALT_CLOSE` | 0 | — |
 | `emit.rs::MONT_X86_P256_MUL_CLOSE` | 1 | x86.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT |
 | `emit.rs::MONT_X86_P256_SQR_CLOSE` | 1 | x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT |
@@ -188,7 +188,7 @@ claim: `independently_built` is `false` for every template and every row.
 | `emit.rs::MONT_X86_P521_SQR_CLOSE` | 1 | x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT |
 | `emit.rs::MONT_X86_AMONTMUL_P256_ALT_CLOSE` | 1 | x86.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT |
 | `emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE` | 1 | x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT |
-| `emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE` | 0 | — |
+| `emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE` | 1 | x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT |
 | `emit.rs::MONT_X86_AMONTSQR_P384_ALT_CLOSE` | 0 | — |
 | `emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE` | 1 | x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT |
 | `emit.rs::MONT_X86_MULX_P256_MONTSQR_CLOSE` | 1 | x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT |

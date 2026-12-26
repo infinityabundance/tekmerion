@@ -105,7 +105,7 @@ const DIRECTIONS: [Entry; 9] = [
             "research/receipts/xcii544-exit-generalisation.md",
         ],
         blocker: Some(
-            "Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 619 tasks remain unsupported.",
+            "Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 615 tasks remain unsupported.",
         ),
     },
     Entry {

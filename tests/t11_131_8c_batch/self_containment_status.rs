@@ -76,24 +76,24 @@ fn forge_pending<F: FnOnce(&mut BTreeMap<String, Json>)>(base: &Json, mutate: F)
 fn test_exact_counts_and_strict_headline() {
     let report = report();
     let summary = pv_path(&report, &["summary"]);
-    assert_eq!(pv_i64(summary, &["official_accepted_rows"]), 279);
-    assert_eq!(pv_i64(summary, &["self_contained_accepted"]), 246);
+    assert_eq!(pv_i64(summary, &["official_accepted_rows"]), 283);
+    assert_eq!(pv_i64(summary, &["self_contained_accepted"]), 250);
     assert_eq!(pv_i64(summary, &["pending_repair_unbound"]), 33);
-    assert_eq!(pv_i64(summary, &["strict_admission_eligible_rows"]), 246);
+    assert_eq!(pv_i64(summary, &["strict_admission_eligible_rows"]), 250);
     assert_eq!(pv_i64(summary, &["strict_admission_ineligible_rows"]), 33);
     assert_eq!(pv_i64(summary, &["distinct_unbound_identifiers"]), 12);
     assert_eq!(pv_i64(summary, &["unbound_identifier_occurrences"]), 37);
     assert_eq!(
         pv_str(summary, &["strict_headline"]),
-        "246 self-contained accepted + 33 pending repair"
+        "250 self-contained accepted + 33 pending repair"
     );
     assert_eq!(
         pv_str(summary, &["official_coverage", "headline"]),
-        "279/898"
+        "283/898"
     );
     assert!(pv_bool(&report, &["separate_from_official_coverage"]));
     assert!(!pv_bool(&report, &["coverage_mutated"]));
-    assert_eq!(pv_arr(&report, &["rows"]).len(), 279);
+    assert_eq!(pv_arr(&report, &["rows"]).len(), 283);
     assert_eq!(
         row_by_task(&report, TASK_SELF).get_bool("strict_admission_eligible"),
         Some(true)
@@ -119,7 +119,7 @@ fn test_per_row_strict_eligibility() {
         .iter()
         .filter(|row| row.get_bool("strict_admission_eligible") != Some(true))
         .collect();
-    assert_eq!(eligible.len(), 246);
+    assert_eq!(eligible.len(), 250);
     assert_eq!(pending.len(), 33);
     for row in &eligible {
         assert_eq!(
@@ -291,7 +291,7 @@ fn test_write_check_deterministic_and_detects_drift() {
     assert!(
         first
             .stdout
-            .contains("246 self-contained accepted + 33 pending repair"),
+            .contains("250 self-contained accepted + 33 pending repair"),
         "{}",
         first.stdout
     );
@@ -315,7 +315,7 @@ fn test_write_check_deterministic_and_detects_drift() {
     assert!(
         check
             .stdout
-            .contains("246 self-contained accepted + 33 pending repair"),
+            .contains("250 self-contained accepted + 33 pending repair"),
         "{}",
         check.stdout
     );
@@ -335,8 +335,9 @@ fn test_evidence_dimensions_hook_refuses_pending_existing_row() {
     assert_eq!(scs::strict_gate_problem("arm.new.NEW_CORRECT", &repo), "");
 
     let tmp = TempDir::new("scs-hook");
-    assert!(scs::strict_gate_problem(TASK_PENDING, tmp.path())
-        .contains("status-report-unavailable"));
+    assert!(
+        scs::strict_gate_problem(TASK_PENDING, tmp.path()).contains("status-report-unavailable")
+    );
     let safe_answer = write_text(tmp.path(), "answer.fed", "(fun g -> g)\n");
     let safe_query = write_text(tmp.path(), "statement.txt", "`!x. x = x`\n");
     let ctx = EvidenceContext::new(repo.clone());
@@ -382,18 +383,18 @@ fn test_dashboard_claims_and_committed_reports() {
     let repo = repo_root();
     let dash = parse_j_file(&repo.join("research/dashboard.json"));
     let strict = j_path(&dash, &["strict_self_containment"]);
-    assert_eq!(j_i64(strict, &["self_contained_accepted"]), 246);
+    assert_eq!(j_i64(strict, &["self_contained_accepted"]), 250);
     assert_eq!(j_i64(strict, &["pending_repair_unbound"]), 33);
     assert_eq!(
         j_str(strict, &["strict_headline"]),
-        "246 self-contained accepted + 33 pending repair"
+        "250 self-contained accepted + 33 pending repair"
     );
-    let headline = "246 self-contained accepted + 33 pending repair";
+    let headline = "250 self-contained accepted + 33 pending repair";
     let dashboard_md = fs::read_to_string(repo.join("research/DASHBOARD.md")).unwrap();
     assert!(dashboard_md.contains(headline));
     let claims = fs::read_to_string(repo.join("research/CLAIMS.md")).unwrap();
     assert!(claims.contains(headline));
-    assert!(claims.contains("279 / 898"));
+    assert!(claims.contains("283 / 898"));
     let check = run_bin("research_dashboard", &["--check".to_string()]);
     assert_eq!(check.code, 0, "{}", check.combined());
     let status_check = run_tool(&repo, &["--check"]);

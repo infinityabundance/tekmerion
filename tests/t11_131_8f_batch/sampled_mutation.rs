@@ -50,7 +50,7 @@ fn bigint_hex_lower(value: &BigInt) -> String {
 }
 
 #[test]
-fn sample_is_deterministic_and_covers_the_246_population() {
+fn sample_is_deterministic_and_covers_the_250_population() {
     let first = sm::canonical_json(&build_sample());
     let second = sm::canonical_json(&build_sample());
     assert_eq!(first, second);
@@ -58,7 +58,7 @@ fn sample_is_deterministic_and_covers_the_246_population() {
     assert_eq!(sample.get("sample_size").and_then(J::as_i64), Some(48));
     assert_eq!(
         j_i64(&sample, &["population", "eligible_self_contained_accepted"]),
-        246
+        250
     );
     assert_eq!(
         j_i64(&sample, &["population", "excluded_pending_repair_unbound"]),
@@ -108,7 +108,7 @@ fn sample_is_deterministic_and_covers_the_246_population() {
         .iter()
         .map(|item| item.get("sample").and_then(J::as_i64).unwrap_or(0))
         .sum();
-    assert_eq!(pop_sum, 246);
+    assert_eq!(pop_sum, 250);
     assert_eq!(sample_sum, 48);
     for item in strata {
         let n = item.get("sample").and_then(J::as_i64).unwrap_or(0);
@@ -430,15 +430,15 @@ fn score_accounting_excludes_blocked_rows_and_records_survivors() {
 fn committed_results_keep_every_survivor_and_aggregate() {
     let results = parse_j_file(&evidence_dir().join("results.json"));
     let agg = j_path(&results, &["aggregate"]);
-    assert_eq!(j_i64(agg, &["instruction", "killed"]), 293);
-    assert_eq!(j_i64(agg, &["instruction", "survived"]), 16);
-    assert_eq!(j_i64(agg, &["instruction", "score_denominator"]), 309);
-    assert_eq!(j_str(agg, &["instruction", "mutation_score"]), "293/309");
-    assert_eq!(j_i64(agg, &["instruction", "rows_evaluated"]), 6);
-    assert_eq!(j_i64(agg, &["instruction", "rows_refused_or_blocked"]), 42);
+    assert_eq!(j_i64(agg, &["instruction", "killed"]), 481);
+    assert_eq!(j_i64(agg, &["instruction", "survived"]), 19);
+    assert_eq!(j_i64(agg, &["instruction", "score_denominator"]), 500);
+    assert_eq!(j_str(agg, &["instruction", "mutation_score"]), "481/500");
+    assert_eq!(j_i64(agg, &["instruction", "rows_evaluated"]), 7);
+    assert_eq!(j_i64(agg, &["instruction", "rows_refused_or_blocked"]), 41);
     assert_eq!(
         j_path(agg, &["instruction", "refusal_classes"]),
-        &parse_j(r#"{"concrete-model-unsupported": 15, "unsupported-arch-concrete-model": 27}"#)
+        &parse_j(r#"{"concrete-model-unsupported": 15, "unsupported-arch-concrete-model": 26}"#)
     );
     assert_eq!(j_i64(agg, &["statement", "refused"]), 96);
     assert_eq!(j_i64(agg, &["statement", "accepted_defects"]), 0);
@@ -468,7 +468,7 @@ fn committed_results_keep_every_survivor_and_aggregate() {
         })
         .collect();
     assert_eq!(row_survivors, ledger);
-    assert_eq!(survivors.len(), 16);
+    assert_eq!(survivors.len(), 19);
     for item in survivors {
         assert!(!item.get_str("reason").unwrap_or("").is_empty());
     }

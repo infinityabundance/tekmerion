@@ -1425,7 +1425,7 @@ fn build_document(root: &Path) -> Result<PValue, String> {
                 ]),
                 obj(vec![
                     ("id", PValue::str("N3")),
-                    ("action", PValue::str("Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 279-row historical ledger.")),
+                    ("action", PValue::str(format!("Repair the pending strict self-containment gaps through a sanctioned repair path without editing the {accepted}-row historical ledger."))),
                     ("tracks", PValue::Arr(vec![PValue::str("coverage.strict_admission.pending_repair_unbound")])),
                     ("admission_effect", PValue::str("Can increase strict self-contained admission within the existing accepted count; no coverage cell is mutated.")),
                 ]),
@@ -1433,7 +1433,7 @@ fn build_document(root: &Path) -> Result<PValue, String> {
                     ("id", PValue::str("N4")),
                     ("action", PValue::str("Grow the separate post-lock clean-provenance self-contained headline via clean constructions; keep it separate from historical acceptance and make no independent-construction claim.")),
                     ("tracks", PValue::Arr(vec![PValue::str("coverage.clean_provenance")])),
-                    ("admission_effect", PValue::str("Strengthens provenance assurance for future rows; never substituted for the 279/898 historical headline.")),
+                    ("admission_effect", PValue::str(format!("Strengthens provenance assurance for future rows; never substituted for the {accepted}/{total} historical headline."))),
                 ]),
                 obj(vec![
                     ("id", PValue::str("N5")),

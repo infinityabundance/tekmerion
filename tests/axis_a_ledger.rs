@@ -19,6 +19,22 @@ fn repo() -> PathBuf {
 /// historical; the ledger records the row `official_accepted` again.
 const SEALED_256: &str = "x86.bignum_madd.BIGNUM_MADD_CORRECT";
 
+/// The four rows admitted by the decision 0042/0043 lifecycle
+/// (`research/receipts/t11_139_admission_lifecycle.md`). Their provenance is
+/// recorded as `structural` and their text provenance is decision 0042
+/// `locked_not_consulted` (not measured); they are outside the historical
+/// XCII.22 measured token-LCS census and the historical XCII.22 audit.
+const DECISION_0042_ADMITTED: [&str; 4] = [
+    "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+    "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+    "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+    "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+];
+
+fn is_decision_0042_admitted(task: &str) -> bool {
+    DECISION_0042_ADMITTED.contains(&task)
+}
+
 fn csv_rows(rel: &str) -> Vec<Vec<String>> {
     let text = fs::read_to_string(repo().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
     text.lines()
@@ -54,9 +70,9 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 279 = the 276 prior rows plus the XCII.682 x86 deamont reserve2
-    // p256_alt, p384 and p384_alt closes (official OK + dependency-closed PASS).
-    assert_eq!(ledger_ok.len(), 279, "exactly 279 official_accepted rows");
+    // 283 = the 279 prior rows plus the four decision-0042/0043 admitted rows
+    // (official evaluator OK receipts under research/receipts/t11_139_official_eval/).
+    assert_eq!(ledger_ok.len(), 283, "exactly 283 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -132,10 +148,45 @@ fn accepted_count_matches_the_verdict_csvs() {
             }
         }
     }
+    let mut official_eval_ok = 0usize;
+    for task in DECISION_0042_ADMITTED {
+        let slug = task.replace('.', "__");
+        let path = format!("research/receipts/t11_139_official_eval/{slug}.json");
+        let text = fs::read_to_string(repo().join(&path))
+            .unwrap_or_else(|error| panic!("{path}: {error}"));
+        let receipt = tekmerion::tools::json::parse(text.as_bytes())
+            .unwrap_or_else(|error| panic!("{path}: {error:?}"));
+        assert_eq!(
+            receipt
+                .get("task")
+                .and_then(tekmerion::tools::json::Json::as_str),
+            Some(task),
+            "{path}: task"
+        );
+        assert_eq!(
+            receipt
+                .get("verdict")
+                .and_then(tekmerion::tools::json::Json::as_str),
+            Some("OK"),
+            "{path}: verdict"
+        );
+        let judge_ok = receipt
+            .get("judge")
+            .and_then(|judge| judge.get("content"))
+            .and_then(tekmerion::tools::json::Json::as_str)
+            == Some("OK");
+        assert!(judge_ok, "{path}: judge content must be OK");
+        official_eval_ok += 1;
+        csv_ok.insert(task.to_string());
+    }
+    assert_eq!(
+        official_eval_ok, 4,
+        "four decision-0043 official-evaluator receipts"
+    );
     assert_eq!(
         csv_ok.len(),
-        279,
-        "the verdict CSVs have 279 OK rows in total (XCII.682 adds the x86 deamont reserve2 p256_alt, p384 and p384_alt closes)"
+        283,
+        "the verdict CSVs plus decision-0043 receipts have 283 OK rows in total (279 historical + 4 admitted)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -179,8 +230,10 @@ fn machine_readable_summary_agrees() {
     // six group-moduli closes (272), XCII.636 adds the x86 cmadd close
     // (273), XCII.649 adds the x86 demont_p256 close (274), XCII.668 adds
     // the x86 demont_p384 and p384_alt closes (276), and XCII.682 adds the
-    // x86 deamont reserve2 p256_alt, p384 and p384_alt closes (279).
-    let accepted = 279.0;
+    // x86 deamont reserve2 p256_alt, p384 and p384_alt closes (279), and the
+    // decision-0042/0043 admission lifecycle adds the four AMONTSQR/tomont
+    // rows (283).
+    let accepted = 283.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -524,6 +577,10 @@ fn every_accepted_task_carries_a_solver_label() {
             "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
             "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
             "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+            // T11.139.14: the two AMONTSQR closes are solver-free (the
+            // emitted answer invokes no CSAT_PROVE/BRIDGE_FINISH).
+            "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+            "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
         ]
         .into_iter()
         .map(String::from)
@@ -558,8 +615,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        279,
-        "all 279 accepted rows are labelled"
+        283,
+        "all 283 accepted rows are labelled"
     );
 }
 
@@ -594,7 +651,7 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
             // validated above but not folded into that historical measurement
             // (CLAIMS.md keeps the 255-scoped counts and documents the 256th
             // separately).
-            if r[0] != SEALED_256 {
+            if r[0] != SEALED_256 && !is_decision_0042_admitted(&r[0]) {
                 *counts.entry(provenance.to_string()).or_insert(0) += 1;
                 ledger.insert(r[0].as_str(), provenance);
             }
@@ -660,13 +717,37 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // bignum_deamont_p384_alt, which measure lcs_coverage 0.151390 (token_lcs
     // 147 / body 971), 0.502222 (226 / 450) and 0.520000 (234 / 450), i.e.
     // structural: structural 125 -> 128, population 275 -> 278.
+    for task in DECISION_0042_ADMITTED {
+        let row = rows[1..]
+            .iter()
+            .find(|r| r[0] == task)
+            .unwrap_or_else(|| panic!("missing admitted row {task}"));
+        assert_eq!(row[4], "official_accepted");
+        assert_eq!(row[6], "structural", "{task}: provenance");
+        assert!(row[7].starts_with("generated:research/receipts/t11_139_admission_lifecycle.md"));
+        let slug = task.replace('.', "__");
+        let tp =
+            fs::read_to_string(repo().join(format!("research/axis-a/text-provenance/{slug}.json")))
+                .unwrap_or_else(|error| panic!("text provenance {task}: {error}"));
+        let doc = tekmerion::tools::json::parse(tp.as_bytes()).expect("text provenance json");
+        assert_eq!(
+            doc.get("status")
+                .and_then(tekmerion::tools::json::Json::as_str),
+            Some("locked_not_consulted"),
+            "{task}: decision 0042 text provenance status"
+        );
+        assert!(
+            doc.get("overlap").map(|v| v.is_null()).unwrap_or(false),
+            "{task}: decision 0042 overlap must be null (not measured)"
+        );
+    }
     assert_eq!(counts.get("structural"), Some(&128), "structural count");
     assert_eq!(counts.get("ported"), Some(&78), "ported count");
     assert_eq!(counts.get("mixed"), Some(&72), "mixed count");
     assert_eq!(
         counts.values().sum::<usize>(),
         278,
-        "all 278 rows of the measured population are counted"
+        "all 278 rows of the historical measured population are counted"
     );
 
     // The ledger's provenance column and the machine-readable audit must agree
@@ -778,10 +859,18 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     );
 
     let audit_ids: BTreeSet<String> = audited.keys().cloned().collect();
-    let expected_audit: BTreeSet<String> = accepted_ids.union(&event_tasks).cloned().collect();
+    let historically_measured_accepted: BTreeSet<String> = accepted_ids
+        .iter()
+        .filter(|task| !is_decision_0042_admitted(task))
+        .cloned()
+        .collect();
+    let expected_audit: BTreeSet<String> = historically_measured_accepted
+        .union(&event_tasks)
+        .cloned()
+        .collect();
     assert_eq!(
         audit_ids, expected_audit,
-        "the audit's historical rows must be exactly the accepted set plus the recorded supersession events"
+        "the audit's historical rows must be exactly the historically measured accepted set plus the recorded supersession events; the decision 0042 locked_not_consulted rows are not measured and stay outside it"
     );
 
     // The XCII.22 audit is the prior-population measurement.  The reinstated
@@ -789,7 +878,11 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
     // old `ported` answer), so it is excluded from the task-for-task comparison.
     let audited_accepted: BTreeMap<String, String> = audited
         .iter()
-        .filter(|(task, _)| !superseded.contains(*task) && !reinstated.contains(*task))
+        .filter(|(task, _)| {
+            !superseded.contains(*task)
+                && !reinstated.contains(*task)
+                && !is_decision_0042_admitted(task)
+        })
         .map(|(task, provenance)| (task.clone(), provenance.clone()))
         .collect();
     let ledger_owned: BTreeMap<String, String> = ledger
@@ -798,7 +891,7 @@ fn accepted_rows_declare_provenance_from_the_xcii22_audit() {
         .collect();
     assert_eq!(
         ledger_owned, audited_accepted,
-        "ledger provenance must equal the XCII.22 audit for every accepted row"
+        "ledger provenance must equal the XCII.22 audit for every historically measured accepted row"
     );
 }
 
@@ -893,8 +986,11 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // closes, both `generated:` by the XCII.667 emitter route: 229 -> 231,
     // population 273 -> 275.  XCII.682 adds the three x86 deamont reserve2
     // closes, all `generated:` by the XCII.681 emitter route: 231 -> 234,
-    // population 275 -> 278.
-    assert_eq!(generated, 234, "generated construction count");
+    // population 275 -> 278.  The four decision-0042/0043 admitted rows are
+    // `generated:` by the sanctioned admission lifecycle: 234 -> 238,
+    // population 278 -> 282 (the sealed x86 bignum_madd row stays outside this
+    // prior census).
+    assert_eq!(generated, 238, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -902,8 +998,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        278,
-        "the construction census is the prior 255-row population plus the eighteen demont/optneg/moduli/cmadd/demont_p256 rows, the two XCII.668 demont_p384 rows and the three XCII.682 deamont reserve2 rows"
+        282,
+        "the construction census is the prior 278-row population plus the four decision-0042/0043 admitted rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.
@@ -914,10 +1010,13 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // XCII.594's three generated x86 group-moduli closes move it 118 -> 121;
     // XCII.636's generated x86 cmadd close moves it 121 -> 122; XCII.668's
     // two generated x86 demont_p384 closes move it 122 -> 124; XCII.682's
-    // three generated x86 deamont reserve2 closes move it 124 -> 127.
+    // XCII.682's
+    // three generated x86 deamont reserve2 closes move it 124 -> 127.  The four
+    // decision-0042/0043 admitted rows are generated and recorded `structural`:
+    // 127 -> 131.
     // This assertion is what keeps a port from inflating the structural claim.
     assert_eq!(
-        structural_generated, 127,
+        structural_generated, 131,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -929,7 +1028,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("127 / 898"),
-        "README must state the generated structural headline (127 / 898)"
+        readme.contains("131 / 898"),
+        "README must state the generated structural headline (131 / 898)"
     );
 }

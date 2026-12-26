@@ -6,10 +6,10 @@ public queries. No proof file or `.bench` file is read.
 
 - schema: `tekmerion.answer-self-containment.v1`
 - allowlist: `tools/answer_self_containment_allowlist.json` (`567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2`)
-- coverage: `research/axis-a/coverage.csv` (`200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4`)
-- accepted rows: **279**
-- scanned rows: **279**
-- self-contained rows: **246**
+- coverage: `research/axis-a/coverage.csv` (`0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea`)
+- accepted rows: **283**
+- scanned rows: **283**
+- self-contained rows: **250**
 - unbound rows: **33**
 - distinct unbound identifiers: **12**
 - unbound identifier occurrences: **37**
@@ -102,6 +102,7 @@ public queries. No proof file or `.bench` file is read.
 | `arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT` | unbound | `mmlemma` | `cedd63fb37276dc2f3cdb9e31d3d02527a141077a399a6447270eeeefdc71233` |
 | `arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT` | unbound | `mmlemma` | `a0c35c3bebba7eb2a26d32fb6406fa90580608bce47282c71aa37ea2960426cb` |
 | `arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT` | unbound | `BIGNUM_FROM_MEMORY_LT_P521` | `23147335305949822740444ea08fb63db01539aeca8ff22892a8236034257680` |
+| `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` | self_contained | — | `297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe` |
 | `arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT` | self_contained | — | `7cfe4f4828ce11f64458657d2a8fc92437d3b100c96544454512a9a9a5c224e3` |
 | `arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT` | unbound | `mmlemma` | `43b39f76d745a531daf11ef3fcc622003e331870f33c83f0b5512e17826a3929` |
 | `arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT` | unbound | `BIGNUM_FROM_MEMORY_LT_P521` | `97ee1f8168644f704c13316878d9604d2c5252d73468918ae128f0e294aa67e3` |
@@ -245,6 +246,7 @@ public queries. No proof file or `.bench` file is read.
 | `x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT` | self_contained | — | `1d88750d758ac1a27c426e62d6bc578037e644ffbfa9f6ff094a53ce5a234616` |
 | `x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT` | self_contained | — | `a6e6b835314a7a89b15054a273955d145a13d7f0921ccfa5be2b4e70e47e0971` |
 | `x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT` | self_contained | — | `8d356088d2d79959dfab0889b3a5dfc6a97fa6ad161d1ab1ef352427ac820d8f` |
+| `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` | self_contained | — | `aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1` |
 | `x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT` | self_contained | — | `5826a9d8f8b210d29f03258165304eb8c3cd472926027816b53182d814a25c87` |
 | `x86.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT` | unbound | `swlemma` | `29715a4c6d24d40390134a959242460191295dc4412109b115050b26e09ee48d` |
 | `x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT` | unbound | `swlemma` | `2a73cf014cd7a2c647a11977f53e21045ccee72a3af3c52f60800e0e8d73324e` |
@@ -297,6 +299,8 @@ public queries. No proof file or `.bench` file is read.
 | `x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT` | self_contained | — | `36478e2fb6773f7f75cb4c448cd8daeca69f85fdf1782350402213c2e95610ee` |
 | `x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT` | self_contained | — | `7309cba1362ea6b7cd4741a98a2b1999db35335e0d3bfd3357d95ce25ed08be1` |
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | self_contained | — | `a0346df50e893f2d15401846f26de295524f6b51cc42b0746290fcf4477500c9` |
+| `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | self_contained | — | `194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb` |
+| `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | self_contained | — | `86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131` |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | self_contained | — | `0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | self_contained | — | `5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c` |
 | `x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT` | self_contained | — | `6c56d6ade259121bbcfb41d5e601bc7b43f0dfd5a8d228348825827fbe6ca30a` |

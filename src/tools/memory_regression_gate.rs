@@ -12,7 +12,7 @@
 //! * evaluates a fail-closed regression gate (`peak > 2 * baseline` fails);
 //! * refuses malformed/missing instrumentation, missing peaks, missing
 //!   baselines and source-digest mismatches;
-//! * reports exact coverage of the 246 self-contained accepted rows against
+//! * reports exact coverage of the self-contained accepted rows against
 //!   measured rows without fabricating per-row peaks; unavailable rows and the
 //!   exact blocker are listed;
 //! * publishes scaling and certificate-tightness summaries from the committed
@@ -810,7 +810,7 @@ pub fn build_report(root: &Path) -> Result<Json, GateError> {
     let gate_verdicts = evaluate_rows(&rows, &self_baselines)?;
     let gate_pass = gate_verdicts.iter().all(|verdict| verdict.pass);
 
-    // Coverage over the 246 self-contained accepted rows.
+    // Coverage over the self-contained accepted rows.
     let self_contained_total = coverage.self_contained_tasks.len();
     let measured_tasks: BTreeSet<String> = rows
         .iter()
@@ -879,7 +879,8 @@ pub fn build_report(root: &Path) -> Result<Json, GateError> {
                 (
                     "blocker",
                     Json::Str(format!(
-                        "measured row is outside the 246 accepted self-contained rows (coverage status: {task_status}); its peak is recorded honestly as an available row, not counted toward self-contained coverage"
+                        "measured row is outside the {} accepted self-contained rows (coverage status: {task_status}); its peak is recorded honestly as an available row, not counted toward self-contained coverage",
+                        self_contained_total
                     )),
                 ),
             ]));
@@ -912,7 +913,7 @@ pub fn build_report(root: &Path) -> Result<Json, GateError> {
             Json::object([
                 ("task", Json::Str(task.clone())),
                 (
-                    "in_self_contained_246",
+                    "in_self_contained",
                     Json::Bool(coverage.self_contained_tasks.contains(task)),
                 ),
                 ("rows", Json::Arr(workload_rows)),
@@ -1070,13 +1071,13 @@ pub fn build_report(root: &Path) -> Result<Json, GateError> {
                 (
                     "blockers",
                     Json::Arr(
-                        [
-                            "No committed per-row peak memory measurement exists for any of the 246 accepted self-contained rows; the committed memory ledger contains only five measured workloads over two tomont development/unsupported tasks.",
-                            "The 33 unbound accepted rows are not self-contained and are excluded from the 246-row target; repairing them needs sanctioned evidence repair.",
-                            "No HOL Light proof build or full census re-emission was run by this brief; per-row census peaks require the authorized full census run (T11.124.7).",
+                        vec![
+                            format!("No committed per-row peak memory measurement exists for any of the {self_contained_total} accepted self-contained rows; the committed memory ledger contains only five measured workloads over two tomont development/unsupported tasks."),
+                            format!("The {} unbound accepted rows are not self-contained and are excluded from the {self_contained_total}-row target; repairing them needs sanctioned evidence repair.", coverage.accepted_tasks.len().saturating_sub(self_contained_total)),
+                            "No HOL Light proof build or full census re-emission was run by this brief; per-row census peaks require the authorized full census run (T11.124.7).".to_string(),
                         ]
-                        .iter()
-                        .map(|text| Json::Str((*text).to_string()))
+                        .into_iter()
+                        .map(Json::Str)
                         .collect(),
                     ),
                 ),
@@ -1106,13 +1107,13 @@ pub fn build_report(root: &Path) -> Result<Json, GateError> {
         (
             "limitations",
             Json::Arr(
-                [
-                    "Peak memory per available row is read from the committed ledger and its provenance-checked source receipts; no row peak is estimated or fabricated.",
-                    "The gate is a metadata/regression gate, not a process RSS measurement; the committed structural scaling numbers are Rust-native accounting, not HOL Light memory.",
-                    "Coverage is reported honestly as measured vs unavailable; the 246 self-contained rows have no committed per-row peak measurements yet.",
+                vec![
+                    "Peak memory per available row is read from the committed ledger and its provenance-checked source receipts; no row peak is estimated or fabricated.".to_string(),
+                    "The gate is a metadata/regression gate, not a process RSS measurement; the committed structural scaling numbers are Rust-native accounting, not HOL Light memory.".to_string(),
+                    format!("Coverage is reported honestly as measured vs unavailable; the {self_contained_total} self-contained rows have no committed per-row peak measurements yet."),
                 ]
-                .iter()
-                .map(|text| Json::Str((*text).to_string()))
+                .into_iter()
+                .map(Json::Str)
                 .collect(),
             ),
         ),

@@ -1,0 +1,151 @@
+=== coverage.csv ===
+"task","arch","op","family","status","solver","provenance","construction"
+"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","arm","montsqr","p256_alt","official_accepted","solver-free","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","x86","montsqr","p256_alt","official_accepted","solver-free","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT","x86","tomont","p256","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT","x86","tomont","p384_alt","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+=== expected-statements.csv ===
+task,statement_source,expected_statement_sha256,derivation
+arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,.bench/problems.json#arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query,e26e0bbfadf31a0e183c3b5f01de85c57ddec1449ad6313f5383e49e564546c9,"specification text: the benchmark problem set's `query` field, parsed in the sealed environment with the approved X25 prelude and no upstream proof on the load path; `tools/sealed_capture.sh --task arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --arch arm --statement-from-problems .bench/problems.json --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o --derive-expected --cap 6G --timeout 900` prints sha256(canon(string_of_term goal))"
+x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,.bench/problems.json#x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query,1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8,"specification text: the benchmark problem set's `query` field, parsed in the sealed environment with the approved X25 prelude and no upstream proof on the load path; `tools/sealed_capture.sh --task x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --arch x86 --statement-from-problems .bench/problems.json --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o --derive-expected --cap 6G --timeout 900` prints sha256(canon(string_of_term goal))"
+x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT,.bench/problems.json#x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.query,54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da,"specification text: the benchmark problem set's `query` field, parsed in the sealed environment with the approved X25 prelude and no upstream proof on the load path; `tools/sealed_capture.sh --task x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT --arch x86 --statement-from-problems .bench/problems.json --library-dir .bench/xcii34/gen --derive-expected --cap 6G --timeout 900` prints sha256(canon(string_of_term goal))"
+x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT,.bench/problems.json#x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.query,4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066,"specification text: the benchmark problem set's `query` field, parsed in the sealed environment with the approved X25 prelude and no upstream proof on the load path; `tools/sealed_capture.sh --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --arch x86 --statement-from-problems .bench/problems.json --library-dir .bench/xcii34/gen --derive-expected --cap 6G --timeout 900` prints sha256(canon(string_of_term goal))"
+=== artifact-bindings.csv ===
+task,object_path,object_sha256,derivation
+arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,.bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o,e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a,sha256sum .bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o
+x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,.bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o,98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0,sha256sum .bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o
+x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT,.bench/s2n-bignum/x86/p256/bignum_tomont_p256.o,6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908,sha256sum .bench/s2n-bignum/x86/p256/bignum_tomont_p256.o
+x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT,.bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o,f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d,sha256sum .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o
+=== current-emission.csv ===
+task,emission_path,emitted_sha256,audit_sha256,matches,command,compiler_revision,emitter_sha256,emitter_bytes_sha256,emitter_source_sha256
+arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,standard,297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe,297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe,yes,target/release/emit --task arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --mode answer --out .bench/t11_139_admission/check_final/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/emitted.answer --object .bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o --query .bench/t11_139_admission/check_final/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/statement.txt,512360a7ff7c0784a79d13298bda58e4da9491bb,d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f,d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f,4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1
+x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT,standard,aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1,aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1,yes,target/release/emit_x86 --task x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT --mode answer --out .bench/t11_139_admission/check_final/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/emitted.answer --object .bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o --query .bench/t11_139_admission/check_final/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/statement.txt,512360a7ff7c0784a79d13298bda58e4da9491bb,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1
+x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT,standard,194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb,194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb,yes,target/release/emit_x86 --task x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT --mode answer --out .bench/t11_139_admission/check_final/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/emitted.answer --object .bench/s2n-bignum/x86/p256/bignum_tomont_p256.o --query .bench/t11_139_admission/check_final/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt,512360a7ff7c0784a79d13298bda58e4da9491bb,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1
+x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT,standard,86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131,86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131,yes,target/release/emit_x86 --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --mode answer --out .bench/t11_139_admission/check_final/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/emitted.answer --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o --query .bench/t11_139_admission/check_final/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/statement.txt,512360a7ff7c0784a79d13298bda58e4da9491bb,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163,4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1
+=== evidence-dimensions selected columns ===
+TASK arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  task=arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  evidence_key=ac535bb38dca9ef8ff0c49d83742ecb39c978003b2254d1d15f17f32acbe7652
+  evidence_key_reason=
+  historically_accepted=no
+  valid_proof=yes
+  currently_reproducible=yes
+  dependency_closed=yes
+  artifact_bound=yes
+  independently_constructed=no
+  statement_bound=yes
+  revoked=no
+  currently_admissible=yes
+  historically_accepted_reason=no-OK-row-in-frozen-verdict-receipts
+  valid_proof_reason=
+  currently_reproducible_reason=
+  dependency_closed_reason=
+  artifact_bound_reason=
+  independently_constructed_reason=construction-record:research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json:method=emitter:not-independently-constructed
+  statement_bound_reason=
+  revoked_reason=
+  currently_admissible_reason=
+  construction_policy=withholding-protocol-v1
+  admission_policy=reviewer-conjunction-v1
+  reproducibility_policy=emission-census-v1
+  policy_differences=
+  engine_freeze_match=""verdict"":""no""}
+TASK x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  task=x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  evidence_key=9bb0927d0ba4b6f0774bcfcbbfdb023ddefa9cbfdb794cd673fa02c019606819
+  evidence_key_reason=
+  historically_accepted=no
+  valid_proof=yes
+  currently_reproducible=yes
+  dependency_closed=yes
+  artifact_bound=yes
+  independently_constructed=no
+  statement_bound=yes
+  revoked=no
+  currently_admissible=yes
+  historically_accepted_reason=no-OK-row-in-frozen-verdict-receipts
+  valid_proof_reason=
+  currently_reproducible_reason=
+  dependency_closed_reason=
+  artifact_bound_reason=
+  independently_constructed_reason=construction-record:research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json:method=emitter:not-independently-constructed
+  statement_bound_reason=
+  revoked_reason=
+  currently_admissible_reason=
+  construction_policy=withholding-protocol-v1
+  admission_policy=reviewer-conjunction-v1
+  reproducibility_policy=emission-census-v1
+  policy_differences=
+  engine_freeze_match=""verdict"":""no""}
+TASK x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+  task=x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+  evidence_key=688174dbf8b8a97ce1b33c594cb80763a088410332fe68f60db46be718e904fe
+  evidence_key_reason=
+  historically_accepted=no
+  valid_proof=yes
+  currently_reproducible=yes
+  dependency_closed=yes
+  artifact_bound=yes
+  independently_constructed=no
+  statement_bound=yes
+  revoked=no
+  currently_admissible=yes
+  historically_accepted_reason=no-OK-row-in-frozen-verdict-receipts
+  valid_proof_reason=
+  currently_reproducible_reason=
+  dependency_closed_reason=
+  artifact_bound_reason=
+  independently_constructed_reason=construction-record:research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json:method=emitter:not-independently-constructed
+  statement_bound_reason=
+  revoked_reason=
+  currently_admissible_reason=
+  construction_policy=withholding-protocol-v1
+  admission_policy=reviewer-conjunction-v1
+  reproducibility_policy=emission-census-v1
+  policy_differences=
+  engine_freeze_match=""verdict"":""no""}
+TASK x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+  task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+  evidence_key=1cf447bd8bad3d1db85377d7ab7afc537cb88b1062be644e77f01e573b356178
+  evidence_key_reason=
+  historically_accepted=no
+  valid_proof=yes
+  currently_reproducible=yes
+  dependency_closed=yes
+  artifact_bound=yes
+  independently_constructed=no
+  statement_bound=yes
+  revoked=no
+  currently_admissible=yes
+  historically_accepted_reason=no-OK-row-in-frozen-verdict-receipts
+  valid_proof_reason=
+  currently_reproducible_reason=
+  dependency_closed_reason=
+  artifact_bound_reason=
+  independently_constructed_reason=construction-record:research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json:method=emitter:not-independently-constructed
+  statement_bound_reason=
+  revoked_reason=
+  currently_admissible_reason=
+  construction_policy=withholding-protocol-v1
+  admission_policy=reviewer-conjunction-v1
+  reproducibility_policy=emission-census-v1
+  policy_differences=
+  engine_freeze_match=""verdict"":""no""}
+=== text-provenance ===
+-- arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT.json
+{"task":"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","status":"locked_not_consulted","measurement":"not_measured","overlap":null,"construction":{"receipt_path":"research/receipts/t11_139_admission_lifecycle.md","receipt_sha256":"b1ef23a759c7ed3fe16f0087921132ea8122171e868c38e978853b235e48a455","value":"generated:research/receipts/t11_139_admission_lifecycle.md"},"log":{"entry_for_task":false,"line_count":0,"path":"research/axis-a/proof-consultations.jsonl","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},"manifest":{"path":"research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/run/manifest.txt","reachable":"no","read":"no","sha256":"248ae0b1955c2c304bfdefb99a9256ee1429c6f430a68ed814da8bb18270e53f","task":"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","upstream_proof":"/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_montsqr_p256_alt.ml reachable=no read=no"},"tree":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/arm/proofs","readable":false}}
+-- x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT.json
+{"task":"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","status":"locked_not_consulted","measurement":"not_measured","overlap":null,"construction":{"receipt_path":"research/receipts/t11_139_admission_lifecycle.md","receipt_sha256":"b1ef23a759c7ed3fe16f0087921132ea8122171e868c38e978853b235e48a455","value":"generated:research/receipts/t11_139_admission_lifecycle.md"},"log":{"entry_for_task":false,"line_count":0,"path":"research/axis-a/proof-consultations.jsonl","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},"manifest":{"path":"research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/run/manifest.txt","reachable":"no","read":"no","sha256":"be60503b6eae53075f5eb885c1a7a6781b994a8feac70a6e67492017d24e181a","task":"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","upstream_proof":"/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_montsqr_p256_alt.ml reachable=no read=no"},"tree":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}}
+-- x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT.json
+{"task":"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT","status":"locked_not_consulted","measurement":"not_measured","overlap":null,"construction":{"receipt_path":"research/receipts/t11_139_admission_lifecycle.md","receipt_sha256":"b1ef23a759c7ed3fe16f0087921132ea8122171e868c38e978853b235e48a455","value":"generated:research/receipts/t11_139_admission_lifecycle.md"},"log":{"entry_for_task":false,"line_count":0,"path":"research/axis-a/proof-consultations.jsonl","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},"manifest":{"path":"research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/run/manifest.txt","reachable":"no","read":"no","sha256":"7d4ee693957553f4dd0d18960f4ff24bf506750f72f81e55e5108d5e2e07d66d","task":"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT","upstream_proof":"/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_tomont_p256.ml reachable=no read=no"},"tree":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}}
+-- x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT.json
+{"task":"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT","status":"locked_not_consulted","measurement":"not_measured","overlap":null,"construction":{"receipt_path":"research/receipts/t11_139_admission_lifecycle.md","receipt_sha256":"b1ef23a759c7ed3fe16f0087921132ea8122171e868c38e978853b235e48a455","value":"generated:research/receipts/t11_139_admission_lifecycle.md"},"log":{"entry_for_task":false,"line_count":0,"path":"research/axis-a/proof-consultations.jsonl","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},"manifest":{"path":"research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/run/manifest.txt","reachable":"no","read":"no","sha256":"172524de50b03c7aa658995298e43e6d9636c6e2ca5d379b9b408dd8507f5802","task":"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT","upstream_proof":"/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_tomont_p384_alt.ml reachable=no read=no"},"tree":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}}
+=== observations ===
+-- arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT
+{"task":"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","schema":"bound-observation/v1","Exposure":"unknown","semantics":{"bytes":3174,"path":".bench/s2n-bignum/arm/proofs/base.ml","present":true,"role":"isa-semantics-model","sha256":"4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0"},"semantics_derivation":{"agreeing_accepted_observations":109,"commits_match":true,"consensus_sha256":"69a6c1b16d620ccca60fc085427144fbf8053b501452a3475bcf09dad721db79","method":"recorded-accepted-observations-under-pinned-commit","no_proof_read":true,"note":"decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest","pinned_commit":"5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240","pinned_commit_source":".bench/s2n-bignum/.git/HEAD","recorded_commit_sources":{"session.rerun_session.s2n_bignum_head":"5e0fc782","session.s2n_bignum_head":"5e0fc782"},"recorded_commit_tokens":["5e0fc782"],"recorded_semantics_bytes":3174,"recorded_semantics_sha256":"4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0","semantics_path":".bench/s2n-bignum/arm/proofs/base.ml","source_observation":"research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json","source_observation_sha256":"62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc","tree_lock":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/arm/proofs","readable":false}},"keys":{"K_construction":"82725e148ac3aff34bc8ef182acae6270005f044ba5cae3dafa31dd87b1a9870","K_observation":"a2f107189a2c49b3d0135ea919408a5c3c3df00bdd7b086df220c81f8baf6feb","K_proof":"ac535bb38dca9ef8ff0c49d83742ecb39c978003b2254d1d15f17f32acbe7652"},"verdict":{"adjudicator_exit":0,"axiom_mask_ids":[1,2,3],"conclusion_sha256":"e26e0bbfadf31a0e183c3b5f01de85c57ddec1449ad6313f5383e49e564546c9","kernel_exit":0,"nfrees":0,"nhyps":0,"object_sha256":"e6733ba2e1e3e5026b3f8fc912f979d78da2842deecde335ff0e9a010e24103a","sha256":"7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9","status":"checked","theorem":"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"},"answer_fed":"research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed","emitted":"research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/emitted.answer"}
+-- x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT
+{"task":"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT","schema":"bound-observation/v1","Exposure":"unknown","semantics":{"bytes":2515,"path":".bench/s2n-bignum/x86/proofs/base.ml","present":true,"role":"isa-semantics-model","sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527"},"semantics_derivation":{"agreeing_accepted_observations":137,"commits_match":true,"consensus_sha256":"e071d19d37eeebeb3a5ad668758e7a36c85bc4a4b6bcab3b261eba2a67024fdd","method":"recorded-accepted-observations-under-pinned-commit","no_proof_read":true,"note":"decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest","pinned_commit":"5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240","pinned_commit_source":".bench/s2n-bignum/.git/HEAD","recorded_commit_sources":{"session.rerun_session.s2n_bignum_head":"5e0fc782","session.s2n_bignum_head":"5e0fc782"},"recorded_commit_tokens":["5e0fc782"],"recorded_semantics_bytes":2515,"recorded_semantics_sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527","semantics_path":".bench/s2n-bignum/x86/proofs/base.ml","source_observation":"research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json","source_observation_sha256":"52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb","tree_lock":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}},"keys":{"K_construction":"1df5d56fcb41686589f889ef5c743ded20c837e3b76710001c46c52e9128cbe8","K_observation":"1c98095ed39f0d31045e38c50dca51c4f81b5a3aa9184fd0e337912c30beb2a1","K_proof":"9bb0927d0ba4b6f0774bcfcbbfdb023ddefa9cbfdb794cd673fa02c019606819"},"verdict":{"adjudicator_exit":0,"axiom_mask_ids":[1,2,3],"conclusion_sha256":"1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8","kernel_exit":0,"nfrees":0,"nhyps":0,"object_sha256":"98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0","sha256":"7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9","status":"checked","theorem":"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"},"answer_fed":"research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed","emitted":"research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/emitted.answer"}
+-- x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT
+{"task":"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT","schema":"bound-observation/v1","Exposure":"unknown","semantics":{"bytes":2515,"path":".bench/s2n-bignum/x86/proofs/base.ml","present":true,"role":"isa-semantics-model","sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527"},"semantics_derivation":{"agreeing_accepted_observations":137,"commits_match":true,"consensus_sha256":"e071d19d37eeebeb3a5ad668758e7a36c85bc4a4b6bcab3b261eba2a67024fdd","method":"recorded-accepted-observations-under-pinned-commit","no_proof_read":true,"note":"decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest","pinned_commit":"5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240","pinned_commit_source":".bench/s2n-bignum/.git/HEAD","recorded_commit_sources":{"session.rerun_session.s2n_bignum_head":"5e0fc782","session.s2n_bignum_head":"5e0fc782"},"recorded_commit_tokens":["5e0fc782"],"recorded_semantics_bytes":2515,"recorded_semantics_sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527","semantics_path":".bench/s2n-bignum/x86/proofs/base.ml","source_observation":"research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json","source_observation_sha256":"52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb","tree_lock":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}},"keys":{"K_construction":"63fe102066d6de67f30342d22ee5ac57cfb6cd43cf3a1d13577d29586f6039f0","K_observation":"7acf22ef567e95bb64691426277bb31e796a2ba4d25a5b0dccc21a3569b28bac","K_proof":"688174dbf8b8a97ce1b33c594cb80763a088410332fe68f60db46be718e904fe"},"verdict":{"adjudicator_exit":0,"axiom_mask_ids":[1,2,3],"conclusion_sha256":"54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da","kernel_exit":0,"nfrees":0,"nhyps":0,"object_sha256":"6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908","sha256":"7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9","status":"checked","theorem":"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"},"answer_fed":"research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed","emitted":"research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/emitted.answer"}
+-- x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT
+{"task":"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT","schema":"bound-observation/v1","Exposure":"unknown","semantics":{"bytes":2515,"path":".bench/s2n-bignum/x86/proofs/base.ml","present":true,"role":"isa-semantics-model","sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527"},"semantics_derivation":{"agreeing_accepted_observations":137,"commits_match":true,"consensus_sha256":"e071d19d37eeebeb3a5ad668758e7a36c85bc4a4b6bcab3b261eba2a67024fdd","method":"recorded-accepted-observations-under-pinned-commit","no_proof_read":true,"note":"decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest","pinned_commit":"5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240","pinned_commit_source":".bench/s2n-bignum/.git/HEAD","recorded_commit_sources":{"session.rerun_session.s2n_bignum_head":"5e0fc782","session.s2n_bignum_head":"5e0fc782"},"recorded_commit_tokens":["5e0fc782"],"recorded_semantics_bytes":2515,"recorded_semantics_sha256":"0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527","semantics_path":".bench/s2n-bignum/x86/proofs/base.ml","source_observation":"research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json","source_observation_sha256":"52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb","tree_lock":{"base_ml_metadata":"refused-permission-denied","basis":"filesystem metadata only; no proof-tree content was read","dir_listing":"refused-permission-denied","locked":true,"mode":"000","path":".bench/s2n-bignum/x86/proofs","readable":false}},"keys":{"K_construction":"26631dd38ca4031d74a76fb4de2bd44ed8b8b3b0f0dc621dcf2b8ec95e28d67e","K_observation":"40e4a2902e765730cb49614401611dee50ddd65135e4c3ac7c33a287ff8f8b30","K_proof":"1cf447bd8bad3d1db85377d7ab7afc537cb88b1062be644e77f01e573b356178"},"verdict":{"adjudicator_exit":0,"axiom_mask_ids":[1,2,3],"conclusion_sha256":"4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066","kernel_exit":0,"nfrees":0,"nhyps":0,"object_sha256":"f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d","sha256":"7200b5d3c2b23d768f69608e315f4923d33e80b412a3e1968a6df71eb2ed73e9","status":"checked","theorem":"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"},"answer_fed":"research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed","emitted":"research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/emitted.answer"}

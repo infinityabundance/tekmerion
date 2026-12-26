@@ -60,6 +60,9 @@
     "emit.rs::MONT_AMONTMUL_P384_ALT_CLOSE": [
       "arm.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
     ],
+    "emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE": [
+      "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    ],
     "emit.rs::MONT_P256_MUL_CLOSE": [
       "arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT"
     ],
@@ -83,6 +86,9 @@
     ],
     "emit.rs::MONT_X86_AMONTMUL_P384_ALT_CLOSE": [
       "x86.bignum_montmul_p384_alt.BIGNUM_AMONTMUL_P384_ALT_CORRECT"
+    ],
+    "emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE": [
+      "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
     ],
     "emit.rs::MONT_X86_MULX_P256_MONTMUL_CLOSE": [
       "x86.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT"
@@ -129,6 +135,7 @@
       "x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT",
       "x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT",
       "x86.bignum_half_sm2.BIGNUM_HALF_SM2_CORRECT",
+      "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
       "x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT",
       "x86.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT",
       "x86.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT",
@@ -331,43 +338,47 @@
     ]
   },
   "counts": {
-    "accepted_rows": 279,
+    "accepted_rows": 283,
     "rows_by_construction_lock_relation": {
       "post-lock": 3,
-      "pre-lock": 276
+      "pre-lock": 276,
+      "unknown": 4
     },
     "rows_by_origin_resolution": {
       "classified-from-construction-receipt": 171,
-      "matched-template": 108
+      "matched-template": 110,
+      "unresolved": 2
     },
     "rows_by_row_construction_exposure_class": {
-      "development-exposed": 118,
-      "unknown": 161
+      "development-exposed": 120,
+      "unknown": 163
     },
     "rows_by_self_contained_status": {
-      "self_contained": 246,
+      "self_contained": 250,
       "unbound": 33
     },
     "rows_by_template_origin_exposure_class": {
-      "consulted-proof-derived": 111,
+      "consulted-proof-derived": 113,
       "post-lock-no-human-proof-recorded": 3,
       "pre-lock-local-source": 2,
-      "pre-lock-unknown": 168
+      "pre-lock-unknown": 169
     },
     "rows_by_template_origin_exposure_summary": {
-      "consulted-proof-derived": 107,
-      "mixed": 5,
+      "consulted-proof-derived": 108,
+      "mixed": 6,
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
-      "pre-lock-unknown": 165
+      "pre-lock-unknown": 165,
+      "unknown-needs-review": 2
     },
-    "rows_with_template_match": 108,
-    "rows_without_template_match": 171,
+    "rows_with_template_match": 110,
+    "rows_without_template_match": 173,
     "rows_without_template_match_by_origin_exposure": {
       "consulted-proof-derived": 24,
-      "pre-lock-unknown": 147
+      "pre-lock-unknown": 147,
+      "unknown-needs-review": 2
     },
-    "templates_with_accepted_rows": 69
+    "templates_with_accepted_rows": 71
   },
   "generated_by": "tools/template_provenance.py",
   "rows": [
@@ -4430,6 +4441,51 @@
       "unbound_identifiers": [
         "BIGNUM_FROM_MEMORY_LT_P521"
       ]
+    },
+    {
+      "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed",
+      "answer_sha256": "297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe",
+      "arch": "arm",
+      "base": "bignum_montsqr_p256_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "unknown",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "unknown",
+      "construction_receipt_date": "unknown",
+      "construction_receipt_subject": "unknown",
+      "construction_receipt_timestamp": "unknown",
+      "construction_record": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
+      "family": "p256_alt",
+      "independently_constructed_claim": false,
+      "op": "montsqr",
+      "origin_classification": null,
+      "origin_resolution": "matched-template",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+      "template_ids": [
+        "emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE"
+      ],
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived"
+      ],
+      "template_origin_exposure_summary": "consulted-proof-derived",
+      "template_origin_legacy_exposure_class": "development-exposed",
+      "template_tags": [
+        {
+          "exposure_class": "consulted-proof-derived",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE",
+          "introducing_commit": "3827a048faa864635e49ad2ab1612ce8257bef85",
+          "legacy_exposure_class": "development-exposed",
+          "matched_by": "task dispatch arch=arm theorem=BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+          "name": "MONT_AMONTSQR_P256_ALT_CLOSE",
+          "proof_local_helpers": []
+        }
+      ],
+      "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+      "unbound_identifiers": []
     },
     {
       "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed",
@@ -13373,6 +13429,63 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed",
+      "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+      "arch": "x86",
+      "base": "bignum_montsqr_p256_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "unknown",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "unknown",
+      "construction_receipt_date": "unknown",
+      "construction_receipt_subject": "unknown",
+      "construction_receipt_timestamp": "unknown",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
+      "family": "p256_alt",
+      "independently_constructed_claim": false,
+      "op": "montsqr",
+      "origin_classification": null,
+      "origin_resolution": "matched-template",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+      "template_ids": [
+        "emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+        "emit.rs::NEG_CF_REWRITE"
+      ],
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived",
+        "pre-lock-unknown"
+      ],
+      "template_origin_exposure_summary": "mixed",
+      "template_origin_legacy_exposure_class": "development-exposed",
+      "template_tags": [
+        {
+          "exposure_class": "consulted-proof-derived",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+          "introducing_commit": "3827a048faa864635e49ad2ab1612ce8257bef85",
+          "legacy_exposure_class": "development-exposed",
+          "matched_by": "task dispatch arch=x86 theorem=BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+          "name": "MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "pre-lock-unknown",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::NEG_CF_REWRITE",
+          "introducing_commit": "d19388d196b580c6da33badd54080a214fb9b545",
+          "legacy_exposure_class": "unknown",
+          "matched_by": "answer exact marker NEG_CF_REWRITE",
+          "name": "NEG_CF_REWRITE",
+          "proof_local_helpers": []
+        }
+      ],
+      "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed",
       "answer_sha256": "5826a9d8f8b210d29f03258165304eb8c3cd472926027816b53182d814a25c87",
       "arch": "x86",
@@ -16560,6 +16673,92 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
+      "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
+      "arch": "x86",
+      "base": "bignum_tomont_p256",
+      "construction_kind": "generated",
+      "construction_lock_relation": "unknown",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "unknown",
+      "construction_receipt_date": "unknown",
+      "construction_receipt_subject": "unknown",
+      "construction_receipt_timestamp": "unknown",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
+      "family": "p256",
+      "independently_constructed_claim": false,
+      "op": "tomont",
+      "origin_classification": {
+        "build_date": "unknown",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "unknown",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_TOMONT_P256_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed",
+      "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
+      "arch": "x86",
+      "base": "bignum_tomont_p384_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "unknown",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "unknown",
+      "construction_receipt_date": "unknown",
+      "construction_receipt_subject": "unknown",
+      "construction_receipt_timestamp": "unknown",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
+      "family": "p384_alt",
+      "independently_constructed_claim": false,
+      "op": "tomont",
+      "origin_classification": {
+        "build_date": "unknown",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "unknown",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_TOMONT_P384_ALT_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_triple_p256__BIGNUM_TRIPLE_P256_CORRECT/answer.fed",
       "answer_sha256": "0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314",
       "arch": "x86",
@@ -17621,7 +17820,7 @@
   ],
   "schema": "tekmerion.template-provenance-rows.v1",
   "scope": {
-    "accepted_rows": 279,
+    "accepted_rows": 283,
     "lock": {
       "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
       "date": "2026-12-16",

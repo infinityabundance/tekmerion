@@ -442,37 +442,36 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
     let sc_sum = get_path(&sc, &["summary"])?;
     let k_sc = json_int(sc_sum, &["self_contained_rows"])?;
     let n_sc = json_int(sc_sum, &["scanned_rows"])?;
-    if json_int(sc_sum, &["unbound_rows"])? + k_sc != n_sc
-        || json_int(sc_sum, &["accepted_rows"])? != n_sc
-    {
+    let sc_unbound = json_int(sc_sum, &["unbound_rows"])?;
+    let sc_accepted = json_int(sc_sum, &["accepted_rows"])?;
+    if sc_unbound + k_sc != n_sc || sc_accepted != n_sc {
         return Err("answer self-containment counts inconsistent".into());
     }
     let sc_report = "research/axis-a/answer-self-containment.md";
+    let sc_scope = format!(
+        "Static scanner over all {n_sc} accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; {k_sc} self-contained, {sc_unbound} unbound. Not a proof, replay or admission rate."
+    );
+    let sc_field = format!(
+        "summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows={sc_accepted}, summary.unbound_rows={sc_unbound})"
+    );
+    let sc_lines = vec![
+        ctx.find_line_one(sc_report, &format!("- self-contained rows: **{k_sc}**"))?,
+        ctx.find_line_one(sc_report, &format!("- accepted rows: **{n_sc}**"))?,
+    ];
     rates.push(entry(
         "answer_self_containment",
         "Accepted answers self-contained against public query + allowlist",
         k_sc,
         n_sc,
         "census",
-        "Static scanner over all 279 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 246 self-contained, 33 unbound. Not a proof, replay or admission rate.",
+        &sc_scope,
         vec![
-            src(
-                sc_path,
-                Some("summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=279, summary.unbound_rows=33)"),
-                None,
-                None,
-            )?,
-            src(
-                sc_report,
-                None,
-                Some(&[
-                    ctx.find_line_one(sc_report, "- self-contained rows: **246**")?,
-                    ctx.find_line_one(sc_report, "- accepted rows: **279**")?,
-                ]),
-                None,
-            )?,
+            src(sc_path, Some(&sc_field), None, None)?,
+            src(sc_report, None, Some(&sc_lines), None)?,
         ],
-        Some("Full census of accepted rows; unbound identifiers are fail-closed, not repaired here."),
+        Some(
+            "Full census of accepted rows; unbound identifiers are fail-closed, not repaired here.",
+        ),
     )?);
 
     let comp_path = "research/axis-a/evidence-record-completeness.json";
@@ -480,30 +479,31 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
     let comp_sum = get_path(&comp, &["summary"])?;
     let k_comp = json_int(comp_sum, &["fully_complete_rows"])?;
     let n_comp = json_int(comp_sum, &["rows"])?;
-    if k_comp != n_comp - json_int(comp_sum, &["gap_rows"])? {
+    let comp_gap_rows = json_int(comp_sum, &["gap_rows"])?;
+    let comp_gaps = json_int(comp_sum, &["gaps"])?;
+    if k_comp != n_comp - comp_gap_rows {
         return Err("evidence-record completeness counts inconsistent".into());
     }
     let comp_report = "research/axis-a/evidence-record-completeness.md";
+    let comp_scope = format!(
+        "Audit of recorded component presence and internal consistency over {n_comp} accepted rows and 17 components; {k_comp} fully complete rows, {comp_gap_rows} gap rows ({comp_gaps} named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure."
+    );
+    let comp_field =
+        format!("summary.fully_complete_rows / summary.rows (summary.gap_rows={comp_gap_rows})");
+    let comp_lines = ctx.find_lines(
+        comp_report,
+        &format!("evidence_record_complete {k_comp}/{n_comp}"),
+    )?;
     rates.push(entry(
         "evidence_record_completeness",
         "Evidence records complete (17 recorded components, internal consistency)",
         k_comp,
         n_comp,
         "census",
-        "Audit of recorded component presence and internal consistency over 279 accepted rows and 17 components; 246 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.",
+        &comp_scope,
         vec![
-            src(
-                comp_path,
-                Some("summary.fully_complete_rows / summary.rows (summary.gap_rows=33)"),
-                None,
-                None,
-            )?,
-            src(
-                comp_report,
-                None,
-                Some(&ctx.find_lines(comp_report, "evidence_record_complete 246/279")?),
-                None,
-            )?,
+            src(comp_path, Some(&comp_field), None, None)?,
+            src(comp_report, None, Some(&comp_lines), None)?,
         ],
         Some("Census of recorded evidence metadata, not a re-executed proof rate."),
     )?);
@@ -513,43 +513,56 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
     let r_sum = get_path(&replay, &["summary"])?;
     let k_ro = json_int(r_sum, &["overall_pass_rows"])?;
     let n_ro = json_int(r_sum, &["accepted_rows"])?;
+    let fail_ro = json_int(r_sum, &["overall_fail_rows"])?;
+    let verified_ro = json_int(r_sum, &["replay_verified_rows"])?;
+    let evidence_ro = json_int(r_sum, &["evidence_derived_rows"])?;
     if k_ro != json_int(r_sum, &["static_self_contained_rows"])? {
         return Err("replay overall pass differs from static self-contained count".into());
     }
+    let replay_scope = format!(
+        "All {n_ro} accepted rows in the deterministic self-containment replay matrix: {k_ro} observation-pass/self-contained, {fail_ro} refusal-fail/unbound; {verified_ro} rows re-executed with real no-prefix sealed captures and {evidence_ro} rows are explicitly evidence-derived."
+    );
+    let replay_field = format!(
+        "summary.overall_pass_rows / summary.accepted_rows (summary.overall_fail_rows={fail_ro})"
+    );
+    let replay_notes = format!(
+        "Matrix overall count; only the {verified_ro}-row replay subset is freshly re-executed."
+    );
     rates.push(entry(
         "self_containment_replay_overall",
         "Self-containment replay matrix overall pass",
         k_ro,
         n_ro,
         "census",
-        "All 279 accepted rows in the deterministic self-containment replay matrix: 246 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 268 rows are explicitly evidence-derived.",
-        vec![src(
-            replay_path,
-            Some("summary.overall_pass_rows / summary.accepted_rows (summary.overall_fail_rows=33)"),
-            None,
-            None,
-        )?],
-        Some("Matrix overall count; only the 11-row replay subset is freshly re-executed."),
+        &replay_scope,
+        vec![src(replay_path, Some(&replay_field), None, None)?],
+        Some(replay_notes.as_str()),
     )?);
     let k_rp = json_int(r_sum, &["replay_verified_pass_rows"])?;
     let n_rp = json_int(r_sum, &["replay_verified_rows"])?;
-    if json_int(r_sum, &["replay_verified_fail_rows"])? + k_rp != n_rp {
+    let fail_rp = json_int(r_sum, &["replay_verified_fail_rows"])?;
+    let blocked_rp = json_int(r_sum, &["replay_verified_blocked_rows"])?;
+    if fail_rp + k_rp != n_rp {
         return Err("replay subset counts inconsistent".into());
     }
+    let subset_scope = format!(
+        "Bounded {n_rp}-row subset re-executed with real sequential no-prefix sealed captures ({k_rp} pass, {fail_rp} unbound fail, {blocked_rp} blocked); the other {evidence_ro} rows are evidence-derived, not freshly replayed."
+    );
+    let subset_field = format!(
+        "summary.replay_verified_pass_rows / summary.replay_verified_rows (summary.replay_verified_fail_rows={fail_rp})"
+    );
+    let subset_notes = format!(
+        "Bounded subset selected for re-execution, not a random sample of all {n_ro} rows."
+    );
     rates.push(entry(
         "self_containment_replay_subset",
         "Bounded real no-prefix self-containment replay subset passed",
         k_rp,
         n_rp,
         "deterministic-subset",
-        "Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 268 rows are evidence-derived, not freshly replayed.",
-        vec![src(
-            replay_path,
-            Some("summary.replay_verified_pass_rows / summary.replay_verified_rows (summary.replay_verified_fail_rows=3)"),
-            None,
-            None,
-        )?],
-        Some("Bounded subset selected for re-execution, not a random sample of all 279 rows."),
+        &subset_scope,
+        vec![src(replay_path, Some(&subset_field), None, None)?],
+        Some(subset_notes.as_str()),
     )?);
 
     // --- coverage ---
@@ -557,6 +570,9 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
     let cov = ctx.read_json(cov_path)?;
     let k_cov = json_int(&cov, &["official_accepted"])?;
     let n_cov = json_int(&cov, &["total"])?;
+    let cov_unsupported = json_int(&cov, &["unsupported"])?;
+    let cov_failure = json_int(&cov, &["official_failure"])?;
+    let cov_superseded = json_int(&cov, &["superseded"])?;
     let cov_rows = ctx.read_csv("research/axis-a/coverage.csv")?;
     let csv_acc = cov_rows
         .iter()
@@ -574,7 +590,9 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
         k_cov,
         n_cov,
         "census",
-        "Committed benchmark task ledger research/axis-a/coverage.csv: 279 official_accepted rows out of 898 tasks (619 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.",
+        &format!(
+            "Committed benchmark task ledger research/axis-a/coverage.csv: {k_cov} official_accepted rows out of {n_cov} tasks ({cov_unsupported} unsupported, {cov_failure} official_failure, {cov_superseded} superseded). Census of the full ledger, not a sampled estimate."
+        ),
         vec![
             src(cov_path, Some("official_accepted / total"), None, None)?,
             src(
@@ -972,7 +990,7 @@ fn build_rates(ctx: &Ctx) -> Result<(Vec<PValue>, Vec<PValue>), String> {
         ]),
         PValue::Obj(vec![
             ("path".into(), PValue::str("research/axis-a/route-census.json")),
-            ("reason".into(), PValue::str("Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 279/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8).")),
+            ("reason".into(), PValue::str(format!("Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current {k_cov}/{n_cov} coverage rate; revision mixing is forbidden (AGENTS.md section 8)."))),
         ]),
         PValue::Obj(vec![
             ("path".into(), PValue::str("research/sealed/reserve3/preregistration.json")),

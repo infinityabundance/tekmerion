@@ -8,15 +8,15 @@
 
 | metric | value | source |
 |---|---:|---|
-| Official accepted coverage | **279 / 898** (31.07%) | `research/axis-a/coverage-summary.json` |
-| Unsupported remaining | **619** | `research/axis-a/coverage-summary.json` |
+| Official accepted coverage | **283 / 898** (31.51%) | `research/axis-a/coverage-summary.json` |
+| Unsupported remaining | **615** | `research/axis-a/coverage-summary.json` |
 | Recorded official failures / superseded | 0 / 0 | `research/axis-a/coverage-summary.json` |
-| By architecture | arm 128/463; x86 151/435 | `research/axis-a/coverage-summary.json` |
-| Strict self-containment admission | 246 self-contained accepted + 33 pending repair (eligible 246, ineligible 33, distinct unbound identifiers 12, occurrences 37) | `research/axis-a/self-containment-admission-status.json` |
+| By architecture | arm 129/463; x86 154/435 | `research/axis-a/coverage-summary.json` |
+| Strict self-containment admission | 250 self-contained accepted + 33 pending repair (eligible 250, ineligible 33, distinct unbound identifiers 12, occurrences 37) | `research/axis-a/self-containment-admission-status.json` |
 | Third headline: post-lock clean-provenance self-contained | **1** (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT); separate from historical acceptance and strict self-containment; independent-construction claim: False | `research/axis-a/clean-provenance-status.json` |
 | Zero-proof-consultation constraint | proof-consultations log lines: **0** | `research/axis-a/proof-consultations.jsonl` |
 
-Coverage and strict admission are separate dimensions; this report adds no accepted row and changes no coverage cell. The non-negotiable objective is 898/898; current official acceptance is 279/898.
+Coverage and strict admission are separate dimensions; this report adds no accepted row and changes no coverage cell. The non-negotiable objective is 898/898; current official acceptance is 283/898.
 
 ## Memory-efficiency ladder (anchored to completed runs)
 
@@ -104,8 +104,8 @@ Runtime-stage gate: the runtime-stage scope is supplemental and the overall perm
 
 - **fwd_mont_branch_19_residual_binary_atoms** (`open`): bridge entry 19, done 18, residual binary atoms 12 (split limit 4); peak cgroup 1,233,027,072 B; checked=False, run_rc=5. Sources: `research/receipts/t11_126_10-measurements/target_900_summary.json`, `research/receipts/t11_126_10-measurements/target_900_refusal_lines.txt`
 - **sub_gigabyte_completed_proof_target** (`not_met`, met=False): observed peak cgroup 1,233,027,072 B vs threshold 1,073,741,824 B; completed kernel verdict=False. Sources: `research/receipts/t11_126_10-measurements/target_900_summary.json`, `research/receipts/t11_126_10-measurements/target_900_refusal_lines.txt`
-- **unsupported_coverage_rows** (`open`): 619 of 898 tasks remain unsupported. Source: `research/axis-a/coverage-summary.json`
-- **strict_admission_pending_repair** (`open`): 33 accepted rows need unbound-identifier repair; strict self-contained accepted=246. Source: `research/axis-a/self-containment-admission-status.json`
+- **unsupported_coverage_rows** (`open`): 615 of 898 tasks remain unsupported. Source: `research/axis-a/coverage-summary.json`
+- **strict_admission_pending_repair** (`open`): 33 accepted rows need unbound-identifier repair; strict self-contained accepted=250. Source: `research/axis-a/self-containment-admission-status.json`
 
 ## Doctrine invariants
 
@@ -135,7 +135,7 @@ Runtime-stage gate: the runtime-stage scope is supplemental and the overall perm
 
 ## Strict admissions translation and next actions
 
-Target total 898; official accepted 279 (31.07%); unsupported 619; strict self-contained accepted 246; pending repair 33; clean-provenance headline 1; proof-consultations log lines 0; independent-construction claim False.
+Target total 898; official accepted 283 (31.51%); unsupported 615; strict self-contained accepted 250; pending repair 33; clean-provenance headline 1; proof-consultations log lines 0; independent-construction claim False.
 
 Non-negotiable constraints:
 
@@ -149,16 +149,16 @@ Non-negotiable constraints:
 |---|---|---|---|
 | N1 | Close the open forward-Montgomery branch with a generic bounded certificate and evaluate only through the official/kernel path; no coverage credit before a checked verdict and admission. | `open_blockers.fwd_mont_branch_19_residual_binary_atoms` | Potential constructor capability; strict admission requires official evaluator OK plus provenance/self-containment. |
 | N2 | Promote incremental, transaction/snapshot, canonical-certificate and compact-evidence prototypes into the production construction path and report matched-policy measurements. | `memory_ladder`, `transactions`, `compact_evidence` | Improves construction cost/memory per obligation; can accelerate future admissions but adds zero accepted rows by itself. |
-| N3 | Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 279-row historical ledger. | `coverage.strict_admission.pending_repair_unbound` | Can increase strict self-contained admission within the existing accepted count; no coverage cell is mutated. |
-| N4 | Grow the separate post-lock clean-provenance self-contained headline via clean constructions; keep it separate from historical acceptance and make no independent-construction claim. | `coverage.clean_provenance` | Strengthens provenance assurance for future rows; never substituted for the 279/898 historical headline. |
+| N3 | Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 283-row historical ledger. | `coverage.strict_admission.pending_repair_unbound` | Can increase strict self-contained admission within the existing accepted count; no coverage cell is mutated. |
+| N4 | Grow the separate post-lock clean-provenance self-contained headline via clean constructions; keep it separate from historical acceptance and make no independent-construction claim. | `coverage.clean_provenance` | Strengthens provenance assurance for future rows; never substituted for the 283/898 historical headline. |
 | N5 | Meet the sub-gigabyte completed-proof target with a checked development verdict and matched-policy evidence before any sealed/reserve planning. | `open_blockers.sub_gigabyte_completed_proof_target`, `memory_ladder` | Memory frontier progress only; admission still requires the full assurance path. |
 
 ## Sources
 
-- `research/axis-a/clean-provenance-status.json` (24,584 B, `ff83129f9faeea4091ef2a31f1ca94ec7c7d6a5c854cd198e164308c16bb8465`)
-- `research/axis-a/coverage-summary.json` (4,099 B, `f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7`)
+- `research/axis-a/clean-provenance-status.json` (25,486 B, `77d6f2d7503f6e00b10b204ea643e364ea8f029cbff466fb9c02666c62b40735`)
+- `research/axis-a/coverage-summary.json` (4,198 B, `5cbaa4d74ee4e2dbe5e14612169d395cbd0662bcd881692efb8a343a7387a9e4`)
 - `research/axis-a/proof-consultations.jsonl` (0 B, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`)
-- `research/axis-a/self-containment-admission-status.json` (165,427 B, `98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0`)
+- `research/axis-a/self-containment-admission-status.json` (167,861 B, `d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf`)
 - `research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md` (18,806 B, `19c6a2a5fb6af5198d2f56b731f465f9a6d5b816acecd54b997faf00289634cc`)
 - `research/decisions/0029-runtime-stage-cgroup-gate.md` (8,627 B, `5b370f81115304d25d6e026308d051d2fa44e88c19d742d85ad72f97271ee211`)
 - `research/receipts/t11_124_3-measurements/dev_real_p384_old_matched.json` (2,111,016 B, `bcb203564e959445e0d87353e164e11502a53bdc07cc9ecf8d9ad27ea531875a`)

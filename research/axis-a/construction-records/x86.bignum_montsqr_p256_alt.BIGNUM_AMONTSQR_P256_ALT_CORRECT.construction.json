@@ -1,0 +1,207 @@
+{
+  "answer_binding": {
+    "binds": "sealed_verdict_answer_sha256",
+    "differ": false,
+    "emitter_answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "harness_answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "note": "The frozen-emitter answer, the sealed capture answer and the admission certificate are the same bytes.",
+    "sealed_verdict_answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1"
+  },
+  "certificate": {
+    "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "answer_source": "the frozen-emitter answer research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed (sha256 aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1, 3936 bytes), sealed by the kernel CheckedVerdict issued through the sanctioned admission capture",
+    "conclusion_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8"
+  },
+  "claims": {
+    "emitter_reproduced": true,
+    "independently_constructed": false,
+    "statement": "specification-derived expected conclusion digest 1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8 from .bench/problems.json#x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query"
+  },
+  "emitter_reproduces": true,
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+      "role": "owner ruling: locked proof tree not consulted, non-measured text provenance",
+      "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+      "role": "owner ruling: isolated official evaluator as external judge",
+      "sha256": "ff474e8f73b1723897eb0f82e5d8eea5191ff8e38d6d7944bd2e61df16c29c6b"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_138_admission_and_p384_regression.md",
+      "role": "T11.138 sanctioned admission checks and fresh kernel CheckedVerdict evidence",
+      "sha256": "bce87d59d7dc85a6c7efbe70bf69ded36183ba881a19fe0e55fa85f061713736"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_139_admission_lifecycle.md",
+      "role": "sanctioned admission lifecycle receipt that produced this construction record",
+      "sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6"
+    },
+    {
+      "kind": "artifact",
+      "path": ".bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+      "role": "compiled object bytes checked by the sealed kernel capture",
+      "sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0"
+    },
+    {
+      "kind": "other",
+      "path": "research/sealed/frozen.json",
+      "role": "frozen release emitter and kernel descriptor",
+      "sha256": "3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69"
+    }
+  ],
+  "hand_choices": {
+    "chosen_at": "2026-12-26",
+    "chosen_by": {
+      "as_recorded": "autonomous frozen release emitter route; the sanctioned admission capture records hand_choice_count=0"
+    },
+    "count": 0,
+    "hand_authored_texts": [],
+    "items": [
+      {
+        "choice": "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+        "evidence": "decoded from the object and specification query; emitted answer bytes",
+        "id": "P0",
+        "index": 0,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread",
+        "evidence": "sealed capture manifest records upstream_proof unreachable=no read=no",
+        "id": "P1",
+        "index": 1,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]",
+        "evidence": "fresh sealed kernel CheckedVerdict hyp=0 frees=0 mask=[1,2,3]",
+        "id": "T0",
+        "index": 0,
+        "kind": "terminal_stitch_fact",
+        "state": "derived"
+      }
+    ],
+    "manual_switch_hand_choices": 0,
+    "premises": [
+      "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+      "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread"
+    ],
+    "routine_specific_hand_authored_texts": 0,
+    "still_hand_supplied": 0,
+    "summary": "The frozen release emitter constructs the answer from the compiled object and the specification query; no routine-specific hand-authored premise is supplied and no human proof was consulted.",
+    "terminal_stitch_facts": [
+      "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]"
+    ]
+  },
+  "human_proof_consulted": "no",
+  "independently_constructed": false,
+  "method": "emitter",
+  "object": {
+    "path": ".bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+    "sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0"
+  },
+  "schema": "tekmerion.construction-record/1",
+  "sealed_verdict": {
+    "adjudicator_rc": 0,
+    "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "conclusion_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8",
+    "frees": 0,
+    "hyp": 0,
+    "kernel_rc": 0,
+    "object_sha256": "98f70feed43f468d0bf9ad8cbaa685b09ce2802d80ec9ccf672bc238254cc8e0",
+    "source": "research/receipts/t11_139_admission_lifecycle.md",
+    "status": "CHECKED",
+    "theorem": "BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+  },
+  "solver_label": "solver-free",
+  "statement": {
+    "expected_conclusion_sha256": "1a9434e830bae9d88575203398fd6bcf419146983cae07b1dac6b61df8a158b8",
+    "frozen_sha256": "f0e64d8ed5074a715d2c4f20fe1cdb068d8932f5bcd418fb25ebf2721c1a26e7",
+    "source": ".bench/problems.json#x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.query"
+  },
+  "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "71f9d9dc65624bd5c25985b7b9db4746d8d02a9fcd3df7f713070a5113358105",
+    "templates": [
+      {
+        "id": "emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+        "name": "MONT_X86_AMONTSQR_P256_ALT_CLOSE",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "3827a048faa864635e49ad2ab1612ce8257bef85",
+        "introducing_commit_date": "2026-12-17",
+        "introducing_subject": "T11.113.4: typed almost-Montgomery square constructor generalisation",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention",
+        "proof_local_helpers": [],
+        "source_sha256": "dcd48e1bbb493659becb6860f00ba7b06fcf3b6151cae87162f98cc5041b4baf",
+        "evidence": [
+          {
+            "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
+            "role": "§1 line 104: four ported closes added; §7 lines 474-480: no new human proof text was read or copied, reusing the mmlemma/swlemma convention"
+          },
+          {
+            "path": "research/receipts/xcii747-answer-self-containment-audit.md",
+            "role": "line 66: XCII.712 reuses the consulted-proof p384 mmlemma/swlemma convention without new human-proof text"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "XCII.712 almost-Montgomery square close; post-lock port reusing the consulted-proof-derived template family/convention. Exposure is inherited; not an independence claim."
+      },
+      {
+        "id": "emit.rs::NEG_CF_REWRITE",
+        "name": "NEG_CF_REWRITE",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "d19388d196b580c6da33badd54080a214fb9b545",
+        "introducing_commit_date": "2026-11-24",
+        "introducing_subject": "tooling: eliminate production Python — Rust guard, emitters, derive/disasm and mutation harnesses; 27/27 answers byte-identical; 11 .py files deleted",
+        "exposure_class": "pre-lock-unknown",
+        "legacy_exposure_class": "unknown",
+        "human_proof_consulted": "unknown",
+        "proof_local_helpers": [],
+        "source_sha256": "0ca24581cbe8acb37f5057330f6dab3d4923dfec0a3e14002509ae944cbde6d4",
+        "evidence": [
+          {
+            "path": "research/receipts/slice-b-rust-emitters.md",
+            "role": "Rust emitter port of the Python proof-production chain (27/27 byte-identical); no human proof consultation recorded for this fragment"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Pre-lock tactic fragment introduced in the Rust emitter port (d19388d1); no committed receipt decides human-proof exposure."
+      }
+    ],
+    "origin_exposure_classes": [
+      "consulted-proof-derived",
+      "pre-lock-unknown"
+    ],
+    "origin_exposure_summary": "mixed",
+    "legacy_template_exposure_class": "development-exposed",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
+}

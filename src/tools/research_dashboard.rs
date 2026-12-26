@@ -1146,19 +1146,34 @@ pub fn derive_metrics(root: &Path) -> Result<PValue, String> {
                 })
                 .map(|r| row_get(r, "emitter_sha256").to_string()),
         );
-        if em.len() != 1 {
+        if em.is_empty() {
             return Err(format!(
-                "current-emission.csv has multiple emitters for arch {arch}"
+                "current-emission.csv has no emitters for arch {arch}"
             ));
         }
-        let (sha, count) = &em[0];
-        emitter_by_arch.push((
-            arch,
-            obj(vec![
-                ("emitter_sha256", PValue::Str(sha.clone())),
-                ("rows", PValue::Int(*count)),
-            ]),
-        ));
+        if em.len() == 1 {
+            let (sha, count) = &em[0];
+            emitter_by_arch.push((
+                arch,
+                obj(vec![
+                    ("emitter_sha256", PValue::Str(sha.clone())),
+                    ("rows", PValue::Int(*count)),
+                ]),
+            ));
+        } else {
+            // Historical rows and newly admitted rows can record different
+            // emitter binaries (debug vs frozen release). Surface the exact
+            // per-emitter counts instead of refusing or hiding the mix.
+            let total: i64 = em.iter().map(|(_, count)| *count).sum();
+            emitter_by_arch.push((
+                arch,
+                obj(vec![
+                    ("emitter_sha256", PValue::Str("mixed".into())),
+                    ("emitters", counts_to_value(&em)),
+                    ("rows", PValue::Int(total)),
+                ]),
+            ));
+        }
     }
     let emission = obj(vec![
         ("rows", PValue::Int(emission_rows.len() as i64)),
@@ -2004,11 +2019,23 @@ pub fn metric_rows(m: &PValue) -> Vec<Vec<String>> {
         .unwrap_or(&[])
         .iter()
         .map(|(arch, info)| {
-            format!(
-                "{arch} `{}` ({} rows)",
-                info.get_str("emitter_sha256").unwrap_or(""),
-                get_int(info, "rows")
-            )
+            if let Some(emitters) = info.get("emitters").and_then(PValue::as_obj) {
+                let parts = emitters
+                    .iter()
+                    .map(|(sha, count)| format!("`{sha}` ({})", count.as_i64().unwrap_or(0)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!(
+                    "{arch} mixed emitters [{parts}] ({} rows)",
+                    get_int(info, "rows")
+                )
+            } else {
+                format!(
+                    "{arch} `{}` ({} rows)",
+                    info.get_str("emitter_sha256").unwrap_or(""),
+                    get_int(info, "rows")
+                )
+            }
         })
         .collect::<Vec<_>>()
         .join("; ");
@@ -2041,10 +2068,13 @@ pub fn metric_rows(m: &PValue) -> Vec<Vec<String>> {
         vec![
             "Third headline: post-lock clean-provenance self-contained accepted".to_string(),
             format!(
-                "{} ({} post-lock rows at the exact decision-0002 boundary; {} excluded for consulted/mixed/unknown provenance; separate from the 279 historical, the 246 strict self-contained + 33 pending repair, and any independent-construction claim; goal metric to grow)",
+                "{} ({} post-lock rows at the exact decision-0002 boundary; {} excluded for consulted/mixed/unknown provenance; separate from the {} historical, the {} strict self-contained + {} pending repair, and any independent-construction claim; goal metric to grow)",
                 clean.get("headline").map(py_str_value).unwrap_or_else(|| "None".to_string()),
                 clean.get("post_lock_rows_exact_boundary").map(py_str_value).unwrap_or_else(|| "None".to_string()),
-                clean.get("excluded_post_lock_rows").map(py_str_value).unwrap_or_else(|| "None".to_string())
+                clean.get("excluded_post_lock_rows").map(py_str_value).unwrap_or_else(|| "None".to_string()),
+                get_int(c, "accepted"),
+                get_int(strict_sc, "self_contained_accepted"),
+                get_int(strict_sc, "pending_repair_unbound")
             ),
             format!(
                 "rule `{}`: {}",

@@ -2150,7 +2150,7 @@ pub fn derive_ledger(root: &Path) -> LedgerResult<J> {
             ("code", j_str("historical-answer-bytes-and-ledger-immutable")),
             (
                 "detail",
-                j_str("The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (279/898) until a sanctioned repair admission updates them through the proper tooling."),
+                j_str("The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (283/898) until a sanctioned repair admission updates them through the proper tooling."),
             ),
             (
                 "evidence_refs",
@@ -2947,7 +2947,7 @@ pub fn render_markdown(report: &J) -> String {
         "- The 33 rows remain `official_accepted` in `research/axis-a/coverage.csv`;".to_string(),
     );
     lines.push(
-        "  official coverage remains **279/898** and no coverage cell is edited.".to_string(),
+        "  official coverage remains **283/898** and no coverage cell is edited.".to_string(),
     );
     lines.push("  They are tracked here as `pending_repair_unbound` with".to_string());
     lines.push("  `strict_admission_eligible = false`.".to_string());

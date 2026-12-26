@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 119,
-    "archive": 1597,
+    "active": 117,
+    "archive": 1599,
     "blocked": 100,
-    "done": 1597,
+    "done": 1599,
     "in_progress": 222,
-    "open": 2074,
+    "open": 2072,
     "open_backlog": 1955,
-    "todo": 1752,
+    "todo": 1750,
     "total": 3671
   },
   "duplicate_ids": [
@@ -13887,17 +13887,19 @@
       "title": "(P0) Reviewer 7 steps + mentorship.** Generic, limit 4: cap logs; row dedup/dependent/connected preparation; widest-first all-rows+fixed reduction; sound one-step lookahead; equ..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.14",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_admission_official_eval_and_apply.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Sanctioned admission completion (282/283) under decisions 0042/0043.** Extend `admit_candidates` to generate the 7 missing evidence-cycle records via existing machinery; re..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Sanctioned admission completion (283/898) under decisions 0042/0043.** Extend `admit_candidates` to generate the seven missing evidence-cycle records natively and transacti..."
     },
     {
       "acceptance_present": true,
@@ -13965,16 +13967,19 @@
       "title": "(P1) Counterexample-directed conjecture refinement.** Refine failed conjectures into weaker provable relations (mod 2^64, carry-difference, conditional) via DSFB/quotient/lattic..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_admission_lifecycle.md",
+        "research/receipts/t11_139_admission_official_eval_and_apply.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Bind and admit the two AMONTSQR rows.** Bind expected/object for both `AMONTSQR_P256_ALT` rows (arm+x86); sanctioned checked admission only; never hand-edit coverage/ledger..."
     },
     {

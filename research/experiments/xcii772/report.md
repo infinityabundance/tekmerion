@@ -1,11 +1,11 @@
 # Sampled mutation report — T11.119.8 (XCII.772)
 
 - Seed: `T11.119.8:xcii772:seed-v1`
-- Population: 246 self-contained accepted rows (excluded pending-repair/unbound: 33)
-- Sample size: 48 across 35 strata
-- Instruction mutants: killed 293, survived 16, blocked evaluations 0, denominator 309, score 293/309
+- Population: 250 self-contained accepted rows (excluded pending-repair/unbound: 33)
+- Sample size: 48 across 36 strata
+- Instruction mutants: killed 481, survived 19, blocked evaluations 0, denominator 500, score 481/500
 - Statement mutants: refused 96, accepted defects 0, blocked evaluations 0, denominator 96, refusal score 96/96
-- Instruction rows evaluated: 6; rows refused/blocked: 42
+- Instruction rows evaluated: 7; rows refused/blocked: 41
 
 ## Sample composition (strata)
 
@@ -22,7 +22,7 @@
 | `arm|modhalf|structural|generated` | 6 | 1 | 1/6 |
 | `arm|mulmont|ported|generated` | 3 | 1 | 1/3 |
 | `arm|mulmont|ported|transplanted` | 5 | 1 | 1/5 |
-| `arm|mulmont|structural|generated` | 10 | 1 | 1/10 |
+| `arm|mulmont|structural|generated` | 11 | 2 | 2/11 |
 | `arm|mulmont|structural|transplanted` | 1 | 1 | 1/1 |
 | `arm|mux|mixed|generated` | 2 | 1 | 1/2 |
 | `arm|mux|structural|generated` | 1 | 1 | 1/1 |
@@ -33,18 +33,19 @@
 | `x86|addsub|ported|generated` | 2 | 1 | 1/2 |
 | `x86|addsub|ported|transplanted` | 7 | 1 | 1/7 |
 | `x86|addsub|structural|generated` | 27 | 5 | 5/27 |
-| `x86|compare|structural|generated` | 10 | 2 | 2/10 |
+| `x86|compare|structural|generated` | 10 | 1 | 1/10 |
 | `x86|endian|ported|generated` | 6 | 1 | 1/6 |
 | `x86|modhalf|mixed|generated` | 2 | 1 | 1/2 |
 | `x86|modhalf|structural|generated` | 11 | 2 | 2/11 |
 | `x86|mulmont|mixed|generated` | 2 | 1 | 1/2 |
 | `x86|mulmont|ported|generated` | 1 | 1 | 1/1 |
 | `x86|mulmont|ported|transplanted` | 9 | 1 | 1/9 |
-| `x86|mulmont|structural|generated` | 20 | 3 | 3/20 |
+| `x86|mulmont|structural|generated` | 21 | 3 | 3/21 |
 | `x86|mux|mixed|generated` | 2 | 1 | 1/2 |
 | `x86|mux|structural|generated` | 1 | 1 | 1/1 |
+| `x86|other|structural|generated` | 2 | 1 | 1/2 |
 | `x86|word|mixed|generated` | 7 | 1 | 1/7 |
-| `x86|word|ported|generated` | 10 | 2 | 2/10 |
+| `x86|word|ported|generated` | 10 | 1 | 1/10 |
 | `x86|word|structural|generated` | 6 | 1 | 1/6 |
 
 ## Per-row results
@@ -59,6 +60,7 @@
 | `arm.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT` | arm | refused | 0/0/0 | blocked | 2/2 | 2/2 | concrete-model-unsupported: unsupported-instruction: line 1: mnemonic 'ldrb' not mode... |
 | `arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT` | arm | evaluated | 46/4/0 | 46/50 | 2/2 | 2/2 |  |
 | `arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT` | arm | refused | 0/0/0 | blocked | 2/2 | 2/2 | concrete-model-unsupported: unsupported-instruction: line 3: mnemonic 'umull' not mod... |
+| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | arm | evaluated | 188/3/0 | 188/191 | 2/2 | 2/2 |  |
 | `arm.bignum_mux.BIGNUM_MUX_CORRECT` | arm | refused | 0/0/0 | blocked | 2/2 | 2/2 | concrete-model-unsupported: unsupported-instruction: line 1: mnemonic 'cbz' not modelled |
 | `arm.bignum_mux_6.BIGNUM_MUX_6_CORRECT` | arm | evaluated | 66/1/0 | 66/67 | 2/2 | 2/2 |  |
 | `arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT` | arm | evaluated | 45/2/0 | 45/47 | 2/2 | 2/2 |  |
@@ -78,7 +80,6 @@
 | `x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
-| `x86.bignum_gt.BIGNUM_GT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_half_p521.BIGNUM_HALF_P521_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_iszero.BIGNUM_ISZERO_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
@@ -95,16 +96,16 @@
 | `x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_sub.BIGNUM_SUB_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
+| `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
-| `x86.word_clz.WORD_CLZ_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 
 ## Refusal/blocker classes
 
 Instruction:
 - `concrete-model-unsupported`: 15
-- `unsupported-arch-concrete-model`: 27
+- `unsupported-arch-concrete-model`: 26
 
 Statement:
 - none
@@ -118,6 +119,9 @@ Statement:
 | `arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT` | M047 | swap | swap dependent instructions 10,11: adcs x6, x12, xzr ; adcs x7, x13, xzr | survivor: bounded concrete search found no counterexample after 254 cases (alias modes=disjoint,exact_z_x, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural, not machine-proved): the csel selects the computed chain only when the final carry is 1, which requires the high source limbs to be all-ones; under that condition both adcs orders produce identical limbs, and when the carry is 0 the csel keeps the original input |
 | `arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT` | M049 | swap | swap dependent instructions 18,19: stp x2, x3, [x0] ; stp x4, x5, [x0, #16] | survivor: bounded concrete search found no counterexample after 254 cases (alias modes=disjoint,exact_z_x, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |
 | `arm.bignum_mod_p384_6.BIGNUM_MOD_P384_6_CORRECT` | M050 | swap | swap dependent instructions 19,20: stp x4, x5, [x0, #16] ; stp x6, x7, [x0, #32] | survivor: bounded concrete search found no counterexample after 254 cases (alias modes=disjoint,exact_z_x, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |
+| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | M189 | swap | swap dependent instructions 67,68: stp x12, x13, [x0] ; stp x14, x15, [x0, #16] | survivor: bounded concrete search found no counterexample after 180 cases (alias modes=disjoint,exact_z_x,exact_z_y, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |
+| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | M190 | swap | swap dependent instructions 68,69: stp x14, x15, [x0, #16] ; stp x16, x3, [x0, #32] | survivor: bounded concrete search found no counterexample after 180 cases (alias modes=disjoint,exact_z_x,exact_z_y, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |
+| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | M191 | swap | swap dependent instructions 69,70: stp x16, x3, [x0, #32] ; stp x4, x5, [x0, #48] | survivor: bounded concrete search found no counterexample after 180 cases (alias modes=disjoint,exact_z_x,exact_z_y, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |
 | `arm.bignum_mux_6.BIGNUM_MUX_6_CORRECT` | M026 | flip | flip instruction 0: cmp x0, #0 -> cmn x0, #0 | survivor: bounded concrete search found no counterexample after 147 cases (alias modes=disjoint,exact_z_x,exact_z_y, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): cmp and cmn against zero set the same Z and N flags; the downstream csel consumes only the eq/ne condition, so the C/V differences are unobservable |
 | `arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT` | M032 | flip | flip instruction 12: cmp x6, xzr -> cmn x6, xzr | survivor: bounded concrete search found no counterexample after 174 cases (alias modes=disjoint,exact_z_x, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): cmp and cmn against zero set the same Z and N flags; the downstream csel consumes only the eq/ne condition, so the C/V differences are unobservable |
 | `arm.bignum_neg_p25519.BIGNUM_NEG_P25519_CORRECT` | M047 | swap | swap dependent instructions 17,18: stp x2, x3, [x0] ; stp x4, x5, [x0, #16] | survivor: bounded concrete search found no counterexample after 174 cases (alias modes=disjoint,exact_z_x, seed=77211908, random_cases=32); equivalence is not proved by this bounded oracle; recorded as an explicit defect-ledger entry; equivalent (structural): the swapped stp/str stores write distinct output offsets and both execute with no intervening read, so their order is unobservable under the specification |

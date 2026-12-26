@@ -29,11 +29,15 @@ fn j_str_of(value: &J, key: &str) -> String {
 }
 
 fn j_int_of(value: &J, key: &str) -> i64 {
-    j_get(value, key).as_i64().unwrap_or_else(|| panic!("{key} not int"))
+    j_get(value, key)
+        .as_i64()
+        .unwrap_or_else(|| panic!("{key} not int"))
 }
 
 fn j_bool_of(value: &J, key: &str) -> bool {
-    j_get(value, key).as_bool().unwrap_or_else(|| panic!("{key} not bool"))
+    j_get(value, key)
+        .as_bool()
+        .unwrap_or_else(|| panic!("{key} not bool"))
 }
 
 fn j_strs(value: &J, key: &str) -> Vec<String> {
@@ -124,14 +128,14 @@ fn exact_counts_and_shared_name_groups() {
     assert_eq!(j_int_of(summary, "pending_repair_rows"), 33);
     assert_eq!(j_int_of(summary, "distinct_unbound_identifiers"), 12);
     assert_eq!(j_int_of(summary, "unbound_identifier_occurrences"), 37);
-    assert_eq!(j_int_of(summary, "official_accepted_rows"), 279);
+    assert_eq!(j_int_of(summary, "official_accepted_rows"), 283);
     assert_eq!(j_int_of(summary, "strict_admission_eligible_rows"), 0);
     assert_eq!(j_int_of(summary, "strict_admission_ineligible_rows"), 33);
     let repair_counts = j_get(summary, "repair_status_counts");
     assert_eq!(j_int_of(repair_counts, "pending_repair"), 33);
     assert_eq!(
         j_str_of(j_get(&report, "official_coverage"), "headline"),
-        "279/898"
+        "283/898"
     );
     assert!(!j_bool_of(&report, "coverage_mutated"));
     assert!(!j_bool_of(&report, "raw_answer_mutated"));
@@ -155,7 +159,10 @@ fn exact_counts_and_shared_name_groups() {
         .iter()
         .map(|(_, info)| j_int_of(info, "rows"))
         .sum();
-    let sum_unbound: i64 = rows.values().map(|row| j_int_of(row, "unbound_count")).sum();
+    let sum_unbound: i64 = rows
+        .values()
+        .map(|row| j_int_of(row, "unbound_count"))
+        .sum();
     assert_eq!(sum_rows, sum_unbound);
 }
 
@@ -220,15 +227,10 @@ fn per_row_required_fields_and_ineligibility() {
         let unbound = j_get(row, "unbound_identifiers").as_arr().unwrap();
         assert_eq!(j_int_of(row, "unbound_count"), unbound.len() as i64);
         let changes = j_get(row, "required_template_changes").as_arr().unwrap();
-        let mut change_ids: Vec<String> = changes
-            .iter()
-            .map(|c| j_str_of(c, "identifier"))
-            .collect();
+        let mut change_ids: Vec<String> =
+            changes.iter().map(|c| j_str_of(c, "identifier")).collect();
         change_ids.sort();
-        let mut unbound_names: Vec<String> = unbound
-            .iter()
-            .map(|u| j_str_of(u, "name"))
-            .collect();
+        let mut unbound_names: Vec<String> = unbound.iter().map(|u| j_str_of(u, "name")).collect();
         unbound_names.sort();
         assert_eq!(change_ids, unbound_names);
         for item in unbound {
@@ -298,7 +300,10 @@ fn repair_groups_and_provenance_mapping() {
         .map(|g| ((j_str_of(g, "source"), j_str_of(g, "symbol")), g))
         .collect();
     let emit = by_symbol
-        .get(&("src/tools/emit.rs".to_string(), "byte_order_derive".to_string()))
+        .get(&(
+            "src/tools/emit.rs".to_string(),
+            "byte_order_derive".to_string(),
+        ))
         .expect("emit byte_order_derive group");
     assert_eq!(j_int_of(emit, "row_count"), 16);
     let shift = by_symbol
@@ -476,7 +481,11 @@ fn deterministic_write_check_and_drift() {
     let root = make_fixture(tmp.path());
     let first = run_tool(&root, &["--write".to_string()]);
     assert_eq!(first.code, 0, "{}", first.combined());
-    assert!(first.stdout.contains("pending_repair_rows=33"), "{}", first.stdout);
+    assert!(
+        first.stdout.contains("pending_repair_rows=33"),
+        "{}",
+        first.stdout
+    );
     let json_path = root.join(prl::REPORT_JSON_REL);
     let md_path = root.join(prl::REPORT_MD_REL);
     assert!(json_path.is_file());
@@ -490,8 +499,16 @@ fn deterministic_write_check_and_drift() {
 
     let check = run_tool(&root, &["--check".to_string()]);
     assert_eq!(check.code, 0, "{}", check.combined());
-    assert!(check.stdout.contains("pending_repair_ledger: OK"), "{}", check.stdout);
-    assert!(check.stdout.contains("dry_run_unchanged=true"), "{}", check.stdout);
+    assert!(
+        check.stdout.contains("pending_repair_ledger: OK"),
+        "{}",
+        check.stdout
+    );
+    assert!(
+        check.stdout.contains("dry_run_unchanged=true"),
+        "{}",
+        check.stdout
+    );
     let md_text = fs::read_to_string(&md_path).unwrap();
     fs::write(&md_path, md_text + "drift\n").unwrap();
     let drift = run_tool(&root, &["--check".to_string()]);
@@ -533,23 +550,33 @@ fn raw_edit_refusal_and_dry_run_hash_guard() {
     prl::refuse_raw_mutation(prl::REPORT_MD_REL).expect("report md path allowed");
 
     assert!(prl::require_sanctioned_repair(row, None).is_err());
-    assert!(prl::require_sanctioned_repair(
-        row,
-        Some(&J::obj([("raw_edit", J::bool(true))]))
-    )
-    .is_err());
+    assert!(
+        prl::require_sanctioned_repair(row, Some(&J::obj([("raw_edit", J::bool(true))]))).is_err()
+    );
     let mut forged = row.clone();
     forged.insert("strict_admission_eligible", J::bool(true));
     assert!(prl::require_sanctioned_repair(&forged, None).is_err());
 
     let partial = J::obj([
         ("emitter_commit", J::str("abc1234")),
-        ("emission_receipt", J::str("research/receipts/fake-emission.md")),
+        (
+            "emission_receipt",
+            J::str("research/receipts/fake-emission.md"),
+        ),
         ("evaluator_verdict", J::str("OK")),
-        ("evaluator_receipt", J::str("research/receipts/fake-eval.md")),
-        ("sealed_replay_receipt", J::str("research/receipts/fake-replay.md")),
+        (
+            "evaluator_receipt",
+            J::str("research/receipts/fake-eval.md"),
+        ),
+        (
+            "sealed_replay_receipt",
+            J::str("research/receipts/fake-replay.md"),
+        ),
         ("admission_channel", J::str("sanctioned")),
-        ("admission_receipt", J::str("research/receipts/fake-admission.md")),
+        (
+            "admission_receipt",
+            J::str("research/receipts/fake-admission.md"),
+        ),
         ("new_answer_sha256", J::str(j_str_of(row, "answer_sha256"))),
         ("live_scanner_status", J::str("self_contained")),
     ]);

@@ -19,13 +19,13 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 | `paired_perf_wins` | 11/11 | 1.000000 | [0.741167, 1.000000] | `paired-sample` |
 | `tomont_real_private_witnesses_checked` | 3/3 | 1.000000 | [0.438503, 1.000000] | `deterministic-subset` |
 | `cmul_real_private_witnesses_checked` | 2/2 | 1.000000 | [0.342380, 1.000000] | `deterministic-subset` |
-| `answer_self_containment` | 246/279 | 0.881720 | [0.838545, 0.914527] | `census` |
-| `evidence_record_completeness` | 246/279 | 0.881720 | [0.838545, 0.914527] | `census` |
+| `answer_self_containment` | 250/283 | 0.883392 | [0.840762, 0.915753] | `census` |
+| `evidence_record_completeness` | 250/283 | 0.883392 | [0.840762, 0.915753] | `census` |
 | `self_containment_replay_overall` | 246/279 | 0.881720 | [0.838545, 0.914527] | `census` |
 | `self_containment_replay_subset` | 8/11 | 0.727273 | [0.434355, 0.902539] | `deterministic-subset` |
-| `coverage_official_accepted` | 279/898 | 0.310690 | [0.281283, 0.341711] | `census` |
-| `coverage_arm_accepted` | 128/463 | 0.276458 | [0.237685, 0.318909] | `census` |
-| `coverage_x86_accepted` | 151/435 | 0.347126 | [0.303904, 0.393025] | `census` |
+| `coverage_official_accepted` | 283/898 | 0.315145 | [0.285601, 0.346263] | `census` |
+| `coverage_arm_accepted` | 129/463 | 0.278618 | [0.239731, 0.321148] | `census` |
+| `coverage_x86_accepted` | 154/435 | 0.354023 | [0.310540, 0.400061] | `census` |
 | `reserve1_proved` | 0/4 | 0.000000 | [0.000000, 0.489891] | `protected-reserve-attempt` |
 | `reserve2_emitted` | 3/3 | 1.000000 | [0.438503, 1.000000] | `protected-reserve-attempt` |
 | `reserve_v4_contract_supported` | 5/33 | 0.151515 | [0.066505, 0.309199] | `census` |
@@ -119,19 +119,19 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 ### `answer_self_containment` — Accepted answers self-contained against public query + allowlist
 
-- Rate: **246/279** = 0.881720; 95% Wilson CI **[0.838545, 0.914527]** (z=1.95996398454).
+- Rate: **250/283** = 0.883392; 95% Wilson CI **[0.840762, 0.915753]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: Static scanner over all 279 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 246 self-contained, 33 unbound. Not a proof, replay or admission rate.
+- Scope: Static scanner over all 283 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 250 self-contained, 33 unbound. Not a proof, replay or admission rate.
 - Sources:
-  - `research/axis-a/answer-self-containment.json`; field summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=279, summary.unbound_rows=33)
+  - `research/axis-a/answer-self-containment.json`; field summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=283, summary.unbound_rows=33)
   - `research/axis-a/answer-self-containment.md`; line(s) 12, 10
 - Notes: Full census of accepted rows; unbound identifiers are fail-closed, not repaired here.
 
 ### `evidence_record_completeness` — Evidence records complete (17 recorded components, internal consistency)
 
-- Rate: **246/279** = 0.881720; 95% Wilson CI **[0.838545, 0.914527]** (z=1.95996398454).
+- Rate: **250/283** = 0.883392; 95% Wilson CI **[0.840762, 0.915753]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: Audit of recorded component presence and internal consistency over 279 accepted rows and 17 components; 246 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.
+- Scope: Audit of recorded component presence and internal consistency over 283 accepted rows and 17 components; 250 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.
 - Sources:
   - `research/axis-a/evidence-record-completeness.json`; field summary.fully_complete_rows / summary.rows (summary.gap_rows=33)
   - `research/axis-a/evidence-record-completeness.md`; line(s) 58, 130
@@ -157,9 +157,9 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 ### `coverage_official_accepted` — Official-accepted coverage rows
 
-- Rate: **279/898** = 0.310690; 95% Wilson CI **[0.281283, 0.341711]** (z=1.95996398454).
+- Rate: **283/898** = 0.315145; 95% Wilson CI **[0.285601, 0.346263]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: Committed benchmark task ledger research/axis-a/coverage.csv: 279 official_accepted rows out of 898 tasks (619 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.
+- Scope: Committed benchmark task ledger research/axis-a/coverage.csv: 283 official_accepted rows out of 898 tasks (615 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.
 - Sources:
   - `research/axis-a/coverage-summary.json`; field official_accepted / total
   - `research/axis-a/coverage.csv`; field status column: official_accepted count / total rows
@@ -167,18 +167,18 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 ### `coverage_arm_accepted` — Official-accepted coverage rows (arm)
 
-- Rate: **128/463** = 0.276458; 95% Wilson CI **[0.237685, 0.318909]** (z=1.95996398454).
+- Rate: **129/463** = 0.278618; 95% Wilson CI **[0.239731, 0.321148]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: Committed coverage ledger breakdown for arm: 128 official_accepted of 463 arm rows.
+- Scope: Committed coverage ledger breakdown for arm: 129 official_accepted of 463 arm rows.
 - Sources:
   - `research/axis-a/coverage-summary.json`; field by_arch.arm (accepted / accepted+official_failure+superseded+unsupported)
 - Notes: Census breakdown of coverage_official_accepted.
 
 ### `coverage_x86_accepted` — Official-accepted coverage rows (x86)
 
-- Rate: **151/435** = 0.347126; 95% Wilson CI **[0.303904, 0.393025]** (z=1.95996398454).
+- Rate: **154/435** = 0.354023; 95% Wilson CI **[0.310540, 0.400061]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: Committed coverage ledger breakdown for x86: 151 official_accepted of 435 x86 rows.
+- Scope: Committed coverage ledger breakdown for x86: 154 official_accepted of 435 x86 rows.
 - Sources:
   - `research/axis-a/coverage-summary.json`; field by_arch.x86 (accepted / accepted+official_failure+superseded+unsupported)
 - Notes: Census breakdown of coverage_official_accepted.
@@ -319,7 +319,7 @@ The following committed evidence does not supply a convertible binomial k/n rate
 - `research/axis-a/performance-ambitions.json`; `research/axis-a/performance-ambitions.md`: No binomial k/n rate: contains isolated timing medians and speedup ratios (not binomial proportions); no interval converted.
 - `research/axis-a/lifecycle-perf-receipt.json`; `research/axis-a/lifecycle-perf-receipt.md`: No binomial k/n rate: contains stage wall/CPU/RSS measurements and counts (runs/stages), not a success proportion.
 - `research/axis-a/marginal-cost.json`; `research/axis-a/marginal-cost.md`: No binomial k/n rate: contains row/window/session cost summaries and medians, not a binomial proportion.
-- `research/axis-a/route-census.json`: Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 279/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8).
+- `research/axis-a/route-census.json`: Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 283/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8).
 - `research/sealed/reserve3/preregistration.json`: OTS-anchored reserve3 attempt-1 preregistration/run-result, attempt-2 preregistration/run-result and void-attempt1 records are excluded from this task's read scope; no reserve3 outcome rate is converted or asserted.
 - `research/sealed/reserve3/run-result.json`: OTS-anchored reserve3 attempt-1 result excluded from this task's read scope; no outcome rate is converted or asserted.
 - `research/sealed/reserve3/attempt2/preregistration.json`: OTS-anchored reserve3 attempt-2 preregistration excluded from this task's read scope; no outcome rate is converted or asserted.

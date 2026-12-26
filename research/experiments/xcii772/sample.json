@@ -39,16 +39,16 @@
     ]
   },
   "population": {
-    "coverage_sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+    "coverage_sha256": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
     "coverage_source": "research/axis-a/coverage.csv",
-    "eligible_self_contained_accepted": 246,
+    "eligible_self_contained_accepted": 250,
     "excluded_pending_repair_unbound": 33,
     "excluded_reason": "strict_admission_eligible is false; pending_repair_unbound rows are never sampled",
-    "expected_statements_sha256": "7834c5238307eee28143c2a14e4d0736553c970c028e77795f3f298eec38e6b7",
+    "expected_statements_sha256": "385161c9a75d52b68821d9032587ccf23aa67ef941a2f6494abd1c294bf5ea74",
     "expected_statements_source": "research/axis-a/expected-statements.csv",
     "source": "research/axis-a/self-containment-admission-status.json",
-    "source_sha256": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
-    "total_admission_rows": 279
+    "source_sha256": "d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf",
+    "total_admission_rows": 283
   },
   "sample_size": 48,
   "schema": "tekmerion.sampled-mutation-sample/v1",
@@ -252,6 +252,31 @@
       "selection_key_sha256": "fbe416d8e5dbc70b41b6be1a38f8c5567176a70e9776a84ae3ccb4dd6f9b73b5",
       "stratum": "arm|mulmont|structural|transplanted",
       "task": "arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT",
+      "unbound_count": 0
+    },
+    {
+      "answer_path": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/answer.fed",
+      "answer_sha256": "8dc6fb694520882c68117fc3885549adf3f81fa6b1d9662081dc5aba798c3049",
+      "arch": "arm",
+      "artifact_bytes": 1384,
+      "construction": "generated:research/receipts/xcii5-armschoolbook-family.md",
+      "construction_kind": "generated",
+      "expected_conclusion_sha256": "113d3bab295c5b318dbbe66a012e447b8ea61a4236ca89693dda34355452f824",
+      "expected_statement_row_sha256": "113d3bab295c5b318dbbe66a012e447b8ea61a4236ca89693dda34355452f824",
+      "family": "4_8_alt",
+      "inclusion_probability": "2/11",
+      "object_path": ".bench/s2n-bignum/arm/fastmul/bignum_mul_4_8_alt.o",
+      "object_sha256": "f6bfdeee6a2f6ae59d76d0d54f6c19bc8006a6c5f71343d0f304baf60ca2c1bb",
+      "observation_path": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/observation.json",
+      "observation_sha256": "90da253b1d4b49365e28c94a5dff14989c0a604aa663aed818f5557a4da2ed49",
+      "op": "mul",
+      "op_class": "mulmont",
+      "provenance": "structural",
+      "query_path": "research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/statement.txt",
+      "query_sha256": "bd7556d345afa615c5088c269e91cac35011685bed25be20c646b0d8618684f8",
+      "selection_key_sha256": "1ffc22bb8ea382ec634979d57528c67557242cac1302bf8f7c3d4c67de9eb051",
+      "stratum": "arm|mulmont|structural|generated",
+      "task": "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
       "unbound_count": 0
     },
     {
@@ -464,7 +489,7 @@
       "expected_conclusion_sha256": "2b9c8e27d77e2be6e26daf8c9fd22ceddde70b8b9529a9a9703ccee1e53bb738",
       "expected_statement_row_sha256": "2b9c8e27d77e2be6e26daf8c9fd22ceddde70b8b9529a9a9703ccee1e53bb738",
       "family": "4_8_alt",
-      "inclusion_probability": "1/10",
+      "inclusion_probability": "2/11",
       "object_path": ".bench/s2n-bignum/arm/fastmul/bignum_sqr_4_8_alt.o",
       "object_sha256": "3ead1149a4db4f75f0fa4506e93c9312c440eda239c672d09eef5c9ae66c2b97",
       "observation_path": "research/axis-a/observations/arm__bignum_sqr_4_8_alt__BIGNUM_SQR_4_8_ALT_CORRECT/observation.json",
@@ -614,7 +639,7 @@
       "expected_conclusion_sha256": "69ae401bc7be025ab7194a00efe38f2ccd9ee8f4f534242002b311a7294fccaf",
       "expected_statement_row_sha256": "69ae401bc7be025ab7194a00efe38f2ccd9ee8f4f534242002b311a7294fccaf",
       "family": "",
-      "inclusion_probability": "2/10",
+      "inclusion_probability": "1/10",
       "object_path": ".bench/s2n-bignum/x86/generic/bignum_ctd.o",
       "object_sha256": "4e6329f459b2abd8ea7c47647cbbefb3463254da0025c340a26beb4ea6ac247c",
       "observation_path": "research/axis-a/observations/x86__bignum_ctd__BIGNUM_CTD_CORRECT/observation.json",
@@ -639,7 +664,7 @@
       "expected_conclusion_sha256": "cdb201a841bfa085ff3d47101d54ce4ec61a42a7060e0a93f87b1a98182283da",
       "expected_statement_row_sha256": "cdb201a841bfa085ff3d47101d54ce4ec61a42a7060e0a93f87b1a98182283da",
       "family": "p384",
-      "inclusion_probability": "3/20",
+      "inclusion_probability": "3/21",
       "object_path": ".bench/s2n-bignum/x86/p384/bignum_deamont_p384.o",
       "object_sha256": "8c1a5a4c036aa2ecfbc68091249e113312e8cfebec061dedfba9b123c678cccc",
       "observation_path": "research/axis-a/observations/x86__bignum_deamont_p384__BIGNUM_DEAMONT_P384_CORRECT/observation.json",
@@ -730,31 +755,6 @@
       "unbound_count": 0
     },
     {
-      "answer_path": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_CORRECT/answer.fed",
-      "answer_sha256": "4308113a4a6d62754b7f4e7158591376e0ee80f2ce1f481cba63f612e4364b7d",
-      "arch": "x86",
-      "artifact_bytes": 1448,
-      "construction": "generated:research/receipts/xcii46-comparison-fix.md",
-      "construction_kind": "generated",
-      "expected_conclusion_sha256": "7165de3654275191c93f7c71cb9e3cd2e6cef204a7b4141f1a616f6607eb0bd3",
-      "expected_statement_row_sha256": "7165de3654275191c93f7c71cb9e3cd2e6cef204a7b4141f1a616f6607eb0bd3",
-      "family": "",
-      "inclusion_probability": "2/10",
-      "object_path": ".bench/s2n-bignum/x86/generic/bignum_gt.o",
-      "object_sha256": "4f3915706263154acc0facb259c9488845b2996edddc38245c9c1a7697938538",
-      "observation_path": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_CORRECT/observation.json",
-      "observation_sha256": "6aca048d2d739ae10caaddc55c2ca993c098ca841ed0aa3e0d7d535920c14456",
-      "op": "gt",
-      "op_class": "compare",
-      "provenance": "structural",
-      "query_path": "research/axis-a/observations/x86__bignum_gt__BIGNUM_GT_CORRECT/statement.txt",
-      "query_sha256": "a83df776e3d221654307b1d03d9557c74326b2a99ee24b5b9bfe2e38b3dc49b7",
-      "selection_key_sha256": "25b8d60725f454efc16db3cd0fadd8c08521bf83974aa56c62e90010f0cbbdfd",
-      "stratum": "x86|compare|structural|generated",
-      "task": "x86.bignum_gt.BIGNUM_GT_CORRECT",
-      "unbound_count": 0
-    },
-    {
       "answer_path": "research/axis-a/observations/x86__bignum_half_p521__BIGNUM_HALF_P521_CORRECT/answer.fed",
       "answer_sha256": "2b66d14827ab3e05f050348acaf94beab7fb8f4b808fa69f1dd19387e13281c7",
       "arch": "x86",
@@ -814,7 +814,7 @@
       "expected_conclusion_sha256": "4e9e30b343d989c36fe18bed4d8050f84f42c2c9e3d8b8768e817c659b7666c9",
       "expected_statement_row_sha256": "4e9e30b343d989c36fe18bed4d8050f84f42c2c9e3d8b8768e817c659b7666c9",
       "family": "",
-      "inclusion_probability": "2/10",
+      "inclusion_probability": "1/10",
       "object_path": ".bench/s2n-bignum/x86/generic/bignum_le.obj",
       "object_sha256": "4cf413fe64bf1c1119deb236095fe1d298be755298b48c896ebd83834d59326e",
       "observation_path": "research/axis-a/observations/x86__bignum_le__BIGNUM_LE_WINDOWS_CORRECT/observation.json",
@@ -864,7 +864,7 @@
       "expected_conclusion_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f",
       "expected_statement_row_sha256": "00dd0e4946766c22009fdb811c56ebef0327697c986dd2c0ba85e03184a0670f",
       "family": "",
-      "inclusion_probability": "3/20",
+      "inclusion_probability": "3/21",
       "object_path": ".bench/s2n-bignum/x86/generic/bignum_madd.o",
       "object_sha256": "2cd7c6ce06e319cc5a3f6150cb23ba0c430075d3aab95aa766e002862f461e80",
       "observation_path": "research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/observation.json",
@@ -1114,7 +1114,7 @@
       "expected_conclusion_sha256": "60168b380b4b8b2a00c2155b290f65829707f619a5dd31f11f33b40998166095",
       "expected_statement_row_sha256": "60168b380b4b8b2a00c2155b290f65829707f619a5dd31f11f33b40998166095",
       "family": "6_12_alt",
-      "inclusion_probability": "3/20",
+      "inclusion_probability": "3/21",
       "object_path": ".bench/s2n-bignum/x86/fastmul/bignum_sqr_6_12_alt.o",
       "object_sha256": "868b5fa07dcc9d4c10eb065bb7872c23ee3d70213d3da758a8ff89405240cbe2",
       "observation_path": "research/axis-a/observations/x86__bignum_sqr_6_12_alt__BIGNUM_SQR_6_12_ALT_CORRECT/observation.json",
@@ -1152,6 +1152,31 @@
       "selection_key_sha256": "1346feb9e706e258ccf4ae400f7c32ac5ff93f49367dfd1f2f15ea780594efc4",
       "stratum": "x86|addsub|mixed|generated",
       "task": "x86.bignum_sub.BIGNUM_SUB_CORRECT",
+      "unbound_count": 0
+    },
+    {
+      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
+      "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
+      "arch": "x86",
+      "artifact_bytes": 1784,
+      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+      "construction_kind": "generated",
+      "expected_conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
+      "expected_statement_row_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
+      "family": "p256",
+      "inclusion_probability": "1/2",
+      "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
+      "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
+      "observation_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/observation.json",
+      "observation_sha256": "9f0175808ee703689d9ddfd73e3a69637387567c43a5c943360c35b25e665da3",
+      "op": "tomont",
+      "op_class": "other",
+      "provenance": "structural",
+      "query_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt",
+      "query_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
+      "selection_key_sha256": "8f6c9280e946b94c05d7bf353a6e4171d88b560005c13216b84d1c723318f688",
+      "stratum": "x86|other|structural|generated",
+      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "unbound_count": 0
     },
     {
@@ -1227,31 +1252,6 @@
       "selection_key_sha256": "2ad85b4e24a154347f1ab2cce7f6f0deffe2d09804e47bb8d04d036ffbcd3f3c",
       "stratum": "x86|addsub|structural|generated",
       "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT",
-      "unbound_count": 0
-    },
-    {
-      "answer_path": "research/axis-a/observations/x86__word_clz__WORD_CLZ_CORRECT/answer.fed",
-      "answer_sha256": "253b045511981eb0e22f1ba04b3e53b8906ce702f758d952d522a7d7051b3989",
-      "arch": "x86",
-      "artifact_bytes": 1104,
-      "construction": "generated:research/receipts/xcii35-word-functional.md",
-      "construction_kind": "generated",
-      "expected_conclusion_sha256": "95dfbc9953df5185489f3261f44506b664e47e59cabda622eb7ac6db5326d479",
-      "expected_statement_row_sha256": "95dfbc9953df5185489f3261f44506b664e47e59cabda622eb7ac6db5326d479",
-      "family": "clz",
-      "inclusion_probability": "2/10",
-      "object_path": ".bench/s2n-bignum/x86/generic/word_clz.o",
-      "object_sha256": "663b32ff81124c7ed04fcf3beb324dbea0dd0dda90ecd0a5ac68b2809a3aba65",
-      "observation_path": "research/axis-a/observations/x86__word_clz__WORD_CLZ_CORRECT/observation.json",
-      "observation_sha256": "bd7d6c2651be700a793314b4f8512852ddeec11f2e83d521e43728719500c24f",
-      "op": "word",
-      "op_class": "word",
-      "provenance": "ported",
-      "query_path": "research/axis-a/observations/x86__word_clz__WORD_CLZ_CORRECT/statement.txt",
-      "query_sha256": "aa5f2f1df9392e452a216eec987d71a2c7a9f4dac23420a195d082413abc99c2",
-      "selection_key_sha256": "3194109c6343122fec3ba33fc3e2b287840841f38c3e6ce5ebd1c1130f174689",
-      "stratum": "x86|word|ported|generated",
-      "task": "x86.word_clz.WORD_CLZ_CORRECT",
       "unbound_count": 0
     }
   ],
@@ -1490,13 +1490,14 @@
     {
       "arch": "arm",
       "construction_kind": "generated",
-      "inclusion_probability": "1/10",
-      "inclusion_probability_float": 0.1,
+      "inclusion_probability": "2/11",
+      "inclusion_probability_float": 0.181818,
       "op_class": "mulmont",
-      "population": 10,
+      "population": 11,
       "provenance": "structural",
-      "sample": 1,
+      "sample": 2,
       "selected": [
+        "arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT",
         "arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT"
       ],
       "stratum": "arm|mulmont|structural|generated"
@@ -1649,14 +1650,13 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "inclusion_probability": "2/10",
-      "inclusion_probability_float": 0.2,
+      "inclusion_probability": "1/10",
+      "inclusion_probability_float": 0.1,
       "op_class": "compare",
       "population": 10,
       "provenance": "structural",
-      "sample": 2,
+      "sample": 1,
       "selected": [
-        "x86.bignum_gt.BIGNUM_GT_CORRECT",
         "x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT"
       ],
       "stratum": "x86|compare|structural|generated"
@@ -1749,10 +1749,10 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "inclusion_probability": "3/20",
-      "inclusion_probability_float": 0.15,
+      "inclusion_probability": "3/21",
+      "inclusion_probability_float": 0.142857,
       "op_class": "mulmont",
-      "population": 20,
+      "population": 21,
       "provenance": "structural",
       "sample": 3,
       "selected": [
@@ -1793,6 +1793,20 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
+      "inclusion_probability": "1/2",
+      "inclusion_probability_float": 0.5,
+      "op_class": "other",
+      "population": 2,
+      "provenance": "structural",
+      "sample": 1,
+      "selected": [
+        "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
+      ],
+      "stratum": "x86|other|structural|generated"
+    },
+    {
+      "arch": "x86",
+      "construction_kind": "generated",
       "inclusion_probability": "1/7",
       "inclusion_probability_float": 0.142857,
       "op_class": "word",
@@ -1807,15 +1821,14 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "inclusion_probability": "2/10",
-      "inclusion_probability_float": 0.2,
+      "inclusion_probability": "1/10",
+      "inclusion_probability_float": 0.1,
       "op_class": "word",
       "population": 10,
       "provenance": "ported",
-      "sample": 2,
+      "sample": 1,
       "selected": [
-        "x86.bignum_ctd.BIGNUM_CTD_CORRECT",
-        "x86.word_clz.WORD_CLZ_CORRECT"
+        "x86.bignum_ctd.BIGNUM_CTD_CORRECT"
       ],
       "stratum": "x86|word|ported|generated"
     },
@@ -1834,6 +1847,6 @@
       "stratum": "x86|word|structural|generated"
     }
   ],
-  "stratum_count": 35,
+  "stratum_count": 36,
   "task": "T11.119.8"
 }

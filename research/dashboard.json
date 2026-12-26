@@ -80,6 +80,24 @@
   "construction_records": [
     {
       "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+        "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+        "research/receipts/t11_138_admission_and_p384_regression.md",
+        "research/receipts/t11_139_admission_lifecycle.md",
+        ".bench/s2n-bignum/arm/p256/bignum_montsqr_p256_alt.o",
+        "research/sealed/frozen.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
+      "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
       "evidence_count": 16,
       "evidence_paths": [
         "research/receipts/xcii635-cmadd-emitter.md",
@@ -224,44 +242,98 @@
       "schema": "tekmerion.construction-record/1",
       "source": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
       "task": "x86.bignum_madd.BIGNUM_MADD_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+        "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+        "research/receipts/t11_138_admission_and_p384_regression.md",
+        "research/receipts/t11_139_admission_lifecycle.md",
+        ".bench/s2n-bignum/x86/p256/bignum_montsqr_p256_alt.o",
+        "research/sealed/frozen.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
+      "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+        "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+        "research/receipts/t11_138_admission_and_p384_regression.md",
+        "research/receipts/t11_139_admission_lifecycle.md",
+        ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
+        "research/sealed/frozen.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
+      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+        "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+        "research/receipts/t11_138_admission_and_p384_regression.md",
+        "research/receipts/t11_139_admission_lifecycle.md",
+        ".bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o",
+        "research/sealed/frozen.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
+      "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
     }
   ],
   "coverage": {
-    "accepted": 279,
-    "accepted_fraction": "31.07%",
+    "accepted": 283,
+    "accepted_fraction": "31.51%",
     "by_arch": {
       "arm": {
-        "accepted": 128,
+        "accepted": 129,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 335
+        "unsupported": 334
       },
       "x86": {
-        "accepted": 151,
+        "accepted": 154,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 284
+        "unsupported": 281
       }
     },
     "construction": {
-      "generated": 235,
+      "generated": 239,
       "transplanted": 44,
       "unrecorded": 0
     },
     "corpus": "s2n-bignum-bench v1.1 functional_correctness",
     "derived_by_arch_accepted": {
-      "arm": 128,
-      "x86": 151
+      "arm": 129,
+      "x86": 154
     },
     "official_failure": 0,
     "provenance": {
       "mixed": 72,
       "ported": 78,
-      "structural": 129
+      "structural": 133
     },
     "solver": {
-      "solver-assisted": 69,
-      "solver-free": 210
+      "solver-assisted": 71,
+      "solver-free": 212
     },
     "sources": [
       "research/axis-a/coverage-summary.json",
@@ -269,7 +341,7 @@
     ],
     "superseded": 0,
     "total": 898,
-    "unsupported": 619
+    "unsupported": 615
   },
   "disclosed": {
     "decision": "XCII.591 disclosed development allow-list. These are unsupported benchmark rows from XCII.578's emission census, every one in an op family that already has accepted coverage. They contain a held-out marker, so develop mode refuses them as policy; this manifest discloses them for a development-only emission/capture measurement and makes no sealed claim about any row. Provenance and results: research/receipts/xcii591-disclosed-dev.md. The other 13 of the 82 have non-canonical ids (BIGNUM_A* / x86 _WINDOWS) that the spent grammar cannot represent; they are measured object-driven against their canonical object ids and listed in .bench/xcii591/nonrepresentable.json.",
@@ -353,74 +425,88 @@
   },
   "emission": {
     "compiler_revision": {
+      "512360a7ff7c0784a79d13298bda58e4da9491bb": 4,
       "9b50f004514dfa77dbac75b1b03d96938fce85d3": 279
     },
     "emission_path": {
-      "standard": 279
+      "standard": 283
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246",
-        "rows": 128
+        "emitter_sha256": "mixed",
+        "emitters": {
+          "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
+          "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
+        },
+        "rows": 129
       },
       "x86": {
-        "emitter_sha256": "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1",
-        "rows": 151
+        "emitter_sha256": "mixed",
+        "emitters": {
+          "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 3,
+          "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151
+        },
+        "rows": 154
       }
     },
     "emitter_bytes_sha256": {
+      "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 3,
       "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151,
-      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128
+      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
+      "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
     },
     "emitter_sha256": {
+      "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 3,
       "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151,
-      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128
+      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
+      "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
     },
     "emitter_source_sha256": {
+      "4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1": 4,
       "877fc9b869d2150c9ac3c7345fe33a4891e90617997dfff2bf52003e052a7dde": 279
     },
     "matches": {
       "no": 46,
-      "yes": 233
+      "yes": 237
     },
-    "rows": 279,
+    "rows": 283,
     "source": "research/axis-a/current-emission.csv"
   },
   "evidence": {
     "counts": {
       "artifact_bound": {
-        "yes": 279
+        "yes": 283
       },
       "currently_admissible": {
-        "yes": 279
+        "yes": 283
       },
       "currently_reproducible": {
         "no": 46,
-        "yes": 233
+        "yes": 237
       },
       "dependency_closed": {
-        "yes": 279
+        "yes": 283
       },
       "engine_freeze_match": {
         "no": 243,
         "unknown": 33,
-        "yes": 3
+        "yes": 7
       },
       "historically_accepted": {
-        "yes": 279
+        "yes": 283
       },
       "independently_constructed": {
-        "no": 51,
+        "no": 55,
         "unknown": 228
       },
       "revoked": {
-        "no": 279
+        "no": 283
       },
       "statement_bound": {
-        "yes": 279
+        "yes": 283
       },
       "valid_proof": {
-        "yes": 279
+        "yes": 283
       }
     },
     "record_completeness": {
@@ -430,7 +516,7 @@
         "recoverable-from-stored-bytes": 0
       },
       "components": 17,
-      "fully_complete_rows": 246,
+      "fully_complete_rows": 250,
       "gap_counts_by_component": {
         "artifact": 0,
         "certificate": 15,
@@ -467,12 +553,12 @@
         "2": 18
       },
       "metric": "evidence-record completeness",
-      "rows": 279,
+      "rows": 283,
       "rows_with_permanent_and_superseded": 15,
       "schema": "tekmerion.evidence-record-completeness/1",
       "source": "research/axis-a/evidence-record-completeness.json"
     },
-    "rows": 279,
+    "rows": 283,
     "sources": [
       "research/axis-a/evidence-dimensions.csv",
       "research/axis-a/evidence-record-completeness.json"
@@ -619,19 +705,19 @@
   "strict_self_containment": {
     "coverage_mutated": false,
     "distinct_unbound_identifiers": 12,
-    "official_accepted_rows": 279,
-    "official_coverage_headline": "279/898",
+    "official_accepted_rows": 283,
+    "official_coverage_headline": "283/898",
     "pending_repair_unbound": 33,
-    "self_contained_accepted": 246,
+    "self_contained_accepted": 250,
     "separate_from_official_coverage": true,
     "sources": [
       "research/axis-a/self-containment-admission-status.json",
       "research/axis-a/answer-self-containment.json",
       "research/axis-a/coverage.csv"
     ],
-    "strict_admission_eligible_rows": 246,
+    "strict_admission_eligible_rows": 250,
     "strict_admission_ineligible_rows": 33,
-    "strict_headline": "246 self-contained accepted + 33 pending repair",
+    "strict_headline": "250 self-contained accepted + 33 pending repair",
     "unbound_identifier_occurrences": 37,
     "unbound_names": {
       "ADK_36_TAC": {
@@ -687,40 +773,40 @@
   "todo": {
     "current_blockers": [
       {
-        "acceptance": "explainer evidence + offline basis/ rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (stages A/B; receipt `t11_134_14-branch53-bridge-experiment.md`):* explainer classifies branch-53 atoms/columns; iterative elimination reduces bad bitvals `12 -> 6 -> 0`; generic bounded elimination with certificate replay is wired into the over-limit refusal path (`checks=270 failures=0`). Dev `tomont_p384` reached 59 entries/58 completions before timeout, no verdict; `dev_real_p384` kernel-checked.",
+        "acceptance": "No explicit *Acceptance:* line recorded.",
         "id": "T11.134.14",
-        "latest_progress": "*Progress (stages A/B; receipt `t11_134_14-branch53-bridge-experiment.md`):* explainer classifies branch-53 atoms/columns; iterative elimination reduces bad bitvals `12 -> 6 -> 0`; generic bounded elimination with certificate replay is wired into the over-limit refusal path (`checks=270 failures=0`). Dev `tomont_p384` reached 59 entries/58 completions before timeout, no verdict; `dev_real_p384` kernel-checked.",
+        "latest_progress": "*Progress (`t11_134_14-branch53-bridge-experiment.md`):* bitvals 12->6->0; bounded elimination wired (`checks=270 failures=0`); dev `tomont_p384` timeout 59 entries; `dev_real_p384` checked.",
         "priority": "P0",
         "progress_notes": [
-          "*Progress (stages A/B; receipt `t11_134_14-branch53-bridge-experiment.md`):* explainer classifies branch-53 atoms/columns; iterative elimination reduces bad bitvals `12 -> 6 -> 0`; generic bounded elimination with certificate replay is wired into the over-limit refusal path (`checks=270 failures=0`). Dev `tomont_p384` reached 59 entries/58 completions before timeout, no verdict; `dev_real_p384` kernel-checked."
+          "*Progress (`t11_134_14-branch53-bridge-experiment.md`):* bitvals 12->6->0; bounded elimination wired (`checks=270 failures=0`); dev `tomont_p384` timeout 59 entries; `dev_real_p384` checked."
         ],
         "references": [
           {
             "to": "T11.127.1",
-            "to_status": "open"
+            "to_status": "done"
           }
         ],
         "section": "T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)",
         "status": "in-progress",
         "status_marker": "[~]",
-        "title": "Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Point `tekmerion explain`/obstruction diagnostics at branch 53's committed dump (`branch19_dump.txt`/ `run11_dump.txt` or the current branch-53 artefact), classify the 12 residual `bitval` atoms and carry chain, compute exact linear combinations cancelling carry columns, and check whether the explainer proposes the row combination that cancels the carries and select flag. Then execute the T11.127.1 experiment offline before first outer split, wire general binary-atom elimination before splitting if successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3` chain code, validate add/sub fixture chains of length 2-9 plus private witness family, and run development `tomont_p384` under `tools/cap.sh` with one proof build at a time; report actual kernel verdict or exact blocker"
+        "title": "Run the tomont_p384 branch-53 experiment with the obstruction explainer first. Classify branch 53's 12 residual `bitval` atoms, verify cancelling combinations, run T11.127.1 offline first; wire general binary elimination, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3`, validate chains 2-9 + witness, run dev `tomont_p384` capped; report verdict/blocker"
       },
       {
-        "acceptance": "offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=339 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict.",
+        "acceptance": "offline basis/rows + general implementation/tests + dev verdict or exact blocker + measurement/receipt; pushed/mirrored. *Progress (`t11_135_1-root-elimination.md` etc):* root/per-split elim, TEL removal, offset rewrite, rem/quo columns, dumps (`checks=343 failures=0`); dev_real checked; dev tomont refusal; mod-p closure wired.",
         "id": "T11.135.1",
-        "latest_progress": "*Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=339 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict.",
+        "latest_progress": "*Progress (`t11_135_1-root-elimination.md` etc):* root/per-split elim, TEL removal, offset rewrite, rem/quo columns, dumps (`checks=343 failures=0`); dev_real checked; dev tomont refusal; mod-p closure wired.",
         "priority": "P0",
         "progress_notes": [
-          "*Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, adjacent-range, offset rewrite, rem/quo columns and refusal dumps in (`checks=339 failures=0`). `dev_real_p384` checked (174.2 s); dev `tomont_p384` run3 `verdict_checked=False`, rc=5 at `FWD_SPLIT_LIMIT` depth 4 (3285.9 s); no full dev verdict."
+          "*Progress (`t11_135_1-root-elimination.md` etc):* root/per-split elim, TEL removal, offset rewrite, rem/quo columns, dumps (`checks=343 failures=0`); dev_real checked; dev tomont refusal; mod-p closure wired."
         ],
         "references": [],
         "section": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
         "status": "in-progress",
         "status_marker": "[~]",
-        "title": "Root and per-split elimination for development tomont_p384. Run the explainer offline over every binary atom together (the 12 carries, downstream reduction carries and select-pair columns), eliminating carries first and select flags last; require in each case of a select-flag split 0 bad binary atoms and a constant divisible by p. Add exact quota/remainder rows and bounds for the 32-bit split (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63 (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask row. Re-run on branch 53 and branch 19 dumps (joint elimination including select pairs). Then move the generic elimination ahead of every split at the root and at each split point in `tools/bridge_fwd_mont.ml` (it currently runs only in the over-limit refusal path), split only on select flags where appropriate, and record outer branches, maximum binary atoms per branch and total split nodes in"
+        "title": "Root and per-split elimination for development tomont_p384. Offline joint elimination over every binary atom (carries first, select flags last), requiring 0 bad binary atoms and constant divisible by p in each select-flag split case. Add exact quota/remainder rows/bounds for the 32-bit split (`q = sum div 2^32`, `r = sum mod 2^32`) and identify atom 63 (`word_and 4294967295 sum_s157`, bounds 0..1) with an exact low-half mask row. Re-run branch 53 and branch 19 dumps. Move generic elimination ahead of every split at root and each split point in `tools/bridge_fwd_mont.ml`, split only on select flags where appropriate, and record outer branches, max binary atoms per branch and total split nodes. Remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3`; change `tests/t11_131_8d_batch/bridge_fwd_cert.rs` assertions from identifier presence to behaviour (short chains close, no target/modulus/atom special cases). Run dev `tomont_p384` under `tools/cap.sh` (one proof build at a time) and report actual kernel verdict or exact blocker"
       },
       {
-        "acceptance": "estimator/schema/tests/calibration receipt; pushed/mirrored.",
+        "acceptance": "estimator/schema/tests/receipt; pushed/mirrored.",
         "id": "T11.135.4",
         "latest_progress": null,
         "priority": "P1",
@@ -729,7 +815,7 @@
         "section": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Branch-tree execution model for ETA. Feed the estimator the outer branch count seen so far, branching rate per split and binary atoms remaining per branch so the dominant remaining dependency is the proof tree itself and ETA is meaningful for `tomont_p384`; calibrate on actual runs including interrupted/resource-exhausted outcomes and keep cold-start honest"
+        "title": "Branch-tree execution model for ETA. Feed the estimator the outer branch count, branching rate per split and binary atoms remaining per branch; calibrate on actual/interrupted runs; keep cold-start honest"
       },
       {
         "acceptance": "tests/audit/receipt; pushed/mirrored.",
@@ -741,7 +827,7 @@
         "section": "T11.135 — Root elimination, parity fixes and review intake 2026-12-22",
         "status": "todo",
         "status_marker": "[ ]",
-        "title": "Widen preemption differential tests and make cross-platform claims honest. Run controlled and pure paths over every committed, malformed and red-team certificate; cancel at every checkpoint in turn and require no run ever returns accepted or refused; audit the 41 files still using Unix-only code, document/guard non-Unix fallbacks without claiming unverified cross-platform support, and correct cross-platform wording in subsequent receipts/docs"
+        "title": "Widen preemption differential tests; honest cross-platform claims. Run controlled/pure paths over committed, malformed and red-team certificates; cancel at every checkpoint (never accepted/refused); audit the 41 Unix-only files, guard fallbacks, correct wording"
       }
     ],
     "current_window": [
@@ -754,7 +840,7 @@
       {
         "from": "T11.134.14",
         "to": "T11.127.1",
-        "to_status": "open"
+        "to_status": "done"
       }
     ],
     "intake_summaries": [
@@ -766,6 +852,24 @@
         "p0": 15,
         "p1": 0,
         "todo": 15
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+        "in_progress": 0,
+        "open": 8,
+        "p0": 8,
+        "p1": 0,
+        "todo": 8
+      },
+      {
+        "blocked": 0,
+        "heading": "T11.138 — Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
+        "in_progress": 0,
+        "open": 12,
+        "p0": 12,
+        "p1": 0,
+        "todo": 12
       },
       {
         "blocked": 0,
@@ -816,10 +920,10 @@
         "blocked": 0,
         "heading": "T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
         "in_progress": 0,
-        "open": 6,
-        "p0": 6,
+        "open": 3,
+        "p0": 3,
         "p1": 0,
-        "todo": 6
+        "todo": 3
       },
       {
         "blocked": 0,
@@ -834,19 +938,19 @@
         "blocked": 0,
         "heading": "T11.127 — Carry-chain elimination, discovered construction level, theory exploration and evidence-driven search (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 16,
-        "p0": 12,
-        "p1": 4,
-        "todo": 16
+        "open": 7,
+        "p0": 4,
+        "p1": 3,
+        "todo": 7
       },
       {
         "blocked": 0,
         "heading": "T11.128 — Evidence algebra, assurance standards and timeless laws (review intake 2026-12-20)",
         "in_progress": 0,
-        "open": 8,
-        "p0": 8,
+        "open": 3,
+        "p0": 3,
         "p1": 0,
-        "todo": 8
+        "todo": 3
       },
       {
         "blocked": 0,
@@ -885,7 +989,7 @@
         "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 215,
+    "open_items_in_review_intakes": 218,
     "priority_ordering": {
       "items": [
         {
@@ -989,7 +1093,7 @@
       "source_item": "T11.105.8"
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
-    "total_items": 3629,
-    "total_open_items": 2065
+    "total_items": 3671,
+    "total_open_items": 2074
   }
 }

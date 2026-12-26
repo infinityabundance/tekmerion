@@ -95,10 +95,10 @@ fn committed_report_has_exact_coverage_and_no_fabricated_peaks() {
     );
     let coverage = report.get("coverage").unwrap();
     assert_eq!(coverage.get_u64("coverage_total_rows"), Some(898));
-    assert_eq!(coverage.get_u64("accepted_rows_reported"), Some(279));
-    assert_eq!(coverage.get_u64("self_contained_rows_reported"), Some(246));
+    assert_eq!(coverage.get_u64("accepted_rows_reported"), Some(283));
+    assert_eq!(coverage.get_u64("self_contained_rows_reported"), Some(250));
     assert_eq!(coverage.get_u64("unbound_rows_reported"), Some(33));
-    assert_eq!(coverage.get_u64("self_contained_total"), Some(246));
+    assert_eq!(coverage.get_u64("self_contained_total"), Some(250));
     assert_eq!(coverage.get_u64("measured_distinct_tasks"), Some(2));
     assert_eq!(
         coverage.get_u64("self_contained_with_measurement_count"),
@@ -106,14 +106,14 @@ fn committed_report_has_exact_coverage_and_no_fabricated_peaks() {
     );
     assert_eq!(
         coverage.get_u64("self_contained_unavailable_count"),
-        Some(246)
+        Some(250)
     );
     assert_eq!(coverage.get_u64("self_contained_coverage_ppm"), Some(0));
     assert_eq!(
         coverage
             .get_array("unavailable_rows")
             .map(|items| items.len()),
-        Some(246)
+        Some(250)
     );
     for item in coverage.get_array("unavailable_rows").unwrap() {
         assert!(item.get_str("task").unwrap().contains('.'));
@@ -162,7 +162,7 @@ fn committed_report_has_exact_coverage_and_no_fabricated_peaks() {
     assert_eq!(per_theorem.len(), 2);
     assert!(per_theorem
         .iter()
-        .all(|entry| entry.get_bool("in_self_contained_246") == Some(false)));
+        .all(|entry| entry.get_bool("in_self_contained") == Some(false)));
 
     let first = json::encode(&report);
     let second = json::encode(&mrg::build_report(&repo_root()).expect("again"));

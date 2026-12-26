@@ -1,0 +1,29 @@
+--- sha256 key files ---
+200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4  research/axis-a/coverage.csv
+f09628d9894a4347da937249f6d1f572feabb48b77f12a30bf8d8accd85092c7  research/axis-a/coverage-summary.json
+200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4  research/axis-a/coverage.csv
+0bfb34c55827992b3faa5dff5a7d9d62feaa0236d2bcef97aff6f79565730c35  research/receipts/xcii25-dependency-closed-replay.json
+676e56266ee4d3ae508fa03ec935c7639a6b77e0b45a46a336e86df0352318cc  research/receipts/xcii329-accepted-identity-audit.json
+1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005  research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md
+ff474e8f73b1723897eb0f82e5d8eea5191ff8e38d6d7944bd2e61df16c29c6b  research/decisions/0043-isolated-official-evaluator-python-exception.md
+430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7  research/decisions/0002-constructor-development-without-human-proofs.md
+3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69  research/sealed/frozen.json
+4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605  research/sealed/targets.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl
+74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4  .bench/s2n-bignum-bench/problems.json
+--- proof-consultations lines ---
+0 research/axis-a/proof-consultations.jsonl
+--- evaluator pins (live) ---
+3f179149d17e2b92d15c427c185fbfb11b66f46ce8117ea2ba15491061484489  .bench/s2n-bignum-bench/assess_answer.py
+b0896376417fd87a44466061722aefc601ac5b4b52a86eccf135c113784caaf8  .bench/s2n-bignum-bench/combine-answer-and-setup.py
+85c17fbe69c2a9c83de6d7d1906f46fe526a3dec61518f5db60d124cb9e77aca  .bench/s2n-bignum-bench/collect-problems.py
+3dfe47bcf8bdf872b6908f97fb5977bdb2889dc920c511bdafbafc48fefaf29c  .bench/s2n-bignum-bench/collect-verdicts.py
+de2278b0a06c6cc4a388c7b80289d428491e12ef78fd38f0c3594e006d4c9fe2  .bench/s2n-bignum-bench/answer_csv_format.py
+--- pinned s2n-bignum commit ---
+5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240
+--- proof tree lock metadata ---
+0 .bench/s2n-bignum/arm/proofs
+0 .bench/s2n-bignum/x86/proofs
+--- base.ml metadata ---
+stat: cannot statx '.bench/s2n-bignum/arm/proofs/base.ml': Permission denied
+stat: cannot statx '.bench/s2n-bignum/x86/proofs/base.ml': Permission denied

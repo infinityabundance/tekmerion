@@ -212,28 +212,28 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     );
     let generation_report = text(&generation);
     assert!(
-        generation_report.contains("construction_records 7 invalid 0"),
+        generation_report.contains("construction_records 11 invalid 0"),
         "the committed construction records must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=51 unknown=228"),
-        "the seven construction records (madd, cmadd, the two p384 demont \
-         records and the three deamont reserve2 records) must select no; output:\n{generation_report}"
+        generation_report.contains("independently_constructed: yes=0 no=55 unknown=228"),
+        "the eleven construction records (madd, cmadd, the two p384 demont \
+         records, the three deamont reserve2 records and the four T11.139.14 \
+         admitted rows) must select no; output:\n{generation_report}"
     );
-    // T11.131.8 suite fix: the committed census records emitter source
-    // identity 877fc9b8... (research/axis-a/current-emission.csv), while the
-    // current identity over Cargo.toml, Cargo.lock and src/**/*.rs is
-    // b65ec11e... after the T11.130 libc Cargo.lock update and the T11.131
-    // Rust-source changes. The emission policy is fail-closed: a recorded row
-    // whose source identity differs from the current tree is `unknown`
+    // T11.131.8 suite fix / T11.139.14: the committed census records emitter
+    // source identities 877fc9b8... (the 279 historical rows) and 4d2c222e...
+    // (the four admitted rows), while the current identity over Cargo.toml,
+    // Cargo.lock and src/**/*.rs differs again after the admission module and
+    // tooling edits. The emission policy is fail-closed: a recorded row whose
+    // source identity differs from the current tree is `unknown`
     // (`stale-emitter-source`), not `yes`, until re-emission refreshes the
-    // census. The honest current census is therefore yes=0 no=46 unknown=233;
+    // census. The honest current census is therefore yes=0 no=46 unknown=237;
     // the 46 `no` are recorded SHA mismatches, and the 256th row stays a known
     // negative. Do not rewrite the recorded census to claim reproducibility
-    // without re-emission. See
-    // research/receipts/t11_131_8_suite_fixes-measurements/emitter_source_identity.txt.
+    // without re-emission.
     assert!(
-        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=233"),
+        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=237"),
         "the reproducibility census must stay fail-closed while the recorded \
          emitter source identity differs from the current tree; output:\n{generation_report}"
     );
@@ -243,14 +243,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=272 no=7 unknown=0"),
-        "in historical mode without --bound-observations the seven construction \
+        generation_report.contains("currently_admissible: yes=272 no=11 unknown=0"),
+        "in historical mode without --bound-observations the eleven construction \
          records are unbound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 246 admitted, 33 refused, of 279 \
-             (benchmark 246/279, extra 0/0)"
+            "observation_denominator 250 admitted, 33 refused, of 283 \
+             (benchmark 250/283, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \

@@ -1,0 +1,45 @@
+$ target/debug/receipt_lint research/receipts
+receipt_lint: 49 receipt(s) carry an appended correction (historical claims acknowledged):
+0
+$ target/debug/todo_lint --root .
+todo_lint: OK TODO.md=99502 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+$ target/debug/todo_index --root . --check
+todo_index: OK
+$ wc -c TODO.md
+99502 TODO.md
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          39          80           0           6          85
+Swap:            125          76          49
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.3T   13G  99% /mnt/1tb_kingston
+$ find measurements >8MiB
+(none above)
+$ git --no-pager log -n 3 --oneline
+512360a7 T11.139: record owner rulings 0042/0043; archive finished items; intake remaining directive work
+d6043def T11.138: forward-Montgomery wc cap logging, lookahead, mod-p pairs, fixed samples; gate evidence
+af83d6d8 T11.138: word-congruence and simulation facts; p384_alt residual zero; p256_alt refusal
+$ git --no-optional-locks status --short
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/todo-index.json
+ M research/todo-index.md
+ M src/tools/admit_candidates.rs
+ M src/tools/mod.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_admission_lifecycle.md
+?? research/receipts/t11_139_admission_lifecycle_measurements/
+?? src/tools/admission_lifecycle.rs
+?? tests/t11_139_admission_lifecycle.rs
+$ git --no-optional-locks diff --stat
+ CHANGELOG.md                  |   23 +
+ README.md                     |    2 +
+ TODO.md                       |    3 +-
+ research/todo-index.json      |    2 +-
+ research/todo-index.md        |    2 +-
+ src/tools/admit_candidates.rs | 1198 ++++++++++++++++++++++++++++++++++++++---
+ src/tools/mod.rs              |    1 +
+ 7 files changed, 1160 insertions(+), 71 deletions(-)

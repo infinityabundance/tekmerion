@@ -1,12 +1,12 @@
 {
  "engine_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
- "engine_sha256": "59c087669950ca62381036fc1153d0c3cd5f9e1fc5cf0d6c501c7e190d7390cb",
+ "engine_sha256": "ef6da6f5834b25c15c00a3cfb8d02c887f8bd472414b7e513c4e9a29a53738c7",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "0bfb34c55827992b3faa5dff5a7d9d62feaa0236d2bcef97aff6f79565730c35",
+ "ledger_sha256": "9d80519c9b3367101c1dc88f006fa36903e3c6a63928e360cec47ae845b92cc6",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission. Where a committed sealed evidence bundle exists, certificate_answer_sha256 names that bundle's answer digest (certificate_source) alongside answer_sha256, never substituted for it; certificate_matches_answer_sha256 records whether they agree",
- "replay_sha256": "0bfb34c55827992b3faa5dff5a7d9d62feaa0236d2bcef97aff6f79565730c35",
+ "replay_sha256": "9d80519c9b3367101c1dc88f006fa36903e3c6a63928e360cec47ae845b92cc6",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -412,6 +412,12 @@
    "arch": "arm",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "arm.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT"
+  },
+  {
+   "answer_sha256": "297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe",
+   "arch": "arm",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
   },
   {
    "answer_sha256": "15c837f46aa29592c3b5736cadf237ef504513b1851fa4ae091a6f76c26130aa",
@@ -1275,6 +1281,12 @@
    "task": "x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT"
   },
   {
+   "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+  },
+  {
    "answer_sha256": "1d573c64d3c87e572266c3e95bd5e4d0eef9cc61d67fb3eadd56ab5798b8bb5e",
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
@@ -1585,6 +1597,18 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT"
+  },
+  {
+   "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
+  },
+  {
+   "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
   },
   {
    "answer_sha256": "0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314",

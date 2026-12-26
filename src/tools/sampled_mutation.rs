@@ -279,11 +279,11 @@ pub fn load_population() -> Result<Population, Refusal> {
         .filter(|row| !(matches!(row, J::Obj(_)) && is_eligible(row)))
         .cloned()
         .collect();
-    if eligible_rows.len() != 246 {
+    if eligible_rows.len() != 250 {
         return Err(Refusal::new(
             "population-size-mismatch",
             format!(
-                "expected 246 eligible self-contained accepted rows, got {}",
+                "expected 250 eligible self-contained accepted rows, got {}",
                 eligible_rows.len()
             ),
         ));
@@ -624,8 +624,8 @@ pub fn build_sample(sample_size: i64, seed: &str) -> Result<J, Refusal> {
         (
             "population",
             J::obj(vec![
-                ("total_admission_rows", J::int(279)),
-                ("eligible_self_contained_accepted", J::int(246)),
+                ("total_admission_rows", J::int(283)),
+                ("eligible_self_contained_accepted", J::int(250)),
                 ("excluded_pending_repair_unbound", J::int(33)),
                 (
                     "excluded_reason",

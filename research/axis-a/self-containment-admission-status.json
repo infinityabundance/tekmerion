@@ -3,14 +3,14 @@
  "allowlist_sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2",
  "coverage_mutated": false,
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+ "coverage_sha256": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
  "dimension": "strict_self_containment_admission",
  "expected_classes": {
-  "official_accepted_rows": 279,
+  "official_accepted_rows": 283,
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 246
+  "self_contained_accepted": 250
  },
- "note": "Separate strict admission dimension. The official coverage ledger remains 279/898 and no coverage cell is modified by this report.",
+ "note": "Separate strict admission dimension. The official coverage ledger remains 283/898 and no coverage cell is modified by this report.",
  "rows": [
   {
    "answer_path": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/answer.fed",
@@ -837,6 +837,18 @@
    "unbound_identifiers": [
     "BIGNUM_FROM_MEMORY_LT_P521"
    ]
+  },
+  {
+   "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed",
+   "answer_sha256": "297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/statement.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
   },
   {
    "answer_path": "research/axis-a/observations/arm__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed",
@@ -2594,6 +2606,18 @@
    "unbound_identifiers": []
   },
   {
+   "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/answer.fed",
+   "answer_sha256": "aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_AMONTSQR_P256_ALT_CORRECT/statement.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
    "answer_path": "research/axis-a/observations/x86__bignum_montsqr_p256_alt__BIGNUM_MONTSQR_P256_ALT_CORRECT/answer.fed",
    "answer_sha256": "5826a9d8f8b210d29f03258165304eb8c3cd472926027816b53182d814a25c87",
    "classification": "self_contained_accepted",
@@ -3222,6 +3246,30 @@
    "unbound_identifiers": []
   },
   {
+   "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
+   "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
+   "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed",
+   "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/statement.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
    "answer_path": "research/axis-a/observations/x86__bignum_triple_p256__BIGNUM_TRIPLE_P256_CORRECT/answer.fed",
    "answer_sha256": "0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314",
    "classification": "self_contained_accepted",
@@ -3429,15 +3477,15 @@
   }
  ],
  "scanner_report_path": "research/axis-a/answer-self-containment.json",
- "scanner_report_sha256": "190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f",
+ "scanner_report_sha256": "470b4fb55503dbeaa44006ad2a1e6b5f542e689b4647890b163a8e9020ee4ce0",
  "schema": "tekmerion.self-containment-admission-status.v1",
  "separate_from_official_coverage": true,
  "summary": {
   "distinct_unbound_identifiers": 12,
-  "official_accepted_rows": 279,
+  "official_accepted_rows": 283,
   "official_coverage": {
-   "headline": "279/898",
-   "official_accepted_rows": 279,
+   "headline": "283/898",
+   "official_accepted_rows": 283,
    "total_rows": 898
   },
   "pending_repair_tasks": [
@@ -3476,10 +3524,10 @@
    "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
   ],
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 246,
-  "strict_admission_eligible_rows": 246,
+  "self_contained_accepted": 250,
+  "strict_admission_eligible_rows": 250,
   "strict_admission_ineligible_rows": 33,
-  "strict_headline": "246 self-contained accepted + 33 pending repair",
+  "strict_headline": "250 self-contained accepted + 33 pending repair",
   "unbound_identifier_occurrences": 37,
   "unbound_names": {
    "ADK_36_TAC": {

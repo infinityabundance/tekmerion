@@ -52,7 +52,10 @@ fn integration_ledger_maps_all_multipliers_and_validates_referenced_paths() {
     }
     for entry in mechanisms {
         assert!(!entry.get_str("status").unwrap_or("").is_empty());
-        assert!(entry.get_array("tasks").map(|v| !v.is_empty()).unwrap_or(false));
+        assert!(entry
+            .get_array("tasks")
+            .map(|v| !v.is_empty())
+            .unwrap_or(false));
         let implementation = entry.get_array("implementation").unwrap();
         let evidence = entry.get_array("evidence").unwrap();
         assert!(!implementation.is_empty());
@@ -115,27 +118,27 @@ fn anchored_ladder_uses_only_completed_measured_runs_and_898_tracking_is_exact()
     let tracking = report.get("coverage_898_tracking").unwrap();
     let current = tracking.get("current").unwrap();
     assert_eq!(current.get_u64("total"), Some(898));
-    assert_eq!(current.get_u64("accepted"), Some(279));
-    assert_eq!(current.get_u64("unsupported"), Some(619));
+    assert_eq!(current.get_u64("accepted"), Some(283));
+    assert_eq!(current.get_u64("unsupported"), Some(615));
     assert_eq!(current.get_u64("official_failure"), Some(0));
     assert_eq!(current.get_u64("superseded"), Some(0));
-    assert_eq!(current.get_u64("scanned_rows"), Some(279));
-    assert_eq!(current.get_u64("self_contained_rows"), Some(246));
+    assert_eq!(current.get_u64("scanned_rows"), Some(283));
+    assert_eq!(current.get_u64("self_contained_rows"), Some(250));
     assert_eq!(current.get_u64("unbound_rows"), Some(33));
     assert_eq!(current.get_u64("distinct_unbound_identifiers"), Some(12));
     assert_eq!(
         current.get_u64("accepted_coverage_ppm"),
-        Some(279u64 * 1_000_000 / 898)
+        Some(283u64 * 1_000_000 / 898)
     );
     assert_eq!(
         current.get_u64("strict_self_contained_coverage_ppm"),
-        Some(246u64 * 1_000_000 / 898)
+        Some(250u64 * 1_000_000 / 898)
     );
     assert_eq!(current.get_bool("objective_898_of_898_met"), Some(false));
-    assert_eq!(current.get_u64("remaining_unaccepted"), Some(619));
+    assert_eq!(current.get_u64("remaining_unaccepted"), Some(615));
     assert_eq!(
         current.get_u64("remaining_to_strict_self_contained_898"),
-        Some(652)
+        Some(648)
     );
 
     let first = json::encode(&report);

@@ -2,7 +2,7 @@
 
 Deterministic output of `tools/clean_provenance_status.py --write`; do not hand-edit.
 
-This is a **separate third headline** over the 279 official accepted rows. It is not the 279/898 historical accepted count, not the 246 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
+This is a **separate third headline** over the 283 official accepted rows. It is not the 283/898 historical accepted count, not the 250 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
 
 - headline: **1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)**
 - rule id: `post-lock-clean-provenance-self-contained-accepted`
@@ -12,14 +12,14 @@ This is a **separate third headline** over the 279 official accepted rows. It is
 
 ## Counts
 
-- official accepted rows: **279**
-- strict self-contained accepted: **246**
+- official accepted rows: **283**
+- strict self-contained accepted: **250**
 - strict pending repair: **33**
 - post-lock rows (exact commit boundary): **3**
 - included third-headline rows: **1**
 - excluded post-lock rows: **2**
 - calendar-day sensitivity (2026-12-16): post-lock rows **5**, included **1**, excluded **4**
-- classified unmatched rows from template provenance: **171** (unresolved **0**)
+- classified unmatched rows from template provenance: **171** (unresolved **2**)
 
 ## Included rows (goal metric to grow)
 
@@ -49,17 +49,21 @@ Calendar-date excluded rows:
 
 ## Sources
 
-- `research/axis-a/coverage.csv` (`200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4`)
-- `research/axis-a/template-provenance-rows.json` (`89855b2cb395fe15d95bab15b98563c42467f5efcd1ab4b1d8d761ce8ef065cf`)
-- `research/axis-a/template-provenance.json` (`b5101113f287e1ba9bb5a8f9eb8b00d8e96d6b12e54e9876e91e54741ef41ecb`)
-- `research/axis-a/answer-self-containment.json` (`190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f`)
-- `research/axis-a/self-containment-admission-status.json` (`98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0`)
+- `research/axis-a/coverage.csv` (`0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea`)
+- `research/axis-a/template-provenance-rows.json` (`a7167564dd62ce7b7c8261666feb642e8c10284bfc2978b461de5b69f3029459`)
+- `research/axis-a/template-provenance.json` (`71f9d9dc65624bd5c25985b7b9db4746d8d02a9fcd3df7f713070a5113358105`)
+- `research/axis-a/answer-self-containment.json` (`470b4fb55503dbeaa44006ad2a1e6b5f542e689b4647890b163a8e9020ee4ce0`)
+- `research/axis-a/self-containment-admission-status.json` (`d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf`)
 - `research/decisions/0002-constructor-development-without-human-proofs.md` (`430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7`)
-- `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` (`a9a6fc0c216e50bf646ec82d34375f40c6ce0595d6d9863dd9a2f1fe5b3187b7`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` (`fc9f5544f41563e2b80d76d79b5a782394f075e427108c2fba825e2d40cd08d7`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` (`0ae46a80ab1b1b332a10d725648f745878ee3f486f99c87fd49e7cc084066ea0`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` (`88b4e09ce7a56dbc65fc7eb3698ee120dccd266779803acf08651c4035e462ec`)
-- `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` (`021bb5df1236d03431ce452789a002464216818cfb8d73e9a9177eb23a070340`)
-- `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` (`0f35ffaed4210f767a38468922c2d19f55bb39e5273d9f47a55bfb7e5af6c46c`)
-- `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` (`8f11dde97f181936def44ff9066bdc1ba960499868735ffa075edd5033ef1687`)
+- `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`2b9cbd6bbbf7fe8d5174c979754b4668426ad9dbf1dd8e312f141e454765df83`)
+- `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` (`751d59722e474a3dd01756420759bfd2b486e3f6f8b512a7705b5ef182cfb59b`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` (`804cedb0ce7d5a4f3dfbd75d5f251765a71d87350d7ac4120e6af3c838e67fa2`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` (`b64b661ab9f9fae5caa9865c13f3307dcdd8bf39f71bad4a2939e29abfab28b3`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` (`5d56b7496da4774b2c12f1c5fb9f2bdca65c925cf3b5ffec670edf4f5d145163`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` (`e9b695985511fa8b4cc814426892e54e114e236ecc17e58014ebb9d10f7834a4`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` (`01f2f4a1537c69f0cfdb624f6818173053260850253e14428406831452200bcf`)
+- `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` (`9e4eaec02e62b944e3f2cdf4d3cdb06aa9a6cde8fbc01d2f33c826e3108fc577`)
+- `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`b91c38138d624f59acc64c749fa235338c648f80b74b06f71d5ab0f29c90db2a`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` (`632d30425c68950ba3026280bafbeae032bda02a1d8aba2e29c9d4e83410098a`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` (`c51def430acb1c11123d7a246031999f2df656a3c3a9c3bcb22b5190e5c5d66c`)
 

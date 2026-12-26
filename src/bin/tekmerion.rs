@@ -1004,7 +1004,7 @@ fn print_help(topic: Option<&str>) {
             }
             "coverage" => {
                 println!("usage: tekmerion coverage [filters] [--format human|json|ndjson] [--watch] [--html <path>]\n");
-                println!("Reads the real committed coverage ledger (279/898 official_accepted) and capability leverage/portfolio.");
+                println!("Reads the real committed coverage ledger (283/898 official_accepted) and capability leverage/portfolio.");
                 println!("filters: --arch --family --op --status --solver --provenance --construction --search");
                 println!("options: --rows --no-leverage --deps <capability> --group-by obstruction|arithmetic-family --opportunities --html <path> --watch --watch-interval-ms <ms> --watch-iterations <n>");
                 println!("grouping: arithmetic-family maps coverage.csv op via documented VERBS to families.csv metadata; obstruction uses committed failure/refusal classifications only and reports (ungrouped) with a reason otherwise.");

@@ -6,7 +6,7 @@
   "separate_from_strict_self_containment": true,
   "source": "research/axis-a/clean-provenance-status.json",
   "strict_pending_repair": 33,
-  "strict_self_contained_accepted": 246
+  "strict_self_contained_accepted": 250
  },
  "dimension": "self_containment_pending_repair_plan",
  "expected": {
@@ -20,17 +20,17 @@
  },
  "headline_update": {
   "changed": false,
-  "current": "246 self-contained accepted + 33 pending repair",
+  "current": "250 self-contained accepted + 33 pending repair",
   "honest": true,
-  "previous": "246 self-contained accepted + 33 pending repair",
+  "previous": "250 self-contained accepted + 33 pending repair",
   "reason": "No row has complete sanctioned repair evidence; raw answer/ledger edits are refused, so the strict headline is reported unchanged rather than inflated.",
-  "statement": "Strict headline remains \"246 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 need emitter change and refreeze, 0 repairable via current sanctioned generation. It is not raised toward 279 without sanctioned evidence."
+  "statement": "Strict headline remains \"250 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 need emitter change and refreeze, 0 repairable via current sanctioned generation. It is not raised toward 283 without sanctioned evidence."
  },
  "headline_updated": false,
  "note": "Deterministic per-row repair plan for the pending self-containment rows. It reads committed data only, starts no proof/kernel work, and never edits raw answers or ledger records.",
  "official_coverage": {
-  "headline": "279/898",
-  "official_accepted_rows": 279,
+  "headline": "283/898",
+  "official_accepted_rows": 283,
   "total_rows": 898
  },
  "rows": [
@@ -77,7 +77,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -152,7 +152,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -227,7 +227,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -302,7 +302,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -377,7 +377,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -452,7 +452,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -527,7 +527,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -602,7 +602,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -677,7 +677,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33033"
+    "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33172"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -752,7 +752,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32274"
+    "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32413"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -827,7 +827,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32483"
+    "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32622"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -902,7 +902,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32379"
+    "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32518"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -977,7 +977,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32710"
+    "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32849"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1052,7 +1052,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@30936"
+    "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31075"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1129,7 +1129,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31538"
+    "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31677"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1364,7 +1364,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31641"
+    "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31780"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1439,7 +1439,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:word_newton_tactic@8359"
+    "src/tools/emit.rs:word_newton_tactic@8361"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1514,7 +1514,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1589,7 +1589,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1664,7 +1664,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1739,7 +1739,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1814,7 +1814,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1889,7 +1889,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -1964,7 +1964,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2039,7 +2039,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:byte_order_derive@8067"
+    "src/tools/emit.rs:byte_order_derive@8069"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2114,7 +2114,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@34895"
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2189,7 +2189,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34394"
+    "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2264,7 +2264,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33508"
+    "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2339,7 +2339,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35038"
+    "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2414,7 +2414,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33640"
+    "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2489,7 +2489,7 @@
    ],
    "repair_evidence": null,
    "repair_sites": [
-    "src/tools/emit.rs:word_newton_tactic@8359"
+    "src/tools/emit.rs:word_newton_tactic@8361"
    ],
    "repair_status": "pending_repair",
    "repair_strategy_registered": true,
@@ -2554,11 +2554,11 @@
  },
  "schema": "tekmerion.self-containment-pending-repair-plan.v1",
  "source_hashes": {
-  "research/axis-a/answer-self-containment.json": "190f2df683f2ea30e5b53bc3d53329f70c85ea3e64d123f3fe6dd041c8a5d25f",
-  "research/axis-a/coverage.csv": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+  "research/axis-a/answer-self-containment.json": "470b4fb55503dbeaa44006ad2a1e6b5f542e689b4647890b163a8e9020ee4ce0",
+  "research/axis-a/coverage.csv": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
-  "research/axis-a/self-containment-admission-status.json": "98a4d838d33a3e0faa34ad40087c45775bf810086192822e3731bd6a35b01fa0",
-  "src/tools/emit.rs": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
+  "research/axis-a/self-containment-admission-status.json": "d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf",
+  "src/tools/emit.rs": "056fb452803b46c35acf1d9a614a21d39f051e2ad8c230e8b246739216081a0e",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },
@@ -2568,12 +2568,12 @@
   "pending_repair_unbound": 33,
   "repairable_via_existing_generation": 0,
   "repaired_by_sanctioned_tooling": 0,
-  "self_contained_accepted": 246,
+  "self_contained_accepted": 250,
   "status_report_unchanged": true,
-  "strict_admission_eligible_rows": 246,
+  "strict_admission_eligible_rows": 250,
   "strict_admission_ineligible_rows": 33
  },
- "strict_headline": "246 self-contained accepted + 33 pending repair",
+ "strict_headline": "250 self-contained accepted + 33 pending repair",
  "strict_headline_honest": true,
  "summary": {
   "blocker_counts": {

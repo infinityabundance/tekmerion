@@ -7,6 +7,47 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.14 sanctioned admission lifecycle under decisions 0042/0043 (this revision;
+receipts `research/receipts/t11_139_admission_lifecycle.md` for the bound
+construction evidence and `research/receipts/t11_139_admission_official_eval_and_apply.md`
+for the isolated evaluator, apply and post-apply validation):
+
+- `admit_candidates` now generates the seven missing evidence-cycle records through
+  existing native machinery (accepted-identity audit, append-only dependency-closed
+  replay row from the fresh no-prefix sealed capture, current emission, construction
+  record, evidence dimensions/keys, bound observation) transactionally and
+  fail-closed; the locked `base.ml` semantics digest is reused from recorded
+  accepted observations only under the matching pinned commit (`5e0fc782…`; arm
+  `4e08e32c…`, x86 `0883b22b…`), with mismatch/unlocked-tree refusal.
+- Decision 0042 `locked_not_consulted` text provenance: `measurement=not_measured`,
+  `overlap=null` (never `0`/"zero overlap"), mandatory access evidence, named
+  fail-closed refusal `text-provenance-not-consulted-unproven`; historical token-LCS
+  measurements unchanged.
+- Decision 0043 receipt ingestion only (never runs the evaluator/Python): validates
+  the five pinned `.py` digests, problem/answer digests, command, isolation, rc,
+  stdout/stderr digests and `OK` verdict. Tests: 9 unit + 8 integration pass.
+- The orchestrator ran the frozen official evaluator as an isolated external
+  judge under decision 0043 (`bwrap --unshare-net`, repository mounted read-only,
+  only git-ignored `.bench` writable, one candidate at a time); all four receipts
+  judge `OK` (`research/receipts/t11_139_official_eval/<slug>.json`), and the
+  transactional `--apply` admitted all four (`admitted=4`): coverage
+  **279→283/898** (`coverage.csv` sha256 `200b4406…`→`0fa5aa53…`), transaction
+  `research/receipts/t11_138_admission_transaction.json`.
+- Post-apply consistency via native Rust tooling only (no hand edit of
+  coverage/ledgers): derived registries/pending-repair/dependency-closure/dashboard/
+  doctrine/sealed/coverage-frontier reports refreshed; `self_containment_status`
+  fail-closed expected constants updated 279/246→283/250; `current_evidence --check`
+  resolves 283 identities with 0 missing; strict self-contained **250 accepted +
+  33 pending repair**, post-lock clean-provenance included **1** separately (rule
+  unchanged). Live 279-pinned assertions/docs updated while the historical 279-row
+  re-emission gate and 256-row invariant stay intact; tests pass except listed
+  pre-existing fixture/report drifts (companion receipt §3–§4). `template_provenance --check`
+  still fails closed on stale census emitter-source identity (expected; no census
+  refresh). Disclosed Python-rule violation during early read-only inspection
+  (output discarded); the only Python run was the orchestrator's frozen evaluator
+  under decision 0043. No engine/refreeze change, no proof-tree read or unlock, no
+  new held-out/sealed access.
+
 T11.138/T11.139.13 reviewer 7-step caps, lookahead, mod-p coefficient pairs, gate
 and refreeze (committed `d6043def`; receipt `research/receipts/t11_138_cap_lookahead_coeffpairs.md`):
 

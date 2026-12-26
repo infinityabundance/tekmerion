@@ -1,0 +1,4 @@
+{"answer_sha256":"297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe","arch":"arm","source":"research/receipts/xcii25-dependency-closed-replay.json","task":"arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"}
+{"answer_sha256":"aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1","arch":"x86","source":"research/receipts/xcii25-dependency-closed-replay.json","task":"x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"}
+{"answer_sha256":"194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb","arch":"x86","source":"research/receipts/xcii25-dependency-closed-replay.json","task":"x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"}
+{"answer_sha256":"86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131","arch":"x86","source":"research/receipts/xcii25-dependency-closed-replay.json","task":"x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"}

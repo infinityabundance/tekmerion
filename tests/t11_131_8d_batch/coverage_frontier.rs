@@ -593,7 +593,11 @@ fn proof_guard_fails_closed() {
         "unexpected refusal: {err}"
     );
     assert!(cf::guarded_read(&ml).is_err());
-    let forbidden = tmp.path().join(".bench").join("s2n-bignum").join("obj.json");
+    let forbidden = tmp
+        .path()
+        .join(".bench")
+        .join("s2n-bignum")
+        .join("obj.json");
     fs::create_dir_all(forbidden.parent().unwrap()).unwrap();
     fs::write(&forbidden, "{}").unwrap();
     let err = cf::guarded_read_to_string(&forbidden)
@@ -642,7 +646,12 @@ fn rebuild_is_byte_identical_on_temp_tree() {
     let root_s = tmp.path().to_string_lossy().into_owned();
     let expected_unsupported = coverage_census().2.to_string();
     let first = run_tool(
-        &["--root", &root_s, "--expect-unsupported", &expected_unsupported],
+        &[
+            "--root",
+            &root_s,
+            "--expect-unsupported",
+            &expected_unsupported,
+        ],
         &repo_root(),
     );
     assert_eq!(first.code, 0, "{}", first.combined());
@@ -655,7 +664,12 @@ fn rebuild_is_byte_identical_on_temp_tree() {
     ];
     let first_bytes: Vec<Vec<u8>> = paths.iter().map(|p| fs::read(p).unwrap()).collect();
     let second = run_tool(
-        &["--root", &root_s, "--expect-unsupported", &expected_unsupported],
+        &[
+            "--root",
+            &root_s,
+            "--expect-unsupported",
+            &expected_unsupported,
+        ],
         &repo_root(),
     );
     assert_eq!(second.code, 0, "{}", second.combined());
@@ -727,7 +741,7 @@ fn level2_diagnostic_refinement_and_provenance() {
     );
     assert_eq!(
         pv_arr(level2, &["sources", "construction_record_sources"]).len(),
-        12
+        16
     );
     let has_rule = pv_arr(&report, &["obligations"]).iter().any(|o| {
         pv_arr(o, &["refinement_provenance"])
@@ -821,9 +835,9 @@ fn level2_diagnostic_refinement_and_provenance() {
 fn primitive_decomposition_invariants_and_rules() {
     let report = report();
     let prim = obj_get(&report, "primitive_decomposition");
-    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(614));
-    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(614));
-    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(614));
+    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(610));
+    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(610));
+    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(610));
     assert_eq!(
         pv_path(prim, &["rollup"])
             .get_bool("union_of_primitive_obligations_equals_refined_parent_obligations"),
@@ -1302,7 +1316,7 @@ fn level4_calibration_provenance_and_ambiguity() {
     assert_eq!(excluded, 0);
     assert_eq!(
         pv_i64(level4, &["sources", "construction_records", "records"]),
-        12
+        16
     );
     assert_eq!(
         pv_i64(level4, &["sources", "kernel_attempt_budget_table", "rows"]),
