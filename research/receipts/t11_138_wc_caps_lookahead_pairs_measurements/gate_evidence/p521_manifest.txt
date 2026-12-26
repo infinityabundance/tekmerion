@@ -1,0 +1,30 @@
+===SEALED MANIFEST===
+mode=sealed
+task=arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT
+arch=arm
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=ARM_MK_EXEC_RULE
+exec_ctor_mode=default
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.cmx sha256=77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_arm.ml sha256=1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/bignum_tomont_real_p521.o sha256=cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10
+statement=/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt sha256=5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=8e9059a3cfdefe41f9863c784811dd4b7fb9d6029dfe71a044b5f522ea01f687
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_tomont_real_p521.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_wc_caps_gate/privates/p521.answer sha256=be7fee89fe0e4801b4be245d953dffaf460238541dd47f63e4dbfbd492e4e626
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_wc_caps_gate/privates/p521_capture/answer.fed sha256=be7fee89fe0e4801b4be245d953dffaf460238541dd47f63e4dbfbd492e4e626
+===END MANIFEST===
+attempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_wc_caps_gate/privates/p521_capture/attempt-ledger.json
+exec_ctor_default=ARM_MK_EXEC_RULE
+exec_ctor_explicit=0
+exec_ctor_attempts=1
+exec_ctor_manual_switch=0
+hand_choice_count=0
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/sealed-manifest.json sha256=37fcc3e781dba81c7844f066a281ee152da8167a2e7ace64b8b68df75d907285
+sealed_manifest_statement_sha256=5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524
+expected_statement_sha256=98ca83d52d400aec33297f38d79f3339ec54054727cde756df6184a73305a837

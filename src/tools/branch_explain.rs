@@ -3160,6 +3160,9 @@ pub enum EliminationMode {
     /// independently re-checkable explanation; modular closure is re-run
     /// over the extended row system.
     ConflictGeneralisation,
+    /// T11.138 generic word-congruence residual reduction / lookahead / pair
+    /// inference offline mirror (diagnostic only).
+    WcMirror,
     /// T11.138 generic meaning-based mask inference: for each residual word
     /// `word_and(word K, w)`, find the defining row of `&(val w)` with a bitval
     /// carry/borrow bit of coefficient magnitude 2^width, validate the mask
@@ -3179,6 +3182,7 @@ impl EliminationMode {
             EliminationMode::LinearInfeasibility => "linear_infeasibility",
             EliminationMode::PairedCarry => "paired_carry",
             EliminationMode::ConflictGeneralisation => "conflict_generalisation",
+            EliminationMode::WcMirror => "wc_mirror",
             EliminationMode::MaskSemantics => "mask_semantics",
         }
     }
@@ -3202,6 +3206,9 @@ pub struct EliminationConfig {
     pub joint_pin_forcing: bool,
     pub joint_flag_splits: bool,
     pub joint_derive_word_rows: bool,
+    /// Optional explicit modulus override (generic; used by offline tests when
+    /// a dump's residual has no non-bad atom from which to derive it).
+    pub modulus_override: Option<BigInt>,
 }
 
 impl Default for EliminationConfig {
@@ -3223,6 +3230,7 @@ impl Default for EliminationConfig {
             joint_pin_forcing: true,
             joint_flag_splits: true,
             joint_derive_word_rows: true,
+            modulus_override: None,
         }
     }
 }
@@ -7995,6 +8003,16 @@ fn paired_modular_reduce(
     residual: &Row,
     modulus: &BigInt,
 ) -> PairedModularReduction {
+    paired_modular_reduce_with_order(bounds, rows, residual, modulus, false)
+}
+
+fn paired_modular_reduce_with_order(
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+    preserve_original_ties: bool,
+) -> PairedModularReduction {
     let refused = |status: &str| PairedModularReduction {
         status: status.to_string(),
         reduced_residual: residual.clone(),
@@ -8021,14 +8039,15 @@ fn paired_modular_reduce(
             atoms.push(*atom);
         }
     }
-    let mut indexed: Vec<(i64, (bool, Frac))> = atoms
+    let mut indexed: Vec<(usize, i64, (bool, Frac))> = atoms
         .iter()
-        .map(|atom| {
+        .enumerate()
+        .map(|(index, atom)| {
             let width = paired_bound_width(bounds, *atom);
-            (*atom, width)
+            (index, *atom, width)
         })
         .collect();
-    indexed.sort_by(|(a1, (u1, w1)), (a2, (u2, w2))| {
+    indexed.sort_by(|(i1, a1, (u1, w1)), (i2, a2, (u2, w2))| {
         if u1 != u2 {
             if *u1 {
                 std::cmp::Ordering::Less
@@ -8036,10 +8055,17 @@ fn paired_modular_reduce(
                 std::cmp::Ordering::Greater
             }
         } else {
-            w2.cmp(w1).then_with(|| a1.cmp(a2))
+            let tie = w2.cmp(w1);
+            if tie != std::cmp::Ordering::Equal {
+                tie
+            } else if preserve_original_ties {
+                i1.cmp(i2)
+            } else {
+                a1.cmp(a2)
+            }
         }
     });
-    let atoms: Vec<i64> = indexed.into_iter().map(|(atom, _)| atom).collect();
+    let atoms: Vec<i64> = indexed.into_iter().map(|(_, atom, _)| atom).collect();
     if atoms.len() > 512 {
         return refused("cap_columns");
     }
@@ -10726,6 +10752,657 @@ fn run_mask_semantics_experiment(
     ]))
 }
 
+fn wc_fixed_rows(
+    parsed: &ParsedDump,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+) -> Vec<Row> {
+    let mut fixed: BTreeMap<i64, Frac> = BTreeMap::new();
+    for (atom, (lo, hi)) in bounds.iter() {
+        if let (Some(lo), Some(hi)) = (lo, hi) {
+            if lo == hi {
+                fixed.entry(*atom).or_insert_with(|| lo.clone());
+            }
+        }
+    }
+    for (atom, value) in parsed.forced0.iter() {
+        fixed.entry(*atom).or_insert_with(|| value.clone());
+    }
+    fixed
+        .into_iter()
+        .map(|(atom, value)| {
+            let mut terms = Terms::new();
+            terms.set_raw(atom, fone());
+            (terms, value.neg())
+        })
+        .collect()
+}
+
+fn wc_dedup_rows(rows: &[Row]) -> (Vec<Row>, usize) {
+    let mut seen: BTreeSet<ElimRowKey> = BTreeSet::new();
+    let mut out = Vec::new();
+    let mut dropped = 0usize;
+    for row in rows.iter() {
+        let key = elim_row_key(row);
+        if seen.insert(key) {
+            out.push(row.clone());
+        } else {
+            dropped += 1;
+        }
+    }
+    (out, dropped)
+}
+
+fn wc_independent_rows(rows: &[Row]) -> (Vec<Row>, usize) {
+    let mut basis: BTreeMap<i64, Row> = BTreeMap::new();
+    let mut kept: Vec<Row> = Vec::new();
+    let mut dropped = 0usize;
+    for row in rows.iter() {
+        let mut cur = row.clone();
+        loop {
+            let pivot = cur
+                .0
+                .iter()
+                .map(|(atom, _)| *atom)
+                .filter(|atom| basis.contains_key(atom))
+                .min();
+            let Some(pivot) = pivot else { break };
+            let brow = basis.get(&pivot).unwrap().clone();
+            let coeff = cur.0.get(pivot).cloned().unwrap_or_else(fzero);
+            if coeff.is_zero() {
+                break;
+            }
+            let scaled = scale_row(&brow, &coeff.neg());
+            cur = add_rows(&cur, &scaled);
+        }
+        if cur.0.is_empty() {
+            dropped += 1;
+        } else {
+            let pivot = cur.0.iter().map(|(atom, _)| *atom).min().unwrap();
+            let coeff = cur.0.get(pivot).cloned().unwrap_or_else(fone);
+            let inv = fone().div(&coeff);
+            let norm = scale_row(&cur, &inv);
+            basis.insert(pivot, norm);
+            kept.push(row.clone());
+        }
+    }
+    (kept, dropped)
+}
+
+fn wc_connected_rows(rows: &[Row], seeds: &BTreeSet<i64>) -> Vec<Row> {
+    let mut atoms: BTreeSet<i64> = seeds.clone();
+    let mut chosen = vec![false; rows.len()];
+    loop {
+        let mut changed = false;
+        for (index, row) in rows.iter().enumerate() {
+            if chosen[index] {
+                continue;
+            }
+            if row.0.iter().any(|(atom, _)| atoms.contains(atom)) {
+                chosen[index] = true;
+                changed = true;
+                for (atom, _) in row.0.iter() {
+                    atoms.insert(*atom);
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    rows.iter()
+        .enumerate()
+        .filter(|(index, _)| chosen[*index])
+        .map(|(_, row)| row.clone())
+        .collect()
+}
+
+fn wc_probe_lookahead(
+    parsed: &ParsedDump,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+) -> Json {
+    let bad_binary: Vec<i64> = residual
+        .0
+        .iter()
+        .filter(|(atom, coeff)| {
+            coeff_is_bad_mod(coeff, modulus) && paired_is_binary_01(bounds, *atom)
+        })
+        .map(|(atom, _)| *atom)
+        .collect();
+    let binary_atoms: Vec<i64> = bounds
+        .iter()
+        .filter(|(atom, (lo, hi))| {
+            matches!((lo, hi), (Some(lo), Some(hi)) if lo.is_zero() && f_is_one(hi))
+                && !bad_binary.contains(atom)
+        })
+        .map(|(atom, _)| *atom)
+        .collect();
+    let feasible = |pins: &[(i64, i64)]| -> bool {
+        let mut b = bounds.clone();
+        for (atom, value) in pins.iter() {
+            let v = Frac::from_i64(*value);
+            b.insert(*atom, (Some(v.clone()), Some(v)));
+        }
+        propagate_bounds(rows, b).is_some()
+    };
+    let mut results = Vec::new();
+    for x in bad_binary.iter() {
+        for assume in [0i64, 1i64] {
+            let direct_ok = feasible(&[(*x, assume)]);
+            let mut witnesses = Vec::new();
+            for y in binary_atoms.iter() {
+                let y0 = feasible(&[(*x, assume), (*y, 0)]);
+                if !y0 {
+                    let y1 = feasible(&[(*x, assume), (*y, 1)]);
+                    if !y1 {
+                        witnesses.push((*y, *x));
+                        break;
+                    }
+                }
+            }
+            let mut closure_bad = Vec::new();
+            let mut closure_constant_bad = false;
+            let mut forced: Option<i64> = None;
+            if !witnesses.is_empty() {
+                let forced_value = 1 - assume;
+                forced = Some(forced_value);
+                let mut ext_rows = rows.to_vec();
+                let mut terms = Terms::new();
+                terms.set_raw(*x, fone());
+                ext_rows.push((terms, Frac::from_i64(-forced_value)));
+                let red =
+                    paired_modular_reduce_with_order(bounds, &ext_rows, residual, modulus, true);
+                let w = match red.status.as_str() {
+                    "closed" | "reduced" => red.reduced_residual.clone(),
+                    _ => residual.clone(),
+                };
+                closure_constant_bad = coeff_is_bad_mod(&w.1, modulus) && !w.1.is_zero();
+                for (atom, coeff) in w.0.iter() {
+                    if coeff_is_bad_mod(coeff, modulus) {
+                        closure_bad.push(*atom);
+                    }
+                }
+            }
+            results.push(Json::object([
+                ("x", Json::Int(*x)),
+                ("x_name", Json::Str(atom_expr(parsed, *x))),
+                ("assumed", Json::Int(assume)),
+                ("direct_feasible", Json::Bool(direct_ok)),
+                ("witness_count", Json::UInt(witnesses.len() as u64)),
+                (
+                    "witnesses",
+                    Json::Arr(
+                        witnesses
+                            .iter()
+                            .map(|(y, _)| {
+                                Json::object([
+                                    ("atom", Json::Int(*y)),
+                                    ("name", Json::Str(atom_expr(parsed, *y))),
+                                ])
+                            })
+                            .collect(),
+                    ),
+                ),
+                ("forced_value", forced.map(Json::Int).unwrap_or(Json::Null)),
+                ("closure_bad_count", Json::UInt(closure_bad.len() as u64)),
+                ("closure_constant_bad", Json::Bool(closure_constant_bad)),
+                (
+                    "closure_bad_atoms",
+                    Json::Arr(
+                        closure_bad
+                            .iter()
+                            .map(|a| atom_ref_json(parsed, *a))
+                            .collect(),
+                    ),
+                ),
+            ]));
+        }
+    }
+    Json::object([
+        ("bad_binary_count", Json::UInt(bad_binary.len() as u64)),
+        (
+            "binary_atoms_examined",
+            Json::UInt(binary_atoms.len() as u64),
+        ),
+        ("results", Json::Arr(results)),
+    ])
+}
+
+fn wc_probe_pairs(
+    parsed: &ParsedDump,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+) -> Json {
+    let bad: Vec<(i64, BigInt)> = residual
+        .0
+        .iter()
+        .filter(|(_, coeff)| coeff_is_bad_mod(coeff, modulus))
+        .filter_map(|(atom, coeff)| {
+            if f_is_integer(coeff) {
+                Some((*atom, coeff.numerator().floor_mod(modulus)))
+            } else {
+                None
+            }
+        })
+        .collect();
+    let feasible = |pins: &[(i64, i64)]| -> bool {
+        let mut b = bounds.clone();
+        for (atom, value) in pins.iter() {
+            let v = Frac::from_i64(*value);
+            b.insert(*atom, (Some(v.clone()), Some(v)));
+        }
+        propagate_bounds(rows, b).is_some()
+    };
+    let mut pairs = Vec::new();
+    let mut proved_equal_pairs: Vec<(i64, i64)> = Vec::new();
+    for i in 0..bad.len() {
+        for j in (i + 1)..bad.len() {
+            let (ai, ri) = &bad[i];
+            let (aj, rj) = &bad[j];
+            let equal = ri == rj;
+            let cancel = ri.add(rj).floor_mod(modulus).is_zero();
+            if !equal && !cancel {
+                continue;
+            }
+            if !paired_is_binary_01(bounds, *ai) || !paired_is_binary_01(bounds, *aj) {
+                continue;
+            }
+            let f00 = feasible(&[(*ai, 0), (*aj, 0)]);
+            let f01 = feasible(&[(*ai, 0), (*aj, 1)]);
+            let f10 = feasible(&[(*ai, 1), (*aj, 0)]);
+            let f11 = feasible(&[(*ai, 1), (*aj, 1)]);
+            let equality = !f01 && !f10;
+            let complement = !f00 && !f11;
+            let relation = if equality {
+                "equal"
+            } else if complement {
+                "complement"
+            } else {
+                "none"
+            };
+            if equality {
+                proved_equal_pairs.push((*ai, *aj));
+            }
+            pairs.push(Json::object([
+                ("a", atom_ref_json(parsed, *ai)),
+                ("b", atom_ref_json(parsed, *aj)),
+                (
+                    "relation_kind",
+                    Json::Str(if cancel { "cancel" } else { "equal" }.to_string()),
+                ),
+                ("residue_a", Json::Str(ri.to_string())),
+                ("residue_b", Json::Str(rj.to_string())),
+                ("feasible_00", Json::Bool(f00)),
+                ("feasible_01", Json::Bool(f01)),
+                ("feasible_10", Json::Bool(f10)),
+                ("feasible_11", Json::Bool(f11)),
+                ("proved_relation", Json::Str(relation.to_string())),
+            ]));
+        }
+    }
+    let mut ext_rows = rows.to_vec();
+    for (ai, aj) in proved_equal_pairs.iter() {
+        let mut terms = Terms::new();
+        terms.set_raw(*ai, fone());
+        terms.set_raw(*aj, Frac::from_i64(-1));
+        ext_rows.push((terms, fzero()));
+    }
+    let closure = paired_modular_reduce_with_order(bounds, &ext_rows, residual, modulus, true);
+    let working = match closure.status.as_str() {
+        "closed" | "reduced" => closure.reduced_residual.clone(),
+        _ => residual.clone(),
+    };
+    let closure_bad: Vec<i64> = working
+        .0
+        .iter()
+        .filter(|(_, coeff)| coeff_is_bad_mod(coeff, modulus))
+        .map(|(atom, _)| *atom)
+        .collect();
+    let closure_constant_bad = coeff_is_bad_mod(&working.1, modulus) && !working.1.is_zero();
+    Json::object([
+        ("bad_count", Json::UInt(bad.len() as u64)),
+        ("pair_count", Json::UInt(pairs.len() as u64)),
+        (
+            "proved_equal_pair_count",
+            Json::UInt(proved_equal_pairs.len() as u64),
+        ),
+        (
+            "proved_equal_pairs",
+            Json::Arr(
+                proved_equal_pairs
+                    .iter()
+                    .map(|(ai, aj)| {
+                        Json::object([
+                            ("a", atom_ref_json(parsed, *ai)),
+                            ("b", atom_ref_json(parsed, *aj)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+        ("closure_status", Json::Str(closure.status.clone())),
+        ("closure_bad_count", Json::UInt(closure_bad.len() as u64)),
+        ("closure_constant_bad", Json::Bool(closure_constant_bad)),
+        (
+            "closure_bad_atoms",
+            Json::Arr(
+                closure_bad
+                    .iter()
+                    .map(|a| atom_ref_json(parsed, *a))
+                    .collect(),
+            ),
+        ),
+        ("pairs", Json::Arr(pairs)),
+    ])
+}
+
+fn wc_reduce_variant_json(
+    parsed: &ParsedDump,
+    bounds: &BTreeMap<i64, (Option<Frac>, Option<Frac>)>,
+    rows: &[Row],
+    residual: &Row,
+    modulus: &BigInt,
+    label: &str,
+    probes: bool,
+) -> Json {
+    let reduction = paired_modular_reduce_with_order(bounds, rows, residual, modulus, true);
+    let working = match reduction.status.as_str() {
+        "closed" | "reduced" => reduction.reduced_residual.clone(),
+        _ => residual.clone(),
+    };
+    let bad_before: Vec<i64> = working
+        .0
+        .iter()
+        .filter(|(_, coeff)| coeff_is_bad_mod(coeff, modulus))
+        .map(|(atom, _)| *atom)
+        .collect();
+    let parity = paired_parity_reduce(bounds, rows, &working);
+    let working = match parity.status.as_str() {
+        "reduced" => parity.reduced_residual.clone(),
+        _ => working,
+    };
+    let bad: Vec<i64> = working
+        .0
+        .iter()
+        .filter(|(_, coeff)| coeff_is_bad_mod(coeff, modulus))
+        .map(|(atom, _)| *atom)
+        .collect();
+    let bad_binary: Vec<i64> = bad
+        .iter()
+        .copied()
+        .filter(|atom| paired_is_binary_01(bounds, *atom))
+        .collect();
+    let constant_bad = coeff_is_bad_mod(&working.1, modulus) && !working.1.is_zero();
+    let mut obj = vec![
+        ("label", Json::Str(label.to_string())),
+        ("rows", Json::UInt(rows.len() as u64)),
+        ("status", Json::Str(reduction.status.clone())),
+        (
+            "multiplier_count",
+            Json::UInt(reduction.multiplier_count as u64),
+        ),
+        (
+            "remainder_nonzero_count",
+            Json::UInt(reduction.remainder_keys as u64),
+        ),
+        (
+            "basis_dimension",
+            Json::UInt(reduction.basis_dimension as u64),
+        ),
+        ("residual_atom_count", Json::UInt(working.0.len() as u64)),
+        ("parity_status", Json::Str(parity.status.clone())),
+        ("bad_count", Json::UInt(bad.len() as u64)),
+        (
+            "bad_count_before_parity",
+            Json::UInt(bad_before.len() as u64),
+        ),
+        (
+            "bad_before_parity",
+            Json::Arr(
+                bad_before
+                    .iter()
+                    .map(|a| atom_ref_json(parsed, *a))
+                    .collect(),
+            ),
+        ),
+        ("bad_binary_count", Json::UInt(bad_binary.len() as u64)),
+        ("constant_bad", Json::Bool(constant_bad)),
+        (
+            "bad_atoms",
+            Json::Arr(bad.iter().map(|a| atom_ref_json(parsed, *a)).collect()),
+        ),
+        (
+            "bad_binary_atoms",
+            Json::Arr(
+                bad_binary
+                    .iter()
+                    .map(|a| atom_ref_json(parsed, *a))
+                    .collect(),
+            ),
+        ),
+        (
+            "residual_terms",
+            Json::Arr(
+                working
+                    .0
+                    .iter()
+                    .map(|(atom, coeff)| {
+                        Json::object([
+                            ("atom", Json::Int(*atom)),
+                            ("name", Json::Str(atom_expr(parsed, *atom))),
+                            ("coefficient", f_json(coeff)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+    ];
+    if probes {
+        let pre_parity = match reduction.status.as_str() {
+            "closed" | "reduced" => reduction.reduced_residual.clone(),
+            _ => residual.clone(),
+        };
+        obj.push((
+            "lookahead",
+            if pre_parity
+                .0
+                .iter()
+                .filter(|(atom, coeff)| {
+                    coeff_is_bad_mod(coeff, modulus) && paired_is_binary_01(bounds, *atom)
+                })
+                .count()
+                <= 4
+            {
+                wc_probe_lookahead(parsed, bounds, rows, &pre_parity, modulus)
+            } else {
+                Json::object([(
+                    "skipped",
+                    Json::Str("more than 4 leftover binary atoms".to_string()),
+                )])
+            },
+        ));
+        obj.push((
+            "pairs",
+            wc_probe_pairs(parsed, bounds, rows, &pre_parity, modulus),
+        ));
+    }
+    Json::object(obj)
+}
+
+fn run_wc_mirror_experiment(
+    path: &Path,
+    bytes: &[u8],
+    digest: &str,
+    parsed: &ParsedDump,
+    residual: &Row,
+    modulus: &BigInt,
+    bad_set: &BTreeSet<i64>,
+) -> Result<Json, BranchExplainError> {
+    let base_bounds = prepared_bounds(parsed);
+    let mut bounds = base_bounds.clone();
+    for (atom, value) in parsed.forced0.iter() {
+        bounds.insert(*atom, (Some(value.clone()), Some(value.clone())));
+    }
+    let fixed_rows = wc_fixed_rows(parsed, &base_bounds);
+    let mut with_fixed = parsed.rows.clone();
+    with_fixed.extend(fixed_rows.iter().cloned());
+
+    let (dedup_base, dropped_dup_base) = wc_dedup_rows(&parsed.rows);
+    let (indep_base, dropped_dep_base) = wc_independent_rows(&dedup_base);
+    let (dedup_fixed, dropped_dup_fixed) = wc_dedup_rows(&with_fixed);
+    let (indep_fixed, dropped_dep_fixed) = wc_independent_rows(&dedup_fixed);
+    let connected_base = wc_connected_rows(&indep_base, bad_set);
+    let connected_fixed = wc_connected_rows(&indep_fixed, bad_set);
+    let connected_all_fixed = wc_connected_rows(&with_fixed, bad_set);
+
+    let variants = vec![
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &parsed.rows,
+            residual,
+            modulus,
+            "base_all",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &dedup_base,
+            residual,
+            modulus,
+            "base_dedup",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &indep_base,
+            residual,
+            modulus,
+            "base_indep",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &connected_base,
+            residual,
+            modulus,
+            "base_indep_connected",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &with_fixed,
+            residual,
+            modulus,
+            "fixed_all",
+            true,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &dedup_fixed,
+            residual,
+            modulus,
+            "fixed_dedup",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &indep_fixed,
+            residual,
+            modulus,
+            "fixed_indep",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &connected_fixed,
+            residual,
+            modulus,
+            "fixed_indep_connected",
+            false,
+        ),
+        wc_reduce_variant_json(
+            parsed,
+            &bounds,
+            &connected_all_fixed,
+            residual,
+            modulus,
+            "fixed_all_connected",
+            false,
+        ),
+    ];
+    Ok(Json::object([
+        ("schema", Json::Str("tekmerion.wc-mirror/1".to_string())),
+        (
+            "source",
+            Json::object([
+                ("file", Json::Str(path.to_string_lossy().into_owned())),
+                ("sha256", Json::Str(digest.to_string())),
+                ("bytes", Json::UInt(bytes.len() as u64)),
+                (
+                    "header",
+                    Json::object(
+                        parsed
+                            .header
+                            .iter()
+                            .map(|(k, v)| (k.clone(), Json::Str(v.clone())))
+                            .collect::<Vec<_>>(),
+                    ),
+                ),
+            ]),
+        ),
+        ("mode", Json::Str("wc_mirror".to_string())),
+        (
+            "candidate_modulus",
+            Json::object([("value", Json::Str(modulus.to_string()))]),
+        ),
+        (
+            "row_counts",
+            Json::object([
+                ("dump_rows", Json::UInt(parsed.rows.len() as u64)),
+                ("fixed_rows", Json::UInt(fixed_rows.len() as u64)),
+                ("with_fixed", Json::UInt(with_fixed.len() as u64)),
+                (
+                    "dropped_duplicate_base",
+                    Json::UInt(dropped_dup_base as u64),
+                ),
+                (
+                    "dropped_dependent_base",
+                    Json::UInt(dropped_dep_base as u64),
+                ),
+                ("independent_base", Json::UInt(indep_base.len() as u64)),
+                ("connected_base", Json::UInt(connected_base.len() as u64)),
+                (
+                    "dropped_duplicate_fixed",
+                    Json::UInt(dropped_dup_fixed as u64),
+                ),
+                (
+                    "dropped_dependent_fixed",
+                    Json::UInt(dropped_dep_fixed as u64),
+                ),
+                ("independent_fixed", Json::UInt(indep_fixed.len() as u64)),
+                ("connected_fixed", Json::UInt(connected_fixed.len() as u64)),
+                (
+                    "connected_all_fixed",
+                    Json::UInt(connected_all_fixed.len() as u64),
+                ),
+            ]),
+        ),
+        ("variants", Json::Arr(variants)),
+    ]))
+}
+
 pub fn run_branch_elimination_experiment(
     path: &Path,
     config: &EliminationConfig,
@@ -10808,7 +11485,10 @@ pub fn run_branch_elimination_experiment(
         ]));
     };
     let bad_set: BTreeSet<i64> = parsed.bad.iter().copied().collect();
-    let modulus = residual_modulus_candidate(&base_residual, &bad_set);
+    let modulus = config
+        .modulus_override
+        .clone()
+        .or_else(|| residual_modulus_candidate(&base_residual, &bad_set));
     let prepared = prepare_rows(&parsed, config);
     let initial_stats = classify_residual(
         &parsed,
@@ -10907,6 +11587,25 @@ pub fn run_branch_elimination_experiment(
                 p,
                 &bad_set,
                 config,
+            );
+        }
+        EliminationMode::WcMirror => {
+            let Some(p) = modulus.as_ref() else {
+                return Err(BranchExplainError::new(
+                    "refused",
+                    "wc-no-modulus",
+                    "word-congruence mirror requires a candidate modulus (or --modulus)",
+                )
+                .with_file(path));
+            };
+            return run_wc_mirror_experiment(
+                path,
+                &bytes,
+                &digest,
+                &parsed,
+                &base_residual,
+                p,
+                &bad_set,
             );
         }
         EliminationMode::MaskSemantics => {

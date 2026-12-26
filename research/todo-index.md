@@ -6,7 +6,7 @@ run `python3 tools/todo_index.py`.
 - active queue: `TODO.md`
 - open backlog: `research/todo-open/`
 - finished archive: `research/todo-archive/`
-- total items: 3661; open: 2075; done: 1586; active: 120; open backlog: 1955; archive: 1586
+- total items: 3662; open: 2076; done: 1586; active: 121; open backlog: 1955; archive: 1586
 
 | id | status | kind | section | source | receipt/evidence |
 |---|---|---|---|---|---|
@@ -1006,7 +1006,8 @@ run `python3 tools/todo_index.py`.
 | `T11.139.1` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Withdraw the p384 preregistration unspent.** Mark prereg `withdrawn_unspent` + record; preserve immutable fields; never open/probe/spend. *Acceptance:* withdrawn file + rec... | `TODO.md` |  |
 | `T11.139.10` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits via `FWD_MASK_AND_WOR... | `TODO.md` |  |
 | `T11.139.11` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Admission path and P384 ablation.** Transactional admission with all checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; alter applicability only if mask inference is respo... | `TODO.md` |  |
-| `T11.139.12` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Word-congruence inference, simulation facts, p384_alt close (reviewer 7 steps + mentorship asks).** Generic only, keep `fwd_split_limit=4`: (1) rerun `x86.bignum_tomont_p38... | `TODO.md` |  |
+| `T11.139.12` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Word-congruence inference, simulation facts, p384_alt close.** Generic, `fwd_split_limit=4`: mod-2^64 `x=y` from bounds; sim/kernel-proved bits/pairs to fixed point; mask i... | `TODO.md` |  |
+| `T11.139.13` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Reviewer 7 steps + mentorship.** Generic, limit 4: (1) cap logs name+size, with refusal/dump; (2) `fwd_wc_max_rows=512`→dedup/dependent-drop+undecided-connected (no silent... | `TODO.md` |  |
 | `T11.139.2` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Bind and admit the two AMONTSQR rows.** Bind expected/object for both `AMONTSQR_P256_ALT` rows (arm+x86); sanctioned checked admission only; never hand-edit coverage/ledger... | `TODO.md` |  |
 | `T11.139.3` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only; unit test; confirm re-emitted p256 covers every `mulx`. *Acceptance:* code/tests + re-emit + re... | `TODO.md` |  |
 | `T11.139.4` | todo | active | T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention) — (P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; on refusal dump state first. *Acceptance:* verdict/... | `TODO.md` |  |

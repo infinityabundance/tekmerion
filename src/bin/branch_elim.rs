@@ -5,6 +5,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
+use tekmerion::tools::big_math::BigInt;
 use tekmerion::tools::branch_explain::{
     render_branch_elimination_human, run_branch_elimination_experiment, EliminationConfig,
     EliminationMode,
@@ -12,7 +13,7 @@ use tekmerion::tools::branch_explain::{
 use tekmerion::tools::json;
 
 fn usage() -> String {
-    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint|infeasibility|paired|conflict|mask] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--human]\n".to_string()
+    "usage: branch_elim <dump-path> [--mode rows|affine|modular|joint|infeasibility|paired|conflict|mask] [--max-rounds N] [--include-fixed-rows] [--include-propagation] [--round-zero-dump-residual] [--include-nonbitval-binary] [--no-joint-pin-forcing] [--no-joint-flag-splits] [--no-joint-word-rows] [--max-basis N] [--max-new-rows N] [--max-total-rows N] [--modulus N] [--human]\n".to_string()
 }
 
 fn main() -> ExitCode {
@@ -44,6 +45,7 @@ fn main() -> ExitCode {
                     "conflict" | "conflict_generalisation" | "generalised" => {
                         EliminationMode::ConflictGeneralisation
                     }
+                    "wc" | "wc_mirror" | "word_congruence" => EliminationMode::WcMirror,
                     "mask" | "mask_semantics" => EliminationMode::MaskSemantics,
                     other => {
                         eprintln!("branch_elim: unknown mode {other}");
@@ -104,6 +106,20 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 };
                 config.max_new_rows_per_round = value;
+                index += 2;
+            }
+            "--modulus" => {
+                let Some(value) = args.get(index + 1) else {
+                    eprintln!("branch_elim: --modulus requires a positive decimal integer");
+                    return ExitCode::from(2);
+                };
+                match BigInt::from_decimal(value) {
+                    Some(m) if m.sign() > 0 => config.modulus_override = Some(m),
+                    _ => {
+                        eprintln!("branch_elim: --modulus requires a positive decimal integer");
+                        return ExitCode::from(2);
+                    }
+                }
                 index += 2;
             }
             "--max-total-rows" => {

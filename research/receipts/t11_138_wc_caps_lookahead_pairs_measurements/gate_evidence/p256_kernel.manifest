@@ -1,0 +1,6 @@
+manifest=kernel closure=complete
+completeness=relative; note=completeness is relative to declared components, not proof of exhaustive system dependency closure
+acb5e0f1dfcfe15be6ac07a39cc298301d2fce735fee5f962c4a704dc5a79f3e  /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol.sh
+789a58ca46f9bd59c581d8ca21574253286fba522d0e3f48681018263bab5970  /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol_lib.cmxa
+01d0f0bb90836b1781d29c16d6ac9c7157296d0fc452ff31a86e97d34f1b5222  /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol_lib.cmi
+8ec39c62276ca756b82cf0f3e07a62bd49079abbfe0b69ffe4ec999481de0f81  /mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3/hol_lib.a

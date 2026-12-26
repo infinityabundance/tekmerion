@@ -7,6 +7,32 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.138/T11.139.13 reviewer 7-step caps, lookahead, mod-p coefficient pairs, gate
+and refreeze (working tree; receipt `research/receipts/t11_138_cap_lookahead_coeffpairs.md`):
+
+- Generic bridge only, `fwd_split_limit=4`: all `fwd_wc_*` caps/early exits record
+  name and size (printed with refusals and as the trailing `wc_caps` dump line);
+  `fwd_wc_max_rows=512` replaced by exact duplicate/dependent-row dropping then
+  connected-to-undecided filtering; widest-first residual reduction over all rows
+  and fixed values; sound kernel-replayed `w_lt` one-step lookahead; equal/cancel-
+  mod-p leftover pairs proved from bounds before sampling; fixed deterministic
+  sample count (`fwd_wc_sim_samples=64`), no clock in the loop.
+- Offline mirror (`tests/t11_138_wc_caps_lookahead_pairs.rs`, 3 tests):
+  `tomont_p384_refusal_dump.txt` → 1 atom `carry_s126`, lookahead forces 0
+  (`carry_s123` neither value); `p256_alt_refusal_dump.txt` → 14 bounds-proved
+  equal pairs (incl. `carry_s26=carry_s30`), 0 residual atoms.
+- Kernel gate: `tomont_p384` sealed `CheckedVerdict` (`hyp=0 frees=0
+  mask=[1,2,3]`, 1978.2 s, 645,460 KB, `w_lt_lookahead_hit=64 miss=3`);
+  `p256_alt`/`p384_alt`/`p256` kernel-close (`===CLOSED===`, 0 subgoals;
+  `Residual`/`verified_close=false`, unadmitted); `dev_real_p384`, `x86_p384`
+  (automatic CORE retry), `p521` `CheckedVerdict`; 279-row gate `279/279` `rc=0`
+  byte-identical. Rust targeted suites 26/26, selftest `checks=445 failures=0`.
+- All gate items passed ⇒ refreeze run; zero-delta byte-identical to
+  `research/sealed/frozen.json` `3e320999…` (bridge `57bbddf2…`, release `emit`
+  `d703b3b4…`, `emit_x86` `2a6a5706…`); artifacts stored and verified. No sealed
+  access; no new held-out evaluation; `p256_alt`/`p384_alt` development routines
+  with original held-out records preserved; coverage remains **279/898**.
+
 T11.138/T11.139.12 word-congruence inference, simulation facts, p384_alt close and
 held-out p256_alt run (working tree; receipt `research/receipts/t11_138_p384alt_word_congruence.md`):
 

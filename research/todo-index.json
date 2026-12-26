@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 120,
+    "active": 121,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2075,
+    "open": 2076,
     "open_backlog": 1955,
-    "todo": 1753,
-    "total": 3661
+    "todo": 1754,
+    "total": 3662
   },
   "duplicate_ids": [
     "A1",
@@ -13861,7 +13861,20 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Word-congruence inference, simulation facts, p384_alt close (reviewer 7 steps + mentorship asks).** Generic only, keep `fwd_split_limit=4`: (1) rerun `x86.bignum_tomont_p38..."
+      "title": "(P0) Word-congruence inference, simulation facts, p384_alt close.** Generic, `fwd_split_limit=4`: mod-2^64 `x=y` from bounds; sim/kernel-proved bits/pairs to fixed point; mask i..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.13",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Reviewer 7 steps + mentorship.** Generic, limit 4: (1) cap logs name+size, with refusal/dump; (2) `fwd_wc_max_rows=512`\u2192dedup/dependent-drop+undecided-connected (no silent..."
     },
     {
       "acceptance_present": true,
