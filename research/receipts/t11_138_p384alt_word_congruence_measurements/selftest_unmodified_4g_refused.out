@@ -1,0 +1,3 @@
+FAIL: bridge_fwd_cert_selftest (HOL Light exited non-zero)
+cap.sh: REFUSE: available=9G (9437184 kB) < 3x requested cap (4194304 kB; need 12582912 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=9 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=refuse override=0

@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=11 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_word_congruence/freeze/frozen1.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=3802573 rc=0 sampled_group_peak_rss_kb=17532 max_process_vmhwm_kb=17404 elapsed_s=0.049
+cap.sh: preflight memory available_gb=11 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_word_congruence/freeze/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=3802638 rc=0 sampled_group_peak_rss_kb=3368 max_process_vmhwm_kb=17404 elapsed_s=0.041
+BYTE_IDENTICAL
+MATCHES_EXISTING_FROZEN

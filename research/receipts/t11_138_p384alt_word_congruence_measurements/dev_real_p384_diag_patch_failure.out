@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=9 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+tomont_memory_diagnosis: patch: expected 1 occurrence for trace_try_tight_call, got 0
+cap.sh: group=3666316 rc=1 sampled_group_peak_rss_kb=33140 max_process_vmhwm_kb=12616 elapsed_s=0.096

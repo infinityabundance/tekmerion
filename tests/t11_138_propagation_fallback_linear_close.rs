@@ -224,7 +224,7 @@ fn bridge_propagation_fallback_wiring_is_generic() {
         "let tb = fwd_propagate_checked !rows_acc tb0 in",
         "let tbl_final = fwd_propagate_checked rows tbl_tight in",
         "let tbl = fwd_propagate_checked rows tbl0 in",
-        "let tb_prop = fwd_propagate_checked !rows_acc !tbl_ref in",
+        "let tb_prop =\n                       fwd_propagate_checked_or !rows_acc !tbl_ref !tbl_ref in",
     ] {
         assert!(text.contains(token), "missing bridge token: {token}");
     }

@@ -1,0 +1,30 @@
+cap.sh: preflight memory available_gb=9 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p384_alt_final/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=6 last=304
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p384_alt_final/emitted.tactic mode=answer task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT entry=9 last=304 neg=true accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29, 30, 34, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 54, 55, 56, 57, 59, 60, 61, 62, 63, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 77, 78, 79, 80, 81, 83, 84, 85, 86, 87, 91, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 111, 112, 113, 114, 116, 117, 118, 119, 120, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 134, 135, 136, 137, 138, 140, 141, 142, 143, 144, 148, 151, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 168, 169, 170, 171, 173, 174, 175, 176, 177, 179, 180, 181, 182, 183, 185, 186, 187, 188, 189, 191, 192, 193, 194, 195, 197, 198, 199, 200, 201, 205, 208, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 224, 225, 226, 227, 228, 229, 230, 231, 234, 237, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 255, 258, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 277, 279, 281, 283, 285, 287, 288, 293, 294, 295, 296, 297, 298] bytes=784181
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p384_alt_final/emitted.tactic bytes=784181 sha256=71b778322b2f917468c538782a693c8ee8234938bffa1ceb14f567deea485563
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=638c5bb70864a11192295ea55751c5456b5bd04fdecd2b9e8288afdb7dcf12b9
+CAPTURE_ATTEMPT_ID=de8a08df9796daaca3a0005eccc5b6459172c079a1cb12a3fc5b2f71761aa76c
+=== capture exit rc=0 ===
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=3614851 rc=0 sampled_group_peak_rss_kb=685352 max_process_vmhwm_kb=685352 elapsed_s=524.375
+CAPTURE_OUTCOME={"outcome":"Residual","problem":"638c5bb70864a11192295ea55751c5456b5bd04fdecd2b9e8288afdb7dcf12b9","attempt":"de8a08df9796daaca3a0005eccc5b6459172c079a1cb12a3fc5b2f71761aa76c","subgoals":0,"snapshot_sha256":"5d678975adf6d69b49c55d633787bb44fa48da7f163529d205905249661ad34b","snapshot_bytes":14,"verified_close":false}
+EMITTED_SUBGOALS=0
+cap.sh: group=3613065 rc=20 sampled_group_peak_rss_kb=761792 max_process_vmhwm_kb=685352 elapsed_s=546.243

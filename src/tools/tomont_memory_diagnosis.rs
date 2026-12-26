@@ -139,8 +139,8 @@ pub fn solve_trace_patches() -> Vec<(&'static str, &'static str, &'static str)> 
         ),
         (
             "trace_try_tight_call",
-            "            let tb' = try_tight_bounds !rows_acc !tbl_ref in\n            solve_residual !rows_acc !forced_acc tb'",
-            "            Tek_mem_probe.trace_stage (Printf.sprintf \"bridge:solve_residual:try_tight:entry:%d\" (List.length !rows_acc));\n            let tb' = try_tight_bounds !rows_acc !tbl_ref in\n            Tek_mem_probe.trace_stage \"bridge:solve_residual:try_tight:exit\";\n            solve_residual !rows_acc !forced_acc tb'",
+            "            let tb' = try_tight_bounds !rows_acc !tbl_ref in\n            if tb' != !tbl_ref then solve_residual !rows_acc !forced_acc tb'",
+            "            Tek_mem_probe.trace_stage (Printf.sprintf \"bridge:solve_residual:try_tight:entry:%d\" (List.length !rows_acc));\n            let tb' = try_tight_bounds !rows_acc !tbl_ref in\n            if tb' != !tbl_ref then solve_residual !rows_acc !forced_acc tb'",
         ),
         (
             "trace_try_tight_bounds",

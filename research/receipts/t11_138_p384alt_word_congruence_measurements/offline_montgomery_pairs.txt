@@ -1,0 +1,7 @@
+source=/tmp/sim4.out sha256=e6a84f4815f1bc08bfe40dc1c2b37481d5ee33a4c784aadd10f335a00e991214 (offline OCaml simulation scratch; not a kernel verdict)
+GROUP: [195] &(val mullo_s151) [233] &(val sum_s112)
+GROUP: [204] &(val mullo_s208) [263] &(val sum_s169)
+GROUP: [207] &(val mullo_s237) [293] &(val sum_s224)
+GROUP: [209] &(val mullo_s258) [304] &(val sum_s244)
+GROUP: [212] &(val mullo_s3) [213] &(val mullo_s37)
+GROUP: [222] &(val mullo_s94) [348] &(val sum_s55)

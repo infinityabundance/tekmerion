@@ -1,0 +1,29 @@
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p256_alt/run/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=4 last=167
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p256_alt/run/emitted.tactic mode=answer task=x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT entry=8 last=167 neg=false accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 41, 42, 43, 44, 48, 49, 50, 51, 53, 54, 55, 56, 57, 61, 62, 63, 64, 65, 67, 68, 69, 70, 71, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 100, 101, 102, 103, 105, 106, 107, 108, 109, 111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 124, 125, 126, 127, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 152, 154, 156, 158, 159] bytes=783787
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_138_word_congruence/p256_alt/run/emitted.tactic bytes=783787 sha256=2f3278001b5fa6dccd4140d0d0a8a94e8cf4e71bb63ee23e749ce773f347cd90
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=497694a541457f06afde4d2d1ff4a0f35d45fc8cfa63ab1c6ce0c4bc3a4b027f
+CAPTURE_ATTEMPT_ID=332795ef94cb72fa4cde56ceffb215626386a3d41e0946138ba532e25c16ff57
+=== capture exit rc=0 ===
+===TACTIC EXCEPTION===
+Failure("FWD_SPLIT_LIMIT: refusing to split 28 residual binary atoms (limit 4)")
+===RESIDUAL===
+CAPTURE_OUTCOME={"outcome":"TacticFailed","problem":"497694a541457f06afde4d2d1ff4a0f35d45fc8cfa63ab1c6ce0c4bc3a4b027f","attempt":"332795ef94cb72fa4cde56ceffb215626386a3d41e0946138ba532e25c16ff57","reason":"Failure(\"FWD_SPLIT_LIMIT: refusing to split 28 residual binary atoms (limit 4)\")"}
+EMITTED_SUBGOALS=unknown reason=the emitted tactic raised (TacticFailed)
+cap.sh: group=3803697 rc=21 sampled_group_peak_rss_kb=706924 max_process_vmhwm_kb=683416 elapsed_s=107.007

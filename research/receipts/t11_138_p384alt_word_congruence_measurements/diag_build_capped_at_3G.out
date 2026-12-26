@@ -1,0 +1,12 @@
+cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+cap.sh: preflight memory available_gb=10 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+memory allocation of 104 bytes failed
+stack backtrace:
+memory allocation of 100 bytes failed
+skipping backtrace printing to avoid potential recursion
+error: could not compile `tekmerion` (lib)
+
+Caused by:
+  process didn't exit successfully: `/home/one/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name tekmerion --edition=2021 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C codegen-units=1 --cfg 'feature="default"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("default", "fault-injection"))' -C metadata=5775244d1f113fb7 -C extra-filename=-85e749c5820c51cc --out-dir /mnt/1tb_kingston/Tekmerion/target/debug/deps -C incremental=/mnt/1tb_kingston/Tekmerion/target/debug/incremental -C strip=debuginfo -L dependency=/mnt/1tb_kingston/Tekmerion/target/debug/deps --extern libc=/mnt/1tb_kingston/Tekmerion/target/debug/deps/liblibc-17d11fd4e16a05f7.rmeta --extern sha2=/mnt/1tb_kingston/Tekmerion/target/debug/deps/libsha2-d4cee181c8951656.rmeta` (signal: 6, SIGABRT: process abort signal)
+cap.sh: group=3677811 rc=101 sampled_group_peak_rss_kb=1576352 max_process_vmhwm_kb=1549920 elapsed_s=10.616

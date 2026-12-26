@@ -50,11 +50,11 @@ Every ask in the 2026-12-23 review is captured here; each closes only with a rec
 
 - [ ] **T11.137.1 (P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite; `dev_real_p384` (~338 MiB, <3 min), `carry_s48` removed; stops at 4-level split limit (~1.52 GiB). Dump has 7 bad atoms: `carry_s48`/`s47`/`s35`/`s34`, 2 halves of one value, `val a_3`; all 7 must cancel. *Acceptance:* generic cancellation without splitting inputs + offline dump + live verdict/blocker + receipt.
   > Doctrine: objective=soundness; tbc_impact=unchanged
-- [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41,940 B, sha256 `9182a9da…`, copy in `research/receipts/t11_137_2_measurements/`). *Acceptance:* (a) PASS — independent check confirms integer multipliers, recomputed combination equals declared, residual-minus-combination divisible by p in every coefficient and constant, rows valid, no target/modulus/atom special cases; or (b) FAIL — exact missing fact/remainder. On PASS, generic verified closure over working+derived rows counts before further splits, emits certificate, fails closed with exact remainder; tests/fixture/receipt. Live bridge wiring deferred to `T11.135.1`; refreeze once after solver work.
+- [ ] **T11.137.2 (P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41,940 B, sha256 `9182a9da…`, copy in `research/receipts/t11_137_2_measurements/`). *Acceptance:* PASS — independent check verifies integer multipliers, recomputed combination, divisibility mod p of every coefficient/constant, row validity, no special cases; or FAIL — exact remainder. Generic verified closure before splits, certificate, fail-closed remainder, tests/fixture/receipt; wiring in `T11.135.1`; one refreeze after solver work.
   *Review resolution:* wiring is part of `T11.135.1`; generic modular closure BEFORE every split, then `dev_real_p384`, then `tomont_p384`; saved branch closed offline ~7 s.
   *Progress (receipts `t11_137_2_*.md`):* dump PASS (p384 prime; 9 remainders; joint 322 rows/22 mult); root closes 3 mult (290 rows/basis 229), forcing `carry_s48=0`/`rem_32(sum_s37)=0`; `carry_s36=1` infeasible `0<=-1`; sim 3007 (`carry_s48` 2505/0 on 500 `a<p`); selftest 343; write gate 10 tests; re-frozen.
   > Doctrine: objective=soundness; tbc_impact=unchanged
-- [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though 4..9 were kernel-checked last week. *Review corrections:* 4..9 verdicts came from hand-written OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter — label "hand-guided"; census rows read "never emitted", not "drifted"; do NOT port OCaml strategies (decision 0038). Mod-p solve covers `tomont`/`montmul`/`montsqr` every width: each `a_i*b_j` product one atom; Montgomery mostly linear mod p; low-limb cancellation and final bound still need reasoning. *Acceptance:* root cause + labels/census correction + generic restoration or mod-p coverage + tests/receipt, or exact blocker.
+- [ ] **T11.137.3 (P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-limb-count`), though 4..9 were hand-guided via OCaml helpers (`mont_help_widths.ml`/`mont_telescopes.ml`), not the Rust emitter; census rows "never emitted", not "drifted"; do NOT port OCaml strategies (decision 0038). Mod-p solve covers `tomont`/`montmul`/`montsqr` each width (one atom per `a_i*b_j`; low-limb cancellation and final bound need reasoning). *Acceptance:* root cause + labels/census + restoration or mod-p coverage + tests/receipt, or exact blocker.
   *Progress:* no recogniser narrowing: `classify_mont_word` restricted to 4|6 since `8c05be4f`; widths 4..9 hand-guided via that OCaml path; emitter `mont_tactic` has only named p256/p384/p521 closes. Exact blocker; no unsound restoration.
   > Doctrine: objective=explicit_epistemic_boundaries; tbc_impact=unchanged
 - [ ] **T11.137.4 (P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while keeping the Rust-only ban for creating/editing/relying on new Python and every other Python invocation, and preserving frozen oracles for provenance. *Acceptance:* AGENTS.md rule 11 amended unambiguously + receipt.
@@ -77,14 +77,14 @@ Every ask in the 2026-12-23 review is captured here; each closes only with a rec
 
 - [ ] **T11.138.1 (P0) Mission, authority and capability governance in AGENTS.md.** Implement the reviewer's governance exactly in `AGENTS.md` §12/§13 (mission, discipline, authority, progress, evaluation populations, priority) and update the sequential directive. *Acceptance:* AGENTS.md sections implemented; sequential directive updated; receipt.
   *Progress (2026-12-24):* landed in `AGENTS.md` §12/§13; receipt `research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md`. Box open.
-- [ ] **T11.138.2 (P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Build a baseline worktree at `3446a71c`; run both on identical obligations/specs/budgets/caps/proof-access: `dev_real_p384` (verdict/time/memory/counters), `tomont_p384` refusal (counters/reason/residual atoms/time), transfer population `t11_118_20` (plan-only/semantic checks). Record verbatim outputs; quantify derivable-before-branching constraints, eliminated decisions, and transfer. On failure name the smallest missing general inference. *Acceptance:* receipt with verbatim tables, derivability/eliminated-decision analysis, transfer check, smallest inference or blocker, tests verbatim.
+- [ ] **T11.138.2 (P0) Controlled baseline-vs-new comparison experiment (`3446a71c` vs `aaeec970`).** Build a baseline worktree at `3446a71c`; run both on identical obligations/specs/budgets/caps/proof-access: `dev_real_p384` (verdict/time/memory/counters), `tomont_p384` refusal (counters/reason/residual atoms/time), transfer population `t11_118_20` (plan-only/semantic checks). Record verbatim; quantify derivable-before-branching constraints, eliminated decisions, transfer; name the smallest missing general inference. *Acceptance:* receipt with verbatim tables, derivability/eliminated-decision analysis, transfer check, smallest inference or blocker, tests verbatim.
   *Progress (2026-12-24; `t11_138_governance_and_baseline_vs_new_experiment.md`):* 3000 s `tomont_p384` baseline 35/34/46/max34, 2992.2 s, 4.51 GB, `carry_s48` depth refusal; new 1/0/0/12, 141.0 s, 0.78 GB; `dev_real_p384` checked both 4/4 (176.1 vs 203.8 s); 11 fixtures 8/3/0; 239 carries pruned. Box open.
   *Progress (2026-12-24b–h; `t11_138_*.md`):* inference/modular/parity/implication/mask switch landed; selftest 438/0; `dev_real_p384`/`tomont_p384` checked mask off. Box open.
 - [ ] **T11.138.3 (P0) `carry_s48` offline asks from T11.137.8 remain.** (a) keep `rem_32(sum_s37)=0` and set `carry_s48=1` — expect contradiction; (b) dump/solve the top-limb-not-max case with `carry_s48=1` then `0`; record the case condition in every dump. Investigative starting points. *Acceptance:* offline test outputs + dumps/certificates or exact blockers + case-condition field in dumps + receipt.
   *Progress (2026-12-24; receipt `t11_138_governance_and_baseline_vs_new_experiment.md`):* (a) infeasible certificate `0 <= -1/2^64`; rem-only no certificate; carry-only timeout 120 s (not a result); (b) both dumps `case=top_limb_not_max`, fail closed with `rem_32((word_sub (word 0) sum_s21))`. Box open.
 - [ ] **T11.138.4 (P0) Architecture extension gate following `e984db0`.** Do not extend the architecture following `e984db0` until the controlled comparison experiment establishes its contribution. Note: `e984db0` is not a valid object in this clone (`git cat-file -t e984db0` fails), so the gate is recorded verbatim for any architecture extension pending the baseline-vs-new experiment result. *Acceptance:* experiment establishes contribution (or exact result/blocker); no architecture extension before that.
   *Progress (2026-12-24):* experiment recorded (receipt `t11_138_governance_and_baseline_vs_new_experiment.md`); no architecture extension performed. Box open.
-- [ ] **T11.138.5 (P0) Frozen-engine generalisation runs (highest value).** Use worktree `/tmp/tekmerion-frozen-beee73e9` at `beee73e9` (HF `7992ce72`); validate/record its `tools/bridge_fwd_mont.ml` sha256; no engine edits between runs; settings identical to `tomont_p384`. Run `bignum_tomont_real_x86_p384` then `bignum_tomont_real_p521`; report verdict/time/memory or exact first refusal+dump; name missing general inference before changing code. After any fix rerun all four (ARM dev p384, x86 p384, p521, dev_real_p384), then regression set on frozen engine, then sealed `x86.bignum_tomont_p384` via sanctioned spend protocol (record blockers; never probe before preregistration). *Acceptance:* verbatim verdicts/refusals+dumps, named inference, four-run matrix, regression counts or exact blocker, receipt.
+- [ ] **T11.138.5 (P0) Frozen-engine generalisation runs (highest value).** Use worktree `/tmp/tekmerion-frozen-beee73e9` at `beee73e9` (HF `7992ce72`); record its bridge sha256; no engine edits between runs; settings as `tomont_p384`. Run `bignum_tomont_real_x86_p384` then `bignum_tomont_real_p521`; report verdict/time/memory or exact refusal+dump; name missing inference before changing code. After any fix rerun all four (ARM dev p384, x86 p384, p521, dev_real_p384), regression set, then sealed spend protocol (never probe before preregistration). *Acceptance:* verbatim verdicts/refusals+dumps, named inference, four-run matrix, regression counts or blocker, receipt.
   *Progress (2026-12-24h; `t11_138_generalisation_implications.md`):* frozen bridge `0970dae1…`; frozen x86 checked 127.8 s; frozen p521 refused (`fwd_propagate: iteration limit`; exact rational Farkas fallback named, in main); main four-run checked; 898-row regression in profile receipt (no 898/898; prereg not written); spend not entered. Box open.
 - [ ] **T11.138.6 (P0) Implication rows (big-M) for condition atoms.** For each condition c before the solver, probe c and ~c (ASSUME, `fwd_keep_split_tac`, propagate bounds, no certificate solver); for each atom x fixed to v under c/~c, DISCH `c ==> x=v` and derive `bitval c` rows `x-v <= (M-v)(1-b)`, `v-x <= (v-L)(1-b)` from `FWD_BINARY_PRODUCT_SIGNED`/certified bounds; add rows, solve once, split on b only if left over. Multi-atom facts get the same probe scaled by `(1-b)`; dependent conditions probed after earlier rows. *Acceptance:* generic sound implementation + tests + branch/time/memory results or exact refusal + receipt.
   *Progress (2026-12-24h; `t11_138_generalisation_implications.md`):* big-M rows wired; tests 4/4, selftest 438/0; 380 probes (350 ok/30 contra/0 failed), 7264 rows. Box open.
@@ -995,17 +995,12 @@ implementation first.
 
 - [~] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
   obstruction explainer first.** Classify branch 53's 12 residual `bitval`
-  atoms/carry chain, compute cancelling linear combinations, verify the
-  explainer proposes the canceling row combination, then execute T11.127.1
-  offline before first outer split; wire general binary elimination if
-  successful, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3`, validate chains 2-9 +
-  witness, and run development `tomont_p384` capped one build at a time;
-  report verdict or exact blocker. *Acceptance:* explainer evidence + offline
-  basis/rows + general implementation/tests + dev verdict or blocker + receipt.
-  *Progress (receipt `t11_134_14-branch53-bridge-experiment.md`):* bitvals
-  `12 -> 6 -> 0`; generic bounded elimination with certificate replay wired into
-  over-limit refusal (`checks=270 failures=0`); dev `tomont_p384` reached 59
-  entries before timeout, no verdict; `dev_real_p384` kernel-checked.
+  atoms, verify cancelling combinations, run T11.127.1 offline first; wire
+  general binary elimination, remove `FWD_WC_TEL_2`/`FWD_WC_TEL_3`, validate
+  chains 2-9 + witness, run dev `tomont_p384` capped; report verdict/blocker.
+  *Progress (`t11_134_14-branch53-bridge-experiment.md`):* bitvals 12->6->0;
+  bounded elimination wired (`checks=270 failures=0`); dev `tomont_p384`
+  timeout 59 entries; `dev_real_p384` checked.
 
 ## T11.130 — CLI observability follow-ups (2026-12-20)
 
@@ -1031,25 +1026,14 @@ implementation first.
   time) and report actual kernel verdict or exact blocker. *Acceptance:*
   offline basis/rows + general implementation/tests + dev verdict or exact
   blocker + measurement/receipt; pushed/mirrored.
-  *Progress (receipts `t11_135_1-root-elimination.md`, `t11_135_1-branch33-fix.md`, `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`):* root/per-split elimination, `FWD_WC_TEL_2/3` removal, offset rewrite, rem/quo columns, dumps in (`checks=343 failures=0`); dev `dev_real_p384` checked; dev `tomont_p384` refused `FWD_SPLIT_LIMIT` depth 4; mod-p closure wired.
+  *Progress (`t11_135_1-root-elimination.md` etc):* root/per-split elim, TEL
+  removal, offset rewrite, rem/quo columns, dumps (`checks=343 failures=0`);
+  dev_real checked; dev tomont refusal; mod-p closure wired.
 
 
-- [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the
-  estimator the outer branch count seen so far, branching rate per split and
-  binary atoms remaining per branch so the dominant remaining dependency is
-  the proof tree itself and ETA is meaningful for `tomont_p384`; calibrate on
-  actual runs including interrupted/resource-exhausted outcomes and keep
-  cold-start honest. *Acceptance:* estimator/schema/tests/calibration receipt;
-  pushed/mirrored.
+- [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the estimator the outer branch count, branching rate per split and binary atoms remaining per branch; calibrate on actual/interrupted runs; keep cold-start honest. *Acceptance:* estimator/schema/tests/receipt; pushed/mirrored.
 
-- [ ] **T11.135.5 (P1) Widen preemption differential tests and make
-  cross-platform claims honest.** Run controlled and pure paths over every
-  committed, malformed and red-team certificate; cancel at every checkpoint in
-  turn and require no run ever returns accepted or refused; audit the 41 files
-  still using Unix-only code, document/guard non-Unix fallbacks without
-  claiming unverified cross-platform support, and correct cross-platform
-  wording in subsequent receipts/docs. *Acceptance:* tests/audit/receipt;
-  pushed/mirrored.
+- [ ] **T11.135.5 (P1) Widen preemption differential tests; honest cross-platform claims.** Run controlled/pure paths over committed, malformed and red-team certificates; cancel at every checkpoint (never accepted/refused); audit the 41 Unix-only files, guard fallbacks, correct wording. *Acceptance:* tests/audit/receipt; pushed/mirrored.
 
 ---
 
@@ -1065,11 +1049,13 @@ Owner: sealed `x86.bignum_tomont_p384` spend NOT authorised; withdraw prereg uns
 - [ ] **T11.139.6 (P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Dev fixtures + tests. *Acceptance:* fixtures/tests + receipt.
 - [ ] **T11.139.7 (P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg for `x86.bignum_tomont_p384`, awaiting owner auth (no spend).** *Acceptance:* untouched p384_alt; gate; freeze/bridge sha; prereg + receipt.
   *Progress (2026-12-26; `t11_138_pairs_off_validation_and_p384alt.md`):* new prereg `withdrawn_unspent` (fields preserved); p384_alt ran once on frozen release engine: `FWD_SPLIT_LIMIT` 87 atoms (99.1 s, 603,596 KB); no engine edits after. Open.
-- [ ] **T11.139.8 (P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* read-only evidence + receipt.
-- [ ] **T11.139.9 (P0) Execution-level Python prevention.** Committed shim dir refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt.
+- [ ] **T11.139.8 (P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* evidence + receipt.
+- [ ] **T11.139.9 (P0) Execution-level Python prevention.** Committed shim refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt.
   *Progress (2026-12-25; `t11_138_mulx_adcx_and_amontsqr.md`):* 1/3/4/5/6/7/8/9 done; 2 CheckedVerdicts, admission refused (279); new prereg awaits auth. Open.
-  *Progress (2026-12-25; `t11_138_admission_and_p384_regression.md`):* `admit_candidates` tests 9/9; 3 candidates refused on exact established-cycle blockers (CheckedVerdict hyp=0 frees=0 mask=1,2,3; `--apply` unused); 279/898. Open.
-- [ ] **T11.139.10 (P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits, add via `FWD_MASK_AND_WORD`, re-solve at limit 4; generic mirror/tests. *Acceptance:* offline dump + kernel p256 + gate/refreeze + receipt.
-  *Progress (2026-12-25; `t11_138_mask_semantics_p256.md`):* 440 selftest/21 tests; dump 3+`carry_s107`, 4 cases, both goals; p256 kernel-closed (`===CLOSED===`, unadmitted); dev_real/x86/p521 checked; 279/279 frozen; refrozen `84842fda…`/bridge `3854d6a4…`; cmul_p256 `capped_at_16G`; admission blocked (279). Open.
-- [ ] **T11.139.11 (P0) Admission path and P384 ablation.** Build transactional admission with all established checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; modify applicability only if new mask inference is responsible. *Acceptance:* receipt, verbatim verdicts, 279 invariant.
-  *Progress (2026-12-25; `t11_138_admission_and_p384_regression.md`):* 3 refused (279/898); mask inference innocent; pairs-off `tomont_p384` 191/128, 2442.8 s, 817,352 KB; engine unchanged. Open.
+  *Progress (2026-12-25; admission/p384 regression):* `admit_candidates` 9/9; 3 refused (CheckedVerdict hyp=0 frees=0 mask=1,2,3); 279/898. Open.
+- [ ] **T11.139.10 (P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits via `FWD_MASK_AND_WORD`; generic mirror/tests. *Acceptance:* dump + kernel p256 + gate/refreeze + receipt.
+  *Progress (2026-12-25; `t11_138_mask_semantics_p256.md`):* 440 selftest/21 tests; dump 3+`carry_s107`, 4 cases, goals hold; p256 closed (unadmitted); dev_real/x86/p521 checked; tomont 134/88 timeout; 279/279; refrozen `84842fda`/bridge `3854d6a4`; cmul_p256 `capped_at_16G`; admission 279. Open.
+- [ ] **T11.139.11 (P0) Admission path and P384 ablation.** Transactional admission with all checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; alter applicability only if mask inference is responsible. *Acceptance:* receipt, verdicts, 279 invariant.
+  *Progress (2026-12-25; `t11_138_admission_and_p384_regression.md`):* 3 refused (279/898); mask innocent; pairs-off tomont 191/128, 2442.8 s, 817,352 KB. Open.
+- [ ] **T11.139.12 (P0) Word-congruence inference, simulation facts, p384_alt close (reviewer 7 steps + mentorship asks).** Generic only, keep `fwd_split_limit=4`: (1) rerun `x86.bignum_tomont_p384_alt` once with refusal dump; (2) infer `x=y` mod 2^64 when both bounds in [0,2^64); (3) sim/kernel-proved bits and matching pairs to fixed point; (4) mask inference for `neg r` on 0/1; (5) expect six Montgomery-cancellation facts and ~5 bits left; (6) kernel-check p384_alt, rerun p256 + four private routines + 279-row gate, refreeze (shas); (7) ONE held-out `x86.bignum_tomont_p256_alt` run on frozen engine, no edits after. Mentorship asks: implementation-independent arithmetic recovery; classify residual atoms (missing semantics / dependent carries / unrecovered masks / modular & affine deps / irrelevant vs genuinely independent); use existing DSFB/arith/quotient/lattice/propagation/certificates; no split-limit increase, routine shortcut or subsuming subsystem; demonstrate transfer. Admission/CMUL diagnoses separate. *Acceptance:* code/tests/selftest + receipt `t11_138_p384alt_word_congruence.md`, docs/TODO/index, refreeze shas; no sealed access/push.
+  *Progress (2026-12-26; `t11_138_p384alt_word_congruence.md`):* p384_alt dump 87 atoms (402/201/804/148/87/7)→kernel-closed 546.2 s, 0 subgoals (unadmitted); word-congruence/sim/mask/linear wired, limit 4; selftest 445/0, tests 23/23; p256 closed; dev_real/p521/x86 checked; tomont_p384 refused 10 atoms (1167.2 s); 279/279; refreeze same; held-out p256_alt refused 28 atoms (107.0 s); no sealed access/edits. Open.

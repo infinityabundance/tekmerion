@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 119,
+    "active": 120,
     "archive": 1586,
     "blocked": 100,
     "done": 1586,
     "in_progress": 222,
-    "open": 2074,
+    "open": 2075,
     "open_backlog": 1955,
-    "todo": 1752,
-    "total": 3660
+    "todo": 1753,
+    "total": 3661
   },
   "duplicate_ids": [
     "A1",
@@ -13130,7 +13130,7 @@
       "title": "(P1) Acceptance audit of the existing CLI priority list.** Check, rather than blindly expand: token-efficient field selection, contextual recovery commands, measured CLI overhea..."
     },
     {
-      "acceptance_present": true,
+      "acceptance_present": false,
       "group": "TODO.md",
       "id": "T11.134.14",
       "kind": "active",
@@ -13140,7 +13140,7 @@
       "source": "TODO.md",
       "status": "in-progress",
       "status_char": "~",
-      "title": "(P0) Run the tomont_p384 branch-53 experiment with the obstruction explainer first.** Classify branch 53's 12 residual `bitval` atoms/carry chain, compute cancelling linear comb..."
+      "title": "(P0) Run the tomont_p384 branch-53 experiment with the obstruction explainer first.** Classify branch 53's 12 residual `bitval` atoms, verify cancelling combinations, run T11.12..."
     },
     {
       "acceptance_present": true,
@@ -13316,7 +13316,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Branch-tree execution model for ETA.** Feed the estimator the outer branch count seen so far, branching rate per split and binary atoms remaining per branch so the dominant..."
+      "title": "(P1) Branch-tree execution model for ETA.** Feed the estimator the outer branch count, branching rate per split and binary atoms remaining per branch; calibrate on actual/interr..."
     },
     {
       "acceptance_present": true,
@@ -13329,7 +13329,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Widen preemption differential tests and make cross-platform claims honest.** Run controlled and pure paths over every committed, malformed and red-team certificate; cancel..."
+      "title": "(P1) Widen preemption differential tests; honest cross-platform claims.** Run controlled/pure paths over committed, malformed and red-team certificates; cancel at every checkpoi..."
     },
     {
       "acceptance_present": true,
@@ -13757,7 +13757,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Frozen-engine generalisation runs (highest value).** Use worktree `/tmp/tekmerion-frozen-beee73e9` at `beee73e9` (HF `7992ce72`); validate/record its `tools/bridge_fwd_mont..."
+      "title": "(P0) Frozen-engine generalisation runs (highest value).** Use worktree `/tmp/tekmerion-frozen-beee73e9` at `beee73e9` (HF `7992ce72`); record its bridge sha256; no engine edits..."
     },
     {
       "acceptance_present": true,
@@ -13835,7 +13835,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits, add via `FWD_MASK_AN..."
+      "title": "(P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits via `FWD_MASK_AND_WOR..."
     },
     {
       "acceptance_present": true,
@@ -13848,7 +13848,20 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Admission path and P384 ablation.** Build transactional admission with all established checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; modify applicability only if new..."
+      "title": "(P0) Admission path and P384 ablation.** Transactional admission with all checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; alter applicability only if mask inference is respo..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.12",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Word-congruence inference, simulation facts, p384_alt close (reviewer 7 steps + mentorship asks).** Generic only, keep `fwd_split_limit=4`: (1) rerun `x86.bignum_tomont_p38..."
     },
     {
       "acceptance_present": true,
@@ -13939,7 +13952,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* read-only evidence + receipt."
+      "title": "(P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* evidence + receipt."
     },
     {
       "acceptance_present": true,
@@ -13952,7 +13965,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Execution-level Python prevention.** Committed shim dir refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt...."
+      "title": "(P0) Execution-level Python prevention.** Committed shim refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt. *Pr..."
     },
     {
       "acceptance_present": false,

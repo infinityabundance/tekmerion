@@ -1875,5 +1875,21 @@ let () =
   check "mask_sem: split limit unchanged" (fwd_split_limit = 4)
 ;;
 
+(* --- T11.138 word-congruence and negation-mask lemmas (kernel-checked). --- *)
+let () =
+  let closed th = hyp th = [] && List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th) in
+  check "word_cong: peel lemmas closed"
+    (closed FWD_INT_PEEL_HI && closed FWD_INT_PEEL_LO);
+  check "word_cong: congruence and nonzero-product lemmas closed"
+    (closed FWD_INT_CONG_EQ_DIFF && closed FWD_INT_MUL_NZ_ZERO &&
+     closed FWD_INT_ZERO_NE_ONE);
+  check "word_cong: 2^64 absolute bound closed" (closed FWD_INT_ABS_LT_B);
+  check "word_cong: double-negation bitval value closed"
+    (closed FWD_VAL_WORD_NEG_NEG_BITVAL);
+  check "word_cong: binary word_and-neg masks closed"
+    (closed FWD_VAL_WORD_AND_NEG_BINARY &&
+     closed FWD_VAL_WORD_AND_NEG_BINARY_SYM)
+;;
+
 Printf.printf "BRIDGE_FWD_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

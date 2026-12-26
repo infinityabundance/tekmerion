@@ -7,6 +7,41 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.138/T11.139.12 word-congruence inference, simulation facts, p384_alt close and
+held-out p256_alt run (working tree; receipt `research/receipts/t11_138_p384alt_word_congruence.md`):
+
+- Generic mod-2^64 word-congruence inference (`x=y` when both bounds lie in
+  `[0,2^64)`), deterministic-simulation-proposed/kernel-proved constant and
+  equal-pair facts to fixed point, binary negation-mask rows, and rational
+  row-contradiction fallback are wired into the production bridge; no target,
+  modulus or register special cases and `fwd_split_limit=4` is unchanged.
+- Step-1 `x86.bignum_tomont_p384_alt` refusal dump: `n_atoms=402 n_rows=201
+  n_bounds=804 bad=148 split=87 forced=7 tag=split_refuse`. On the final bridge
+  the emitted tactic kernel-closes (`===CLOSED===`, `EMITTED_SUBGOALS=0`;
+  `Residual`/`verified_close=false` because unsupported/unadmitted) in 546.2 s
+  with 761,792 KB sampled peak; debug trace: meaning rows 24/bounds 12,
+  congruence rows 29, 160 valid simulation samples, proposed constants 43/
+  bounds 2/pairs 186, split depths 4→3→2→1. Actual result is closed (not ~5
+  leftover bits); offline simulation lists the six Montgomery-cancellation pairs
+  and the production log records 465 kernel-proved `pair ok` lines.
+- Validation: bridge selftest `checks=445 failures=0` (run at the 3G cap
+  largest allowed; 4G preflight refused), targeted Rust suites 23/23;
+  `x86.bignum_tomont_p256` kernel-closes (93.0 s); `dev_real_p384` checked
+  (65.4 s), `p521` checked (171.0 s), `x86_p384` checked with automatic CORE
+  retry (235.2 s); `tomont_p384` refused `FWD_SPLIT_LIMIT` 10 residual atoms at
+  branch 44 (1167.2 s, 722,268 KB) — open regression vs prior 191/128 close;
+  279-row gate `279/279` `rc=0` and byte-identical to `results_frozen_898.tsv`.
+- Refreeze output byte-identical to `research/sealed/frozen.json` sha256
+  `3e320999…` (bridge `eb3829ad…`, release `emit` `d703b3b4…`, `emit_x86`
+  `2a6a5706…`); artifacts stored and verified (`store=ok`, `verify=ok`).
+- One held-out run of `x86.bignum_tomont_p256_alt` on the frozen engine:
+  `TacticFailed` / `FWD_SPLIT_LIMIT: refusing to split 28 residual binary atoms
+  (limit 4)` (107.0 s, 706,924 KB peak, dump sha256 `75b0ba3c…`); no verdict,
+  no preregistration (refusal), no engine edits afterwards; coverage **279/898**.
+- `src/tools/tomont_memory_diagnosis.rs` patch anchor updated in source for the
+  new `solve_residual` shape (not recompiled; 3G build cap fired on the debug
+  library); no sealed access, no commit or push.
+
 T11.138/T11.139 mask pairs off by default, refreeze and held-out p384_alt run
 (working tree; receipt `research/receipts/t11_138_pairs_off_validation_and_p384alt.md`):
 

@@ -1,0 +1,9 @@
+Committed tests/bridge_fwd_cert_selftest.sh sha256: 454fe4d16dbe2f633701045e423d16f96d6a03c22b78248e9615b139c9aac0dd  tests/bridge_fwd_cert_selftest.sh
+Scratch copy sha256: 27980fec518d15dd5d710d8ff5bceca1eb9d32fa5e7612e7948c92420408e757  .bench/t11_138_word_congruence/selftest_3g/root/tests/bridge_fwd_cert_selftest.sh
+Diff committed vs scratch copy:
+114c114
+< if ! tools/cap.sh --timeout 300 4G -- \
+---
+> if ! tools/cap.sh --timeout 300 3G -- \
+shim sha256 committed=628a8c91896010a7429d41a20c94abb1effade571d55b031f2d24cb967f6f483 scratch=628a8c91896010a7429d41a20c94abb1effade571d55b031f2d24cb967f6f483
+driver sha256 committed=bd0baba5df4371c7ecb2d74f68fdf87528b1d11b2ffd26a353b742fe0aadab35 scratch=bd0baba5df4371c7ecb2d74f68fdf87528b1d11b2ffd26a353b742fe0aadab35
