@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 121,
-    "archive": 1586,
+    "active": 119,
+    "archive": 1597,
     "blocked": 100,
-    "done": 1586,
+    "done": 1597,
     "in_progress": 222,
-    "open": 2076,
+    "open": 2074,
     "open_backlog": 1955,
-    "todo": 1754,
-    "total": 3662
+    "todo": 1752,
+    "total": 3671
   },
   "duplicate_ids": [
     "A1",
@@ -13812,61 +13812,84 @@
       "title": "(P0) Mentorship asks.** Prove properties without resolving irrelevant conditions; distinguish unresolved vs genuinely independent decisions; exploit arithmetic meaning not Boole..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_pairs_off_validation_and_p384alt.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Withdraw the p384 preregistration unspent.** Mark prereg `withdrawn_unspent` + record; preserve immutable fields; never open/probe/spend. *Acceptance:* withdrawn file + rec..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Withdraw the p384 preregistration unspent.** Mark prereg `withdrawn_unspent` + record; preserve immutable fields; never open/probe/spend. **Done:** both preregistrations (`..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.10",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mask_semantics_p256.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) General meaning-based mask inference and p256 close.** Infer mask `w=(B-1)c`/`(B-1)(1-c)` rows from defining rows+bounds and bounded small-atom splits via `FWD_MASK_AND_WOR..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.11",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_admission_and_p384_regression.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Admission path and P384 ablation.** Transactional admission with all checks; ablate `ae40ecac` vs `0a443748`/`beee73e9`; alter applicability only if mask inference is respo..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.12",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_p384alt_word_congruence.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Word-congruence inference, simulation facts, p384_alt close.** Generic, `fwd_split_limit=4`: mod-2^64 `x=y` from bounds; sim/kernel-proved bits/pairs to fixed point; mask i..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.139",
+      "id": "T11.139.13",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_138_cap_lookahead_coeffpairs.md"
+      ],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Reviewer 7 steps + mentorship.** Generic, limit 4: cap logs; row dedup/dependent/connected preparation; widest-first all-rows+fixed reduction; sound one-step lookahead; equ..."
     },
     {
       "acceptance_present": true,
       "group": "TODO.md",
-      "id": "T11.139.13",
+      "id": "T11.139.14",
       "kind": "active",
       "original_id_present": true,
       "receipts": [],
@@ -13874,7 +13897,72 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Reviewer 7 steps + mentorship.** Generic, limit 4: (1) cap logs name+size, with refusal/dump; (2) `fwd_wc_max_rows=512`\u2192dedup/dependent-drop+undecided-connected (no silent..."
+      "title": "(P0) Sanctioned admission completion (282/283) under decisions 0042/0043.** Extend `admit_candidates` to generate the 7 missing evidence-cycle records via existing machinery; re..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.15",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Launch-level Python enforcement.** Replace PATH-only shim with launch-level boundary (bwrap blocking every accessible interpreter via `readlink -f`, fail-closed, non-revers..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.16",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Full self-test validation under compliant resources.** Run complete `tools/selftest.sh` under caps after fixing compile OOM; record every pre-existing failure with receipts..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.17",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) CMUL p256 allocation-amplification diagnosis.** Instrument stage allocation/live heap/unique vs expanded expression nodes/theorem retention; identify earliest responsible o..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.18",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Compositional semantic lifting.** Retain/reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product l..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.19",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Counterexample-directed conjecture refinement.** Refine failed conjectures into weaker provable relations (mod 2^64, carry-difference, conditional) via DSFB/quotient/lattic..."
     },
     {
       "acceptance_present": true,
@@ -13892,7 +13980,7 @@
     {
       "acceptance_present": true,
       "group": "TODO.md",
-      "id": "T11.139.3",
+      "id": "T11.139.20",
       "kind": "active",
       "original_id_present": true,
       "receipts": [],
@@ -13900,7 +13988,48 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only; unit test; confirm re-emitted p256 covers every `mulx`. *Acceptance:* code/tests + re-emit + re..."
+      "title": "(P1) General SHLD and SBB-mask semantic relationships.** Certified relationships preserving flag dependencies, word widths, signedness and exact semantics; private fixtures + in..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.21",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure new inference cost/benefit; every frozen engine proves..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.22",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, independently checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUA..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.139",
+      "id": "T11.139.3",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
+      ],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only; unit test; confirm re-emitted p256 covers every `mulx`. **Done:** generic accumulator set exten..."
     },
     {
       "acceptance_present": true,
@@ -13916,69 +14045,80 @@
       "title": "(P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; on refusal dump state first. *Acceptance:* verdict/..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Missing-equation refusal before the kernel.** Any product/add/sub step without an equation is refused by name (distinct from split-limit); generic + tests. *Acceptance:* co..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Missing-equation refusal before the kernel.** Any product/add/sub step without an equation is refused by name (distinct from split-limit); generic + tests. **Done:** `FWD_M..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Dev fixtures + tests. *Acceptance:* fixtures/tests + receipt."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Private x86 fixtures with `mulx`/`adcx`/`adox`, `shld`, and `sbb r,r` carry masks.** Dev fixtures + tests. **Done:** private x86 fixtures and tests added. - **Archive-recor..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md",
+        "research/receipts/t11_138_pairs_off_validation_and_p384alt.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg for `x86.bignum_tomont_p384`, awaiting owner auth (no spend).** *Accept..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Leave `x86.bignum_tomont_p384_alt` alone; rerun 279-row gate; freeze engine (bridge sha); NEW prereg for `x86.bignum_tomont_p384`, awaiting owner auth (no spend).** **Done:..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. *Acceptance:* evidence + receipt."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Next leads.** Record p521 `shld` refusal and `_alt` `sbb r,r` mask gaps; never tune `tomont_p384_alt`. **Done:** leads recorded with evidence. - **Archive-record:** status=..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Execution-level Python prevention.** Committed shim refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. *Acceptance:* shim/selftest/docs + receipt. *Pr..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Execution-level Python prevention.** Committed shim refusing `python`/`python3`; selftest + docs; `hf`/`git-xet` unaffected. **Done:** PATH shim, selftest and docs committe..."
     },
     {
       "acceptance_present": false,

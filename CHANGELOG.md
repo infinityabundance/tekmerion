@@ -8,7 +8,7 @@ per-answer totals by a constant).
 ## [Unreleased] - 2026-12-26
 
 T11.138/T11.139.13 reviewer 7-step caps, lookahead, mod-p coefficient pairs, gate
-and refreeze (working tree; receipt `research/receipts/t11_138_cap_lookahead_coeffpairs.md`):
+and refreeze (committed `d6043def`; receipt `research/receipts/t11_138_cap_lookahead_coeffpairs.md`):
 
 - Generic bridge only, `fwd_split_limit=4`: all `fwd_wc_*` caps/early exits record
   name and size (printed with refusals and as the trailing `wc_caps` dump line);
@@ -92,6 +92,19 @@ T11.138/T11.139 mask pairs off by default, refreeze and held-out p384_alt run
 - `AGENTS.md` §11 revised per owner directive: never use Python for work; version
   or path probes are unnecessary (log one line and continue if one happens);
   never edit `.py`; frozen-oracle read-only exception retained.
+
+Owner admission rulings recorded as decision records (2026-12-26; no coverage
+change by themselves):
+
+- `research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md`:
+  for routines never exposed to the locked upstream human proof, text-provenance
+  evidence may be `locked_not_consulted`, labelled **not measured** (`null`, never
+  0 or "zero overlap"), with mandatory access evidence and fail-closed refusal.
+- `research/decisions/0043-isolated-official-evaluator-python-exception.md`: the
+  unmodified frozen official evaluator (`.bench/s2n-bignum-bench`) may run by the
+  supervising process as an isolated, digest-pinned external judge for admission
+  receipts; never on the construction path, never in delegated subagents, never
+  as a substitute for the fresh kernel `CheckedVerdict`.
 
 T11.138/T11.139.11 sanctioned admission path and P384 regression ablation
 (working tree; receipt `research/receipts/t11_138_admission_and_p384_regression.md`):
