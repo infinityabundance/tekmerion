@@ -1,6 +1,6 @@
 {
   "schema": "tekmerion.preregistration.v1",
-  "status": "awaiting_owner_authorization",
+  "status": "withdrawn_unspent",
   "generated_for": "T11.139.7 — NEW preregistration pinned to the new engine revision (mulx/adcx/adox accumulate fix, pre-kernel missing-equation refusal, private x86 fixtures); owner decision: previous 0a443748 preregistration withdrawn unspent; no spend, no probe",
   "generated_at_utc": "2026-12-25T09:57:29Z",
   "withdrawn_predecessor": {
@@ -139,7 +139,17 @@
   "owner_authorization": {
     "required": true,
     "granted": false,
-    "note": "No spend, probe or cold kernel replay of x86.bignum_tomont_p384 was performed. This new preregistration awaits explicit owner authorization and, before any spend, a committed engine pin produced by the orchestrator. The predecessor preregistration is withdrawn unspent."
+    "note": "No spend, probe or cold kernel replay of x86.bignum_tomont_p384 was performed. This new preregistration awaits explicit owner authorization and, before any spend, a committed engine pin produced by the orchestrator. The predecessor preregistration is withdrawn unspent.",
+    "withdrawn_unspent": true
   },
-  "no_spend_statement": "No protected target was probed, decoded, disassembled or spent in producing this preregistration; no protected proof file was read or opened."
+  "no_spend_statement": "No protected target was probed, decoded, disassembled or spent in producing this preregistration; no protected proof file was read or opened.",
+  "withdrawal": {
+    "status": "withdrawn_unspent",
+    "withdrawn_at_utc": "2026-12-26",
+    "authority": "repository owner decision",
+    "reason": "sealed x86.bignum_tomont_p384 spend not authorised; held-out x86.bignum_tomont_p384_alt run once instead",
+    "spent": false,
+    "probed": false,
+    "note": "Original preregistration fields preserved; only status, owner_authorization.withdrawn_unspent and this withdrawal record were added. No protected target probe, decode, disassembly, kernel replay or spend occurred."
+  }
 }

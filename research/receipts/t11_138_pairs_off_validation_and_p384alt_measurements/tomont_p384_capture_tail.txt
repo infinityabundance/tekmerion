@@ -1,0 +1,25 @@
+expected_statement_source=sealed-manifest (conclusion derived in capture)
+expected_object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=963f164642107633fb4c7baa435c984d6034e4b880d91973632cc8ab839ea05e
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_tomont_p384.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/prof.answer sha256=7a834bec241c68913a2ccdf26a33bfcb500632af1b506a4c796c056185b549fb
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture/answer.fed sha256=7a834bec241c68913a2ccdf26a33bfcb500632af1b506a4c796c056185b549fb
+===END MANIFEST===
+attempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture/attempt-ledger.json
+exec_ctor_default=ARM_MK_EXEC_RULE
+exec_ctor_explicit=0
+exec_ctor_attempts=1
+exec_ctor_manual_switch=0
+hand_choice_count=0
+sealed_manifest=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_exp/harness-manifest.json sha256=e3887b266d7b97a5544daf5fd5a99418f52938fff8432aed8cb8ee007b17f5f2
+sealed_manifest_statement_sha256=d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5
+expected_statement_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c
+===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0 attempts=1 manual_switch=0 hand_choice_count=0
+CheckedVerdict theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c answer_sha256=7a834bec241c68913a2ccdf26a33bfcb500632af1b506a4c796c056185b549fb object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture/verdict.attempt1.transcript sha256=08476bcb29d3e2ca593fdcb975264deb311b189ef2f174ede14ae216470311ea failure_class=- message_bytes=- message_lines=-
+attempts=1 final=1 outcome=checked hand_choice_count=0
+attempt 1 constructor=ARM_MK_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture/verdict.attempt1.transcript sha256=08476bcb29d3e2ca593fdcb975264deb311b189ef2f174ede14ae216470311ea failure_class=- message_bytes=- message_lines=-
+attempt_ledger: OK
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p2162403-i48285176.scope rss_cap_bytes=17179869184 rss_cap=16G rc=0 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=827559936 memory.peak_kb=808164 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/rss-samples.jsonl rss_samples=2488 rss_sampler_rc=0 decision=none rlimit_as=16777216

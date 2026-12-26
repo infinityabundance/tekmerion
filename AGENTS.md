@@ -174,19 +174,21 @@ No evidence blob committed to git may be larger than **8 MB** (8 MiB =
 `TODO.md` is the single queue. The orchestrator dispatches one item, waits, verifies, marks it,
 and only then dispatches the next. Items are never worked in parallel.
 
-## 11. Rust only — Python execution is an instant failure
+## 11. Rust only — never use Python for work
 
-- This is a Rust project. Never run `python`, `python3`, `pytest`, `pip`, `venv`, or any
-  script, test, hook, or tool that spawns Python — including any existing Python harness.
-  Do not edit, create, or rely on Python code.
+- This is a Rust project. **Never use Python to run a script, edit a file, build, test,
+  measure or verify** — including any existing Python harness or tool that spawns Python.
+  If that happens, stop, discard the affected output and report it.
+- A version or path check (`python3 -V`, `which python3`) is not needed; you already know
+  Python is installed, so don't check. If one happens, log one line in the receipt and
+  **CONTINUE**.
+- Never edit `.py` files.
 - **Sole exception:** read-only execution of the committed frozen gate oracles named in the
   frozen oracle manifest (frozen-oracle parity/gate replays), and only while those oracles
   are still runnable. Frozen oracles are preserved for provenance; they must not be edited,
   and this exception must not be used to create or rely on new Python.
 - A subagent brief must state this ban explicitly (and name any permitted frozen-oracle
   replay) and bound every command with a timeout.
-- Any Python invocation outside that sole exception is an instant failure regardless of
-  result or convenience.
 
 ## 12. TODO Completion and Priority Directive (standing)
 

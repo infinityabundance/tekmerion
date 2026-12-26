@@ -6809,13 +6809,17 @@ let fwd_derive_mask_pairs_raw base_rows rows_plus tbl mask_records =
         fwd_stat_call "dm_proof" (Sys.time () -. dm_t3) 0) mask_records;
   List.rev !out;;
 
-(* T11.138: generic mask-pair switch and per-branch timing.  The step is
-   observational (a derived-row optimisation); disabling it via
-   TEKMERION_FWD_DISABLE_MASK_PAIRS=1 must still close through the remaining
-   generic inference.  No target, modulus or name is inspected. *)
+(* T11.138/T11.139: generic mask-pair switch and per-branch timing.  The step
+   is observational (a derived-row optimisation); it is disabled by default
+   because the pre-existing pair derivation spent ~201 s of a 240 s P384
+   window (receipt t11_138_admission_and_p384_regression.md) while the
+   remaining generic inference closes without it.  The switch remains:
+   TEKMERION_FWD_DISABLE_MASK_PAIRS=0 re-enables the step; any other value,
+   including the historical =1, keeps it disabled.  No target, modulus or name
+   is inspected. *)
 let fwd_disable_mask_pairs =
-  try Sys.getenv "TEKMERION_FWD_DISABLE_MASK_PAIRS" = "1"
-  with Not_found -> false;;
+  try Sys.getenv "TEKMERION_FWD_DISABLE_MASK_PAIRS" <> "0"
+  with Not_found -> true;;
 
 let fwd_derive_mask_pairs base_rows rows_plus tbl mask_records =
   let t0 = Sys.time () in

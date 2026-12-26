@@ -1,0 +1,17 @@
+cap.sh: preflight memory available_gb=73 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: preflight memory available_gb=73 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2076820 rc=0 sampled_group_peak_rss_kb=308620 max_process_vmhwm_kb=308620 elapsed_s=55.056
+attempts=1 final=1 outcome=incomplete hand_choice_count=0
+sealed: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE
+cap.sh: preflight memory available_gb=73 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+===VERDICT=== status=checked theorem=P_TOMONT_REAL_X86_P384_CORRECT conclusion_sha256=bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93
+cap.sh: group=2098831 rc=0 sampled_group_peak_rss_kb=508380 max_process_vmhwm_kb=508380 elapsed_s=77.584
+attempts=2 final=2 outcome=incomplete hand_choice_count=0
+attempts=2 final=2 outcome=incomplete hand_choice_count=0
+exec_ctor_attempts=2
+===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=1 attempts=2 manual_switch=0 hand_choice_count=0
+CheckedVerdict theorem=P_TOMONT_REAL_X86_P384_CORRECT conclusion_sha256=bef834eb4add1d336be1174ae2a1a021782ecb634a802e52311bc6f3122b3bac answer_sha256=2d001583bd7f8911b63fe245a2992befa72140b5e190cb2dc00c4d01c85ca007 object_sha256=5e6701920150a407e3cff845523dc16fbf8a634d2d3b2e1a79d2b0d6b1fabd93 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT
+attempts=2 final=2 outcome=checked hand_choice_count=0
+attempts=2 final=2 outcome=checked hand_choice_count=0
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+cap.sh: group=2074408 rc=0 sampled_group_peak_rss_kb=658956 max_process_vmhwm_kb=607964 elapsed_s=171.635

@@ -1,0 +1,17 @@
+cap.sh: preflight memory available_gb=67 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_pairs_off_validation/frozen1.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=2519824 rc=0 sampled_group_peak_rss_kb=14740 max_process_vmhwm_kb=16788 elapsed_s=0.099
+cap.sh: preflight memory available_gb=67 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote .bench/t11_138_pairs_off_validation/frozen2.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=2519952 rc=0 sampled_group_peak_rss_kb=3356 max_process_vmhwm_kb=17348 elapsed_s=0.047
+BYTE_IDENTICAL
+cap.sh: preflight memory available_gb=67 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+store: emit digest=d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f uncompressed=9435568 stored=3034532 path=research/sealed/artifacts/sha256/d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f.xz
+store: emit_x86 digest=2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163 uncompressed=9576552 stored=3060452 path=research/sealed/artifacts/sha256/2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163.xz
+store=ok stored=2 total_store_bytes=122923356 budget_bytes=20971520
+cap.sh: group=2520017 rc=0 sampled_group_peak_rss_kb=176744 max_process_vmhwm_kb=152024 elapsed_s=3.090
+cap.sh: preflight memory available_gb=67 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+verify: emit ok digest=d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f bytes=9435568 stored=3034532 path=research/sealed/artifacts/sha256/d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f.xz
+verify: emit_x86 ok digest=2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163 bytes=9576552 stored=3060452 path=research/sealed/artifacts/sha256/2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+cap.sh: group=2520215 rc=0 sampled_group_peak_rss_kb=33476 max_process_vmhwm_kb=22564 elapsed_s=3.312

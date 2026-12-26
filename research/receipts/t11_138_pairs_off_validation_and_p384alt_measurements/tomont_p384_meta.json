@@ -1,0 +1,281 @@
+{
+  "arch": "arm",
+  "compile_memory_policy": {
+    "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "scope": "measurement harness sealed.ml compile/link only; answer bytes, probe markers and kernel checks unchanged"
+  },
+  "emitter": "/mnt/1tb_kingston/Tekmerion/target/debug/emit",
+  "emitter_sha256": "09575b1db17f8c65b2262e15736976ea9cab2b436e344d463a012eba79dd2ed7",
+  "kind": "spent",
+  "manifest_bytes": 761,
+  "manifest_sha256": "e3887b266d7b97a5544daf5fd5a99418f52938fff8432aed8cb8ee007b17f5f2",
+  "object_bytes": 1952,
+  "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+  "op": "tomont",
+  "options": {
+    "cap": "16G",
+    "decision": null,
+    "force_gc": false,
+    "full_gc": "off",
+    "full_gc_interval_s": null,
+    "full_gc_max_mb": null,
+    "inner_timeout": 2700,
+    "limb_width": 6,
+    "margin": null,
+    "max_nodes": 256,
+    "memprof": false,
+    "memprof_rate": "0.0001",
+    "memprof_sites": false,
+    "objects": 0,
+    "outer_timeout": 3000,
+    "policy": "reserve",
+    "reserve": "8G",
+    "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/rss-samples.jsonl",
+    "skip_decoded": true,
+    "step_stride": 1,
+    "top_relations": 1,
+    "trace": false
+  },
+  "patched_answer": {
+    "bytes": 756933,
+    "patch": {
+      "answer_bytes": 756933,
+      "answer_sha256": "7a834bec241c68913a2ccdf26a33bfcb500632af1b506a4c796c056185b549fb",
+      "replacements": [
+        {
+          "count": 1,
+          "what": "csat_mark"
+        },
+        {
+          "count": 1,
+          "what": "csat_mark_at"
+        },
+        {
+          "count": 1,
+          "what": "csat_mark_goal"
+        },
+        {
+          "count": 1,
+          "what": "bridge_decoded_chain"
+        },
+        {
+          "count": 1,
+          "what": "trace_propagate"
+        },
+        {
+          "count": 1,
+          "what": "trace_prove_bound"
+        },
+        {
+          "count": 1,
+          "what": "trace_unit_elim"
+        },
+        {
+          "count": 1,
+          "what": "trace_bad_nonempty"
+        },
+        {
+          "count": 1,
+          "what": "trace_force_atom"
+        },
+        {
+          "count": 1,
+          "what": "trace_progressed"
+        },
+        {
+          "count": 1,
+          "what": "trace_try_tight_call"
+        },
+        {
+          "count": 1,
+          "what": "trace_try_tight_bounds"
+        },
+        {
+          "count": 1,
+          "what": "trace_tight_force_bound"
+        },
+        {
+          "count": 1,
+          "what": "trace_try_val"
+        },
+        {
+          "count": 1,
+          "what": "trace_force_bound_prove"
+        },
+        {
+          "count": 1,
+          "what": "trace_update_tbl_lo"
+        },
+        {
+          "count": 1,
+          "what": "trace_update_tbl_hi"
+        },
+        {
+          "count": 1,
+          "what": "trace_split_node"
+        },
+        {
+          "count": 1,
+          "what": "bridge_entry"
+        },
+        {
+          "count": 1,
+          "what": "bridge_atoms"
+        },
+        {
+          "count": 1,
+          "what": "bridge_propagated"
+        },
+        {
+          "count": 1,
+          "what": "solve_residual"
+        },
+        {
+          "count": 1,
+          "what": "before_linear"
+        },
+        {
+          "count": 1,
+          "what": "combined"
+        },
+        {
+          "count": 1,
+          "what": "before_cert"
+        },
+        {
+          "count": 1,
+          "what": "after_cert"
+        },
+        {
+          "count": 1,
+          "what": "before_lt"
+        },
+        {
+          "count": 1,
+          "what": "after_lt"
+        },
+        {
+          "count": 1,
+          "what": "bridge_done"
+        },
+        {
+          "count": 1,
+          "last": 201,
+          "what": "simulation_step_wrapper"
+        }
+      ]
+    },
+    "sha256": "7a834bec241c68913a2ccdf26a33bfcb500632af1b506a4c796c056185b549fb"
+  },
+  "phase_answer": {
+    "bytes": 752739,
+    "child_maxrss_kb_after": 46624,
+    "child_maxrss_kb_before": 0,
+    "child_peak_rss_kb": 46624,
+    "command": [
+      "/mnt/1tb_kingston/Tekmerion/target/debug/emit",
+      "--task",
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "--op",
+      "tomont",
+      "--mode",
+      "phase",
+      "--query",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_exp/query_arm.bignum_tomont_p384.txt",
+      "--object",
+      "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "--theorem",
+      "BIGNUM_TOMONT_P384_CORRECT",
+      "--out",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/phase.answer",
+      "--spent",
+      "--spent-manifest",
+      "research/receipts/t11_123_1-spent-dev-manifest.json"
+    ],
+    "path": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/phase.answer",
+    "rc": 0,
+    "sha256": "5a9492a16d77e87d4bea05c32d5527283908dfa64d920737d1b8c252dc7f4456",
+    "wall_s": 0.040580034255981445
+  },
+  "pinned_answer": null,
+  "probe": {
+    "library": {
+      "compile_rc": 0,
+      "files": {
+        "tek_mem_probe.cmi": "f4bb46689cfd4c387e57662461631a2d94105331c16cd7b6fb5f4972f2c9c92e",
+        "tek_mem_probe.cmx": "3d243d32d5792cd49abacf16e4b82bf9ad7076c5a7fbfa9c6d79c092224ed456",
+        "tek_mem_probe.ml": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5",
+        "tek_mem_probe.o": "0bd3c6f98bd4fc7e7e0e2984e0ffcec387dbb076909c5122a8b287c5e8b4ba49",
+        "x25_defs.cmi": "8002e8e6d68d4eabb4d5fee37d698e072ddbf81004c99c1b75fc68656e8e8e62",
+        "x25_defs.cmx": "e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405",
+        "x25_defs.ml": "c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8",
+        "x25_defs.o": "fbb49e2d4412645f1733a66e3ff72afe173153b630890684f56f86b374910436",
+        "x25_prelude_arm.cmi": "85a3bee8dad0afe29252cfec18fbbe68e3d7549e03556ee0f76c6cc1f259734b",
+        "x25_prelude_arm.cmx": "77c42eedb91bc00e3173175ea7e05cfd7e309d888d6ffca48001477e84803a5f",
+        "x25_prelude_arm.ml": "1dee0a1cce5c76ee50e99cee0ec1b90700cded16880069342f81ea0ef30aa92e",
+        "x25_prelude_arm.o": "47cd1bd25526b592b4b6b10cce78ea25f0c1e5886ffc5ab878671ad84f9e6853"
+      }
+    },
+    "source": "tools/tomont_memory_probe.ml",
+    "source_sha256": "606d4223a61283fe6f693f0f19c3fe3631e4307f9715fdd9d93587d76f86faa5"
+  },
+  "query_bytes": 639,
+  "query_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+  "run": {
+    "capture_dir": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture",
+    "command": [
+      "/mnt/1tb_kingston/Tekmerion/tools/cap_rss.sh",
+      "--timeout",
+      "3000",
+      "--policy",
+      "reserve",
+      "--reserve",
+      "8G",
+      "--rss-log",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/rss-samples.jsonl",
+      "16G",
+      "--",
+      "/mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh",
+      "--task",
+      "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "--arch",
+      "arm",
+      "--statement",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_exp/query_arm.bignum_tomont_p384.txt",
+      "--library-dir",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/prof_lib",
+      "--extra-module",
+      "tek_mem_probe",
+      "--answer",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/prof.answer",
+      "--object",
+      "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+      "--mc-name",
+      "bignum_tomont_p384_mc",
+      "--exec-name",
+      "BIGNUM_TOMONT_P384_EXEC",
+      "--sealed-manifest",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_exp/harness-manifest.json",
+      "--cap",
+      "16G",
+      "--timeout",
+      "2700",
+      "--workdir",
+      "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture"
+    ],
+    "effective_ocamlparam": "_,linscan=1,nodynlink=1,compact=1",
+    "finished_epoch": 1798243120.0161705,
+    "log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/capture.log",
+    "rc": 0,
+    "rss_log": "/mnt/1tb_kingston/Tekmerion/.bench/t11_138_pairs_off_validation/tomont_p384/rss-samples.jsonl",
+    "started_epoch": 1798240632.9912436,
+    "wall_s": 2487.0249269008636
+  },
+  "rust_allocation_profiler": "unavailable-dhat-heaptrack-perf-not-installed",
+  "schema": "tekmerion.tomont-memory-diagnosis/v1",
+  "statement_bytes": 639,
+  "statement_sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+  "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+  "workload": "tomont_p384_trace"
+}

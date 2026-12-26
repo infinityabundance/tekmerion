@@ -93,7 +93,8 @@ fn bridge_has_mask_pair_timing_and_disable_switch() {
     for token in [
         "let fwd_branch_seq = ref 0",
         "incr fwd_branch_seq",
-        "try Sys.getenv \"TEKMERION_FWD_DISABLE_MASK_PAIRS\" = \"1\"",
+        "try Sys.getenv \"TEKMERION_FWD_DISABLE_MASK_PAIRS\" <> \"0\"",
+        "with Not_found -> true;",
         "let fwd_disable_mask_pairs =",
         "if fwd_disable_mask_pairs then []",
         "FWD_MASK_PAIRS branch=%d elapsed_s=%.3f records=%d derived=%d disabled=%b",

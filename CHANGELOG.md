@@ -5,7 +5,32 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased] - 2026-12-25
+## [Unreleased] - 2026-12-26
+
+T11.138/T11.139 mask pairs off by default, refreeze and held-out p384_alt run
+(working tree; receipt `research/receipts/t11_138_pairs_off_validation_and_p384alt.md`):
+
+- Mask-pair derivation is off by default (`TEKMERION_FWD_DISABLE_MASK_PAIRS=0`
+  re-enables it); generic switch unchanged otherwise. Validation under the new
+  default: `x86.bignum_tomont_p256` kernel-closes (`===CLOSED===`, 0 subgoals;
+  unsupported, unadmitted); `dev_real_p384` checked (3/3, 146.7 s), `x86_p384`
+  checked (`CheckedVerdict`, automatic CORE retry), `p521` checked (2/2, 140.3 s),
+  `tomont_p384` checked (191/128, 2488.0 s, cgroup peak 808,164 KB,
+  `hyp=0 frees=0 mask=[1,2,3]`); 279 accepted rows `279/279` `rc=0` and
+  byte-identical to `results_frozen_898.tsv`.
+- Release binaries rebuilt; engine refrozen: `research/sealed/frozen.json` sha256
+  `3e320999…`, bridge sha256 `011aae48…`, release `emit` `d703b3b4…`, `emit_x86`
+  `2a6a5706…`; new content-addressed artifacts stored and verified.
+- `research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_new_engine.json`
+  marked `withdrawn_unspent` with immutable fields preserved; sealed target not
+  accessed, probed or spent.
+- One owner-permitted held-out run of `x86.bignum_tomont_p384_alt` on the frozen
+  engine returned `TacticFailed` / `FWD_SPLIT_LIMIT: refusing to split 87 residual
+  binary atoms (limit 4)` (99.1 s, peak 603,596 KB), no verdict; emitted tactic
+  and console preserved; no engine edits afterwards; coverage remains **279/898**.
+- `AGENTS.md` §11 revised per owner directive: never use Python for work; version
+  or path probes are unnecessary (log one line and continue if one happens);
+  never edit `.py`; frozen-oracle read-only exception retained.
 
 T11.138/T11.139.11 sanctioned admission path and P384 regression ablation
 (working tree; receipt `research/receipts/t11_138_admission_and_p384_regression.md`):

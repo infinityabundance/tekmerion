@@ -13556,7 +13556,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite, witness `dev_real_p384` (~338 MiB, < 3 min), previous blocker `carry_s48` removed;..."
+      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite; `dev_real_p384` (~338 MiB, <3 min), `carry_s48` removed; stops at 4-level split li..."
     },
     {
       "acceptance_present": true,
@@ -13830,9 +13830,7 @@
       "id": "T11.139.10",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_138_mask_semantics_p256.md"
-      ],
+      "receipts": [],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",
@@ -13949,9 +13947,7 @@
       "id": "T11.139.9",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_138_mulx_adcx_and_amontsqr.md"
-      ],
+      "receipts": [],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",
