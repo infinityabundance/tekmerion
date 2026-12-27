@@ -1,0 +1,11 @@
+=== free -g ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+=== command ===
+tools/cap.sh --timeout 1800 16G -- bash research/receipts/t11_139_seven_construction_verification_measurements/gate.sh
+cap.sh: preflight memory available_gb=74 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+TOTAL=283 RC0=283 EMITTED=283 MATCHES_CURRENT=194 MATCHES_FROZEN=279 DIFFS=89 FAILED=0
+FROZEN_ACCEPTED_ROWS=279
+cap.sh: group=2663739 rc=0 sampled_group_peak_rss_kb=197560 max_process_vmhwm_kb=187200 elapsed_s=72.545
+=== gate rc=0 ===

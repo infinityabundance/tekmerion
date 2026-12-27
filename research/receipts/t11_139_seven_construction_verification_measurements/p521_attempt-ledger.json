@@ -1,0 +1,32 @@
+{
+  "arch": "arm",
+  "attempts": [
+    {
+      "adjudicator_rc": 0,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "ARM_MK_EXEC_RULE",
+      "default_constructor": "ARM_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "adjudicated-checked",
+      "status": "passing",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "/mnt/1tb_kingston/Tekmerion/.bench/t11_139_seven/p521_capture/verdict.attempt1.transcript",
+      "transcript_bytes": 789739,
+      "transcript_retained": true,
+      "transcript_sha256": "1bcb43be3401d4a71823340bd12527b24f01ec67e64652114003010dc7846b33"
+    }
+  ],
+  "default_constructor": "ARM_MK_EXEC_RULE",
+  "final_attempt_index": 1,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "checked",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+}

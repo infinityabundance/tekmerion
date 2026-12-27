@@ -1,0 +1,18 @@
+=== binary identity ===
+2fb3c85c8bc43dfac6d67d9297af05d8bb7eae516f34bc63ab38ed6a5ec64b18  target/debug/freeze_sealed_engine
+c9721083f4406d056a9d677ce2552305c388500001160229e4ace11d263c0dc5  target/release/freeze_sealed_engine
+usage: freeze_sealed_engine [-h] [--out OUT]
+       freeze_sealed_engine --verify [--manifest MANIFEST]
+=== freeze_sealed_engine (debug, v2) --verify ===
+cap.sh: preflight memory available_gb=74 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+cap.sh: group=2453714 rc=0 sampled_group_peak_rss_kb=6192 max_process_vmhwm_kb=17848 elapsed_s=0.100
+=== fresh freeze recheck with v2 native tool ===
+cap.sh: preflight memory available_gb=74 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_139_seven/frozen_recheck.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=2453845 rc=0 sampled_group_peak_rss_kb=5992 max_process_vmhwm_kb=17696 elapsed_s=0.100
+ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1  .bench/t11_139_seven/frozen_recheck.json
+ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1  research/sealed/frozen.json
+BYTE_IDENTICAL
+=== release binary v1 limitation (recorded) ===
+target/release/freeze_sealed_engine is from Dec 25 09:57 (pre-v2); it lacks --verify and emits the v1 document (3e320999...). The v2 verifier is target/debug/freeze_sealed_engine (built Dec 27 10:26 for T11.139.25).

@@ -7,6 +7,25 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.27 seven-construction verification on the freeze-v2 candidate engine
+(2026-12-27; receipt
+`research/receipts/t11_139_seven_construction_verification.md`): on HEAD
+`93cf31c3` with `research/sealed/frozen.json` `ce512129…` verified by the native
+v2 verifier and release `emit` `d703b3b4…` / `emit_x86` `2a6a5706…` unchanged,
+all seven constructions pass: `arm.bignum_tomont_p384` returns a
+`CheckedVerdict` (`hyp=0 frees=0 mask=[1,2,3]`, 2026.6 s inner / 2050.4 s
+outer, peak 814,560 KB); `x86.bignum_tomont_p384_alt`,
+`x86.bignum_tomont_p256_alt` and `x86.bignum_tomont_p256` kernel-close with
+`EMITTED_SUBGOALS=0`; and `dev_real_p384`,
+`x86.bignum_tomont_real_x86_p384` (automatic `X86_MK_CORE_EXEC_RULE` retry) and
+`arm.bignum_tomont_real_p521` return `CheckedVerdict`s. The accepted-row
+emission gate re-emits all 283 current rows (`RC0=283`, `FAILED=0`), with all
+279 historical frozen rows byte-identical and the four newer admitted rows
+matching current emission. `x86.bignum_tomont_p256_alt` remains `unsupported`
+in the coverage ledger (no admission claimed). No regression, ablation,
+engine/bridge change or refreeze; the exact-engine candidate identity is
+recorded for the orchestrator.
+
 T11.139.25 freeze completeness (2026-12-27; receipt
 `research/receipts/t11_139_freeze_completeness.md`, decision
 `research/decisions/0044-freeze-binds-loaded-construction-sources-and-config.md`):

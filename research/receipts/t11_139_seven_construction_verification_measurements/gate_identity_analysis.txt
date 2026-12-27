@@ -1,0 +1,26 @@
+=== gate command/output ===
+=== free -g ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+=== command ===
+tools/cap.sh --timeout 1800 16G -- bash research/receipts/t11_139_seven_construction_verification_measurements/gate.sh
+cap.sh: preflight memory available_gb=74 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+TOTAL=283 RC0=283 EMITTED=283 MATCHES_CURRENT=194 MATCHES_FROZEN=279 DIFFS=89 FAILED=0
+FROZEN_ACCEPTED_ROWS=279
+cap.sh: group=2663739 rc=0 sampled_group_peak_rss_kb=197560 max_process_vmhwm_kb=187200 elapsed_s=72.545
+=== gate rc=0 ===
+=== row counts ===
+gate_tsv_data_rows=283
+rc0=283 emitted=283 matches_current=194 rows_with_frozen=279 matches_frozen=279 frozen_mismatch=0 new_rows_no_frozen=4 new_rows_matches_current=4
+=== 279 frozen rows: byte-identical to results_frozen_898.tsv emitted sha? ===
+frozen_rows_checked=279 frozen_mismatches=0
+=== identity_match=no set (results_frozen_898.tsv col 9) vs gate matches_current=no set ===
+frozen_identity_no_count=89
+gate_current_no_count=89
+symmetric_diff_count=0
+=== 4 newer admitted rows (no frozen row) ===
+arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT rc=0 bytes=3896 sha256=297b8d16062be1d9971a0bce10f7b892e930f4ed8e76cb5bd62fe80e6412c4fe matches_current=yes
+x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT rc=0 bytes=3936 sha256=aac1507c1fb019df49b76a710af8695ee15620608ab8d0f3590b2ebfe938f8e1 matches_current=yes
+x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT rc=0 bytes=821641 sha256=194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb matches_current=yes
+x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT rc=0 bytes=822139 sha256=86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 matches_current=yes

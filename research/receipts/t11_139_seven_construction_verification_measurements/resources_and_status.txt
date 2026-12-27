@@ -1,0 +1,76 @@
+=== free -g (after all runs) ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          20           0          54          74
+Swap:            125         120           5
+=== df -h . ===
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.1T  137G  90% /mnt/1tb_kingston
+=== du -sh measurement dir ===
+8.8M	research/receipts/t11_139_seven_construction_verification_measurements
+=== largest files in measurement dir ===
+1600631 research/receipts/t11_139_seven_construction_verification_measurements/x86_p384_gate.out
+822139 research/receipts/t11_139_seven_construction_verification_measurements/p384_alt_emitted.tactic
+821745 research/receipts/t11_139_seven_construction_verification_measurements/p256_alt_emitted.tactic
+821641 research/receipts/t11_139_seven_construction_verification_measurements/p256_emitted.tactic
+801517 research/receipts/t11_139_seven_construction_verification_measurements/p384_alt_emitted.console
+797703 research/receipts/t11_139_seven_construction_verification_measurements/dev_real_p384_gate.out
+797052 research/receipts/t11_139_seven_construction_verification_measurements/tomont_p384_capture.out
+796160 research/receipts/t11_139_seven_construction_verification_measurements/p521_gate.out
+794854 research/receipts/t11_139_seven_construction_verification_measurements/p256_alt_emitted.console
+792376 research/receipts/t11_139_seven_construction_verification_measurements/p256_emitted.console
+140945 research/receipts/t11_139_seven_construction_verification_measurements/gate_279.tsv
+5346 research/receipts/t11_139_seven_construction_verification_measurements/privates_emit.out
+5038 research/receipts/t11_139_seven_construction_verification_measurements/engine_identity_pre.txt
+4608 research/receipts/t11_139_seven_construction_verification_measurements/p256_alt_gate.out
+4183 research/receipts/t11_139_seven_construction_verification_measurements/p384_alt_gate.out
+3762 research/receipts/t11_139_seven_construction_verification_measurements/p256_alt_default_ctor_attempt.out
+3518 research/receipts/t11_139_seven_construction_verification_measurements/p256_gate.out
+2567 research/receipts/t11_139_seven_construction_verification_measurements/x86_p384_manifest.txt
+2567 research/receipts/t11_139_seven_construction_verification_measurements/x86_p384_manifest.attempt2.txt
+2531 research/receipts/t11_139_seven_construction_verification_measurements/dev_real_p384_manifest.txt
+=== files over 8 MiB (8388608 bytes) in measurement dir ===
+over8cmd_count=0
+=== scratch sizes ===
+298M	.bench/t11_139_seven
+30M	.bench/t11_139_seven_gate
+=== free_before files ===
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_dev_real_p384.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_gate_279.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_p256_alt_core.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_p256_alt.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          50          22           0          53          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_p256.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          50          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_p384_alt.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          50          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_p521_capture.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_tomont_p384_capture.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          22           0          53          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_tomont_p384.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          50          22           0          53          74
+Swap:            125         120           5
+--- research/receipts/t11_139_seven_construction_verification_measurements/free_before_x86_p384_capture.txt
+               total        used        free      shared  buff/cache   available
+Mem:             125          51          16           0          59          74
+Swap:            125         120           5
