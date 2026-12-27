@@ -4,10 +4,10 @@
     "archive": 1614,
     "blocked": 100,
     "done": 1614,
-    "in_progress": 223,
+    "in_progress": 224,
     "open": 2075,
     "open_backlog": 1955,
-    "todo": 1752,
+    "todo": 1751,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14242,8 +14242,8 @@
       "receipts": [],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "status": "in-progress",
+      "status_char": "~",
       "title": "(P0) Instrumentation anchor unit-test validation.** Rebuild/run the measurement-only diagnosis anchor test on a compliant host; anchor check 45/45 already recorded. *Acceptance:..."
     },
     {
