@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.37 superseding immutable preregistration with corrected stopping rule
+(2026-12-27; receipt `research/receipts/t11_139_superseding_preregistration.md`):
+new `research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json`
+(65,483 B, SHA-256 `42a436f2…`, schema `tekmerion.preregistration.v1`,
+`status=awaiting_owner_authorization`) supersedes only the stopping/recovery
+policy of the preserved immutable `preregistration_t11_139_final_engine.json`
+(`995cb4a8…`, byte-identical). Same target, frozen engine, freeze `4d3458d8`,
+closure `ff05e56c…`, 16G/8G caps, 900/1200/600 s timeouts and attempt budget 1:
+the experiment begins at engine target access (emission included);
+infrastructure failures permit retry only under identical conditions; all
+target-dependent outcomes are final; a completed emission preserves exact
+answer bytes and SHA-256 without regeneration; the development agent must not
+inspect protected intermediates during recovery. No protected access, probe or
+spend; no engine/freeze edit; owner authorisation still required.
+
 T11.139.34 quotient-inference transfer on the frozen engine for
 `x86.bignum_cmul_p384_alt` and `x86.bignum_cmul_p521_alt` (2026-12-27; receipt
 `research/receipts/t11_139_cmul_quotient_transfer_p384_p521.md`): on freeze

@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 121,
-    "archive": 1613,
+    "active": 120,
+    "archive": 1614,
     "blocked": 100,
-    "done": 1613,
+    "done": 1614,
     "in_progress": 223,
-    "open": 2076,
+    "open": 2075,
     "open_backlog": 1955,
-    "todo": 1753,
+    "todo": 1752,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14247,17 +14247,19 @@
       "title": "(P0) Instrumentation anchor unit-test validation.** Rebuild/run the measurement-only diagnosis anchor test on a compliant host; anchor check 45/45 already recorded. *Acceptance:..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.37",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_superseding_preregistration.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Superseding immutable preregistration with corrected stopping rule.** Preserve `preregistration_t11_139_final_engine.json`; write new superseding prereg pinned to freeze `4..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Superseding immutable preregistration with corrected stopping rule.** Preserve `preregistration_t11_139_final_engine.json`; write superseding prereg pinned to freeze `4d345..."
     },
     {
       "acceptance_present": true,
