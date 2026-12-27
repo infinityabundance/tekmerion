@@ -1,0 +1,73 @@
+== measurement files (size path; excludes blob_sizes.txt itself) ==
+139701 research/receipts/t11_139_freeze_completeness_measurements/tests_t11_131_7h_freeze_fixtures.out
+70012 research/receipts/t11_139_freeze_completeness_measurements/tests_t11_139_25.out
+69704 research/receipts/t11_139_freeze_completeness_measurements/tests_t11_118_18.out
+69644 research/receipts/t11_139_freeze_completeness_measurements/tests_xcii228.out
+69462 research/receipts/t11_139_freeze_completeness_measurements/tests_t11_131_6b_freeze.out
+69432 research/receipts/t11_139_freeze_completeness_measurements/tests_evidence_lifecycle_freeze_ripple.out
+12170 research/receipts/t11_139_freeze_completeness_measurements/rehearsal_and_7h_ripple.txt
+11097 research/receipts/t11_139_freeze_completeness_measurements/fixture_ripple.txt
+8589 research/receipts/t11_139_freeze_completeness_measurements/inference_identity_resources.txt
+3302 research/receipts/t11_139_freeze_completeness_measurements/closure_and_frozen.txt
+3211 research/receipts/t11_139_freeze_completeness_measurements/resources_and_status.txt
+2553 research/receipts/t11_139_freeze_completeness_measurements/receipt_lint.out
+2169 research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json
+2169 research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json
+1662 research/receipts/t11_139_freeze_completeness_measurements/construction_record_checks.out
+1096 research/receipts/t11_139_freeze_completeness_measurements/todo_checks.out
+985 research/receipts/t11_139_freeze_completeness_measurements/freeze_verify_and_determinism.out
+744 research/receipts/t11_139_freeze_completeness_measurements/artifact_store_verify.out
+== measurement totals excluding blob_sizes.txt ==
+files=18 total_bytes=537702 max_bytes=139701
+== freeze fixture root files (size path) ==
+50878 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/targets.json
+199 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_fwd_mont.ml
+149 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/Cargo.lock
+105 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/sealed_capture.sh
+105 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/capture_emitted.sh
+102 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap_cargo_direct.sh
+93 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge.ml
+75 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap_cargo.sh
+70 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light/Cadical/dimacs.ml
+69 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light/Cadical/ldrup.ml
+67 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light/Cadical/cnf.ml
+66 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/madd_bridge_x86_check.ml
+66 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cmadd_tactic_template.ml
+64 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cmadd_library_check.ml
+63 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half_compat.ml
+62 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_triple_ref.ml
+60 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half_ref.ml
+59 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/axis-a/expected-statements.csv
+58 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_signed.ml
+58 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_seeded.ml
+56 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half.ml
+56 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_cmul.ml
+53 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/csat_lib.ml
+43 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap.sh
+42 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/axis-a/artifact-bindings.csv
+40 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/bin/rustc
+34 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/s2n-bignum/common/for_hollight.ml
+32 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light-stamp3/_opam/bin/ocamlc
+26 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/xcii34/gen/x25_prelude_x86.cmx
+26 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/xcii34/gen/x25_prelude_arm.cmx
+26 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/xcii34/gen/x25_prelude_arm.cmi
+24 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/xcii34/gen/x25_prelude_arm.o
+19 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/xcii34/gen/x25_defs.cmx
+16 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/target/release/emit_x86
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/telescope_check.ml
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/mul_forms_check.ml
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/muladd_check.ml
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/montredc_check.ml
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/madd_prelude_x86_check.ml
+15 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/madd_prelude_check.ml
+12 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/target/release/emit
+10 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light-stamp3/hol.sh
+8 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/.bench/hol-light-stamp3/hol_lib.cmxa
+3 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/queries.json
+3 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/proof-spec-digests.json
+3 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/harness-manifest.json
+3 tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/axis-a/reserve-target-contracts-v4.json
+== freeze fixture root totals ==
+files=47 total_bytes=53093 max_bytes=50878
+== limit ==
+8388608

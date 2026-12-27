@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 119,
-    "archive": 1605,
+    "active": 118,
+    "archive": 1606,
     "blocked": 100,
-    "done": 1605,
+    "done": 1606,
     "in_progress": 222,
-    "open": 2074,
+    "open": 2073,
     "open_backlog": 1955,
-    "todo": 1752,
+    "todo": 1751,
     "total": 3679
   },
   "duplicate_ids": [
@@ -14058,17 +14058,20 @@
       "title": "(P0) Self-test failure-drift repair + test-authority separation.** Clear the 96 failures in `t11_139_full_selftest_validation.md` without weakening assertions; separate 279-row..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.25",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_freeze_completeness.md",
+        "research/decisions/0044-freeze-binds-loaded-construction-sources-and-config.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Freeze completeness.** Extend freeze machinery to bind the complete transitive source dependency closure actually loaded by proof construction (bridges/loaded modules, not..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Freeze completeness.** Extend freeze machinery to bind the complete transitive source dependency closure actually loaded by proof construction, effective inference configur..."
     },
     {
       "acceptance_present": true,

@@ -1,0 +1,49 @@
+== date (UTC) ==
+Sun 27 Dec 11:06:31 UTC 2026
+== branch / HEAD ==
+staging
+edf0d0bde1b73d889a76e8bc1013af38dd1c3419
+== free -g ==
+               total        used        free      shared  buff/cache   available
+Mem:             125          48          24           0          53          76
+Swap:            125         122           3
+== df -h . ==
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.1T  137G  90% /mnt/1tb_kingston
+== git status --short ==
+ M research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+ M research/receipts/t11_118_18-entrypoint-rehearsal.json
+ M research/sealed/frozen.json
+ M src/tools/sealed_engine_freeze.rs
+ M tests/fixtures/t11_131_6b/freeze_sealed_engine/expected_frozen.json
+ M tests/fixtures/t11_131_7h/cli_refusals.json
+ M tests/fixtures/t11_131_7h/xcii703.json
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_freeze_completeness_measurements/
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/axis-a/
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/harness-manifest.json
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/proof-spec-digests.json
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/research/sealed/queries.json
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_cmul.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_fwd_mont.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half_compat.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_half_ref.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_seeded.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_signed.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/bridge_triple_ref.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap.sh
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap_cargo.sh
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cap_cargo_direct.sh
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/capture_emitted.sh
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cmadd_library_check.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/cmadd_tactic_template.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/csat_lib.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/madd_bridge_x86_check.ml
+?? tests/fixtures/t11_131_6b/freeze_sealed_engine/root/tools/sealed_capture.sh
+?? tests/t11_139_25_freeze_completeness.rs

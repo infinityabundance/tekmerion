@@ -1,0 +1,252 @@
+== inference_config ==
+  "inference_config": {
+    "authority": {
+      "bridge_numeric_constants": "tools/bridge_fwd_mont.ml (extracted top-level fwd_* integer constants)",
+      "bridge_switches": "tools/bridge_fwd_mont.ml fwd_disable_mask_pairs default; tools/bridge.ml bridge_slice_control default; Sys.getenv scan of loaded construction sources",
+      "emitter": "src/tools/emit.rs embedded at freeze time (env names and effective defaults)"
+    },
+    "bridge_numeric_constants": {
+      "fwd_binary_probe_cap": 24,
+      "fwd_binary_probe_fuel": 6,
+      "fwd_binary_probe_rows": 24,
+      "fwd_cert_int_atom_limit": 1024,
+      "fwd_cert_int_fact_limit": 4096,
+      "fwd_cert_int_round_limit": 100,
+      "fwd_cert_int_row_limit": 1024,
+      "fwd_cert_interval_round_limit": 100,
+      "fwd_chain_max_added": 64,
+      "fwd_chain_max_chains": 64,
+      "fwd_chain_max_length": 64,
+      "fwd_combine_cache_max": 512,
+      "fwd_cross_pair_max_derived": 64,
+      "fwd_cross_pair_max_pairs": 64,
+      "fwd_dump_max_atoms": 4096,
+      "fwd_dump_max_expr": 4096,
+      "fwd_dump_max_rows": 4096,
+      "fwd_dump_max_terms": 1024,
+      "fwd_elim_max_added": 64,
+      "fwd_elim_max_columns": 24,
+      "fwd_elim_max_rounds": 6,
+      "fwd_elim_max_rows": 128,
+      "fwd_elim_max_total_rows": 4096,
+      "fwd_failure_message_limit": 512,
+      "fwd_forced_binary_max": 64,
+      "fwd_impl_max_conds": 32,
+      "fwd_impl_max_facts_per_probe": 96,
+      "fwd_impl_max_total_rows": 512,
+      "fwd_infer_max_facts": 64,
+      "fwd_int_arith_guard_limit": 8,
+      "fwd_intring_cache_max": 1024,
+      "fwd_lc_atom_limit": 512,
+      "fwd_lc_cell_limit": 50000,
+      "fwd_lc_constraint_limit": 2048,
+      "fwd_lc_free_limit": 128,
+      "fwd_lc_row_limit": 512,
+      "fwd_mask_max_cases": 27,
+      "fwd_mask_max_derived": 32,
+      "fwd_mask_max_split_atoms": 3,
+      "fwd_mod_max_columns": 512,
+      "fwd_mod_max_rows": 2048,
+      "fwd_nonbinary_max_atoms": 3,
+      "fwd_nonbinary_max_combos": 64,
+      "fwd_nonbinary_max_rows_each": 4,
+      "fwd_pair_max_derived": 64,
+      "fwd_pair_max_group": 4,
+      "fwd_pair_max_groups": 64,
+      "fwd_parity_max_atoms": 256,
+      "fwd_parity_max_relations": 256,
+      "fwd_pi_cache_max": 4096,
+      "fwd_pi_fail_max": 4096,
+      "fwd_solve_linear_cache_max": 32,
+      "fwd_split_limit": 4,
+      "fwd_wc_cong_bits": 64,
+      "fwd_wc_lookahead_max_atoms": 4,
+      "fwd_wc_lookahead_max_tries": 128,
+      "fwd_wc_max_atoms": 512,
+      "fwd_wc_max_cand_terms": 6,
+      "fwd_wc_max_derived": 192,
+      "fwd_wc_max_peel": 4,
+      "fwd_wc_max_rows": 512,
+      "fwd_wc_max_stage_facts": 256,
+      "fwd_wc_mod_pair_attempts": 256,
+      "fwd_wc_quot_bits": 130,
+      "fwd_wc_row_prep_max_ops": 4000000,
+      "fwd_wc_sim_min_valid": 16,
+      "fwd_wc_sim_pair_attempts": 512,
+      "fwd_wc_sim_samples": 64
+    },
+    "bridge_switches": {
+      "bridge_env_vars": [
+        "TEKMERION_FWC_DEBUG",
+        "TEKMERION_FWD_DISABLE_MASK_PAIRS",
+        "TEKMERION_FWD_DUMP",
+        "TEKMERION_FWD_DUMP_INTERVAL",
+        "TEKMERION_FWD_DUMP_PHASES",
+        "TEKMERION_FWD_MASK_DEBUG",
+        "TEKMERION_FWD_ROOT_DUMP",
+        "TEKMERION_FWD_ROOT_DUMP_ONLY",
+        "TEKMERION_FWD_STATS",
+        "TEKMERION_FWD_TIMEOUT_DUMP",
+        "TEKMERION_SLICE_CONTROL",
+        "TEKMERION_SLICE_DEBUG"
+      ],
+      "bridge_slice_control_default": "",
+      "fwd_disable_mask_pairs_default": true,
+      "mask_pairs_enabled_when_unset": false
+    },
+    "emitter_defaults": {
+      "alg_close": null,
+      "break_acc": "off",
+      "break_cert": "off",
+      "break_p3": "off",
+      "break_zt": "off",
+      "dependency_assembly": false,
+      "dependency_nonempty": false,
+      "dsfb_baseline": false,
+      "loop_conjuncts": "all",
+      "madd_prologue_unguarded": false,
+      "muladd_answer": false,
+      "partial": false,
+      "problems_env": null,
+      "sim_backend": "tekmerion",
+      "strict_acc": false,
+      "strict_cert": false,
+      "strict_p3": false,
+      "strict_zt": false
+    },
+    "emitter_env_vars": [
+      "TEKMERION_ALG_CLOSE",
+      "TEKMERION_BREAK_ACC",
+      "TEKMERION_BREAK_CERT",
+      "TEKMERION_BREAK_P3",
+      "TEKMERION_BREAK_ZT",
+      "TEKMERION_CERT_TRACE",
+      "TEKMERION_DEPENDENCY_ASSEMBLY",
+      "TEKMERION_DEPENDENCY_NONEMPTY",
+      "TEKMERION_DSFB_BASELINE",
+      "TEKMERION_EMPTY_LEMMA_INDEX",
+      "TEKMERION_LOOP_CONJUNCTS",
+      "TEKMERION_MADD_PROLOGUE_UNGUARDED",
+      "TEKMERION_MULADD_ANSWER",
+      "TEKMERION_PARTIAL",
+      "TEKMERION_PARTIAL_TERMS",
+      "TEKMERION_PROBLEMS",
+      "TEKMERION_PROP_TRACE",
+      "TEKMERION_SIM_BACKEND",
+      "TEKMERION_STRICT_ACC",
+      "TEKMERION_STRICT_CERT",
+      "TEKMERION_STRICT_P3",
+      "TEKMERION_STRICT_ZT"
+    ]
+  },
+== execution_environment ==
+  "execution_environment": {
+    "common_for_hollight": {
+      "bytes": 17390,
+      "path": ".bench/s2n-bignum/common/for_hollight.ml",
+      "present": true,
+      "sha256": "da3a4588e9f54d17f46f942f7391c07bf32c8886a81161e163c55cfd5c65bb02"
+    },
+    "ocamlc": {
+      "bytes": 17409472,
+      "path": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+      "present": true,
+      "sha256": "892aa7b4679ad572ade8fd2ed800b574984e627b62c34ad312232eca6eac7a06"
+    }
+  },
+== resource_conditions ==
+  "resource_conditions": {
+    "capture_emitted_memory_cap_default": "16G",
+    "capture_emitted_timeout_default_s": 2400,
+    "cargo_build_jobs": 1,
+    "cargo_memory_cap_default": "16G",
+    "cargo_timeout_default_s": 1200,
+    "proof_capture_timeout_default_s": 1800,
+    "proof_memory_cap_default": "16G",
+    "rust_test_threads": 1,
+    "single_heavy_session_lock": true,
+    "sources": {
+      "cap": {
+        "bytes": 28878,
+        "path": "tools/cap.sh",
+        "present": true,
+        "sha256": "d3e0a26f92a0a71ed40af6a9a062cbc93cf5e46fd8a23bf450b4f9842ac09cc1"
+      },
+      "cap_cargo": {
+        "bytes": 2965,
+        "path": "tools/cap_cargo.sh",
+        "present": true,
+        "sha256": "c775ca7be6206dd092fbc98ab4910ad9f5a865c27ca80b505a89250ef9cc51ae"
+      },
+      "cap_cargo_direct": {
+        "bytes": 2149,
+        "path": "tools/cap_cargo_direct.sh",
+        "present": true,
+        "sha256": "4770407ea1ada30c22a6cc42a75c8d5ac23c83bb6171493ec734f612789a819f"
+      },
+      "capture_emitted": {
+        "bytes": 17853,
+        "path": "tools/capture_emitted.sh",
+        "present": true,
+        "sha256": "444ba8652f5e72a5775ec8639351ff6a453b0d84d4549224c818101edb36dd28"
+      },
+      "sealed_capture": {
+        "bytes": 37110,
+        "path": "tools/sealed_capture.sh",
+        "present": true,
+        "sha256": "ab25daa1cf79d1b709b3ce0b6d783782e73b11f2946e5d4a9e16546ec8b669f0"
+      }
+    },
+    "worker_policy": "sequential_one_heavy_session"
+  },
+== target_identity ==
+  "target_identity": {
+    "artifact_bindings": {
+      "bytes": 61861,
+      "path": "research/axis-a/artifact-bindings.csv",
+      "present": true,
+      "sha256": "b063d4a6304d3494e41c0be32c00754eb2da99ce812e55e632351afaf25fc24a"
+    },
+    "expected_statements": {
+      "bytes": 172700,
+      "path": "research/axis-a/expected-statements.csv",
+      "present": true,
+      "sha256": "385161c9a75d52b68821d9032587ccf23aa67ef941a2f6494abd1c294bf5ea74"
+    },
+    "problems_corpus": {
+      "bytes": 43805343,
+      "path": ".bench/problems.json",
+      "present": true,
+      "sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4"
+    },
+    "proof_spec_digests": {
+      "bytes": 1453,
+      "path": "research/sealed/proof-spec-digests.json",
+      "present": true,
+      "sha256": "0bb8ff43aea794c0d3ad78399f85c516fb6d83071b2d5b5f980ff68f56283f3d"
+    },
+    "reserve_target_contracts": {
+      "bytes": 20679,
+      "path": "research/axis-a/reserve-target-contracts-v4.json",
+      "present": true,
+      "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47"
+    },
+    "sealed_harness_manifest": {
+      "bytes": 8083,
+      "path": "research/sealed/harness-manifest.json",
+      "present": true,
+      "sha256": "4ceee85b745564548e789d7fec15c078da107e2a58e08cd5e6d2fc93ca1b7912"
+    },
+    "sealed_queries": {
+      "bytes": 5837,
+      "path": "research/sealed/queries.json",
+      "present": true,
+      "sha256": "431db5a8398a12ca0b62fc003d5e485daca0dc598cbd3353ecdead10e6ff8381"
+    },
+    "sealed_targets": {
+      "bytes": 50878,
+      "path": "research/sealed/targets.json",
+      "present": true,
+      "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+    }
+  },

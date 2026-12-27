@@ -1,0 +1,13 @@
+== freeze verify ==
+cap.sh: preflight memory available_gb=76 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+cap.sh: group=2442774 rc=0 sampled_group_peak_rss_kb=6028 max_process_vmhwm_kb=17740 elapsed_s=0.102
+== fresh freeze to /tmp ==
+cap.sh: preflight memory available_gb=76 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote /tmp/t11_139_fresh.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=2442843 rc=0 sampled_group_peak_rss_kb=5940 max_process_vmhwm_kb=17676 elapsed_s=0.102
+== sha256 fresh vs committed ==
+ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1  /tmp/t11_139_fresh.json
+ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1  research/sealed/frozen.json
+== cmp ==
+BYTE_IDENTICAL

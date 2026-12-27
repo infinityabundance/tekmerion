@@ -1,0 +1,53 @@
+== old frozen.json (HEAD) sha256 ==
+3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69  -
+== new frozen.json sha256 ==
+ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1  research/sealed/frozen.json
+== engine binaries ==
+d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f  target/release/emit
+2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163  target/release/emit_x86
+9435568 target/release/emit
+9576552 target/release/emit_x86
+== engine binary entries in frozen.json ==
+  "engine_binaries": [
+    {
+      "bytes": 9435568,
+      "name": "emit",
+      "path": "target/release/emit",
+      "present": true,
+      "profile": "release",
+      "sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f"
+    },
+    {
+      "bytes": 9576552,
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "present": true,
+      "profile": "release",
+      "sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163"
+    }
+  ],
+== construction sources (path bytes sha256) ==
+    7453 7813b91b504bfda9ad0d4e404fa1172f85de4480500a3972b0b726732e3eb581 .bench/hol-light/Cadical/cnf.ml
+    5223 3f891558cef8e1e7dc390232fee53bb434950b6bb7578b9c2e5c28c76cf11aad .bench/hol-light/Cadical/dimacs.ml
+    7413 3a34bfe69968dcdec7b6523ed1fb70b8d6806b1f24b9cc25b161b7f737086d1a .bench/hol-light/Cadical/ldrup.ml
+  314341 a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a tools/bridge.ml
+  100736 083e0babb00be5fe1e9feb7015ec1c3db63989dfb474d69c36db2f5efd07dcca tools/bridge_cmul.ml
+  471918 57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2 tools/bridge_fwd_mont.ml
+    8362 40be3432e2870d9d5c3237926316c258222803089904e88974a074f029faa559 tools/bridge_half.ml
+    2213 3d089cdde2b71256a8ede625c0a2a777aba5d295da26785d47ed819e6f9c297e tools/bridge_half_compat.ml
+   14661 f717a8b98a92d4f14300ac6d73a4a3cb6368f318c894331ee92b6f8d362fd707 tools/bridge_half_ref.ml
+   31511 742b129d4ed2a306db3c378e99c95530d055733f02725eed859882f8ff4b3ff3 tools/bridge_seeded.ml
+   11842 b4e66259a693acd3e04a4a666310a3cd85aec6aac453a8b1539991b827629897 tools/bridge_signed.ml
+   22946 9a8781277aaf8fd203094896633e59d334944712ced2d61663650ace4daa7921 tools/bridge_triple_ref.ml
+   25548 c62331f5474270c33f814cc6db6d0174edb9de152ee84155490ef5df6787acd8 tools/cmadd_library_check.ml
+  249030 72bed238b36daeae5dd2ebd879bb304359904801c11e34e4e12104e750ad35ed tools/cmadd_tactic_template.ml
+   13974 6b0a728fd42c76fa150f61c8b70de0105de1b88e407a402915b3e3398f2312d1 tools/csat_lib.ml
+    8307 ee963fdff6995f83d00f4d58a93c63e1bfe3c954a042bf14d257f74ee84bbb82 tools/madd_bridge_x86_check.ml
+   18428 6e313ea217eb122c68622dff36a0662c6edc8bdc01bdfdb4fb0ba7a83b86be55 tools/madd_prelude_check.ml
+   19067 bac8852cca75ba2c9af2231a01f0d0953adef8a68319382fe95354b8c89cff41 tools/madd_prelude_x86_check.ml
+   38385 f4605ede8290130428b87c7cbb412f0b85f488f675d582adac9ea6f6b89b071a tools/mul_forms_check.ml
+== construction_source_count and closure sha256 ==
+  "construction_source_closure_sha256": "b2e7da411812a4a55f0eaae91f6ceacbfed414841769edf6de3b6bfb07761e54",
+  "construction_source_count": 19,
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "schema": "sealed-engine-freeze/v2",

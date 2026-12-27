@@ -1,0 +1,12 @@
+== todo_index --root . ==
+cap.sh: preflight memory available_gb=75 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+todo_index: wrote research/todo-index.json (2169188 B) and research/todo-index.md (1301283 B); total=3679 open=2074 done=1605 active=119 open_backlog=1955 archive=1605
+cap.sh: group=2446868 rc=0 sampled_group_peak_rss_kb=7372 max_process_vmhwm_kb=8412 elapsed_s=0.148
+== todo_index --check ==
+cap.sh: preflight memory available_gb=75 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+todo_index: OK
+cap.sh: group=2447003 rc=0 sampled_group_peak_rss_kb=7376 max_process_vmhwm_kb=8420 elapsed_s=0.052
+== todo_lint ==
+cap.sh: preflight memory available_gb=75 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+todo_lint: OK TODO.md=99515 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+cap.sh: group=2447053 rc=0 sampled_group_peak_rss_kb=8016 max_process_vmhwm_kb=8252 elapsed_s=0.105

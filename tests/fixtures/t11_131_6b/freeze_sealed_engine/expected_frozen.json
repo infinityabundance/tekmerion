@@ -5,6 +5,124 @@
     "present": true,
     "sha256": "546f458b102d8ec5163e18d1fa5cd6e5cf4aa41aaf9585214773979e2eac48e5"
   },
+  "construction_source_closure_sha256": "bcc413bc3df20c29f3d928c7b369b54bfd0a1bacc475ccfb49846bcc53bfb66d",
+  "construction_source_count": 19,
+  "construction_sources": [
+    {
+      "bytes": 67,
+      "path": ".bench/hol-light/Cadical/cnf.ml",
+      "present": true,
+      "sha256": "327d483e7edef4ea8590bba81d0d7c07be5e1384d66b506db1a410fb73cb1345"
+    },
+    {
+      "bytes": 70,
+      "path": ".bench/hol-light/Cadical/dimacs.ml",
+      "present": true,
+      "sha256": "05beabec038208be78334da9466be5343730580333ff641288c6ac57fcdab780"
+    },
+    {
+      "bytes": 69,
+      "path": ".bench/hol-light/Cadical/ldrup.ml",
+      "present": true,
+      "sha256": "c83bbf38686245624c9255394f1146096268d060c46ac6588c2f295476732675"
+    },
+    {
+      "bytes": 93,
+      "path": "tools/bridge.ml",
+      "present": true,
+      "sha256": "56f71ec2c7e32fbf4824c0c42dc4583924f9996aead1072feafbce7811842c29"
+    },
+    {
+      "bytes": 56,
+      "path": "tools/bridge_cmul.ml",
+      "present": true,
+      "sha256": "f08d97ae956a3ea89f330c39790ff33a4293232445cd64fa891dd4d5e5632d2a"
+    },
+    {
+      "bytes": 199,
+      "path": "tools/bridge_fwd_mont.ml",
+      "present": true,
+      "sha256": "2efcce61d9e4d3a9ab0b9bb5fccbd39ec97984db7440324ba80dcfca500a2a0b"
+    },
+    {
+      "bytes": 56,
+      "path": "tools/bridge_half.ml",
+      "present": true,
+      "sha256": "9771e2ae048a88fcef48f4d2c8ef9fd443a9bde69d0c4e534e6c3255eab989ee"
+    },
+    {
+      "bytes": 63,
+      "path": "tools/bridge_half_compat.ml",
+      "present": true,
+      "sha256": "9906ae29abb46e2c941a419a048a752ba6a1788deeba245aa358a50152d9eb55"
+    },
+    {
+      "bytes": 60,
+      "path": "tools/bridge_half_ref.ml",
+      "present": true,
+      "sha256": "39d4ee29bcf7e908482d1a6e155fe225a0b55262021048307abc51a76c615f3c"
+    },
+    {
+      "bytes": 58,
+      "path": "tools/bridge_seeded.ml",
+      "present": true,
+      "sha256": "3ed8df99e5406acf826adbb031c8c2c3e8a56c473ea810979eca93a1b577fb45"
+    },
+    {
+      "bytes": 58,
+      "path": "tools/bridge_signed.ml",
+      "present": true,
+      "sha256": "c0156d63b9d9f2601f919a20eea7f976917d879dfaeac8912f453c4407a8e0c3"
+    },
+    {
+      "bytes": 62,
+      "path": "tools/bridge_triple_ref.ml",
+      "present": true,
+      "sha256": "9bce2be07d32da96b1e8ba1962b8237db1b1e41348a7a70bb5d7ceafdd95fb6b"
+    },
+    {
+      "bytes": 64,
+      "path": "tools/cmadd_library_check.ml",
+      "present": true,
+      "sha256": "41701058babbb00361b9500815e09bee2a8f318839f2d5866003b23f15df20e5"
+    },
+    {
+      "bytes": 66,
+      "path": "tools/cmadd_tactic_template.ml",
+      "present": true,
+      "sha256": "17304cfe3f6a934ba1db6b585b765ddfb461b4b4e2084cde2507e2f7a32a65ca"
+    },
+    {
+      "bytes": 53,
+      "path": "tools/csat_lib.ml",
+      "present": true,
+      "sha256": "ac9942f025e9d1d42e27987f7794a1e3db36749f2d834e7757c652e87ffc6fcc"
+    },
+    {
+      "bytes": 66,
+      "path": "tools/madd_bridge_x86_check.ml",
+      "present": true,
+      "sha256": "5f7fa8be2ead87ccd136c8c01fc9fe3caa576bdc1b58d44d45fbc3281d588b9b"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/madd_prelude_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/madd_prelude_x86_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    },
+    {
+      "bytes": 15,
+      "path": "tools/mul_forms_check.ml",
+      "present": true,
+      "sha256": "e0eaf8f5f0b8c73e368e4856a4ebdb9246b365f180c8e27f2cd4613d832ec9f6"
+    }
+  ],
   "dependency_closure": [
     {
       "name": "alpha",
@@ -40,6 +158,20 @@
     }
   ],
   "engine_profile": "release",
+  "execution_environment": {
+    "common_for_hollight": {
+      "bytes": 34,
+      "path": ".bench/s2n-bignum/common/for_hollight.ml",
+      "present": true,
+      "sha256": "767bcdf74edd567334b4fe4937ada66c306212fbf2b7028968e8ec9e82e7ee50"
+    },
+    "ocamlc": {
+      "bytes": 32,
+      "path": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+      "present": true,
+      "sha256": "5d223b1decee8814292e63fc78730c56e22399068811772bae84e7715abc57ff"
+    }
+  },
   "generated_by": "tools/freeze_sealed_engine.py",
   "hol": {
     "entry_point": {
@@ -87,6 +219,71 @@
       }
     ]
   },
+  "inference_config": {
+    "authority": {
+      "bridge_numeric_constants": "tools/bridge_fwd_mont.ml (extracted top-level fwd_* integer constants)",
+      "bridge_switches": "tools/bridge_fwd_mont.ml fwd_disable_mask_pairs default; tools/bridge.ml bridge_slice_control default; Sys.getenv scan of loaded construction sources",
+      "emitter": "src/tools/emit.rs embedded at freeze time (env names and effective defaults)"
+    },
+    "bridge_numeric_constants": {
+      "fwd_split_limit": 4,
+      "fwd_wc_max_rows": 512,
+      "fwd_wc_sim_samples": 64
+    },
+    "bridge_switches": {
+      "bridge_env_vars": [
+        "TEKMERION_FWD_DISABLE_MASK_PAIRS",
+        "TEKMERION_SLICE_CONTROL"
+      ],
+      "bridge_slice_control_default": "",
+      "fwd_disable_mask_pairs_default": true,
+      "mask_pairs_enabled_when_unset": false
+    },
+    "emitter_defaults": {
+      "alg_close": null,
+      "break_acc": "off",
+      "break_cert": "off",
+      "break_p3": "off",
+      "break_zt": "off",
+      "dependency_assembly": false,
+      "dependency_nonempty": false,
+      "dsfb_baseline": false,
+      "loop_conjuncts": "all",
+      "madd_prologue_unguarded": false,
+      "muladd_answer": false,
+      "partial": false,
+      "problems_env": null,
+      "sim_backend": "tekmerion",
+      "strict_acc": false,
+      "strict_cert": false,
+      "strict_p3": false,
+      "strict_zt": false
+    },
+    "emitter_env_vars": [
+      "TEKMERION_ALG_CLOSE",
+      "TEKMERION_BREAK_ACC",
+      "TEKMERION_BREAK_CERT",
+      "TEKMERION_BREAK_P3",
+      "TEKMERION_BREAK_ZT",
+      "TEKMERION_CERT_TRACE",
+      "TEKMERION_DEPENDENCY_ASSEMBLY",
+      "TEKMERION_DEPENDENCY_NONEMPTY",
+      "TEKMERION_DSFB_BASELINE",
+      "TEKMERION_EMPTY_LEMMA_INDEX",
+      "TEKMERION_LOOP_CONJUNCTS",
+      "TEKMERION_MADD_PROLOGUE_UNGUARDED",
+      "TEKMERION_MULADD_ANSWER",
+      "TEKMERION_PARTIAL",
+      "TEKMERION_PARTIAL_TERMS",
+      "TEKMERION_PROBLEMS",
+      "TEKMERION_PROP_TRACE",
+      "TEKMERION_SIM_BACKEND",
+      "TEKMERION_STRICT_ACC",
+      "TEKMERION_STRICT_CERT",
+      "TEKMERION_STRICT_P3",
+      "TEKMERION_STRICT_ZT"
+    ]
+  },
   "kernel_library": [
     {
       "bytes": 15,
@@ -127,8 +324,102 @@
   ],
   "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
   "manifest_sha256_prefix": "4437f90f",
-  "note": "This file pins the permitted engine, library, kernel scripts and dependency closure. Egress of these bytes off the host is not verified here.",
-  "schema": "sealed-engine-freeze/v1",
+  "note": "This file pins the permitted engine, library, kernel scripts, dependency closure, loaded construction-source closure, effective inference configuration, target/expected-statement identities, execution environment and resource conditions. Egress of these bytes off the host is not verified here.",
+  "resource_conditions": {
+    "capture_emitted_memory_cap_default": "16G",
+    "capture_emitted_timeout_default_s": 2400,
+    "cargo_build_jobs": 1,
+    "cargo_memory_cap_default": "16G",
+    "cargo_timeout_default_s": 1200,
+    "proof_capture_timeout_default_s": 1800,
+    "proof_memory_cap_default": "16G",
+    "rust_test_threads": 1,
+    "single_heavy_session_lock": true,
+    "sources": {
+      "cap": {
+        "bytes": 43,
+        "path": "tools/cap.sh",
+        "present": true,
+        "sha256": "ee9a12fb8209670923263bf13bc4da36f008e072da3475a3583a41ad2d953fbd"
+      },
+      "cap_cargo": {
+        "bytes": 75,
+        "path": "tools/cap_cargo.sh",
+        "present": true,
+        "sha256": "a94d1599d144bbe608a57d80ffdc86773c6213ed828523ba8839541738a9817a"
+      },
+      "cap_cargo_direct": {
+        "bytes": 102,
+        "path": "tools/cap_cargo_direct.sh",
+        "present": true,
+        "sha256": "5a73f201c2c2549acf698d14ab4a2e79c07eb950965b3b82b19f3d6ab11e7a2a"
+      },
+      "capture_emitted": {
+        "bytes": 105,
+        "path": "tools/capture_emitted.sh",
+        "present": true,
+        "sha256": "da35347f787a4357724210b9c552b6c9fc8736256a3eabcae1253a0afa62480b"
+      },
+      "sealed_capture": {
+        "bytes": 105,
+        "path": "tools/sealed_capture.sh",
+        "present": true,
+        "sha256": "beae2302080ff119b72636d48e4bd241cbb6c7212ec6d15f2e6a12e49d730ddd"
+      }
+    },
+    "worker_policy": "sequential_one_heavy_session"
+  },
+  "schema": "sealed-engine-freeze/v2",
+  "target_identity": {
+    "artifact_bindings": {
+      "bytes": 42,
+      "path": "research/axis-a/artifact-bindings.csv",
+      "present": true,
+      "sha256": "59925fc53e6d7abaf77072c5c7420adc722c60a8fb443489c19b8e451aa320e2"
+    },
+    "expected_statements": {
+      "bytes": 59,
+      "path": "research/axis-a/expected-statements.csv",
+      "present": true,
+      "sha256": "8b69c0401e0e5863943659e3a31e6ce81a36f3318ee753a7238db929198edd5d"
+    },
+    "problems_corpus": {
+      "bytes": null,
+      "path": ".bench/problems.json",
+      "present": false,
+      "sha256": null
+    },
+    "proof_spec_digests": {
+      "bytes": 3,
+      "path": "research/sealed/proof-spec-digests.json",
+      "present": true,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "reserve_target_contracts": {
+      "bytes": 3,
+      "path": "research/axis-a/reserve-target-contracts-v4.json",
+      "present": true,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "sealed_harness_manifest": {
+      "bytes": 3,
+      "path": "research/sealed/harness-manifest.json",
+      "present": true,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "sealed_queries": {
+      "bytes": 3,
+      "path": "research/sealed/queries.json",
+      "present": true,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "sealed_targets": {
+      "bytes": 50878,
+      "path": "research/sealed/targets.json",
+      "present": true,
+      "sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605"
+    }
+  },
   "toolchain": {
     "ocaml": "4.12.0+fixture",
     "ocaml_source": ".bench/hol-light-stamp3/_opam/bin/ocamlc",

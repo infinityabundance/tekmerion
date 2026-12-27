@@ -1,0 +1,25 @@
+== evidence_dimensions --check-construction-record (four live records) ==
+-- research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+construction_record arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  sha256 975bd613f798945b6f176333e29338ace7d1b6d48a00d8f3e81e0e082c73b292
+  emitter_reproduces yes
+admitted 1
+cap.sh: group=2445381 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+-- research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+construction_record x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
+  sha256 a58f8ede9f4f7432ca2221fb5795f0c4fa468f67bc1b5cf9e758ab0c3e37a32e
+  emitter_reproduces yes
+admitted 1
+cap.sh: group=2445418 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+-- research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+construction_record x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+  sha256 5bcc18f795891240a334e68ba4da3145b58e98418a6a9453b36c4b4902d70b16
+  emitter_reproduces yes
+admitted 1
+cap.sh: group=2445455 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.026
+-- research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+construction_record x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+  sha256 6e63c119c76f75e5582e77ff0cab778ec2f2ef0e0c18871597a298f6638c9cbe
+  emitter_reproduces yes
+admitted 1
+cap.sh: group=2445492 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027

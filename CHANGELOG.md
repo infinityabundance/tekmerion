@@ -7,6 +7,35 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.25 freeze completeness (2026-12-27; receipt
+`research/receipts/t11_139_freeze_completeness.md`, decision
+`research/decisions/0044-freeze-binds-loaded-construction-sources-and-config.md`):
+the freeze schema advances to `sealed-engine-freeze/v2` and gains fail-closed
+verification (`freeze_sealed_engine --verify`) that rebuilds from the current
+tree and reports field-level differences. The document binds the loaded
+construction-source closure derived from the authoritative emitters and route
+loaders (`ANSWER_SOURCES`, all `route_support_sources` branches,
+`inline_answer.rs`, arithmetic-derive script constants, transitive HOL
+directives): 19 files, aggregate digest `b2e7da41…`. It also binds effective
+inference configuration and defaults (`fwd_split_limit=4`, the `fwd_wc_*`
+sample/cap defaults, mask-pair and slice-control defaults, environment-variable
+names, compiled emitter defaults), target/expected-statement identities,
+execution-environment identities, and resource conditions (caps, timeouts,
+build/test worker settings, single-session lock) with their wrapper scripts.
+`research/sealed/frozen.json` was refrozen natively (`3e320999…` to
+`ce512129…`) and reproduces byte-identically; release binaries are unchanged
+(`emit` `d703b3b4…`, `emit_x86` `2a6a5706…`). New tests exercise one-byte source
+mutation, removed and unbound sources, a newly introduced loaded dependency,
+effective config/default changes, changed kernel/execution/target/resource/
+engine identities, legacy schema and missing fields (9 passed, 0 failed);
+affected `xcii228`, `t11_131_6b` freeze parity, `t11_118_18`, `t11_131_7h`
+freeze fixtures and evidence-dimension ripple suites pass. The v2 fixture
+expected output, four construction-record evidence digests, the private-witness
+rehearsal receipt and two experiment fixtures were updated/validated natively.
+Honest limits: egress unverified; defaults and environment-variable names are
+pinned, not transient runtime overrides; the closure is the union over all
+routes; the freeze is not on the verdict path.
+
 T11.139.24/30 test-failure repair and test-authority separation (2026-12-27;
 receipt `research/receipts/t11_139_test_failure_repair.md`): all 96 pre-existing
 failures in the no-fail-fast suite are cleared and authority expectations are

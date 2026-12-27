@@ -1,0 +1,162 @@
+== committed receipt sha256 ==
+0ac395e504788ba941a81282a52f7227c9c68576f5e571b40baa994f1dc70553  research/receipts/t11_118_18-entrypoint-rehearsal.json
+== native rerun key fields (p384, p521) ==
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "answer_written": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "object_sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "observed_route": "forward-mont",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "protected_target_probed": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "query_sha256": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "reserve_spend_applied": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "returncode": 0,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "stdout_sha256": "2300445fb2bd2adb282cf86fe4d2053200c2a8ccefedc0e4cb9d2871dffdec36",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "witness_task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p384.json:      "workdir_entries": []
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "answer_written": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "object_sha256": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "observed_route": "forward-mont",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "protected_target_probed": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "query_sha256": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "reserve_spend_applied": false,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "returncode": 0,
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "stdout_sha256": "0f32d83b01fba3786a72131cc48664c7131d6ff4366fe5f37a556bc02beeca1a",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "witness_task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+research/receipts/t11_139_freeze_completeness_measurements/rehearsal_native_p521.json:      "workdir_entries": []
+== committed key fields ==
+      "answer_written": false,
+      "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+      "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+      "object_sha256": "b38a922c929886ce3467eb0bb5d8624c8306ce8ca7810b90469b06ff5047e338",
+      "observed_route": "forward-mont",
+      "protected_target_probed": false,
+      "query_sha256": "c417de2a5c04301292e06191c281e4e3014b763555461a1f8126248827c628f0",
+      "reserve_spend_applied": false,
+      "returncode": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "2300445fb2bd2adb282cf86fe4d2053200c2a8ccefedc0e4cb9d2871dffdec36",
+      "witness_task": "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "workdir_entries": []
+      "answer_written": false,
+      "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+      "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+      "object_sha256": "cccee769a29654dd10e789d51e2cc2bf4292fb7017ff4fe0834576fcfe95ca10",
+      "observed_route": "forward-mont",
+      "protected_target_probed": false,
+      "query_sha256": "5cb09d46681aee6592392b1631c82e844fc93fd165297bf33ac9b272942fe524",
+      "reserve_spend_applied": false,
+      "returncode": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "0f32d83b01fba3786a72131cc48664c7131d6ff4366fe5f37a556bc02beeca1a",
+      "witness_task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+      "workdir_entries": []
+== rehearsal tracked diff ==
+diff --git a/research/receipts/t11_118_18-entrypoint-rehearsal.json b/research/receipts/t11_118_18-entrypoint-rehearsal.json
+index 13ac04d1..662a35ae 100644
+--- a/research/receipts/t11_118_18-entrypoint-rehearsal.json
++++ b/research/receipts/t11_118_18-entrypoint-rehearsal.json
+@@ -1,4 +1,5 @@
+ {
++  "schema": "tekmerion.reserve-entrypoint-rehearsal/v1",
+   "records": [
+     {
+       "answer_written": false,
+@@ -10,15 +11,15 @@
+         "arm",
+         "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+         "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt",
+-        "/tmp/sealed-plan-gate-186004-0/answer.txt",
+-        "/tmp/sealed-plan-gate-186004-0"
++        "/tmp/sealed-plan-gate-2435068-0/answer.txt",
++        "/tmp/sealed-plan-gate-2435068-0"
+       ],
+       "emitter_path": "target/release/emit",
+       "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+       "entry_point": "sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only",
+       "expected_route": "forward-mont",
+       "frozen_path": "research/sealed/frozen.json",
+-      "frozen_sha256": "3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69",
++      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+       "jail_path": "tools/sealed_jail.sh",
+       "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+       "object_path": "research/dev-corpus/tomont-real/bignum_tomont_real_p384.o",
+@@ -50,15 +51,15 @@
+         "arm",
+         "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+         "/mnt/1tb_kingston/Tekmerion/research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt",
+-        "/tmp/sealed-plan-gate-186129-0/answer.txt",
+-        "/tmp/sealed-plan-gate-186129-0"
++        "/tmp/sealed-plan-gate-2435190-0/answer.txt",
++        "/tmp/sealed-plan-gate-2435190-0"
+       ],
+       "emitter_path": "target/release/emit",
+       "emitter_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+       "entry_point": "sealed_spend_gate::evaluate_plan_only_target -> tools/sealed_jail.sh --plan-only",
+       "expected_route": "forward-mont",
+       "frozen_path": "research/sealed/frozen.json",
+-      "frozen_sha256": "3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69",
++      "frozen_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+       "jail_path": "tools/sealed_jail.sh",
+       "jail_sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+       "object_path": "research/dev-corpus/tomont-real/bignum_tomont_real_p521.o",
+@@ -80,6 +81,5 @@
+       "witness_task": "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT",
+       "workdir_entries": []
+     }
+-  ],
+-  "schema": "tekmerion.reserve-entrypoint-rehearsal/v1"
++  ]
+ }
+== t11_131_7h fixture diff ==
+diff --git a/tests/fixtures/t11_131_7h/cli_refusals.json b/tests/fixtures/t11_131_7h/cli_refusals.json
+index ee59f5ee..4dceb912 100644
+--- a/tests/fixtures/t11_131_7h/cli_refusals.json
++++ b/tests/fixtures/t11_131_7h/cli_refusals.json
+@@ -3,7 +3,7 @@
+     "xcii691": {
+       "freeze": {
+         "rc": 2,
+-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)\n"
++        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1 differs from the frozen digest 2d85ce5e4afdabfe08062eaab84b2115b2891da899d29b8481d86866aaec9472 (refusing; nothing is fetched)\n"
+       },
+       "bad_seed": {
+         "rc": 2,
+@@ -14,7 +14,7 @@
+     "xcii692": {
+       "freeze": {
+         "rc": 2,
+-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)\n"
++        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1 differs from the frozen digest 420c538d321763b9046a969223902787b0227e26d3cdb1128d7cfef18f755c08 (refusing; nothing is fetched)\n"
+       },
+       "bad_seed": {
+         "rc": 2,
+@@ -25,7 +25,7 @@
+     "xcii704": {
+       "freeze": {
+         "rc": 2,
+-        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)\n"
++        "stderr": "generate_cmadd_variants: research/sealed/frozen.json sha256 ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1 differs from the frozen digest 144f28c7dc86ccd0ffbbee8a7f9298e0e665aa3c465c18083db29264364a2f4d (refusing; nothing is fetched)\n"
+       },
+       "bad_seed": {
+         "rc": 2,
+diff --git a/tests/fixtures/t11_131_7h/xcii703.json b/tests/fixtures/t11_131_7h/xcii703.json
+index 5bcb5d9e..2db69522 100644
+--- a/tests/fixtures/t11_131_7h/xcii703.json
++++ b/tests/fixtures/t11_131_7h/xcii703.json
+@@ -1,7 +1,7 @@
+ {
+   "freeze_state": {
+     "frozen_json": "research/sealed/frozen.json",
+-    "frozen_json_sha256": "3e320999d32742a0e96434a1c2dff37943d479e67914b5f5f635d597cad86f69",
++    "frozen_json_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+     "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
+     "checks": [
+       {
