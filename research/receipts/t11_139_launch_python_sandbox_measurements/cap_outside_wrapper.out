@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=86 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+wrapped_under_cap_ok
+masked_ok
+cap.sh: group=3239204 rc=0 sampled_group_peak_rss_kb=280528 max_process_vmhwm_kb=287652 elapsed_s=1.097

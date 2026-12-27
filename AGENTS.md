@@ -189,6 +189,22 @@ and only then dispatches the next. Items are never worked in parallel.
   and this exception must not be used to create or rely on new Python.
 - A subagent brief must state this ban explicitly (and name any permitted frozen-oracle
   replay) and bound every command with a timeout.
+- **Delegated agents MUST be launched through `tools/python_free_launch.sh`** (T11.139.15).
+  The supervising process establishes the launch-level boundary before the delegated process
+  starts: a bubblewrap mount namespace masks every dynamically discovered interpreter
+  executable with a read-only `/dev/null` bind, disables further user namespaces, drops
+  capabilities (`CapEff`/`CapBnd` zero, `NoNewPrivs=1`), uses a fresh PID namespace and
+  `/proc`, isolates the network, hides host control/display IPC sockets, and fails closed if
+  the sandbox preflight cannot verify every discovered path is non-executable. The committed
+  PATH shim `tools/no-python-shim/` is a secondary defence-in-depth measure, not the boundary
+  (absolute paths bypass PATH). Verify with `bash tools/python_free_launch_selftest.sh`.
+  Publication (`hf`) and the orchestrator-only frozen official evaluator (decision 0043) run
+  outside the delegated sandbox in the supervising process. `tools/cap.sh` works inside or
+  outside the wrapper; `tools/cap_rss.sh` (host `systemd-run --user` cgroup scopes) must run
+  in the supervising process around the wrapper because host systemd IPC is masked inside.
+  A delegated process must not try
+  to undo or escape the boundary; attempted interpreter probes inside the sandbox are expected
+  negative controls (log each attempt line in the receipt and continue).
 
 ## 12. TODO Completion and Priority Directive (standing)
 

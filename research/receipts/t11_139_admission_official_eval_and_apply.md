@@ -124,8 +124,7 @@ cap.sh: group=2551878 rc=0 sampled_group_peak_rss_kb=856576 max_process_vmhwm_kb
 
 (Those lines are the orchestrator-recorded stdout from the apply run in the
 brief; the machine-readable transaction is
-`research/receipts/t11_138_admission_transaction.json`, untracked working-tree
-file, schema `tekmerion.sanctioned-admission-transaction/v1`, `applied=true`,
+`research/receipts/t11_138_admission_transaction.json`, a tracked committed file, schema `tekmerion.sanctioned-admission-transaction/v1`, `applied=true`,
 `coverage_before_sha256` `200b4406…`, `coverage_after_sha256` `0fa5aa53…`,
 `audit_sha256` `1e0edb76…`, `replay_sha256` `9d80519c…`,
 `current_emission_sha256` `0de8a1f1…`, `evidence_dimensions_rows=4`,

@@ -7311,6 +7311,7 @@
         "research/decisions/0035-frozen-oracle-support-module-retention.md",
         "research/receipts/t11_118-measurements/oracle_verify_freeze.txt",
         "research/receipts/t11_120-measurements/oracle_parity_verify_freeze.txt",
+        "research/receipts/t11_120_8_refresh_sources/api_claim_assess_x86.json",
         "research/receipts/t11_121_122-measurements/oracle_parity_verify_freeze.txt",
         "research/receipts/t11_124_measurements/oracle_parity.txt",
         "research/receipts/t11_125_measurements/oracle_parity.txt",
@@ -7320,10 +7321,9 @@
         "research/receipts/t11_128_measurements/part_b/oracle_parity.txt",
         "research/receipts/t11_130-measurements/cli-resume.json",
         "research/receipts/t11_130-measurements/cli-resumed-inspect.json",
-        "research/receipts/t11_130-measurements/cli-verify-claim-stale.json",
-        "research/receipts/t11_130-measurements/cli-verify-claim-variant.json"
+        "research/receipts/t11_130-measurements/cli-verify-claim-stale.json"
       ],
-      "callers_total": 70,
+      "callers_total": 71,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -8132,7 +8132,7 @@
         "research/decisions/0001-canonical-history-and-mirror-provenance.md",
         "research/decisions/0016-self-containment-admission-condition.md"
       ],
-      "callers_total": 277,
+      "callers_total": 278,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

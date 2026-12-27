@@ -1,0 +1,7 @@
+cap.sh: preflight memory available_gb=85 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+cap.sh: cgroup-only mode: RLIMIT_AS is NOT applied (memory is enforced by the outer cgroup v2 memory.max)
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap_rss_outside_wrapper_ok
+masked_ok
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p3241854-i53538198.scope rss_cap_bytes=1073741824 rss_cap=1G rc=0 memory.max=1073741824 memory.swap.max=0 memory.peak_bytes=307228672 memory.peak_kb=300028 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=none rss_samples=0 rss_sampler_rc=na decision=none rlimit_as=unlimited
+cap.sh: group=3241829 rc=0 sampled_group_peak_rss_kb=284692 max_process_vmhwm_kb=281840 elapsed_s=1.121 rlimit_as=disabled

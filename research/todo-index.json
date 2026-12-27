@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 117,
-    "archive": 1599,
+    "active": 116,
+    "archive": 1600,
     "blocked": 100,
-    "done": 1599,
+    "done": 1600,
     "in_progress": 222,
-    "open": 2072,
+    "open": 2071,
     "open_backlog": 1955,
-    "todo": 1750,
+    "todo": 1749,
     "total": 3671
   },
   "duplicate_ids": [
@@ -13902,16 +13902,18 @@
       "title": "(P0) Sanctioned admission completion (283/898) under decisions 0042/0043.** Extend `admit_candidates` to generate the seven missing evidence-cycle records natively and transacti..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.15",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_launch_python_sandbox.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Launch-level Python enforcement.** Replace PATH-only shim with launch-level boundary (bwrap blocking every accessible interpreter via `readlink -f`, fail-closed, non-revers..."
     },
     {
