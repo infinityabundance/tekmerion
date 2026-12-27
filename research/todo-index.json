@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 116,
-    "archive": 1602,
+    "active": 121,
+    "archive": 1603,
     "blocked": 100,
-    "done": 1602,
+    "done": 1603,
     "in_progress": 222,
-    "open": 2071,
+    "open": 2076,
     "open_backlog": 1955,
-    "todo": 1749,
-    "total": 3673
+    "todo": 1754,
+    "total": 3679
   },
   "duplicate_ids": [
     "A1",
@@ -13917,17 +13917,19 @@
       "title": "(P0) Launch-level Python enforcement.** Replace PATH-only shim with launch-level boundary (bwrap blocking every accessible interpreter via `readlink -f`, fail-closed, non-revers..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.16",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_full_selftest_validation.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Full self-test validation under compliant resources.** *Acceptance:* selftest output + receipt; no weakened assertion. *Progress (2026-12-27; `t11_139_full_selftest_validat..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Full self-test validation under compliant resources.** Run complete `tools/selftest.sh` under caps after fixing compile OOM; record every pre-existing failure with receipts..."
     },
     {
       "acceptance_present": false,
@@ -13955,7 +13957,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Compositional semantic lifting.** Retain/reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product l..."
+      "title": "(P1) Compositional semantic lifting.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product lattice/..."
     },
     {
       "acceptance_present": true,
@@ -13997,7 +13999,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) General SHLD and SBB-mask semantic relationships.** Certified relationships preserving flag dependencies, word widths, signedness and exact semantics; private fixtures + in..."
+      "title": "(P1) General SHLD and SBB-mask semantic relationships.** Certified relationships preserving flags/widths/signedness/exact semantics; private fixtures + incorrect controls; p521..."
     },
     {
       "acceptance_present": true,
@@ -14010,7 +14012,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure new inference cost/benefit; every frozen engine proves..."
+      "title": "(P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves eve..."
     },
     {
       "acceptance_present": true,
@@ -14023,7 +14025,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, independently checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUA..."
+      "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUATION`), residu..."
     },
     {
       "acceptance_present": false,
@@ -14046,14 +14048,77 @@
       "id": "T11.139.24",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_139_full_selftest_validation.md"
-      ],
+      "receipts": [],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Self-test failure-drift repair.** Clear the 96 failures recorded in `t11_139_full_selftest_validation.md`: live 283-vs-279 ledger/fixture expectations, committed portabilit..."
+      "title": "(P0) Self-test failure-drift repair + test-authority separation.** Clear the 96 failures in `t11_139_full_selftest_validation.md`: separate 279-row manifest, 283 ledger, version..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.25",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Freeze completeness.** Extend freeze machinery to bind the complete transitive source dependency closure actually loaded by proof construction (bridges/loaded modules, not..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.26",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Sealed-readiness failure classification.** Classify all 96 self-test failures by relevance (mathematical validity/construction; freeze identity/reproducibility; evaluation/..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.27",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Seven-construction capability verification on one candidate engine.** On the exact engine proposed for freezing, verify `arm.bignum_tomont_p384`, `x86.bignum_tomont_p384_al..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.28",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) CMUL quotient-error invariant + general quotient certificates.** Analyse the 8 residual quotient atoms/24 rows; derive/certify a general quotient-error bound (`-p <= cx-qp..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.29",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Domain-specific certificate substitution.** Audit expensive general-purpose `INT_ARITH_TAC`/search callsites in bridges; replace where exact rational/integer/modular certif..."
     },
     {
       "acceptance_present": false,
@@ -14069,6 +14134,19 @@
       "status": "done",
       "status_char": "x",
       "title": "(P0) Add `mulx`, `adcx`, `adox` to `x86_forward_mont_accumulate`.** Generic only; unit test; confirm re-emitted p256 covers every `mulx`. **Done:** generic accumulator set exten..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "TODO.md",
+      "id": "T11.139.30",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) Test-authority separation.** Implement the authority split: immutable 279-row manifest, live 283 admission ledger, versioned fixture manifest, config registry, deterministi..."
     },
     {
       "acceptance_present": true,
