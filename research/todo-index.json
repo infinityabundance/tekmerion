@@ -1,11 +1,11 @@
 {
   "counts": {
-    "active": 119,
-    "archive": 1615,
+    "active": 118,
+    "archive": 1616,
     "blocked": 100,
-    "done": 1615,
-    "in_progress": 223,
-    "open": 2074,
+    "done": 1616,
+    "in_progress": 222,
+    "open": 2073,
     "open_backlog": 1955,
     "todo": 1751,
     "total": 3689
@@ -14178,17 +14178,19 @@
       "title": "(P0) Final-engine regression evidence (no engine edits).** Confirm 89 changed accepted emissions retain valid kernel evidence; re-emit seven tomont answers on freeze `4d3458d8`..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.32",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "in-progress",
-      "status_char": "~",
-      "title": "(P0) Exact sealed-pipeline rehearsal on `x86.bignum_tomont_p384_alt`.** Full pipeline with final freeze `4d3458d8` and real caps/timeouts: preregistration, launch, kernel run, C..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Exact sealed-pipeline rehearsal on `x86.bignum_tomont_p384_alt`.** Full pipeline with final freeze `4d3458d8` and real caps/timeouts. **Done:** post-restart compliant windo..."
     },
     {
       "acceptance_present": false,

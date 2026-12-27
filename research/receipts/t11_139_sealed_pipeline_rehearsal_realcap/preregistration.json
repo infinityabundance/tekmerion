@@ -1,0 +1,233 @@
+{
+  "schema": "tekmerion-sealed-pipeline-rehearsal-preregistration/v1",
+  "status": "preregistered-before-rehearsal-launch",
+  "generated_for": "T11.139.32",
+  "generated_by": "manual native-preregistration (no Python); verified with target/debug/sealed_preflight",
+  "rehearsal": true,
+  "protected_target": false,
+  "reserve_spend": false,
+  "rehearsal_kind": "Exact real-cap sealed-pipeline rehearsal on a permitted development/admitted target at the registered real resource conditions (16G emission/cold-capture cap, 8G preflight cap, 900 s kernel/emission timeout, 1200 s outer timeout, 600 s preflight timeout, attempt budget 1). This is NOT a protected spend, NOT a held-out evaluation, and NOT a reserve id. No protected reserve file or protected target is accessed or modified.",
+  "repository": "/mnt/1tb_kingston/Tekmerion",
+  "branch": "staging",
+  "clean_head": "ee9206762ff6d6e49e36ccb064b74a3c266fb7f4",
+  "freeze_identity": {
+    "schema": "sealed-engine-freeze/v2",
+    "frozen_json_path": "research/sealed/frozen.json",
+    "frozen_json_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+    "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+    "engine_profile": "release",
+    "engine_binaries": {
+      "emit": {
+        "path": "target/release/emit",
+        "sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+        "bytes": 9435568
+      },
+      "emit_x86": {
+        "path": "target/release/emit_x86",
+        "sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
+        "bytes": 9576552
+      }
+    },
+    "adjudicator": {
+      "path": "target/debug/adjudicate",
+      "sha256": "1c58b4fe56a1930338c0139dc5c45737a4c626c9a249608c5c41427b48c5c587",
+      "bytes": 5463984
+    },
+    "capture_driver_native": {
+      "path": "target/debug/sealed_clean_capture",
+      "sha256": "9448737cc7afbd64bd53ffdfdbc8681024684b1373caee3a1c67096c673625fc",
+      "bytes": 6317480,
+      "note": "native Rust port of tools/sealed_clean_capture.py; Python is not invoked"
+    },
+    "preflight_native": {
+      "path": "target/debug/sealed_preflight",
+      "sha256": "50427a3e2fce74c1452becbd5d7d26b3145ca1f8bf7abaf9e6027ff0278fcac4"
+    },
+    "spend_gate_native": {
+      "path": "target/debug/sealed_spend_gate",
+      "sha256": "e15b379ee1cb55e3748b4f4b365919104e0471c2f61afbbc307b4e8998e5b5f5"
+    },
+    "sealed_clean_image_native": {
+      "path": "target/debug/sealed_clean_image",
+      "sha256": "bf23fd18de7e27bcbf857281c9b60b001511f171f4880535391e2e1fe97ed195"
+    },
+    "freeze_sealed_engine_native": {
+      "path": "target/debug/freeze_sealed_engine",
+      "sha256": "2fb3c85c8bc43dfac6d67d9297af05d8bb7eae516f34bc63ab38ed6a5ec64b18",
+      "note": "native freeze-v2 verifier (target/release/freeze_sealed_engine predates v2)"
+    },
+    "guard_native": {
+      "path": "target/release/guard",
+      "sha256": "c7016eee78624ef423596e9811fc34d2fd8d22ef31a518d399745c23637f6214"
+    },
+    "scripts": {
+      "sealed_jail": {
+        "path": "tools/sealed_jail.sh",
+        "sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c"
+      },
+      "sealed_capture": {
+        "path": "tools/sealed_capture.sh",
+        "sha256": "ab25daa1cf79d1b709b3ce0b6d783782e73b11f2946e5d4a9e16546ec8b669f0"
+      },
+      "w1_hol_capture": {
+        "path": "tools/w1_hol_capture.ml",
+        "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+      }
+    },
+    "guard_manifest_path": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json",
+    "guard_manifest_sha256": "b630139e75952aa8bd675cebdb8541aecfc5b6bf5f5515fdd12b2fcc75fb89cf",
+    "freeze_attestation_path": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/freeze-attestation.json",
+    "freeze_attestation_sha256": "c8a2e72000c11ffa0db347038e09c5a0e7982a5af84c1e78b35fda85cc704433",
+    "freeze_commit": "ee9206762ff6d6e49e36ccb064b74a3c266fb7f4",
+    "freeze_tag": "ee9206762ff6d6e49e36ccb064b74a3c266fb7f4"
+  },
+  "digests": {
+    "harness_manifest_jail_sha256": "5347aa831fd00f28a321030faa38301f8565f6090eef9bff9bed1398d600f516",
+    "guard_manifest_sha256": "b630139e75952aa8bd675cebdb8541aecfc5b6bf5f5515fdd12b2fcc75fb89cf",
+    "frozen_json_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+    "freeze_attestation_sha256": "c8a2e72000c11ffa0db347038e09c5a0e7982a5af84c1e78b35fda85cc704433"
+  },
+  "sealed_clean_image": {
+    "arch": "x86",
+    "image_dir": ".bench/sealed-clean/x86/image",
+    "server_bin": ".bench/sealed-clean/x86/bin/sealed_clean_server.exe",
+    "committed_manifest_path": "research/sealed/sealed-clean/manifest.x86.json",
+    "committed_manifest_sha256": "06dbee0ac95c432c7a6bb9c9b5f174589b81696825ad427a3fc5bbdcf5f5f77a",
+    "committed_meta_path": "research/sealed/sealed-clean/meta.x86.ml",
+    "committed_meta_sha256": "672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21",
+    "allowlist_path": "research/sealed/sealed-clean/allowlist.json",
+    "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+    "freeze_digest": "9b2d9bf5e89546407d8b1957adf6219ce523f91f704dec6c9158574dfbb0538f",
+    "cold_loader_source": {
+      "path": "tools/sealed_clean_cold_main.ml",
+      "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc"
+    },
+    "mode": "cold",
+    "fork_server_used": false
+  },
+  "targets": [
+    {
+      "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+      "arch": "x86",
+      "op": "tomont",
+      "family": "p384_alt",
+      "modulus_symbol": "p_384",
+      "like_modulus": false,
+      "real_public_modulus": true,
+      "object": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o",
+      "object_sha256": "f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d",
+      "query": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/statement.txt",
+      "query_sha256": "becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0",
+      "statement_source": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/statement.txt",
+      "expected_statement_sha256": "4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066",
+      "expected_object_sha256": "f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d",
+      "expected_answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
+      "expected_answer_bytes": 822139,
+      "expected_route": "forward-mont",
+      "route_basis": "conclusion",
+      "query_shape_class": "forward_montgomery_conversion",
+      "expected_verdict": "CheckedVerdict theorem=BIGNUM_TOMONT_P384_ALT_CORRECT conclusion_sha256=4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 answer_sha256=86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 object_sha256=f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+      "admitted_status": "official_accepted (research/axis-a/coverage.csv); NOT in research/axis-a/sealed-reserve.json"
+    }
+  ],
+  "selected_task_ids": [
+    "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
+  ],
+  "selected_count": 1,
+  "blindness_check": {
+    "corpus": "git:ee9206762ff6d6e49e36ccb064b74a3c266fb7f4:research/receipts",
+    "finding": "Not blind. This is a rehearsal on a permitted development/admitted target whose id and op token are already named under committed research/receipts/**. The listed relaxations cover exactly this target id and the 'tomont' op token; no blind or independent-synthesis claim is made.",
+    "needles": "the single selected task id and the op token 'tomont'",
+    "selected_ops_named": ["tomont"],
+    "selected_task_ids_named": ["x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"],
+    "selected_task_ids_relaxed": ["x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"],
+    "selected_task_ids_unrelaxed": []
+  },
+  "relaxations": [
+    {
+      "kind": "rehearsal-development-target-op-relaxation",
+      "ops": ["tomont"],
+      "reason": "The selected development target's op token 'tomont' is already named in committed research/receipts/** because the target is an admitted development routine, not a blind held-out id. This is a rehearsal, not a blind evaluation claim."
+    },
+    {
+      "kind": "rehearsal-development-target",
+      "reason": "The single selected task id is a permitted development/admitted target (official_accepted) already named in committed research/receipts/**, including its observation and admission receipts. This relaxation covers exactly that id. Not a protected reserve run and not a blind/independent-synthesis claim.",
+      "tasks": [
+        "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
+      ]
+    }
+  ],
+  "attempt_budget": {
+    "max_attempts": 1,
+    "one_target_only": true,
+    "spent_targets_planned": [
+      "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
+    ],
+    "stopping_rule": "At most one kernel replay attempt of this single rehearsal target. The emission runs once through the frozen release emitter inside tools/sealed_jail.sh in sealed-eval mode. Only if an answer is emitted, the kernel cold capture runs once (with the structural x86 bytes_loaded automatic constructor retry, which is one logical capture and two recorded kernel attempts in the attempt ledger, exactly as the admitted capture did). No cap is raised above 16G, no override is used, no second target; any refusal, residual, crash, cap or timeout is the recorded result and stops."
+  },
+  "execution_mode": {
+    "mode": "cold",
+    "capture_mode": "cold",
+    "fork_server_used": false,
+    "preloaded_mont_help": false,
+    "extra_modules": [],
+    "one_heavy_process_at_a_time": true,
+    "memory_cap": "16G",
+    "preflight_memory_cap": "8G",
+    "kernel_timeout_s": 900,
+    "outer_timeout_s": 1200,
+    "emission_timeout_s": 900,
+    "preflight_timeout_s": 600,
+    "preflight_selftest_cap_default": "8G",
+    "cap_wrapper": "tools/cap.sh",
+    "single_heavy_session_lock": true,
+    "cap_policy": "No CAP_GUARD_OVERRIDE; no cap above 16G; a preflight refusal (rc=3) is a recorded result and is never bypassed."
+  },
+  "host_memory_at_preregistration": {
+    "rule": "AGENTS.md §7a: tools/cap.sh requires MemAvailable >= 3 x requested cap; the real 16G condition requires at least 48 GiB available and the real 8G preflight condition requires at least 24 GiB available.",
+    "observed_at_preregistration_utc": "2026-12-27T20:29:42Z",
+    "observed_free_g_available": 106,
+    "observed_memavailable_kb": 111369980,
+    "expected_primary_outcome": "allow: 106 GiB available >= 48 GiB required for 16G and >= 24 GiB required for 8G",
+    "primary_real_condition_attempted": true,
+    "diagnostic_cap_fallback_used": false
+  },
+  "exact_commands": {
+    "freeze_verify_pre": "tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json",
+    "guard_attest": "target/release/guard --attest --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json --freeze-tag ee9206762ff6d6e49e36ccb064b74a3c266fb7f4 --population-manifest research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/harness-manifest-jail.json --attestation-out research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/freeze-attestation.json --emitter arm=target/release/emit --emitter x86=target/release/emit_x86",
+    "preflight_real_8g": "tools/cap.sh --timeout 600 8G -- target/debug/sealed_preflight --preregistration research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/preregistration.json --manifest research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/harness-manifest-jail.json --guards research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json --freeze research/sealed/frozen.json --receipts-at ee9206762ff6d6e49e36ccb064b74a3c266fb7f4 --stamp research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json",
+    "plan_gate": "tools/cap.sh --timeout 180 8G -- target/debug/sealed_spend_gate --preregistration research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/preregistration.json --frozen research/sealed/frozen.json --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json --freeze-attestation research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/freeze-attestation.json --timeout 120 --require-attempt-budget",
+    "image_audit": "target/debug/sealed_clean_image audit --image .bench/sealed-clean/x86/image --meta .bench/sealed-clean/x86/build/sealed_clean_meta.ml",
+    "emission_real_16g": "TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_pipeline_rehearsal_realcap/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT x86 .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/statement.txt .bench/t11_139_sealed_pipeline_rehearsal_realcap/emission/answer.txt .bench/t11_139_sealed_pipeline_rehearsal_realcap/emission",
+    "cold_capture_real_16g": "tools/cap.sh --timeout 1200 16G -- target/debug/sealed_clean_capture --mode cold --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --arch x86 --statement research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/statement.txt --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o --answer .bench/t11_139_sealed_pipeline_rehearsal_realcap/emission/answer.txt --image-dir .bench/sealed-clean/x86/image --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/harness-manifest-jail.json --workdir .bench/t11_139_sealed_pipeline_rehearsal_realcap/cold --mc-name bignum_tomont_p384_alt_mc --exec-name BIGNUM_TOMONT_P384_ALT_EXEC --cap 16G --timeout 900",
+    "adjudication": "native target/debug/sealed_clean_capture invokes target/debug/adjudicate with --theorem BIGNUM_TOMONT_P384_ALT_CORRECT --conclusion-sha256 4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 --object-sha256 f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d --answer <workdir>/run/answer.fed --answer-digest <sha256(answer.fed)> --transcript <workdir>/run/verdict.transcript --exit-code <kernel rc> --source x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT; additionally run target/debug/adjudicate directly on the final transcript to save the independent verdict line",
+    "independent_adjudicate": "target/debug/adjudicate --theorem BIGNUM_TOMONT_P384_ALT_CORRECT --conclusion-sha256 4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 --object-sha256 f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d --answer .bench/t11_139_sealed_pipeline_rehearsal_realcap/cold/run/answer.fed --answer-digest 86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 --transcript .bench/t11_139_sealed_pipeline_rehearsal_realcap/cold/run/verdict.transcript --exit-code 0 --source x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+    "freeze_verify_post": "tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json"
+  },
+  "evidence_dir": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/",
+  "outputs": {
+    "preregistration": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/preregistration.json",
+    "harness_manifest_jail": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/harness-manifest-jail.json",
+    "guard_manifest": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/guard-manifest.json",
+    "freeze_attestation": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/freeze-attestation.json",
+    "statement": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/statement.txt",
+    "preflight_stamp": "research/receipts/t11_139_sealed_pipeline_rehearsal_realcap/preflight-stamp.json",
+    "scratch": ".bench/t11_139_sealed_pipeline_rehearsal_realcap/ (deleted after evidence extraction)"
+  },
+  "decisions_referenced": [
+    "research/decisions/0010-raised-memory-cap-16gb.md",
+    "research/decisions/0011-sealed-clean-image-and-fork-server.md",
+    "research/decisions/0013-sealed-clean-cold-runner-and-private-tomont-reclose.md",
+    "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
+    "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
+    "research/decisions/0037-existing-host-exclusive-continuation-protocol.md",
+    "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+    "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+    "research/decisions/0044-freeze-binds-loaded-construction-sources-and-config.md",
+    "research/decisions/0045-quotient-error-certificates-and-refreeze.md"
+  ],
+  "no_python": true,
+  "python_invoked": false,
+  "protected_target_not_accessed": true,
+  "prior_rehearsal_preserved": "research/receipts/t11_139_sealed_pipeline_rehearsal/ and research/receipts/t11_139_sealed_pipeline_rehearsal.md untouched"
+}

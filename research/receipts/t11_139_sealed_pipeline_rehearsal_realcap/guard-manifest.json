@@ -1,0 +1,8 @@
+{
+  "freeze_commit": "ee9206762ff6d6e49e36ccb064b74a3c266fb7f4",
+  "freeze_tag": "ee9206762ff6d6e49e36ccb064b74a3c266fb7f4",
+  "note": "T11.139.32 real-cap sealed-pipeline rehearsal guard manifest: rehearsal-only, pinned to clean HEAD ee9206762ff6d6e49e36ccb064b74a3c266fb7f4 and final freeze 4d3458d8; one permitted development/admitted target (not the protected x86.bignum_tomont_p384 target); no reserve spend.",
+  "sealed_ids": [
+    "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
+  ]
+}

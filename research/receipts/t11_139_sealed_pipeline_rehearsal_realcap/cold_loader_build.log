@@ -1,0 +1,16 @@
+# compile-meta rc=0
+cap.sh: preflight memory available_gb=104 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=28588 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.066
+# compile-cold rc=0
+cap.sh: preflight memory available_gb=104 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+File "_none_", line 1:
+Alert ocaml_deprecated_auto_include: 
+OCaml's lib directory layout changed in 5.0. The dynlink subdirectory has
+been automatically added to the search path, but you should add -I +dynlink
+to the command-line to silence this alert (e.g. by adding dynlink to the list
+of libraries in your dune file, or adding use_dynlink to your _tags file for
+ocamlbuild, or using -package dynlink for ocamlfind).
+cap.sh: group=28639 rc=0 sampled_group_peak_rss_kb=14216 max_process_vmhwm_kb=14604 elapsed_s=0.340
+# link-cold rc=0
+cap.sh: preflight memory available_gb=103 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=28737 rc=0 sampled_group_peak_rss_kb=27112 max_process_vmhwm_kb=21692 elapsed_s=0.443

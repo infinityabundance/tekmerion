@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=105 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+  ROUTE_SELECTION basis=conclusion class=forward-mont
+  ROUTE_REASON reason=forward-mont-x86 limbs=6 last=304
+  PLAN_ONLY arch=x86 task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT op=tomont out=unwritten
+PLAN_GATE OK task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT arch=x86 op=tomont expected_route=forward-mont observed_route=forward-mont rc=0 answer_written=no workdir_entries=0
+PLAN_GATE_ALL_OK count=1
+cap.sh: group=21144 rc=0 sampled_group_peak_rss_kb=9852 max_process_vmhwm_kb=6396 elapsed_s=0.144
+plan_gate_rc=0

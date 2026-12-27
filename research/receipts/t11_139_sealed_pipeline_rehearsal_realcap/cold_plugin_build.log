@@ -1,0 +1,8 @@
+# compile rc=0
+cap.sh: preflight memory available_gb=102 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+cap.sh: group=34412 rc=0 sampled_group_peak_rss_kb=862884 max_process_vmhwm_kb=862884 elapsed_s=22.658
+# link rc=0
+cap.sh: preflight memory available_gb=101 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=36770 rc=0 sampled_group_peak_rss_kb=45876 max_process_vmhwm_kb=20304 elapsed_s=0.047

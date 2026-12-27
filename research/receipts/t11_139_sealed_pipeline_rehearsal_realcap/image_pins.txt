@@ -1,0 +1,7 @@
+--- committed vs built image pins ---
+06dbee0ac95c432c7a6bb9c9b5f174589b81696825ad427a3fc5bbdcf5f5f77a  .bench/sealed-clean/x86/image/manifest.json
+06dbee0ac95c432c7a6bb9c9b5f174589b81696825ad427a3fc5bbdcf5f5f77a  research/sealed/sealed-clean/manifest.x86.json
+672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21  .bench/sealed-clean/x86/build/sealed_clean_meta.ml
+672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21  research/sealed/sealed-clean/meta.x86.ml
+image_manifest_matches_committed=yes
+image_meta_matches_committed=yes

@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.32 real-cap sealed-pipeline rehearsal on `x86.bignum_tomont_p384_alt`
+(2026-12-27; receipt `research/receipts/t11_139_sealed_pipeline_rehearsal_realcap.md`):
+this supersedes the earlier host-limited 2G diagnostic with a full native run at
+the registered real resource conditions on clean HEAD `ee920676` and freeze
+`4d3458d8`: 8G `sealed_preflight` (all checks OK, peak 141,700 KiB), plan-only
+`sealed_spend_gate` (`forward-mont`, attempt budget 1), sealed-jail emission at
+16G/900 s (822,139 B, SHA-256 `86bafd9c…`, byte-identical to the verified
+tactic), and sealed-clean cold capture at 16G (inner 900 s, outer 1200 s;
+outer 222.3 s, peak 939,232 KiB; inner 118.9 s, peak 675,484 KiB). The cold
+capture returned `CheckedVerdict ... hyp=0 frees=0 mask=[1, 2, 3]` and the
+independent adjudicator rc=0, with the structural x86 constructor retry
+recorded and `hand_choice_count=0`. No cap fired, no override was used, and no
+protected target, engine, freeze, reserve or coverage file changed; the prior
+rehearsal receipt and evidence directory are preserved untouched.
+
 T11.139.37 superseding immutable preregistration with corrected stopping rule
 (2026-12-27; receipt `research/receipts/t11_139_superseding_preregistration.md`):
 new `research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json`
