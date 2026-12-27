@@ -1,0 +1,106 @@
+# T11.139.32 rehearsal — exact commands executed (from /mnt/1tb_kingston/Tekmerion)
+# Primary real-condition (16G/8G) commands were attempted first and refused by
+# tools/cap.sh preflight at 8 GiB available (rc=3, no launch, override=0):
+#   tools/cap.sh --timeout 600 8G -- target/debug/sealed_preflight \
+#     --preregistration research/receipts/t11_139_sealed_pipeline_rehearsal/preregistration.json \
+#     --manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json \
+#     --guards research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+#     --freeze research/sealed/frozen.json \
+#     --receipts-at cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 \
+#     --stamp research/receipts/t11_139_sealed_pipeline_rehearsal/preflight-stamp-primary-refused.json \
+#     --spent-manifest research/axis-a/sealed-reserve-spent.json
+#   TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/sessions.jsonl \
+#   TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+#   TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json \
+#   tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh \
+#     x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT x86 \
+#     .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o \
+#     research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt \
+#     .bench/t11_139_sealed_rehearsal/emission/answer.txt .bench/t11_139_sealed_rehearsal/emission
+#   tools/cap.sh --timeout 1200 16G -- target/debug/sealed_clean_capture --mode cold \
+#     --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --arch x86 \
+#     --statement research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt \
+#     --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o \
+#     --answer .bench/t11_139_sealed_rehearsal/emission/answer.txt \
+#     --image-dir .bench/sealed-clean/x86/image \
+#     --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json \
+#     --workdir .bench/t11_139_sealed_rehearsal/cold \
+#     --mc-name bignum_tomont_p384_alt_mc --exec-name BIGNUM_TOMONT_P384_ALT_EXEC \
+#     --cap 16G --timeout 900
+#
+# Host-compliant 2G diagnostic stages (same native drivers/timeouts; explicitly
+# labelled in the receipt as not the 16G condition):
+#
+# freeze verify pre/post:
+tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json
+#
+# guard manifest attestation and verification:
+target/release/guard --attest \
+  --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+  --freeze-tag cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 \
+  --population-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json \
+  --attestation-out research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json \
+  --emitter arm=target/release/emit --emitter x86=target/release/emit_x86
+target/release/guard --verify-attestation research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json \
+  --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+  --population-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json
+#
+# native preflight (host-compliant 2G; --cap 2G for the light jail selftest):
+tools/cap.sh --timeout 600 2G -- target/debug/sealed_preflight \
+  --preregistration research/receipts/t11_139_sealed_pipeline_rehearsal/preregistration.json \
+  --manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json \
+  --guards research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+  --freeze research/sealed/frozen.json \
+  --receipts-at cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 \
+  --cap 2G \
+  --stamp research/receipts/t11_139_sealed_pipeline_rehearsal/preflight-stamp.json \
+  --spent-manifest research/axis-a/sealed-reserve-spent.json
+#
+# native plan-only route gate with attempt-budget requirement:
+tools/cap.sh --timeout 180 2G -- target/debug/sealed_spend_gate \
+  --preregistration research/receipts/t11_139_sealed_pipeline_rehearsal/preregistration.json \
+  --frozen research/sealed/frozen.json \
+  --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+  --freeze-attestation research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json \
+  --timeout 120 --require-attempt-budget
+#
+# sealed-jail emission:
+TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/sessions.jsonl \
+TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json \
+TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json \
+tools/cap.sh --timeout 900 2G -- tools/sealed_jail.sh \
+  x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT x86 \
+  .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o \
+  research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt \
+  .bench/t11_139_sealed_rehearsal/emission2g/answer.txt .bench/t11_139_sealed_rehearsal/emission2g
+#
+# sealed-clean image audit:
+target/debug/sealed_clean_image audit \
+  --image .bench/sealed-clean/x86/image \
+  --meta .bench/sealed-clean/x86/build/sealed_clean_meta.ml
+#
+# sealed-clean cold kernel capture:
+tools/cap.sh --timeout 1200 2G -- target/debug/sealed_clean_capture --mode cold \
+  --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --arch x86 \
+  --statement research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt \
+  --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o \
+  --answer .bench/t11_139_sealed_rehearsal/emission2g/answer.txt \
+  --image-dir .bench/sealed-clean/x86/image \
+  --sealed-manifest research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json \
+  --workdir .bench/t11_139_sealed_rehearsal/cold2g \
+  --mc-name bignum_tomont_p384_alt_mc --exec-name BIGNUM_TOMONT_P384_ALT_EXEC \
+  --cap 2G --timeout 900
+#
+# independent adjudicate on the final transcript/answer:
+target/debug/adjudicate \
+  --theorem BIGNUM_TOMONT_P384_ALT_CORRECT \
+  --conclusion-sha256 4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 \
+  --object-sha256 f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d \
+  --answer .bench/t11_139_sealed_rehearsal/cold2g/run/answer.fed \
+  --answer-digest 86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 \
+  --transcript .bench/t11_139_sealed_rehearsal/cold2g/run/verdict.transcript \
+  --exit-code 0 \
+  --source x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+#
+# diagnostic capture_outcome role (not on the verdict path):
+target/debug/capture_outcome role --transcript .bench/t11_139_sealed_rehearsal/cold2g/run/verdict.transcript

@@ -1,0 +1,18 @@
+utc=2026-12-27T16:16:10Z
+--- sha256 manifests before attestation ---
+3af33dd0161a0080edaf8fe06a40b6874fa32fe7bbda2dea3cc545fd89e594c6  research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json
+1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958  research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json
+becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0  research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt
+--- guard --attest ---
+ATTESTATION_WROTE path=research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json manifest_sha256=1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958 freeze_tag=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 freeze_commit=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 source_commit=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 tools_tree_digest=9ddf92927bbb7b954c7c7fa9166070fbeda6b191ae63137aa33203a5b686d5c4 emitters=arm,x86
+attest_rc=0
+--- attestation bytes ---
+{"emitters":{"arm":{"path":"target/release/emit","sha256":"d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f"},"x86":{"path":"target/release/emit_x86","sha256":"2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163"}},"freeze_commit":"cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49","freeze_tag":"cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49","manifest_path":"research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json","manifest_sha256":"1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958","note":"T11.91.3 sealed jail freeze attestation","population_manifest_path":"research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json","population_manifest_sha256":"3af33dd0161a0080edaf8fe06a40b6874fa32fe7bbda2dea3cc545fd89e594c6","protocol":"tekmerion-freeze-attestation","source_commit":"cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49","tools_tree_digest":"9ddf92927bbb7b954c7c7fa9166070fbeda6b191ae63137aa33203a5b686d5c4","version":2}
+--- verify attestation ---
+ATTESTATION_VERIFIED path=research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json freeze_tag=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 source_commit=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 tools_tree_digest=9ddf92927bbb7b954c7c7fa9166070fbeda6b191ae63137aa33203a5b686d5c4 emitters=arm,x86
+verify_att_rc=0
+--- sha256 manifests+attestation ---
+3af33dd0161a0080edaf8fe06a40b6874fa32fe7bbda2dea3cc545fd89e594c6  research/receipts/t11_139_sealed_pipeline_rehearsal/harness-manifest-jail.json
+1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958  research/receipts/t11_139_sealed_pipeline_rehearsal/guard-manifest.json
+617b2274124d1bcf8580a1f40682fcd85a92e98214f44d588c17ee85890efa06  research/receipts/t11_139_sealed_pipeline_rehearsal/freeze-attestation.json
+becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0  research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt

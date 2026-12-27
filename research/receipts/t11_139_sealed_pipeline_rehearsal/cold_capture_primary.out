@@ -1,0 +1,3 @@
+cap.sh: REFUSE: available=8G (8388608 kB) < 3x requested cap (16777216 kB; need 50331648 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=8 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=refuse override=0
+cold_capture_primary_rc=3

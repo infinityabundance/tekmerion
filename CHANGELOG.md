@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.32 sealed-pipeline rehearsal on the permitted development/admitted target
+`x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` (2026-12-27; receipt
+`research/receipts/t11_139_sealed_pipeline_rehearsal.md`): a native-only
+preregistration (no Python) pinned to clean HEAD `cee0c4a0` and final freeze
+`4d3458d8` with a rehearsal guard manifest and native freeze attestation was
+verified by native `sealed_preflight` (blindness, freeze_identity,
+jail_selftest, digest_pins, reserve: all OK), the native `sealed_spend_gate`
+plan-only route (`forward-mont`, attempt budget 1), sealed-jail emission
+(822,139 B, `86bafd9c…`, byte-identical to the admitted emitted answer), and a
+sealed-clean cold capture on the existing audited x86 image (manifest/meta
+byte-identical to the committed pins), ending in `CheckedVerdict`
+(`hyp=0 frees=0 mask=[1, 2, 3]`, independent `adjudicate` rc=0, automatic x86
+`bytes_loaded` constructor retry, `hand_choice_count=0`). Honest host blocker:
+the primary real-condition commands (16G cap / 8G preflight) were refused by the
+mandatory 3x cap preflight at 8 GiB available (rc=3, no launch, no override);
+the `CheckedVerdict` is from the preregistered host-compliant 2G diagnostic
+(outer 222.1 s / peak 918,640 KB; inner 120.1 s / peak 674,424 KB), not the
+real 16G condition. No protected target access/spend, no engine/freeze edit, no
+reserve or coverage change.
+
 T11.139.28 CMUL quotient-error invariant and generic quotient certificates
 (2026-12-27; receipt `research/receipts/t11_139_cmul_quotient_invariant.md`,
 decision

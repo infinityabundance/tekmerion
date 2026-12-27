@@ -1,0 +1,40 @@
+=== scratch files (before cleanup) ===
+2162 .bench/t11_139_sealed_rehearsal/cold2g/attempt-ledger.json
+1183 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/cold.build.log
+28337336 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold.exe
+2448 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold_main.cmi
+3671 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold_main.cmx
+15397 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold_main.ml
+78928 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold_main.o
+680 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_meta.cmi
+6120 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_meta.cmx
+2743 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_meta.ml
+16512 .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_meta.o
+4297 .bench/t11_139_sealed_rehearsal/cold2g/manifest.txt
+542 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/plugin.build.log
+2602 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.cmi
+3357 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.cmx
+3543760 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.cmxs
+834628 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.ml
+3857232 .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.o
+822139 .bench/t11_139_sealed_rehearsal/cold2g/run/answer.fed
+895 .bench/t11_139_sealed_rehearsal/cold2g/run/isolation.attempt1.txt
+895 .bench/t11_139_sealed_rehearsal/cold2g/run/isolation.attempt2.txt
+895 .bench/t11_139_sealed_rehearsal/cold2g/run/isolation.txt
+542 .bench/t11_139_sealed_rehearsal/cold2g/run/plugin.attempt1.build.log
+834623 .bench/t11_139_sealed_rehearsal/cold2g/run/sealed_plugin.attempt1.ml
+788308 .bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt1.transcript
+802334 .bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt2.transcript
+802334 .bench/t11_139_sealed_rehearsal/cold2g/run/verdict.transcript
+134 .bench/t11_139_sealed_rehearsal/cold2g/setup.stub
+822139 .bench/t11_139_sealed_rehearsal/emission2g/answer.txt
+125 .bench/t11_139_sealed_rehearsal/sessions.jsonl
+--- sha256 of scratch binaries not copied into evidence ---
+84b1413387e4a1c9e673e429affd516b75a2a56ddb16da2088f42326a656148d  .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold.exe
+019dac0bf75aaf7b6f1bb5ae4a898971d3be76e9e37d6df1278f5442fe7739d7  .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.cmxs
+9e7faf8553dc5642deeee613f64060cb28661f49d45b73b2053714a0761cf1f6  .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.o
+6a00f5eec4af126da884381e06e8eda279dc26515292f7b0e8c57c4c7766ceb0  .bench/t11_139_sealed_rehearsal/cold2g/plugin_build/sealed_plugin.cmx
+447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc  .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_cold_main.ml
+672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21  .bench/t11_139_sealed_rehearsal/cold2g/cold_build/sealed_clean_meta.ml
+cleanup_removed=.bench/t11_139_sealed_rehearsal
+exists_after_cleanup=no

@@ -1,0 +1,27 @@
+{
+  "generated_by": "manual rehearsal sealed manifest (T11.139.32; native tooling only, no Python)",
+  "note": "Rehearsal-only sealed population manifest for a permitted development/admitted target. This is NOT a protected reserve population, NOT a reserve spend and NOT a held-out evaluation. The single task is x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT, which is absent from research/axis-a/sealed-reserve.json.",
+  "protocol": "tekmerion-sealed",
+  "public_query_object_only": true,
+  "sealed_guard": {
+    "freeze_attestation": "freeze-attestation.json",
+    "freeze_tag": "cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49",
+    "manifest": "guard-manifest.json"
+  },
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o",
+      "object_sha256": "f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d",
+      "proof_accessed": false,
+      "query_source": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/statement.txt",
+      "statement_path": "statement.txt",
+      "statement_sha256": "becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0",
+      "status": "valid",
+      "task": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
+    }
+  ],
+  "validation_proof_omitted": true,
+  "version": 1
+}

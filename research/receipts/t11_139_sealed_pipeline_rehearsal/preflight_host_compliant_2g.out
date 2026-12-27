@@ -1,0 +1,9 @@
+cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+PREFLIGHT CHECK blindness OK selected_tasks_named=[x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT] op_tokens_named=[tomont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT] relaxed_ops=[tomont] relaxation_kinds=[rehearsal-development-target] corpus=git:cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49
+PREFLIGHT CHECK freeze_identity OK freeze_tag=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 resolved=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 source_commit=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49
+PREFLIGHT CHECK jail_selftest OK rc=0 command=/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 300 2G -- /mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh
+PREFLIGHT CHECK digest_pins OK manifest=3af33dd0161a0080edaf8fe06a40b6874fa32fe7bbda2dea3cc545fd89e594c6 guard=1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958 freeze=4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea attestation=617b2274124d1bcf8580a1f40682fcd85a92e98214f44d588c17ee85890efa06
+PREFLIGHT CHECK reserve OK reserve=32 selected=1 spent_sources=2 leaks=0
+PREFLIGHT OK
+cap.sh: group=3308641 rc=0 sampled_group_peak_rss_kb=60648 max_process_vmhwm_kb=62456 elapsed_s=0.363
+preflight_diag_rc=0

@@ -4,10 +4,10 @@
     "archive": 1611,
     "blocked": 100,
     "done": 1611,
-    "in_progress": 222,
+    "in_progress": 223,
     "open": 2074,
     "open_backlog": 1955,
-    "todo": 1752,
+    "todo": 1751,
     "total": 3685
   },
   "duplicate_ids": [
@@ -14183,11 +14183,13 @@
       "id": "T11.139.32",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_sealed_pipeline_rehearsal/"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "status": "in-progress",
+      "status_char": "~",
       "title": "(P0) Exact sealed-pipeline rehearsal on `x86.bignum_tomont_p384_alt`.** Full pipeline with final freeze `4d3458d8` and real caps/timeouts: preregistration, launch, kernel run, C..."
     },
     {

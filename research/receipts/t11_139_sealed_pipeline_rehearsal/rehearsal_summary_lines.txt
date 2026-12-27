@@ -1,0 +1,63 @@
+=== primary real-condition attempts (16G/8G) ===
+--- preflight_primary.out ---
+cap.sh: REFUSE: available=8G (8388608 kB) < 3x requested cap (8388608 kB; need 25165824 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=8 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=refuse override=0
+preflight_primary_rc=3
+--- emission_primary.out ---
+cap.sh: REFUSE: available=8G (8388608 kB) < 3x requested cap (16777216 kB; need 50331648 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=8 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=refuse override=0
+emission_primary_rc=3
+--- cold_capture_primary.out ---
+cap.sh: REFUSE: available=8G (8388608 kB) < 3x requested cap (16777216 kB; need 50331648 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=8 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=refuse override=0
+cold_capture_primary_rc=3
+=== host-compliant 2G diagnostic stages ===
+--- preflight cap/preflight lines ---
+cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+PREFLIGHT CHECK blindness OK selected_tasks_named=[x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT] op_tokens_named=[tomont] unrelaxed_tasks_named=[] relaxation_recorded=true relaxed_task_ids=[x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT] relaxed_ops=[tomont] relaxation_kinds=[rehearsal-development-target] corpus=git:cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49
+PREFLIGHT CHECK freeze_identity OK freeze_tag=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 resolved=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49 source_commit=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49
+PREFLIGHT CHECK jail_selftest OK rc=0 command=/mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 300 2G -- /mnt/1tb_kingston/Tekmerion/tools/sealed_jail_selftest.sh
+PREFLIGHT CHECK digest_pins OK manifest=3af33dd0161a0080edaf8fe06a40b6874fa32fe7bbda2dea3cc545fd89e594c6 guard=1ab24886eba205f220d4ad328761a86e303da36fc4996989963e0f7c43e62958 freeze=4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea attestation=617b2274124d1bcf8580a1f40682fcd85a92e98214f44d588c17ee85890efa06
+PREFLIGHT CHECK reserve OK reserve=32 selected=1 spent_sources=2 leaks=0
+PREFLIGHT OK
+cap.sh: group=3308641 rc=0 sampled_group_peak_rss_kb=60648 max_process_vmhwm_kb=62456 elapsed_s=0.363
+--- plan gate ---
+cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+  ROUTE_SELECTION basis=conclusion class=forward-mont
+  ROUTE_REASON reason=forward-mont-x86 limbs=6 last=304
+  PLAN_ONLY arch=x86 task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT op=tomont out=unwritten
+PLAN_GATE OK task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT arch=x86 op=tomont expected_route=forward-mont observed_route=forward-mont rc=0 answer_written=no workdir_entries=0
+PLAN_GATE_ALL_OK count=1
+cap.sh: group=3309430 rc=0 sampled_group_peak_rss_kb=9824 max_process_vmhwm_kb=6376 elapsed_s=0.069
+plan_gate_diag_rc=0
+--- emission ---
+cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=6 last=304
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/emission2g/answer.txt mode=answer task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT entry=9 last=304 neg=true accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29, 30, 34, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 54, 55, 56, 57, 59, 60, 61, 62, 63, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 77, 78, 79, 80, 81, 83, 84, 85, 86, 87, 91, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 111, 112, 113, 114, 116, 117, 118, 119, 120, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 134, 135, 136, 137, 138, 140, 141, 142, 143, 144, 148, 151, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 168, 169, 170, 171, 173, 174, 175, 176, 177, 179, 180, 181, 182, 183, 185, 186, 187, 188, 189, 191, 192, 193, 194, 195, 197, 198, 199, 200, 201, 205, 208, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 224, 225, 226, 227, 228, 229, 230, 231, 234, 237, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 255, 258, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 277, 279, 281, 283, 285, 287, 288, 293, 294, 295, 296, 297, 298] bytes=822139
+cap.sh: group=3309763 rc=0 sampled_group_peak_rss_kb=6380 max_process_vmhwm_kb=6380 elapsed_s=0.070
+emission_diag_rc=0
+--- cold capture summary ---
+1:cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+3:sealed_clean_capture: RETRY: first transcript shows the bytes_loaded constructor mismatch; rebuilding with X86_MK_CORE_EXEC_RULE
+52:===EXEC CTOR=== ctor=X86_MK_CORE_EXEC_RULE retried=1 attempts=2 manual_switch=0 hand_choice_count=0
+53:===KERNEL ATTEMPT=== attempts=2 final=2 outcome=incomplete hand_choice_count=0
+54:===KERNEL ATTEMPT=== attempt 1 constructor=X86_MK_EXEC_RULE rc=0 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt1.transcript sha256=3ba3a6ff894c455e35dd173186476db778c99976ceab36879627a44edc6be61d failure_class=structural_signature message_bytes=336 message_lines=3
+55:===KERNEL ATTEMPT=== attempt 2 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=None status=unknown reason=kernel-exit-0 switch_kind=automatic_retry automatic_retry=True manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt2.transcript sha256=6164e90d36963cf00e896541c5f19d21090ba43929ed75688438a33807ba194d failure_class=- message_bytes=- message_lines=-
+56:cap.sh: preflight memory available_gb=8 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+22721:===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_ALT_CORRECT conclusion_sha256=4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d
+22722:===COLD_DONE===
+22723:===RESIDUAL===
+22724:===CLOSED===
+22725:===END===
+22726:cap.sh: group=3319964 rc=0 sampled_group_peak_rss_kb=674424 max_process_vmhwm_kb=674424 elapsed_s=120.085
+22727:CheckedVerdict theorem=BIGNUM_TOMONT_P384_ALT_CORRECT conclusion_sha256=4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 answer_sha256=86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 object_sha256=f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+22728:===KERNEL ATTEMPT=== attempts=2 final=2 outcome=checked hand_choice_count=0
+22729:===KERNEL ATTEMPT=== attempt 1 constructor=X86_MK_EXEC_RULE rc=0 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt1.transcript sha256=3ba3a6ff894c455e35dd173186476db778c99976ceab36879627a44edc6be61d failure_class=structural_signature message_bytes=336 message_lines=3
+22730:===KERNEL ATTEMPT=== attempt 2 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=automatic_retry automatic_retry=True manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_sealed_rehearsal/cold2g/run/verdict.attempt2.transcript sha256=6164e90d36963cf00e896541c5f19d21090ba43929ed75688438a33807ba194d failure_class=- message_bytes=- message_lines=-
+22731:sealed_clean_capture: CHECKED: kernel rc=0, adjudicator rc=0
+22732:cap.sh: group=3310191 rc=0 sampled_group_peak_rss_kb=918640 max_process_vmhwm_kb=861732 elapsed_s=222.091
+--- independent adjudicate ---
+CheckedVerdict theorem=BIGNUM_TOMONT_P384_ALT_CORRECT conclusion_sha256=4f9c63a0474f02712beaafa4ddc8764441cb0a14288bc885e024834cab382066 answer_sha256=86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131 object_sha256=f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
+adjudicate_independent_rc=0

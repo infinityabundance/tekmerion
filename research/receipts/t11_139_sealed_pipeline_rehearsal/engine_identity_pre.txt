@@ -1,0 +1,43 @@
+utc=2026-12-27T16:15:59Z
+HEAD=cee0c4a061c31cd5e2cfea7356b6fc7e42ed5a49
+branch=staging
+--- git status --porcelain=v1 --untracked-files=all ---
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_sealed_pipeline_rehearsal/engine_identity_pre.txt
+?? research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt
+--- sha256sum ---
+4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea  research/sealed/frozen.json
+d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f  target/release/emit
+2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163  target/release/emit_x86
+1c58b4fe56a1930338c0139dc5c45737a4c626c9a249608c5c41427b48c5c587  target/debug/adjudicate
+a2578706918d032d6a9ec1877898c539aa83ba26560403f8a96c4d9cc77059a0  target/debug/capture_outcome
+2fb3c85c8bc43dfac6d67d9297af05d8bb7eae516f34bc63ab38ed6a5ec64b18  target/debug/freeze_sealed_engine
+50427a3e2fce74c1452becbd5d7d26b3145ca1f8bf7abaf9e6027ff0278fcac4  target/debug/sealed_preflight
+9448737cc7afbd64bd53ffdfdbc8681024684b1373caee3a1c67096c673625fc  target/debug/sealed_clean_capture
+bf23fd18de7e27bcbf857281c9b60b001511f171f4880535391e2e1fe97ed195  target/debug/sealed_clean_image
+e15b379ee1cb55e3748b4f4b365919104e0471c2f61afbbc307b4e8998e5b5f5  target/debug/sealed_spend_gate
+c7016eee78624ef423596e9811fc34d2fd8d22ef31a518d399745c23637f6214  target/release/guard
+06dbee0ac95c432c7a6bb9c9b5f174589b81696825ad427a3fc5bbdcf5f5f77a  research/sealed/sealed-clean/manifest.x86.json
+672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21  research/sealed/sealed-clean/meta.x86.ml
+becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0  research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt
+f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d  .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o
+ab25daa1cf79d1b709b3ce0b6d783782e73b11f2946e5d4a9e16546ec8b669f0  tools/sealed_capture.sh
+7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c  tools/sealed_jail.sh
+28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17  tools/bridge_cmul.ml
+57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2  tools/bridge_fwd_mont.ml
+a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a  tools/bridge.ml
+--- wc -c ---
+   17985 research/sealed/frozen.json
+ 9435568 target/release/emit
+ 9576552 target/release/emit_x86
+ 5463984 target/debug/adjudicate
+     669 research/receipts/t11_139_sealed_pipeline_rehearsal/statement.txt
+    2240 .bench/s2n-bignum/x86/p384/bignum_tomont_p384_alt.o
+24496998 total
+--- free -g ---
+               total        used        free      shared  buff/cache   available
+Mem:             125         117           2           1           7           8
+Swap:            125         125           0
+--- df ---
+/dev/nvme0n1p1  1.3T  1.1T  138G  90% /mnt/1tb_kingston

@@ -1,0 +1,32 @@
+=== todo_index --root . ===
+todo_index: wrote research/todo-index.json (2173564 B) and research/todo-index.md (1304642 B); total=3685 open=2074 done=1611 active=119 open_backlog=1955 archive=1611
+todo_index_rc=0
+=== receipt_lint research/receipts (final line) ===
+receipt_lint_rc=0
+receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+=== todo_lint --root . ===
+todo_lint: OK TODO.md=98785 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+todo_lint_rc=0
+=== blob sizes > 8 MiB in rehearsal dir ===
+over8MB_count=0
+largest five:
+834628 research/receipts/t11_139_sealed_pipeline_rehearsal/cold_sealed_plugin.ml
+822139 research/receipts/t11_139_sealed_pipeline_rehearsal/emitted_answer_host_compliant_2g.fed
+822139 research/receipts/t11_139_sealed_pipeline_rehearsal/answer_fed_host_compliant_2g.fed
+809960 research/receipts/t11_139_sealed_pipeline_rehearsal/cold_capture_host_compliant_2g.out
+802334 research/receipts/t11_139_sealed_pipeline_rehearsal/cold_verdict_host_compliant_2g.transcript
+=== sizes of touched repository files (excluding this receipt) ===
+  98785 TODO.md
+ 174629 README.md
+ 287357 CHANGELOG.md
+2173564 research/todo-index.json
+1304642 research/todo-index.md
+4038977 total
+=== staged entries (none expected) ===
+=== tracked diff stat ===
+ CHANGELOG.md             | 20 ++++++++++++++++++++
+ README.md                |  2 ++
+ TODO.md                  |  3 ++-
+ research/todo-index.json | 12 +++++++-----
+ research/todo-index.md   |  2 +-
+ 5 files changed, 32 insertions(+), 7 deletions(-)
