@@ -1,0 +1,36 @@
+=== date ===
+2026-12-27T16:06:06Z
+=== git HEAD ===
+67e20f924012d1b5dfab8634c327ec3a1f4d70fd
+=== git branch ===
+staging
+=== git status --short ===
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_final_engine_regression_evidence_measurements/
+?? research/receipts/t11_139_sealed_readiness_classification.md
+?? research/receipts/t11_139_sealed_readiness_classification_measurements/
+=== frozen.json ===
+4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea  research/sealed/frozen.json
+=== engine binaries ===
+d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f  target/release/emit
+2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163  target/release/emit_x86
+=== engine binary sizes ===
+ 9435568 target/release/emit
+ 9576552 target/release/emit_x86
+19012120 total
+=== bridges and csat ===
+28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17  tools/bridge_cmul.ml
+57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2  tools/bridge_fwd_mont.ml
+a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a  tools/bridge.ml
+6b0a728fd42c76fa150f61c8b70de0105de1b88e407a402915b3e3398f2312d1  tools/csat_lib.ml
+=== frozen.json identity fields ===
+schema=sealed-engine-freeze/v2
+manifest_sha256=4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605
+construction_source_count=19
+construction_source_closure_sha256=ff05e56c97cde5b89028b963a3fcb1373edcd14c64decfb8679a0e4f9d8c6bc8
+=== freeze v2 verify ===
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+cap.sh: group=3300101 rc=0 sampled_group_peak_rss_kb=7408 max_process_vmhwm_kb=17660 elapsed_s=0.104
+=== freeze verify rc=0 ===

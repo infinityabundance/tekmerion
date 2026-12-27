@@ -1,0 +1,22 @@
+=== re-emitted outputs (final freeze 4d3458d8, release emit/emit_x86) ===
+tomont_p384.answer	853883	b6e8e8e0e10f898df8f7cc39b380a057be16dc569491162c78c08b967d5093a9
+p384_alt.tactic	822139	86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131
+p256_alt.tactic	821745	e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019
+p256.tactic	821641	194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb
+dev_real_p384.answer	853939	04b1a911c2804da783f7f87db3ff2604c92c9998edac17cfb77b168f2c4ee5de
+x86_p384.answer	821965	8260fc0bc7ed134d4484e5bcfac211745f65ee37c52c8775b6281c428e140910
+p521.answer	853708	be7fee89fe0e4801b4be245d953dffaf460238541dd47f63e4dbfbd492e4e626
+=== byte-identity vs freeze ce512129 outputs ===
+IDENTICAL p384_alt.tactic == p384_alt_emitted.tactic
+IDENTICAL p256_alt.tactic == p256_alt_emitted.tactic
+IDENTICAL p256.tactic == p256_emitted.tactic
+IDENTICAL p384_alt.tactic == observations emitted.answer
+IDENTICAL p256.tactic == observations emitted.answer
+=== expected constants (T11.139.27 receipt) ===
+tomont_p384.answer 853883 b6e8e8e0e10f898df8f7cc39b380a057be16dc569491162c78c08b967d5093a9
+p384_alt.tactic 822139 86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131
+p256_alt.tactic 821745 e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019
+p256.tactic 821641 194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb
+dev_real_p384.answer 853939 04b1a911c2804da783f7f87db3ff2604c92c9998edac17cfb77b168f2c4ee5de
+x86_p384.answer 821965 8260fc0bc7ed134d4484e5bcfac211745f65ee37c52c8775b6281c428e140910
+p521.answer 853708 be7fee89fe0e4801b4be245d953dffaf460238541dd47f63e4dbfbd492e4e626

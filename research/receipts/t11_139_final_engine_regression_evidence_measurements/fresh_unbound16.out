@@ -1,0 +1,276 @@
+=== free -g before ===
+               total        used        free      shared  buff/cache   available
+Mem:             125         114           3           1           8          10
+Swap:            125         125           0
+=== arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT
+cap.sh: group=3271338 rc=2 sampled_group_peak_rss_kb=29644 max_process_vmhwm_kb=14112 elapsed_s=0.217
+cap.sh: group=3271187 rc=1 sampled_group_peak_rss_kb=9456 max_process_vmhwm_kb=6064 elapsed_s=0.367
+rc=1
+=== arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT
+cap.sh: group=3271571 rc=2 sampled_group_peak_rss_kb=29676 max_process_vmhwm_kb=14000 elapsed_s=0.214
+cap.sh: group=3271421 rc=1 sampled_group_peak_rss_kb=9528 max_process_vmhwm_kb=6064 elapsed_s=0.362
+rc=1
+=== arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMBEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT
+cap.sh: group=3271807 rc=2 sampled_group_peak_rss_kb=29068 max_process_vmhwm_kb=13312 elapsed_s=0.218
+cap.sh: group=3271655 rc=1 sampled_group_peak_rss_kb=9512 max_process_vmhwm_kb=6052 elapsed_s=0.365
+rc=1
+=== arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMBEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT
+cap.sh: group=3272039 rc=2 sampled_group_peak_rss_kb=29616 max_process_vmhwm_kb=14060 elapsed_s=0.215
+cap.sh: group=3271888 rc=1 sampled_group_peak_rss_kb=9492 max_process_vmhwm_kb=6092 elapsed_s=0.371
+rc=1
+=== arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMLEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT
+cap.sh: group=3272272 rc=2 sampled_group_peak_rss_kb=29472 max_process_vmhwm_kb=13968 elapsed_s=0.219
+cap.sh: group=3272121 rc=1 sampled_group_peak_rss_kb=9516 max_process_vmhwm_kb=6052 elapsed_s=0.374
+rc=1
+=== arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 289, characters 71-99:
+289 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMLEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT
+cap.sh: group=3272504 rc=2 sampled_group_peak_rss_kb=29580 max_process_vmhwm_kb=14084 elapsed_s=0.217
+cap.sh: group=3272354 rc=1 sampled_group_peak_rss_kb=9436 max_process_vmhwm_kb=6032 elapsed_s=0.365
+rc=1
+=== arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMLEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT
+cap.sh: group=3272737 rc=2 sampled_group_peak_rss_kb=29476 max_process_vmhwm_kb=14008 elapsed_s=0.217
+cap.sh: group=3272586 rc=1 sampled_group_peak_rss_kb=9476 max_process_vmhwm_kb=6072 elapsed_s=0.366
+rc=1
+=== arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT --arch arm --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/arm__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 289, characters 71-99:
+289 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMLEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT
+cap.sh: group=3272969 rc=2 sampled_group_peak_rss_kb=29604 max_process_vmhwm_kb=14108 elapsed_s=0.219
+cap.sh: group=3272819 rc=1 sampled_group_peak_rss_kb=9524 max_process_vmhwm_kb=6060 elapsed_s=0.386
+rc=1
+=== x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT
+cap.sh: group=3273266 rc=2 sampled_group_peak_rss_kb=29548 max_process_vmhwm_kb=14000 elapsed_s=0.221
+cap.sh: group=3273115 rc=1 sampled_group_peak_rss_kb=9488 max_process_vmhwm_kb=6084 elapsed_s=0.370
+rc=1
+=== x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT
+cap.sh: group=3273497 rc=2 sampled_group_peak_rss_kb=29736 max_process_vmhwm_kb=14172 elapsed_s=0.221
+cap.sh: group=3273347 rc=1 sampled_group_peak_rss_kb=9488 max_process_vmhwm_kb=6084 elapsed_s=0.371
+rc=1
+=== x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMBEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT
+cap.sh: group=3273728 rc=2 sampled_group_peak_rss_kb=29552 max_process_vmhwm_kb=13964 elapsed_s=0.217
+cap.sh: group=3273578 rc=1 sampled_group_peak_rss_kb=9444 max_process_vmhwm_kb=6044 elapsed_s=0.364
+rc=1
+=== x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_bigendian_6__BIGNUM_TOBEBYTES_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMBEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMBEBYTES_6_CORRECT
+cap.sh: group=3273960 rc=2 sampled_group_peak_rss_kb=29600 max_process_vmhwm_kb=14136 elapsed_s=0.217
+cap.sh: group=3273810 rc=1 sampled_group_peak_rss_kb=9572 max_process_vmhwm_kb=6112 elapsed_s=0.365
+rc=1
+=== x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_littleendian_4__BIGNUM_LITTLEENDIAN_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMLEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT
+cap.sh: group=3274191 rc=2 sampled_group_peak_rss_kb=19180 max_process_vmhwm_kb=13312 elapsed_s=0.223
+cap.sh: group=3274041 rc=1 sampled_group_peak_rss_kb=9444 max_process_vmhwm_kb=6044 elapsed_s=0.371
+rc=1
+=== x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMLEBYTES_4_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_4_CORRECT
+cap.sh: group=3274420 rc=2 sampled_group_peak_rss_kb=29504 max_process_vmhwm_kb=13904 elapsed_s=0.219
+cap.sh: group=3274270 rc=1 sampled_group_peak_rss_kb=9404 max_process_vmhwm_kb=6044 elapsed_s=0.370
+rc=1
+=== x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 291, characters 71-99:
+291 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMLEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT
+cap.sh: group=3274652 rc=2 sampled_group_peak_rss_kb=29608 max_process_vmhwm_kb=13944 elapsed_s=0.218
+cap.sh: group=3274501 rc=1 sampled_group_peak_rss_kb=9456 max_process_vmhwm_kb=6052 elapsed_s=0.366
+rc=1
+=== x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT ===
+tools/cap.sh --timeout 180 2G -- tools/sealed_capture.sh --task x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT --arch x86 --statement /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/statement.txt --library-dir .bench/xcii34/gen --answer /mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/answer.fed --cap 2G --timeout 60 --workdir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_evidence/unbound/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+library_trust_guard: task=x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT verdict=allow reason=no-preloaded-image-marker library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+sealed: COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=10 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+File "sealed.ml", line 290, characters 71-99:
+290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 48 n`; `pc:num`] BIGNUM_FROMLEBYTES_6_CORRECT) THEN
+                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error: Unbound value BIGNUM_FROMLEBYTES_6_CORRECT
+cap.sh: group=3274884 rc=2 sampled_group_peak_rss_kb=29544 max_process_vmhwm_kb=14136 elapsed_s=0.217
+cap.sh: group=3274733 rc=1 sampled_group_peak_rss_kb=9536 max_process_vmhwm_kb=6072 elapsed_s=0.368
+rc=1

@@ -1,0 +1,76 @@
+=== free -g before ===
+               total        used        free      shared  buff/cache   available
+Mem:             125         113           3           1           8          11
+Swap:            125         125           0
+=== cap=3G ===
+=== 1 arm.bignum_tomont_p384 (emit, answer) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit --task arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --mode answer --out .bench/t11_139_final_evidence/emit/tomont_p384.answer --object .bench/s2n-bignum/arm/p384/bignum_tomont_p384.o --query .bench/t11_138_exp/query_arm.bignum_tomont_p384.txt
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=6 last=201
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/tomont_p384.answer mode=answer task=arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT accumulate=[7, 8, 9, 10, 11, 12, 19, 21, 23, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 40, 42, 45, 46, 47, 48, 49, 51, 53, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 70, 72, 75, 76, 77, 78, 79, 81, 83, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 100, 102, 105, 106, 107, 108, 109, 111, 113, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 130, 132, 135, 136, 137, 138, 139, 141, 143, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 160, 162, 165, 166, 167, 168, 169, 171, 173, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 190, 192, 195, 196, 197, 198] bytes=853883
+cap.sh: group=3259963 rc=0 sampled_group_peak_rss_kb=12852 max_process_vmhwm_kb=12852 elapsed_s=0.535
+rc=0
+=== 2 x86.bignum_tomont_p384_alt (emit_x86, answer/tactic) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit_x86 --task x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT --mode answer --out .bench/t11_139_final_evidence/emit/p384_alt.tactic
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=6 last=304
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/p384_alt.tactic mode=answer task=x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT entry=9 last=304 neg=true accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29, 30, 34, 37, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 54, 55, 56, 57, 59, 60, 61, 62, 63, 65, 66, 67, 68, 69, 71, 72, 73, 74, 75, 77, 78, 79, 80, 81, 83, 84, 85, 86, 87, 91, 94, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 111, 112, 113, 114, 116, 117, 118, 119, 120, 122, 123, 124, 125, 126, 128, 129, 130, 131, 132, 134, 135, 136, 137, 138, 140, 141, 142, 143, 144, 148, 151, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 168, 169, 170, 171, 173, 174, 175, 176, 177, 179, 180, 181, 182, 183, 185, 186, 187, 188, 189, 191, 192, 193, 194, 195, 197, 198, 199, 200, 201, 205, 208, 211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 224, 225, 226, 227, 228, 229, 230, 231, 234, 237, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 255, 258, 261, 262, 263, 264, 265, 266, 267, 268, 269, 270, 271, 272, 277, 279, 281, 283, 285, 287, 288, 293, 294, 295, 296, 297, 298] bytes=822139
+cap.sh: group=3260019 rc=0 sampled_group_peak_rss_kb=71440 max_process_vmhwm_kb=74348 elapsed_s=0.246
+rc=0
+=== 3 x86.bignum_tomont_p256_alt (emit_x86, answer/tactic) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit_x86 --task x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT --mode answer --out .bench/t11_139_final_evidence/emit/p256_alt.tactic
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=4 last=167
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/p256_alt.tactic mode=answer task=x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT entry=8 last=167 neg=false accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 24, 25, 26, 27, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 41, 42, 43, 44, 48, 49, 50, 51, 53, 54, 55, 56, 57, 61, 62, 63, 64, 65, 67, 68, 69, 70, 71, 75, 76, 77, 78, 80, 81, 82, 83, 84, 86, 87, 88, 89, 90, 92, 93, 94, 95, 96, 100, 101, 102, 103, 105, 106, 107, 108, 109, 111, 112, 113, 114, 115, 117, 118, 119, 120, 121, 124, 125, 126, 127, 129, 130, 131, 132, 133, 137, 138, 139, 140, 141, 143, 144, 145, 146, 147, 148, 152, 154, 156, 158, 159] bytes=821745
+cap.sh: group=3260073 rc=0 sampled_group_peak_rss_kb=71912 max_process_vmhwm_kb=74920 elapsed_s=0.218
+rc=0
+=== 4 x86.bignum_tomont_p256 (emit_x86, answer/tactic) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit_x86 --task x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT --mode answer --out .bench/t11_139_final_evidence/emit/p256.tactic
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=4 last=117
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/p256.tactic mode=answer task=x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT entry=8 last=117 neg=false accumulate=[3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 80, 81, 82, 83, 84, 85, 87, 88, 89, 90, 91, 92, 93, 94, 95, 99, 101, 103, 105, 107, 110, 111, 112, 113] bytes=821641
+cap.sh: group=3260126 rc=0 sampled_group_peak_rss_kb=71708 max_process_vmhwm_kb=74572 elapsed_s=0.221
+rc=0
+=== 5 dev_real_p384 (emit, answer) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit --task arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT --op tomont --mode answer --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt --object research/dev-corpus/tomont-real/bignum_tomont_real_p384.o --theorem P_TOMONT_REAL_P384_CORRECT --dev-object-root research/dev-corpus/tomont-real --out .bench/t11_139_final_evidence/emit/dev_real_p384.answer
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=6 last=224
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/dev_real_p384.answer mode=answer task=arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT accumulate=[19, 20, 23, 24, 26, 27, 28, 29, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 110, 111, 112, 113, 115, 116, 119, 120, 122, 123, 124, 125, 126, 127, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 194, 195, 196, 197, 198, 199, 206, 207, 208, 209, 210, 211] bytes=853939
+cap.sh: group=3260179 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.036
+rc=0
+=== 6 x86_p384 (emit_x86, answer) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit_x86 --task x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT --op tomont --mode answer --query research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt --object research/dev-corpus/tomont-real/bignum_tomont_real_x86_p384.o --theorem P_TOMONT_REAL_X86_P384_CORRECT --dev-object-root research/dev-corpus/tomont-real --out .bench/t11_139_final_evidence/emit/x86_p384.answer
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont-x86 limbs=6 last=340
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/x86_p384.answer mode=answer task=x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT entry=10 last=340 neg=false accumulate=[14, 16, 17, 21, 22, 24, 26, 27, 29, 31, 32, 36, 37, 38, 39, 40, 41, 43, 45, 46, 48, 50, 51, 55, 56, 57, 58, 59, 60, 62, 64, 65, 67, 69, 70, 74, 75, 76, 77, 78, 79, 81, 83, 84, 86, 88, 89, 93, 94, 95, 96, 97, 98, 100, 102, 103, 105, 107, 108, 112, 113, 114, 115, 116, 117, 119, 121, 122, 125, 126, 127, 128, 136, 138, 139, 141, 143, 144, 145, 150, 151, 153, 155, 156, 158, 160, 161, 163, 165, 166, 167, 172, 173, 174, 175, 176, 177, 179, 181, 182, 184, 186, 187, 189, 191, 192, 193, 198, 199, 200, 201, 202, 203, 205, 207, 208, 210, 212, 213, 214, 219, 220, 221, 222, 224, 226, 227, 228, 233, 234, 239, 242, 245, 248, 251, 254, 256, 261, 263, 264, 265, 275, 277, 278, 279, 289, 291, 292, 293, 303, 305, 306, 307, 317, 319, 320, 321, 331, 333, 334, 335] bytes=821965
+cap.sh: group=3260220 rc=0 sampled_group_peak_rss_kb=10272 max_process_vmhwm_kb=10900 elapsed_s=0.043
+rc=0
+=== 7 p521 (emit, answer) ===
+tools/cap.sh --timeout 120 3G -- target/release/emit --task arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT --op tomont --mode answer --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt --object research/dev-corpus/tomont-real/bignum_tomont_real_p521.o --theorem P_TOMONT_REAL_P521_CORRECT --dev-object-root research/dev-corpus/tomont-real --out .bench/t11_139_final_evidence/emit/p521.answer
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=9 last=167
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351
+wrote .bench/t11_139_final_evidence/emit/p521.answer mode=answer task=arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT accumulate=[18, 19, 22, 23, 25, 26, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 45, 46, 47, 48, 49, 50, 53, 54, 55, 56, 57, 58, 61, 62, 63, 64, 65, 66, 69, 70, 71, 72, 73, 74, 77, 78, 79, 80, 81, 82, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 109, 114, 119, 124, 129, 134, 139, 144, 149] bytes=853708
+cap.sh: group=3260272 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.031
+rc=0
+=== sizes and sha256 ===
+tomont_p384.answer	853883	b6e8e8e0e10f898df8f7cc39b380a057be16dc569491162c78c08b967d5093a9
+p384_alt.tactic	822139	86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131
+p256_alt.tactic	821745	e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019
+p256.tactic	821641	194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb
+dev_real_p384.answer	853939	04b1a911c2804da783f7f87db3ff2604c92c9998edac17cfb77b168f2c4ee5de
+x86_p384.answer	821965	8260fc0bc7ed134d4484e5bcfac211745f65ee37c52c8775b6281c428e140910
+p521.answer	853708	be7fee89fe0e4801b4be245d953dffaf460238541dd47f63e4dbfbd492e4e626

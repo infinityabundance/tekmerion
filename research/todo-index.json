@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 121,
-    "archive": 1609,
+    "active": 119,
+    "archive": 1611,
     "blocked": 100,
-    "done": 1609,
+    "done": 1611,
     "in_progress": 222,
-    "open": 2076,
+    "open": 2074,
     "open_backlog": 1955,
-    "todo": 1754,
+    "todo": 1752,
     "total": 3685
   },
   "duplicate_ids": [
@@ -14074,17 +14074,19 @@
       "title": "(P0) Freeze completeness.** Extend freeze machinery to bind the complete transitive source dependency closure actually loaded by proof construction, effective inference configur..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.26",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_sealed_readiness_classification.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Sealed-readiness failure classification.** Classify all 96 self-test failures by relevance (mathematical validity/construction; freeze identity/reproducibility; evaluation/..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Sealed-readiness failure classification.** Classify all 96 self-test failures by five assurance categories; resolve first four; document rest. **Done:** all 96 mapped once..."
     },
     {
       "acceptance_present": false,
@@ -14161,17 +14163,19 @@
       "title": "(P1) Test-authority separation.** Implement authority split (immutable 279 manifest, live 283 ledger, fixture manifest, config registry, deterministic generation); remove circul..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.31",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_final_engine_regression_evidence.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Final-engine regression evidence (no engine edits).** Confirm all 89 changed accepted emissions retain valid kernel evidence (fresh verification where required); on final f..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Final-engine regression evidence (no engine edits).** Confirm 89 changed accepted emissions retain valid kernel evidence; re-emit seven tomont answers on freeze `4d3458d8`..."
     },
     {
       "acceptance_present": true,
