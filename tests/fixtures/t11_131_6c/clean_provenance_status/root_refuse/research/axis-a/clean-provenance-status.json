@@ -166,7 +166,7 @@
     "required_strict_admission_eligible": true
   },
   "schema": "tekmerion.clean-provenance-status.v1",
-  "scope": "Separate third headline over the 279 official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the 279/898 historical accepted ledger, the 246 strict self-contained accepted (+33 pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified.",
+  "scope": "Separate third headline over the 3 official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the 3/4 historical accepted ledger, the 2 strict self-contained accepted (+1 pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified.",
   "separate_from_official_coverage": true,
   "separate_from_strict_self_containment": true,
   "sources": [

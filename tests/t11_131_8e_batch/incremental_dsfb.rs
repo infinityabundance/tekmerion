@@ -195,7 +195,7 @@ fn rust_unit_tests_pass() {
     assert!(
         result
             .stdout
-            .contains("test result: ok. 13 passed; 0 failed"),
+            .contains("test result: ok. 18 passed; 0 failed"),
         "{}",
         result.stdout
     );

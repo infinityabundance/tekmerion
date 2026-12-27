@@ -1042,17 +1042,80 @@ fn montmul_classifier_helpers_and_committed_outputs_match_python() {
     use tekmerion::tools::csv;
     use tekmerion::tools::montmul_classify::{self as mc, Paths, Variant, CSV_COLUMNS, SCOPE_OPS};
     let repo = repo_root();
+    // The committed XCII.694/XCII.712 outputs are historical experiment results
+    // bound to the immutable 80-row unsupported scope captured at experiment
+    // time. That population comes from a pinned manifest, never from the live
+    // ledger (which later admitted two of those rows).
+    let manifest_text =
+        fs::read_to_string(repo.join("tests/fixtures/t11_131_7h/montmul_classifier_scope.json"))
+            .unwrap();
+    let manifest = parse_json(&manifest_text);
+    let historical_tasks: Vec<String> = manifest
+        .get("tasks")
+        .and_then(J::as_arr)
+        .expect("historical scope manifest tasks")
+        .iter()
+        .map(|v| v.as_str().expect("task id").to_string())
+        .collect();
+    assert_eq!(historical_tasks.len(), 80);
+    let mut sorted_tasks = historical_tasks.clone();
+    sorted_tasks.sort();
+    assert_eq!(historical_tasks, sorted_tasks, "manifest task order");
+    assert_eq!(
+        historical_tasks.iter().collect::<BTreeSet<_>>().len(),
+        80,
+        "manifest task ids must be unique"
+    );
+    // Independent tamper pin: the fixture manifest bytes are fixed by this
+    // digest (computed over newline-joined sorted task ids).
+    assert_eq!(
+        sha256::hex(format!("{}\n", historical_tasks.join("\n")).as_bytes()),
+        "d3292e21cde2de3858a0ecb48377e2be7605947dfe167a73adf49ad84daf44e1"
+    );
+    let historical_scope: BTreeSet<String> = historical_tasks.into_iter().collect();
+
+    // Live scope is derived from the coverage ledger authority for cross-check
+    // only: every historical task is still in the ledger, and the difference
+    // between the historical and live scope is exactly the set of historical
+    // tasks the ledger now records as official_accepted.
     let coverage_text = fs::read_to_string(repo.join("research/axis-a/coverage.csv")).unwrap();
     let coverage_rows = csv::parse_dicts(&coverage_text).unwrap();
-    let coverage_scope: BTreeSet<String> = coverage_rows
+    let coverage_status: BTreeMap<String, String> = coverage_rows
         .iter()
-        .filter(|row| {
-            SCOPE_OPS.contains(&row.get("op").map(|s| s.as_str()).unwrap_or(""))
-                && row.get("status").map(|s| s.as_str()).unwrap_or("") != "official_accepted"
+        .filter(|row| SCOPE_OPS.contains(&row.get("op").map(|s| s.as_str()).unwrap_or("")))
+        .map(|row| {
+            (
+                row.get("task").cloned().unwrap_or_default(),
+                row.get("status").cloned().unwrap_or_default(),
+            )
         })
-        .map(|row| row.get("task").cloned().unwrap_or_default())
         .collect();
-    assert_eq!(coverage_scope.len(), 80);
+    for task in &historical_scope {
+        assert!(
+            coverage_status.contains_key(task),
+            "historical scope task {task} missing from live coverage ledger"
+        );
+    }
+    let live_scope: BTreeSet<String> = coverage_status
+        .iter()
+        .filter(|(_, status)| status.as_str() != "official_accepted")
+        .map(|(task, _)| task.clone())
+        .collect();
+    let admitted_from_historical: BTreeSet<String> = coverage_status
+        .iter()
+        .filter(|(task, status)| {
+            historical_scope.contains(*task) && status.as_str() == "official_accepted"
+        })
+        .map(|(task, _)| task.clone())
+        .collect();
+    let expected_live: BTreeSet<String> = historical_scope
+        .difference(&admitted_from_historical)
+        .cloned()
+        .collect();
+    assert_eq!(
+        live_scope, expected_live,
+        "live unsupported scope must equal the historical scope minus admitted tasks"
+    );
     for variant in [Variant::Xcii694, Variant::Xcii712] {
         let tag = variant.experiment().to_lowercase().replace('.', "");
         let fx = fixture_json(&format!("{tag}_classifier.json"));
@@ -1092,8 +1155,8 @@ fn montmul_classifier_helpers_and_committed_outputs_match_python() {
         assert_eq!(tasks, sorted_tasks, "{tag} task order");
         assert_eq!(
             tasks.iter().cloned().collect::<BTreeSet<_>>(),
-            coverage_scope,
-            "{tag} scope set"
+            historical_scope,
+            "{tag} historical scope set"
         );
         let outcome = doc.get("outcome").and_then(J::as_str).unwrap();
         let scope = doc.get("scope").unwrap();

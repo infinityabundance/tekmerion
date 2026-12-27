@@ -614,7 +614,13 @@ pub fn verify_observation(
             pv_repr_opt(verdict.and_then(|v| v.get("status")))
         ));
     }
-    if verdict.and_then(|v| v.get_str("theorem")) != Some(theorem) {
+    // Legacy and current observation writers record the theorem suffix in
+    // `verdict.theorem`; four T11.139.14 admission-lifecycle records wrote the
+    // full task id there (the kernel transcript line and all cryptographic
+    // identities carry the theorem suffix and are checked separately below).
+    // Accept exactly those two spellings, never an unrelated theorem.
+    let verdict_theorem = verdict.and_then(|v| v.get_str("theorem"));
+    if verdict_theorem != Some(theorem) && verdict_theorem != Some(task) {
         problems.push(format!(
             "verdict-theorem:{}",
             pv_repr_opt(verdict.and_then(|v| v.get("theorem")))

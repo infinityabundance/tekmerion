@@ -368,7 +368,11 @@ fn run_bin(
 #[test]
 fn cli_timeout_preempts_long_certificate_and_pause_resume_reuses_no_partial_state() {
     let dir = temp_dir("cli-timeout");
-    let (path, bytes) = write_large_certificate(&dir, 120_000);
+    // The native LRAT replay stage is fast (~116 ms for 120k added RUP steps on
+    // the reference host), which makes a 120 ms budget borderline. Use enough
+    // steps that the stage reliably outlasts the budget while remaining well
+    // inside the bounded wall-time assertion.
+    let (path, bytes) = write_large_certificate(&dir, 600_000);
     let state = dir.join("state-timeout");
     let started = Instant::now();
     let (code, stdout, stderr) = run_bin(

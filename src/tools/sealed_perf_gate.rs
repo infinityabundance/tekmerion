@@ -1189,18 +1189,38 @@ pub fn check_permitted_dependencies(root: &Path, base_ref: &str, candidate: &J) 
             });
         let mut path_refs: Vec<J> = Vec::new();
         let mut bad_uses: Vec<String> = Vec::new();
-        let allowed_roots = [
-            "std",
-            "core",
-            "alloc",
-            "crate",
-            "self",
-            "super",
-            "exact_int",
-        ];
+        let standard_roots = ["std", "core", "alloc", "crate", "self", "super"];
         for rel in &optional_sources {
             let src_path = root.join(rel);
             let text = fs::read_to_string(&src_path).map_err(|e| format!("{e}"))?;
+            // A source may `use` its own local modules (declared `mod name;` in
+            // the same file, with any `#[path]` verified above to exist inside
+            // the repository). This is the authoritative declaration in the
+            // candidate source itself, not a hand-maintained external list.
+            let mut allowed_roots: BTreeSet<String> = standard_roots
+                .iter()
+                .map(|root| (*root).to_string())
+                .collect();
+            for line in text.lines() {
+                let mut trimmed = line.trim_start();
+                if let Some(rest) = trimmed.strip_prefix("pub") {
+                    trimmed = rest.trim_start();
+                    if let Some(rest) = trimmed.strip_prefix("(crate)") {
+                        trimmed = rest.trim_start();
+                    } else if let Some(rest) = trimmed.strip_prefix("(super)") {
+                        trimmed = rest.trim_start();
+                    }
+                }
+                if let Some(rest) = trimmed.strip_prefix("mod ") {
+                    let name: String = rest
+                        .chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                        .collect();
+                    if !name.is_empty() && rest[name.len()..].trim_start().starts_with(';') {
+                        allowed_roots.insert(name);
+                    }
+                }
+            }
             let mut search_from = 0usize;
             while let Some(pos) = text[search_from..].find("#[path") {
                 let start = search_from + pos;
@@ -1236,7 +1256,7 @@ pub fn check_permitted_dependencies(root: &Path, base_ref: &str, candidate: &J) 
                         .chars()
                         .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
                         .collect();
-                    if !name.is_empty() && !allowed_roots.contains(&name.as_str()) {
+                    if !name.is_empty() && !allowed_roots.contains(&name) {
                         bad_uses.push(format!("use:{rel}:{name}"));
                     }
                 }

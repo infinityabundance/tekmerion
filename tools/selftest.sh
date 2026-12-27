@@ -165,6 +165,26 @@ if [ "${SELFTEST_SKIP_HEAVY:-0}" = "1" ]; then
   printf 'SKIP: cargo run --bin mutate (run as its own CI job)\n'
   printf 'SKIP: cargo run --bin mutate_lifecycle (run as its own CI job)\n'
 else
+  # T11.139.24: the mutation harnesses intentionally rewrite two tracked
+  # report files (mutation-report.json, lifecycle-report.json).  Save them
+  # before section 6b so one harness run cannot dirty the working tree or
+  # contaminate section 7's baseline `cargo test` (which reads the tracked
+  # mutation report), and restore them afterwards.
+  tracked_reports_backup="$tmp/tracked-reports"
+  mkdir -p "$tracked_reports_backup"
+  saved_reports=""
+  for rel in mutation-report.json lifecycle-report.json; do
+    if [ -f "$rel" ]; then
+      cp "$rel" "$tracked_reports_backup/$rel"
+      saved_reports="$saved_reports $rel"
+    fi
+  done
+  restore_tracked_reports() {
+    for rel in $saved_reports; do
+      cp "$tracked_reports_backup/$rel" "$rel"
+    done
+  }
+
   section "6/7a existing Rust suite (cargo test --offline)"
   if cargo test --offline; then
     printf 'OK: cargo test --offline passed\n'
@@ -178,6 +198,7 @@ else
   else
     fail "cargo run --bin mutate failed"
   fi
+  restore_tracked_reports
 
   section "7/7 lifecycle mutation harness (cargo run --bin mutate_lifecycle)"
   if cargo run --offline --quiet --bin mutate_lifecycle; then
@@ -185,6 +206,7 @@ else
   else
     fail "cargo run --bin mutate_lifecycle failed"
   fi
+  restore_tracked_reports
 fi
 
 # ---------------------------------------------------------------------------

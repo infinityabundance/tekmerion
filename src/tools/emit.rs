@@ -38844,7 +38844,15 @@ fn parse_output_memory_operand(text: &str, arm: bool) -> Option<OutputMemoryOper
     if arm {
         let mut parts = inner.split(',').map(str::trim);
         let base_token = parts.next()?;
-        let (canonical, _) = derive::canonical_register(base_token)?;
+        // AArch64 `sp`/`wsp` name register 31 and are valid memory bases even
+        // though they are not general-purpose registers in derive's canonical
+        // register table.  They are never a C_ARGUMENTS result pointer, so
+        // keeping them out of the tracked pointer map is exact, not a guess.
+        let (canonical, _) = match derive::canonical_register(base_token) {
+            Some(value) => value,
+            None if matches!(base_token.trim(), "sp" | "wsp") => ("x31".to_string(), 64),
+            None => return None,
+        };
         base = Some(canonical);
         for part in parts {
             if part.is_empty() {

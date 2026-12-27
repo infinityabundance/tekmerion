@@ -21,7 +21,7 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 | `cmul_real_private_witnesses_checked` | 2/2 | 1.000000 | [0.342380, 1.000000] | `deterministic-subset` |
 | `answer_self_containment` | 250/283 | 0.883392 | [0.840762, 0.915753] | `census` |
 | `evidence_record_completeness` | 250/283 | 0.883392 | [0.840762, 0.915753] | `census` |
-| `self_containment_replay_overall` | 246/279 | 0.881720 | [0.838545, 0.914527] | `census` |
+| `self_containment_replay_overall` | 250/283 | 0.883392 | [0.840762, 0.915753] | `census` |
 | `self_containment_replay_subset` | 8/11 | 0.727273 | [0.434355, 0.902539] | `deterministic-subset` |
 | `coverage_official_accepted` | 283/898 | 0.315145 | [0.285601, 0.346263] | `census` |
 | `coverage_arm_accepted` | 129/463 | 0.278618 | [0.239731, 0.321148] | `census` |
@@ -139,9 +139,9 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 ### `self_containment_replay_overall` — Self-containment replay matrix overall pass
 
-- Rate: **246/279** = 0.881720; 95% Wilson CI **[0.838545, 0.914527]** (z=1.95996398454).
+- Rate: **250/283** = 0.883392; 95% Wilson CI **[0.840762, 0.915753]** (z=1.95996398454).
 - Kind: `census`.
-- Scope: All 279 accepted rows in the deterministic self-containment replay matrix: 246 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 268 rows are explicitly evidence-derived.
+- Scope: All 283 accepted rows in the deterministic self-containment replay matrix: 250 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 272 rows are explicitly evidence-derived.
 - Sources:
   - `research/axis-a/self-containment-replay.json`; field summary.overall_pass_rows / summary.accepted_rows (summary.overall_fail_rows=33)
 - Notes: Matrix overall count; only the 11-row replay subset is freshly re-executed.
@@ -150,10 +150,10 @@ Generated deterministically by `tools/rate_confidence_report.py` from committed 
 
 - Rate: **8/11** = 0.727273; 95% Wilson CI **[0.434355, 0.902539]** (z=1.95996398454).
 - Kind: `deterministic-subset`.
-- Scope: Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 268 rows are evidence-derived, not freshly replayed.
+- Scope: Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 272 rows are evidence-derived, not freshly replayed.
 - Sources:
   - `research/axis-a/self-containment-replay.json`; field summary.replay_verified_pass_rows / summary.replay_verified_rows (summary.replay_verified_fail_rows=3)
-- Notes: Bounded subset selected for re-execution, not a random sample of all 279 rows.
+- Notes: Bounded subset selected for re-execution, not a random sample of all 283 rows.
 
 ### `coverage_official_accepted` — Official-accepted coverage rows
 

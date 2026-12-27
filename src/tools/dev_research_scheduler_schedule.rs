@@ -214,6 +214,83 @@ pub fn read_coverage(path: &Path) -> Result<Vec<J>, Refusal> {
     Ok(rows)
 }
 
+/// Deterministically regenerate the per-op and per-family aggregate CSVs from
+/// the single coverage ledger (`coverage.csv`). These files are derived
+/// cross-checks, never authorities: the generator recomputes every count from
+/// the ledger and writes rows in byte-sorted key order.
+///
+/// Output format matches the committed aggregates:
+///   op,total,accepted,superseded,unsupported
+///   family,total,accepted,superseded,unsupported
+pub fn write_derived_aggregates(
+    coverage: &Path,
+    by_op: &Path,
+    by_family: &Path,
+) -> Result<(), Refusal> {
+    let rows = read_coverage(coverage)?;
+    let mut op_counts: BTreeMap<String, [i64; 4]> = BTreeMap::new();
+    let mut family_counts: BTreeMap<String, [i64; 4]> = BTreeMap::new();
+    for row in &rows {
+        let op = get_str(row, "op");
+        let family = get_str(row, "family");
+        for key in [&op, &family] {
+            if key.contains([',', '"', '\n', '\r']) {
+                return refusal(format!(
+                    "coverage key cannot be written without CSV quoting: {}",
+                    py_repr(key)
+                ));
+            }
+        }
+        let status = get_str(row, "status");
+        let slot = match status.as_str() {
+            "official_accepted" => 1usize,
+            "superseded" => 2,
+            UNSUPPORTED => 3,
+            other => {
+                return refusal(format!(
+                    "unknown coverage status {} in {} — refusing to drop it from the derived aggregates",
+                    py_repr(other),
+                    coverage.display()
+                ));
+            }
+        };
+        for counts in [
+            op_counts.entry(op.clone()).or_insert([0; 4]),
+            family_counts.entry(family.clone()).or_insert([0; 4]),
+        ] {
+            counts[0] += 1;
+            counts[slot] += 1;
+        }
+    }
+    let render = |header: &str, counts: &BTreeMap<String, [i64; 4]>| -> String {
+        let mut text = format!("{header}\n");
+        for (key, c) in counts {
+            text.push_str(&format!("{key},{},{},{},{}\n", c[0], c[1], c[2], c[3]));
+        }
+        text
+    };
+    if let Some(parent) = by_op.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Some(parent) = by_family.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    fs::write(
+        by_op,
+        render("op,total,accepted,superseded,unsupported", &op_counts),
+    )
+    .map_err(|error| Refusal(format!("cannot write {}: {error}", by_op.display())))?;
+    fs::write(
+        by_family,
+        render(
+            "family,total,accepted,superseded,unsupported",
+            &family_counts,
+        ),
+    )
+    .map_err(|error| Refusal(format!("cannot write {}: {error}", by_family.display())))?;
+    Ok(())
+}
+
 fn read_counts_csv(
     path: &Path,
     key: &str,
@@ -4122,6 +4199,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut sealed_refusals = DEFAULT_SEALED_REFUSALS.to_string();
     let mut refusal_graph_out = DEFAULT_REFUSAL_GRAPH_OUT.to_string();
     let mut refusal_graph_markdown = DEFAULT_REFUSAL_GRAPH_MARKDOWN.to_string();
+    let mut write_aggregates = false;
     let mut index = 0usize;
     while index < argv.len() {
         let token = argv[index].clone();
@@ -4204,6 +4282,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
             },
             "--refusal-graph" => refusal_graph_flag = true,
             "--refusal-only" => refusal_only = true,
+            "--write-derived-aggregates" => write_aggregates = true,
             "--refusal-capabilities" => match value("--refusal-capabilities", &mut index) {
                 Ok(v) => refusal_capabilities = v,
                 Err(c) => return c,
@@ -4230,6 +4309,24 @@ pub fn run_cli(argv: &[String]) -> i32 {
             }
         }
         index += 1;
+    }
+    if write_aggregates {
+        return match write_derived_aggregates(
+            Path::new(&coverage),
+            Path::new(&by_op),
+            Path::new(&by_family),
+        ) {
+            Ok(()) => {
+                println!(
+                    "schedule: wrote derived aggregates {by_op} and {by_family} from {coverage}"
+                );
+                0
+            }
+            Err(error) => {
+                eprintln!("schedule: refused: {error}");
+                2
+            }
+        };
     }
     let mut command_parts = vec!["dev/research_scheduler/schedule.py".to_string()];
     command_parts.extend(argv.iter().cloned());

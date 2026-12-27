@@ -80,6 +80,25 @@ fn bool_field(value: &Json, key: &str) -> Option<bool> {
     value.get(key).and_then(Json::as_bool)
 }
 
+/// Live bound-derivation blocked-obligation count from the committed frontier
+/// report (283/615 ledger derived; not a duplicated literal).
+fn frontier_blocked() -> u64 {
+    let frontier = json::parse(
+        &fs::read(repo_root().join("research/axis-a/coverage-frontier.json"))
+            .expect("coverage-frontier.json"),
+    )
+    .expect("coverage-frontier.json parses");
+    frontier
+        .get("capability_dependency_graph")
+        .and_then(|graph| graph.get("capability_nodes"))
+        .and_then(Json::as_array)
+        .unwrap()
+        .iter()
+        .find(|node| string_field(node, "id") == Some("bound_derivation"))
+        .and_then(|node| u64_field(node, "direct_blocked_obligations"))
+        .expect("coverage-frontier bound_derivation direct_blocked_obligations")
+}
+
 fn u64_field(value: &Json, key: &str) -> Option<u64> {
     value.get(key).and_then(Json::as_u64)
 }
@@ -126,9 +145,84 @@ fn sample(duration_ms: f64, input_bytes: u64, success: bool, recorded: u64) -> S
     }
 }
 
+fn clean_diff_git_fixture() -> PathBuf {
+    let fixture = temp_dir("diff-clean");
+    let cert_bytes = fs::read(repo_root().join("tests/fixtures/native/add_comm_8.cert")).unwrap();
+    fs::create_dir_all(fixture.join("tests/fixtures/native")).unwrap();
+    fs::write(
+        fixture.join("tests/fixtures/native/demo_a.cert"),
+        &cert_bytes,
+    )
+    .unwrap();
+    let cert_b = fs::read(repo_root().join("tests/fixtures/native/sub_add_64.cert")).unwrap();
+    fs::write(fixture.join("tests/fixtures/native/demo_b.cert"), &cert_b).unwrap();
+    write_fixture(
+        &fixture.join("research/axis-a/coverage.csv"),
+        "\"task\",\"arch\",\"op\",\"family\",\"status\",\"solver\",\"provenance\",\"construction\"\n\
+         \"arm.bignum_add.BIGNUM_ADD_CORRECT\",\"arm\",\"add\",\"\",\"official_accepted\",\"solver-free\",\"structural\",\"generated:a\"\n\
+         \"arm.bignum_double.BIGNUM_DOUBLE_CORRECT\",\"arm\",\"double\",\"\",\"unsupported\",\"\",\"\",\"\"\n",
+    );
+    write_fixture(
+        &fixture.join("research/axis-a/coverage-summary.json"),
+        "{\"total\":2,\"official_accepted\":1,\"unsupported\":1}\n",
+    );
+    write_fixture(
+        &fixture.join("research/axis-a/capability-dependency-graph.json"),
+        "{\"edges\":[{\"from\":\"semantic_decoding\",\"to\":\"arithmetic_recognition\"}]}\n",
+    );
+    write_fixture(
+        &fixture.join("research/assumptions.json"),
+        "{\"entries\":[{\"id\":\"A1\",\"class\":\"mathematical\",\"meaning\":\"m1\",\"provenance\":\"p1\",\"scope\":\"s1\",\"justification\":\"j1\",\"invalidation\":\"i1\"}]}\n",
+    );
+    write_fixture(
+        &fixture.join("research/evidence/stable/MANIFEST.json"),
+        "{\"schema\":\"tekmerion.evidence-bundle/1\",\"task\":\"arm.bignum_add.BIGNUM_ADD_CORRECT\",\"files\":[]}\n",
+    );
+    write_fixture(
+        &fixture.join("research/evidence/demo/MANIFEST.json"),
+        "{\"schema\":\"tekmerion.evidence-bundle/1\",\"task\":\"arm.bignum_double.BIGNUM_DOUBLE_CORRECT\",\"files\":[{\"name\":\"README.md\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"bytes\":3}]}\n",
+    );
+    write_fixture(&fixture.join("research/evidence/demo/README.md"), "old");
+    write_fixture(
+        &fixture.join("research/failures/events/ev.json"),
+        "{\"record_class\":\"observation\",\"cost\":{\"memory_bytes\":100}}\n",
+    );
+    git(&fixture, &["init", "-q"]);
+    git(&fixture, &["add", "-A"]);
+    git(
+        &fixture,
+        &[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "--no-verify",
+            "-q",
+            "-m",
+            "fixture",
+        ],
+    );
+    fixture
+}
+
 #[test]
 fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
-    let first = run(&["diff", "--against", "HEAD", "--json"]);
+    // Use an isolated committed fixture repository so the check is about the
+    // diff tool's clean-tree behaviour, not about whether the developer tree
+    // has uncommitted work in progress.
+    let fixture = clean_diff_git_fixture();
+    let fixture_s = fixture.to_str().unwrap().to_string();
+    let run_diff = |args: &[&str]| -> Output {
+        let mut full: Vec<&str> = vec!["--repo", fixture_s.as_str()];
+        full.extend_from_slice(args);
+        run(&full)
+    };
+    let first = run_diff(&["diff", "--against", "HEAD", "--json"]);
     assert_eq!(first.code, 0, "stderr: {}", first.stderr);
     let doc = parse_json(&first.stdout);
     validate_schema("schemas/tekmerion.evidence-diff.v1.json", &doc);
@@ -164,20 +258,20 @@ fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
     );
 
     // Deterministic repeated output.
-    let second = run(&["diff", "--against", "HEAD", "--json"]);
+    let second = run_diff(&["diff", "--against", "HEAD", "--json"]);
     assert_eq!(first.code, second.code);
     assert_eq!(first.stdout, second.stdout);
 
     // Human output stays bounded and descriptive.
-    let human = run(&["diff", "--against", "HEAD", "--format", "human"]);
+    let human = run_diff(&["diff", "--against", "HEAD", "--format", "human"]);
     assert_eq!(human.code, 0, "stderr: {}", human.stderr);
     assert!(human.stdout.contains("evidence diff against HEAD"));
 
     // Token controls: --summary, --fields, --max-output-bytes.
-    let summary = run(&["diff", "--against", "HEAD", "--json", "--summary"]);
+    let summary = run_diff(&["diff", "--against", "HEAD", "--json", "--summary"]);
     assert_eq!(summary.code, 0, "stderr: {}", summary.stderr);
     assert!(summary.stdout.len() < first.stdout.len());
-    let fields = run(&[
+    let fields = run_diff(&[
         "diff",
         "--against",
         "HEAD",
@@ -190,7 +284,7 @@ fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
     assert_eq!(bool_field(&fields_doc, "no_changes"), Some(true));
     assert!(fields_doc.get("resolved_ref").is_some());
     assert!(fields_doc.get("new_obligations").is_none());
-    let bad_fields = run(&[
+    let bad_fields = run_diff(&[
         "diff",
         "--against",
         "HEAD",
@@ -199,7 +293,7 @@ fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
         "not_a_field",
     ]);
     assert_eq!(bad_fields.code, 2);
-    let bounded = run(&[
+    let bounded = run_diff(&[
         "diff",
         "--against",
         "HEAD",
@@ -212,7 +306,7 @@ fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
     assert_eq!(bool_field(&bounded_doc, "truncated"), Some(true));
 
     // Unknown ref fails closed (not-found, exit 3).
-    let unknown = run(&["diff", "--against", "no-such-ref-xyz", "--json"]);
+    let unknown = run_diff(&["diff", "--against", "no-such-ref-xyz", "--json"]);
     assert_eq!(unknown.code, 3);
     assert_eq!(
         string_field(&parse_json(&unknown.stdout), "code"),
@@ -233,6 +327,7 @@ fn t11_133_9_diff_against_head_working_tree_no_diff_and_fail_closed() {
     let err = parse_json(&non_git.stdout);
     assert_eq!(string_field(&err, "code"), Some("refused"));
     let _ = fs::remove_dir_all(&empty);
+    let _ = fs::remove_dir_all(&fixture);
 }
 
 #[test]
@@ -498,7 +593,7 @@ fn t11_133_9_impact_reports_established_and_predicted_consequences() {
         Some(false)
     );
     let tasks = doc.get("dependents").unwrap().get("tasks").unwrap();
-    assert!(u64_field(tasks, "count").unwrap_or(0) >= 614);
+    assert_eq!(u64_field(tasks, "count"), Some(frontier_blocked()));
     assert_eq!(string_field(tasks, "label"), Some("predicted"));
     assert_eq!(
         bool_field(doc.get("additional_relationships").unwrap(), "available"),
@@ -768,7 +863,7 @@ fn t11_133_9_coverage_grouping_and_opportunities_are_real_deterministic_and_boun
     );
     assert_eq!(
         u64_field(&items[0], "direct_blocked_obligations"),
-        Some(614)
+        Some(frontier_blocked())
     );
     let second = run(&["coverage", "--opportunities", "--json"]);
     assert_eq!(opp.stdout, second.stdout);

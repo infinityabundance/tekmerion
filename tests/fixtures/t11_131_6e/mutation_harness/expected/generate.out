@@ -251,7 +251,7 @@
     "source_path": "tests/fixtures/t11_131_6e/mutation_harness/root/source.S",
     "source_sha256": "9f0dcbf55c31105ac0a715601de8d2ea3002e013f67fecc7dbdc61243b2f527c",
     "statement_path": "tests/fixtures/t11_131_6e/mutation_harness/root/query.txt",
-    "statement_sha256": "e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+    "statement_sha256": "db166966c4c27caafab5479bbf6ecc016a211d8a18f381e076a90bf0ec494d85",
     "task": "arm.demo.DEMO_CORRECT"
   },
   "schema": "tekmerion.mutation-harness/v1",

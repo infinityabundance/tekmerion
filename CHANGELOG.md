@@ -7,6 +7,33 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.24/30 test-failure repair and test-authority separation (2026-12-27;
+receipt `research/receipts/t11_139_test_failure_repair.md`): all 96 pre-existing
+failures in the no-fail-fast suite are cleared and authority expectations are
+separated. The full `cargo test --offline --no-fail-fast` records **4707 passed,
+0 failed, 9 ignored across 567 test-result targets** under
+`tools/cap_cargo.sh --timeout 3600 16G` (1348.4 s, 9,448,004 KB sampled group
+peak); the complete unskipped `tools/selftest.sh` prints `SELF-TEST PASSED` under
+`tools/cap.sh --timeout 10800 16G` (3607.7 s, 11,068,680 KB sampled group peak).
+The two blocking `--lib` failures are fixed: `TEKMERION_PROP_TRACE` is in the
+authoritative `ENV_VARS`/`ALL_ENV_VARS` registry, and the coverage filter reads
+`research/axis-a/coverage-summary.json` (`by_arch.x86.accepted`) rather than a
+hardcoded literal. Historical 279-row gate/manifest and receipts remain bound
+to 279; live 283 admission coverage is read from the validated ledger; the
+historical Montgomery classifier scope is pinned in
+`tests/fixtures/t11_131_7h/montmul_classifier_scope.json` and cross-checked
+against `coverage.csv`; generated reports/fixtures were refreshed with native
+tools (template provenance, self-containment replay 250/283 overall, coverage
+frontier, marginal cost/lifecycle/memory ledger/performance/dashboard,
+math-dependency metrics, port matrices, native experiment reports). Section 6b
+`mutate` still writes 16 `INVALID_MUTANT` because its scratch copy excludes
+`research/` (pre-existing harness defect, also disclosed in
+`t11_139_full_selftest_validation.md`); `tools/selftest.sh` now preserves and
+restores the tracked `mutation-report.json`/`lifecycle-report.json` around the
+harness sections, and `mutate_lifecycle`'s finite suite timeout was raised from
+900 s to 2400 s for the heavier suite (lifecycle 5/5 killed, parser score
+16/16). Full details and the 96-row classification are in the receipt.
+
 T11.139.16 compliant full self-test validation (2026-12-27; receipt
 `research/receipts/t11_139_full_selftest_validation.md`): `tools/selftest.sh` now
 defaults its Cargo invocations to no debug info, one build/test job, one test

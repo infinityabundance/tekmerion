@@ -20,7 +20,11 @@ use std::time::Duration;
 
 const FILES: [&str; 2] = ["src/lib.rs", "src/wire.rs"];
 const OPEN: &[u8] = b"fault(";
-const TEST_TIMEOUT: Duration = Duration::from_secs(900);
+// T11.139.24: the full test suite now runs longer than the historical 900 s
+// bound on this host (the no-fail-fast suite alone is ~950 s single-threaded,
+// plus the `fault-injection` feature rebuild).  Keep a finite bound but leave
+// headroom for the baseline suite; a genuine hang still times out and fails.
+const TEST_TIMEOUT: Duration = Duration::from_secs(2400);
 const REPORT: &str = "lifecycle-report.json";
 const PARSER_REPORT: &str = "mutation-report.json";
 

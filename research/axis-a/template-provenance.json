@@ -3999,8 +3999,8 @@
       "unresolved": 2
     },
     "row_unmatched_lock_relation_counts": {
-      "pre-lock": 171,
-      "unknown": 2
+      "post-lock": 2,
+      "pre-lock": 171
     },
     "templates_pre_lock_unknown": [
       "src/tools/arith_derive/exit_frame.rs::PRODUCT_BRIDGE_LEMMA",

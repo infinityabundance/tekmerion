@@ -6,17 +6,17 @@
     {
       "target": "tests/fixtures/t11_131_2a/failure_store_verify.txt",
       "source": "tests/fixtures/t11_136_7_refresh_sources/failure_store_verify.txt",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the PROVENANCE_DRIFT current digest for src/tools/emit.rs in the recorded `failure_store --root research/failures verify` stdout after the emitter source changed; event provenance and drift count stayed unchanged."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30: refresh the PROVENANCE_DRIFT current digest for src/tools/emit.rs in the recorded `failure_store --root research/failures verify` stdout after the emitter source changed; event provenance and the single drift record stayed unchanged."
     },
     {
       "target": "tests/fixtures/t11_131_2b/generation_ed.csv",
       "source": "tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the `evidence_dimensions --historical-audit` CSV after emitter/evidence source changes moved the recorded current-source digests in each row; header, row set and schema stayed unchanged (466 lines replaced)."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30: refresh the native `evidence_dimensions --historical-audit` CSV over the current 283-row ledger and construction records; header, row set (284 lines) and schema stayed unchanged."
     },
     {
       "target": "tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt",
       "source": "tests/fixtures/t11_136_7_refresh_sources/expected_script_sha256.txt",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the expected SHA-256 of the benchmark script assembly after script-building source changed; the fixture records the new parity hash c1363cf6c8bd919402f617bdb6ac916bcb56923a3d6df6f00cc30bb24796f473."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30: refresh the expected SHA-256 of the benchmark script assembly after script-building source changed; the fixture records the native parity hash 48023024be9f2bcbcdc32dfde94fb68df75556fe17a8f713d0772070cc47b8d1."
     },
     {
       "target": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json",
@@ -26,7 +26,7 @@
     {
       "target": "tests/fixtures/t11_131_7h/xcii708_report.json",
       "source": "tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67: refresh the XCII.708 report fixture byte/line counts for src/tools/emit.rs and arith_derive after added modules changed the measured code sizes; report semantics and sources were unchanged."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30: regenerate the XCII.708 report fixture via the native experiment_xcii708_report tool after measured source sizes/records changed; report semantics and sources were unchanged."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",

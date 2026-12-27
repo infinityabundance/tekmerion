@@ -6,11 +6,15 @@
   arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT statement: unknown path-unrecorded
   arm.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT statement: unknown path-unrecorded
   arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT statement: unknown path-unrecorded
+  arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT certificate: no digest-mismatch:recorded=ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76:actual=8409b5d95818738c323010dd81453ae305ff566612f62637e2ba021270a2e23e
   arm.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT statement: unknown path-unrecorded
   arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT statement: unknown path-unrecorded
+  arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT certificate: no digest-mismatch:recorded=c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9:actual=2feffd26d84de72036b5fd842e9b137905ae84665acffce64fc067cfb520c77e
   arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT statement: unknown path-unrecorded
+  arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT certificate: no digest-mismatch:recorded=cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741:actual=5cb71a1f6b4851a44c729819a4f3b44306b10364f5282a9cacba3ec84e9171ae
   arm.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT statement: unknown path-unrecorded
   arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT statement: unknown path-unrecorded
+  arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT certificate: no digest-mismatch:recorded=704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d:actual=c4d809800aa4dcbe2c77c508d8ffe2c01fb27789e20e3e9b320430b3911aeaea
   arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT statement: unknown path-unrecorded
   arm.bignum_cld.BIGNUM_CLD_CORRECT statement: unknown path-unrecorded
   arm.bignum_clz.BIGNUM_CLZ_CORRECT statement: unknown path-unrecorded
@@ -43,10 +47,14 @@
   arm.bignum_le.BIGNUM_LE_CORRECT statement: unknown path-unrecorded
   arm.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT statement: unknown path-unrecorded
   arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT statement: unknown path-unrecorded
+  arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT certificate: no digest-mismatch:recorded=86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be:actual=d12d11e919330e995f34f133b175d3a144a35d2f0b21fc29d49f2cc748c42c84
   arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT statement: unknown path-unrecorded
+  arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT certificate: no digest-mismatch:recorded=21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804:actual=520d21c750a04a4a0d8ed9b2607a7ba63e46fc00360b3db98a50729c201c4efd
   arm.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT statement: unknown path-unrecorded
   arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT statement: unknown path-unrecorded
+  arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT certificate: no digest-mismatch:recorded=63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd:actual=03a6f6821639b871588e1f9a4f379fb87e20167b1587c4729dcf7920c7c6f8bb
   arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT statement: unknown path-unrecorded
+  arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT certificate: no digest-mismatch:recorded=88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39:actual=6f70272561f6e402eefbc4c582c8117207dc7c6cf5c702de2c2ba980d14d756a
   arm.bignum_lt.BIGNUM_LT_CORRECT statement: unknown path-unrecorded
   arm.bignum_madd.BIGNUM_MADD_CORRECT statement: unknown path-unrecorded
   arm.bignum_mod_m25519_4.BIGNUM_MOD_M25519_4_CORRECT statement: unknown path-unrecorded
@@ -135,11 +143,15 @@
   x86.bignum_add_p521.BIGNUM_ADD_P521_CORRECT statement: unknown path-unrecorded
   x86.bignum_add_sm2.BIGNUM_ADD_SM2_CORRECT statement: unknown path-unrecorded
   x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT statement: unknown path-unrecorded
+  x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT certificate: no digest-mismatch:recorded=ad2453981b78538d6782e53cdb2922ae11fed50be68ff5049c44ebe835912a76:actual=b7857c23a74a43e58259e3cacc9d03b8c7f1703f0a0200ffb32fd694c7dbb164
   x86.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT statement: unknown path-unrecorded
   x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT statement: unknown path-unrecorded
+  x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT certificate: no digest-mismatch:recorded=c0d14f2360f7be4bf840e052e896bed3b6a72eab063b5b4c26e5c46ac9daa3d9:actual=1608afb992ee3b9d46aa8f82f56b1677eba8e445bcfa6472ba2d92155a2000f9
   x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT statement: unknown path-unrecorded
+  x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT certificate: no digest-mismatch:recorded=cf545752f08a4ebf2cb90f6e3e1ba41082f2af8260f8065bf3df43fa80aa5741:actual=e1feaa8874fb60b2566f6025e3a59d962753357676883456f83c0a9566a09f25
   x86.bignum_bigendian_6.BIGNUM_FROMBEBYTES_6_CORRECT statement: unknown path-unrecorded
   x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT statement: unknown path-unrecorded
+  x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT certificate: no digest-mismatch:recorded=704777d95ae02a1f68cbc6f70b4a0183e330010f406eab9eb324559d032f058d:actual=8fa17d2d3ef2f57f0e748520f18cf723c18057dc9b6706ac11bdc411016c0017
   x86.bignum_bitsize.BIGNUM_BITSIZE_CORRECT statement: unknown path-unrecorded
   x86.bignum_cld.BIGNUM_CLD_CORRECT statement: unknown path-unrecorded
   x86.bignum_clz.BIGNUM_CLZ_CORRECT statement: unknown path-unrecorded
@@ -180,10 +192,14 @@
   x86.bignum_le.BIGNUM_LE_WINDOWS_CORRECT statement: unknown path-unrecorded
   x86.bignum_littleendian_4.BIGNUM_FROMLEBYTES_4_CORRECT statement: unknown path-unrecorded
   x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT statement: unknown path-unrecorded
+  x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT certificate: no digest-mismatch:recorded=86621364a0d397a2213092e7c72e5f3359fccb414d69e809bb0a21ca8e73a3be:actual=cd4c6373c3f6005e7318453896b439b5e452765a2e6f5ba1b9f043110e8567aa
   x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT statement: unknown path-unrecorded
+  x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT certificate: no digest-mismatch:recorded=21562d9290083ae325189d8416993c2fc318d5d1619d2993d1e36b4920458804:actual=777c13180c1670a2265aee8a933325445830fa05f6c4dcca9a44802ff5098aaa
   x86.bignum_littleendian_6.BIGNUM_FROMLEBYTES_6_CORRECT statement: unknown path-unrecorded
   x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT statement: unknown path-unrecorded
+  x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT certificate: no digest-mismatch:recorded=63000d1eb80f9831a7840499b4a93aacb78ea5dd3ceb7a2638ed119d24345efd:actual=3af2f458420b891dfce8f9d270afbe74e8693b7d16646562ca48261e685052ff
   x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT statement: unknown path-unrecorded
+  x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT certificate: no digest-mismatch:recorded=88dd0a609bf1042661bb95b23a273f9ce8b21f527ffe31c0eb369d21aa83cc39:actual=eb412c0e345654b29ae0707d5308af0702d1e50e0976c5ac9de5055969691839
   x86.bignum_lt.BIGNUM_LT_CORRECT statement: unknown path-unrecorded
   x86.bignum_lt.BIGNUM_LT_WINDOWS_CORRECT statement: unknown path-unrecorded
   x86.bignum_madd.BIGNUM_MADD_CORRECT statement: unknown path-unrecorded
@@ -277,8 +293,12 @@
   x86.word_min.WORD_MIN_CORRECT statement: unknown path-unrecorded
   x86.word_negmodinv.WORD_NEGMODINV_CORRECT statement: unknown path-unrecorded
   x86.word_popcount.WORD_POPCOUNT_CORRECT statement: unknown path-unrecorded
-rows 279
-authenticity_artifact: yes=279 no=0 unknown=0
-authenticity_statement: yes=0 no=0 unknown=279
-authenticity_certificate: yes=279 no=0 unknown=0
-authenticity: yes=0 no=0 unknown=279
+  arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT statement: unknown path-unrecorded
+  x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT statement: unknown path-unrecorded
+  x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT statement: unknown path-unrecorded
+  x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT statement: unknown path-unrecorded
+rows 283
+authenticity_artifact: yes=283 no=0 unknown=0
+authenticity_statement: yes=0 no=0 unknown=283
+authenticity_certificate: yes=267 no=16 unknown=0
+authenticity: yes=0 no=16 unknown=267

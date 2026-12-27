@@ -40,12 +40,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use tekmerion::tools::csv;
 use tekmerion::tools::guard;
 use tekmerion::tools::json::{self, Json};
 use tekmerion::tools::sha256;
 
 const AUDIT: &str = "research/receipts/xcii22-provenance-audit.json";
 const REPLAY: &str = "research/receipts/xcii25-dependency-closed-replay.json";
+const ADMISSION_TRANSACTION: &str = "research/receipts/t11_138_admission_transaction.json";
+const OFFICIAL_EVAL_DIR: &str = "research/receipts/t11_139_official_eval";
+const HISTORICAL_AUDIT_ACCEPTED: usize = 279;
 
 const LIVE_ENV: &str = "TEKMERION_XCII30_LIVE";
 const DUMP_ENV: &str = "TEKMERION_XCII30_DUMP";
@@ -95,28 +99,36 @@ fn replay_evidence_names_the_current_audit_identities() {
     let audit = read_doc(AUDIT);
     let replay = read_doc(REPLAY);
 
+    // Authority 1: the historical XCII.22 provenance audit is an immutable
+    // 279-row manifest of accepted answer identities.
     let audit_hashes = task_hashes(&audit, "tasks", AUDIT);
-    let replay_hashes = task_hashes(&replay, "rows", REPLAY);
-
     assert_eq!(
         audit_hashes.len(),
-        replay_hashes.len(),
-        "{REPLAY}: replay set must name every accepted answer in {AUDIT}"
+        HISTORICAL_AUDIT_ACCEPTED,
+        "{AUDIT}: historical accepted-identity audit must hold 279 rows"
     );
-
+    // Authority 2: the dependency-closed replay is append-only and now covers
+    // the audit rows plus sanctioned admitted rows.
+    let replay_hashes = task_hashes(&replay, "rows", REPLAY);
     let audit_map: BTreeMap<_, _> = audit_hashes.into_iter().collect();
     let replay_map: BTreeMap<_, _> = replay_hashes.into_iter().collect();
 
-    let audit_ids: BTreeSet<_> = audit_map.keys().collect();
-    let replay_ids: BTreeSet<_> = replay_map.keys().collect();
-    assert_eq!(
-        replay_ids, audit_ids,
-        "the replay set must EQUAL the audit set (every accepted answer replayed)"
+    assert!(
+        replay_map.len() >= audit_map.len(),
+        "{REPLAY}: replay set must name every accepted answer in {AUDIT}"
+    );
+    let missing: Vec<&String> = audit_map
+        .keys()
+        .filter(|task| !replay_map.contains_key(*task))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "{REPLAY}: replay set is missing audit task(s): {missing:?}"
     );
 
     let mut drift = Vec::new();
-    for (task, replay_hash) in &replay_map {
-        let audit_hash = &audit_map[task];
+    for (task, audit_hash) in &audit_map {
+        let replay_hash = &replay_map[task];
         if replay_hash != audit_hash {
             drift.push(format!(
                 "{task}: replay answer_sha256 {replay_hash} != audit {audit_hash}"
@@ -128,6 +140,105 @@ fn replay_evidence_names_the_current_audit_identities() {
         "stale replay evidence (answer identities rebind):\n{}",
         drift.join("\n")
     );
+
+    // Rows beyond the historical audit are NOT ignored: they must equal the
+    // sanctioned admission transaction's task set and be corroborated by three
+    // independent authorities (the coverage ledger, the isolated official
+    // evaluator receipt, and the committed observation answer bytes).
+    let extra_tasks: BTreeSet<String> = replay_map
+        .keys()
+        .filter(|task| !audit_map.contains_key(*task))
+        .cloned()
+        .collect();
+    let transaction = read_doc(ADMISSION_TRANSACTION);
+    let transaction_tasks: BTreeSet<String> = transaction
+        .get("tasks")
+        .and_then(Json::as_array)
+        .unwrap_or_else(|| panic!("{ADMISSION_TRANSACTION}: missing tasks array"))
+        .iter()
+        .map(|entry| {
+            entry
+                .get("task")
+                .and_then(Json::as_str)
+                .unwrap_or_else(|| panic!("{ADMISSION_TRANSACTION}: task entry without task id"))
+                .to_string()
+        })
+        .collect();
+    assert_eq!(
+        extra_tasks, transaction_tasks,
+        "replay rows outside the historical audit must be exactly the sanctioned admission transaction tasks"
+    );
+
+    let coverage_text = fs::read_to_string(repo().join("research/axis-a/coverage.csv"))
+        .expect("coverage.csv readable");
+    let coverage_rows = csv::parse_dicts(&coverage_text).expect("coverage.csv parses");
+    let coverage_status: BTreeMap<String, String> = coverage_rows
+        .iter()
+        .map(|row| {
+            (
+                row.get("task").cloned().unwrap_or_default(),
+                row.get("status").cloned().unwrap_or_default(),
+            )
+        })
+        .collect();
+    let replay_rows = replay
+        .get("rows")
+        .and_then(Json::as_array)
+        .expect("replay rows");
+    for task in &extra_tasks {
+        assert_eq!(
+            coverage_status.get(task).map(String::as_str),
+            Some("official_accepted"),
+            "{task}: extra replay task must be official_accepted in the live ledger"
+        );
+        let row = replay_rows
+            .iter()
+            .find(|row| row.get("task").and_then(Json::as_str) == Some(task.as_str()))
+            .unwrap_or_else(|| panic!("{task}: replay row missing"));
+        assert_eq!(
+            row.get("identity").and_then(Json::as_str),
+            Some("sealed-capture-admission"),
+            "{task}: extra replay row must carry the sealed-capture-admission identity"
+        );
+        let admission_receipt = row
+            .get("admission_receipt")
+            .and_then(Json::as_str)
+            .unwrap_or_else(|| panic!("{task}: missing admission_receipt"));
+        assert!(
+            repo().join(admission_receipt).is_file(),
+            "{task}: admission receipt {admission_receipt} must exist"
+        );
+        let slug = task.replace('.', "__");
+        let receipt_rel = format!("{OFFICIAL_EVAL_DIR}/{slug}.json");
+        let receipt = read_doc(&receipt_rel);
+        assert_eq!(
+            receipt.get("task").and_then(Json::as_str),
+            Some(task.as_str()),
+            "{receipt_rel}: task"
+        );
+        assert_eq!(receipt.get("verdict").and_then(Json::as_str), Some("OK"));
+        assert_eq!(receipt.get("rc").and_then(Json::as_i64), Some(0));
+        let receipt_answer = receipt
+            .get("answer")
+            .and_then(|answer| answer.get("sha256"))
+            .and_then(Json::as_str)
+            .unwrap_or_else(|| panic!("{receipt_rel}: answer sha256 missing"));
+        assert_eq!(
+            receipt_answer, replay_map[task],
+            "{task}: replay answer_sha256 must match the isolated official evaluator receipt"
+        );
+        let answer_fed = repo()
+            .join("research/axis-a/observations")
+            .join(&slug)
+            .join("answer.fed");
+        let answer_fed_bytes = fs::read(&answer_fed)
+            .unwrap_or_else(|error| panic!("{}: {error}", answer_fed.display()));
+        assert_eq!(
+            sha256::hex(&answer_fed_bytes),
+            replay_map[task],
+            "{task}: replay answer_sha256 must match the committed observation answer.fed"
+        );
+    }
 }
 
 fn split_task(task: &str) -> Option<(String, String, String)> {

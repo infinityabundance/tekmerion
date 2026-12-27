@@ -15,6 +15,8 @@
 use std::fs;
 use std::path::PathBuf;
 
+use tekmerion::tools::json::{self, Json};
+
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
@@ -184,67 +186,12 @@ fn readme_ledger_counts_equal_coverage_csv() {
     );
 }
 
-/// The slice after `:"key":`, skipping string occurrences that are not keys.
-fn json_value<'a>(text: &'a str, key: &str) -> &'a str {
-    let needle = format!("\"{key}\"");
-    let mut start = 0usize;
-    while let Some(rel) = text[start..].find(&needle) {
-        let idx = start + rel + needle.len();
-        let rest = text[idx..].trim_start();
-        if let Some(rest) = rest.strip_prefix(':') {
-            return rest.trim_start();
-        }
-        start = idx;
+/// Non-negative integer member of a parsed JSON object.
+fn json_usize(value: &Json, key: &str) -> usize {
+    match value.get(key) {
+        Some(Json::Num(n)) if *n >= 0.0 && n.fract() == 0.0 => *n as usize,
+        _ => panic!("JSON key {key:?} is not an integer"),
     }
-    panic!("JSON has no key {key:?}");
-}
-
-/// Parse the object body of JSON key `key` (a minimal `{...}` brace matcher;
-/// the ledger has no nested strings in object bodies that matter here).
-fn json_object<'a>(text: &'a str, key: &str) -> &'a str {
-    let rest = json_value(text, key);
-    assert!(rest.starts_with('{'), "JSON key {key:?} is not an object");
-    let open = text.len() - rest.len();
-
-    let mut depth = 0usize;
-    let mut in_string = false;
-    let mut escaped = false;
-    for (off, ch) in text[open..].char_indices() {
-        if in_string {
-            if escaped {
-                escaped = false;
-            } else if ch == '\\' {
-                escaped = true;
-            } else if ch == '"' {
-                in_string = false;
-            }
-            continue;
-        }
-        match ch {
-            '"' => in_string = true,
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    let end = open + off;
-                    return &text[open + 1..end];
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("unterminated JSON object for key {key:?}");
-}
-
-/// Parse the non-negative integer value of JSON key `key`.
-fn json_usize(text: &str, key: &str) -> usize {
-    let rest = json_value(text, key);
-    let end = rest
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(rest.len());
-    rest[..end]
-        .parse()
-        .unwrap_or_else(|_| panic!("JSON key {key:?} is not an integer"))
 }
 
 /// The `(accepted, tasks)` cells of one architecture row in the README table.
@@ -300,11 +247,12 @@ fn accepted_with(column: &str, value: &str) -> usize {
 
 #[test]
 fn readme_coverage_ledger_matches_summary_and_csv() {
-    let summary = fs::read_to_string(repo().join("research/axis-a/coverage-summary.json"))
+    let summary_text = fs::read_to_string(repo().join("research/axis-a/coverage-summary.json"))
         .expect("coverage-summary.json");
-    let by_arch = json_object(&summary, "by_arch");
-    let arm_obj = json_object(by_arch, "arm");
-    let x86_obj = json_object(by_arch, "x86");
+    let summary = json::parse(summary_text.as_bytes()).expect("coverage-summary.json parses");
+    let by_arch = summary.get("by_arch").expect("by_arch");
+    let arm_obj = by_arch.get("arm").expect("by_arch.arm");
+    let x86_obj = by_arch.get("x86").expect("by_arch.x86");
     let arm_accepted = json_usize(arm_obj, "accepted");
     let x86_accepted = json_usize(x86_obj, "accepted");
     let arm_total = json_usize(&summary, "arm");
@@ -332,8 +280,8 @@ fn readme_coverage_ledger_matches_summary_and_csv() {
         "by_arch accepted split must sum to official_accepted"
     );
 
-    let provenance = json_object(&summary, "provenance");
-    let construction = json_object(&summary, "construction");
+    let provenance = summary.get("provenance").expect("provenance");
+    let construction = summary.get("construction").expect("construction");
     let structural = json_usize(provenance, "structural");
     let ported = json_usize(provenance, "ported");
     let mixed = json_usize(provenance, "mixed");

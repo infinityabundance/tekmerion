@@ -82,7 +82,7 @@ Refusal demonstrations:
 
 Check: `ok`; refusals: `0`.
 
-`src/tools/emit.rs`: lines `45115`, bytes `2058647`, raw string blocks `213` (`447199` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
+`src/tools/emit.rs`: lines `46497`, bytes `2114486`, raw string blocks `214` (`447345` B), opaque proof-string blocks `82` (`385893` B), `macro_rules!` `0`.
 
 | dedicated module | lines | bytes | raw blocks | proof blocks | proof bytes | pub const &str | macro_rules |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -95,7 +95,7 @@ Check: `ok`; refusals: `0`.
 | `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |
 
-All `arith_derive` files: `63` files, `85416` lines, `3369247` bytes, proof-string blocks `8`.
+All `arith_derive` files: `63` files, `86414` lines, `3411138` bytes, proof-string blocks `8`.
 
 ## Sources and digests
 

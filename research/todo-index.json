@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 121,
-    "archive": 1603,
+    "active": 119,
+    "archive": 1605,
     "blocked": 100,
-    "done": 1603,
+    "done": 1605,
     "in_progress": 222,
-    "open": 2076,
+    "open": 2074,
     "open_backlog": 1955,
-    "todo": 1754,
+    "todo": 1752,
     "total": 3679
   },
   "duplicate_ids": [
@@ -14043,17 +14043,19 @@
       "title": "(P1) CMUL closure allocation correction.** Replace/guard unbounded `INT_ARITH_TAC` closure attempts in `tools/bridge_cmul.ml` with sound bounded linear certificates; no split-li..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.24",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_test_failure_repair.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Self-test failure-drift repair + test-authority separation.** Clear the 96 failures in `t11_139_full_selftest_validation.md`: separate 279-row manifest, 283 ledger, version..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Self-test failure-drift repair + test-authority separation.** Clear the 96 failures in `t11_139_full_selftest_validation.md` without weakening assertions; separate 279-row..."
     },
     {
       "acceptance_present": true,
@@ -14137,16 +14139,18 @@
     },
     {
       "acceptance_present": false,
-      "group": "TODO.md",
+      "group": "T11.139",
       "id": "T11.139.30",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_test_failure_repair.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Test-authority separation.** Implement the authority split: immutable 279-row manifest, live 283 admission ledger, versioned fixture manifest, config registry, deterministi..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Test-authority separation.** Implement authority split (immutable 279 manifest, live 283 ledger, fixture manifest, config registry, deterministic generation); remove circul..."
     },
     {
       "acceptance_present": true,

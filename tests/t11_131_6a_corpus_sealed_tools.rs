@@ -709,9 +709,14 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
         None,
     );
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
+    // T11.136 sealed-clean image repair changed the committed sealed-clean
+    // image inputs (manifest.arm.json/meta.arm.ml; frozen digest 3dd9b87d… →
+    // 53c2fc99…) so the reserve3 preregistration digest moved from the
+    // historical 740e1a2e… value. Historical receipts keep 740e1a2e…; the
+    // reserve2 digest above is unchanged.
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 740e1a2ee85c9d26fe7884d346ccc2fee1a284e2108a38838edd7e2ede7e4513\n"
+        "preregistration_sha256 4d0a381a3023dfe3a1ebecdff31d52a58b786434291c622e6f2d19bca151840c\n"
     );
 
     let tmp = temp_dir("prereg-missing");

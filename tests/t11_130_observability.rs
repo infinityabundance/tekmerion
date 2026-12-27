@@ -1406,12 +1406,27 @@ fn t11_130_8_9_coverage_explain_doctor_capabilities_completion_config_stats() {
     );
     assert_eq!(filtered.code, 0);
     let doc = parse_json_line(&filtered.stdout);
+    // Live official coverage authority: the committed summary JSON.
+    let summary = json::parse(
+        &fs::read(repo_root().join("research/axis-a/coverage-summary.json"))
+            .expect("coverage-summary.json"),
+    )
+    .expect("coverage-summary.json parses");
+    let expected_x86 = summary
+        .get("by_arch")
+        .and_then(|by_arch| by_arch.get("x86"))
+        .and_then(|x86| x86.get("accepted"))
+        .and_then(|v| match v {
+            Json::Num(n) => Some(*n as u64),
+            _ => None,
+        })
+        .expect("coverage-summary.json by_arch.x86.accepted");
     assert_eq!(
         doc.get("matched").and_then(|v| match v {
             Json::Num(n) => Some(*n as u64),
             _ => None,
         }),
-        Some(151)
+        Some(expected_x86)
     );
 
     let unsupported_facet = run(

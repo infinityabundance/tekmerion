@@ -756,9 +756,13 @@ fn test_clean_provenance_exact_counts_and_third_headline() {
     assert_eq!(c.get_i64("official_accepted_rows"), Some(283));
     assert_eq!(c.get_i64("strict_self_contained_accepted"), Some(250));
     assert_eq!(c.get_i64("strict_pending_repair"), Some(33));
-    assert_eq!(c.get_i64("post_lock_rows_exact_boundary"), Some(3));
+    // The committed template-provenance rows now resolve the T11.139.14
+    // construction-receipt commit for four additional post-lock rows, so the
+    // exact-boundary post-lock population is the committed rows' post-lock set
+    // (7 rows: 1 included clean row + 6 excluded rows).
+    assert_eq!(c.get_i64("post_lock_rows_exact_boundary"), Some(7));
     assert_eq!(c.get_i64("included_rows"), Some(1));
-    assert_eq!(c.get_i64("excluded_post_lock_rows"), Some(2));
+    assert_eq!(c.get_i64("excluded_post_lock_rows"), Some(6));
     assert_eq!(c.get_i64("unmatched_rows_classified"), Some(171));
     assert_eq!(c.get_i64("unmatched_rows_unresolved"), Some(2));
     assert_eq!(report.get_str("schema"), Some(cps::SCHEMA));
@@ -835,8 +839,12 @@ fn test_clean_provenance_included_row_and_exclusions() {
         .map(|row| (row.get_str("task").unwrap(), row))
         .collect();
     let expected: BTreeSet<&str> = [
+        "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
         "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
         "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+        "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+        "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+        "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
     ]
     .into_iter()
     .collect();
@@ -963,7 +971,7 @@ fn test_clean_provenance_fail_closed_on_missing_or_malformed_inputs() {
             .get("counts")
             .unwrap()
             .get_i64("excluded_post_lock_rows"),
-        Some(3)
+        Some(7)
     );
 }
 

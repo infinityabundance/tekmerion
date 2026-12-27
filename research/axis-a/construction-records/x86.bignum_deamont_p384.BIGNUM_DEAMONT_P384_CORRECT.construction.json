@@ -47,7 +47,7 @@
     {
       "kind": "other",
       "path": "src/tools/emit.rs",
-      "sha256": "056fb452803b46c35acf1d9a614a21d39f051e2ad8c230e8b246739216081a0e",
+      "sha256": "1b4f37939213a31a148c83d0d35d03ae1904934b2ae7154a26fadb22a569e354",
       "role": "the general decoded x86 Montgomery-reduction constructor including the XCII.681 unguarded mask/carry and conditional-select closes (no task-id or modulus-literal branch)"
     },
     {
@@ -277,7 +277,7 @@
   "template_provenance": {
     "schema": "tekmerion.template-provenance-tag/1",
     "map": "research/axis-a/template-provenance.json",
-    "map_sha256": "71f9d9dc65624bd5c25985b7b9db4746d8d02a9fcd3df7f713070a5113358105",
+    "map_sha256": "c39a8424a3b19c841396fb92f772ba5e02f46edc4fd440d28e5e807b9f94130e",
     "templates": [
       {
         "id": "emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS",

@@ -2,7 +2,7 @@
 
 Deterministic output of `tools/clean_provenance_status.py --write`; do not hand-edit.
 
-This is a **separate third headline** over the 279 official accepted rows. It is not the 279/898 historical accepted count, not the 246 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
+This is a **separate third headline** over the 3 official accepted rows. It is not the 3/898 historical accepted count, not the 2 strict self-contained accepted (+1 pending repair) status, and not an independent-construction claim.
 
 - headline: **1 post-lock clean-provenance self-contained accepted row(s) (demo.a.CLEAN)**
 - rule id: `post-lock-clean-provenance-self-contained-accepted`

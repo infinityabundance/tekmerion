@@ -64,9 +64,10 @@ const EXPECTED_ALLOWED: &[(&str, usize, FailOpenKind)] = &[
     // attempt ledger and constructor-switch accounting) inserted the default
     // constructor tracking above it, shifting the site from 537 to 553; T11.131.8a
     // then replaced the Python tool callers with native binaries, removing 15
-    // lines above this handler and shifting it from 553 to 538; the site and
-    // its reason are unchanged.
-    ("tools/sealed_capture.sh", 538, FailOpenKind::SilentCatch),
+    // lines above this handler and shifting it from 553 to 538; T11.139.15
+    // (launch-level interpreter masking documentation and guard lines) shifted
+    // it from 538 to 549; the site and its reason are unchanged.
+    ("tools/sealed_capture.sh", 549, FailOpenKind::SilentCatch),
 ];
 
 fn root() -> PathBuf {

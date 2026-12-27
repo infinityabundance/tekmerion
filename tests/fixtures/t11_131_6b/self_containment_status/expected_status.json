@@ -3,14 +3,14 @@
  "allowlist_sha256": "fe7a25195d2c5cc79acec911d837c9b069b7c2f3d4ec5ef3e552fe27a127bbd5",
  "coverage_mutated": false,
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "969250990bdb43012f8a4b6e18a4fa83f646d5872e44a42f1ec047fd7a1d841c",
+ "coverage_sha256": "0a7a4c506206c2015ab8a86dc8538d0ae48606c73561ab839faf6294f154fc46",
  "dimension": "strict_self_containment_admission",
  "expected_classes": {
-  "official_accepted_rows": 279,
+  "official_accepted_rows": 283,
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 246
+  "self_contained_accepted": 250
  },
- "note": "Separate strict admission dimension. The official coverage ledger remains 279/898 and no coverage cell is modified by this report.",
+ "note": "Separate strict admission dimension. The official coverage ledger remains 283/898 and no coverage cell is modified by this report.",
  "rows": [
   {
    "answer_path": "answers/arm.t000.T000_CORRECT.answer",
@@ -3425,19 +3425,67 @@
    "unbound_identifiers": [
     "unbound_3"
    ]
+  },
+  {
+   "answer_path": "answers/arm.t279.T279_CORRECT.answer",
+   "answer_sha256": "4c666775a5118d781601ac30d5df2cea833c5a4462a258fb44c1b7936768f0d1",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "queries/arm.t279.T279_CORRECT.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.t279.T279_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
+   "answer_path": "answers/arm.t280.T280_CORRECT.answer",
+   "answer_sha256": "9e97829d3fe5cd0a2a45b0e11a24a9b178e284e286eb3e4b1f45a299cc5209bb",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "queries/arm.t280.T280_CORRECT.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.t280.T280_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
+   "answer_path": "answers/arm.t281.T281_CORRECT.answer",
+   "answer_sha256": "7729698edf6650a80c4bcd63cd0fe6b93f098c4aac12f7ce1dcef9cc65ae5d79",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "queries/arm.t281.T281_CORRECT.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.t281.T281_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
+   "answer_path": "answers/arm.t282.T282_CORRECT.answer",
+   "answer_sha256": "46d439c8b45fbf784cc230c38c412c743df3d19c56250544edbaed2e2a1bf063",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "queries/arm.t282.T282_CORRECT.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.t282.T282_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
   }
  ],
  "scanner_report_path": "research/axis-a/answer-self-containment.json",
- "scanner_report_sha256": "1fef68eceaf8a316a4fda1f9f811bf38e50e0d0057795739862bffb6d7f58d43",
+ "scanner_report_sha256": "4fb11dee49193d856d4cedd25d1afba440b7137b57da493ec32c5ce415c2493f",
  "schema": "tekmerion.self-containment-admission-status.v1",
  "separate_from_official_coverage": true,
  "summary": {
   "distinct_unbound_identifiers": 5,
-  "official_accepted_rows": 279,
+  "official_accepted_rows": 283,
   "official_coverage": {
-   "headline": "279/280",
-   "official_accepted_rows": 279,
-   "total_rows": 280
+   "headline": "283/284",
+   "official_accepted_rows": 283,
+   "total_rows": 284
   },
   "pending_repair_tasks": [
    "arm.t246.T246_CORRECT",
@@ -3475,10 +3523,10 @@
    "arm.t278.T278_CORRECT"
   ],
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 246,
-  "strict_admission_eligible_rows": 246,
+  "self_contained_accepted": 250,
+  "strict_admission_eligible_rows": 250,
   "strict_admission_ineligible_rows": 33,
-  "strict_headline": "246 self-contained accepted + 33 pending repair",
+  "strict_headline": "250 self-contained accepted + 33 pending repair",
   "unbound_identifier_occurrences": 96,
   "unbound_names": {
    "unbound_1": {

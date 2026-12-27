@@ -131,7 +131,7 @@ inside_main() {
   probe_path "/bin/${PY}3"
   probe_path "/bin/${PY}3.14"
   probe_path "/usr/local/bin/${PY}3"
-  probe_path "/home/one/.local/share/pipx/venvs/huggingface-hub/bin/${PY}"
+  probe_path "${HOME}/.local/share/pipx/venvs/huggingface-hub/bin/${PY}"
   probe_path "$ROOT/.bench/kf01b/bin/pypy3"
   probe_path "/usr/lib/nsight-systems/host-linux-x64/python/bin/${PY}"
 
@@ -153,7 +153,7 @@ inside_main() {
   printf '%s\n' '--- hf publication-path probe inside sandbox ---'
   local hf_bin hf_target hf_interp out rc one
   hf_bin=$(command -v hf 2>/dev/null || true)
-  [ -n "$hf_bin" ] || hf_bin="/home/one/.local/bin/hf"
+  [ -n "$hf_bin" ] || hf_bin="${HOME}/.local/bin/hf"
   if [ -f "$hf_bin" ]; then
     hf_target=$(readlink -f -- "$hf_bin" 2>/dev/null || true)
     hf_interp=$(sed -n '1s/^#!//p' "$hf_target" 2>/dev/null | awk '{print $1}')
@@ -268,7 +268,7 @@ outside_main() {
   for key in \
     "/usr/bin/${PY}" "/usr/bin/${PY}3" "/usr/bin/${PY}3.14" \
     "/bin/${PY}" "/bin/${PY}3" "/bin/${PY}3.14" \
-    "/home/one/.local/share/pipx/venvs/huggingface-hub/bin/${PY}" \
+    "${HOME}/.local/share/pipx/venvs/huggingface-hub/bin/${PY}" \
     "$ROOT/.bench/kf01b/bin/pypy3" \
     "/usr/lib/nsight-systems/host-linux-x64/python/bin/${PY}"; do
     if grep -Fxq -- "$key" "$blocked"; then

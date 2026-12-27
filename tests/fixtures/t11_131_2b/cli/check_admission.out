@@ -1,6 +1,6 @@
 admission_mode consistency (partial/historical schemas allowed; not a strict proof identity)
-observations 279
-admitted 246
+observations 283
+admitted 250
   admit arm.bignum_add.BIGNUM_ADD_CORRECT
   admit arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT
   admit arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT
@@ -57,6 +57,7 @@ admitted 246
   admit arm.bignum_modsub.BIGNUM_MODSUB_CORRECT
   admit arm.bignum_montmul_p256_alt.BIGNUM_AMONTMUL_P256_ALT_CORRECT
   admit arm.bignum_montmul_p256_alt.BIGNUM_MONTMUL_P256_ALT_CORRECT
+  admit arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
   admit arm.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT
   admit arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT
   admit arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT
@@ -181,6 +182,7 @@ admitted 246
   admit x86.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT
   admit x86.bignum_montmul_p521_alt.BIGNUM_MONTMUL_P521_ALT_CORRECT
   admit x86.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT
+  admit x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT
   admit x86.bignum_montsqr_p256_alt.BIGNUM_MONTSQR_P256_ALT_CORRECT
   admit x86.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT
   admit x86.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT
@@ -231,6 +233,8 @@ admitted 246
   admit x86.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT
   admit x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT
   admit x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT
+  admit x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT
+  admit x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT
   admit x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT
   admit x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT
   admit x86.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT

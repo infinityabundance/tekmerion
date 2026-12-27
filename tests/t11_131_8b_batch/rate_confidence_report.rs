@@ -134,7 +134,7 @@ fn test_rate_confidence_report_required_named_rates_present() {
         ("cmul_real_private_witnesses_checked", 2, 2),
         ("answer_self_containment", 250, 283),
         ("evidence_record_completeness", 250, 283),
-        ("self_containment_replay_overall", 246, 279),
+        ("self_containment_replay_overall", 250, 283),
         ("coverage_official_accepted", 283, 898),
         ("reserve1_proved", 0, 4),
         ("reserve2_emitted", 3, 3),

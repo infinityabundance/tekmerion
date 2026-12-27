@@ -2504,7 +2504,13 @@ pub fn build_observation(input: &ObservationBuildInput<'_>) -> Result<BuiltObser
         .ok_or_else(|| "verdict identity unavailable".to_string())?;
     let verdict_fields = Json::object([
         ("status", Json::Str("checked".into())),
-        ("theorem", Json::Str(task.into())),
+        // The verdict theorem is the theorem suffix, matching the kernel
+        // transcript's `===VERDICT=== theorem=...` line and the legacy bound
+        // observation records (a full task id is not a theorem name).
+        (
+            "theorem",
+            Json::Str(task.rsplit('.').next().unwrap_or("").into()),
+        ),
         (
             "conclusion_sha256",
             Json::Str(input.expected_statement_sha.into()),

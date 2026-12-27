@@ -326,12 +326,12 @@
     },
     {
       "id": "self_containment_replay_overall",
-      "k": 246,
+      "k": 250,
       "kind": "census",
       "label": "Self-containment replay matrix overall pass",
-      "n": 279,
+      "n": 283,
       "notes": "Matrix overall count; only the 11-row replay subset is freshly re-executed.",
-      "scope": "All 279 accepted rows in the deterministic self-containment replay matrix: 246 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 268 rows are explicitly evidence-derived.",
+      "scope": "All 283 accepted rows in the deterministic self-containment replay matrix: 250 observation-pass/self-contained, 33 refusal-fail/unbound; 11 rows re-executed with real no-prefix sealed captures and 272 rows are explicitly evidence-derived.",
       "source": [
         {
           "field": "summary.overall_pass_rows / summary.accepted_rows (summary.overall_fail_rows=33)",
@@ -340,9 +340,9 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.881720430108,
-        "high": 0.914526865143,
-        "low": 0.838545194689,
+        "estimate": 0.883392226148,
+        "high": 0.915753150515,
+        "low": 0.840762315876,
         "z": 1.95996398454
       }
     },
@@ -352,8 +352,8 @@
       "kind": "deterministic-subset",
       "label": "Bounded real no-prefix self-containment replay subset passed",
       "n": 11,
-      "notes": "Bounded subset selected for re-execution, not a random sample of all 279 rows.",
-      "scope": "Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 268 rows are evidence-derived, not freshly replayed.",
+      "notes": "Bounded subset selected for re-execution, not a random sample of all 283 rows.",
+      "scope": "Bounded 11-row subset re-executed with real sequential no-prefix sealed captures (8 pass, 3 unbound fail, 0 blocked); the other 272 rows are evidence-derived, not freshly replayed.",
       "source": [
         {
           "field": "summary.replay_verified_pass_rows / summary.replay_verified_rows (summary.replay_verified_fail_rows=3)",

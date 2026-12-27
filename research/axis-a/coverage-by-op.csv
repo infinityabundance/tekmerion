@@ -57,7 +57,7 @@ montifier,2,0,0,2
 montinv,18,0,0,18
 montmul,49,13,0,36
 montredc,2,0,0,2
-montsqr,49,9,0,40
+montsqr,49,11,0,38
 mul,32,13,0,19
 muladd10,2,1,0,1
 mux,6,6,0,0
@@ -85,6 +85,6 @@ sqr,32,13,0,19
 sqrt,12,0,0,12
 sub,15,15,0,0
 tolebytes,2,2,0,0
-tomont,13,0,0,13
+tomont,13,2,0,11
 triple,15,15,0,0
 word,18,14,0,4

@@ -1036,6 +1036,20 @@ mod tests {
         filters.arch = Some("x86".to_string());
         filters.status = Some("official_accepted".to_string());
         let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
+        // Live official coverage authority: the committed summary JSON, not a
+        // literal duplicated here (the ledger moves only through admission).
+        let summary =
+            json::parse(&fs::read(repo.join(COVERAGE_SUMMARY)).expect("coverage-summary.json"))
+                .expect("coverage-summary.json parses");
+        let expected = summary
+            .get("by_arch")
+            .and_then(|by_arch| by_arch.get("x86"))
+            .and_then(|x86| x86.get("accepted"))
+            .and_then(|v| match v {
+                Json::Num(n) => Some(*n as u64),
+                _ => None,
+            })
+            .expect("coverage-summary.json by_arch.x86.accepted");
         let dashboard = build_dashboard(repo, &filters, true, false, None).unwrap();
         let matched = dashboard
             .get("matched")
@@ -1044,9 +1058,9 @@ mod tests {
                 _ => None,
             })
             .unwrap();
-        assert_eq!(matched, 151);
+        assert_eq!(matched, expected);
         let rows = dashboard.get("rows").and_then(Json::as_array).unwrap();
-        assert_eq!(rows.len(), 151);
+        assert_eq!(rows.len() as u64, expected);
         assert!(rows
             .iter()
             .all(|row| row.get("arch").and_then(Json::as_str) == Some("x86")));

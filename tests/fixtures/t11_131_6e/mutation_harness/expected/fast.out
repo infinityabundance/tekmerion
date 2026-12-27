@@ -67,7 +67,7 @@
       "random_cases_per_alias_mode": 8
     },
     "coverage_limited": true,
-    "detection_ms": 0.1537,
+    "detection_ms": 0.2297,
     "instruction_count": 9,
     "limits": [
       "bounded concrete search only; proves_correct is always false",
@@ -81,7 +81,7 @@
     "schema": "tekmerion.mutation-result/v1",
     "status": "counterexample",
     "task": "arm.demo.DEMO_CORRECT",
-    "total_ms": 0.2261
+    "total_ms": 0.3372
   },
   "baseline_proves_correct": false,
   "excluded_instructions": [
@@ -92,7 +92,7 @@
     }
   ],
   "fast_mutation_score": "15/15",
-  "guard_bits": 320,
+  "guard_bits": 384,
   "killed_fast": 15,
   "limits": [
     "fast concrete search is a bounded development oracle, not a proof of correctness",
@@ -144,7 +144,7 @@
         ]
       },
       "description": "drop instruction 0: ldr\tx3, [x2]",
-      "detection_ms": 0.0956,
+      "detection_ms": 0.127,
       "id": "M001",
       "killed_fast": true,
       "operator": "drop",
@@ -194,7 +194,7 @@
         ]
       },
       "description": "drop instruction 1: mov\tx20, xzr",
-      "detection_ms": 0.0871,
+      "detection_ms": 0.1322,
       "id": "M002",
       "killed_fast": true,
       "operator": "drop",
@@ -244,7 +244,7 @@
         ]
       },
       "description": "drop instruction 2: mul\tx21, x3, x1",
-      "detection_ms": 0.0823,
+      "detection_ms": 0.1241,
       "id": "M003",
       "killed_fast": true,
       "operator": "drop",
@@ -294,7 +294,7 @@
         ]
       },
       "description": "drop instruction 3: umulh\tx22, x3, x1",
-      "detection_ms": 0.0804,
+      "detection_ms": 0.1288,
       "id": "M004",
       "killed_fast": true,
       "operator": "drop",
@@ -344,7 +344,7 @@
         ]
       },
       "description": "drop instruction 4: adds\tx21, x21, x20",
-      "detection_ms": 0.0783,
+      "detection_ms": 0.2059,
       "id": "M005",
       "killed_fast": true,
       "operator": "drop",
@@ -394,7 +394,7 @@
         ]
       },
       "description": "drop instruction 5: adc\tx22, x22, x0",
-      "detection_ms": 0.078,
+      "detection_ms": 0.171,
       "id": "M006",
       "killed_fast": true,
       "operator": "drop",
@@ -444,7 +444,7 @@
         ]
       },
       "description": "drop instruction 7: str\tx21, [x0]",
-      "detection_ms": 0.0772,
+      "detection_ms": 0.1748,
       "id": "M007",
       "killed_fast": true,
       "operator": "drop",
@@ -494,7 +494,7 @@
         ]
       },
       "description": "flip instruction 0: ldr\tx3, [x2] -> ldr x3, [x2, #0x8]",
-      "detection_ms": 0.0775,
+      "detection_ms": 0.2218,
       "id": "M008",
       "killed_fast": true,
       "operator": "flip",
@@ -544,7 +544,7 @@
         ]
       },
       "description": "flip instruction 1: mov\tx20, xzr -> mov x20, x1",
-      "detection_ms": 0.0771,
+      "detection_ms": 0.1796,
       "id": "M009",
       "killed_fast": true,
       "operator": "flip",
@@ -594,7 +594,7 @@
         ]
       },
       "description": "flip instruction 2: mul\tx21, x3, x1 -> umulh x21, x3, x1",
-      "detection_ms": 0.0763,
+      "detection_ms": 0.177,
       "id": "M010",
       "killed_fast": true,
       "operator": "flip",
@@ -644,7 +644,7 @@
         ]
       },
       "description": "flip instruction 3: umulh\tx22, x3, x1 -> mul x22, x3, x1",
-      "detection_ms": 0.0776,
+      "detection_ms": 0.1256,
       "id": "M011",
       "killed_fast": true,
       "operator": "flip",
@@ -694,7 +694,7 @@
         ]
       },
       "description": "flip instruction 4: adds\tx21, x21, x20 -> subs x21, x21, x20",
-      "detection_ms": 0.0804,
+      "detection_ms": 0.1206,
       "id": "M012",
       "killed_fast": true,
       "operator": "flip",
@@ -744,7 +744,7 @@
         ]
       },
       "description": "flip instruction 5: adc\tx22, x22, x0 -> add x22, x22, x0",
-      "detection_ms": 0.0765,
+      "detection_ms": 0.1202,
       "id": "M013",
       "killed_fast": true,
       "operator": "flip",
@@ -794,7 +794,7 @@
         ]
       },
       "description": "flip instruction 7: str\tx21, [x0] -> str x21, [x0, #0x8]",
-      "detection_ms": 0.0807,
+      "detection_ms": 0.1205,
       "id": "M014",
       "killed_fast": true,
       "operator": "flip",
@@ -844,7 +844,7 @@
         ]
       },
       "description": "swap dependent instructions 4,5: adds\tx21, x21, x20 ; adc\tx22, x22, x0",
-      "detection_ms": 0.0764,
+      "detection_ms": 0.1195,
       "id": "M015",
       "killed_fast": true,
       "operator": "swap",
@@ -861,7 +861,7 @@
     "source_path": "tests/fixtures/t11_131_6e/mutation_harness/root/source.S",
     "source_sha256": "9f0dcbf55c31105ac0a715601de8d2ea3002e013f67fecc7dbdc61243b2f527c",
     "statement_path": "tests/fixtures/t11_131_6e/mutation_harness/root/query.txt",
-    "statement_sha256": "e911a1031eaec2125c1a60756121b11df4aaeb74a8b7f185f61e30511937283f",
+    "statement_sha256": "db166966c4c27caafab5479bbf6ecc016a211d8a18f381e076a90bf0ec494d85",
     "task": "arm.demo.DEMO_CORRECT"
   },
   "schema": "tekmerion.mutation-harness/v1",

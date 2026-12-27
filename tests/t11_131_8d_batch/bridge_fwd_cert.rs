@@ -358,7 +358,34 @@ fn bounded_proof_interval_contradiction_is_generic_and_capped() {
 fn bridge_call_sites_route_through_dispatcher() {
     let s = source();
     let after = &s.text[s.text.find("(* END FWD_CERT_STANDALONE *)").unwrap()..];
-    assert!(!after.contains("INT_ARITH_TAC"));
+    // No direct general `INT_ARITH_TAC` may appear in an executable function
+    // after the standalone block.  The closed helper lemmas (upper-case
+    // constants proved at load time) may use it as a theorem proof; every
+    // call-site function must route through the guarded dispatcher.
+    let code = strip_ocaml_strings(&strip_ocaml_comments(after.to_string()));
+    let mut current_binding = String::new();
+    for line in code.lines() {
+        if let Some(rest) = line.strip_prefix("let ") {
+            let name: String = rest
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            if !name.is_empty() {
+                current_binding = name;
+            }
+        }
+        if line.contains("INT_ARITH_TAC") {
+            assert!(
+                current_binding
+                    .chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_uppercase()),
+                "direct INT_ARITH_TAC outside a closed lemma after END FWD_CERT_STANDALONE: {} :: {}",
+                current_binding,
+                line.trim()
+            );
+        }
+    }
     for label in [
         "fwd_val_hi_le",
         "fwd_prove_bound",

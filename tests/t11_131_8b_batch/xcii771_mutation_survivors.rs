@@ -22,7 +22,10 @@ const ORIGINAL_ANSWER_SHA: &str =
     "ebffdb9fb1897702a87835eb0986602e2948edb8be50036528b64f5eccf78009";
 const ARCHIVED_EMITTER_SHA: &str =
     "c4dee837b1164968441e13f8c0ab5a63cc4a2bd68a5e72b444563845932e0f9f";
-const CURRENT_FROZEN_EMIT_SHA: &str =
+// Emitter identity recorded by the historical XCII.771 experiment (the frozen
+// release at that time). It is NOT the live frozen emitter: the experiment
+// outputs stay bound to the identity they were produced with.
+const RECORDED_XCII771_FROZEN_EMIT_SHA: &str =
     "70bb149712058088e8b1269361d041bf6db3e00cb4e2d1a0e48a28871f5e893f";
 const MAX_BLOB_BYTES: u64 = 8_388_608;
 const TARGET_TASK: &str = "arm.bignum_cmul_dev_n6.P_CMUL_DEV_N6_CORRECT";
@@ -179,6 +182,9 @@ fn test_xcii771_evidence_is_complete_and_under_blob_limit() {
 
 #[test]
 fn test_xcii771_emission_identity_and_outcomes() {
+    // Live frozen state: the current frozen engine binary must match the bytes
+    // present at its recorded path (independent file digest, not a historical
+    // hard-coded experiment constant).
     let frozen = parse_j_file(&repo_root().join("research/sealed/frozen.json"));
     let frozen_emit = frozen
         .get("engine_binaries")
@@ -187,12 +193,27 @@ fn test_xcii771_emission_identity_and_outcomes() {
         .iter()
         .find(|e| e.get("name").and_then(J::as_str) == Some("emit"))
         .expect("frozen emit engine");
-    assert_eq!(gs(frozen_emit, &["sha256"]), CURRENT_FROZEN_EMIT_SHA);
+    let live_sha = gs(frozen_emit, &["sha256"]);
+    assert_eq!(live_sha.len(), 64, "frozen emit sha256 must be a digest");
+    assert_ne!(live_sha, ARCHIVED_EMITTER_SHA);
+    assert!(gb(frozen_emit, &["present"]));
+    let frozen_path = repo_root().join(gs(frozen_emit, &["path"]));
+    let live_bytes = fs::read(&frozen_path).expect("frozen emit binary present at recorded path");
+    assert_eq!(
+        sha256::hex(&live_bytes),
+        live_sha,
+        "frozen.json emit sha256 must equal the bytes on disk"
+    );
+    assert_eq!(gi(frozen_emit, &["bytes"]), live_bytes.len() as i64);
     let emission = load("emission-results.json");
     let emitters = j_path(&emission, &["emitters"]);
     assert_eq!(
+        gs(emitters, &["current_frozen_release", "path"]),
+        "target/release/emit"
+    );
+    assert_eq!(
         gs(emitters, &["current_frozen_release", "sha256"]),
-        CURRENT_FROZEN_EMIT_SHA
+        RECORDED_XCII771_FROZEN_EMIT_SHA
     );
     assert!(gb(
         emitters,
@@ -217,7 +238,7 @@ fn test_xcii771_emission_identity_and_outcomes() {
         let current = j_path(rec, &["current_frozen_release"]);
         assert_eq!(
             gs(current, &["emitter_sha256"]),
-            CURRENT_FROZEN_EMIT_SHA,
+            RECORDED_XCII771_FROZEN_EMIT_SHA,
             "{mid}"
         );
         assert_eq!(gi(current, &["rc"]), 1, "{mid}");

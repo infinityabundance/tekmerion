@@ -1,0 +1,47 @@
+=== 1/7 OCaml syntax check (syntax only; type-checking needs HOL Light) ===
+OK: trace/exptrace_failure.ml parses.
+=== 1b/7 carry-certificate bound selftest (exact rationals, no HOL Light) ===
+OK: cert_bounds_selftest
+OK: cert_bounds_selftest passed
+=== 1c/7 no-Python execution shim selftest (T11.139.9) ===
+OK: no-python-shim selftest passed
+=== 2/7 runner script syntax ===
+OK: tools/run_traces.sh parses
+SELF-TEST PASSED
+OK: run_traces_inject self-test passed
+=== 2b/7 attempt_id self-test ===
+SELF-TEST PASSED
+OK: attempt_id self-test passed
+=== 2c/7 attempt_lifecycle self-test ===
+SELF-TEST PASSED
+OK: attempt_lifecycle self-test passed
+=== 2d/7 run_traces.sh argument parsing ===
+OK: an unknown option is rejected
+OK: --proof is parsed and a missing path is reported
+OK: --proof and a theorem name are mutually exclusive
+=== 3/7 patch_wrapper --self-test ===
+SELF-TEST PASSED
+OK: patch_wrapper self-test passed
+=== 4/7 trace_conformance --self-test ===
+SELF-TEST PASSED
+OK: trace_conformance self-test passed
+=== 5/7 write-through self-test (module compiled against stubs, no dump) ===
+OK: write-through self-test passed
+=== 6/7a existing Rust suite (cargo test --offline) ===
+OK: cargo test --offline passed
+=== 6/7b existing mutation harness (cargo run --bin mutate) ===
+OK: cargo run --bin mutate passed
+=== 7/7 lifecycle mutation harness (cargo run --bin mutate_lifecycle) ===
+OK: cargo run --bin mutate_lifecycle passed
+SELF-TEST PASSED
+---
+valid mutants: 0  killed: 0  survived: 0
+L01 (status ignores pins): KILLED
+L02 (classify drops the pins comparison): KILLED
+L03 (status stops at the direct edge instead of the closure): KILLED
+L04 (status ignores attestation edges): KILLED
+L05 (update forgets the superseded node): KILLED
+lifecycle sites: 5
+valid mutants: 5  killed: 5  survived: 0
+lifecycle mutation score: 5/5 = 1.000
+parser mutation score: 16/16 = 1.000

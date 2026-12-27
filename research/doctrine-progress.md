@@ -155,7 +155,7 @@ Non-negotiable constraints:
 
 ## Sources
 
-- `research/axis-a/clean-provenance-status.json` (25,486 B, `77d6f2d7503f6e00b10b204ea643e364ea8f029cbff466fb9c02666c62b40735`)
+- `research/axis-a/clean-provenance-status.json` (33,496 B, `a4635b5ab3b692849cee61873569ba06973894497f73d2e80fdae4ecd7f2fda0`)
 - `research/axis-a/coverage-summary.json` (4,198 B, `5cbaa4d74ee4e2dbe5e14612169d395cbd0662bcd881692efb8a343a7387a9e4`)
 - `research/axis-a/proof-consultations.jsonl` (0 B, `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`)
 - `research/axis-a/self-containment-admission-status.json` (167,861 B, `d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf`)
