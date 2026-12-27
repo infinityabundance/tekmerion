@@ -1,0 +1,27 @@
+{
+  "generated_by": "manual orchestrator sealed manifest (T11.139.40 protected attempt; native tooling only, no Python)",
+  "note": "Protected reserve population manifest for the owner-authorised single sealed attempt on x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT under superseding preregistration sha256 42a436f2dab77f7f20926985e1e89092f1fd84c1dbfa6552319bc697a0240129; public query/object only, no proof accessed; the pre-registered query path content was staged from .bench/problems.json#query and verified against query_sha256 5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335; the object sha256 was bound at binding time from .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o without decode, disassembly or content print.",
+  "protocol": "tekmerion-sealed",
+  "public_query_object_only": true,
+  "sealed_guard": {
+    "freeze_attestation": "freeze-attestation.json",
+    "freeze_tag": "21a7212beeb4a97a4b47d59259873d1645d7b3d0",
+    "manifest": "guard-manifest.json"
+  },
+  "synthetic": false,
+  "tasks": [
+    {
+      "arch": "x86",
+      "object_path": "../../../.bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+      "object_sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838",
+      "proof_accessed": false,
+      "query_source": "problems.json#query",
+      "statement_path": "../queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "statement_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+      "status": "valid",
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    }
+  ],
+  "validation_proof_omitted": true,
+  "version": 1
+}

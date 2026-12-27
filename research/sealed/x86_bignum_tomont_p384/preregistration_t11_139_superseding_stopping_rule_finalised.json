@@ -1,0 +1,878 @@
+{
+  "schema": "tekmerion.preregistration.v1",
+  "status": "owner_authorized_finalised",
+  "generated_for": "T11.139.37 — superseding immutable sealed preregistration for x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT: corrects/supersedes ONLY the stopping/recovery policy of the preserved previous record; pinned to final freeze 4d3458d8; STOP for owner authorisation (no probe, no spend)",
+  "generated_at_utc": "2026-12-27T17:00:49Z",
+  "generated_by": "manual native superseding preregistration (T11.139.37; jq + shell + native Rust tools only, no Python); previous record preserved immutable; validated with jq and native target/debug/attempt_budget validate-preregistration",
+  "repository": "/mnt/1tb_kingston/Tekmerion",
+  "branch": "staging",
+  "clean_head": "37f72a6c4b5f49289377512de65c80d10e1d82c0",
+  "protected_probe_performed": false,
+  "reserve_spend": false,
+  "withdrawn_predecessors": [
+    {
+      "path": "research/sealed/x86_bignum_tomont_p384/preregistration.json",
+      "status": "withdrawn_unspent",
+      "sha256": "478539527d24352744e5c60281131176b69e65f867c428c7ef68242fe21b144c",
+      "bytes": 7870,
+      "note": "Preserved immutable; NOT edited by T11.139.33. Withdrawn unspent on 2026-12-25."
+    },
+    {
+      "path": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_new_engine.json",
+      "status": "withdrawn_unspent",
+      "sha256": "12f7c09078c1b76f2d75c60c51dc50e5716844afe329db107505f07e76b60bed",
+      "bytes": 8947,
+      "note": "Preserved immutable; NOT edited by T11.139.33. Withdrawn unspent on 2026-12-26. This is a new file pinned to the final freeze 4d3458d8, not an edit of either withdrawn record."
+    }
+  ],
+  "target": {
+    "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "arch": "x86",
+    "family": "p384",
+    "op": "tomont",
+    "operation_class": "forward_montgomery_conversion",
+    "query_shape_class": "forward_montgomery_conversion",
+    "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+    "limb_count": 6,
+    "modulus_class": {
+      "modulus_bits": 384,
+      "modulus_symbol": "p_384",
+      "residue_2exp_exp_mod_p": "340282367000166625977638945021017194497",
+      "residue_bit_length": 129,
+      "residue_class": "multi_limb",
+      "word_boundary_mersenne": false
+    },
+    "active_reserve_file": "research/axis-a/sealed-reserve.json",
+    "active_reserve_file_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+    "active_reserve_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+    "active_reserve_size": 32,
+    "already_spent": false,
+    "protected_probe_performed": false,
+    "query_path_pre_registered": "research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+    "query_path_status": "Pre-registered sealed-query path by the research/sealed/queries/<task>.txt convention (research/sealed/queries.json rule). NOT listed, read, verified, hashed or content-printed. Its existence/content and the pre-registered query_sha256 must be confirmed by the orchestrator before any owner-authorised launch; the query source is the public query object .bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query (not read).",
+    "object_path_pre_registered": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+    "object_path_status": "Conventional public artifact path (same p384 layout as the admitted x86.bignum_tomont_p384_alt object). NOT opened, read, hashed, decoded or disassembled. The object sha256 must be bound in the prepared sealed harness manifest by the orchestrator before launch.",
+    "metadata_derivation": "Derived ONLY from committed preregistration/public ledger metadata: the two withdrawn preregistrations, research/axis-a/sealed-reserve.json, research/axis-a/reserve-target-contracts-v4.json, research/axis-a/coverage.csv, research/sealed/reserve-populations*.json and the frozen target_identity files. No file under research/sealed/queries/ and no protected query/answer/proof was accessed."
+  },
+  "targets": [
+    {
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "arch": "x86",
+      "family": "p384",
+      "op": "tomont",
+      "query_shape_class": "forward_montgomery_conversion",
+      "limb_count": 6,
+      "modulus_symbol": "p_384",
+      "like_modulus": false,
+      "real_public_modulus": true,
+      "object": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+      "object_sha256": null,
+      "query": "research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+      "query_source": ".bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query",
+      "statement_source": ".bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query",
+      "expected_statement_sha256": null,
+      "expected_object_sha256": null,
+      "expected_answer_sha256": null,
+      "expected_answer_bytes": null,
+      "expected_route": "forward-mont",
+      "route_basis": "conclusion",
+      "expected_verdict_requirements": {
+        "theorem": "BIGNUM_TOMONT_P384_CORRECT",
+        "hyp": 0,
+        "frees": 0,
+        "foundational_axiom_mask": [
+          1,
+          2,
+          3
+        ],
+        "source": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      },
+      "bindings_status": "object_sha256, expected_statement_sha256, expected_answer_sha256 and expected_answer_bytes are NOT recorded in the committed public ledgers for this unsupported/held-out protected target (research/axis-a/expected-statements.csv and research/axis-a/artifact-bindings.csv have no row for it). They are not computed here because reading or hashing the protected object/query before owner authorisation is prohibited. The orchestrator must bind the object/statement identities in the prepared sealed harness manifest and capture-time expected-statement derivation before any owner-authorised launch; no value is fabricated or guessed."
+    }
+  ],
+  "selected_task_ids": [
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+  ],
+  "selected_count": 1,
+  "max_targets": 1,
+  "blindness_check": {
+    "finding": "Not blind. The target id and the op token 'tomont' are publicly enumerated in research/axis-a/sealed-reserve.json, research/axis-a/reserve-target-contracts-v4.json and committed receipts.",
+    "needles": "the selected task id and the op token 'tomont'",
+    "selected_ops_named": [
+      "tomont"
+    ],
+    "selected_task_ids_named": [
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "selected_task_ids_relaxed": [
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "selected_task_ids_unrelaxed": []
+  },
+  "relaxations": [
+    {
+      "kind": "public-reserve-enumeration-op-relaxation",
+      "ops": [
+        "tomont"
+      ],
+      "reason": "The selected op token 'tomont' is already named in research/receipts/** because the protected reserve is publicly enumerated by design. No blindness claim is made."
+    },
+    {
+      "kind": "publicly-enumerated-reserve",
+      "tasks": [
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      ],
+      "reason": "The protected reserve ids are publicly enumerated in research/axis-a/sealed-reserve.json and committed receipts, so the single selected task id is already named under research/receipts/**. This relaxation covers exactly that preregistered id. This is a protected, development-excluded reserve run, NOT a blind/independent-synthesis claim."
+    }
+  ],
+  "target_bindings": {
+    "expected_statements_csv": {
+      "path": "research/axis-a/expected-statements.csv",
+      "sha256": "385161c9a75d52b68821d9032587ccf23aa67ef941a2f6494abd1c294bf5ea74",
+      "row_for_target": false,
+      "note": "Freeze-bound target_identity input (frozen.json 4d3458d8). It has no row for x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT; the sealed-clean x86 capture therefore derives the expected conclusion digest in-capture from the statement under the prepared sealed-manifest binding (expected_statement_source='sealed-manifest (conclusion derived in capture)')."
+    },
+    "artifact_bindings_csv": {
+      "path": "research/axis-a/artifact-bindings.csv",
+      "sha256": "b063d4a6304d3494e41c0be32c00754eb2da99ce812e55e632351afaf25fc24a",
+      "row_for_target": false,
+      "note": "Freeze-bound target_identity input (frozen.json 4d3458d8). It has no row for the protected target; the orchestrator must bind object_sha256 in the prepared sealed harness manifest."
+    },
+    "sealed_manifest_binding_required": "The prepared harness-manifest-jail.json must carry one valid task entry for x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT with object_path, object_sha256, statement_path, statement_sha256 (= pre-registered query_sha256 if the statement file is the pre-registered query), query_source 'problems.json#query', proof_accessed=false, status=valid, so native sealed_clean_capture can bind the object digest and derive the expected statement digest in-capture.",
+    "protected_identities_not_read": "No protected object, query, answer or proof was opened, read, hashed, decoded or disassembled while producing this preregistration."
+  },
+  "frozen_engine_pin": {
+    "kind": "clean-commit-sha",
+    "commit": "e6f198052c956cfe3dcf3416bd5d8876cdd20875",
+    "short": "e6f19805",
+    "branch": "staging",
+    "worktree": "/mnt/1tb_kingston/Tekmerion",
+    "working_tree_dirty": false,
+    "tracked_diff_empty": true,
+    "verified_with_native_freeze_verifier": true,
+    "verification_command": "tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json",
+    "verification_output": "freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json",
+    "verification_rc": 0,
+    "freeze_written_commit": "feacad101fc409933e288b8ac9d5fbccd36b3db0",
+    "freeze_written_commit_note": "Commit feacad101fc409933e288b8ac9d5fbccd36b3db0 (T11.139.28) last wrote research/sealed/frozen.json; the same freeze 4d3458d8 is unchanged at clean HEAD e6f198052c956cfe3dcf3416bd5d8876cdd20875 (T11.139.32). The native freeze verifier was run on the clean HEAD tree.",
+    "pre_registration_commit_note": "This subagent does not commit or push. The orchestrator must commit this preregistration (and any orchestrator-prepared guard/harness manifest and digest-pin finalisation) to a clean commit before any owner-authorised spend, and use that clean commit for guard --attest --freeze-tag and preflight --receipts-at. The pinned e6f19805 is the clean tree on which the freeze was verified during T11.139.33.",
+    "freeze": {
+      "path": "research/sealed/frozen.json",
+      "schema": "sealed-engine-freeze/v2",
+      "sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+      "bytes": 17985,
+      "generated_by": "tools/freeze_sealed_engine.py",
+      "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+      "egress": "unverified"
+    },
+    "engine_binaries": {
+      "emit": {
+        "path": "target/release/emit",
+        "profile": "release",
+        "bytes": 9435568,
+        "sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f"
+      },
+      "emit_x86": {
+        "path": "target/release/emit_x86",
+        "profile": "release",
+        "bytes": 9576552,
+        "sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163"
+      }
+    },
+    "adjudicator": {
+      "path": "target/debug/adjudicate",
+      "bytes": 5463984,
+      "sha256": "1c58b4fe56a1930338c0139dc5c45737a4c626c9a249608c5c41427b48c5c587"
+    },
+    "capture_outcome": {
+      "path": "target/debug/capture_outcome",
+      "bytes": 5766944,
+      "sha256": "a2578706918d032d6a9ec1877898c539aa83ba26560403f8a96c4d9cc77059a0"
+    },
+    "capture_driver_native": {
+      "path": "target/debug/sealed_clean_capture",
+      "bytes": 6317480,
+      "sha256": "9448737cc7afbd64bd53ffdfdbc8681024684b1373caee3a1c67096c673625fc",
+      "note": "native Rust port of tools/sealed_clean_capture.py; Python is not invoked"
+    },
+    "preflight_native": {
+      "path": "target/debug/sealed_preflight",
+      "bytes": 5929216,
+      "sha256": "50427a3e2fce74c1452becbd5d7d26b3145ca1f8bf7abaf9e6027ff0278fcac4"
+    },
+    "spend_gate_native": {
+      "path": "target/debug/sealed_spend_gate",
+      "bytes": 5929496,
+      "sha256": "e15b379ee1cb55e3748b4f4b365919104e0471c2f61afbbc307b4e8998e5b5f5"
+    },
+    "sealed_clean_image_native": {
+      "path": "target/debug/sealed_clean_image",
+      "bytes": 5995208,
+      "sha256": "bf23fd18de7e27bcbf857281c9b60b001511f171f4880535391e2e1fe97ed195"
+    },
+    "freeze_sealed_engine_native": {
+      "path": "target/debug/freeze_sealed_engine",
+      "bytes": 8033488,
+      "sha256": "2fb3c85c8bc43dfac6d67d9297af05d8bb7eae516f34bc63ab38ed6a5ec64b18",
+      "note": "native freeze-v2 verifier (target/release/freeze_sealed_engine predates v2)"
+    },
+    "guard_native": {
+      "path": "target/release/guard",
+      "bytes": 1397064,
+      "sha256": "c7016eee78624ef423596e9811fc34d2fd8d22ef31a518d399745c23637f6214"
+    },
+    "scripts": {
+      "sealed_jail": {
+        "path": "tools/sealed_jail.sh",
+        "sha256": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c"
+      },
+      "sealed_capture": {
+        "path": "tools/sealed_capture.sh",
+        "sha256": "ab25daa1cf79d1b709b3ce0b6d783782e73b11f2946e5d4a9e16546ec8b669f0"
+      },
+      "w1_hol_capture": {
+        "path": "tools/w1_hol_capture.ml",
+        "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1"
+      }
+    },
+    "loaded_construction_source_closure": {
+      "authority": "research/sealed/frozen.json construction_sources (sealed-engine-freeze/v2; decision 0044)",
+      "count": 19,
+      "sha256": "ff05e56c97cde5b89028b963a3fcb1373edcd14c64decfb8679a0e4f9d8c6bc8",
+      "sources": [
+        {
+          "path": ".bench/hol-light/Cadical/cnf.ml",
+          "sha256": "7813b91b504bfda9ad0d4e404fa1172f85de4480500a3972b0b726732e3eb581",
+          "bytes": 7453
+        },
+        {
+          "path": ".bench/hol-light/Cadical/dimacs.ml",
+          "sha256": "3f891558cef8e1e7dc390232fee53bb434950b6bb7578b9c2e5c28c76cf11aad",
+          "bytes": 5223
+        },
+        {
+          "path": ".bench/hol-light/Cadical/ldrup.ml",
+          "sha256": "3a34bfe69968dcdec7b6523ed1fb70b8d6806b1f24b9cc25b161b7f737086d1a",
+          "bytes": 7413
+        },
+        {
+          "path": "tools/bridge.ml",
+          "sha256": "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a",
+          "bytes": 314341
+        },
+        {
+          "path": "tools/bridge_cmul.ml",
+          "sha256": "28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17",
+          "bytes": 147322
+        },
+        {
+          "path": "tools/bridge_fwd_mont.ml",
+          "sha256": "57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2",
+          "bytes": 471918
+        },
+        {
+          "path": "tools/bridge_half.ml",
+          "sha256": "40be3432e2870d9d5c3237926316c258222803089904e88974a074f029faa559",
+          "bytes": 8362
+        },
+        {
+          "path": "tools/bridge_half_compat.ml",
+          "sha256": "3d089cdde2b71256a8ede625c0a2a777aba5d295da26785d47ed819e6f9c297e",
+          "bytes": 2213
+        },
+        {
+          "path": "tools/bridge_half_ref.ml",
+          "sha256": "f717a8b98a92d4f14300ac6d73a4a3cb6368f318c894331ee92b6f8d362fd707",
+          "bytes": 14661
+        },
+        {
+          "path": "tools/bridge_seeded.ml",
+          "sha256": "742b129d4ed2a306db3c378e99c95530d055733f02725eed859882f8ff4b3ff3",
+          "bytes": 31511
+        },
+        {
+          "path": "tools/bridge_signed.ml",
+          "sha256": "b4e66259a693acd3e04a4a666310a3cd85aec6aac453a8b1539991b827629897",
+          "bytes": 11842
+        },
+        {
+          "path": "tools/bridge_triple_ref.ml",
+          "sha256": "9a8781277aaf8fd203094896633e59d334944712ced2d61663650ace4daa7921",
+          "bytes": 22946
+        },
+        {
+          "path": "tools/cmadd_library_check.ml",
+          "sha256": "c62331f5474270c33f814cc6db6d0174edb9de152ee84155490ef5df6787acd8",
+          "bytes": 25548
+        },
+        {
+          "path": "tools/cmadd_tactic_template.ml",
+          "sha256": "72bed238b36daeae5dd2ebd879bb304359904801c11e34e4e12104e750ad35ed",
+          "bytes": 249030
+        },
+        {
+          "path": "tools/csat_lib.ml",
+          "sha256": "6b0a728fd42c76fa150f61c8b70de0105de1b88e407a402915b3e3398f2312d1",
+          "bytes": 13974
+        },
+        {
+          "path": "tools/madd_bridge_x86_check.ml",
+          "sha256": "ee963fdff6995f83d00f4d58a93c63e1bfe3c954a042bf14d257f74ee84bbb82",
+          "bytes": 8307
+        },
+        {
+          "path": "tools/madd_prelude_check.ml",
+          "sha256": "6e313ea217eb122c68622dff36a0662c6edc8bdc01bdfdb4fb0ba7a83b86be55",
+          "bytes": 18428
+        },
+        {
+          "path": "tools/madd_prelude_x86_check.ml",
+          "sha256": "bac8852cca75ba2c9af2231a01f0d0953adef8a68319382fe95354b8c89cff41",
+          "bytes": 19067
+        },
+        {
+          "path": "tools/mul_forms_check.ml",
+          "sha256": "f4605ede8290130428b87c7cbb412f0b85f488f675d582adac9ea6f6b89b071a",
+          "bytes": 38385
+        }
+      ]
+    },
+    "bridge_digests": {
+      "tools/bridge.ml": "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a",
+      "tools/bridge_cmul.ml": "28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17",
+      "tools/bridge_fwd_mont.ml": "57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2",
+      "tools/bridge_half.ml": "40be3432e2870d9d5c3237926316c258222803089904e88974a074f029faa559",
+      "tools/bridge_half_compat.ml": "3d089cdde2b71256a8ede625c0a2a777aba5d295da26785d47ed819e6f9c297e",
+      "tools/bridge_half_ref.ml": "f717a8b98a92d4f14300ac6d73a4a3cb6368f318c894331ee92b6f8d362fd707",
+      "tools/bridge_seeded.ml": "742b129d4ed2a306db3c378e99c95530d055733f02725eed859882f8ff4b3ff3",
+      "tools/bridge_signed.ml": "b4e66259a693acd3e04a4a666310a3cd85aec6aac453a8b1539991b827629897",
+      "tools/bridge_triple_ref.ml": "9a8781277aaf8fd203094896633e59d334944712ced2d61663650ace4daa7921"
+    },
+    "sealed_clean_image": {
+      "arch": "x86",
+      "image_dir": ".bench/sealed-clean/x86/image",
+      "server_bin": ".bench/sealed-clean/x86/bin/sealed_clean_server.exe",
+      "committed_manifest_path": "research/sealed/sealed-clean/manifest.x86.json",
+      "committed_manifest_sha256": "06dbee0ac95c432c7a6bb9c9b5f174589b81696825ad427a3fc5bbdcf5f5f77a",
+      "committed_meta_path": "research/sealed/sealed-clean/meta.x86.ml",
+      "committed_meta_sha256": "672164a096befbc8438cbaf998bc0cbe5dfe70a1a4913e62cc22847985ed5c21",
+      "allowlist_path": "research/sealed/sealed-clean/allowlist.json",
+      "allowlist_sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+      "freeze_digest": "9b2d9bf5e89546407d8b1957adf6219ce523f91f704dec6c9158574dfbb0538f",
+      "cold_loader_source": {
+        "path": "tools/sealed_clean_cold_main.ml",
+        "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc"
+      },
+      "mode": "cold",
+      "fork_server_used": false,
+      "note": "Identity as audited and used by the T11.139.32 rehearsal on the same final freeze; image audit OK (manifest/meta byte-identical to pins)."
+    },
+    "source_and_input_digests": {
+      "src/tools/emit.rs": "1b4f37939213a31a148c83d0d35d03ae1904934b2ae7154a26fadb22a569e354",
+      "tools/bridge_fwd_mont.ml": "57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2",
+      "tools/bridge_cmul.ml": "28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17",
+      "tools/cap.sh": "d3e0a26f92a0a71ed40af6a9a062cbc93cf5e46fd8a23bf450b4f9842ac09cc1",
+      "tools/sealed_jail.sh": "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+      ".bench/problems.json": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+      "research/axis-a/expected-statements.csv": "385161c9a75d52b68821d9032587ccf23aa67ef941a2f6494abd1c294bf5ea74",
+      "research/axis-a/artifact-bindings.csv": "b063d4a6304d3494e41c0be32c00754eb2da99ce812e55e632351afaf25fc24a",
+      "research/axis-a/reserve-target-contracts-v4.json": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47",
+      "research/axis-a/coverage.csv": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
+      "research/axis-a/sealed-reserve.json": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "research/sealed/frozen.json": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea"
+    }
+  },
+  "digests": {
+    "frozen_json_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+    "harness_manifest_jail_sha256": "b055f053e7eee21f5eeb9e95331734ab43694065889124171f2bff5ee5d64ec5",
+    "guard_manifest_sha256": "1c87148278de49c9d66a3029cf9b2ac4a97641f7f0e1ab16f60b2a89e8f85f95",
+    "freeze_attestation_sha256": "0b0d53044209db3da66f9ce7fc73f9839cc49d1ea3dd4c5887ffcd7922ebcdb7",
+    "status": "Finalised in a new cryptographically linked copy from the preserved original (sha256 42a436f2dab77f7f20926985e1e89092f1fd84c1dbfa6552319bc697a0240129). All four digest pins are computed from the actual committed files; the original superseding preregistration bytes are untouched."
+  },
+  "regression_gate": {
+    "satisfied": true,
+    "accepted_rows": 279,
+    "accepted_emission_identity": "279/279 byte-identical to the frozen results answers at rc=0 (final engine/freeze 4d3458d8)",
+    "freshly_kernel_checked": 112,
+    "fresh_kernel_checked_clean": 112,
+    "fresh_kernel_failures": 0,
+    "total_accounted": 279,
+    "lost": 0,
+    "receipts": [
+      "research/receipts/t11_139_final_engine_regression_evidence.md",
+      "research/receipts/t11_139_seven_construction_verification.md",
+      "research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md"
+    ],
+    "note": "The 279-row accepted regression gate remains satisfied on the final frozen engine (283-row emission gate: RC0=283, MATCHES_FROZEN=279, FAILED=0; 112 fresh sealed kernel checks returned CheckedVerdict hyp=0 frees=0 mask=[1,2,3]). No accepted answer byte changed."
+  },
+  "attempt_budget": {
+    "max_attempts": 1,
+    "max_targets": 1,
+    "one_target_only": true,
+    "attempt_number": 1,
+    "spent_targets_planned": [
+      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    ],
+    "stopping_rule": "Exactly one authorised experimental emission attempt with the frozen release emitter inside the sealed jail; only if an answer is emitted, exactly one cold kernel replay of that same target under the sealed-clean image. The experiment begins when the engine accesses the target (emission included). Infrastructure failures (host-memory preflight refusal, jail launch failure before target execution, independently established infrastructure failure) permit retry/controlled recovery ONLY under the identical frozen engine, configuration, target, resource conditions and evaluation policy; no engine edits, no condition changes, and any completed emission is preserved byte-identical with its SHA-256 and reused unmodified. All target-dependent outcomes (pre-kernel target-dependent emission refusal, emission timeout or resource exhaustion, construction resource exhaustion; kernel refusal or residual obligations, kernel timeout or resource exhaustion, successful CheckedVerdict) are final: recorded as the result and stop, with no retry under a changed condition or engine. Any infrastructure recovery is recorded as an infrastructure event with evidence, and the development agent must not inspect protected target-dependent intermediate results during recovery. See top-level stopping_rule and infrastructure_recovery_policy. The native x86 sealed-clean driver's single automatic structural bytes_loaded constructor retry (X86_MK_CORE_EXEC_RULE after the initial X86_MK_EXEC_RULE attempt, with hand_choice_count=0) is the standard one-logical-capture behaviour recorded in the admission record and the T11.139.32 rehearsal; no manual constructor switch and no second capture.",
+    "protocol": "research/sealed/attempt-budget-protocol.json (kernel-attempt-budget-v1); no unlimited budget, no ad-hoc increase after results."
+  },
+  "execution_mode": {
+    "mode": "cold",
+    "capture_mode": "cold",
+    "memory_cap": "16G",
+    "memory_cap_basis": "Decision 0010 / AGENTS.md 7a default heavy cap; real-condition cap for emission and cold capture.",
+    "preflight_memory_cap": "8G",
+    "preflight_selftest_cap_default": "8G",
+    "kernel_timeout_s": 900,
+    "emission_timeout_s": 900,
+    "outer_timeout_s": 1200,
+    "preflight_timeout_s": 600,
+    "freeze_verify_timeout_s": 120,
+    "plan_gate_outer_timeout_s": 180,
+    "plan_gate_inner_timeout_s": 120,
+    "light_stage_cap": "2G",
+    "cap_wrapper": "tools/cap.sh",
+    "single_heavy_session_lock": true,
+    "one_heavy_process_at_a_time": true,
+    "extra_modules": [],
+    "preloaded_mont_help": false,
+    "fork_server_used": false,
+    "cap_policy": "No CAP_GUARD_OVERRIDE; no cap above 16G; no diagnostic/lower-cap substitution for the protected target. tools/cap.sh requires MemAvailable >= 3 x requested cap: 48 GiB available for the 16G emission/cold capture and 24 GiB for the 8G preflight. A host-memory preflight refusal (rc=3) is an infrastructure failure (host_memory_preflight_refusal) recorded as an infrastructure event: retry/controlled recovery is permitted ONLY under the identical frozen engine, configuration, target, resource conditions and evaluation policy once the same preflight passes; the cap must not be lowered and no condition changed.",
+    "host_memory_requirement": "MemAvailable >= 48 GiB before any 16G stage (and >= 24 GiB for the 8G preflight)."
+  },
+  "expected_verdict_requirements": {
+    "theorem": "BIGNUM_TOMONT_P384_CORRECT",
+    "hyp": 0,
+    "frees": 0,
+    "foundational_axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "mask_requirement": "mask=[1, 2, 3] exactly",
+    "independent_adjudicate_rc": 0,
+    "hand_choice_count": 0,
+    "expected_status": "checked",
+    "checked_verdict_shape": "CheckedVerdict theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=<derived expected statement sha256 from the sealed capture> answer_sha256=<emitted answer sha256> object_sha256=<object sha256 bound in the prepared sealed manifest> hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "note": "The conclusion, object and answer digests are bound at capture/adjudication time and are not guessed or printed at preregistration time. Only a CheckedVerdict with hyp=0, frees=0, foundational axiom mask [1, 2, 3] and independent adjudicate rc=0 counts as a checked outcome; any other target-dependent outcome is final and stops. Infrastructure failures follow the top-level stopping_rule and infrastructure_recovery_policy."
+  },
+  "exact_commands": {
+    "freeze_verify_pre_post": "tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json",
+    "guard_attest": "target/release/guard --attest --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json --freeze-tag e6f198052c956cfe3dcf3416bd5d8876cdd20875 --population-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json --attestation-out research/sealed/x86_bignum_tomont_p384/freeze-attestation.json --emitter arm=target/release/emit --emitter x86=target/release/emit_x86",
+    "guard_verify_attestation": "target/release/guard --verify-attestation research/sealed/x86_bignum_tomont_p384/freeze-attestation.json --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json --population-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json",
+    "preflight_primary": "tools/cap.sh --timeout 600 8G -- target/debug/sealed_preflight --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json --manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json --guards research/sealed/x86_bignum_tomont_p384/guard-manifest.json --freeze research/sealed/frozen.json --receipts-at e6f198052c956cfe3dcf3416bd5d8876cdd20875 --stamp research/sealed/x86_bignum_tomont_p384/preflight-stamp.json --spent-manifest research/axis-a/sealed-reserve-spent.json",
+    "plan_gate": "tools/cap.sh --timeout 180 2G -- target/debug/sealed_spend_gate --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json --frozen research/sealed/frozen.json --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json --freeze-attestation research/sealed/x86_bignum_tomont_p384/freeze-attestation.json --timeout 120 --require-attempt-budget",
+    "emission_primary": "mkdir -p .bench/t11_139_final_spend/emission && TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/sessions.jsonl TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/x86_bignum_tomont_p384/guard-manifest.json TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/x86_bignum_tomont_p384/freeze-attestation.json tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT x86 .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt .bench/t11_139_final_spend/emission/answer.txt .bench/t11_139_final_spend/emission",
+    "image_audit": "target/debug/sealed_clean_image audit --image .bench/sealed-clean/x86/image --meta .bench/sealed-clean/x86/build/sealed_clean_meta.ml",
+    "cold_capture_primary": "tools/cap.sh --timeout 1200 16G -- target/debug/sealed_clean_capture --mode cold --task x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch x86 --statement research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o --answer .bench/t11_139_final_spend/emission/answer.txt --image-dir .bench/sealed-clean/x86/image --sealed-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json --workdir .bench/t11_139_final_spend/cold --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC --cap 16G --timeout 900",
+    "adjudication": "internal to target/debug/sealed_clean_capture --mode cold: target/debug/adjudicate --theorem BIGNUM_TOMONT_P384_CORRECT --conclusion-sha256 <derived expected statement sha256 from the sealed capture> --object-sha256 <object sha256 bound in the prepared sealed manifest> --answer .bench/t11_139_final_spend/cold/run/answer.fed --answer-digest <sha256(answer.fed)> --transcript .bench/t11_139_final_spend/cold/run/verdict.transcript --exit-code <kernel rc> --source x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "independent_adjudicate": "target/debug/adjudicate --theorem BIGNUM_TOMONT_P384_CORRECT --conclusion-sha256 <derived expected statement sha256 from the sealed capture> --object-sha256 <object sha256 bound in the prepared sealed manifest> --answer .bench/t11_139_final_spend/cold/run/answer.fed --answer-digest <sha256(answer.fed)> --transcript .bench/t11_139_final_spend/cold/run/verdict.transcript --exit-code 0 --source x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "evidence_save": "Save the preflight stamp, guard manifest, freeze attestation, emission output, cold capture manifest/transcript/attempt ledger, independent adjudicate output, freeze verify pre/post outputs and the cap ledger under research/receipts/t11_139_final_spend/ (each file < 8,388,608 bytes; scratch under .bench/t11_139_final_spend/ deleted after extraction).",
+    "command_commit_pin_note": "Every command above is executable ONLY after explicit owner authorisation and after the orchestrator creates guard-manifest.json, harness-manifest-jail.json and freeze-attestation.json and completes the digests block in this superseding preregistration in a clean commit. This superseding preregistration path (research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json) replaces the previous record only for the stopping/recovery policy; the previous record stays immutable. If the orchestrator commits this superseding preregistration and uses that new clean commit, substitute that clean commit for e6f198052c956cfe3dcf3416bd5d8876cdd20875 in guard_attest --freeze-tag and preflight --receipts-at. Do not run these commands on this file while digests.harness_manifest_jail_sha256, digests.guard_manifest_sha256 or digests.freeze_attestation_sha256 is null and before owner authorisation."
+  },
+  "pipeline_inputs_pending_orchestrator": {
+    "preregistration": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json",
+    "guard_manifest": "research/sealed/x86_bignum_tomont_p384/guard-manifest.json",
+    "harness_manifest_jail": "research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json",
+    "freeze_attestation": "research/sealed/x86_bignum_tomont_p384/freeze-attestation.json",
+    "preflight_stamp": "research/sealed/x86_bignum_tomont_p384/preflight-stamp.json",
+    "scratch_dir": ".bench/t11_139_final_spend/ (git-ignored)",
+    "guard_manifest_requirements": "sealed_ids=[x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT], freeze_commit/freeze_tag/source_commit = clean commit after owner authorisation; note like the reserve3 attempt-2 and T11.139.32 rehearsal guard manifests.",
+    "harness_manifest_jail_requirements": "one valid task entry for x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT with object_path, object_sha256 (to be computed by the orchestrator at binding time), statement_path/statement_sha256 (pre-registered query path and query_sha256 5e676f7b...), query_source 'problems.json#query', proof_accessed=false, status=valid; sealed_guard block naming this guard manifest and freeze attestation and the clean freeze_tag; public_query_object_only=true; synthetic=false; validation_proof_omitted=true.",
+    "digest_fill_requirement": "After creating the three manifests/attestation, compute their SHA-256 and record them in digests.harness_manifest_jail_sha256, digests.guard_manifest_sha256 and digests.freeze_attestation_sha256 in a clean finalisation commit before sealed_preflight. No digest is fabricated in this T11.139.37 superseding file.",
+    "protected_identity_binding": "The orchestrator must bind object_sha256 in the harness manifest and confirm the pre-registered query path content matches query_sha256 before launch; this preregistration itself does not read, hash or print the protected object or query."
+  },
+  "rehearsal_status": {
+    "receipt": "research/receipts/t11_139_sealed_pipeline_rehearsal.md",
+    "receipt_sha256": "ddcb9dea501ff011ae06633af1001d545bc847751f8ad6c0471f597be53759ab",
+    "evidence_dir": "research/receipts/t11_139_sealed_pipeline_rehearsal/",
+    "preregistration": "research/receipts/t11_139_sealed_pipeline_rehearsal/preregistration.json",
+    "preregistration_sha256": "78e14bdf8681ff9b242d36431d142a86b50c1c2dbec499fb1fbc897bde18df0c",
+    "rehearsal_target": "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
+    "rehearsal_target_status": "permitted development/admitted target (official_accepted); NOT the protected x86.bignum_tomont_p384 target",
+    "native_stages_passed": [
+      "freeze_sealed_engine --verify (pre and post): verify=ok on freeze 4d3458d8",
+      "guard --attest and --verify-attestation: ATTESTATION_WROTE / ATTESTATION_VERIFIED",
+      "sealed_preflight: blindness OK, freeze_identity OK, jail_selftest OK, digest_pins OK, reserve OK (reserve=32 selected=1 leaks=0), PREFLIGHT OK",
+      "sealed_spend_gate --require-attempt-budget: plan-only route forward-mont, attempt budget 1, answer_written=no, workdir_entries=0",
+      "sealed_jail.sh sealed-eval emission with release emit_x86: answer 822139 B sha256=86bafd9c... byte-identical to admitted emitted answer",
+      "sealed_clean_image audit: audit OK; manifest/meta byte-identical to committed pins",
+      "sealed_clean_capture --mode cold: CheckedVerdict theorem=BIGNUM_TOMONT_P384_ALT_CORRECT ... hyp=0 frees=0 mask=[1, 2, 3], independent adjudicate rc=0, automatic x86 bytes_loaded constructor retry, hand_choice_count=0",
+      "evidence saved under the rehearsal directory; all files < 8,388,608 bytes"
+    ],
+    "diagnostic_condition": "The CheckedVerdict was produced by the preregistered host-compliant 2G diagnostic (the largest whole-GiB cap satisfying the live 3x available-memory rule at 8 GiB available), with the same 600 s preflight, 900 s emission/kernel and 1200 s outer timeouts and the same attempt budget 1, same native stages and same image. It is explicitly NOT the real 16G condition.",
+    "real_16g_rehearsal_passed": false,
+    "host_memory_blocker": "The primary real-condition rehearsal commands (preflight 8G, emission 16G, cold capture 16G) were attempted first and refused by the mandatory tools/cap.sh 3x available-memory preflight at 8 GiB available (MemAvailable 8,510,588 kB at rehearsal preregistration; 48 GiB required for 16G and 24 GiB for 8G; rc=3, verdict=refuse, override=0, nothing launched). The exact real 16G condition remains unverified on this host state and must be rerun when at least 48 GiB is available.",
+    "honesty": "The 16G rehearsal did NOT pass; only the 2G diagnostic completed. No cap was raised and no override was used."
+  },
+  "claim_class": "templated",
+  "claim_class_detail": "templated, not discovered: the constructor route is the templated forward-Montgomery route witnessed on private/development routines (arm.bignum_tomont_real_p384, x86.bignum_tomont_real_x86_p384 and arm.bignum_tomont_real_p521); no algorithmic discovery claim is made and no coverage or admission claim is made unless the sanctioned protocol admits it. The final freeze 4d3458d8 adds the generic quotient-error certificate and two-case correction (decision 0045) and the freeze-v2 loaded construction-source closure. The T11.139.32 rehearsal exercised the native pipeline end-to-end on the permitted admitted target x86.bignum_tomont_p384_alt at the host-compliant 2G diagnostic; the protected target was not emitted, probed or tuned.",
+  "generator_exposure": {
+    "independently_constructed": false,
+    "read_upstream_source": false,
+    "disassembled_upstream_object": false,
+    "private_routines": [
+      "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+      "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT",
+      "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+    ],
+    "statement": "The generator/constructor was written without reading or disassembling the upstream target source or object; the upstream proof file for the target was never read, listed or hashed. No protected target was probed for this preregistration. No protected object, query, answer or proof was opened, read, hashed, decoded or disassembled."
+  },
+  "owner_authorization": {
+    "required": true,
+    "granted": true,
+    "withdrawn_unspent": false,
+    "status": "owner_authorized_conditional",
+    "note": "Owner directive conditionally authorises one sealed attempt under the superseding preregistration. The original superseding preregistration is preserved byte-for-byte and unchanged; this new finalised copy records the owner authorisation, the clean freeze-tag commit and the computed manifest/attestation digest pins.",
+    "authorized_for": "one sealed attempt on x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "conditional_upon": "all registered readiness requirements passing",
+    "authorization_statement": "I authorise one sealed attempt on x86.bignum_tomont_p384 under the superseding preregistration 42a436f2, using freeze 4d3458d8 and construction closure ff05e56c, conditional upon all registered readiness requirements passing."
+  },
+  "decisions_referenced": [
+    "research/decisions/0010-raised-memory-cap-16gb.md",
+    "research/decisions/0018-confidence-intervals-and-sequential-stopping-rule.md",
+    "research/decisions/0019-kernel-attempt-budget-and-information-logging.md",
+    "research/decisions/0026-cgroup-only-memory-enforcement-and-continuation.md",
+    "research/decisions/0027-memory-accounting-model-and-exclusive-host-mode.md",
+    "research/decisions/0037-existing-host-exclusive-continuation-protocol.md",
+    "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+    "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+    "research/decisions/0044-freeze-binds-loaded-construction-sources-and-config.md",
+    "research/decisions/0045-quotient-error-certificates-and-refreeze.md"
+  ],
+  "prohibited_access_statement": "No file under research/sealed/queries/ was accessed, listed, read, decoded, hashed or printed. No protected query, answer, evidence or proof was opened, read, decoded or disassembled. The protected target was not probed, emitted, kernel-checked or spent. Target metadata is derived solely from committed public ledger and preregistration metadata. The native freeze verifier read the freeze's target_identity metadata inputs to hash them by design and surfaced only verify=ok; no query content was decoded or printed. The shared public bench directory .bench/s2n-bignum/x86/p384/ was listed during path-convention confirmation (directory entry names only; the protected object was not opened, read or hashed).",
+  "no_spend_statement": "No protected target was probed, decoded, disassembled, emitted, kernel-checked or spent in producing this preregistration; no protected proof file, query or answer was read or opened; reserve_spend is false.",
+  "no_python": true,
+  "python_invoked": false,
+  "supersedes": {
+    "path": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_final_engine.json",
+    "sha256": "995cb4a8c13b11b9332f76208f2d85d5b9b35629decdee1a918865bb26143b04",
+    "bytes": 40096,
+    "schema": "tekmerion.preregistration.v1",
+    "status_at_supersession": "awaiting_owner_authorization",
+    "preserved_immutable": true,
+    "preserved_byte_identical": true,
+    "note": "The previous preregistration is preserved immutable and byte-identical; this superseding file does not edit, replace, delete or re-interpret it.",
+    "statement": "The previous record is preserved immutable. This file only corrects/supersedes the stopping/recovery policy: the experiment begins when the engine accesses the target (emission included); infrastructure failures permit retry/controlled recovery only under the identical frozen engine, configuration, target, resource conditions and evaluation policy with no engine edits and no condition changes; target-dependent outcomes are final; a completed emission preserves its exact answer bytes and SHA-256 and is reused unmodified; the development agent must not inspect protected target-dependent intermediate results during recovery; recovery is recorded as an infrastructure event with evidence of the independent infrastructure failure and experimental outcome recording is unchanged.",
+    "unchanged_conditions": {
+      "target_and_query_metadata": true,
+      "frozen_engine_pin": true,
+      "freeze_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+      "closure_sha256": "ff05e56c97cde5b89028b963a3fcb1373edcd14c64decfb8679a0e4f9d8c6bc8",
+      "emit_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
+      "emit_x86_sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
+      "registered_caps": "16G emission/cold capture, 8G preflight, 2G light stage",
+      "registered_timeouts_s": {
+        "kernel": 900,
+        "emission": 900,
+        "outer": 1200,
+        "preflight": 600
+      },
+      "attempt_budget_max_attempts": 1,
+      "evaluation_policy": true,
+      "digests_and_pending_manifest_fields": true,
+      "rehearsal_status": true,
+      "prohibited_access_and_no_python_statements": true
+    }
+  },
+  "superseding_change": "T11.139.37 superseding immutable preregistration generated on clean HEAD 37f72a6c4b5f49289377512de65c80d10e1d82c0 from the preserved previous file (sha256 995cb4a8c13b11b9332f76208f2d85d5b9b35629decdee1a918865bb26143b04, 40096 B, unchanged). Changes ONLY: (1) adds explicit top-level stopping_rule and infrastructure_recovery_policy carrying the owner-qualified rule; (2) updates attempt_budget.stopping_rule, execution_mode.cap_policy and expected_verdict_requirements.note to the corrected classification; (3) updates the active preregistration path in exact_commands and pipeline_inputs_pending_orchestrator; (4) updates generated_at_utc, generated_by, generated_for, clean_head, digests.status and owner_authorization.note; (5) adds the supersedes block. All pinned target/query metadata, frozen_engine_pin, engine binaries, freeze 4d3458d8, closure ff05e56c, caps 16G/8G, timeouts 900/1200/600 s, attempt budget 1, target_bindings, regression_gate, pending digests, rehearsal_status, prohibited-access/no-Python statements and evaluation policy are carried over unchanged. The freeze was re-verified before and after with the native freeze_sealed_engine --verify (verify=ok). No protected target/query/object/proof was accessed, read, listed, hashed, decoded, emitted or spent; no Python invoked; owner authorisation not granted.",
+  "stopping_rule": {
+    "schema": "tekmerion.stopping-rule.v1",
+    "rule_version": "T11.139.37-superseding-stopping-rule-1",
+    "authority": "Owner review qualification recorded by T11.139.37; supersedes only the stopping/recovery policy of research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_final_engine.json (sha256 995cb4a8c13b11b9332f76208f2d85d5b9b35629decdee1a918865bb26143b04), which is preserved immutable and byte-identical. All other experimental conditions are identical.",
+    "experiment_start": {
+      "definition": "The experiment begins when the frozen engine accesses the protected target (its object/statement) inside the sealed jail. It does not begin merely when the kernel, wrapper, jail, preflight or cap process starts; emission is part of autonomous construction by the engine.",
+      "begins_at_engine_target_access": true,
+      "kernel_start_alone_begins_experiment": false,
+      "emission_is_part_of_autonomous_construction": true,
+      "consequence": "Pre-target failures are infrastructure events, not target-dependent experimental outcomes. Any failure or outcome at or after engine target access that depends on the target is an experimental outcome and is final."
+    },
+    "infrastructure_failure": {
+      "retry_or_controlled_recovery_permitted": true,
+      "permitted_only_under_identical_conditions": true,
+      "identical_conditions_required": {
+        "frozen_engine": true,
+        "configuration": true,
+        "target": true,
+        "resource_conditions_and_caps_timeouts": true,
+        "evaluation_policy": true
+      },
+      "engine_edits_allowed": false,
+      "condition_changes_allowed": false,
+      "classification": "An infrastructure failure is a failure independently attributable to the execution environment or launch infrastructure before target-dependent work produced a result, or an independently established infrastructure failure not caused by the target, engine construction or evaluation.",
+      "classes": [
+        {
+          "id": "host_memory_preflight_refusal",
+          "description": "The mandatory tools/cap.sh 3x available-memory preflight refuses a stage because host MemAvailable is insufficient for the registered cap (rc=3, verdict=refuse, override=0); nothing target-dependent ran."
+        },
+        {
+          "id": "jail_launch_failure_before_target_execution",
+          "description": "The sealed jail or stage launcher fails to start or fails before the engine accesses the protected target."
+        },
+        {
+          "id": "independently_established_infrastructure_failure",
+          "description": "A failure independently established by evidence to be infrastructure-caused (for example host crash, lost mount, or harness failure) and not a target-dependent result; the evidence must be recorded."
+        }
+      ],
+      "recovery_scope": "A retry or controlled recovery may re-run only the infrastructure-affected stage(s) under the identical frozen engine, configuration, target, resource conditions and evaluation policy. It may not edit the engine, change any condition, cap or timeout, change the target, or regenerate or modify an already emitted answer. Infrastructure recovery is not a second experimental attempt: max_attempts=1 remains the experimental attempt budget for the single authorised experiment, and infrastructure events are recorded separately."
+    },
+    "target_dependent_outcomes_final": {
+      "final": true,
+      "retry_permitted": false,
+      "retry_under_changed_condition_or_engine_permitted": false,
+      "rule": "Every target-dependent outcome is the recorded experimental result and stops. No retry, no re-run under a changed condition or engine, no target-specific tuning, and no second target are permitted.",
+      "pre_kernel_emission_outcome_classes": [
+        {
+          "id": "target_dependent_emission_refusal",
+          "description": "The frozen engine refuses or declines to emit an answer for the target."
+        },
+        {
+          "id": "emission_timeout_or_resource_exhaustion",
+          "description": "The emission/construction stage times out or exhausts a resource (for example the registered cap) after engine target access."
+        },
+        {
+          "id": "construction_resource_exhaustion",
+          "description": "Autonomous construction exhausts a resource or reaches its registered construction limit after engine target access."
+        }
+      ],
+      "kernel_outcome_classes": [
+        {
+          "id": "kernel_refusal_or_residual_obligations",
+          "description": "The kernel refuses the proof or leaves residual obligations."
+        },
+        {
+          "id": "kernel_timeout_or_resource_exhaustion",
+          "description": "The kernel times out or exhausts a resource under the registered condition."
+        },
+        {
+          "id": "successful_checked_verdict",
+          "description": "A CheckedVerdict meeting the preregistered expected-verdict requirements (hyp=0, frees=0, mask=[1, 2, 3], independent adjudicate rc=0, hand_choice_count=0)."
+        }
+      ],
+      "note": "This includes both pre-kernel emission outcomes and kernel outcomes: once the engine accesses the target, any target-dependent refusal, timeout, resource exhaustion, residual obligation, non-checked result or successful CheckedVerdict is final and is recorded unchanged."
+    },
+    "pre_kernel_emission_outcome_classes": [
+      "target_dependent_emission_refusal",
+      "emission_timeout_or_resource_exhaustion",
+      "construction_resource_exhaustion"
+    ],
+    "emitted_answer_preservation": {
+      "if_emission_completed": true,
+      "preserve_exact_emitted_answer_bytes": true,
+      "preserve_answer_sha256_and_digest": true,
+      "answer_artifact_path": ".bench/t11_139_final_spend/emission/answer.txt",
+      "infrastructure_recovery_must_reuse_exact_answer": true,
+      "regenerate_or_modify_answer_forbidden": true,
+      "note": "If emission completed, preserve the exact emitted answer bytes and record its SHA-256 digest. Any infrastructure recovery must reuse that exact emitted answer and must NOT regenerate, rewrite, re-emit or modify it; recovery is limited to infrastructure-affected stages under identical conditions."
+    },
+    "development_agent_inspection_restriction": {
+      "applies_during": "infrastructure recovery",
+      "prohibition": "During infrastructure recovery the development agent must not inspect protected target-dependent intermediate results, including emission outputs, cold-capture intermediates, derived answers, transcripts, or any target-dependent intermediate output or receipt.",
+      "protected_intermediate_results_paths": [
+        ".bench/t11_139_final_spend/emission/",
+        ".bench/t11_139_final_spend/emission/answer.txt",
+        ".bench/t11_139_final_spend/cold/",
+        ".bench/t11_139_final_spend/cold/run/answer.fed",
+        ".bench/t11_139_final_spend/cold/run/verdict.transcript",
+        "any other protected target-dependent intermediate output produced under .bench/t11_139_final_spend/ or research/receipts/t11_139_final_spend/"
+      ],
+      "inspection_prohibition": "The development agent must not read, list, copy, hash, decode, print, grep or otherwise inspect those protected intermediate results during recovery; only the designated trusted hands listed below may handle them under the recorded protocol.",
+      "may_inspect": [
+        "the owner-authorised orchestrator/supervising process operating the owner-facing sealed pipeline",
+        "the committed native sealed pipeline tools when executed by that supervising process: target/debug/sealed_preflight, target/debug/sealed_spend_gate, target/debug/sealed_clean_capture, target/debug/adjudicate, target/debug/freeze_sealed_engine and target/release/guard",
+        "the trusted proof kernel and independent adjudicator invoked by those native tools"
+      ],
+      "must_not_inspect": [
+        "the development agent",
+        "any subagent or delegated process acting for the development agent",
+        "any process or person that edits engine, bridge, constructor or routing code"
+      ],
+      "future_recovery_must_preserve_restriction": true,
+      "preservation_statement": "Every future infrastructure recovery must preserve this development-agent inspection restriction and the protected intermediate paths and guard; no recovery procedure may expose protected target-dependent intermediate results to the development agent."
+    },
+    "recovery_event_recording": {
+      "record_as": "infrastructure_event",
+      "requires_evidence_of_independent_infrastructure_failure": true,
+      "required_evidence": [
+        "the exact failing stage, command, rc and captured output or ledger entry",
+        "independent evidence establishing the failure as infrastructure (for example cap.sh preflight refusal with available memory, jail launch failure before target access, or host/harness fault evidence)",
+        "confirmation that no target-dependent result was produced by the failed stage, or that an already emitted answer is preserved byte-identical with its SHA-256"
+      ],
+      "experimental_outcome_recording_unchanged": true,
+      "note": "Recovery is recorded as an infrastructure event with evidence of the independent infrastructure failure. Experimental outcome recording remains unchanged: any target-dependent outcome is recorded exactly as the final experimental result and stops."
+    },
+    "prohibited_actions_during_recovery": [
+      "engine edits",
+      "configuration, cap or timeout changes",
+      "target or query changes",
+      "regenerating or modifying an emitted answer",
+      "retrying a target-dependent outcome under any condition",
+      "development-agent inspection of protected target-dependent intermediate results",
+      "protected probe, access or spend without explicit owner authorisation"
+    ]
+  },
+  "infrastructure_recovery_policy": {
+    "schema": "tekmerion.stopping-rule.v1",
+    "rule_version": "T11.139.37-superseding-stopping-rule-1",
+    "authority": "Owner review qualification recorded by T11.139.37; supersedes only the stopping/recovery policy of research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_final_engine.json (sha256 995cb4a8c13b11b9332f76208f2d85d5b9b35629decdee1a918865bb26143b04), which is preserved immutable and byte-identical. All other experimental conditions are identical.",
+    "experiment_start": {
+      "definition": "The experiment begins when the frozen engine accesses the protected target (its object/statement) inside the sealed jail. It does not begin merely when the kernel, wrapper, jail, preflight or cap process starts; emission is part of autonomous construction by the engine.",
+      "begins_at_engine_target_access": true,
+      "kernel_start_alone_begins_experiment": false,
+      "emission_is_part_of_autonomous_construction": true,
+      "consequence": "Pre-target failures are infrastructure events, not target-dependent experimental outcomes. Any failure or outcome at or after engine target access that depends on the target is an experimental outcome and is final."
+    },
+    "infrastructure_failure": {
+      "retry_or_controlled_recovery_permitted": true,
+      "permitted_only_under_identical_conditions": true,
+      "identical_conditions_required": {
+        "frozen_engine": true,
+        "configuration": true,
+        "target": true,
+        "resource_conditions_and_caps_timeouts": true,
+        "evaluation_policy": true
+      },
+      "engine_edits_allowed": false,
+      "condition_changes_allowed": false,
+      "classification": "An infrastructure failure is a failure independently attributable to the execution environment or launch infrastructure before target-dependent work produced a result, or an independently established infrastructure failure not caused by the target, engine construction or evaluation.",
+      "classes": [
+        {
+          "id": "host_memory_preflight_refusal",
+          "description": "The mandatory tools/cap.sh 3x available-memory preflight refuses a stage because host MemAvailable is insufficient for the registered cap (rc=3, verdict=refuse, override=0); nothing target-dependent ran."
+        },
+        {
+          "id": "jail_launch_failure_before_target_execution",
+          "description": "The sealed jail or stage launcher fails to start or fails before the engine accesses the protected target."
+        },
+        {
+          "id": "independently_established_infrastructure_failure",
+          "description": "A failure independently established by evidence to be infrastructure-caused (for example host crash, lost mount, or harness failure) and not a target-dependent result; the evidence must be recorded."
+        }
+      ],
+      "recovery_scope": "A retry or controlled recovery may re-run only the infrastructure-affected stage(s) under the identical frozen engine, configuration, target, resource conditions and evaluation policy. It may not edit the engine, change any condition, cap or timeout, change the target, or regenerate or modify an already emitted answer. Infrastructure recovery is not a second experimental attempt: max_attempts=1 remains the experimental attempt budget for the single authorised experiment, and infrastructure events are recorded separately."
+    },
+    "target_dependent_outcomes_final": {
+      "final": true,
+      "retry_permitted": false,
+      "retry_under_changed_condition_or_engine_permitted": false,
+      "rule": "Every target-dependent outcome is the recorded experimental result and stops. No retry, no re-run under a changed condition or engine, no target-specific tuning, and no second target are permitted.",
+      "pre_kernel_emission_outcome_classes": [
+        {
+          "id": "target_dependent_emission_refusal",
+          "description": "The frozen engine refuses or declines to emit an answer for the target."
+        },
+        {
+          "id": "emission_timeout_or_resource_exhaustion",
+          "description": "The emission/construction stage times out or exhausts a resource (for example the registered cap) after engine target access."
+        },
+        {
+          "id": "construction_resource_exhaustion",
+          "description": "Autonomous construction exhausts a resource or reaches its registered construction limit after engine target access."
+        }
+      ],
+      "kernel_outcome_classes": [
+        {
+          "id": "kernel_refusal_or_residual_obligations",
+          "description": "The kernel refuses the proof or leaves residual obligations."
+        },
+        {
+          "id": "kernel_timeout_or_resource_exhaustion",
+          "description": "The kernel times out or exhausts a resource under the registered condition."
+        },
+        {
+          "id": "successful_checked_verdict",
+          "description": "A CheckedVerdict meeting the preregistered expected-verdict requirements (hyp=0, frees=0, mask=[1, 2, 3], independent adjudicate rc=0, hand_choice_count=0)."
+        }
+      ],
+      "note": "This includes both pre-kernel emission outcomes and kernel outcomes: once the engine accesses the target, any target-dependent refusal, timeout, resource exhaustion, residual obligation, non-checked result or successful CheckedVerdict is final and is recorded unchanged."
+    },
+    "pre_kernel_emission_outcome_classes": [
+      "target_dependent_emission_refusal",
+      "emission_timeout_or_resource_exhaustion",
+      "construction_resource_exhaustion"
+    ],
+    "emitted_answer_preservation": {
+      "if_emission_completed": true,
+      "preserve_exact_emitted_answer_bytes": true,
+      "preserve_answer_sha256_and_digest": true,
+      "answer_artifact_path": ".bench/t11_139_final_spend/emission/answer.txt",
+      "infrastructure_recovery_must_reuse_exact_answer": true,
+      "regenerate_or_modify_answer_forbidden": true,
+      "note": "If emission completed, preserve the exact emitted answer bytes and record its SHA-256 digest. Any infrastructure recovery must reuse that exact emitted answer and must NOT regenerate, rewrite, re-emit or modify it; recovery is limited to infrastructure-affected stages under identical conditions."
+    },
+    "development_agent_inspection_restriction": {
+      "applies_during": "infrastructure recovery",
+      "prohibition": "During infrastructure recovery the development agent must not inspect protected target-dependent intermediate results, including emission outputs, cold-capture intermediates, derived answers, transcripts, or any target-dependent intermediate output or receipt.",
+      "protected_intermediate_results_paths": [
+        ".bench/t11_139_final_spend/emission/",
+        ".bench/t11_139_final_spend/emission/answer.txt",
+        ".bench/t11_139_final_spend/cold/",
+        ".bench/t11_139_final_spend/cold/run/answer.fed",
+        ".bench/t11_139_final_spend/cold/run/verdict.transcript",
+        "any other protected target-dependent intermediate output produced under .bench/t11_139_final_spend/ or research/receipts/t11_139_final_spend/"
+      ],
+      "inspection_prohibition": "The development agent must not read, list, copy, hash, decode, print, grep or otherwise inspect those protected intermediate results during recovery; only the designated trusted hands listed below may handle them under the recorded protocol.",
+      "may_inspect": [
+        "the owner-authorised orchestrator/supervising process operating the owner-facing sealed pipeline",
+        "the committed native sealed pipeline tools when executed by that supervising process: target/debug/sealed_preflight, target/debug/sealed_spend_gate, target/debug/sealed_clean_capture, target/debug/adjudicate, target/debug/freeze_sealed_engine and target/release/guard",
+        "the trusted proof kernel and independent adjudicator invoked by those native tools"
+      ],
+      "must_not_inspect": [
+        "the development agent",
+        "any subagent or delegated process acting for the development agent",
+        "any process or person that edits engine, bridge, constructor or routing code"
+      ],
+      "future_recovery_must_preserve_restriction": true,
+      "preservation_statement": "Every future infrastructure recovery must preserve this development-agent inspection restriction and the protected intermediate paths and guard; no recovery procedure may expose protected target-dependent intermediate results to the development agent."
+    },
+    "recovery_event_recording": {
+      "record_as": "infrastructure_event",
+      "requires_evidence_of_independent_infrastructure_failure": true,
+      "required_evidence": [
+        "the exact failing stage, command, rc and captured output or ledger entry",
+        "independent evidence establishing the failure as infrastructure (for example cap.sh preflight refusal with available memory, jail launch failure before target access, or host/harness fault evidence)",
+        "confirmation that no target-dependent result was produced by the failed stage, or that an already emitted answer is preserved byte-identical with its SHA-256"
+      ],
+      "experimental_outcome_recording_unchanged": true,
+      "note": "Recovery is recorded as an infrastructure event with evidence of the independent infrastructure failure. Experimental outcome recording remains unchanged: any target-dependent outcome is recorded exactly as the final experimental result and stops."
+    },
+    "prohibited_actions_during_recovery": [
+      "engine edits",
+      "configuration, cap or timeout changes",
+      "target or query changes",
+      "regenerating or modifying an emitted answer",
+      "retrying a target-dependent outcome under any condition",
+      "development-agent inspection of protected target-dependent intermediate results",
+      "protected probe, access or spend without explicit owner authorisation"
+    ]
+  },
+  "finalises": {
+    "path": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json",
+    "sha256": "42a436f2dab77f7f20926985e1e89092f1fd84c1dbfa6552319bc697a0240129",
+    "bytes": 65483,
+    "schema": "tekmerion.preregistration.v1",
+    "status_at_finalisation": "awaiting_owner_authorization",
+    "preserved_immutable": true,
+    "preserved_byte_identical": true,
+    "mechanism": "cryptographically linked finalisation copy; original bytes untouched; only this new record carries the filled digest pins",
+    "finalised_at_utc": "2026-12-27T21:02:08Z",
+    "finalisation_freeze_commit": "21a7212beeb4a97a4b47d59259873d1645d7b3d0",
+    "freeze_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
+    "closure_sha256": "ff05e56c97cde5b89028b963a3fcb1373edcd14c64decfb8679a0e4f9d8c6bc8",
+    "guard_manifest": "research/sealed/x86_bignum_tomont_p384/guard-manifest.json",
+    "harness_manifest_jail": "research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json",
+    "freeze_attestation": "research/sealed/x86_bignum_tomont_p384/freeze-attestation.json",
+    "bindings": {
+      "object_path": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+      "object_sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838",
+      "object_bytes": 2232,
+      "query_path": "research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+      "query_bytes": 665,
+      "query_source": ".bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query"
+    },
+    "owner_authorization_statement": "I authorise one sealed attempt on x86.bignum_tomont_p384 under the superseding preregistration 42a436f2, using freeze 4d3458d8 and construction closure ff05e56c, conditional upon all registered readiness requirements passing.",
+    "note": "The preserved superseding preregistration remains immutable. This finalised record is the file passed to the native sealed_preflight and sealed_spend_gate tools; its digest pins were computed after creating the guard manifest, harness manifest and native guard attestation against clean freeze-tag commit 21a7212beeb4a97a4b47d59259873d1645d7b3d0. The protected target was not accessed before this authorised preparation."
+  }
+}

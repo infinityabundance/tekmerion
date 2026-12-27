@@ -1,7 +1,7 @@
 {
-  "active_file_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
-  "active_size": 32,
-  "active_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
+  "active_file_sha256": "8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3",
+  "active_size": 31,
+  "active_task_list_sha256": "1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197",
   "archived_v1": "research/axis-a/sealed-reserve-v1.json",
   "archived_v1_ots": "research/axis-a/sealed-reserve-v1.json.ots",
   "archived_v1_ots_sha256": "80b6c9d2e2b87a431d08e639799e3e8423238ca0d460141a8a3af1adc6245304",
@@ -27,6 +27,9 @@
   "archived_v5_ots_sha256": "2ad94298bc189805051f3a459f67e4a6f1b99aa8d8842f5985a0b5e764bd52a5",
   "archived_v5_sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29",
   "archived_v5_task_list_sha256": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a",
+  "archived_v6": "research/axis-a/sealed-reserve-v6.json",
+  "archived_v6_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+  "archived_v6_task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42",
   "attempts": [
     {
       "attempt": 1,
@@ -51,10 +54,20 @@
       "void_record": "research/sealed/reserve3/void-attempt1.json",
       "void_record_ots_sha256": "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb",
       "void_record_sha256": "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b"
+    },
+    {
+      "active_archive": "research/axis-a/sealed-reserve-v6.json",
+      "active_archive_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "attempt": 1,
+      "label": "T11.139.40 sealed protected reserve spend",
+      "preregistration": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json",
+      "preregistration_sha256": "7bb0521855fba9c19a9b04164d7a24bcdef00b8c04c8f87b08adacca070ac150",
+      "status": "spent",
+      "target": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
     }
   ],
-  "generated_for": "T11.118.5 (reserve3 attempt 2 cold protected spend after attempt 1 void)",
-  "note": "The disclosed-development-allowlist is separate and does not list these ids; sealed_preflight --spent-manifest checks that the active reserve is disjoint from both this spent set and the selected population. Spent map accumulates the 4 reserve1 ids, 3 reserve2 ids and 1 reserve3 attempt-2 id (8 total). Reserve3 attempt 1 was voided append-only and remains in voids/attempts; attempt 2 is the second attempt; first refused at routing before the kernel.",
+  "generated_for": "T11.139.40 sealed protected reserve spend",
+  "note": "The disclosed-development-allowlist is separate and does not list these ids; sealed_preflight --spent-manifest checks that the active reserve is disjoint from both this spent set and the selected population. Spent map accumulates the 4 reserve1 ids, 3 reserve2 ids and 1 reserve3 attempt-2 id (8 total). Reserve3 attempt 1 was voided append-only and remains in voids/attempts; attempt 2 is the second attempt; first refused at routing before the kernel. Generic reserve spend T11.139.40 sealed protected reserve spend recorded target x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT as spent under preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json (sha256 7bb0521855fba9c19a9b04164d7a24bcdef00b8c04c8f87b08adacca070ac150); pre-spend active research/axis-a/sealed-reserve-v6.json (sha256 8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba, task-list sha256 91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42); the active reserve now has 31 tasks (task-list sha256 1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197); pre-spend spent snapshot research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json (sha256 bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9).",
   "original_file_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
   "original_size": 40,
   "original_task_list_sha256": "d3b7af68c4fb9177aaf2fc2a2a7123ec89edbba5a546e8f2f82865b33b4f4ba8",
@@ -62,8 +75,11 @@
   "pre_reserve3_attempt2_spent_snapshot_sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747",
   "pre_reserve3_spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-reserve3.json",
   "pre_reserve3_spent_snapshot_sha256": "7cd706d5fec353156ee2b76dba6f8b56a8c9c58ca37d938cb82162ad18fadfe3",
-  "preregistration": "research/sealed/reserve3/attempt2/preregistration.json",
-  "run_label": "reserve3 attempt 2 (T11.118.5 / XCII.750)",
+  "pre_t11-139-final-spend_spent_snapshot": "research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json",
+  "pre_t11-139-final-spend_spent_snapshot_sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9",
+  "preregistration": "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json",
+  "preregistration_sha256": "7bb0521855fba9c19a9b04164d7a24bcdef00b8c04c8f87b08adacca070ac150",
+  "run_label": "T11.139.40 sealed protected reserve spend",
   "schema": "tekmerion.sealed-reserve-spent/v1",
   "spent": {
     "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically.",
@@ -73,7 +89,8 @@
     "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT": "Spent by the preregistered reserve1 jailed run (xcii641 / T11.105.14; research/sealed/reserve1/preregistration.json). Removed from the active 36-task reserve after archiving v1 byte-identically.",
     "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT": "Spent by the preregistered reserve2 jailed run (xcii679 / T11.109.1; research/sealed/reserve2/preregistration.json). Removed from the active 36-task reserve after archiving v2 byte-identically.",
     "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT": "Spent by the preregistered reserve2 jailed run (xcii679 / T11.109.1; research/sealed/reserve2/preregistration.json). Removed from the active 36-task reserve after archiving v2 byte-identically.",
-    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT": "Spent by the preregistered reserve2 jailed run (xcii679 / T11.109.1; research/sealed/reserve2/preregistration.json). Removed from the active 36-task reserve after archiving v2 byte-identically."
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT": "Spent by the preregistered reserve2 jailed run (xcii679 / T11.109.1; research/sealed/reserve2/preregistration.json). Removed from the active 36-task reserve after archiving v2 byte-identically.",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT": "Spent by generic reserve spend T11.139.40 sealed protected reserve spend under preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json (sha256 7bb0521855fba9c19a9b04164d7a24bcdef00b8c04c8f87b08adacca070ac150); pre-spend active reserve archived byte-identically as research/axis-a/sealed-reserve-v6.json; removed from the active reserve (31 remaining)."
   },
   "void_record": "research/sealed/reserve3/void-attempt1.json",
   "void_record_ots": "research/sealed/reserve3/void-attempt1.json.ots",

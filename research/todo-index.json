@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 118,
-    "archive": 1616,
+    "active": 117,
+    "archive": 1617,
     "blocked": 100,
-    "done": 1616,
+    "done": 1617,
     "in_progress": 222,
-    "open": 2073,
+    "open": 2072,
     "open_backlog": 1955,
-    "todo": 1751,
+    "todo": 1750,
     "total": 3689
   },
   "duplicate_ids": [
@@ -13957,7 +13957,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) Compositional semantic lifting.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product lattice/..."
+      "title": "(P1) Compositional semantic lifting and shared certified arithmetic normal forms.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing a..."
     },
     {
       "acceptance_present": true,
@@ -14233,7 +14233,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1, HOLD until after sealed spend) Additional admission to 286/898.** Sanctioned transactional admission of `x86.bignum_tomont_p256_alt`, `x86.bignum_cmul_p256`, `x86.bignum_cm..."
+      "title": "(P1, post-evaluation) Additional admission to 286/898.** Sanctioned transactional admission of `x86.bignum_tomont_p256_alt`, `x86.bignum_cmul_p256`, `x86.bignum_cmul_p256_alt` a..."
     },
     {
       "acceptance_present": false,
@@ -14276,7 +14276,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1, post-evaluation) P384/P521 CMUL obstruction + quotient-error envelope.** Compare 9-atom residual systems (36/39 rows); identify shared cause (missing quotient relation/elim..."
+      "title": "(P1, post-evaluation) P384/P521 CMUL obstruction + general quotient-error envelope recovery.** Compare the 9-atom residual systems (36/39 rows) and do not infer equivalence from..."
     },
     {
       "acceptance_present": true,
@@ -14289,7 +14289,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1, post-evaluation) Exact SBB/NOT mask composition.** Recover `sbb c,c` (`c=(2^64-1)b`) then `not c` (`c=(2^64-1)(1-b)`) via compositional lifting; fixtures/controls; kernel v..."
+      "title": "(P1, post-evaluation) Exact SBB/NOT mask composition.** Recover `sbb c,c` (`c=(2^64-1)b`) then `not c` (`c=(2^64-1)(1-b)`) via compositional lifting; connect to general SHLD/SBB..."
     },
     {
       "acceptance_present": false,
@@ -14307,17 +14307,20 @@
       "title": "(P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; refusal dump first. **Done:** `x86.bignum_tomont_p2..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.40",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_final_spend.md",
+        "research/receipts/t11_139_final_spend/"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Real-cap rehearsal, attestation finalisation and guarded protected attempt.** After host restart: (1) confirm >=60 GiB available (currently 23 GiB, last boot 2026-12-19); (..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Real-cap rehearsal, attestation finalisation and guarded protected attempt.** Host restart, compliant window, finalisation and ONE owner-authorised sealed attempt on `x86.b..."
     },
     {
       "acceptance_present": false,

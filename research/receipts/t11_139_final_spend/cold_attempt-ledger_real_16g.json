@@ -1,0 +1,59 @@
+{
+  "arch": "x86",
+  "attempts": [
+    {
+      "adjudicator_rc": null,
+      "attempt_index": 1,
+      "automatic_retry": false,
+      "constructor": "X86_MK_EXEC_RULE",
+      "default_constructor": "X86_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "failure_information": {
+        "failure_class": "structural_signature",
+        "message_bytes": 324,
+        "message_lines": 3,
+        "message_sha256": "8aadbb79e7544d13dc514243ead6387274d22368b63998e3eee9d036002864ee",
+        "message_truncated": false
+      },
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "bytes_loaded-constructor-mismatch",
+      "status": "failed",
+      "switch_kind": "default",
+      "switch_reason": "default",
+      "transcript": "/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/cold/run/verdict.attempt1.transcript",
+      "transcript_bytes": 788393,
+      "transcript_retained": true,
+      "transcript_sha256": "1e31bf292cc3ea1d3f216170097dccb886e845dd4b9994933e3d647452fa907f"
+    },
+    {
+      "adjudicator_rc": 0,
+      "attempt_index": 2,
+      "automatic_retry": true,
+      "constructor": "X86_MK_CORE_EXEC_RULE",
+      "default_constructor": "X86_MK_EXEC_RULE",
+      "explicit_constructor": false,
+      "hand_choice": false,
+      "hand_choice_kind": "",
+      "kernel_rc": 0,
+      "manual_switch": false,
+      "reason": "adjudicated-checked",
+      "status": "passing",
+      "switch_kind": "automatic_retry",
+      "switch_reason": "automatic-retry-after-bytes_loaded-constructor-mismatch",
+      "transcript": "/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/cold/run/verdict.attempt2.transcript",
+      "transcript_bytes": 799364,
+      "transcript_retained": true,
+      "transcript_sha256": "b92d68362dc7a0008a329e3b6354b81887c8ec5de5e69aa1b860595a972eecb7"
+    }
+  ],
+  "default_constructor": "X86_MK_EXEC_RULE",
+  "final_attempt_index": 2,
+  "hand_choice_count": 0,
+  "hand_choices": [],
+  "outcome": "checked",
+  "schema": "tekmerion.kernel-attempt-ledger/v1",
+  "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+}

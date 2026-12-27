@@ -5,7 +5,23 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased] - 2026-12-26
+## [Unreleased] - 2026-12-27
+
+T11.139.40 owner-authorised single sealed protected attempt on
+`x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (2026-12-27; receipt
+`research/receipts/t11_139_final_spend.md`): under the preserved superseding
+preregistration `42a436f2` (finalised copy `7bb05218…`), freeze `4d3458d8` and
+closure `ff05e56c…`, with 95 GiB available, the native plan gate, 8G preflight
+(five checks OK), clean-image audit and reserve accounting passed; the single
+16G/900 s emission produced 822,001 B (`310629a3…`) and the single 16G cold
+capture returned `CheckedVerdict` with `hyp=0 frees=0 mask=[1, 2, 3]`, one
+automatic structural constructor retry, `hand_choice_count=0`, inner 104.8 s /
+569 MiB and outer 208.0 s, with independent `adjudicate` rc=0. The protected
+query matched its preregistered digest `5e676f7b…` and stayed out of git;
+evidence (29 files, each <8 MiB) is in `research/receipts/t11_139_final_spend/`;
+coverage remains 283/898 and freeze verification is ok. Reserve accounting
+moved the active reserve 32→31 (v6 archive `8341623d…`, spent 8→9
+`c6d65b63…`).
 
 T11.139.32 real-cap sealed-pipeline rehearsal on `x86.bignum_tomont_p384_alt`
 (2026-12-27; receipt `research/receipts/t11_139_sealed_pipeline_rehearsal_realcap.md`):

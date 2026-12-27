@@ -1446,3 +1446,658 @@ pub fn attempt2_apply_spend_run_cli(argv: &[String]) -> i32 {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// generic apply-spend (T11.139)
+// ---------------------------------------------------------------------------
+
+pub struct GenericSpendArgs<'a> {
+    pub preregistration: &'a str,
+    pub target: &'a str,
+    pub archive_version: u32,
+    pub snapshot_label: &'a str,
+    pub label: &'a str,
+    pub attempt_number: i64,
+    pub check_only: bool,
+}
+
+fn generic_validate_rel_path(field: &str, value: &str) -> Result<(), SpendError> {
+    if value.trim().is_empty() {
+        return Err(SpendError::fail(format!("{field} must not be empty")));
+    }
+    let path = Path::new(value);
+    if path.is_absolute() {
+        return Err(SpendError::fail(format!(
+            "{field} must be repository-relative: {value}"
+        )));
+    }
+    if path.components().any(|component| {
+        matches!(
+            component,
+            std::path::Component::ParentDir
+                | std::path::Component::RootDir
+                | std::path::Component::Prefix(_)
+        )
+    }) {
+        return Err(SpendError::fail(format!(
+            "{field} must not contain parent traversal: {value}"
+        )));
+    }
+    Ok(())
+}
+
+fn generic_validate_snapshot_label(value: &str) -> Result<(), SpendError> {
+    if value.trim().is_empty() {
+        return Err(SpendError::fail("snapshot_label must not be empty"));
+    }
+    if value.contains('/') || value.contains('\\') || value.contains("..") {
+        return Err(SpendError::fail(format!(
+            "snapshot_label must be a simple path component: {value}"
+        )));
+    }
+    Ok(())
+}
+
+fn generic_is_sha256_hex(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+fn generic_expect_sha256(
+    section: &str,
+    key: &str,
+    value: Option<&str>,
+) -> Result<String, SpendError> {
+    match value {
+        Some(text) if generic_is_sha256_hex(text) => Ok(text.to_string()),
+        Some(text) => Err(SpendError::fail(format!(
+            "{section}.{key} is malformed: {text}"
+        ))),
+        None => Err(SpendError::fail(format!(
+            "{section}.{key} is missing or malformed"
+        ))),
+    }
+}
+
+fn generic_parse_tasks(active: &PValue) -> Result<Vec<String>, SpendError> {
+    let items = match active.get("tasks").and_then(PValue::as_arr) {
+        Some(items) => items,
+        None => return Err(SpendError::fail("active reserve tasks must be an array")),
+    };
+    let mut tasks = Vec::with_capacity(items.len());
+    for (index, item) in items.iter().enumerate() {
+        match item.as_str() {
+            Some(task) => tasks.push(task.to_string()),
+            None => {
+                return Err(SpendError::fail(format!(
+                    "active reserve task at index {index} is not a string"
+                )))
+            }
+        }
+    }
+    Ok(tasks)
+}
+
+pub fn generic_apply_spend(
+    root: &Path,
+    args: &GenericSpendArgs,
+) -> Result<SpendSummary, SpendError> {
+    generic_apply_spend_with_gate(root, args, |prereg_path, gate_root| {
+        let budget =
+            crate::tools::sealed_spend_gate::check_preregistration_attempt_budget(prereg_path);
+        if budget.get_bool("ok") != Some(true) {
+            let problems: Vec<String> = budget
+                .get("problems")
+                .and_then(PValue::as_arr)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|value| value.as_str().map(|s| s.to_string()))
+                        .collect::<Vec<_>>()
+                })
+                .filter(|items: &Vec<String>| !items.is_empty())
+                .unwrap_or_else(|| vec!["invalid-budget".to_string()]);
+            return Err(format!("attempt-budget-refused:{}", problems.join(";")));
+        }
+        let frozen_json = gate_root.join("research/sealed/frozen.json");
+        require_preregistration_gate(prereg_path, gate_root, Some(&frozen_json), None, None, 120)
+            .map(|_| ())
+            .map_err(|error: PlanGateRefused| error.reason)
+    })
+}
+
+/// Test-only seam: run the generic spend with an injected plan gate. The
+/// production `generic_apply_spend` always supplies the real native gate and
+/// attempt-budget check above; this helper exists so tests can exercise
+/// refusal/approval without weakening the gate.
+pub fn generic_apply_spend_with_gate<F>(
+    root: &Path,
+    args: &GenericSpendArgs,
+    gate: F,
+) -> Result<SpendSummary, SpendError>
+where
+    F: FnOnce(&Path, &Path) -> Result<(), String>,
+{
+    generic_validate_rel_path("preregistration", args.preregistration)?;
+    generic_validate_snapshot_label(args.snapshot_label)?;
+    if args.target.trim().is_empty() {
+        return Err(SpendError::fail("target must not be empty"));
+    }
+    if args.label.trim().is_empty() {
+        return Err(SpendError::fail("label must not be empty"));
+    }
+
+    let axis = root.join("research/axis-a");
+    let active_path = axis.join("sealed-reserve.json");
+    let archive_rel = format!(
+        "research/axis-a/sealed-reserve-v{}.json",
+        args.archive_version
+    );
+    let archive_path = root.join(&archive_rel);
+    let spent_rel = "research/axis-a/sealed-reserve-spent.json";
+    let spent_path = root.join(spent_rel);
+    let snapshot_rel = format!(
+        "research/axis-a/sealed-reserve-spent-pre-{}.json",
+        args.snapshot_label
+    );
+    let snapshot_path = root.join(&snapshot_rel);
+    let prereg_path = root.join(args.preregistration);
+    let target = args.target;
+
+    let prereg = read_json_pv(&prereg_path).map_err(SpendError::fail)?;
+    let selected_items = match prereg.get("selected_task_ids").and_then(PValue::as_arr) {
+        Some(items) => items,
+        None => {
+            return Err(SpendError::fail(
+                "preregistration selected_task_ids must be an array",
+            ))
+        }
+    };
+    let mut selected = Vec::with_capacity(selected_items.len());
+    for (index, item) in selected_items.iter().enumerate() {
+        match item.as_str() {
+            Some(task) => selected.push(task.to_string()),
+            None => {
+                return Err(SpendError::fail(format!(
+                    "preregistration selected_task_ids[{index}] is not a string"
+                )))
+            }
+        }
+    }
+    if selected != vec![target.to_string()] {
+        return Err(SpendError::fail(format!(
+            "preregistered selection disagrees: {}",
+            gov_util::py_list_repr(&selected)
+        )));
+    }
+    let prereg_sha = sha256_str(&prereg_path).map_err(SpendError::fail)?;
+    let target_block = match prereg.get("target") {
+        Some(value) if value.as_obj().is_some() => value,
+        Some(_) => {
+            return Err(SpendError::fail(
+                "preregistration target block is not an object",
+            ))
+        }
+        None => return Err(SpendError::fail("preregistration target block is missing")),
+    };
+    if let Some(task_value) = target_block.get("task") {
+        match task_value.as_str() {
+            Some(task) if task == target => {}
+            Some(task) => {
+                return Err(SpendError::fail(format!(
+                    "preregistration target.task disagrees with --target: {task}"
+                )))
+            }
+            None => {
+                return Err(SpendError::fail(
+                    "preregistration target.task is not a string",
+                ))
+            }
+        }
+    }
+    let expected_active_sha = generic_expect_sha256(
+        "preregistration target",
+        "active_reserve_file_sha256",
+        target_block.get_str("active_reserve_file_sha256"),
+    )?;
+    let expected_task_sha = generic_expect_sha256(
+        "preregistration target",
+        "active_reserve_task_list_sha256",
+        target_block.get_str("active_reserve_task_list_sha256"),
+    )?;
+    let expected_size_i64 = match target_block.get_i64("active_reserve_size") {
+        Some(value) if value > 0 => value,
+        Some(value) => {
+            return Err(SpendError::fail(format!(
+                "preregistration target.active_reserve_size must be positive: {value}"
+            )))
+        }
+        None => {
+            return Err(SpendError::fail(
+                "preregistration target.active_reserve_size is missing or malformed",
+            ))
+        }
+    };
+    let expected_size = usize::try_from(expected_size_i64)
+        .map_err(|_| SpendError::fail("preregistration target.active_reserve_size out of range"))?;
+
+    let active_raw = read_bytes_checked(&active_path).map_err(SpendError::fail)?;
+    let active_sha = sha256::hex(&active_raw);
+    if active_sha != expected_active_sha {
+        return Err(SpendError::fail(format!(
+            "active reserve sha changed unexpectedly: {active_sha} != preregistered {expected_active_sha}"
+        )));
+    }
+    let active = read_json_pv_ordered(&active_path).map_err(SpendError::fail)?;
+    if active.get_i64("size") != Some(expected_size_i64) {
+        return Err(SpendError::fail(format!(
+            "active reserve size changed unexpectedly: {} != preregistered {expected_size_i64}",
+            active.get_i64("size").unwrap_or(-1)
+        )));
+    }
+    match active.get_str("sha256") {
+        Some(value) if value == expected_task_sha => {}
+        Some(value) => {
+            return Err(SpendError::fail(format!(
+                "active reserve task-list digest changed unexpectedly: {value} != preregistered {expected_task_sha}"
+            )))
+        }
+        None => {
+            return Err(SpendError::fail(
+                "active reserve sha256 field is missing or malformed",
+            ))
+        }
+    }
+    let tasks = generic_parse_tasks(&active)?;
+    if tasks.is_empty() {
+        return Err(SpendError::fail("active reserve tasks are empty"));
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    for task in &tasks {
+        if !seen.insert(task.clone()) {
+            return Err(SpendError::fail(format!(
+                "active reserve has duplicate task id: {task}"
+            )));
+        }
+    }
+    if tasks.windows(2).any(|pair| pair[0] >= pair[1]) {
+        return Err(SpendError::fail(
+            "active reserve tasks are not strictly sorted",
+        ));
+    }
+    if tasks.len() != expected_size {
+        return Err(SpendError::fail(format!(
+            "active reserve task count {} != preregistered active_reserve_size {expected_size}",
+            tasks.len()
+        )));
+    }
+    let target_count = tasks.iter().filter(|task| task.as_str() == target).count();
+    if target_count != 1 {
+        return Err(SpendError::fail(format!(
+            "active reserve contains target {target} {target_count} times (expected exactly once)"
+        )));
+    }
+    let computed_task_sha = reserve_digest(&tasks);
+    if computed_task_sha != expected_task_sha {
+        return Err(SpendError::fail(format!(
+            "active reserve task-list digest disagrees with the preregistration: {computed_task_sha} != {expected_task_sha}"
+        )));
+    }
+
+    if archive_path.exists() {
+        let archive_raw = read_bytes_checked(&archive_path).map_err(SpendError::fail)?;
+        if archive_raw != active_raw {
+            return Err(SpendError::fail(format!(
+                "{archive_rel} is not byte-identical to the active reserve"
+            )));
+        }
+    }
+
+    if fs::symlink_metadata(&snapshot_path).is_ok() {
+        return Err(SpendError::fail(format!(
+            "pre-spend spent snapshot already exists: {snapshot_rel}"
+        )));
+    }
+
+    let old_spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
+    let old_spent_sha = sha256::hex(&old_spent_raw);
+    let spent_doc_in = read_json_pv_ordered(&spent_path).map_err(SpendError::fail)?;
+    if spent_doc_in.get("spent").and_then(PValue::as_obj).is_none() {
+        return Err(SpendError::fail(
+            "spent document is missing an object spent map",
+        ));
+    }
+    let spent_in_map = map_from_pv(spent_doc_in.get("spent"));
+    if spent_in_map.contains_key(target) {
+        return Err(SpendError::fail(format!(
+            "target is already spent: {target}"
+        )));
+    }
+    if let Some(attempts_value) = spent_doc_in.get("attempts") {
+        if attempts_value.as_arr().is_none() {
+            return Err(SpendError::fail("spent document attempts is not an array"));
+        }
+    }
+    let remaining: Vec<String> = tasks
+        .iter()
+        .filter(|task| task.as_str() != target)
+        .cloned()
+        .collect();
+    if remaining.is_empty() {
+        return Err(SpendError::fail("remaining active reserve would be empty"));
+    }
+    if remaining.len() != expected_size - 1 {
+        return Err(SpendError::fail("remaining count unexpected"));
+    }
+    let task_list_sha = reserve_digest(&remaining);
+
+    gate(&prereg_path, root).map_err(SpendError::PlanGate)?;
+
+    let old_active_note = active.get_str("note").unwrap_or("").to_string();
+    let active_sentence = format!(
+        "Generic reserve spend {label} removed target {target} after archiving the pre-spend active reserve byte-identically as {archive_rel} (sha256 {active_sha}); the active reserve now has {remaining_len} tasks and the spend is recorded in {spent_rel}.",
+        label = args.label,
+        target = target,
+        archive_rel = archive_rel,
+        active_sha = active_sha,
+        remaining_len = remaining.len(),
+        spent_rel = spent_rel,
+    );
+    let new_active_note = if old_active_note.trim().is_empty() {
+        active_sentence
+    } else {
+        format!("{old_active_note} {active_sentence}")
+    };
+    let mut active_doc = active.clone();
+    active_doc.set("generated_for", PValue::str(args.label));
+    active_doc.set("size", PValue::int(remaining.len() as i64));
+    active_doc.set(
+        "tasks",
+        PValue::Arr(remaining.iter().map(|s| PValue::str(s)).collect()),
+    );
+    active_doc.set("sha256", PValue::str(task_list_sha.clone()));
+    active_doc.set("note", PValue::str(new_active_note));
+    let new_active_raw = json_indent2_ordered(&active_doc).into_bytes();
+    let new_active_sha = sha256::hex(&new_active_raw);
+
+    let mut spent_doc = spent_doc_in;
+    let old_spent_note = spent_doc.get_str("note").unwrap_or("").to_string();
+    let spent_sentence = format!(
+        "Generic reserve spend {label} recorded target {target} as spent under preregistration {preregistration} (sha256 {prereg_sha}); pre-spend active {archive_rel} (sha256 {active_sha}, task-list sha256 {expected_task_sha}); the active reserve now has {remaining_len} tasks (task-list sha256 {task_list_sha}); pre-spend spent snapshot {snapshot_rel} (sha256 {old_spent_sha}).",
+        label = args.label,
+        target = target,
+        preregistration = args.preregistration,
+        prereg_sha = prereg_sha,
+        archive_rel = archive_rel,
+        active_sha = active_sha,
+        expected_task_sha = expected_task_sha,
+        remaining_len = remaining.len(),
+        task_list_sha = task_list_sha,
+        snapshot_rel = snapshot_rel,
+        old_spent_sha = old_spent_sha,
+    );
+    let new_spent_note = if old_spent_note.trim().is_empty() {
+        spent_sentence
+    } else {
+        format!("{old_spent_note} {spent_sentence}")
+    };
+    let mut spent_map = spent_in_map;
+    spent_map.insert(
+        target.to_string(),
+        PValue::str(format!(
+            "Spent by generic reserve spend {label} under preregistration {preregistration} (sha256 {prereg_sha}); pre-spend active reserve archived byte-identically as {archive_rel}; removed from the active reserve ({remaining_len} remaining).",
+            label = args.label,
+            preregistration = args.preregistration,
+            prereg_sha = prereg_sha,
+            archive_rel = archive_rel,
+            remaining_len = remaining.len(),
+        )),
+    );
+    let mut attempts: Vec<PValue> = match spent_doc.get("attempts").and_then(PValue::as_arr) {
+        Some(items) => items.to_vec(),
+        None => Vec::new(),
+    };
+    let attempt_exists = attempts.iter().any(|entry| {
+        entry.get_i64("attempt") == Some(args.attempt_number)
+            && entry.get_str("target") == Some(target)
+    });
+    if !attempt_exists {
+        attempts.push(PValue::obj(vec![
+            ("attempt", PValue::int(args.attempt_number)),
+            ("target", PValue::str(target)),
+            ("status", PValue::str("spent")),
+            ("preregistration", PValue::str(args.preregistration)),
+            ("preregistration_sha256", PValue::str(prereg_sha.clone())),
+            ("active_archive", PValue::str(archive_rel.clone())),
+            ("active_archive_sha256", PValue::str(active_sha.clone())),
+            ("label", PValue::str(args.label)),
+        ]));
+    }
+    let archive_key = format!("archived_v{}", args.archive_version);
+    let archive_sha_key = format!("archived_v{}_sha256", args.archive_version);
+    let archive_task_key = format!("archived_v{}_task_list_sha256", args.archive_version);
+    let snapshot_key = format!("pre_{}_spent_snapshot", args.snapshot_label);
+    let snapshot_sha_key = format!("pre_{}_spent_snapshot_sha256", args.snapshot_label);
+    spent_doc.set("schema", PValue::str("tekmerion.sealed-reserve-spent/v1"));
+    spent_doc.set("generated_for", PValue::str(args.label));
+    spent_doc.set("run_label", PValue::str(args.label));
+    spent_doc.set("preregistration", PValue::str(args.preregistration));
+    spent_doc.set("preregistration_sha256", PValue::str(prereg_sha.clone()));
+    spent_doc.set("active_size", PValue::int(remaining.len() as i64));
+    spent_doc.set("active_file_sha256", PValue::str(new_active_sha.clone()));
+    spent_doc.set(
+        "active_task_list_sha256",
+        PValue::str(task_list_sha.clone()),
+    );
+    spent_doc.set(&archive_key, PValue::str(archive_rel.clone()));
+    spent_doc.set(&archive_sha_key, PValue::str(active_sha.clone()));
+    spent_doc.set(&archive_task_key, PValue::str(expected_task_sha.clone()));
+    spent_doc.set(&snapshot_key, PValue::str(snapshot_rel.clone()));
+    spent_doc.set(&snapshot_sha_key, PValue::str(old_spent_sha.clone()));
+    spent_doc.set("note", PValue::str(new_spent_note));
+    spent_doc.set("spent", map_to_pv(&spent_map));
+    spent_doc.set("attempts", PValue::Arr(attempts));
+    let new_spent_raw = json_indent2_sorted(&spent_doc).into_bytes();
+
+    let summary = SpendSummary {
+        active_size: remaining.len(),
+        active_file_sha256: new_active_sha,
+        active_task_list_sha256: task_list_sha,
+        spent_record_sha256: sha256::hex(&new_spent_raw),
+        spent_count: spent_map.len(),
+        spent_ids: target.to_string(),
+        plan_gate_ok: true,
+        wrote: !args.check_only,
+        attempt: Some(args.attempt_number),
+        void_record_sha256: None,
+    };
+    if args.check_only {
+        return Ok(summary);
+    }
+    write_bytes(&archive_path, &active_raw).map_err(SpendError::fail)?;
+    if read_bytes_checked(&archive_path).map_err(SpendError::fail)? != active_raw {
+        return Err(SpendError::fail(format!(
+            "{archive_rel} is not byte-identical after write"
+        )));
+    }
+    write_bytes(&snapshot_path, &old_spent_raw).map_err(SpendError::fail)?;
+    if read_bytes_checked(&snapshot_path).map_err(SpendError::fail)? != old_spent_raw {
+        return Err(SpendError::fail(
+            "pre-spend spent snapshot is not byte-identical",
+        ));
+    }
+    write_bytes(&active_path, &new_active_raw).map_err(SpendError::fail)?;
+    write_bytes(&spent_path, &new_spent_raw).map_err(SpendError::fail)?;
+    Ok(summary)
+}
+
+pub fn generic_apply_spend_run_cli(argv: &[String]) -> i32 {
+    let mut preregistration: Option<String> = None;
+    let mut target: Option<String> = None;
+    let mut archive_version: Option<u32> = None;
+    let mut snapshot_label: Option<String> = None;
+    let mut label: Option<String> = None;
+    let mut attempt_number: i64 = 1;
+    let mut check_only = false;
+    let mut i = 0usize;
+    while i < argv.len() {
+        let arg = argv[i].as_str();
+        match arg {
+            "-h" | "--help" => {
+                println!("usage: sealed_reserve_generic_apply_spend --preregistration PATH --target TASK --archive-version N --snapshot-label LABEL --label TEXT [--attempt-number N] [--check-only]");
+                return 0;
+            }
+            "--check-only" => {
+                check_only = true;
+                i += 1;
+            }
+            "--preregistration" | "--target" | "--archive-version" | "--snapshot-label"
+            | "--label" | "--attempt-number" => {
+                if i + 1 >= argv.len() {
+                    eprintln!("sealed_reserve_generic_apply_spend: error: {arg} requires a value");
+                    return 2;
+                }
+                let value = argv[i + 1].clone();
+                match arg {
+                    "--preregistration" => preregistration = Some(value),
+                    "--target" => target = Some(value),
+                    "--archive-version" => match value.parse::<u32>() {
+                        Ok(parsed) => archive_version = Some(parsed),
+                        Err(_) => {
+                            eprintln!(
+                                "sealed_reserve_generic_apply_spend: error: invalid --archive-version: {value}"
+                            );
+                            return 2;
+                        }
+                    },
+                    "--snapshot-label" => snapshot_label = Some(value),
+                    "--label" => label = Some(value),
+                    "--attempt-number" => match value.parse::<i64>() {
+                        Ok(parsed) if parsed >= 1 => attempt_number = parsed,
+                        Ok(parsed) => {
+                            eprintln!(
+                                "sealed_reserve_generic_apply_spend: error: --attempt-number must be positive: {parsed}"
+                            );
+                            return 2;
+                        }
+                        Err(_) => {
+                            eprintln!(
+                                "sealed_reserve_generic_apply_spend: error: invalid --attempt-number: {value}"
+                            );
+                            return 2;
+                        }
+                    },
+                    _ => unreachable!(),
+                }
+                i += 2;
+            }
+            other => {
+                eprintln!(
+                    "sealed_reserve_generic_apply_spend: error: unrecognized arguments: {other}"
+                );
+                return 2;
+            }
+        }
+    }
+    let preregistration = match preregistration {
+        Some(value) => value,
+        None => {
+            eprintln!("sealed_reserve_generic_apply_spend: error: --preregistration is required");
+            return 2;
+        }
+    };
+    let target = match target {
+        Some(value) => value,
+        None => {
+            eprintln!("sealed_reserve_generic_apply_spend: error: --target is required");
+            return 2;
+        }
+    };
+    let archive_version = match archive_version {
+        Some(value) => value,
+        None => {
+            eprintln!("sealed_reserve_generic_apply_spend: error: --archive-version is required");
+            return 2;
+        }
+    };
+    let snapshot_label = match snapshot_label {
+        Some(value) => value,
+        None => {
+            eprintln!("sealed_reserve_generic_apply_spend: error: --snapshot-label is required");
+            return 2;
+        }
+    };
+    let label = match label {
+        Some(value) => value,
+        None => {
+            eprintln!("sealed_reserve_generic_apply_spend: error: --label is required");
+            return 2;
+        }
+    };
+    let args = GenericSpendArgs {
+        preregistration: &preregistration,
+        target: &target,
+        archive_version,
+        snapshot_label: &snapshot_label,
+        label: &label,
+        attempt_number,
+        check_only,
+    };
+    let root = root_abs();
+    match generic_apply_spend(&root, &args) {
+        Ok(summary) => {
+            let archive_rel = format!(
+                "research/axis-a/sealed-reserve-v{}.json",
+                args.archive_version
+            );
+            let archive_path = root.join(&archive_rel);
+            let archive_sha = if archive_path.is_file() {
+                match sha256_str(&archive_path) {
+                    Ok(value) => value,
+                    Err(message) => {
+                        eprintln!("{message}");
+                        return 1;
+                    }
+                }
+            } else {
+                let active_path = root.join("research/axis-a/sealed-reserve.json");
+                match sha256_str(&active_path) {
+                    Ok(value) => value,
+                    Err(message) => {
+                        eprintln!("{message}");
+                        return 1;
+                    }
+                }
+            };
+            println!("active_size {}", summary.active_size);
+            println!("active_file_sha256 {}", summary.active_file_sha256);
+            println!(
+                "active_task_list_sha256 {}",
+                summary.active_task_list_sha256
+            );
+            println!("spent_record_sha256 {}", summary.spent_record_sha256);
+            println!("spent_count {}", summary.spent_count);
+            println!("spent_ids {}", summary.spent_ids);
+            println!("attempt {}", summary.attempt.unwrap_or(args.attempt_number));
+            println!("archive_path {archive_rel}");
+            println!("archive_sha256 {archive_sha}");
+            println!(
+                "plan_gate_ok {}",
+                if summary.plan_gate_ok {
+                    "true"
+                } else {
+                    "false"
+                }
+            );
+            println!("wrote {}", if summary.wrote { "true" } else { "false" });
+            0
+        }
+        Err(SpendError::PlanGate(reason)) => {
+            eprintln!("apply_spend refused: {reason}");
+            1
+        }
+        Err(SpendError::Fail(message)) => {
+            eprintln!("{message}");
+            1
+        }
+    }
+}

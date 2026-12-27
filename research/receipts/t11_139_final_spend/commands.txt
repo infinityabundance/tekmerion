@@ -1,0 +1,115 @@
+# T11.139.40 protected sealed attempt — exact commands executed
+# Repository: /mnt/1tb_kingston/Tekmerion
+# Branch: staging
+# Clean freeze/tool commit A: 21a7212beeb4a97a4b47d59259873d1645d7b3d0
+# Clean finalisation commit B: 217af9f51b17581c29b2ddf7bdbf82fbe24d81e2
+# Freeze: research/sealed/frozen.json sha256 4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea
+# Active preregistration: research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json
+#   (cryptographically linked finalisation copy of the preserved original
+#    research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule.json,
+#    sha256 42a436f2dab77f7f20926985e1e89092f1fd84c1dbfa6552319bc697a0240129, untouched)
+# No Python was invoked. No CAP_GUARD_OVERRIDE was used. No engine/freeze edits.
+# Registered real conditions: 16G emission/cold capture, 8G preflight,
+# 900 s emission/kernel timeout, 1200 s outer cold timeout, 600 s preflight timeout,
+# attempt budget 1. Single protected attempt; superseding stopping rule.
+
+# 1. Stage the pre-registered query from the public query object named by the prereg.
+mkdir -p .bench/t11_139_final_spend/query_stage
+printf '%s\n' '{"generated_by":"T11.139.40 orchestrator query staging from problems.json#query","targets":[{"arch":"x86","task":"x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"}]}' > .bench/t11_139_final_spend/query_stage/targets.json
+tools/cap.sh --timeout 120 2G -- target/debug/sealed_population2_build_artifacts \
+  --dir /mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/query_stage extract
+cp .bench/t11_139_final_spend/query_stage/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt \
+  research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt
+# sha256 check: expected 5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335 (665 bytes) — matched.
+# Object binding hash (no decode/disassembly/content print): expected bound value below.
+# sha256 .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o
+#   = 4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838 (2232 bytes).
+# Query file is kept out of git via .git/info/exclude (handoff: do not commit protected query text).
+
+# 2. Native guard attestation against clean commit A.
+target/release/guard --attest \
+  --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json \
+  --freeze-tag 21a7212beeb4a97a4b47d59259873d1645d7b3d0 \
+  --population-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json \
+  --attestation-out research/sealed/x86_bignum_tomont_p384/freeze-attestation.json \
+  --emitter arm=target/release/emit --emitter x86=target/release/emit_x86
+target/release/guard --verify-attestation \
+  research/sealed/x86_bignum_tomont_p384/freeze-attestation.json \
+  --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json \
+  --population-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json
+
+# 3. Sanctioned reserve accounting: check-only and write.
+tools/cap.sh --timeout 300 8G -- target/debug/sealed_reserve_generic_apply_spend \
+  --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json \
+  --target x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT \
+  --archive-version 6 --snapshot-label t11-139-final-spend \
+  --label 'T11.139.40 sealed protected reserve spend' --attempt-number 1 --check-only
+tools/cap.sh --timeout 300 8G -- target/debug/sealed_reserve_generic_apply_spend \
+  --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json \
+  --target x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT \
+  --archive-version 6 --snapshot-label t11-139-final-spend \
+  --label 'T11.139.40 sealed protected reserve spend' --attempt-number 1
+
+# 4. Native sealed-eval plan-only gate.
+tools/cap.sh --timeout 180 2G -- target/debug/sealed_spend_gate \
+  --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json \
+  --frozen research/sealed/frozen.json \
+  --sealed-manifest research/sealed/x86_bignum_tomont_p384/guard-manifest.json \
+  --freeze-attestation research/sealed/x86_bignum_tomont_p384/freeze-attestation.json \
+  --timeout 120 --require-attempt-budget
+
+# 5. Native preflight at registered 8G / 600 s, after finalisation commit B.
+tools/cap.sh --timeout 600 8G -- target/debug/sealed_preflight \
+  --preregistration research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json \
+  --manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json \
+  --guards research/sealed/x86_bignum_tomont_p384/guard-manifest.json \
+  --freeze research/sealed/frozen.json \
+  --receipts-at 217af9f51b17581c29b2ddf7bdbf82fbe24d81e2 \
+  --stamp research/sealed/x86_bignum_tomont_p384/preflight-stamp.json \
+  --spent-manifest research/axis-a/sealed-reserve-spent.json
+
+# 6. Sealed-clean image audit and frozen identity verification.
+target/debug/sealed_clean_image audit \
+  --image .bench/sealed-clean/x86/image \
+  --meta .bench/sealed-clean/x86/build/sealed_clean_meta.ml
+tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json
+
+# 7. SINGLE protected emission attempt (experiment begins here) at 16G / 900 s.
+TEKMERION_CAP_LEDGER=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/sessions.jsonl \
+TEKMERION_JAIL_SEALED_MANIFEST=/mnt/1tb_kingston/Tekmerion/research/sealed/x86_bignum_tomont_p384/guard-manifest.json \
+TEKMERION_JAIL_FREEZE_ATTESTATION=/mnt/1tb_kingston/Tekmerion/research/sealed/x86_bignum_tomont_p384/freeze-attestation.json \
+tools/cap.sh --timeout 900 16G -- tools/sealed_jail.sh \
+  x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT x86 \
+  .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o \
+  research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt \
+  .bench/t11_139_final_spend/emission/answer.txt \
+  .bench/t11_139_final_spend/emission
+
+# 8. ONE cold kernel capture at 16G outer / 1200 s, inner 900 s.
+tools/cap.sh --timeout 1200 16G -- target/debug/sealed_clean_capture --mode cold \
+  --task x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT --arch x86 \
+  --statement research/sealed/queries/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt \
+  --object .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o \
+  --answer .bench/t11_139_final_spend/emission/answer.txt \
+  --image-dir .bench/sealed-clean/x86/image \
+  --sealed-manifest research/sealed/x86_bignum_tomont_p384/harness-manifest-jail.json \
+  --workdir .bench/t11_139_final_spend/cold \
+  --mc-name bignum_tomont_p384_mc --exec-name BIGNUM_TOMONT_P384_EXEC \
+  --cap 16G --timeout 900
+
+# 9. Independent adjudication of the final transcript/answer.
+target/debug/adjudicate \
+  --theorem BIGNUM_TOMONT_P384_CORRECT \
+  --conclusion-sha256 45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef \
+  --object-sha256 4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838 \
+  --answer .bench/t11_139_final_spend/cold/run/answer.fed \
+  --answer-digest 310629a33a740f7bde51bb938430712f5a917746d8a285f5576ec6f64d86fe03 \
+  --transcript .bench/t11_139_final_spend/cold/run/verdict.transcript \
+  --exit-code 0 \
+  --source x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+
+# 10. Post-run frozen identity verification.
+tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --verify --manifest research/sealed/frozen.json
+
+# Scratch .bench/t11_139_final_spend/ was deleted after evidence extraction
+# (evidence under research/receipts/t11_139_final_spend/; see evidence_digests.txt).
