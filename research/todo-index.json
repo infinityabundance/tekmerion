@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 117,
-    "archive": 1607,
+    "active": 115,
+    "archive": 1609,
     "blocked": 100,
-    "done": 1607,
+    "done": 1609,
     "in_progress": 222,
-    "open": 2072,
+    "open": 2070,
     "open_backlog": 1955,
-    "todo": 1750,
+    "todo": 1748,
     "total": 3679
   },
   "duplicate_ids": [
@@ -14079,9 +14079,7 @@
       "id": "T11.139.26",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_139_seven_construction_verification.md"
-      ],
+      "receipts": [],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",
@@ -14104,17 +14102,20 @@
       "title": "(P0) Seven-construction capability verification on one candidate engine.** On the exact freeze-v2 candidate engine verify `arm.bignum_tomont_p384`, `x86.bignum_tomont_p384_alt`,..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.28",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_cmul_quotient_invariant.md",
+        "research/decisions/0045-quotient-error-certificates-and-refreeze.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) CMUL quotient-error invariant + general quotient certificates.** Analyse the 8 residual quotient atoms/24 rows; derive/certify a general quotient-error bound (`-p <= cx-qp..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) CMUL quotient-error invariant + general quotient certificates.** Analyse 8 residual quotient atoms/24 rows; derive/certify general quotient-error bound and projection auton..."
     },
     {
       "acceptance_present": true,
@@ -14160,17 +14161,19 @@
       "title": "(P1) Test-authority separation.** Implement authority split (immutable 279 manifest, live 283 ledger, fixture manifest, config registry, deterministic generation); remove circul..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_cmul_quotient_invariant.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; on refusal dump state first. *Acceptance:* verdict/..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Kernel-check `x86.bignum_tomont_p256` and `x86.bignum_cmul_p256` on updated engine under cap.** One heavy run at a time; refusal dump first. **Done:** `x86.bignum_tomont_p2..."
     },
     {
       "acceptance_present": false,

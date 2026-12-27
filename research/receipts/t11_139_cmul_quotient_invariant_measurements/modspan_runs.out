@@ -1,0 +1,32 @@
+=== modspan
+rows=24 resatoms=12
+natoms=57
+rank=24
+residual_in_row_span_mod_p: NO
+nonzero cols: &(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+=== modspan2
+Can't find string terminator "EXTRA" anywhere before EOF at modspan2.pl line 76.
+=== modspan3
+base: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+h0+allcarry0: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7),CONST
+h0+allcarry0+wrow: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7),CONST
+hneg+branch+c40=1: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7),CONST
+hneg+branch+c40=1+wrow: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7)
+=== modspan5
+Name "main::B" used only once: possible typo at modspan5.pl line 5.
+sign0 full: YES
+sign1 full: YES
+sign0 +c29: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+sign1 +c29: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+c29=0 only: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+c29=1 only: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+=== modspan6
+Name "main::B" used only once: possible typo at modspan6.pl line 3.
+base: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
++wordops: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+=== modspan7
+Name "main::B" used only once: possible typo at modspan7.pl line 3.
+sign0 no-s29: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7),CONST
+sign1 no-s29: NO nz=&(bitval carry_s28),&(val mullo_s27),&(bitval carry_s18),&(val sum_s17),&(val (word_subword (word_join sum_s10 sum_s9) (32,64))),&(val mullo_s16),&(val mulhi_s8),&(bitval carry_s9),&(val mulhi_s6),&(val mullo_s8),&(bitval carry_s7),CONST
+sign0 no-c40: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)
+sign1 no-c40: NO nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(val mulhi_s8),&(val mulhi_s6),&(val mullo_s8),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4)

@@ -10,7 +10,7 @@
  *
  *   - tools/bridge.ml: BRIDGE_INT_LE, bridge_int_* templates and
  *     bridge_int_lit, bridge_lf_coeff/addc/add/scale/neg/num/of_term/term,
- *     bridge_mk_imps;
+ *     bridge_mk_imps, bridge_word_width, bridge_finty;
  *   - tools/bridge_cmul.ml: cmr_zero, cmr_one, cmr_lf_atoms.
  *
  * They are copied rather than loaded because loading the full bridge needs
@@ -107,6 +107,13 @@ let bridge_lf_term (xs,c) =
 (* tools/bridge.ml *)
 let bridge_mk_imps sups goal =
   itlist (fun a b -> mk_imp(a,b)) (List.map concl sups) goal;;
+
+(* tools/bridge.ml, 6d: word width and finite integer type *)
+let bridge_word_width ty =
+  match ty with
+  | Tyapp("word",[n]) -> Num.int_of_num (dest_finty n)
+  | _ -> failwith "bridge_word_width: not a word type";;
+let bridge_finty k = mk_finty (Num.num_of_int k);;
 
 (* tools/bridge_cmul.ml *)
 let cmr_lf_atoms (xs,_) = List.map fst xs;;

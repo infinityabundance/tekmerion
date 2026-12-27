@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=16 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+cap.sh: group=3130291 rc=0 sampled_group_peak_rss_kb=7416 max_process_vmhwm_kb=17876 elapsed_s=0.105

@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=16 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+wrote research/receipts/t11_139_cmul_quotient_invariant_measurements/rehearsal_native_p384.json
+cap.sh: group=3130504 rc=0 sampled_group_peak_rss_kb=9912 max_process_vmhwm_kb=6280 elapsed_s=0.061

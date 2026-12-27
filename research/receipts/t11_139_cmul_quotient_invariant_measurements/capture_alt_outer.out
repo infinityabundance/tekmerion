@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=17 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_28/final_alt_v2/cmul_p256_alt_emitted_new.tactic sha256=145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55 bytes=496692
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_28/final_alt_v2/run/tactic.fed sha256=145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55
+=== capture exit rc=0 ===
+Stepping to state s41
+CPU time (user): 0.016583
+Stepping to state s42
+CPU time (user): 0.008506
+Stepping to state s43
+CPU time (user): 0.016628
+Stepping to state s44
+CPU time (user): 0.016509
+Stepping to state s45
+CPU time (user): 0.017373
+Stepping to state s46
+CPU time (user): 0.017121
+Stepping to state s47
+CPU time (user): 0.014314
+Stepping to state s48
+CPU time (user): 0.019071
+Stepping to state s49
+CPU time (user): 0.014767
+Stepping to state s50
+CPU time (user): 0.020525
+Stepping to state s51
+CPU time (user): 0.015456
+Stepping to state s52
+CPU time (user): 0.020545
+Stepping to state s53
+CPU time (user): 0.015877
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=3103806 rc=0 sampled_group_peak_rss_kb=410496 max_process_vmhwm_kb=410496 elapsed_s=71.689
+cap.sh: group=3101944 rc=0 sampled_group_peak_rss_kb=485652 max_process_vmhwm_kb=462212 elapsed_s=85.076

@@ -1,0 +1,8 @@
+== todo_index ==
+todo_index: wrote research/todo-index.json (2169625 B) and research/todo-index.md (1301969 B); total=3679 open=2072 done=1607 active=117 open_backlog=1955 archive=1607
+== todo_index --check ==
+todo_index: OK
+== todo_lint ==
+todo_lint: OK TODO.md=99526 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+== receipt_lint (head/tail) ==
+receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts

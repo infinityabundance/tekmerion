@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=17 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351
+wrote .bench/t11_139_28/final_p256_v2/cmul_p256_emitted_new.tactic mode=answer task=x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT entry=0 last=41 neg=false accumulate=[3, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18, 19, 21, 22, 23, 24, 25, 27, 28, 29, 33, 34, 36, 38, 40] bytes=496672
+cap.sh: group=3088557 rc=0 sampled_group_peak_rss_kb=65412 max_process_vmhwm_kb=67816 elapsed_s=0.257

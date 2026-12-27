@@ -1,0 +1,15 @@
+== git diff --exit-code coverage files (0 = unchanged) ==
+rc=0
+== coverage summary key fields ==
+      "official_failure": 0,
+      "superseded": 0,
+      "official_failure": 0,
+      "superseded": 0,
+    "generated": 239,
+    "transplanted": 44
+  "official_accepted": 283,
+  "official_failure": 0,
+    "generated",
+    "official_failure",
+== ledger accepted rows count ==
+official_accepted_rows=283

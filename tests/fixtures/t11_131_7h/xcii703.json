@@ -1,7 +1,7 @@
 {
   "freeze_state": {
     "frozen_json": "research/sealed/frozen.json",
-    "frozen_json_sha256": "ce512129f449f52704c85532c4ab78687ce84b60a7e7968e10130693e706bfe1",
+    "frozen_json_sha256": "4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea",
     "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
     "checks": [
       {

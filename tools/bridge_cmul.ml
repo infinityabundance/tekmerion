@@ -1127,6 +1127,690 @@ let cmr_prove_imps label ths goal =
   end;;
 
 (* END CMR_CERT_STANDALONE *)
+(* BEGIN CMR_QUOT_STANDALONE *)
+(* Generic word-operation linearisation, product-bound and quotient-error
+   certificate helpers for the constant-multiply-mod close.  Nothing here
+   names a task, register, atom or modulus literal: every rule is driven by
+   the term structure, word widths and the supplied modulus. *)
+
+let cmr_q_pow2 k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k);;
+
+(* Normalise closed num and int constants inside a term, including constants
+   under word constructors such as `word (2 EXP 32 - 1)'. *)
+let rec cmr_q_norm_conv tm =
+  if is_comb tm then begin
+    let th1 = cmr_q_norm_conv (rator tm) in
+    let th2 = cmr_q_norm_conv (rand tm) in
+    let th = MK_COMB(th1, th2) in
+    let t' = rand (concl th) in
+    if type_of t' = `:num` && frees t' = [] && not (is_numeral t') then
+      (try
+         let nth = NUM_REDUCE_CONV t' in
+         if aconv (rand (concl nth)) t' then th else TRANS th nth
+       with _ -> th)
+    else if type_of t' = `:int` && frees t' = [] then
+      (try
+         let nth = INT_REDUCE_CONV t' in
+         if aconv (rand (concl nth)) t' then th else TRANS th nth
+       with _ -> th)
+    else th
+  end else if is_abs tm then
+    let (v,b) = dest_abs tm in ABS v (cmr_q_norm_conv b)
+  else REFL tm;;
+
+let cmr_q_norm_th th = CONV_RULE cmr_q_norm_conv th;;
+let cmr_q_norm_word_th th =
+  cmr_q_norm_th (CONV_RULE (DEPTH_CONV DIMINDEX_CONV) th);;
+
+let cmr_q_prove_num_side side =
+  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+  with _ -> failwith "CMR_Q_WORD_OP: cannot discharge side condition";;
+
+let cmr_q_imp_inst bits lem args =
+  let lem = SPECL args (INST_TYPE [bridge_finty bits, `:N`] lem) in
+  if is_imp (concl lem) then
+    let (ant,_) = dest_imp (concl lem) in
+    MP lem (cmr_q_prove_num_side ant)
+  else lem;;
+
+let CMQ_INT_SUB = prove
+ (`!(m:num) (n:num). m <= n ==> &(n - m):int = &n - &m`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC (ISPECL [`m:num`; `n:num`] INT_OF_NUM_SUB) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN (fun th -> REWRITE_TAC[SYM th]));;
+let CMQ_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;
+let CMQ_ONE_LE_EXP2 = prove
+ (`!(k:num). 1 <= 2 EXP k`,
+  INDUCT_TAC THEN REWRITE_TAC[EXP; LE_REFL] THEN
+  MP_TAC (ISPEC `2 EXP k` CMQ_LE_TWO_MUL) THEN ASM_REWRITE_TAC[]);;
+let CMQ_INT_EXP_PRED = prove
+ (`!(k:num). &(2 EXP k - 1):int = &(2 EXP k) - &1`,
+  GEN_TAC THEN MATCH_ACCEPT_TAC
+    (MATCH_MP (SPECL [`1`; `2 EXP k:num`] CMQ_INT_SUB) (SPEC `k:num` CMQ_ONE_LE_EXP2)));;
+let CMQ_INT_EXP_PRED_POW = prove
+ (`!(k:num). &(2 EXP k - 1):int = &2 pow k - &1`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_POW; CMQ_INT_EXP_PRED]);;
+let CMQ_DIVMOD_EQ = prove
+ (`!(m:num) (n:num). n * (m DIV n) + m MOD n = m`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `m DIV n * n + m MOD n = m` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`m:num`; `n:num`] (CONJUNCT1 DIVISION_SIMP)) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `n * (m DIV n) = m DIV n * n` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL [`n:num`; `m DIV n:num`] MULT_SYM) ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let CMQ_DIVMOD_MOD = prove
+ (`!(m:num) (n:num). 0 < m ==> (m * n) MOD (m * m) = m * (n MOD m)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `m * n = n DIV m * (m * m) + m * (n MOD m)` SUBST1_TAC THENL
+   [ SUBGOAL_THEN `m * n = m * (n DIV m * m + n MOD m)` SUBST1_TAC THENL
+      [ AP_TERM_TAC THEN
+        SUBGOAL_THEN `n = n DIV m * m + n MOD m` ASSUME_TAC THENL
+         [ MATCH_ACCEPT_TAC (SYM (ISPECL [`n:num`; `m:num`] (CONJUNCT1 DIVISION_SIMP))) ; ALL_TAC ] THEN
+        FIRST_ASSUM ACCEPT_TAC ;
+        ALL_TAC ] THEN
+     CONV_TAC NUM_RING ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC MOD_UNIQ THEN EXISTS_TAC `n DIV m` THEN CONJ_TAC THENL
+   [ REFL_TAC ;
+     SUBGOAL_THEN `n MOD m < m` ASSUME_TAC THENL
+      [ ACCEPT_TAC (EQ_MP (SYM (SPECL [`n:num`; `m:num`] MOD_LT_EQ_LT))
+          (ASSUME `0 < m`)) ; ALL_TAC ] THEN
+     REWRITE_TAC[LT_MULT_LCANCEL] THEN CONJ_TAC THENL
+      [ REWRITE_TAC[GSYM LT_NZ] THEN FIRST_ASSUM ACCEPT_TAC ;
+        FIRST_ASSUM ACCEPT_TAC ] ]);;
+let CMQ_VAL_DIVMOD_SUBWORD = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val x):int = &(2 EXP k) * &(val(word_ushr x k)) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_USHR; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_MUL; INT_OF_NUM_EQ] THEN
+  MATCH_ACCEPT_TAC (SYM (ISPECL [`val (x:N word)`; `2 EXP k`] CMQ_DIVMOD_EQ)));;
+let CMQ_WORD_AND_MASK_SUBWORD = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     word_and (word (2 EXP k - 1)) x = word_subword x (0,k)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[WORD_EQ_BITS_ALT] THEN X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[MIN; BIT_WORD_AND; BIT_MASK_WORD; BIT_WORD_SUBWORD;
+               ADD_CLAUSES]);;
+let CMQ_VAL_MASK_LOW_HALF = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_and (word (2 EXP k - 1)) x)):int =
+     &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_and (word (2 EXP (k:num) - 1)) (x:N word) =
+                word_subword (x:N word) (0,k)` SUBST1_TAC THENL
+   [ MATCH_MP_TAC CMQ_WORD_AND_MASK_SUBWORD THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  REFL_TAC);;
+let CMQ_VAL_MASK_LOW_HALF_SYM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_and x (word (2 EXP k - 1)))):int =
+     &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_and (x:N word) (word (2 EXP (k:num) - 1):N word) =
+                word_and (word (2 EXP (k:num) - 1)) (x:N word)`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC
+       (ISPECL [`x:N word`; `word (2 EXP (k:num) - 1):N word`] WORD_AND_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC CMQ_VAL_MASK_LOW_HALF THEN ASM_REWRITE_TAC[]);;
+let CMQ_VAL_SUBWORD_LT = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==> val(word_subword x (0,k):N word) < 2 EXP k`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ACCEPT_TAC (EQ_MP (SYM (SPECL [`val (x:N word)`; `2 EXP k`] MOD_LT_EQ_LT))
+    (MP (SPEC `2 EXP k` (ARITH_RULE `!n:num. 1 <= n ==> 0 < n`))
+        (SPEC `k:num` CMQ_ONE_LE_EXP2))));;
+let CMQ_INT_LT_LE_PRED = INT_ARITH
+ `!(x:int) (y:int). x < y ==> x <= y - &1`;;
+let CMQ_VAL_SUBWORD_HI = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_subword x (0,k):N word)):int <= &(2 EXP k) - &1`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC CMQ_INT_LT_LE_PRED THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (MP (ISPECL [`x:N word`; `k:num`] CMQ_VAL_SUBWORD_LT)
+                 (ASSUME `k <= dimindex(:N)`)));;
+let CMQ_VAL_USHR_HI = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     val(word_ushr x k) < 2 EXP (dimindex(:N) - k)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_USHR] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) = 2 EXP k * 2 EXP (dimindex(:N) - k)`
+    ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `~(2 EXP k = 0)` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[RDIV_LT_EQ] THEN
+  SUBGOAL_THEN `val (x:N word) < 2 EXP k * 2 EXP (dimindex(:N) - k)`
+    ASSUME_TAC THENL
+   [ MP_TAC (ISPEC `x:N word` VAL_BOUND) THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  FIRST_ASSUM ACCEPT_TAC);;
+let CMQ_VAL_USHR_HI_INT = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_ushr x k)):int <= &(2 EXP (dimindex(:N) - k)) - &1`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC CMQ_INT_LT_LE_PRED THEN
+  REWRITE_TAC[INT_OF_NUM_LT] THEN
+  ACCEPT_TAC (MP (ISPECL [`x:N word`; `k:num`] CMQ_VAL_USHR_HI)
+                 (ASSUME `k <= dimindex(:N)`)));;
+let CMQ_VAL_SHL_LOW = prove
+ (`!(x:N word) k. dimindex(:N) = 2 * k ==>
+     &(val(word_shl x k)):int =
+       &(2 EXP k) * &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_SHL; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) = 2 EXP k * 2 EXP k` SUBST1_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `0 < 2 EXP k` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[CMQ_DIVMOD_MOD] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL] THEN REFL_TAC);;
+let CMQ_VAL_SUBWORD_JOIN_SPLIT = prove
+ (`!(h:N word) (l:N word) k. dimindex(:N) = 2 * k ==>
+     &(val(word_subword (word_join h l:(N tybit0)word) (k,dimindex(:N)):N word)):int =
+       &(2 EXP k) * &(val(word_subword h (0,k):N word)) +
+       &(val(word_ushr l k))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `dimindex(:N) - k = k` SUBST1_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[VAL_WORD_SUBWORD_JOIN_FULL] THEN
+  SUBGOAL_THEN `2 * k - k = k` SUBST1_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_USHR; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` (fun h -> REWRITE_TAC[h]) THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN REFL_TAC);;
+let CMQ_INT_BINARY_CASES = INT_ARITH
+ (`!(x:int). &0 <= x /\ x <= &1 ==> x = &0 \/ x = &1`);;
+let CMQ_INT_ADJACENT_CASES = INT_ARITH
+ (`!(a:int) (b:int) (x:int). b = a + &1 ==> a <= x /\ x <= b ==> x = a \/ x = b`);;
+let CMQ_INT_LT_LE_CASES = INT_ARITH
+ (`!(x:int). x < &0 \/ &0 <= x`);;
+let CMQ_INT_LE_PRED_LT = INT_ARITH
+ (`!(x:int) (y:int). x <= y - &1 ==> x < y`);;
+let CMQ_VAL_NONNEG = prove
+ (`!(x:N word). (&0:int) <= &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LE; LE_0]);;
+let CMQ_VAL_LE_WIDTH = prove
+ (`!(x:N word). &(val x):int <= &(2 EXP dimindex(:N)) - &1`,
+  GEN_TAC THEN
+  SUBGOAL_THEN `&(val (x:N word)):int < &(2 EXP dimindex(:N))` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_OF_NUM_LT] THEN
+     ACCEPT_TAC (ISPEC `x:N word` VAL_BOUND) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC CMQ_INT_LT_LE_PRED THEN FIRST_ASSUM ACCEPT_TAC);;
+let CMQ_VAL_EQ_INT = prove
+ (`!(x:N word) (y:N word). x = y ==> &(val x):int = &(val y)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC[]);;
+let CMQ_PROD_BOUND = prove
+ (`!(K:int) (H:int) (L:int) (U:int) (V:int) (B:int).
+     K * H + L = U * V ==> (&0:int) <= V ==> U <= B ==> K * H + L <= B * V`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN STRIP_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(U:int) * V <= B * V` ASSUME_TAC THENL
+   [ MATCH_MP_TAC INT_LE_RMUL THEN CONJ_TAC THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let CMQ_INT_ZERO_SUB_ONE = prove
+ (`(&0:int) - (&1:int) = -- (&1:int)`, CONV_TAC INT_REDUCE_CONV);;
+let CMQ_INT_LT_NEG1 = prove
+ (`!q:int. q < (&0:int) ==> q <= -- (&1:int)`,
+  GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `(q:int) <= (&0:int) - (&1:int)` ASSUME_TAC THENL
+   [ MATCH_MP_TAC (ISPECL [`q:int`; `&0:int`] CMQ_INT_LT_LE_PRED) THEN
+     ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `-- (&1:int) = (&0:int) - (&1:int)` SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (SYM CMQ_INT_ZERO_SUB_ONE) ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let CMQ_INT_ADD_LT_ZERO = INT_ARITH
+ (`!(a:int) (p:int) (w:int). a <= --p /\ w < p ==> a + w < (&0:int)`);;
+let CMQ_INT_NONNEG_CONTR = prove
+ (`!(x:int) (a:int) (q:int).
+     (&0:int) <= x /\ x = a /\ a < (&0:int) ==> (&0:int) <= q`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(x:int) < (&0:int)` ASSUME_TAC THENL
+   [ ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ASM_MESON_TAC[INT_LET_ANTISYM]);;
+let CMQ_INT_QUOTIENT_NONNEG = prove
+ (`!(x:int) (q:int) (p:int) (w:int).
+     (&0:int) <= x /\ (&0:int) < p /\ w < p /\ x = q * p + w ==>
+     (&0:int) <= q`,
+  REPEAT GEN_TAC THEN REPEAT STRIP_TAC THEN
+  ASM_CASES_TAC `(&0:int) <= (q:int)` THENL
+   [ ASM_REWRITE_TAC[] ;
+     SUBGOAL_THEN `(q:int) < (&0:int)` ASSUME_TAC THENL
+      [ REWRITE_TAC[GSYM INT_NOT_LE] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) <= -- (&1:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC CMQ_INT_LT_NEG1 THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) <= (-- (&1:int)) * (p:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC INT_LE_RMUL THEN
+        CONJ_TAC THENL
+         [ ASM_REWRITE_TAC[] ;
+           MATCH_MP_TAC INT_LT_IMP_LE THEN ASM_REWRITE_TAC[] ] ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) <= -- (p:int)` ASSUME_TAC THENL
+      [ SUBGOAL_THEN `-- (p:int) = (-- (&1:int)) * (p:int)` SUBST1_TAC THENL
+         [ MATCH_ACCEPT_TAC (ISPEC `p:int` INT_NEG_MINUS1) ; ALL_TAC ] THEN
+        ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `(q:int) * (p:int) + (w:int) < (&0:int)` ASSUME_TAC THENL
+      [ MATCH_MP_TAC (ISPECL [`(q:int) * (p:int)`; `(p:int)`; `(w:int)`]
+          CMQ_INT_ADD_LT_ZERO) THEN
+        CONJ_TAC THENL [ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]] ; ALL_TAC ] THEN
+     MATCH_MP_TAC (ISPECL [`(x:int)`; `(q:int) * (p:int) + (w:int)`; `(q:int)`]
+       CMQ_INT_NONNEG_CONTR) THEN
+     REPEAT CONJ_TAC THEN REPEAT (ASM_REWRITE_TAC[])]) ;;
+
+(* Word/value atom helpers. *)
+let cmr_q_dest_val_atom t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
+  | _ -> None;;
+
+let cmr_q_word_const t =
+  match t with
+  | Comb(Const("word",_), n) -> (try Some(dest_numeral n) with _ -> None)
+  | _ -> None;;
+
+let cmr_q_is_word_const t =
+  match cmr_q_word_const t with Some _ -> true | None -> false;;
+
+let cmr_q_word_binary name t =
+  match t with
+  | Comb(Comb(Const(nm,_),a),b) when nm = name -> Some(a,b)
+  | _ -> None;;
+
+let cmr_q_word_shift name t =
+  match t with
+  | Comb(Comb(Const(nm,_),x),k) when nm = name -> Some(x,k)
+  | _ -> None;;
+
+let cmr_q_word_subword t =
+  match t with
+  | Comb(Comb(Const("word_subword",_),w),p) ->
+      (try let (i,l) = dest_pair p in Some(w,i,l) with _ -> None)
+  | _ -> None;;
+
+let cmr_q_elim_mask_exponent m bits =
+  let rec go k =
+    if k > bits then None
+    else
+      let two_k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+      if Num.eq_num m (Num.sub_num two_k cmr_one) then Some k
+      else go (k + 1) in
+  go 1;;
+
+let cmr_q_val_nonneg w =
+  let bits = bridge_word_width (type_of w) in
+  cmr_q_norm_word_th
+    (SPEC w (INST_TYPE [bridge_finty bits, `:N`] CMQ_VAL_NONNEG));;
+
+let cmr_q_val_le_width w =
+  let bits = bridge_word_width (type_of w) in
+  cmr_q_norm_word_th
+    (SPEC w (INST_TYPE [bridge_finty bits, `:N`] CMQ_VAL_LE_WIDTH));;
+
+let cmr_q_word_eq_to_int th =
+  let t = concl th in
+  if not (is_eq t) then failwith "CMR_Q: word equality expected";
+  let (l,r) = dest_eq t in
+  let bits = bridge_word_width (type_of l) in
+  MP (ISPECL [l; r] (INST_TYPE [bridge_finty bits, `:N`] CMQ_VAL_EQ_INT)) th;;
+
+(* Linearise generic word operations into int equalities and tight bounds.
+   Returns (equality theorems, (atom, side, value, bound theorem) list). *)
+let cmr_q_linearise_word_ops atoms word_eq_thms =
+  let rows = ref [] and bounds = ref [] in
+  let add_row th =
+    let thn = cmr_q_norm_word_th th in
+    let c = concl thn in
+    if not (List.exists (fun th' -> aconv (concl th') c) !rows) then
+      rows := !rows @ [thn] in
+  let add_bound atom side v th =
+    let thn = cmr_q_norm_word_th th in
+    bounds := !bounds @ [(atom, side, v, thn)] in
+  let split_done = ref [] in
+  let register_split x k =
+    let bits = bridge_word_width (type_of x) in
+    let k_int = try Num.int_of_num (dest_numeral k) with _ -> -1 in
+    if k_int <= 0 || k_int > bits then ()
+    else if List.exists (fun (x',k') -> aconv x x' && aconv k k') !split_done then ()
+    else begin
+      let th = cmr_q_imp_inst bits CMQ_VAL_DIVMOD_SUBWORD [x; k] in
+      let thn = cmr_q_norm_word_th th in
+      let t = concl thn in
+      if is_eq t then begin
+        let (lhs, rhs) = dest_eq t in
+        match rhs with
+        | Comb(Comb(Const("int_add",_), mulpart), lo_atom) ->
+            (match mulpart with
+             | Comb(Comb(Const("int_mul",_), coefv), hi_atom) ->
+                 (match cmr_q_dest_val_atom lhs, cmr_q_dest_val_atom hi_atom,
+                        cmr_q_dest_val_atom lo_atom with
+                  | Some lw, Some hw, Some low when aconv lw x ->
+                      add_row thn;
+                      add_bound hi_atom 0 cmr_zero (cmr_q_val_nonneg hw);
+                      add_bound lo_atom 0 cmr_zero (cmr_q_val_nonneg low);
+                      let hi_hi_th = cmr_q_norm_word_th
+                          (cmr_q_imp_inst bits CMQ_VAL_USHR_HI_INT [x; k]) in
+                      (match concl hi_hi_th with
+                       | Comb(Comb(Const("int_le",_), hlhs), hrhs)
+                           when aconv hlhs hi_atom ->
+                           (match bridge_lf_of_term hrhs with
+                            | Some([], hv) -> add_bound hi_atom 1 hv hi_hi_th
+                            | _ -> ())
+                       | _ -> ());
+                      let lo_hi_th = cmr_q_norm_word_th
+                          (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_HI [x; k]) in
+                      (match concl lo_hi_th with
+                       | Comb(Comb(Const("int_le",_), llhs), lrhs)
+                           when aconv llhs lo_atom ->
+                           (match bridge_lf_of_term lrhs with
+                            | Some([], lv) -> add_bound lo_atom 1 lv lo_hi_th
+                            | _ -> ())
+                       | _ -> ());
+                      split_done := (x, k) :: !split_done
+                  | _ -> ())
+             | _ -> ())
+        | _ -> ()
+      end
+    end in
+  let bits_of w = bridge_word_width (type_of w) in
+  let mask_row atom x maskw m const_left =
+    match cmr_q_elim_mask_exponent m (bits_of x) with
+    | None -> ()
+    | Some k ->
+        (try
+           let ktm = mk_numeral (Num.num_of_int k) in
+           let lem = if const_left then CMQ_VAL_MASK_LOW_HALF
+                     else CMQ_VAL_MASK_LOW_HALF_SYM in
+           let th = cmr_q_norm_word_th (cmr_q_imp_inst (bits_of x) lem [x; ktm]) in
+           if is_eq (concl th) then begin
+             let (lhs, _) = dest_eq (concl th) in
+             if aconv lhs atom then begin
+               add_row th;
+               register_split x ktm
+             end
+           end
+         with _ -> ()) in
+  List.iter (fun atom ->
+      match cmr_q_dest_val_atom atom with
+      | None -> ()
+      | Some w ->
+          (match cmr_q_word_binary "word_and" w with
+           | Some(w1, w2) ->
+               (match cmr_q_word_const w1, cmr_q_word_const w2 with
+                | Some m, _ -> mask_row atom w2 w1 m true
+                | None, Some m -> mask_row atom w1 w2 m false
+                | None, None -> ())
+           | None ->
+               (match cmr_q_word_subword w with
+                | Some(jw, ki, li) ->
+                    (match cmr_q_word_binary "word_join" jw with
+                     | Some(h, l) ->
+                         (try
+                            let kv = dest_numeral ki and lv = dest_numeral li in
+                            let bits = bits_of h in
+                            if bits_of l = bits &&
+                               not (cmr_q_is_word_const h || cmr_q_is_word_const l) &&
+                               Num.eq_num lv (Num.num_of_int bits) &&
+                               Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
+                                  (Num.num_of_int bits)
+                            then begin
+                              let th = cmr_q_norm_word_th
+                                  (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT [h; l; ki]) in
+                              let (lhs,_) = dest_eq (concl th) in
+                              if aconv lhs atom then begin
+                                add_row th;
+                                register_split h ki;
+                                register_split l ki
+                              end
+                            end
+                            else begin
+                              (* plain low-subword atom *)
+                              match cmr_q_word_subword w with
+                              | Some(x, i, l) ->
+                                  (try
+                                     if Num.eq_num (dest_numeral i) cmr_zero &&
+                                        Num.le_num (dest_numeral l) (Num.num_of_int (bits_of x))
+                                     then register_split x l
+                                   with _ -> ())
+                              | None -> ()
+                            end
+                          with _ -> ())
+                     | None ->
+                         (match cmr_q_word_subword w with
+                          | Some(x, i, l) ->
+                              (try
+                                 if Num.eq_num (dest_numeral i) cmr_zero &&
+                                    Num.le_num (dest_numeral l) (Num.num_of_int (bits_of x))
+                                 then register_split x l
+                               with _ -> ())
+                          | None -> ()))
+                | None ->
+                    (match cmr_q_word_shift "word_ushr" w with
+                     | Some(x, k) ->
+                         (try
+                            if Num.le_num (dest_numeral k) (Num.num_of_int (bits_of x))
+                            then register_split x k
+                          with _ -> ())
+                     | None -> ())))
+    ) atoms;
+  (* Word equality theorems from the context. *)
+  let handle_shl eq_th op_word other =
+    match cmr_q_word_shift "word_shl" op_word with
+    | Some(x, k) ->
+        (try
+           let bits = bits_of x in
+           let kv = dest_numeral k in
+           if Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
+                 (Num.num_of_int bits) then begin
+             let th_val = cmr_q_norm_word_th
+                 (cmr_q_imp_inst bits CMQ_VAL_SHL_LOW [x; k]) in
+             let th_eq_int = cmr_q_word_eq_to_int eq_th in
+             let th_row = TRANS (SYM th_eq_int) th_val in
+             add_row th_row;
+             register_split x k
+           end
+         with _ -> ())
+    | None -> () in
+  let handle_ushr eq_th op_word other =
+    match cmr_q_word_shift "word_ushr" op_word with
+    | Some(x, k) ->
+        (try
+           let bits = bits_of x in
+           if Num.le_num (dest_numeral k) (Num.num_of_int bits) then begin
+             let th_eq_int = cmr_q_word_eq_to_int eq_th in
+             add_row (SYM th_eq_int);
+             register_split x k
+           end
+         with _ -> ())
+    | None -> () in
+  let handle_join_subword eq_th op_word other =
+    match cmr_q_word_subword op_word with
+    | Some(jw, ki, li) ->
+        (match cmr_q_word_binary "word_join" jw with
+         | Some(h, l) ->
+             (try
+                let bits = bits_of h in
+                let kv = dest_numeral ki and lv = dest_numeral li in
+                if bits_of l = bits &&
+                   not (cmr_q_is_word_const h) && not (cmr_q_is_word_const l) &&
+                   Num.eq_num lv (Num.num_of_int bits) &&
+                   Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
+                      (Num.num_of_int bits)
+                then begin
+                  let th_val = cmr_q_norm_word_th
+                      (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT [h; l; ki]) in
+                  let th_eq_int = cmr_q_word_eq_to_int eq_th in
+                  let th_row = TRANS (SYM th_eq_int) th_val in
+                  add_row th_row;
+                  register_split h ki;
+                  register_split l ki
+                end
+              with _ -> ())
+         | None -> ())
+    | None -> () in
+  let handle_mask eq_th op_word other =
+    match cmr_q_word_binary "word_and" op_word with
+    | Some(w1, w2) ->
+        (match cmr_q_word_const w1, cmr_q_word_const w2 with
+         | Some m, _ | None, Some m ->
+             let x = if cmr_q_is_word_const w1 then w2 else w1 in
+             let const_left = cmr_q_is_word_const w1 in
+             (try
+                match cmr_q_elim_mask_exponent m (bits_of x) with
+                | None -> ()
+                | Some k ->
+                    let ktm = mk_numeral (Num.num_of_int k) in
+                    let lem = if const_left then CMQ_VAL_MASK_LOW_HALF
+                              else CMQ_VAL_MASK_LOW_HALF_SYM in
+                    let th_val = cmr_q_norm_word_th
+                        (cmr_q_imp_inst (bits_of x) lem [x; ktm]) in
+                    let th_eq_int = cmr_q_word_eq_to_int eq_th in
+                    let th_row = TRANS (SYM th_eq_int) th_val in
+                    add_row th_row;
+                    register_split x ktm
+              with _ -> ())
+         | _ -> ())
+    | None -> () in
+  List.iter (fun th ->
+      let t = concl th in
+      let is_word_eq =
+        is_eq t &&
+        (try ignore(bridge_word_width (type_of (lhand t))); true with _ -> false) in
+      if is_word_eq then begin
+        let (l,r) = dest_eq t in
+        let orient op_test =
+          if op_test l then Some(th, l, r)
+          else if op_test r then Some(SYM th, r, l)
+          else None in
+        let is_shl x =
+          match cmr_q_word_shift "word_shl" x with Some _ -> true | None -> false in
+        let is_ushr x =
+          match cmr_q_word_shift "word_ushr" x with Some _ -> true | None -> false in
+        let is_join_sub x =
+          match cmr_q_word_subword x with
+          | Some(jw,_,_) -> (match cmr_q_word_binary "word_join" jw with Some _ -> true | None -> false)
+          | None -> false in
+        let is_mask x =
+          match cmr_q_word_binary "word_and" x with
+          | Some(a,b) -> cmr_q_is_word_const a || cmr_q_is_word_const b
+          | None -> false in
+        let handle_one = ref false in
+        (match orient is_shl with
+         | Some(th',op,other) -> handle_shl th' op other; handle_one := true
+         | None -> ());
+        if not !handle_one then
+          (match orient is_join_sub with
+           | Some(th',op,other) -> handle_join_subword th' op other; handle_one := true
+           | None -> ());
+        if not !handle_one then
+          (match orient is_mask with
+           | Some(th',op,other) -> handle_mask th' op other; handle_one := true
+           | None -> ());
+        if not !handle_one then
+          (match orient is_ushr with
+           | Some(th',op,other) -> handle_ushr th' op other; handle_one := true
+           | None -> ())
+      end) word_eq_thms;
+  (List.rev !rows, List.rev !bounds);;
+
+(* Derive linear product upper bounds from nonlinear decoded product rows
+   `K * val h + val l = val u * val v' with K = 2^(word width of a factor). *)
+let cmr_q_parse_scaled_sum t =
+  match t with
+  | Comb(Comb(Const("int_add",_), a), b) ->
+      let scaled = match a with
+        | Comb(Comb(Const("int_mul",_), c), h) ->
+            (match bridge_lf_num c with Some K -> Some(K, h, b) | None -> None)
+        | _ -> None in
+      (match scaled with
+       | Some _ -> scaled
+       | None ->
+           (match b with
+            | Comb(Comb(Const("int_mul",_), c), h) ->
+                (match bridge_lf_num c with Some K -> Some(K, h, a) | None -> None)
+            | _ -> None))
+  | _ -> None;;
+
+let cmr_q_parse_val_product t =
+  match t with
+  | Comb(Comb(Const("int_mul",_), a), b) ->
+      (match cmr_q_dest_val_atom a, cmr_q_dest_val_atom b with
+       | Some wa, Some wb -> Some(a, wa, b, wb)
+       | _ -> None)
+  | _ -> None;;
+
+let cmr_q_derive_product_bounds asl_thms =
+  let facts = ref [] in
+  let add_fact th =
+    let thn = cmr_q_norm_th th in
+    if not (List.exists (fun th' -> aconv (concl th') (concl thn)) !facts) then
+      facts := !facts @ [thn] in
+  List.iter (fun th ->
+      let t = concl th in
+      if is_eq t && type_of (lhand t) = `:int` then begin
+        let (l, r) = dest_eq t in
+        let parsed =
+          match cmr_q_parse_scaled_sum l, cmr_q_parse_val_product r with
+          | Some(K, h, lo), Some(u, wu, v, wv) -> Some(K, h, lo, u, wu, v, wv, th)
+          | _ ->
+              (match cmr_q_parse_scaled_sum r, cmr_q_parse_val_product l with
+               | Some(K, h, lo), Some(u, wu, v, wv) -> Some(K, h, lo, u, wu, v, wv, SYM th)
+               | _ -> None) in
+        match parsed with
+        | None -> ()
+        | Some(K, h, lo, u, wu, v, wv, eq_th) ->
+            (* check the scaled term is K * h (constant on the left) *)
+            let scaled_ok =
+              match lhand (concl eq_th) with
+              | Comb(Comb(Const("int_add",_), st), _) ->
+                  (match st with
+                   | Comb(Comb(Const("int_mul",_), c), hh) ->
+                       (match bridge_lf_num c with
+                        | Some K' -> Num.eq_num K' K && aconv hh h
+                        | None -> false)
+                   | _ -> false)
+              | _ -> false in
+            if scaled_ok then begin
+              let try_direction oriented_th u_atom w_u v_atom w_v =
+                let bits = bridge_word_width (type_of w_u) in
+                if Num.eq_num K (cmr_q_pow2 bits) then begin
+                  try
+                    let u_le_th = cmr_q_val_le_width w_u in
+                    let u_bound =
+                      match concl u_le_th with
+                      | Comb(Comb(Const("int_le",_), ul), ur)
+                          when aconv ul u_atom -> Some ur
+                      | _ -> None in
+                    match u_bound with
+                    | None -> ()
+                    | Some btm ->
+                        let v_nonneg = cmr_q_val_nonneg w_v in
+                        let lem = ISPECL
+                            [bridge_int_lit K; h; lo; u_atom; v_atom; btm]
+                            CMQ_PROD_BOUND in
+                        let th1 = MP lem oriented_th in
+                        let th2 = MP th1 v_nonneg in
+                        let th3 = MP th2 u_le_th in
+                        add_fact th3
+                  with _ -> ()
+                end in
+              let eq_comm = CONV_RULE
+                  (RAND_CONV (ONCE_REWRITE_CONV [INT_MUL_SYM])) eq_th in
+              try_direction eq_th u wu v wv;
+              try_direction eq_comm v wv u wu
+            end
+      end) asl_thms;
+  !facts;;
+(* END CMR_QUOT_STANDALONE *)
 
 let cmr_val_hi_le atom w =
   if type_of w = `:int64` then ISPEC w CMR_VAL_HI_64
@@ -2185,6 +2869,325 @@ let cmr_derive_shift_facts rows tbl =
       cmr_tbl_set tb s (lo_s, Some(Num.sub_num m cmr_one, s_bound))) tbl !bound_updates in
   (!facts, tbl_out);;
 
+(* Generic quotient-error closure helpers (T11.139.28).  These operate on the
+   existing decoded-row/tbl/certificate layer only; no task, register, atom or
+   modulus literal is inspected.  Every certificate call is bounded. *)
+
+let cmr_update_tbl_eq tb a v eqth =
+  let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
+  let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
+  let lo_th = let imp = cmr_prove_imps "cmr_update_tbl_eq" [eqth] lo_goal in
+    MP imp eqth in
+  let hi_th = let imp = cmr_prove_imps "cmr_update_tbl_eq" [eqth] hi_goal in
+    MP imp eqth in
+  cmr_tbl_set tb a (Some(v,lo_th), Some(v,hi_th));;
+
+let cmr_q_apply_bounds tbl bnds =
+  List.fold_left (fun tb (atom, side, v, th) ->
+      let (lo, hi) = cmr_tbl_find tb atom in
+      if side = 0 then
+        let lo' = match lo with
+          | None -> Some(v, th)
+          | Some(ov, _) when Num.lt_num ov v -> Some(v, th)
+          | _ -> lo in
+        cmr_tbl_set tb atom (lo', hi)
+      else
+        let hi' = match hi with
+          | None -> Some(v, th)
+          | Some(ov, _) when Num.lt_num v ov -> Some(v, th)
+          | _ -> hi in
+        cmr_tbl_set tb atom (lo, hi')) tbl bnds;;
+
+let cmr_q_dedup_ths ths =
+  List.fold_left (fun acc th ->
+      if List.exists (fun th' -> aconv (concl th') (concl th)) acc then acc
+      else acc @ [th]) [] ths;;
+
+let cmr_q_bound_thms tbl =
+  List.concat (List.map (fun (_, (lo, hi)) ->
+      (match lo with Some(_,th) -> [th] | None -> []) @
+      (match hi with Some(_,th) -> [th] | None -> [])) tbl);;
+
+let cmr_q_all_cert_thms rows extra_facts tbl =
+  cmr_q_dedup_ths (List.map fst rows @ extra_facts @ cmr_q_bound_thms tbl);;
+
+let cmr_q_prove_all label rows extra_facts tbl goal =
+  let ths = cmr_q_all_cert_thms rows extra_facts tbl in
+  let imp = cmr_prove_imps label ths goal in
+  List.fold_left (fun acc h -> MP acc h) imp ths;;
+
+let cmr_q_residual_bad target_form free_atoms rows pnum =
+  let row_forms = List.map snd rows in
+  let residual = cmr_eliminate target_form row_forms free_atoms in
+  List.filter_map (fun (a,k) ->
+      if Num.eq_num (Num.mod_num k pnum) cmr_zero then None else Some a) (fst residual);;
+
+let cmr_q_endpoint_values tbl a =
+  let (lo,hi) = cmr_tbl_find tbl a in
+  let vals = (match lo with Some(v,_) -> [v] | None -> []) @
+             (match hi with Some(v,_) -> [v] | None -> []) in
+  List.fold_left (fun acc v ->
+      if List.exists (Num.eq_num v) acc then acc else acc @ [v]) [] vals;;
+
+let cmr_q_force_endpoint_pass label rows extra_facts tbl a attempts_ref max_attempts =
+  let vals = cmr_q_endpoint_values tbl a in
+  let rec go = function
+    | [] -> None
+    | v :: rest ->
+        if !attempts_ref >= max_attempts then None
+        else begin
+          incr attempts_ref;
+          let goal = mk_eq(a, bridge_int_lit v) in
+          match (try Some(cmr_q_prove_all label rows extra_facts tbl goal)
+                 with Failure _ -> None) with
+          | Some eqth -> Some(v, eqth)
+          | None -> go rest
+        end in
+  go vals;;
+
+let cmr_q_add_forced rows a v eqth =
+  let form = match bridge_lf_row_of_thm eqth with
+    | Some f when not (cmr_lf_zero f) -> f
+    | _ -> failwith "CMR_Q: cannot linearise forced equality" in
+  rows @ [(eqth, form)];;
+
+let cmr_q_quiet_pass label target_form free_atoms pnum atoms_all
+    rows_in extra_facts tbl_in forced_in max_attempts =
+  let attempts = ref 0 in
+  let rec loop rows tbl forced =
+    if !attempts >= max_attempts then (rows, tbl, forced)
+    else begin
+      let bad = cmr_q_residual_bad target_form free_atoms rows pnum in
+      let is_forced a = List.exists (fun (a',_,_) -> aconv a a') forced in
+      let cands = List.filter (fun a ->
+          not (is_forced a) &&
+          (match cmr_tbl_find tbl a with
+           | Some(lv,_), Some(hv,_) -> Num.le_num (Num.sub_num hv lv) cmr_one
+           | _ -> false) &&
+          not (List.exists (aconv a) bad)) atoms_all in
+      let res = List.fold_left (fun acc a ->
+          match acc with
+          | Some _ -> acc
+          | None ->
+              (match cmr_q_force_endpoint_pass label rows extra_facts tbl a
+                       attempts max_attempts with
+               | Some(v,eqth) ->
+                   let rows' = cmr_q_add_forced rows a v eqth in
+                   let tbl' = cmr_update_tbl_eq tbl a v eqth in
+                   Some(rows', tbl', forced @ [(a,v,eqth)])
+               | None -> None)) None cands in
+      match res with
+      | Some(rows',tbl',forced') -> loop rows' tbl' forced'
+      | None -> (rows, tbl, forced)
+    end in
+  loop rows_in tbl_in forced_in;;
+
+let cmr_q_branch_force label target_form free_atoms pnum atoms_all
+    rows_in extra_facts tbl_in forced_in max_attempts =
+  let attempts = ref 0 in
+  let idx_of a =
+    let rec go i = function
+      | [] -> 1000000
+      | b :: rest -> if aconv a b then i else go (i + 1) rest in
+    go 0 atoms_all in
+  let rec loop rows tbl forced =
+    if !attempts >= max_attempts then (rows, tbl, forced)
+    else begin
+      let is_forced a = List.exists (fun (a',_,_) -> aconv a a') forced in
+      let width_in tb a =
+        match cmr_tbl_find tb a with
+        | Some(lv,_), Some(hv,_) -> Some(Num.sub_num hv lv)
+        | _ -> None in
+      let key_in tb a =
+        match width_in tb a with
+        | Some w -> (0, w, idx_of a)
+        | None -> (1, cmr_zero, idx_of a) in
+      let cmp_key (u1,w1,i1) (u2,w2,i2) =
+        if u1 <> u2 then compare u1 u2
+        else let c = Num.compare_num w1 w2 in
+             if c <> 0 then c else compare i1 i2 in
+      let forms_atoms f = List.map fst (fst f) in
+      let score_atom a =
+        let scores = List.filter_map (fun (_,f) ->
+            let ats = forms_atoms f in
+            if List.exists (aconv a) ats && List.exists is_forced ats then
+              let unk = List.filter (fun x -> not (is_forced x)) ats in
+              Some (List.length unk)
+            else None) rows in
+        let min_unk = List.fold_left min 1000000 scores in
+        let w = match width_in tbl a with Some w -> w | None -> cmr_q_pow2 300 in
+        (min_unk, w, idx_of a) in
+      let bad = cmr_q_residual_bad target_form free_atoms rows pnum in
+      let bad = List.filter (fun a -> not (is_forced a)) bad in
+      if bad = [] then (rows, tbl, forced)
+      else begin
+        let bad_bins = List.sort (fun a b -> cmp_key (key_in tbl a) (key_in tbl b))
+            (List.filter (fun a ->
+                 match width_in tbl a with Some w -> Num.le_num w cmr_one | None -> false) bad) in
+        let unit_atoms =
+          List.fold_left (fun acc (_,(xs,_)) ->
+              if List.exists is_forced (List.map fst xs) then
+                List.fold_left (fun acc (a,k) ->
+                    if Num.eq_num (Num.abs_num k) cmr_one && not (is_forced a) &&
+                       (match width_in tbl a with Some _ -> true | None -> false)
+                    then if List.exists (aconv a) acc then acc else acc @ [a]
+                    else acc) acc xs
+              else acc) [] rows in
+        let unit_cands = List.sort (fun a b ->
+            cmp_key (score_atom a) (score_atom b)) unit_atoms in
+        let all_cands = List.sort (fun a b -> cmp_key (key_in tbl a) (key_in tbl b))
+            (List.filter (fun a ->
+                 match width_in tbl a with Some _ -> true | None -> false) bad) in
+        let rec try_list = function
+          | [] -> None
+          | a :: rest ->
+              if !attempts >= max_attempts then None
+              else
+                (match cmr_q_force_endpoint_pass label rows extra_facts tbl a
+                         attempts max_attempts with
+                 | Some(v,eqth) -> Some(a,v,eqth)
+                 | None -> try_list rest) in
+        let res =
+          match try_list bad_bins with
+          | Some _ as r -> r
+          | None ->
+              (match try_list unit_cands with
+               | Some _ as r -> r
+               | None -> try_list all_cands) in
+        match res with
+        | Some(a,v,eqth) ->
+            let rows' = cmr_q_add_forced rows a v eqth in
+            let tbl' = cmr_update_tbl_eq tbl a v eqth in
+            loop rows' tbl' (forced @ [(a,v,eqth)])
+        | None -> (rows, tbl, forced)
+      end
+    end in
+  loop rows_in tbl_in forced_in;;
+
+let cmr_q_quotient_candidates pnum rows =
+  let cands = ref [] in
+  let add a sign =
+    let form = if sign > 0 then ([(a,cmr_one)], cmr_zero)
+               else ([(a,Num.minus_num cmr_one)], cmr_zero) in
+    if not (List.exists (fun (a',s',_) -> aconv a a' && s' = sign) !cands) then
+      cands := !cands @ [(a, sign, form)] in
+  List.iter (fun (_,(xs,_)) ->
+      List.iter (fun (a,k) ->
+          if Num.eq_num k pnum || Num.eq_num k (Num.minus_num pnum) then begin
+            add a 1; add a (-1)
+          end) xs;
+      if List.length xs = 3 then begin
+        let info = List.filter_map (fun (a,k) ->
+            match cmr_q_dest_val_atom a with
+            | Some w -> Some(a, k, bridge_word_width (type_of w))
+            | None -> None) xs in
+        List.iter (fun (h,kh,bits) ->
+            let big = cmr_q_pow2 bits in
+            if Num.eq_num (Num.abs_num kh) big then begin
+              let rest = List.filter (fun (a,_) -> not (aconv a h)) xs in
+              match rest with
+              | [(l,kl); (x,kx)]
+                  when Num.eq_num (Num.abs_num kl) cmr_one &&
+                       Num.lt_num cmr_one (Num.abs_num kx) &&
+                       not (Num.eq_num (Num.abs_num kx) big) ->
+                  let preferred = if Num.lt_num kx cmr_zero then 1 else -1 in
+                  add x preferred; add x (-preferred)
+              | _ -> ()
+            end) info
+      end) rows;
+  !cands;;
+
+let cmr_q_try_quotient_error pnum pterm dividend w_num
+    d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
+    rows_in extra_facts tbl_in atoms_all free_atoms forced_in w =
+  let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
+  let (rows, tbl, forced) =
+    cmr_q_quiet_pass "cmr_q_quiet" target_form free_atoms pnum atoms_all
+      rows_in extra_facts tbl_in forced_in 48 in
+  let candidates = cmr_q_quotient_candidates pnum rows in
+  let rec try_cands = function
+    | [] -> None
+    | (q_atom, _, q_form) :: rest ->
+        (try
+           let r_form = bridge_lf_add d_form
+               (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
+           let r_int_tm = bridge_lf_term r_form in
+           let r_ge = cmr_q_prove_all "cmr_q_r_ge" rows extra_facts tbl
+               (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
+           let r_lt = cmr_q_prove_all "cmr_q_r_lt" rows extra_facts tbl
+               (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
+           let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
+           let (neg_tm, pos_tm) = dest_disj (concl disj0) in
+           let branch_prove tag sign_assume_tm q_branch_form =
+             let h_assume_th = ASSUME sign_assume_tm in
+             let extra_b = extra_facts @ [h_assume_th] in
+             let (rows_b, tbl_b, _) =
+               cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
+                 atoms_all rows extra_b tbl forced 80 in
+             let qb_int_tm = bridge_lf_term q_branch_form in
+             let p_int_tm = mk_comb(`int_of_num:num->int`, pterm) in
+             let want_int_tm = mk_eq(d_int_tm,
+                 mk_binop bridge_int_add_tm
+                   (mk_binop bridge_int_mul_tm qb_int_tm p_int_tm)
+                   w_int_tm) in
+             let want_int_th = cmr_q_prove_all ("cmr_q_final_" ^ tag)
+                 rows_b extra_b tbl_b want_int_tm in
+             let w_lt_int =
+               try cmr_q_prove_all ("cmr_q_wlt_" ^ tag) rows_b extra_b tbl_b
+                   (mk_binop `(<):int->int->bool` w_int_tm p_int_tm)
+               with Failure _ ->
+                 let pminus = mk_binop `(-):int->int->int` p_int_tm
+                     (bridge_int_lit cmr_one) in
+                 let le_th = cmr_q_prove_all ("cmr_q_wle_" ^ tag) rows_b extra_b tbl_b
+                     (BRIDGE_INT_LE w_int_tm pminus) in
+                 MP (ISPECL [w_int_tm; p_int_tm] CMQ_INT_LE_PRED_LT) le_th in
+             let x_nonneg = prove(
+                 BRIDGE_INT_LE (bridge_int_lit cmr_zero)
+                   (mk_comb(`int_of_num:num->int`, dividend)),
+                 REWRITE_TAC[INT_OF_NUM_LE; LE_0]) in
+             let x_nonneg = REWRITE_RULE [d_eq_int_th] x_nonneg in
+             let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+                                CONV_TAC NUM_LT_CONV) in
+             let p_pos_int_th =
+               EQ_MP (SYM (ISPECL [`0:num`; pterm] INT_OF_NUM_LT)) pos_th in
+             let q_nonneg_th =
+               let ant = CONJ x_nonneg (CONJ p_pos_int_th (CONJ w_lt_int want_int_th)) in
+               MP (SPECL [d_int_tm; qb_int_tm; p_int_tm; w_int_tm]
+                     CMQ_INT_QUOTIENT_NONNEG) ant in
+             let q_num_tm = mk_comb(`num_of_int:int->num`, qb_int_tm) in
+             let q_rep_th = MP (ISPEC qb_int_tm INT_OF_NUM_OF_INT) q_nonneg_th in
+             let w_int_neg = mk_comb(`int_of_num:num->int`, w_num) in
+             let eq_int = TRANS d_eq_int_th
+                 (REWRITE_RULE [SYM w_eq_int_th] want_int_th) in
+             let qv = mk_var("cmr_qnum", `:int`) in
+             let q_lam = mk_abs(qv,
+                 mk_binop bridge_int_add_tm
+                   (mk_binop bridge_int_mul_tm qv p_int_tm) w_int_neg) in
+             let q_sub_th = CONV_RULE
+                 ((LAND_CONV BETA_CONV) THENC (RAND_CONV BETA_CONV))
+                 (AP_TERM q_lam q_rep_th) in
+             let eq_int_q = TRANS eq_int (SYM q_sub_th) in
+             let prod_num_tm = mk_binop `(*):num->num->num` q_num_tm pterm in
+             let h_mul = ISPECL [q_num_tm; pterm] INT_OF_NUM_MUL in
+             let h_add = ISPECL [prod_num_tm; w_num] INT_OF_NUM_ADD in
+             let eq_int2 = CONV_RULE (RAND_CONV (REWRITE_CONV [h_mul; h_add])) eq_int_q in
+             let rhs_num_tm = mk_binop `(+):num->num->num` prod_num_tm w_num in
+             let want_num_eq_th =
+               EQ_MP (ISPECL [dividend; rhs_num_tm] INT_OF_NUM_EQ) eq_int2 in
+             let w_lt_num =
+               let lt' = REWRITE_RULE [GSYM w_eq_int_th] w_lt_int in
+               EQ_MP (ISPECL [w_num; pterm] CMR_LT_LT) lt' in
+             let pos_num_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+                                    CONV_TAC NUM_LT_CONV) in
+             let base_th = ISPECL [pterm; dividend; q_num_tm; w_num] CMR_MOD_UNIQ in
+             MP (MP (MP base_th pos_num_th) want_num_eq_th) w_lt_num in
+           let q_neg_form = bridge_lf_add q_form ([], Num.minus_num cmr_one) in
+           let imp_neg = branch_prove "neg" neg_tm q_neg_form in
+           let imp_pos = branch_prove "pos" pos_tm q_form in
+           let final = DISJ_CASES disj0 imp_neg imp_pos in
+           Some final
+         with Failure _ -> try_cands rest) in
+  try_cands candidates;;
 let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
   let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
@@ -2192,20 +3195,30 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
     | Some f -> f
     | None -> failwith "CMR_REAL: cannot linearise written bignum" in
   let (d_int_tm, d_eq_int_th) = cmr_expand_num_int dividend in
-  let _ = d_eq_int_th in
   let d_form = match bridge_lf_of_term d_int_tm with
     | Some f -> f
     | None -> failwith "CMR_REAL: cannot linearise dividend" in
-  let rows = cmr_initial_rows asl in
-  let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
-  let atoms0 = cmr_collect_atoms rows in
-  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let rows0 = cmr_initial_rows asl in
+  let extra_base = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
+  let prod_facts = cmr_q_derive_product_bounds (List.map snd asl) in
+  let atoms_pre = setify (cmr_collect_atoms rows0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let (word_rows_th, word_bounds) =
+    cmr_q_linearise_word_ops atoms_pre (List.map snd asl) in
+  let word_row_pairs = List.filter_map (fun th ->
+      match bridge_lf_row_of_thm th with
+      | Some f when not (cmr_lf_zero f) -> Some(th,f)
+      | _ -> None) word_rows_th in
+  let rows = rows0 @ word_row_pairs in
+  let extra_facts = extra_base @ prod_facts in
+  let atoms = setify (cmr_collect_atoms rows @ cmr_lf_atoms w_form @
+                      cmr_lf_atoms d_form @ List.map (fun (a,_,_,_) -> a) word_bounds) in
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
   let tbl0 = cmr_initial_tbl atoms in
   let tbl0 = List.fold_left (fun tb (atom, bth) ->
       let (lo,_) = cmr_tbl_find tb atom in
       let hi_v = Num.sub_num (cmr_pow2 64) cmr_two in
       cmr_tbl_set tb atom (lo, Some(hi_v, bth))) tbl0 bounds in
+  let tbl0 = cmr_q_apply_bounds tbl0 word_bounds in
   let tbl0 = match cmr_find_guard_bound asl operand pnum with
     | Some(atom, bth) ->
         let (lo,_) = cmr_tbl_find tbl0 atom in
@@ -2241,6 +3254,16 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         let hi_th = let imp = cmr_prove_imps "cmr_update_tbl_eq" [eqth] hi_goal in
           MP imp eqth in
         cmr_tbl_set tb a (Some(v,lo_th), Some(v,hi_th)) in
+      let qerr_opt =
+        try
+          cmr_q_try_quotient_error pnum pterm dividend w_num
+            d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
+            rows_plus extra_facts tbl atoms free_atoms forced w
+        with Failure _ -> None in
+      (match qerr_opt with
+       | Some th -> th
+       | None ->
+
       let rec solve_residual rows_acc forced_acc tbl_acc =
         let row_forms = List.map snd rows_acc in
         let residual = cmr_eliminate target_form row_forms free_atoms in
@@ -2334,7 +3357,7 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
       let th2 = MP th1 want_num_eq_th in
       let th3 = MP th2 w_lt_num in
       th3
-    with
+)    with
     | Failure s when s = "CMR_REAL_CONTRADICTION" ->
       (match !cmr_contra_ref with
        | Some fth -> CONTR w fth

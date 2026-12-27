@@ -1,0 +1,6 @@
+Stepping to state s53
+CPU time (user): 0.015877
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=3103806 rc=0 sampled_group_peak_rss_kb=410496 max_process_vmhwm_kb=410496 elapsed_s=71.689

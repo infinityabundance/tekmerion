@@ -1,0 +1,110 @@
+== exact HOL linear-certificate scratch runs (old scratch dir .bench/t11_139_28; outputs preserved) ==
+-- lp_run6 (direct mask relation without branch split)
+# LPTEST mask_rel_direct FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_mask_rel_direct (168 assumptions)
+# LPTEST br1_mask FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_br1_mask (169 assumptions)
+# LPTEST DONE
+-- lp_run11 (negative quotient coefficient on one branch)
+LPTEST br0_w_le OK nths=172
+LPTEST br0_final_all OK nths=172
+LPTEST br1 QUOTFAIL CMR_REAL: quotient residual has a negative coefficient
+-- lp_run12 (both branches solve with quotient-error identity)
+# LPTEST br0_s29 OK nths=168
+LPTEST br0_mask OK nths=169
+LPTEST br0_c33 OK nths=170
+LPTEST br0_c40 OK nths=171
+LPTEST br0_q_nonneg OK nths=172
+LPTEST br0_w_le OK nths=172
+LPTEST br0_final_all OK nths=172
+# LPTEST br1_s29 OK nths=168
+LPTEST br1_mask OK nths=169
+LPTEST br1_c33 OK nths=170
+LPTEST br1_c40 OK nths=171
+LPTEST br1_q_nonneg OK nths=172
+LPTEST br1_w_le OK nths=172
+LPTEST br1_final_all OK nths=172
+-- lp_run14 (forced wrong branch endpoints fail; honest negative controls)
+# LPTEST c40=0_s29 FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_c40=0_s29 (168 assumptions)
+LPTEST c40=0_mask FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_c40=0_mask (168 assumptions)
+LPTEST c33=0_mask OK nths=168
+LPTEST c33=1_mask FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_c33=1_mask (168 assumptions)
+-- lp_run15 (earlier formulation: bounds OK, final identity missing branch forcing -> FAIL)
+LP15 r_ge_mp OK nths=167
+LP15 r_lt_p OK nths=167
+LP15 r_le_pm1 OK nths=167
+LP15 r_ge_mp_noc18 OK nths=166
+LP15 neg_w_ge0 OK nths=168
+LP15 neg_w_lt_p OK nths=168
+LP15 neg_final FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_neg_final (168 assumptions)
+LP15 pos_w_ge0 OK nths=168
+LP15 pos_w_lt_p OK nths=168
+LP15 pos_final FAIL CMR_CERT_NOMATCH: no explicit linear certificate for LP_pos_final (168 assumptions)
+LP15 pos_q_nonneg OK nths=168
+-- lp_run19 (sign-branch forcing chain and final identities all OK)
+LP15 r_lt_p OK nths=167
+LP15 r_le_pm1 OK nths=167
+LP15 r_ge_mp_noc18 OK nths=166
+LP15 sneg_s29 OK nths=169
+LP15 sneg_mask OK nths=170
+LP15 sneg_c33 OK nths=171
+LP15 sneg_c40 OK nths=172
+LP15 sneg_W OK nths=173
+LP15 sneg_final OK nths=173
+LP15 spos_s29 OK nths=169
+LP15 spos_mask OK nths=170
+LP15 spos_c33 OK nths=171
+LP15 spos_c40 OK nths=172
+LP15 spos_W OK nths=173
+LP15 spos_final OK nths=173
+-- lp_run23/25/26 (generic bounded forcing search progress; no target names)
+.bench/t11_139_28/lp_run23.out:LP23 global DONE forced=3 attempts=113
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=2 FORCE x9 = 1 attempts=6
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=3 FORCE x11 = 1 attempts=8
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=4 FORCE x15 = 1 attempts=10
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=5 FORCE x55 = 4294967295 attempts=28
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=6 FORCE x46 = 18446744073709551615 attempts=58
+.bench/t11_139_28/lp_run23.out:LP23 neg iter=7 FORCE x3 = 0 attempts=101
+.bench/t11_139_28/lp_run23.out:LP23 neg DONE forced=9 attempts=155
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=2 FORCE x11 = 0 attempts=6
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=3 FORCE x15 = 0 attempts=9
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=4 FORCE x14 = 0 attempts=22
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=5 FORCE x13 = 0 attempts=35
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=6 FORCE x12 = 0 attempts=48
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=7 FORCE x55 = 0 attempts=65
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=8 FORCE x46 = 0 attempts=90
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=9 FORCE x47 = 0 attempts=115
+.bench/t11_139_28/lp_run23.out:LP23 pos iter=10 FORCE x3 = 0 attempts=150
+.bench/t11_139_28/lp_run23.out:LP23 pos DONE forced=12 attempts=198
+.bench/t11_139_28/lp_run25.out:LP25 global DONE forced=3 attempts=23
+.bench/t11_139_28/lp_run25.out:LP25 neg iter=2 badbin FORCE x9 = 1 attempts=6
+.bench/t11_139_28/lp_run25.out:LP25 neg iter=3 badbin FORCE x11 = 1 attempts=8
+.bench/t11_139_28/lp_run25.out:LP25 neg iter=4 badbin FORCE x15 = 1 attempts=10
+.bench/t11_139_28/lp_run25.out:LP25 neg iter=5 unit FORCE x55 = 4294967295 attempts=24
+.bench/t11_139_28/lp_run25.out:LP25 neg iter=6 unit FORCE x46 = 18446744073709551615 attempts=52
+.bench/t11_139_28/lp_run25.out:LP25 neg DONE forced=8 attempts=120
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=2 badbin FORCE x11 = 0 attempts=6
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=3 badbin FORCE x15 = 0 attempts=9
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=4 unit FORCE x14 = 0 attempts=18
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=5 unit FORCE x13 = 0 attempts=27
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=6 unit FORCE x12 = 0 attempts=36
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=7 unit FORCE x55 = 0 attempts=49
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=8 unit FORCE x46 = 0 attempts=74
+.bench/t11_139_28/lp_run25.out:LP25 pos iter=9 unit FORCE x47 = 0 attempts=99
+.bench/t11_139_28/lp_run25.out:LP25 pos DONE forced=11 attempts=120
+.bench/t11_139_28/lp_run26.out:LP26 global DONE forced=3 attempts=12
+.bench/t11_139_28/lp_run26.out:LP26 neg iter FORCE x9 = 1 attempts=6
+.bench/t11_139_28/lp_run26.out:LP26 neg iter FORCE x11 = 1 attempts=8
+.bench/t11_139_28/lp_run26.out:LP26 neg iter FORCE x15 = 1 attempts=10
+.bench/t11_139_28/lp_run26.out:LP26 neg iter FORCE x55 = 4294967295 attempts=14
+.bench/t11_139_28/lp_run26.out:LP26 neg iter FORCE x46 = 18446744073709551615 attempts=32
+.bench/t11_139_28/lp_run26.out:LP26 neg iter=7 bad0 attempts=32
+.bench/t11_139_28/lp_run26.out:LP26 neg DONE forced=8 attempts=32
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x11 = 0 attempts=6
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x15 = 0 attempts=9
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x55 = 0 attempts=14
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x47 = 0 attempts=15
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x14 = 0 attempts=18
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x13 = 0 attempts=25
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x12 = 0 attempts=36
+.bench/t11_139_28/lp_run26.out:LP26 pos iter FORCE x46 = 0 attempts=63
+.bench/t11_139_28/lp_run26.out:LP26 pos iter=10 bad0 attempts=63
+.bench/t11_139_28/lp_run26.out:LP26 pos DONE forced=11 attempts=63

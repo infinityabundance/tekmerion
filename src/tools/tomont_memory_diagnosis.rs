@@ -950,20 +950,41 @@ pub fn cmul_mem_stage_patches() -> Vec<(&'static str, &'static str, &'static str
         (
             "cmul_close_branch_d_form",
             r#"    | None -> failwith "CMR_REAL: cannot linearise dividend" in
-  let rows = cmr_initial_rows asl in
-  let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
-  let atoms0 = cmr_collect_atoms rows in
-  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let rows0 = cmr_initial_rows asl in
+  let extra_base = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
+  let prod_facts = cmr_q_derive_product_bounds (List.map snd asl) in
+  let atoms_pre = setify (cmr_collect_atoms rows0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let (word_rows_th, word_bounds) =
+    cmr_q_linearise_word_ops atoms_pre (List.map snd asl) in
+  let word_row_pairs = List.filter_map (fun th ->
+      match bridge_lf_row_of_thm th with
+      | Some f when not (cmr_lf_zero f) -> Some(th,f)
+      | _ -> None) word_rows_th in
+  let rows = rows0 @ word_row_pairs in
+  let extra_facts = extra_base @ prod_facts in
+  let atoms = setify (cmr_collect_atoms rows @ cmr_lf_atoms w_form @
+                      cmr_lf_atoms d_form @ List.map (fun (a,_,_,_) -> a) word_bounds) in
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
   let tbl0 = cmr_initial_tbl atoms in"#,
             r#"    | None -> failwith "CMR_REAL: cannot linearise dividend" in
   tek_mem_sampled "cmr:close:d_form";
-  let rows = cmr_initial_rows asl in
-  tek_mem_sampled (Printf.sprintf "cmr:close:rows_%d" (List.length rows));
-  let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
-  tek_mem_sampled (Printf.sprintf "cmr:close:extra_facts_%d" (List.length extra_facts));
-  let atoms0 = cmr_collect_atoms rows in
-  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let rows0 = cmr_initial_rows asl in
+  tek_mem_sampled (Printf.sprintf "cmr:close:rows_%d" (List.length rows0));
+  let extra_base = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
+  let prod_facts = cmr_q_derive_product_bounds (List.map snd asl) in
+  tek_mem_sampled (Printf.sprintf "cmr:close:prod_facts_%d" (List.length prod_facts));
+  let atoms_pre = setify (cmr_collect_atoms rows0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let (word_rows_th, word_bounds) =
+    cmr_q_linearise_word_ops atoms_pre (List.map snd asl) in
+  tek_mem_sampled (Printf.sprintf "cmr:close:wordops_rows_%d:bounds_%d" (List.length word_rows_th) (List.length word_bounds));
+  let word_row_pairs = List.filter_map (fun th ->
+      match bridge_lf_row_of_thm th with
+      | Some f when not (cmr_lf_zero f) -> Some(th,f)
+      | _ -> None) word_rows_th in
+  let rows = rows0 @ word_row_pairs in
+  let extra_facts = extra_base @ prod_facts in
+  let atoms = setify (cmr_collect_atoms rows @ cmr_lf_atoms w_form @
+                      cmr_lf_atoms d_form @ List.map (fun (a,_,_,_) -> a) word_bounds) in
   tek_mem_sampled (Printf.sprintf "cmr:close:atoms_%d" (List.length atoms));
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
   let tbl0 = cmr_initial_tbl atoms in
@@ -3051,7 +3072,7 @@ mod tests {
     fn cmul_mem_stage_instrumentation_anchors_and_markers() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
         let answer = root.join(
-            "research/receipts/t11_138_mask_semantics_p256_measurements/cmul_p256_emitted.tactic",
+            "research/receipts/t11_139_cmul_quotient_invariant_measurements/cmul_p256_emitted_new.tactic",
         );
         let text = fs::read_to_string(&answer).expect("saved cmul answer");
         let (instrumented, meta) =

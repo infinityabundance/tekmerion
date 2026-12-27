@@ -7,6 +7,33 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.28 CMUL quotient-error invariant and generic quotient certificates
+(2026-12-27; receipt `research/receipts/t11_139_cmul_quotient_invariant.md`,
+decision
+`research/decisions/0045-quotient-error-certificates-and-refreeze.md`):
+`tools/bridge_cmul.ml` gains a generic quotient-error certificate route —
+exact linear proof of `-p <= P - q*p < p`, integer sign split, two-case
+correction (`r + p` if `r < 0`, else `r`) with `0 <= z < p` and `z == P (mod p)`
+— plus structural word-operation linearisation and product bounds, with no
+target, register, modulus or atom special case and no increase to existing
+guard/split limits (new bounded 48/80 forcing caps). The residual analysis
+shows the eight residual quotient atoms are integer/piecewise and not a
+rational mod-p span obstruction. New quotient HOL Light selftest: 25 checks,
+0 failures; existing CMUL certificate and forward-Montgomery selftests remain
+68 and 445 checks, 0 failures. `x86.bignum_cmul_p256` is re-emitted (496,672 B,
+`86e2e86b…`) and kernel-closes (`===CLOSED===`, 4 GiB cap, 371,712 KiB peak);
+public `x86.bignum_cmul_p256_alt` transfers and also closes (`===CLOSED===`,
+496,692 B, 410,496 KiB peak). Gate: 283 rows re-emit `RC0=283`, 279 frozen
+answers byte-identical, coverage remains 283/898. Freeze v2 refrozen natively
+(`ce512129…` to `4d3458d8…`, `verify=ok`; bridge `083e0bab…` to
+`28d63a88…`; closure `b2e7da41…` to `ff05e56c…`) with native-validated
+digest-pin ripple in four construction records, the private-witness rehearsal
+receipt and two freeze fixtures. Honest limit: a host-memory cap prevented
+rebuilding the Rust crate for the measurement-only instrumentation anchor unit
+test (5 GiB cap peaked at 4.24 GiB); the anchors were independently checked
+(45/45) and the unchanged freeze/ripple test binaries pass; orchestrator to
+rerun the unit test on a free host.
+
 T11.139.27 seven-construction verification on the freeze-v2 candidate engine
 (2026-12-27; receipt
 `research/receipts/t11_139_seven_construction_verification.md`): on HEAD
