@@ -10,6 +10,21 @@
 set -u
 set -o pipefail
 
+# T11.139.16: keep the self-test's Cargo builds bounded (AGENTS.md section 7a).
+# Self-tests do not need debug info, one build/test job bounds rustc and test
+# process allocation, and disabling the incremental cache avoids gigabytes of
+# rebuild state. Callers may override any value explicitly.
+: "${CARGO_PROFILE_DEV_DEBUG:=0}"
+: "${CARGO_PROFILE_TEST_DEBUG:=0}"
+: "${CARGO_BUILD_JOBS:=1}"
+: "${RUST_TEST_THREADS:=1}"
+: "${CARGO_INCREMENTAL:=0}"
+export CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG \
+  CARGO_BUILD_JOBS RUST_TEST_THREADS CARGO_INCREMENTAL
+printf 'selftest: CARGO_PROFILE_DEV_DEBUG=%s CARGO_PROFILE_TEST_DEBUG=%s CARGO_BUILD_JOBS=%s RUST_TEST_THREADS=%s CARGO_INCREMENTAL=%s\n' \
+  "$CARGO_PROFILE_DEV_DEBUG" "$CARGO_PROFILE_TEST_DEBUG" "$CARGO_BUILD_JOBS" \
+  "$RUST_TEST_THREADS" "$CARGO_INCREMENTAL"
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 

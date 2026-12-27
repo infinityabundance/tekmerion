@@ -1,0 +1,1 @@
+tools/cap.sh --timeout 900 20G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1 CARGO_INCREMENTAL=0 TMPDIR=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_16_scratch cargo run --offline --quiet --bin mutate

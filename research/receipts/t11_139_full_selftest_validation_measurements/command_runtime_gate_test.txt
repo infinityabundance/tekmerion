@@ -1,0 +1,1 @@
+tools/cap.sh --timeout 600 16G -- env CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1 CARGO_INCREMENTAL=0 cargo test --offline --test t11_131_8a_python_runtime_gate test_python_runtime_gate_real_repository_is_clean -- --exact

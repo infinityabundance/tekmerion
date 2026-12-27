@@ -7,6 +7,19 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.16 compliant full self-test validation (2026-12-27; receipt
+`research/receipts/t11_139_full_selftest_validation.md`): `tools/selftest.sh` now
+defaults its Cargo invocations to no debug info, one build/test job, one test
+thread and no incremental cache (caller-overridable), fixing the capped compile
+out-of-memory blocker without removing any test or assertion. A complete
+selftest run under `tools/cap.sh 20G` (403.7 s, 4.2 GB peak) passes sections 1-5
+and 6b, and fails sections 6a and 7 only on two pre-existing library tests. The
+no-fail-fast suite reports 4642 passed, 96 failed and 9 ignored across 33 test
+targets, all pre-existing at the starting commit (ledger 283 versus 279 fixture
+drift, portability paths and generated-output drift); the mutation harness
+marks all 16 sites invalid because its scratch copy excludes `research/`. The
+runtime gate suite passes 12/12 and `python_free_launch_selftest` passes 19/0.
+
 T11.139.23 CMUL closure allocation correction (2026-12-27; receipt
 `research/receipts/t11_139_cmul_closure_correction.md`): `tools/bridge_cmul.ml`
 now uses a guarded integer linear close (8-assumption threshold) and a bounded

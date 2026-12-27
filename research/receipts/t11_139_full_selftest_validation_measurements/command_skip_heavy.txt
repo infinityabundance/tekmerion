@@ -1,0 +1,1 @@
+tools/cap.sh --timeout 1800 20G -- env SELFTEST_SKIP_HEAVY=1 TMPDIR=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_16_scratch bash tools/selftest.sh

@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 116,
-    "archive": 1601,
+    "archive": 1602,
     "blocked": 100,
-    "done": 1601,
+    "done": 1602,
     "in_progress": 222,
     "open": 2071,
     "open_backlog": 1955,
     "todo": 1749,
-    "total": 3672
+    "total": 3673
   },
   "duplicate_ids": [
     "A1",
@@ -13927,7 +13927,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Full self-test validation under compliant resources.** Run complete `tools/selftest.sh` under caps after fixing compile OOM; record every pre-existing failure with receipts..."
+      "title": "(P0) Full self-test validation under compliant resources.** *Acceptance:* selftest output + receipt; no weakened assertion. *Progress (2026-12-27; `t11_139_full_selftest_validat..."
     },
     {
       "acceptance_present": false,
@@ -14026,19 +14026,34 @@
       "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, independently checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUA..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.23",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
         "research/receipts/t11_139_cmul_closure_correction.md"
       ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) CMUL closure allocation correction.** Replace/guard unbounded `INT_ARITH_TAC` closure attempts in `tools/bridge_cmul.ml` with sound bounded linear certificates; no split-li..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.24",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_139_full_selftest_validation.md"
+      ],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P1) CMUL closure allocation correction.** General bridge work in `tools/bridge_cmul.ml`: replace or guard the unbounded `INT_ARITH_TAC` closure certificate attempts (port exist..."
+      "title": "(P0) Self-test failure-drift repair.** Clear the 96 failures recorded in `t11_139_full_selftest_validation.md`: live 283-vs-279 ledger/fixture expectations, committed portabilit..."
     },
     {
       "acceptance_present": false,

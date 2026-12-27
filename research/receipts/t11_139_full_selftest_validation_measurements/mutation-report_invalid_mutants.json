@@ -1,0 +1,25 @@
+{
+  "sites": {
+    "R01": "INVALID_MUTANT",
+    "R02": "INVALID_MUTANT",
+    "R03": "INVALID_MUTANT",
+    "R04": "INVALID_MUTANT",
+    "R05": "INVALID_MUTANT",
+    "R06": "INVALID_MUTANT",
+    "R07": "INVALID_MUTANT",
+    "R08": "INVALID_MUTANT",
+    "R09": "INVALID_MUTANT",
+    "R10": "INVALID_MUTANT",
+    "R11": "INVALID_MUTANT",
+    "R12": "INVALID_MUTANT",
+    "R13": "INVALID_MUTANT",
+    "R14": "INVALID_MUTANT",
+    "R15": "INVALID_MUTANT",
+    "R16": "INVALID_MUTANT"
+  },
+  "valid_mutants": 0,
+  "killed": 0,
+  "survived": 0,
+  "invalid_mutants": 16,
+  "mutation_score": null
+}

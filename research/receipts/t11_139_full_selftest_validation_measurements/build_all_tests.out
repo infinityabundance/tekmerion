@@ -1,0 +1,2941 @@
+cap.sh: preflight memory available_gb=67 requested_cap_kb=20971520 required_available_kb=62914560 safety_factor=3 verdict=allow override=0
+warning: unused import: `solve_complete`
+  --> src/tools/arith_derive/accumulator.rs:42:5
+   |
+42 |     solve_complete, solve_complete_in_context, SolvePath, SolveReport, SolveStatus,
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4949:26
+     |
+4949 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+     = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+     |
+4949 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4949 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4952:26
+     |
+4952 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+help: remove these parentheses
+     |
+4952 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4952 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/cross_family_transfer.rs:32:23
+   |
+32 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `MASK64`
+ --> src/tools/dev_corpus_cmul.rs:9:73
+  |
+9 |     parse_arm_disassembly, parse_x86_disassembly, ArmMachine, Ins, Rng, MASK64,
+  |                                                                         ^^^^^^
+
+warning: unused import: `MASK64`
+  --> src/tools/dev_corpus_cmul_real.rs:10:87
+   |
+10 |     histogram, histogram_ins, json_histogram, parse_x86_disassembly, x86_layout, Ins, MASK64,
+   |                                                                                       ^^^^^^
+
+warning: unused imports: `big_mod_mul` and `json_histogram`
+  --> src/tools/dev_corpus_mod.rs:9:77
+   |
+ 9 |     big_decimal, big_from_u64, big_hex, big_is_odd, big_limbs_u64, big_mod, big_mod_mul, big_pow2,
+   |                                                                             ^^^^^^^^^^^
+10 |     emit, json_histogram, parse_x86_disassembly, x86_layout, Ins, Rng,
+   |           ^^^^^^^^^^^^^^
+
+warning: unused import: `Failure`
+ --> src/tools/dev_dsfb_discovery_demo.rs:4:22
+  |
+4 | use dsfb::{Coverage, Failure, Rule};
+  |                      ^^^^^^^
+
+warning: unused import: `crate::tools::dev_todo_tracker_parser as census_parser`
+ --> src/tools/dev_todo_tracker_review.rs:7:5
+  |
+7 | use crate::tools::dev_todo_tracker_parser as census_parser;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> src/tools/failed_construction_benchmark.rs:12:17
+   |
+12 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                 ^^^^^^^
+
+warning: unused import: `py_round`
+  --> src/tools/failed_construction_benchmark.rs:15:59
+   |
+15 | use crate::tools::measurement_util::{self, py_float_repr, py_round, PValue};
+   |                                                           ^^^^^^^^
+
+warning: unused import: `BTreeMap`
+ --> src/tools/frozen_artifact.rs:5:24
+  |
+5 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `HashMap`
+ --> src/tools/lemma_cache.rs:4:44
+  |
+4 | use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+  |                                            ^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src/tools/marginal_cost.rs:7:5
+  |
+7 | use std::fs;
+  |     ^^^^^^^
+
+warning: unused import: `crate::tools::measurement_util::py_round`
+  --> src/tools/mutation_harness.rs:15:5
+   |
+15 | use crate::tools::measurement_util::py_round;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Json`
+  --> src/tools/profile_sealed_check.rs:17:32
+   |
+17 | use crate::tools::json::{self, Json};
+   |                                ^^^^
+
+warning: unused import: `FileTypeExt`
+  --> src/tools/proof_access.rs:14:25
+   |
+14 | use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+   |                         ^^^^^^^^^^^
+
+warning: unused import: `RoleResult`
+  --> src/tools/redteam_corpus.rs:13:44
+   |
+13 | use crate::tools::claim_assessment::{self, RoleResult};
+   |                                            ^^^^^^^^^^
+
+warning: unused import: `std::process::Command`
+  --> src/tools/redteam_pipeline.rs:10:5
+   |
+10 | use std::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `BTreeMap`
+  --> src/tools/reserve_entrypoint_reachability.rs:28:24
+   |
+28 | use std::collections::{BTreeMap, BTreeSet};
+   |                        ^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/reserve_scope.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `SystemTime` and `UNIX_EPOCH`
+  --> src/tools/sealed_clean_batch.rs:11:26
+   |
+11 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                          ^^^^^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/sealed_manifest_build.rs:4:23
+  |
+4 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_manifests.rs:13:23
+   |
+13 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `crate::tools::evidence_util as eu`
+  --> src/tools/sealed_manifests.rs:16:5
+   |
+16 | use crate::tools::evidence_util as eu;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PolicyRefusal`
+  --> src/tools/sealed_perf_gate.rs:15:53
+   |
+15 | use crate::tools::acceleration_policy::{self as ap, PolicyRefusal};
+   |                                                     ^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_prereg.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/self_containment_status.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/self_containment_status.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `parse_peak_rss` and `py_bool_j`
+  --> src/tools/tiered_exact_arith_bench.rs:11:57
+   |
+11 |     find_in_path, get_path, get_path_clone, parse_json, parse_peak_rss, path_string, py_bool_j,
+   |                                                         ^^^^^^^^^^^^^^               ^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/tiered_exact_arith_bench.rs:15:29
+   |
+15 | use crate::tools::py_json::{self, J};
+   |                             ^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/xcii669_sweep.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `count_ledger_lines`
+  --> src/tools/xcii672_part_b.rs:16:5
+   |
+16 |     count_ledger_lines, get_bool, get_i64, get_or_null, get_str, get_truthy, ledger_path,
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+ --> src/tools/xcii672_sweep.rs:9:5
+  |
+9 | use crate::tools::sha256;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `get_truthy`
+  --> src/tools/xcii672_sweep.rs:13:77
+   |
+13 |     classify_count_madd, count_ledger_lines, get_i64, get_or_null, get_str, get_truthy,
+   |                                                                             ^^^^^^^^^^
+
+warning: unused import: `RegexOptions`
+  --> src/tools/xcii695_reports.rs:16:46
+   |
+16 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/xcii695_reports.rs:18:29
+   |
+18 | use crate::tools::py_json::{self, ParseOptions, J};
+   |                             ^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> src/tools/xcii708_report.rs:5:5
+  |
+5 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/xcii708_report.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `std::io::Write`
+ --> src/tools/xcii_widened_generator.rs:6:5
+  |
+6 | use std::io::Write;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `Stdio`
+ --> src/tools/xcii_widened_generator.rs:9:29
+  |
+9 | use std::process::{Command, Stdio};
+  |                             ^^^^^
+
+warning: unnecessary parentheses around `if` condition
+   --> src/tools/xcii_widened_generator.rs:242:20
+    |
+242 |                 if (key == "object_sha256" || key == "object_sha") {
+    |                    ^                                             ^
+    |
+help: remove these parentheses
+    |
+242 -                 if (key == "object_sha256" || key == "object_sha") {
+242 +                 if key == "object_sha256" || key == "object_sha" {
+    |
+
+warning: unused variable: `stdout_sha`
+    --> src/tools/admission_lifecycle.rs:1089:14
+     |
+1089 |     let Some(stdout_sha) = stdout_sha.filter(|s| is_hex64(s.as_str())) else {
+     |              ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout_sha`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stderr_sha`
+    --> src/tools/admission_lifecycle.rs:1092:14
+     |
+1092 |     let Some(stderr_sha) = stderr_sha.filter(|s| is_hex64(s.as_str())) else {
+     |              ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_stderr_sha`
+
+warning: unused variable: `row`
+    --> src/tools/admit_candidates.rs:1111:17
+     |
+1111 |     if let Some(row) = expected_row {
+     |                 ^^^ help: if this is intentional, prefix it with an underscore: `_row`
+
+warning: value assigned to `answer_text` is never read
+    --> src/tools/admit_candidates.rs:1294:27
+     |
+1294 |     let mut answer_text = String::new();
+     |                           ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1299 |                 answer_text = text;
+     |                 ----------- `answer_text` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `evaluator_summary` is never read
+    --> src/tools/admit_candidates.rs:2112:37
+     |
+2112 |         let mut evaluator_summary = Json::Null;
+     |                                     ^^^^^^^^^^ this value is reassigned later and never used
+...
+2117 |                 evaluator_summary = Json::object([
+     |                 ----------------- `evaluator_summary` is overwritten here before the previous value is read
+
+warning: value assigned to `exit` is never read
+    --> src/tools/admit_candidates.rs:3104:13
+     |
+3104 |             exit = 1;
+     |             ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: value assigned to `status` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:186:26
+    |
+186 |         let mut status = "unresolved";
+    |                          ^^^^^^^^^^^^ this value is reassigned later and never used
+...
+191 |             status = "unresolved";
+    |             --------------------- `status` is overwritten here before the previous value is read
+
+warning: value assigned to `reason` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:187:26
+    |
+187 |         let mut reason = "no supporting evidence".to_string();
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+192 |             reason = "answer span binding invalidated; claim cannot be established".to_string();
+    |             ------ `reason` is overwritten here before the previous value is read
+
+warning: value assigned to `basis` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:188:25
+    |
+188 |         let mut basis = "no machine-checkable evidence".to_string();
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+193 |             basis = "binding invalid".to_string();
+    |             ----- `basis` is overwritten here before the previous value is read
+
+warning: unused variable: `code`
+   --> src/tools/answer_self_containment.rs:809:23
+    |
+809 |                 .map(|code| {
+    |                       ^^^^ help: if this is intentional, prefix it with an underscore: `_code`
+
+warning: unused variable: `is_one`
+    --> src/tools/arith_derive/relationship_discovery.rs:1498:21
+     |
+1498 |                 let is_one = |value: &Fraction| fraction_cmp(value, &one) == Ordering::Equal;
+     |                     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_one`
+
+warning: unused variable: `is_neg_one`
+    --> src/tools/arith_derive/relationship_discovery.rs:1499:21
+     |
+1499 |                 let is_neg_one =
+     |                     ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_neg_one`
+
+warning: unused variable: `index`
+   --> src/tools/assumption_closure.rs:257:9
+    |
+257 |     for index in 0..eq_count {
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_index`
+
+warning: variable does not need to be mutable
+   --> src/tools/assurance_continuity.rs:688:9
+    |
+688 |     let mut record = |code: &str, codes: &mut BTreeSet<String>| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/tools/assurance_continuity.rs:1273:9
+     |
+1273 |     let mut push_tamper = |name: &str,
+     |         ----^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/assurance_gate.rs:1309:9
+     |
+1309 |     let mut record_failure = |condition: &'static str,
+     |         ----^^^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:4303:9
+     |
+4303 |     let mut add_fixed_row = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:5094:9
+     |
+5094 |     let mut free = prepared.free_atoms;
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:6264:9
+     |
+6264 |     let mut maybe_add = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:7599:13
+     |
+7599 |         let mut names: BTreeMap<i64, String> = parsed
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `step`
+   --> src/tools/checker_refinement.rs:905:13
+    |
+905 |         let step = Step::bitblast(0, cnf.digest(), lrat.digest(), Term::Bool(true));
+    |             ^^^^ help: if this is intentional, prefix it with an underscore: `_step`
+
+warning: variable does not need to be mutable
+    --> src/tools/cli_contract.rs:1078:17
+     |
+1078 |             let mut summary = pick_keys(
+     |                 ----^^^^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: unused variable: `non_tty_passed`
+    --> src/tools/cli_quality.rs:5473:9
+     |
+5473 |     let non_tty_passed = measurement
+     |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_non_tty_passed`
+
+warning: unused variable: `cancellation_cases_passed`
+    --> src/tools/cli_quality.rs:5488:9
+     |
+5488 |     let cancellation_cases_passed = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_passed`
+
+warning: unused variable: `cancellation_cases_total`
+    --> src/tools/cli_quality.rs:5493:9
+     |
+5493 |     let cancellation_cases_total = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_total`
+
+warning: value assigned to `base` is never read
+   --> src/tools/concrete_counterexample.rs:388:20
+    |
+388 |     let mut base = 0usize;
+    |                    ^^^^^^ this value is reassigned later and never used
+...
+440 |         base = parse_base_reg(inner)?;
+    |         ----------------------------- `base` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:3697:9
+     |
+3697 |     let mut by_cap: Vec<(String, PValue)> = capability_order()
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/cross_family_transfer.rs:1886:58
+     |
+1886 |         let (symbol, theorem, task, source, query, arch, mut ins, executed, layout) =
+     |                                                          ----^^^
+     |                                                          |
+     |                                                          help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/cross_family_transfer.rs:2217:13
+     |
+2217 |         let mut child = std::process::Command::new(bin)
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `out_path`
+    --> src/tools/current_evidence.rs:1946:17
+     |
+1946 |     if let Some(out_path) = &out {
+     |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_out_path`
+
+warning: unused variable: `other`
+    --> src/tools/dev_assurance_lifecycle_lifecycle.rs:1360:13
+     |
+1360 |             other => {
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_other`
+
+warning: unused variable: `carry_in`
+   --> src/tools/dev_corpus_common.rs:696:53
+    |
+696 |     fn set_add_flags(&mut self, lhs: u64, rhs: u64, carry_in: u64, res: u64, full: u128) {
+    |                                                     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_carry_in`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_research_scheduler_schedule.rs:4132:13
+     |
+4132 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/dev_todo_tracker_tracker.rs:685:9
+    |
+685 |     let mut finish = |token: &mut String, matched: &mut bool| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3648:9
+     |
+3648 |     let mut take_value = |index: &mut usize, argv: &[String], name: &str| -> Result<String, i32> {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3664:13
+     |
+3664 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_bound.rs:521:9
+    |
+521 |     let mut engine_doc = if engine_doc_readable {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_dimensions.rs:509:24
+    |
+509 | pub fn check_admission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_intelligence.rs:716:9
+    |
+716 |     let mut new_obligations;
+    |         ----^^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_intelligence.rs:2797:9
+     |
+2797 |     let mut exceptions: Vec<Json> = Vec::new();
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `artifact`
+    --> src/tools/evidence_intelligence.rs:5586:5
+     |
+5586 |     artifact: ResolvedArtifact,
+     |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_artifact`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_policy.rs:158:5
+    |
+158 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_recompute.rs:544:5
+    |
+544 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_recompute.rs:854:9
+    |
+854 |     let mut record = match json::parse_exact(&raw) {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4139:9
+     |
+4139 |     let mut process_line = |line: &[u8], acc: &mut SummaryAccumulator| -> EsResult<()> {
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/failed_construction_benchmark.rs:2021:13
+     |
+2021 |         let mut take_value = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `task_total`
+   --> src/tools/failure_explain.rs:755:22
+    |
+755 |     let (task_items, task_total) = task_items_json(&matched_rows, &explicit_tasks);
+    |                      ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_task_total`
+
+warning: unused variable: `target_source`
+   --> src/tools/failure_explain.rs:769:9
+    |
+769 |     let target_source = if let Some(row) = matched_rows.first() {
+    |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_target_source`
+
+warning: variable does not need to be mutable
+    --> src/tools/failure_memory.rs:1449:9
+     |
+1449 |     let mut flags = Vec::new();
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: value assigned to `outcome` is never read
+   --> src/tools/flight_recorder.rs:944:23
+    |
+944 |     let mut outcome = "timeout".to_string();
+    |                       ^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+981 |             outcome = "timeout".to_string();
+    |             ------- `outcome` is overwritten here before the previous value is read
+
+warning: value assigned to `outcome_exit_code` is never read
+   --> src/tools/flight_recorder.rs:945:33
+    |
+945 |     let mut outcome_exit_code = 8i32;
+    |                                 ^^^^ this value is reassigned later and never used
+...
+982 |             outcome_exit_code = 8;
+    |             --------------------- `outcome_exit_code` is overwritten here before the previous value is read
+
+warning: value assigned to `meta` is never read
+   --> src/tools/flight_recorder.rs:946:20
+    |
+946 |     let mut meta = start_meta.clone();
+    |                    ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+947 |     loop {
+948 |         meta = store.read_meta(&paths).map_err(internal)?;
+    |         ---- `meta` is overwritten here before the previous value is read
+
+warning: value assigned to `cache_misses` is never read
+    --> src/tools/lemma_cache.rs:1755:17
+     |
+1755 |                 cache_misses += 1;
+     |                 ^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `right_branch`
+    --> src/tools/math_state_snapshot.rs:4813:9
+     |
+4813 |     let right_branch = make_branch_with("right_change", j_obj(vec![("side", j_str("right"))]))?;
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_right_branch`
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+
+warning: variable does not need to be mutable
+   --> src/tools/memory_efficiency/arithmetic.rs:775:13
+    |
+775 |         let mut dense = self.to_dense();
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `n`
+   --> src/tools/memory_efficiency/arithmetic.rs:779:13
+    |
+779 |         let n = dense.rows;
+    |             ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `n`
+   --> src/tools/memory_efficiency/liveness.rs:506:9
+    |
+506 |     let n = graph.nodes.len();
+    |         ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `node_index`
+   --> src/tools/memory_efficiency/liveness.rs:922:10
+    |
+922 |     for (node_index, node) in graph.nodes.iter().enumerate() {
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_node_index`
+
+warning: unused variable: `xy`
+   --> src/tools/memory_efficiency/shared_kernel.rs:820:9
+    |
+820 |     let xy = eq_of(x.clone(), y.clone());
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_xy`
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1891:9
+     |
+1891 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1895:9
+     |
+1895 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6293:13
+     |
+6293 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `status` is never read
+   --> src/tools/montmul_classify.rs:492:22
+    |
+492 |     let mut status = None;
+    |                      ^^^^ this value is reassigned later and never used
+...
+496 |                 status = Some(s);
+    |                 ---------------- `status` is overwritten here before the previous value is read
+
+warning: unused variable: `rdx`
+  --> src/tools/n25519_reduce_replay.rs:24:15
+   |
+24 |     let (rax, rdx) = mul64(rbx, N1);
+   |               ^^^ help: if this is intentional, prefix it with an underscore: `_rdx`
+
+warning: unused variable: `carry`
+  --> src/tools/n25519_reduce_replay.rs:25:9
+   |
+25 |     let carry = if (rcx as u128 + rax as u128) >> 64 != 0 {
+   |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_carry`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: value assigned to `row` is never read
+  --> src/tools/product_lattice_wiring.rs:80:22
+   |
+80 |               Ok(_) => J::obj([
+   |  ______________________^
+81 | |                 ("path", J::str(rel.clone())),
+82 | |                 ("status", J::str("recognized")),
+83 | |             ]),
+   | |______________^ this value is reassigned later and never used
+84 |               Err(_) => J::obj([("path", J::str(rel.clone())), ("status", J::str("refused"))]),
+   |                         ---------------------------------------------------------------------- `row` is overwritten here before the previous value is read
+
+warning: value assigned to `row` is never read
+   --> src/tools/product_lattice_wiring.rs:84:23
+    |
+ 84 |             Err(_) => J::obj([("path", J::str(rel.clone())), ("status", J::str("refused"))]),
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+276 |                 row = J::obj(members);
+    |                 --- `row` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/profile_sealed_check.rs:1273:13
+     |
+1273 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/tools/proof_access.rs:333:31
+    |
+333 |         Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) | Some(libc::EINVAL)
+    |         -------------------   ^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |         |
+    |         matches all the relevant values
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/tools/reserve_entrypoint_reachability.rs:783:9
+    |
+783 |     let mut take = |argv: &[String], i: &mut usize, flag: &str| -> Result<String, String> {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `classification_doc`
+    --> src/tools/reserve_populations.rs:2481:10
+     |
+2481 |     let (classification_doc, classification_raw, class_rows) = load_classification(root, &tasks)?;
+     |          ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_classification_doc`
+
+warning: variable does not need to be mutable
+    --> src/tools/sampled_mutation.rs:1425:13
+     |
+1425 |         let mut output_addr = z_base;
+     |             ----^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_bench.rs:1279:9
+     |
+1279 |     let mut take = |i: usize, argv: &[String], flag: &str| -> Result<String, String> {
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:1851:9
+     |
+1851 |     let mut object_arg = if !args.object.is_empty() {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:2035:9
+     |
+2035 |     let mut object_const;
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `cold_bin_sha`
+    --> src/tools/sealed_clean_capture.rs:2341:29
+     |
+2341 | ...                   cold_bin_sha: &str|
+     |                       ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_bin_sha`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_fork_selftest.rs:273:9
+    |
+273 |     let mut check =
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: value assigned to `perr` is never read
+    --> src/tools/sealed_clean_fork_selftest.rs:1044:24
+     |
+1044 |         let mut perr = Vec::new();
+     |                        ^^^^^^^^^^ this value is reassigned later and never used
+...
+1061 |                 perr = o.stderr;
+     |                 ---- `perr` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_image.rs:745:9
+    |
+745 |     let mut fail = |reason: &str| -> i32 {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_parallel_selftest.rs:286:9
+    |
+286 |     let mut check =
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+  --> src/tools/sealed_engine_freeze.rs:83:9
+   |
+83 |     let mut flush = |current: &mut Option<(Option<String>, Option<String>)>,
+   |         ----^^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_perf_gate.rs:3394:13
+     |
+3394 |         let mut committed_detail;
+     |             ----^^^^^^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `cold_base`
+    --> src/tools/sealed_perf_gate.rs:3269:38
+     |
+3269 |         if let (Some(cold_opt), Some(cold_base), Some(opt_doc), Some(base_doc)) =
+     |                                      ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_base`
+
+warning: value assigned to `pos` is never read
+   --> src/tools/sealed_population3_select.rs:160:17
+    |
+160 |                 pos += 1;
+    |                 ^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `frozen_map`
+   --> src/tools/sealed_prereg.rs:699:10
+    |
+699 |     let (frozen_map, frozen_engines_pv) = frozen_engine_map(&frozen)?;
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_frozen_map`
+
+warning: unused variable: `here`
+   --> src/tools/sealed_select.rs:433:9
+    |
+433 |     let here = root.join("research/sealed/reserve2");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_here`
+
+warning: unused variable: `spent_raw`
+   --> src/tools/sealed_spend.rs:172:9
+    |
+172 |     let spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_spent_raw`
+
+warning: value assigned to `capture_text` is never read
+   --> src/tools/self_containment_replay.rs:660:28
+    |
+660 |     let mut capture_text = String::new();
+    |                            ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+675 |                 capture_text = String::from_utf8_lossy(&raw_bytes).into_owned();
+    |                 ------------ `capture_text` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/self_containment_replay.rs:2606:13
+     |
+2606 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/session_budget.rs:100:13
+    |
+100 |         let mut power = exp - frac_len;
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `field`
+   --> src/tools/variant_target_manifest.rs:483:9
+    |
+483 |     let field = format!("{what}_sha256");
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_field`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:832:17
+    |
+832 |             let mut verdict_path_out: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:833:17
+    |
+833 |             let mut verdict_sha: Option<String>;
+    |                 ----^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:834:17
+    |
+834 |             let mut verdict_object_sha: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii669_sweep.rs:1101:13
+     |
+1101 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_part_b.rs:564:13
+    |
+564 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_sweep.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `root`
+   --> src/tools/xcii695_reports.rs:556:20
+    |
+556 | fn generate_tactic(root: &Path, template: &str, n: usize, variant: &str) -> Result<String, String> {
+    |                    ^^^^ help: if this is intentional, prefix it with an underscore: `_root`
+
+warning: unused variable: `base_labels`
+    --> src/tools/xcii6_generator.rs:1632:18
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                  ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_labels`
+
+warning: unused variable: `base_targets`
+    --> src/tools/xcii6_generator.rs:1632:31
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_targets`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_generator.rs:2023:13
+     |
+2023 |         let mut take_value = |i: &mut usize| -> GResult<String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_sweep.rs:1075:13
+     |
+1075 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:283:13
+    |
+283 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `staged_obj`
+    --> src/tools/xcii_widened_generator.rs:2775:13
+     |
+2775 |         let staged_obj = paths.s2n_obj_dir.join(format!(
+     |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_staged_obj`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_generator.rs:3215:13
+     |
+3215 |         let mut take = |i: &mut usize| -> WResult<String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `global_seen` is never read
+    --> src/tools/xcii_widened_generator.rs:3548:5
+     |
+3548 |     global_seen = global_seen_for_ops;
+     |     ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_sweep.rs:1492:13
+     |
+1492 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: type `X86EntryInfo` is more private than the item `dev_corpus_mont::selfcheck_x86`
+    --> src/tools/dev_corpus_mont.rs:1906:1
+     |
+1906 | / pub fn selfcheck_x86(
+1907 | |     entries: &[X86EntryInfo],
+1908 | |     out_dir: &Path,
+1909 | |     workdir: &Path,
+1910 | |     trials: usize,
+1911 | | ) -> i32 {
+     | |________^ function `dev_corpus_mont::selfcheck_x86` is reachable at visibility `pub`
+     |
+note: but type `X86EntryInfo` is only usable at visibility `pub(self)`
+    --> src/tools/dev_corpus_mont.rs:1898:1
+     |
+1898 | struct X86EntryInfo {
+     | ^^^^^^^^^^^^^^^^^^^
+     = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `priority_order_ledger::Entry` is more private than the item `priority_order_ledger::validate_evidence`
+   --> src/tools/priority_order_ledger.rs:237:1
+    |
+237 | pub fn validate_evidence(root: &Path, entries: &[Entry]) -> Result<(), String> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `priority_order_ledger::validate_evidence` is reachable at visibility `pub`
+    |
+note: but type `priority_order_ledger::Entry` is only usable at visibility `pub(self)`
+   --> src/tools/priority_order_ledger.rs:22:1
+    |
+ 22 | struct Entry {
+    | ^^^^^^^^^^^^
+
+warning: type `rate_stats::Checkpoint` is more private than the item `NormalizedRule::checkpoints`
+   --> src/tools/rate_stats.rs:731:5
+    |
+731 |     pub checkpoints: Vec<Checkpoint>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `NormalizedRule::checkpoints` is reachable at visibility `pub`
+    |
+note: but type `rate_stats::Checkpoint` is only usable at visibility `pub(self)`
+   --> src/tools/rate_stats.rs:546:1
+    |
+546 | struct Checkpoint {
+    | ^^^^^^^^^^^^^^^^^
+
+warning: field `capture_elapsed_s` is never read
+   --> src/tools/admit_candidates.rs:977:5
+    |
+955 | struct StagedCandidate {
+    |        --------------- field in this struct
+...
+977 |     capture_elapsed_s: f64,
+    |     ^^^^^^^^^^^^^^^^^
+    |
+    = note: `StagedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `staged_expected_rows`, `staged_artifact_rows`, and `admitted_tasks` are never read
+    --> src/tools/admit_candidates.rs:999:5
+     |
+ 986 | struct PreparedUpdate {
+     |        -------------- fields in this struct
+...
+ 999 |     staged_expected_rows: usize,
+     |     ^^^^^^^^^^^^^^^^^^^^
+1000 |     staged_artifact_rows: usize,
+     |     ^^^^^^^^^^^^^^^^^^^^
+1001 |     admitted_tasks: Vec<String>,
+     |     ^^^^^^^^^^^^^^
+
+warning: multiple fields are never read
+    --> src/tools/admit_candidates.rs:1006:5
+     |
+1004 | struct CandidateOutcome {
+     |        ---------------- fields in this struct
+1005 |     task: String,
+1006 |     arch: String,
+     |     ^^^^
+...
+1010 |     staged_expected_row: Option<String>,
+     |     ^^^^^^^^^^^^^^^^^^^
+1011 |     staged_artifact_row: Option<String>,
+     |     ^^^^^^^^^^^^^^^^^^^
+1012 |     coverage_line: Option<String>,
+     |     ^^^^^^^^^^^^^
+1013 |     answer_bytes: Option<Vec<u8>>,
+     |     ^^^^^^^^^^^^
+1014 |     statement_bytes: Option<Vec<u8>>,
+     |     ^^^^^^^^^^^^^^^
+1015 |     answer_sha: Option<String>,
+     |     ^^^^^^^^^^
+
+warning: function `build_update_ops` is never used
+    --> src/tools/admit_candidates.rs:2610:4
+     |
+2610 | fn build_update_ops(
+     |    ^^^^^^^^^^^^^^^^
+
+warning: field `elapsed_ms` is never read
+   --> src/tools/agent_usability.rs:223:5
+    |
+218 | struct CliCall {
+    |        ------- field in this struct
+...
+223 |     elapsed_ms: f64,
+    |     ^^^^^^^^^^
+
+warning: field `repo` is never read
+   --> src/tools/agent_usability.rs:227:5
+    |
+226 | struct CliRunner<'a> {
+    |        --------- field in this struct
+227 |     repo: &'a Path,
+    |     ^^^^
+
+warning: function `event_count_field` is never used
+   --> src/tools/agent_usability.rs:427:4
+    |
+427 | fn event_count_field(doc: &Json) -> Option<u64> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: fields `evidence_json`, `certificate_sha256`, `theorem_digest`, and `verified_proposition` are never read
+  --> src/tools/ai_consumer/checkpoint.rs:45:5
+   |
+37 | struct StepEval {
+   |        -------- fields in this struct
+...
+45 |     evidence_json: Vec<Json>,
+   |     ^^^^^^^^^^^^^
+46 |     certificate_sha256: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^
+47 |     theorem_digest: Option<String>,
+   |     ^^^^^^^^^^^^^^
+48 |     verified_proposition: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `StepEval` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: field `invalid_evidence` is never read
+  --> src/tools/ai_consumer/reconciliation.rs:21:5
+   |
+15 | struct Derivation {
+   |        ---------- field in this struct
+...
+21 |     invalid_evidence: bool,
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `Derivation` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `word_boundary_before` is never used
+   --> src/tools/answer_self_containment.rs:149:4
+    |
+149 | fn word_boundary_before(chars: &[char], index: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `word_boundary_after` is never used
+   --> src/tools/answer_self_containment.rs:158:4
+    |
+158 | fn word_boundary_after(chars: &[char], index_after: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `py_str_j` is never used
+  --> src/tools/attempt_budget.rs:88:4
+   |
+88 | fn py_str_j(value: Option<&J>) -> String {
+   |    ^^^^^^^^
+
+warning: field `criterion_binary_met` is never read
+    --> src/tools/branch_explain.rs:5081:5
+     |
+5077 | struct RoundOutcome {
+     |        ------------ field in this struct
+...
+5081 |     criterion_binary_met: bool,
+     |     ^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `RoundOutcome` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `artifact_ref_entry` is never used
+    --> src/tools/cli_contract.rs:1744:4
+     |
+1744 | fn artifact_ref_entry(
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `stats_json` is never used
+   --> src/tools/cli_quality.rs:193:4
+    |
+193 | fn stats_json(values: &[f64]) -> Json {
+    |    ^^^^^^^^^^
+
+warning: method `scale` is never used
+   --> src/tools/conditional_select.rs:395:8
+    |
+377 | impl BinaryAffine {
+    | ----------------- method in this implementation
+...
+395 |     fn scale(&self, factor: &BigInt) -> BinaryAffine {
+    |        ^^^^^
+
+warning: function `insert_product_term` is never used
+   --> src/tools/conditional_select.rs:533:4
+    |
+533 | fn insert_product_term(target: &mut FormalLinear, weight: &FormalLinear, form: &FormalLinear) {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: method `token` is never used
+   --> src/tools/constraint_propagation.rs:214:8
+    |
+213 | impl QuotientPart {
+    | ----------------- method in this implementation
+214 |     fn token(self) -> &'static str {
+    |        ^^^^^
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:342:4
+    |
+342 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:350:4
+    |
+350 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+    --> src/tools/coverage_frontier.rs:1700:5
+     |
+1698 | struct ReceiptBlock {
+     |        ------------ fields in this struct
+1699 |     line: i64,
+1700 |     label: Option<String>,
+     |     ^^^^^
+...
+1703 |     max_session: Frac,
+     |     ^^^^^^^^^^^
+
+warning: fields `eliminations` and `fill_in` are never read
+   --> src/tools/cross_family_transfer.rs:766:5
+    |
+762 | struct CacheEntry {
+    |        ---------- fields in this struct
+...
+766 |     eliminations: u64,
+    |     ^^^^^^^^^^^^
+767 |     fill_in: u64,
+    |     ^^^^^^^
+    |
+    = note: `CacheEntry` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `get_obj_members` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:221:4
+    |
+221 | fn get_obj_members(value: &J) -> Option<&[(String, J)]> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `j_null_or_str` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:225:4
+    |
+225 | fn j_null_or_str(value: Option<&J>) -> J {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_ident_start_c` is never used
+   --> src/tools/dev_corpus_generators.rs:778:4
+    |
+778 | fn is_ident_start_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `is_ident_char_c` is never used
+   --> src/tools/dev_corpus_generators.rs:781:4
+    |
+781 | fn is_ident_char_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `get_obj_keys` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:124:4
+    |
+124 | fn get_obj_keys(obj: &J, key: &str) -> Vec<String> {
+    |    ^^^^^^^^^^^^
+
+warning: function `is_string_list` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:135:4
+    |
+135 | fn is_string_list(value: &J) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1077:18
+     |
+1077 |         Checkbox(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1077 -         Checkbox(usize),
+1077 +         Checkbox(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1078:18
+     |
+1078 |         Numbered(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1078 -         Numbered(usize),
+1078 +         Numbered(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1079:15
+     |
+1079 |         Prose(usize),
+     |         ----- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1079 -         Prose(usize),
+1079 +         Prose(()),
+     |
+
+warning: function `starts_word_ci` is never used
+   --> src/tools/dev_todo_tracker_review.rs:133:4
+    |
+133 | fn starts_word_ci(text: &str, word: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `get_or` is never used
+   --> src/tools/dev_todo_tracker_tracker.rs:909:4
+    |
+909 | fn get_or<'a>(old: &'a Row, key: &str, default: &'a J) -> J {
+    |    ^^^^^^
+
+warning: function `item_to_row` is never used
+    --> src/tools/dev_todo_tracker_tracker.rs:1198:4
+     |
+1198 | fn item_to_row(item: &Item) -> Row {
+     |    ^^^^^^^^^^^
+
+warning: function `hex_option` is never used
+   --> src/tools/evidence_bound.rs:251:4
+    |
+251 | fn hex_option(value: Option<&String>) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `option_string_eq_opt_str` is never used
+   --> src/tools/evidence_bound.rs:275:4
+    |
+275 | fn option_string_eq_opt_str(a: Option<&String>, b: Option<&str>) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `option_string_repr` is never used
+   --> src/tools/evidence_bound.rs:283:4
+    |
+283 | fn option_string_repr(a: Option<&String>) -> String {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `read_csv_map_json` is never used
+   --> src/tools/evidence_dimensions.rs:476:4
+    |
+476 | fn read_csv_map_json(path: &Path) -> BTreeMap<String, Json> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `file_identity` is never used
+   --> src/tools/evidence_intelligence.rs:113:4
+    |
+113 | fn file_identity(repo: &Path, path: &Path, bytes: &[u8]) -> Json {
+    |    ^^^^^^^^^^^^^
+
+warning: function `value_as_f64` is never used
+   --> src/tools/evidence_intelligence.rs:130:4
+    |
+130 | fn value_as_f64(value: Option<&Json>) -> Option<f64> {
+    |    ^^^^^^^^^^^^
+
+warning: function `diff_coverage` is never used
+   --> src/tools/evidence_intelligence.rs:475:4
+    |
+475 | fn diff_coverage(
+    |    ^^^^^^^^^^^^^
+
+warning: function `component_reasons_ok` is never used
+  --> src/tools/evidence_selftest.rs:98:4
+   |
+98 | fn component_reasons_ok(value: Option<&Json>) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `avg_bits` is never read
+   --> src/tools/evidence_store.rs:437:5
+    |
+435 | pub struct GearChunker {
+    |            ----------- field in this struct
+436 |     min_bytes: usize,
+437 |     avg_bits: u32,
+    |     ^^^^^^^^
+
+warning: function `iter_file_chunks` is never used
+   --> src/tools/evidence_store.rs:513:4
+    |
+513 | fn iter_file_chunks(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: type alias `BlockProvider` is never used
+    --> src/tools/evidence_store.rs:2846:6
+     |
+2846 | type BlockProvider<'a> = &'a mut dyn FnMut() -> EsResult<Option<Vec<u8>>>;
+     |      ^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3877:10
+     |
+3877 |     Bool(bool),
+     |     ---- ^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3877 -     Bool(bool),
+3877 +     Bool(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3879:9
+     |
+3879 |     Str(String),
+     |     --- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3879 -     Str(String),
+3879 +     Str(()),
+     |
+
+warning: function `read_events_required` is never used
+   --> src/tools/flight_recorder.rs:488:4
+    |
+488 | fn read_events_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_result_required` is never used
+   --> src/tools/flight_recorder.rs:495:4
+    |
+495 | fn read_result_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `BITS_PER_LIMB` is never used
+  --> src/tools/go_addmulvvw_dims_check.rs:14:7
+   |
+14 | const BITS_PER_LIMB: i64 = 64;
+   |       ^^^^^^^^^^^^^
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: method `vars_set` is never used
+   --> src/tools/linear_bound_cert.rs:588:8
+    |
+587 | impl BoundSystem {
+    | ---------------- method in this implementation
+588 |     fn vars_set(&self) -> BTreeSet<String> {
+    |        ^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: function `get_key` is never used
+   --> src/tools/math_state_snapshot.rs:233:4
+    |
+233 | fn get_key<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+    |    ^^^^^^^
+
+warning: function `get_str` is never used
+   --> src/tools/math_state_snapshot.rs:241:4
+    |
+241 | fn get_str<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^
+
+warning: function `get_u64_in` is never used
+    --> src/tools/memory_efficiency/bench.rs:1114:4
+     |
+1114 | fn get_u64_in(value: &Json, path: &[&str]) -> Option<u64> {
+     |    ^^^^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:414:8
+    |
+374 | impl Num {
+    | -------- method in this implementation
+...
+414 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:463:4
+    |
+463 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `ref_js_v` is never used
+  --> src/tools/modular_arith.rs:71:4
+   |
+71 | fn ref_js_v(code: &str, detail: J) -> R<()> {
+   |    ^^^^^^^^
+
+warning: field `max_terms` is never read
+   --> src/tools/modular_arith.rs:583:5
+    |
+578 | struct SolinasIdentity {
+    |        --------------- field in this struct
+...
+583 |     max_terms: u64,
+    |     ^^^^^^^^^
+
+warning: fields `p` and `base` are never read
+   --> src/tools/modular_arith.rs:658:5
+    |
+657 | struct BarrettParams {
+    |        ------------- fields in this struct
+658 |     p: BigInt,
+    |     ^
+659 |     base: BigInt,
+    |     ^^^^
+
+warning: fields `p` and `radix_bits` are never read
+   --> src/tools/modular_arith.rs:774:5
+    |
+773 | struct MontgomeryIdentity {
+    |        ------------------ fields in this struct
+774 |     p: BigInt,
+    |     ^
+775 |     radix_bits: u64,
+    |     ^^^^^^^^^^
+
+warning: function `parse_common` is never used
+    --> src/tools/mutation_harness.rs:2748:4
+     |
+2748 | fn parse_common(args: &[String], start: usize, root: &Path) -> Result<(CommonArgs, usize), String> {
+     |    ^^^^^^^^^^^^
+
+warning: function `str_field` is never used
+   --> src/tools/pending_repair_ledger.rs:257:4
+    |
+257 | fn str_field<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^^^
+
+warning: function `str_array` is never used
+   --> src/tools/pending_repair_ledger.rs:261:4
+    |
+261 | fn str_array(value: Option<&J>) -> Vec<String> {
+    |    ^^^^^^^^^
+
+warning: function `field_string` is never used
+   --> src/tools/pending_repair_ledger.rs:268:4
+    |
+268 | fn field_string(value: &J, key: &str) -> String {
+    |    ^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: fields `path`, `native_module`, and `native_binary` are never read
+   --> src/tools/port_parity.rs:620:5
+    |
+619 | struct OracleInfo {
+    |        ---------- fields in this struct
+620 |     path: String,
+    |     ^^^^
+...
+624 |     native_module: String,
+    |     ^^^^^^^^^^^^^
+625 |     native_binary: String,
+    |     ^^^^^^^^^^^^^
+
+warning: fields `arch`, `mnemonic`, and `raw` are never read
+   --> src/tools/product_lattice.rs:114:5
+    |
+112 | struct Op {
+    |        -- fields in this struct
+113 |     index: usize,
+114 |     arch: String,
+    |     ^^^^
+115 |     mnemonic: String,
+    |     ^^^^^^^^
+116 |     raw: String,
+    |     ^^^
+    |
+    = note: `Op` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `source` is never read
+   --> src/tools/product_lattice.rs:152:5
+    |
+151 | pub struct DecodedProgram {
+    |            -------------- field in this struct
+152 |     source: String,
+    |     ^^^^^^
+    |
+    = note: `DecodedProgram` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `is_x86_reg` is never used
+   --> src/tools/product_lattice.rs:285:4
+    |
+285 | fn is_x86_reg(low: &str) -> bool {
+    |    ^^^^^^^^^^
+
+warning: field `order` is never read
+   --> src/tools/product_lattice.rs:878:5
+    |
+876 | struct ProductEvent {
+    |        ------------ field in this struct
+877 |     event_id: usize,
+878 |     order: usize,
+    |     ^^^^^
+    |
+    = note: `ProductEvent` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `family` is never read
+   --> src/tools/product_lattice.rs:889:5
+    |
+888 | struct StoreRecord {
+    |        ----------- field in this struct
+889 |     family: String,
+    |     ^^^^^^
+    |
+    = note: `StoreRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `good_event_text` is never used
+   --> src/tools/redteam_corpus.rs:298:4
+    |
+298 | fn good_event_text() -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `expect_entry_problems` is never used
+   --> src/tools/redteam_corpus.rs:310:4
+    |
+310 | fn expect_entry_problems(suite: &mut Suite, name: &str, text: &str, token: &str, category: &str) {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: function `read_json_file` is never used
+   --> src/tools/reserve_populations.rs:179:4
+    |
+179 | fn read_json_file(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pv_bool` is never used
+   --> src/tools/reserve_populations.rs:215:4
+    |
+215 | fn pv_bool(value: bool) -> PValue {
+    |    ^^^^^^^
+
+warning: function `write_canonical` is never used
+    --> src/tools/sampled_mutation.rs:3730:4
+     |
+3730 | fn write_canonical(path: &Path, value: &J) -> Result<(), Refusal> {
+     |    ^^^^^^^^^^^^^^^
+
+warning: function `rec_from_j` is never used
+   --> src/tools/sealed_clean_batch.rs:734:4
+    |
+734 | fn rec_from_j(value: &J) -> Rec {
+    |    ^^^^^^^^^^
+
+warning: field `cold_pid` is never read
+    --> src/tools/sealed_clean_capture.rs:2332:9
+     |
+2329 |     struct ExecuteOutcome {
+     |            -------------- field in this struct
+...
+2332 |         cold_pid: String,
+     |         ^^^^^^^^
+
+warning: function `remove_all` is never used
+   --> src/tools/sealed_clean_fork_selftest.rs:197:4
+    |
+197 | fn remove_all(path: &Path) {
+    |    ^^^^^^^^^^
+
+warning: associated function `from_i64` is never used
+   --> src/tools/sealed_report.rs:193:8
+    |
+186 | impl Dec {
+    | -------- associated function in this implementation
+...
+193 |     fn from_i64(n: i64) -> Dec {
+    |        ^^^^^^^^
+
+warning: fields `total_dur` and `mean_dur` are never read
+   --> src/tools/sealed_report.rs:328:5
+    |
+326 | struct PopAgg {
+    |        ------ fields in this struct
+327 |     j: J,
+328 |     total_dur: Dec,
+    |     ^^^^^^^^^
+329 |     mean_dur: Dec,
+    |     ^^^^^^^^
+
+warning: function `get_obj` is never used
+    --> src/tools/sealed_report.rs:1686:4
+     |
+1686 | fn get_obj<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+     |    ^^^^^^^
+
+warning: function `pv_get_none` is never used
+  --> src/tools/self_containment_replay.rs:82:4
+   |
+82 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+   |    ^^^^^^^^^^^
+
+warning: function `section_str_eq` is never used
+   --> src/tools/self_containment_replay.rs:192:4
+    |
+192 | fn section_str_eq(value: Option<&PValue>, key: &str, expected: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: method `mul_pow10` is never used
+   --> src/tools/session_budget.rs:124:8
+    |
+ 33 | impl Dec {
+    | -------- method in this implementation
+...
+124 |     fn mul_pow10(&mut self, n: usize) {
+    |        ^^^^^^^^^
+
+warning: function `pv_obj_bool` is never used
+    --> src/tools/template_provenance.rs:2579:4
+     |
+2579 | fn pv_obj_bool(value: &PValue, key: &str) -> Option<bool> {
+     |    ^^^^^^^^^^^
+
+warning: function `pv_get_none` is never used
+    --> src/tools/template_provenance.rs:4447:4
+     |
+4447 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+     |    ^^^^^^^^^^^
+
+warning: function `copy_path_dir` is never used
+    --> src/tools/template_provenance.rs:4472:4
+     |
+4472 | fn copy_path_dir(root: &Path, rel: &str) -> Result<(), String> {
+     |    ^^^^^^^^^^^^^
+
+warning: field `theorem` is never read
+  --> src/tools/variant_manifest.rs:66:5
+   |
+63 | struct VerdictRecord {
+   |        ------------- field in this struct
+...
+66 |     theorem: String,
+   |     ^^^^^^^
+   |
+   = note: `VerdictRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Digest` is never constructed
+   --> src/tools/variant_manifest.rs:718:8
+    |
+718 | struct Digest(String, i64);
+    |        ^^^^^^
+
+warning: method `with_field` is never used
+   --> src/tools/variant_target_manifest.rs:100:8
+    |
+ 82 | impl Refusal {
+    | ------------ method in this implementation
+...
+100 |     fn with_field(mut self, field: &str) -> Refusal {
+    |        ^^^^^^^^^^
+
+warning: function `truthy` is never used
+   --> src/tools/variant_target_manifest.rs:154:4
+    |
+154 | fn truthy(value: Option<&PValue>) -> bool {
+    |    ^^^^^^
+
+warning: method `with_record_id` is never used
+    --> src/tools/variant_target_manifest.rs:1876:8
+     |
+1875 | impl Refusal {
+     | ------------ method in this implementation
+1876 |     fn with_record_id(mut self, report: &PValue) -> Refusal {
+     |        ^^^^^^^^^^^^^^
+
+warning: function `py_bool_str` is never used
+   --> src/tools/xcii695_reports.rs:108:4
+    |
+108 | fn py_bool_str(value: bool) -> &'static str {
+    |    ^^^^^^^^^^^
+
+warning: function `parse_u64_field` is never used
+   --> src/tools/xcii695_reports.rs:149:4
+    |
+149 | fn parse_u64_field(line: &str, name: &str) -> Option<i64> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `cap_line` and `verdict_line` are never read
+   --> src/tools/xcii695_reports.rs:296:5
+    |
+294 | struct ProfLog {
+    |        ------- fields in this struct
+295 |     phases: Vec<ProfPhase>,
+296 |     cap_line: Option<String>,
+    |     ^^^^^^^^
+297 |     verdict_line: Option<String>,
+    |     ^^^^^^^^^^^^
+
+warning: field `path` is never read
+   --> src/tools/xcii695_reports.rs:386:5
+    |
+384 | struct RunRecord {
+    |        --------- field in this struct
+385 |     present: bool,
+386 |     path: String,
+    |     ^^^^
+
+warning: field `n` is never read
+    --> src/tools/xcii695_reports.rs:1117:5
+     |
+1116 | struct ReceiptRow {
+     |        ---------- field in this struct
+1117 |     n: i64,
+     |     ^
+
+warning: function `py_float_str` is never used
+  --> src/tools/xcii708_report.rs:95:4
+   |
+95 | fn py_float_str(value: f64) -> String {
+   |    ^^^^^^^^^^^^
+
+warning: function `get_i64` is never used
+  --> src/tools/xcii710_reports.rs:29:4
+   |
+29 | fn get_i64(value: &J, key: &str) -> Option<i64> {
+   |    ^^^^^^^
+
+warning: function `get_bool` is never used
+   --> src/tools/xcii_widened_generator.rs:198:4
+    |
+198 | fn get_bool(obj: &J, key: &str) -> Option<bool> {
+    |    ^^^^^^^^
+
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib) generated 266 warnings (run `cargo fix --lib -p tekmerion` to apply 136 suggestions)
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+warning: unused import: `Read`
+ --> tests/t11_133_3_presentation_progress.rs:9:15
+  |
+9 | use std::io::{Read, Write};
+  |               ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> tests/t11_133_3_presentation_progress.rs:1411:17
+     |
+1411 |             let mut child = Command::new(bin())
+     |                 ----^^^^^
+     |                 |
+     |                 help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> tests/t11_133_3_presentation_progress.rs:1450:9
+     |
+1450 |     let mut child = Command::new(bin())
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: `tekmerion` (test "t11_133_3_presentation_progress") generated 3 warnings (run `cargo fix --test "t11_133_3_presentation_progress" -p tekmerion` to apply 2 suggestions)
+warning: unused import: `BTreeSet`
+  --> tests/t11_131_8c_batch/redteam_corpus.rs:10:34
+   |
+10 | use std::collections::{BTreeMap, BTreeSet};
+   |                                  ^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tekmerion` (test "t11_131_8c_python_test_batch") generated 1 warning (run `cargo fix --test "t11_131_8c_python_test_batch" -p tekmerion` to apply 1 suggestion)
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8d_batch/failed_construction.rs:8:5
+  |
+8 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `stdout` is never read
+  --> tests/t11_131_8d_batch/synthetic_compiler.rs:17:5
+   |
+15 | struct SyntheticResult {
+   |        --------------- field in this struct
+16 |     code: i32,
+17 |     stdout: String,
+   |     ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `object_members` is never used
+  --> tests/t11_131_8d_batch/attempt_budget.rs:28:4
+   |
+28 | fn object_members(value: &J) -> &[(String, J)] {
+   |    ^^^^^^^^^^^^^^
+
+warning: method `combined` is never used
+   --> tests/t11_131_8d_batch/cap_rss.rs:116:8
+    |
+115 | impl CmdOutput {
+    | -------------- method in this implementation
+116 |     fn combined(&self) -> String {
+    |        ^^^^^^^^
+
+warning: field `tmp` is never read
+   --> tests/t11_131_8d_batch/cap_rss.rs:122:5
+    |
+121 | struct TestRepo {
+    |        -------- field in this struct
+122 |     tmp: TempDir,
+    |     ^^^
+
+warning: `tekmerion` (test "t11_131_8d_python_test_batch") generated 5 warnings (run `cargo fix --test "t11_131_8d_python_test_batch" -p tekmerion` to apply 1 suggestion)
+warning: unused import: `std::path::Path`
+  --> tests/t11_131_8g_batch/template_provenance.rs:11:5
+   |
+11 | use std::path::Path;
+   |     ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8g_batch/sealed_preflight.rs:169:13
+    |
+169 |         let mut fixture = Fixture {
+    |             ----^^^^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `attestation` and `tag` are never read
+  --> tests/t11_131_8g_batch/sealed_preflight.rs:32:5
+   |
+24 | struct Fixture {
+   |        ------- fields in this struct
+...
+32 |     attestation: PathBuf,
+   |     ^^^^^^^^^^^
+...
+35 |     tag: String,
+   |     ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `VOID_SHA` is never used
+  --> tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs:40:7
+   |
+40 | const VOID_SHA: &str = "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b";
+   |       ^^^^^^^^
+
+warning: constant `VOID_OTS_SHA` is never used
+  --> tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs:41:7
+   |
+41 | const VOID_OTS_SHA: &str = "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb";
+   |       ^^^^^^^^^^^^
+
+warning: `tekmerion` (test "t11_131_8g_python_test_batch") generated 5 warnings (run `cargo fix --test "t11_131_8g_python_test_batch" -p tekmerion` to apply 2 suggestions)
+warning: field `stdout_bytes` is never read
+  --> tests/t11_134_reuse_safety.rs:45:5
+   |
+41 | struct Output {
+   |        ------ field in this struct
+...
+45 |     stdout_bytes: Vec<u8>,
+   |     ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tekmerion` (test "t11_134_reuse_safety") generated 1 warning
+warning: unused import: `Path`
+ --> tests/t11_131_8e_batch/research_scheduler.rs:9:17
+  |
+9 | use std::path::{Path, PathBuf};
+  |                 ^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::BTreeMap`
+ --> tests/t11_131_8e_batch/lemma_cache.rs:9:5
+  |
+9 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PROTOCOL`
+  --> tests/t11_131_8e_batch/lemma_cache.rs:15:69
+   |
+15 |     self as lc, LemmaCache, LemmaContext, LemmaError, GRAPH_SCHEMA, PROTOCOL,
+   |                                                                     ^^^^^^^^
+
+warning: unused import: `std::cell::Cell`
+ --> tests/t11_131_8e_batch/mathematical_transaction.rs:8:5
+  |
+8 | use std::cell::Cell;
+  |     ^^^^^^^^^^^^^^^
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:311:9
+    |
+311 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:542:9
+    |
+542 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:563:9
+    |
+563 |     let mut base = Base::new();
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: value assigned to `temp` is never read
+   --> tests/t11_131_8e_batch/research_scheduler.rs:151:13
+    |
+151 |             temp = None;
+    |             ^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `borrow` is never read
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:136:13
+    |
+136 |             borrow = 0;
+    |             ^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `b`
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:547:20
+    |
+547 |     let (b_result, b) = run_json(&[
+    |                    ^ help: if this is intentional, prefix it with an underscore: `_b`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `control_body` is never read
+   --> tests/t11_131_8e_batch/assurance_lifecycle.rs:108:5
+    |
+102 | struct Base {
+    |        ---- field in this struct
+...
+108 |     control_body: J,
+    |     ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `sha256_text` is never used
+   --> tests/t11_131_8e_batch/failure_store.rs:123:4
+    |
+123 | fn sha256_text(text: &str) -> String {
+    |    ^^^^^^^^^^^
+
+warning: function `f_at` is never used
+  --> tests/t11_131_8e_batch/research_scheduler.rs:39:4
+   |
+39 | fn f_at(value: &J, path: &[&str]) -> f64 {
+   |    ^^^^
+
+warning: function `str_at` is never used
+   --> tests/t11_131_8e_batch/incremental_dsfb.rs:106:4
+    |
+106 | fn str_at(value: &J, path: &[&str]) -> Vec<String> {
+    |    ^^^^^^
+
+warning: fields `vars`, `witness`, `equalities`, `inequalities`, `target_form`, and `digest` are never read
+   --> tests/t11_131_8e_batch/linear_bound_cert.rs:150:5
+    |
+149 | struct IndepCert {
+    |        --------- fields in this struct
+150 |     vars: Vec<String>,
+    |     ^^^^
+151 |     witness: Form,
+    |     ^^^^^^^
+152 |     equalities: Vec<(Form, BigRat)>,
+    |     ^^^^^^^^^^
+153 |     inequalities: Vec<(Form, BigRat)>,
+    |     ^^^^^^^^^^^^
+154 |     target_form: Form,
+    |     ^^^^^^^^^^^
+...
+159 |     digest: String,
+    |     ^^^^^^
+
+warning: `tekmerion` (test "t11_131_8e_python_test_batch") generated 15 warnings (run `cargo fix --test "t11_131_8e_python_test_batch" -p tekmerion` to apply 8 suggestions)
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8f_batch/modular_arith.rs:9:5
+  |
+9 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::path::Path`
+ --> tests/t11_131_8f_batch/rate_stats.rs:9:5
+  |
+9 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+
+warning: unused variable: `n`
+    --> tests/t11_131_8f_batch/modular_arith.rs:1176:9
+     |
+1176 |     let n = 3u64;
+     |         ^ help: if this is intentional, prefix it with an underscore: `_n`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `KIB` is never used
+  --> tests/t11_131_8f_batch/mem_policy.rs:15:7
+   |
+15 | const KIB: i64 = 1024;
+   |       ^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `PINNED_PATH_REL` is never used
+  --> tests/t11_131_8f_batch/memory_ledger.rs:22:7
+   |
+22 | const PINNED_PATH_REL: &str =
+   |       ^^^^^^^^^^^^^^^
+
+warning: function `object_has_key` is never used
+   --> tests/t11_131_8f_batch/memory_ledger.rs:429:4
+    |
+429 | fn object_has_key(value: &PValue, path: &[&str], key: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `obj_at` is never used
+  --> tests/t11_131_8f_batch/modular_arith.rs:74:4
+   |
+74 | fn obj_at<'a>(value: &'a J, key: &str, index: usize) -> &'a J {
+   |    ^^^^^^
+
+warning: function `assert_same_big` is never used
+   --> tests/t11_131_8f_batch/modular_arith.rs:242:4
+    |
+242 | fn assert_same_big(actual: &BigInt, expected: &J, label: &str) {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `assert_refusal_ok` is never used
+   --> tests/t11_131_8f_batch/modular_arith.rs:787:4
+    |
+787 | fn assert_refusal_ok<T>(result: Result<T, ma::Refusal>, code: &str) {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `write_json` is never used
+  --> tests/t11_131_8f_batch/reserve_scope.rs:22:4
+   |
+22 | fn write_json(path: &Path, text: &str) {
+   |    ^^^^^^^^^^
+
+warning: `tekmerion` (test "t11_131_8f_python_test_batch") generated 10 warnings (run `cargo fix --test "t11_131_8f_python_test_batch" -p tekmerion` to apply 3 suggestions)
+warning: unused import: `std::path::Path`
+  --> tests/t11_131_7h_experiments_batch3.rs:12:5
+   |
+12 | use std::path::Path;
+   |     ^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `tekmerion` (test "t11_131_7h_experiments_batch3") generated 1 warning (run `cargo fix --test "t11_131_7h_experiments_batch3" -p tekmerion` to apply 1 suggestion)
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4957:29
+     |
+4957 |     fn provider_from_blocks(mut blocks: Vec<Vec<u8>>) -> impl FnMut() -> EsResult<Option<Vec<u8>>> {
+     |                             ----^^^^^^
+     |                             |
+     |                             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/tools/assurance_continuity.rs:688:9
+    |
+688 |     let mut record = |code: &str, codes: &mut BTreeSet<String>| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: `tekmerion` (lib test) generated 266 warnings (263 duplicates) (run `cargo fix --lib -p tekmerion --tests` to apply 3 suggestions)
+    Finished `test` profile [optimized] target(s) in 4m 45s
+  Executable unittests src/lib.rs (target/debug/deps/tekmerion-9565b87e6153a7d4)
+  Executable unittests src/bin/acceleration_policy.rs (target/debug/deps/acceleration_policy-0515827854219088)
+  Executable unittests src/bin/adjudicate.rs (target/debug/deps/adjudicate-af11003c5ca27fc2)
+  Executable unittests src/bin/admit_candidates.rs (target/debug/deps/admit_candidates-2168758079d964df)
+  Executable unittests src/bin/adversarial_path_matrix.rs (target/debug/deps/adversarial_path_matrix-b935876326b6c11b)
+  Executable unittests src/bin/agent_usability_bench.rs (target/debug/deps/agent_usability_bench-f187d97f82350b85)
+  Executable unittests src/bin/ai_consumer.rs (target/debug/deps/ai_consumer-984cbba5b137ce6a)
+  Executable unittests src/bin/answer_self_containment.rs (target/debug/deps/answer_self_containment-e5c7f1ac16815121)
+  Executable unittests src/bin/answer_version.rs (target/debug/deps/answer_version-f83908d9d4ee9811)
+  Executable unittests src/bin/arith_boundary.rs (target/debug/deps/arith_boundary-263a45183e44fe1a)
+  Executable unittests src/bin/arm_registry_coverage.rs (target/debug/deps/arm_registry_coverage-381cbb3f94aeb688)
+  Executable unittests src/bin/assumption_closure.rs (target/debug/deps/assumption_closure-c7071c9df3257039)
+  Executable unittests src/bin/attempt_budget.rs (target/debug/deps/attempt_budget-200c15c79d084fa5)
+  Executable unittests src/bin/attempt_id.rs (target/debug/deps/attempt_id-01678b028c990f84)
+  Executable unittests src/bin/attempt_ledger.rs (target/debug/deps/attempt_ledger-c6786c1e54966ebf)
+  Executable unittests src/bin/attempt_lifecycle.rs (target/debug/deps/attempt_lifecycle-8022aae8c9252599)
+  Executable unittests src/bin/axis_a_families.rs (target/debug/deps/axis_a_families-d27249a7e57b51ec)
+  Executable unittests src/bin/bound_observation.rs (target/debug/deps/bound_observation-838393ac12adaba2)
+  Executable unittests src/bin/bounded_parallel_bench.rs (target/debug/deps/bounded_parallel_bench-53acb20b19d3b5ae)
+  Executable unittests src/bin/branch_elim.rs (target/debug/deps/branch_elim-8d30a51beebf5487)
+  Executable unittests src/bin/canonical_equivalence.rs (target/debug/deps/canonical_equivalence-7b38819575ef6dc5)
+  Executable unittests src/bin/capture_outcome.rs (target/debug/deps/capture_outcome-d8c283706ca6b288)
+  Executable unittests src/bin/carry_mask_replay.rs (target/debug/deps/carry_mask_replay-f32a0bcc4853e5b0)
+  Executable unittests src/bin/cegis.rs (target/debug/deps/cegis-ce5fc8aed49e60b2)
+  Executable unittests src/bin/certificate_families.rs (target/debug/deps/certificate_families-b14ac4a0c95344e3)
+  Executable unittests src/bin/certificate_ir.rs (target/debug/deps/certificate_ir-6f0f1eaa25f36ff2)
+  Executable unittests src/bin/challenge.rs (target/debug/deps/challenge-73a9af4cb808d1ea)
+  Executable unittests src/bin/claim_assessment.rs (target/debug/deps/claim_assessment-dc65432c1f07b823)
+  Executable unittests src/bin/claim_range_check.rs (target/debug/deps/claim_range_check-4c03a701f533bccf)
+  Executable unittests src/bin/classify_sealed_targets.rs (target/debug/deps/classify_sealed_targets-57ec79be9c9775a5)
+  Executable unittests src/bin/clean_provenance_status.rs (target/debug/deps/clean_provenance_status-7500a296cc70d733)
+  Executable unittests src/bin/cli_quality_bench.rs (target/debug/deps/cli_quality_bench-f47cb951dc94b3ea)
+  Executable unittests src/bin/commit_attribution.rs (target/debug/deps/commit_attribution-a651e072ecd5974d)
+  Executable unittests src/bin/commit_subject_check.rs (target/debug/deps/commit_subject_check-1f20cd16d9cf4644)
+  Executable unittests src/bin/concrete_counterexample.rs (target/debug/deps/concrete_counterexample-39ee2565b4ac9ed1)
+  Executable unittests src/bin/concrete_model_coverage.rs (target/debug/deps/concrete_model_coverage-6a961a285c2b2abc)
+  Executable unittests src/bin/conservation_digests.rs (target/debug/deps/conservation_digests-042c8be8a696d313)
+  Executable unittests src/bin/consolidated_bench.rs (target/debug/deps/consolidated_bench-e034b9a8ab185cab)
+  Executable unittests src/bin/coverage_frontier.rs (target/debug/deps/coverage_frontier-1e0e7cd39b8f1161)
+  Executable unittests src/bin/coverage_frontier_metamorphic.rs (target/debug/deps/coverage_frontier_metamorphic-0795ba02bdf05ad3)
+  Executable unittests src/bin/coverage_lattice.rs (target/debug/deps/coverage_lattice-1e0ef1ad233cc09f)
+  Executable unittests src/bin/cross_family_transfer.rs (target/debug/deps/cross_family_transfer-cc88730f72d63ce0)
+  Executable unittests src/bin/current_evidence.rs (target/debug/deps/current_evidence-b8b1250220b0a775)
+  Executable unittests src/bin/curve_check.rs (target/debug/deps/curve_check-ada110098e44a2f3)
+  Executable unittests src/bin/decision_0036_audit.rs (target/debug/deps/decision_0036_audit-f89e54e9f490a9ce)
+  Executable unittests src/bin/dependency_closure.rs (target/debug/deps/dependency_closure-acc62ca74aa28d83)
+  Executable unittests src/bin/dev_agent_workflow_demo.rs (target/debug/deps/dev_agent_workflow_demo-5393d61ba8c2b85e)
+  Executable unittests src/bin/dev_assurance_lifecycle_demo.rs (target/debug/deps/dev_assurance_lifecycle_demo-1266d66344ea8465)
+  Executable unittests src/bin/dev_corpus_cmul.rs (target/debug/deps/dev_corpus_cmul-6c882d6f99b6c046)
+  Executable unittests src/bin/dev_corpus_cmul_real.rs (target/debug/deps/dev_corpus_cmul_real-8c77b7064abbd447)
+  Executable unittests src/bin/dev_corpus_ct_loop_gen_loop_select.rs (target/debug/deps/dev_corpus_ct_loop_gen_loop_select-98898dd9939911af)
+  Executable unittests src/bin/dev_corpus_mod.rs (target/debug/deps/dev_corpus_mod-b4d8f42abe1e97e1)
+  Executable unittests src/bin/dev_corpus_mont.rs (target/debug/deps/dev_corpus_mont-c80f37424a3c5c95)
+  Executable unittests src/bin/dev_corpus_mont_gen_mont_help_image.rs (target/debug/deps/dev_corpus_mont_gen_mont_help_image-d793ede1eee65856)
+  Executable unittests src/bin/dev_corpus_mont_gen_mont_help_widths.rs (target/debug/deps/dev_corpus_mont_gen_mont_help_widths-57316349c20f36cc)
+  Executable unittests src/bin/dev_corpus_mont_gen_tactics.rs (target/debug/deps/dev_corpus_mont_gen_tactics-b9bca86898869aa4)
+  Executable unittests src/bin/dev_corpus_tomont.rs (target/debug/deps/dev_corpus_tomont-a50458159ee88d0a)
+  Executable unittests src/bin/dev_corpus_tomont_real.rs (target/debug/deps/dev_corpus_tomont_real-b3b7efe17813807b)
+  Executable unittests src/bin/dev_dsfb_discovery_demo.rs (target/debug/deps/dev_dsfb_discovery_demo-f5bdb4b41501ec76)
+  Executable unittests src/bin/dev_e2e_demo.rs (target/debug/deps/dev_e2e_demo-a8e97f0c58786163)
+  Executable unittests src/bin/dev_invariant_placement_demo.rs (target/debug/deps/dev_invariant_placement_demo-cd6e98baa0f38559)
+  Executable unittests src/bin/dev_row_freeze_census.rs (target/debug/deps/dev_row_freeze_census-aeead07385bad33a)
+  Executable unittests src/bin/discovery_build_manifest.rs (target/debug/deps/discovery_build_manifest-228bd0a8cce4b264)
+  Executable unittests src/bin/doctrine_progress.rs (target/debug/deps/doctrine_progress-0a2fad219012fa03)
+  Executable unittests src/bin/dropin.rs (target/debug/deps/dropin-5b9f9ee2305aaa5d)
+  Executable unittests src/bin/emission_census.rs (target/debug/deps/emission_census-913dbb5003a938b3)
+  Executable unittests src/bin/emit.rs (target/debug/deps/emit-ff22b7d9077bea42)
+  Executable unittests src/bin/emit_x86.rs (target/debug/deps/emit_x86-39065a84becfa592)
+  Executable unittests src/bin/engine_prediction.rs (target/debug/deps/engine_prediction-049d19ecd73cd9a5)
+  Executable unittests src/bin/episteme_import.rs (target/debug/deps/episteme_import-569a57e5ea816a10)
+  Executable unittests src/bin/episteme_query.rs (target/debug/deps/episteme_query-f09f79f837ff3504)
+  Executable unittests src/bin/evidence_dimensions.rs (target/debug/deps/evidence_dimensions-9a1c52e8fb1a79de)
+  Executable unittests src/bin/evidence_store.rs (target/debug/deps/evidence_store-409244b18c9f9bf8)
+  Executable unittests src/bin/experiment_xcii464_generate_variants.rs (target/debug/deps/experiment_xcii464_generate_variants-fb6c61e675ab469a)
+  Executable unittests src/bin/experiment_xcii533_append_receipt.rs (target/debug/deps/experiment_xcii533_append_receipt-e8c0989211a61aed)
+  Executable unittests src/bin/experiment_xcii533_append_receipt_s9.rs (target/debug/deps/experiment_xcii533_append_receipt_s9-82130ac785744c6c)
+  Executable unittests src/bin/experiment_xcii533_finalize_sweep.rs (target/debug/deps/experiment_xcii533_finalize_sweep-f65a71a14df096e0)
+  Executable unittests src/bin/experiment_xcii533_freeze_run.rs (target/debug/deps/experiment_xcii533_freeze_run-d03e0f4e46273823)
+  Executable unittests src/bin/experiment_xcii533_residuals.rs (target/debug/deps/experiment_xcii533_residuals-0b45ba8efc9ec892)
+  Executable unittests src/bin/experiment_xcii533_run_sweep.rs (target/debug/deps/experiment_xcii533_run_sweep-8427d496cf023f48)
+  Executable unittests src/bin/experiment_xcii533_verify_rerun.rs (target/debug/deps/experiment_xcii533_verify_rerun-a5fbf1b3f89338b5)
+  Executable unittests src/bin/experiment_xcii533_write_receipt.rs (target/debug/deps/experiment_xcii533_write_receipt-f701896c9c857d5d)
+  Executable unittests src/bin/experiment_xcii534_finalize_manifest.rs (target/debug/deps/experiment_xcii534_finalize_manifest-30f012d67abfc8d9)
+  Executable unittests src/bin/experiment_xcii534_freeze_run.rs (target/debug/deps/experiment_xcii534_freeze_run-30022a59e4e94850)
+  Executable unittests src/bin/experiment_xcii534_run_generation.rs (target/debug/deps/experiment_xcii534_run_generation-c879e95391b0bb06)
+  Executable unittests src/bin/experiment_xcii534_run_sweep.rs (target/debug/deps/experiment_xcii534_run_sweep-d8f893e6a82a910a)
+  Executable unittests src/bin/experiment_xcii548_freeze_run.rs (target/debug/deps/experiment_xcii548_freeze_run-022ce167078ba9c3)
+  Executable unittests src/bin/experiment_xcii548_run_generation.rs (target/debug/deps/experiment_xcii548_run_generation-2e9600e21623f953)
+  Executable unittests src/bin/experiment_xcii548_run_sweep.rs (target/debug/deps/experiment_xcii548_run_sweep-a0fd865dddd4fc87)
+  Executable unittests src/bin/experiment_xcii548_validate_manifest.rs (target/debug/deps/experiment_xcii548_validate_manifest-2a5421a89d4483ad)
+  Executable unittests src/bin/experiment_xcii555_evidence_verify_perm.rs (target/debug/deps/experiment_xcii555_evidence_verify_perm-bfc651113e61d48e)
+  Executable unittests src/bin/experiment_xcii555_freeze_run.rs (target/debug/deps/experiment_xcii555_freeze_run-22436498e5be2115)
+  Executable unittests src/bin/experiment_xcii555_make_permuted.rs (target/debug/deps/experiment_xcii555_make_permuted-04cfd380d95c7d4f)
+  Executable unittests src/bin/experiment_xcii557_pool.rs (target/debug/deps/experiment_xcii557_pool-1839217a34ef6ab8)
+  Executable unittests src/bin/experiment_xcii655_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii655_generate_cmadd_variants-02e72c7a997192c4)
+  Executable unittests src/bin/experiment_xcii655_run_sweep.rs (target/debug/deps/experiment_xcii655_run_sweep-ef39a1df0a792ce6)
+  Executable unittests src/bin/experiment_xcii664_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii664_generate_cmadd_variants-ffd8a332bbe6f7d0)
+  Executable unittests src/bin/experiment_xcii664_run_sweep.rs (target/debug/deps/experiment_xcii664_run_sweep-e48cbe0714c3abd8)
+  Executable unittests src/bin/experiment_xcii666_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii666_generate_cmadd_variants-18fafc1c09497de0)
+  Executable unittests src/bin/experiment_xcii666_run_sweep.rs (target/debug/deps/experiment_xcii666_run_sweep-a13be1a79cfe51cf)
+  Executable unittests src/bin/experiment_xcii669_generate_madd_variants.rs (target/debug/deps/experiment_xcii669_generate_madd_variants-2c84572a6cd57bb6)
+  Executable unittests src/bin/experiment_xcii669_run_sweep.rs (target/debug/deps/experiment_xcii669_run_sweep-2801c2d42b97e93f)
+  Executable unittests src/bin/experiment_xcii672_generate_madd_variants.rs (target/debug/deps/experiment_xcii672_generate_madd_variants-ec84e6f4f6f5a076)
+  Executable unittests src/bin/experiment_xcii672_run_part_b.rs (target/debug/deps/experiment_xcii672_run_part_b-1ef1f7256314de22)
+  Executable unittests src/bin/experiment_xcii672_run_sweep.rs (target/debug/deps/experiment_xcii672_run_sweep-7aad59876748d0d0)
+  Executable unittests src/bin/experiment_xcii684_recheck_reserve_scope.rs (target/debug/deps/experiment_xcii684_recheck_reserve_scope-578c5784cbc85518)
+  Executable unittests src/bin/experiment_xcii691_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii691_generate_cmadd_variants-1685b1e1ec29c173)
+  Executable unittests src/bin/experiment_xcii691_run_sweep.rs (target/debug/deps/experiment_xcii691_run_sweep-acd6fb8ff6973a6e)
+  Executable unittests src/bin/experiment_xcii692_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii692_generate_cmadd_variants-7c43c1eee7435063)
+  Executable unittests src/bin/experiment_xcii692_run_sweep.rs (target/debug/deps/experiment_xcii692_run_sweep-d4a380b6980412fa)
+  Executable unittests src/bin/experiment_xcii694_classify_montmul_rows.rs (target/debug/deps/experiment_xcii694_classify_montmul_rows-ff59f477185568dc)
+  Executable unittests src/bin/experiment_xcii695_optimisation.rs (target/debug/deps/experiment_xcii695_optimisation-4928dc6f3ddadf04)
+  Executable unittests src/bin/experiment_xcii695_scaling.rs (target/debug/deps/experiment_xcii695_scaling-4c0dbe1374aa2bb5)
+  Executable unittests src/bin/experiment_xcii703_reemit_variants.rs (target/debug/deps/experiment_xcii703_reemit_variants-7b66722310f2c617)
+  Executable unittests src/bin/experiment_xcii703_run_sweep.rs (target/debug/deps/experiment_xcii703_run_sweep-1cd69d7c351a8d6c)
+  Executable unittests src/bin/experiment_xcii704_generate_cmadd_variants.rs (target/debug/deps/experiment_xcii704_generate_cmadd_variants-c1b9ff39e057d94d)
+  Executable unittests src/bin/experiment_xcii704_run_sweep.rs (target/debug/deps/experiment_xcii704_run_sweep-66deb16bb816ed7f)
+  Executable unittests src/bin/experiment_xcii708_report.rs (target/debug/deps/experiment_xcii708_report-6510fe73bcc6f560)
+  Executable unittests src/bin/experiment_xcii710_gen_event_trace.rs (target/debug/deps/experiment_xcii710_gen_event_trace-929dacd566d080f5)
+  Executable unittests src/bin/experiment_xcii710_upstream_baseline.rs (target/debug/deps/experiment_xcii710_upstream_baseline-5f494dc80c8a516c)
+  Executable unittests src/bin/experiment_xcii712_classify_montmul_rows.rs (target/debug/deps/experiment_xcii712_classify_montmul_rows-b58964e20276639b)
+  Executable unittests src/bin/experiment_xcii713_report.rs (target/debug/deps/experiment_xcii713_report-798540fdae884a95)
+  Executable unittests src/bin/extract_sealed_queries.rs (target/debug/deps/extract_sealed_queries-7b3c3ac6109603b2)
+  Executable unittests src/bin/failed_construction_benchmark.rs (target/debug/deps/failed_construction_benchmark-09052932495b9242)
+  Executable unittests src/bin/failure_memory.rs (target/debug/deps/failure_memory-4a2aea8045981db5)
+  Executable unittests src/bin/failure_store.rs (target/debug/deps/failure_store-f646123bbfa1aa80)
+  Executable unittests src/bin/fcdist.rs (target/debug/deps/fcdist-2924c5acebbca2db)
+  Executable unittests src/bin/fixture_refresh.rs (target/debug/deps/fixture_refresh-b0b619b06774f3e3)
+  Executable unittests src/bin/freeze.rs (target/debug/deps/freeze-32165940954270cb)
+  Executable unittests src/bin/freeze_sealed_engine.rs (target/debug/deps/freeze_sealed_engine-dfb3ab389cde0de9)
+  Executable unittests src/bin/frozen_artifact.rs (target/debug/deps/frozen_artifact-509727d9e9748df1)
+  Executable unittests src/bin/go_addmulvvw_dims_check.rs (target/debug/deps/go_addmulvvw_dims_check-7f076057f117177f)
+  Executable unittests src/bin/go_addmulvvw_freeze_gate.rs (target/debug/deps/go_addmulvvw_freeze_gate-1e0a71e8e18a9bd0)
+  Executable unittests src/bin/guard.rs (target/debug/deps/guard-bdd656f1b15947c6)
+  Executable unittests src/bin/hand_choices.rs (target/debug/deps/hand_choices-c018aa608d64c08d)
+  Executable unittests src/bin/hf_direct_sync.rs (target/debug/deps/hf_direct_sync-870c77e919a6fa0c)
+  Executable unittests src/bin/hf_mirror_map.rs (target/debug/deps/hf_mirror_map-4f1c7a6962bf4d1c)
+  Executable unittests src/bin/holes.rs (target/debug/deps/holes-34b04c2c0b10330a)
+  Executable unittests src/bin/holtrace_import.rs (target/debug/deps/holtrace_import-8bb3dc86ed341ba5)
+  Executable unittests src/bin/incremental_dsfb_bench.rs (target/debug/deps/incremental_dsfb_bench-04772dbde62e84da)
+  Executable unittests src/bin/inline_answer.rs (target/debug/deps/inline_answer-2fe0e6fd8e335d0f)
+  Executable unittests src/bin/instruction_sim_cache.rs (target/debug/deps/instruction_sim_cache-2be381c7e2d114fd)
+  Executable unittests src/bin/instrument.rs (target/debug/deps/instrument-c0270a824d3d30c3)
+  Executable unittests src/bin/ix66_table.rs (target/debug/deps/ix66_table-e230fa5f53158953)
+  Executable unittests src/bin/lemma_cache.rs (target/debug/deps/lemma_cache-e737f1c37092d323)
+  Executable unittests src/bin/lemma_closure.rs (target/debug/deps/lemma_closure-e8beea8fb66cd9fd)
+  Executable unittests src/bin/lever_contract.rs (target/debug/deps/lever_contract-77784e317456fc63)
+  Executable unittests src/bin/library_trust_guard.rs (target/debug/deps/library_trust_guard-e36e0d554b458be1)
+  Executable unittests src/bin/lifecycle_perf_receipt.rs (target/debug/deps/lifecycle_perf_receipt-39228e43a39b6797)
+  Executable unittests src/bin/linear_bound_cert.rs (target/debug/deps/linear_bound_cert-90f9044dc560ff8e)
+  Executable unittests src/bin/lrat_trim.rs (target/debug/deps/lrat_trim-100a31b570fee6ca)
+  Executable unittests src/bin/make_sealed_manifest.rs (target/debug/deps/make_sealed_manifest-c56c48561e20235e)
+  Executable unittests src/bin/marginal_cost.rs (target/debug/deps/marginal_cost-9b07efc8efc5737b)
+  Executable unittests src/bin/math_dependency_metrics.rs (target/debug/deps/math_dependency_metrics-cd94454a1bd060ce)
+  Executable unittests src/bin/math_state_snapshot.rs (target/debug/deps/math_state_snapshot-fd17f9f7d9d77132)
+  Executable unittests src/bin/mathematical_transaction.rs (target/debug/deps/mathematical_transaction-aa3bee14ef9548dc)
+  Executable unittests src/bin/mem_policy.rs (target/debug/deps/mem_policy-5a6c5c8e45a07856)
+  Executable unittests src/bin/memory_aware_planner.rs (target/debug/deps/memory_aware_planner-66daae880bf1e371)
+  Executable unittests src/bin/memory_efficiency.rs (target/debug/deps/memory_efficiency-bb901c70ffc93e01)
+  Executable unittests src/bin/memory_ledger.rs (target/debug/deps/memory_ledger-499853f26ca52f01)
+  Executable unittests src/bin/memory_reduction_ledger.rs (target/debug/deps/memory_reduction_ledger-332214b7fc7b60b7)
+  Executable unittests src/bin/memory_regression_gate.rs (target/debug/deps/memory_regression_gate-297997b101bd3f21)
+  Executable unittests src/bin/modular_arith.rs (target/debug/deps/modular_arith-5e3559622e67ee3c)
+  Executable unittests src/bin/mont_calculus_metrics.rs (target/debug/deps/mont_calculus_metrics-bad040997fbdf454)
+  Executable unittests src/bin/mutate.rs (target/debug/deps/mutate-c4961faa67ff1add)
+  Executable unittests src/bin/mutate_guard.rs (target/debug/deps/mutate_guard-dc66a8d7665f03cd)
+  Executable unittests src/bin/mutate_lifecycle.rs (target/debug/deps/mutate_lifecycle-b7ea554aa3baa3a5)
+  Executable unittests src/bin/mutate_native.rs (target/debug/deps/mutate_native-ec6c90c7fd18c0f4)
+  Executable unittests src/bin/mutation_harness.rs (target/debug/deps/mutation_harness-7dabc7aeaae55caf)
+  Executable unittests src/bin/n25519_reduce_replay.rs (target/debug/deps/n25519_reduce_replay-550b026d2c31cb0f)
+  Executable unittests src/bin/obligations.rs (target/debug/deps/obligations-416629522259c533)
+  Executable unittests src/bin/oracle_parity.rs (target/debug/deps/oracle_parity-0ceacf4d3e3e5e20)
+  Executable unittests src/bin/ots_status.rs (target/debug/deps/ots_status-a228eb81447efc74)
+  Executable unittests src/bin/patch_wrapper.rs (target/debug/deps/patch_wrapper-ae73dc6f2e0f1c4f)
+  Executable unittests src/bin/pending_repair_ledger.rs (target/debug/deps/pending_repair_ledger-679a8eabb64cf5c7)
+  Executable unittests src/bin/performance_ambitions_report.rs (target/debug/deps/performance_ambitions_report-ffc97aa261955981)
+  Executable unittests src/bin/port_acceptance.rs (target/debug/deps/port_acceptance-5ed96f830aa67b54)
+  Executable unittests src/bin/port_inventory.rs (target/debug/deps/port_inventory-d80b7fa3d2e9a1ba)
+  Executable unittests src/bin/port_parity.rs (target/debug/deps/port_parity-5579c37355a6b0fa)
+  Executable unittests src/bin/preserve_binaries.rs (target/debug/deps/preserve_binaries-5ca437d31fecb96f)
+  Executable unittests src/bin/priority_order_ledger.rs (target/debug/deps/priority_order_ledger-d209e276566c200a)
+  Executable unittests src/bin/product_lattice.rs (target/debug/deps/product_lattice-f8c79ea99ace54e7)
+  Executable unittests src/bin/product_lattice_fixtures.rs (target/debug/deps/product_lattice_fixtures-27d414e53f3de321)
+  Executable unittests src/bin/product_lattice_wiring.rs (target/debug/deps/product_lattice_wiring-dcc31e35b9f20ecc)
+  Executable unittests src/bin/profile_sealed_check.rs (target/debug/deps/profile_sealed_check-7a42bac0b4e3c480)
+  Executable unittests src/bin/proof_access.rs (target/debug/deps/proof_access-3e08632735101b9d)
+  Executable unittests src/bin/proof_dag.rs (target/debug/deps/proof_dag-7c088ffe6c74fb6a)
+  Executable unittests src/bin/proof_dag_build.rs (target/debug/deps/proof_dag_build-b38880ecd23f49d5)
+  Executable unittests src/bin/proof_object.rs (target/debug/deps/proof_object-4bf08706b3f09702)
+  Executable unittests src/bin/provenance_tokens.rs (target/debug/deps/provenance_tokens-f60670c99b9999cc)
+  Executable unittests src/bin/python_runtime_gate.rs (target/debug/deps/python_runtime_gate-696d81c9f4ffbd75)
+  Executable unittests src/bin/quotient_calculus.rs (target/debug/deps/quotient_calculus-3c700c7cfe95a499)
+  Executable unittests src/bin/rate_confidence_report.rs (target/debug/deps/rate_confidence_report-1f4d4ae9de43683b)
+  Executable unittests src/bin/rate_stats.rs (target/debug/deps/rate_stats-e7fa7018eb21fdf8)
+  Executable unittests src/bin/re_adjudicate.rs (target/debug/deps/re_adjudicate-30efa10f54a82e29)
+  Executable unittests src/bin/receipt_lint.rs (target/debug/deps/receipt_lint-34989c685725cfac)
+  Executable unittests src/bin/receipts_check53leaves.rs (target/debug/deps/receipts_check53leaves-2814c30c70452de0)
+  Executable unittests src/bin/receipts_dfs53.rs (target/debug/deps/receipts_dfs53-e5f90d987954f594)
+  Executable unittests src/bin/record_problems_fixture.rs (target/debug/deps/record_problems_fixture-4ba116160efb5f09)
+  Executable unittests src/bin/redteam_corpus.rs (target/debug/deps/redteam_corpus-06a7ce1512616409)
+  Executable unittests src/bin/redteam_pipeline.rs (target/debug/deps/redteam_pipeline-f56afa0de5a14606)
+  Executable unittests src/bin/refcheck.rs (target/debug/deps/refcheck-33ac0773b5a2b30c)
+  Executable unittests src/bin/rehearsal_path_guard.rs (target/debug/deps/rehearsal_path_guard-18f9215e2a4e5120)
+  Executable unittests src/bin/research_dashboard.rs (target/debug/deps/research_dashboard-72cb6fbee333a34f)
+  Executable unittests src/bin/research_scheduler.rs (target/debug/deps/research_scheduler-cf1120cbe83c2a0e)
+  Executable unittests src/bin/reserve_entrypoint_reachability.rs (target/debug/deps/reserve_entrypoint_reachability-99a704da392168f5)
+  Executable unittests src/bin/reserve_populations.rs (target/debug/deps/reserve_populations-b371510992ff2abd)
+  Executable unittests src/bin/reserve_scope.rs (target/debug/deps/reserve_scope-cf4adefae83fcb3f)
+  Executable unittests src/bin/reserve_v4_metadata.rs (target/debug/deps/reserve_v4_metadata-025c87757dd0c780)
+  Executable unittests src/bin/residual_loop.rs (target/debug/deps/residual_loop-c2f1f0f4b2e56be3)
+  Executable unittests src/bin/rss_sampler.rs (target/debug/deps/rss_sampler-39ffbe01a18b1995)
+  Executable unittests src/bin/run_traces_inject.rs (target/debug/deps/run_traces_inject-67ee5820a986baf8)
+  Executable unittests src/bin/sampled_mutation.rs (target/debug/deps/sampled_mutation-d918ba24e1045632)
+  Executable unittests src/bin/scalar_calculus_metrics.rs (target/debug/deps/scalar_calculus_metrics-7b7a13358570fd45)
+  Executable unittests src/bin/schema_conformance.rs (target/debug/deps/schema_conformance-79916bf66ce90e10)
+  Executable unittests src/bin/script_gate.rs (target/debug/deps/script_gate-c422f9bc2be16f0c)
+  Executable unittests src/bin/script_support.rs (target/debug/deps/script_support-fc7c739800822ec3)
+  Executable unittests src/bin/sealed_bench.rs (target/debug/deps/sealed_bench-6bc1f18099d3951f)
+  Executable unittests src/bin/sealed_capture_binding.rs (target/debug/deps/sealed_capture_binding-0b1102b57aceee8d)
+  Executable unittests src/bin/sealed_clean_batch.rs (target/debug/deps/sealed_clean_batch-fd837ce5b16beb74)
+  Executable unittests src/bin/sealed_clean_capture.rs (target/debug/deps/sealed_clean_capture-845950e0f9bba9f6)
+  Executable unittests src/bin/sealed_clean_fork_selftest.rs (target/debug/deps/sealed_clean_fork_selftest-8a762508df7d10e3)
+  Executable unittests src/bin/sealed_clean_image.rs (target/debug/deps/sealed_clean_image-e76aff6234ce363d)
+  Executable unittests src/bin/sealed_clean_parallel_selftest.rs (target/debug/deps/sealed_clean_parallel_selftest-51b1176033fe691f)
+  Executable unittests src/bin/sealed_court.rs (target/debug/deps/sealed_court-a04ef8af5a88c5d6)
+  Executable unittests src/bin/sealed_perf_gate.rs (target/debug/deps/sealed_perf_gate-34962b7ba759c0e2)
+  Executable unittests src/bin/sealed_population2_build_artifacts.rs (target/debug/deps/sealed_population2_build_artifacts-faa0360356ab4019)
+  Executable unittests src/bin/sealed_population3_make_exposure_taxonomy.rs (target/debug/deps/sealed_population3_make_exposure_taxonomy-6a8c84ba07b0b5f6)
+  Executable unittests src/bin/sealed_population3_select_population3.rs (target/debug/deps/sealed_population3_select_population3-bb852fe4e938e410)
+  Executable unittests src/bin/sealed_preflight.rs (target/debug/deps/sealed_preflight-ec34c0d3318541d1)
+  Executable unittests src/bin/sealed_refusal_census.rs (target/debug/deps/sealed_refusal_census-7bf8b7c05e5855d7)
+  Executable unittests src/bin/sealed_report.rs (target/debug/deps/sealed_report-91778a2b1d1b4a3c)
+  Executable unittests src/bin/sealed_reserve1_select_reserve1.rs (target/debug/deps/sealed_reserve1_select_reserve1-d91d09a46ef98816)
+  Executable unittests src/bin/sealed_reserve2_apply_spend.rs (target/debug/deps/sealed_reserve2_apply_spend-0802a20efe6f7a3f)
+  Executable unittests src/bin/sealed_reserve2_build_preregistration.rs (target/debug/deps/sealed_reserve2_build_preregistration-6f8983a07aaa5de8)
+  Executable unittests src/bin/sealed_reserve2_select_reserve2.rs (target/debug/deps/sealed_reserve2_select_reserve2-36018f363255645d)
+  Executable unittests src/bin/sealed_reserve3_apply_spend.rs (target/debug/deps/sealed_reserve3_apply_spend-06cda62cc30fe843)
+  Executable unittests src/bin/sealed_reserve3_attempt2_apply_spend_attempt2.rs (target/debug/deps/sealed_reserve3_attempt2_apply_spend_attempt2-21f18498d67c8196)
+  Executable unittests src/bin/sealed_reserve3_attempt2_build_manifests.rs (target/debug/deps/sealed_reserve3_attempt2_build_manifests-f8aa0408decd12f0)
+  Executable unittests src/bin/sealed_reserve3_attempt2_build_preregistration.rs (target/debug/deps/sealed_reserve3_attempt2_build_preregistration-175ebcd2c7f31bf0)
+  Executable unittests src/bin/sealed_reserve3_attempt2_build_run_result.rs (target/debug/deps/sealed_reserve3_attempt2_build_run_result-8f7797655d2be766)
+  Executable unittests src/bin/sealed_reserve3_attempt2_void_attempt1.rs (target/debug/deps/sealed_reserve3_attempt2_void_attempt1-eb4bb74da255b4e4)
+  Executable unittests src/bin/sealed_reserve3_build_manifests.rs (target/debug/deps/sealed_reserve3_build_manifests-d44102fecadfc415)
+  Executable unittests src/bin/sealed_reserve3_build_preregistration.rs (target/debug/deps/sealed_reserve3_build_preregistration-5e78dff69af3e6ee)
+  Executable unittests src/bin/sealed_reserve3_build_targets.rs (target/debug/deps/sealed_reserve3_build_targets-69ebc1859c07702f)
+  Executable unittests src/bin/sealed_reserve3_select_reserve3.rs (target/debug/deps/sealed_reserve3_select_reserve3-052d730f49c4e7e9)
+  Executable unittests src/bin/sealed_spend_gate.rs (target/debug/deps/sealed_spend_gate-c68eb32ff9ece3ea)
+  Executable unittests src/bin/select_sealed_targets.rs (target/debug/deps/select_sealed_targets-381039329a51142d)
+  Executable unittests src/bin/self_containment_repair.rs (target/debug/deps/self_containment_repair-d49c780949f97563)
+  Executable unittests src/bin/self_containment_replay.rs (target/debug/deps/self_containment_replay-d6b955425b0f282d)
+  Executable unittests src/bin/self_containment_status.rs (target/debug/deps/self_containment_status-0a1c63700699bbae)
+  Executable unittests src/bin/session_budget.rs (target/debug/deps/session_budget-0137fa3a248e93a8)
+  Executable unittests src/bin/sparse_linear_bench.rs (target/debug/deps/sparse_linear_bench-d142ce8d34be9ac1)
+  Executable unittests src/bin/spec_go_addmulvvw_oracle.rs (target/debug/deps/spec_go_addmulvvw_oracle-2e4eee48301ecacb)
+  Executable unittests src/bin/spec_godiff_compare.rs (target/debug/deps/spec_godiff_compare-9232a16c1088fc9f)
+  Executable unittests src/bin/strict_endpoint.rs (target/debug/deps/strict_endpoint-bdee455fa2d9f71c)
+  Executable unittests src/bin/supersession.rs (target/debug/deps/supersession-0911b3af960c4f56)
+  Executable unittests src/bin/t11_127.rs (target/debug/deps/t11_127-c3fe08d66f313329)
+  Executable unittests src/bin/t11_128.rs (target/debug/deps/t11_128-1e5785c1c8be9765)
+  Executable unittests src/bin/tekmerion.rs (target/debug/deps/tekmerion-76bc627481c4d62d)
+  Executable unittests src/bin/tekmerion_api.rs (target/debug/deps/tekmerion_api-db63f85980d1b499)
+  Executable unittests src/bin/template_provenance.rs (target/debug/deps/template_provenance-acd85a327439db52)
+  Executable unittests src/bin/tiered_exact_arith_bench.rs (target/debug/deps/tiered_exact_arith_bench-c90d9a6dbc99005e)
+  Executable unittests src/bin/todo_index.rs (target/debug/deps/todo_index-588f84c025d2b43a)
+  Executable unittests src/bin/todo_inventory.rs (target/debug/deps/todo_inventory-57f97ca01a4c15eb)
+  Executable unittests src/bin/todo_lint.rs (target/debug/deps/todo_lint-bb3e0eaaa9b17939)
+  Executable unittests src/bin/todo_split.rs (target/debug/deps/todo_split-08d4735ef716cc22)
+  Executable unittests src/bin/todo_tracker.rs (target/debug/deps/todo_tracker-95ea27c5b22e9e7c)
+  Executable unittests src/bin/todo_triage.rs (target/debug/deps/todo_triage-e938ca7e949a9bd3)
+  Executable unittests src/bin/tomont_memory_diagnosis.rs (target/debug/deps/tomont_memory_diagnosis-64ae29d98bd5b5b3)
+  Executable unittests src/bin/trace_conformance.rs (target/debug/deps/trace_conformance-d44f081b7e9bd63c)
+  Executable unittests src/bin/trust_cutset.rs (target/debug/deps/trust_cutset-7d205906749b8bb0)
+  Executable unittests src/bin/v4_mont_contract.rs (target/debug/deps/v4_mont_contract-18dfcbc97a8f192e)
+  Executable unittests src/bin/validate_barrier_manifest.rs (target/debug/deps/validate_barrier_manifest-a0ad29a9586e3037)
+  Executable unittests src/bin/variant_manifest.rs (target/debug/deps/variant_manifest-60168a10d688ae39)
+  Executable unittests src/bin/variant_target_manifest.rs (target/debug/deps/variant_target_manifest-36dc272c547007d9)
+  Executable unittests src/bin/width_parametric.rs (target/debug/deps/width_parametric-70e1817d9f4c6a70)
+  Executable unittests src/bin/xcii678_classify_reserve.rs (target/debug/deps/xcii678_classify_reserve-a3af4a985b2699e4)
+  Executable tests/adjudicate_bin.rs (target/debug/deps/adjudicate_bin-5db3ec03a2edd586)
+  Executable tests/admissibility_guard.rs (target/debug/deps/admissibility_guard-4aa2cf6c1e3ff6eb)
+  Executable tests/answer_elaboration.rs (target/debug/deps/answer_elaboration-71a5de8d22525ee1)
+  Executable tests/applicability_calculus.rs (target/debug/deps/applicability_calculus-c7e0ad0e994ba126)
+  Executable tests/assumption_observatory.rs (target/debug/deps/assumption_observatory-4d83503ffa512fab)
+  Executable tests/assurance_closure.rs (target/debug/deps/assurance_closure-465d96376e2ec819)
+  Executable tests/axis_a_ledger.rs (target/debug/deps/axis_a_ledger-bec8d6e69e92d14f)
+  Executable tests/bridge_failure_taxonomy.rs (target/debug/deps/bridge_failure_taxonomy-c05462b77fc389c7)
+  Executable tests/c3_failure_fixture.rs (target/debug/deps/c3_failure_fixture-5d657a62a831ec2e)
+  Executable tests/capture_outcome.rs (target/debug/deps/capture_outcome-e9d7b06d64a8b3ee)
+  Executable tests/cegis.rs (target/debug/deps/cegis-ed7d1254c540365b)
+  Executable tests/checker_controls.rs (target/debug/deps/checker_controls-965975ae756de3f3)
+  Executable tests/checker_independence.rs (target/debug/deps/checker_independence-1dc9546a01bf4cf6)
+  Executable tests/checker_layers.rs (target/debug/deps/checker_layers-e77134e601cf7b60)
+  Executable tests/commit_subject.rs (target/debug/deps/commit_subject-c88df3730bab1651)
+  Executable tests/csat_trim_agreement.rs (target/debug/deps/csat_trim_agreement-aa74c104eec51017)
+  Executable tests/defeater_ledger.rs (target/debug/deps/defeater_ledger-ceb40b987c8c55aa)
+  Executable tests/dev_corpus_mont_test_constructor.rs (target/debug/deps/dev_corpus_mont_test_constructor-1fb325560ce9fa79)
+  Executable tests/episteme.rs (target/debug/deps/episteme-fb4c7a297be93412)
+  Executable tests/episteme_import.rs (target/debug/deps/episteme_import-64826e21ee62316f)
+  Executable tests/episteme_intervention.rs (target/debug/deps/episteme_intervention-d6ce2b11fd5566a2)
+  Executable tests/episteme_lever.rs (target/debug/deps/episteme_lever-c12c2e0f8813a349)
+  Executable tests/episteme_query.rs (target/debug/deps/episteme_query-ec81957b9a35c7ab)
+  Executable tests/evidence_key.rs (target/debug/deps/evidence_key-7f23c3eb5a6e2117)
+  Executable tests/evidence_lifecycle.rs (target/debug/deps/evidence_lifecycle-afcb2f7af2ee2165)
+  Executable tests/exact_int.rs (target/debug/deps/exact_int-d4fa2f49d2b5d20c)
+  Executable tests/experiment_test_experiment_identity.rs (target/debug/deps/experiment_test_experiment_identity-aaf14469b4dc3625)
+  Executable tests/experiment_xcii533_test_freeze_refusal.rs (target/debug/deps/experiment_xcii533_test_freeze_refusal-1ab368ec5da229e4)
+  Executable tests/experiment_xcii533_test_generator_defaults.rs (target/debug/deps/experiment_xcii533_test_generator_defaults-fd6b56aefadf54a5)
+  Executable tests/experiment_xcii533_test_residuals.rs (target/debug/deps/experiment_xcii533_test_residuals-71c58dac41e73d31)
+  Executable tests/experiment_xcii534_test_freeze_refusal.rs (target/debug/deps/experiment_xcii534_test_freeze_refusal-29e18c43d6fae16c)
+  Executable tests/experiment_xcii557_test_pooled_analysis.rs (target/debug/deps/experiment_xcii557_test_pooled_analysis-490cfb488eecd613)
+  Executable tests/failure_ir.rs (target/debug/deps/failure_ir-2bae4bb2dbc5477c)
+  Executable tests/fault_model.rs (target/debug/deps/fault_model-3008b70e7753d278)
+  Executable tests/go_adx_streams.rs (target/debug/deps/go_adx_streams-c3bac8044c211362)
+  Executable tests/holes.rs (target/debug/deps/holes-686b79cddd1fc15d)
+  Executable tests/issuance_gates.rs (target/debug/deps/issuance_gates-6d497cac0b0958eb)
+  Executable tests/live_adjudication.rs (target/debug/deps/live_adjudication-1306893c1140607f)
+  Executable tests/native.rs (target/debug/deps/native-8078143d569e415b)
+  Executable tests/native_bounded.rs (target/debug/deps/native_bounded-4b5f8c54fc0c1d0c)
+  Executable tests/native_semantics.rs (target/debug/deps/native_semantics-2b152f9a45b4af06)
+  Executable tests/obligations.rs (target/debug/deps/obligations-79e8ca4664c70261)
+  Executable tests/obstruction_relationships.rs (target/debug/deps/obstruction_relationships-b9738963512f2f50)
+  Executable tests/obstruction_witness.rs (target/debug/deps/obstruction_witness-f5149c53ac4c6bb2)
+  Executable tests/portability_scan.rs (target/debug/deps/portability_scan-5e08f724fcf20303)
+  Executable tests/provenance_dependency.rs (target/debug/deps/provenance_dependency-3d01fe64e72f5611)
+  Executable tests/provenance_independence.rs (target/debug/deps/provenance_independence-96bad13590d71e50)
+  Executable tests/provenance_span.rs (target/debug/deps/provenance_span-9a9a900b97681a9b)
+  Executable tests/range_engine.rs (target/debug/deps/range_engine-34960f251c69d0ba)
+  Executable tests/readme_release_identity.rs (target/debug/deps/readme_release_identity-aa2e408a0a3b818d)
+  Executable tests/receipt_lint.rs (target/debug/deps/receipt_lint-78bb3b57906ffa9b)
+  Executable tests/refcheck.rs (target/debug/deps/refcheck-9e60a5d09c159966)
+  Executable tests/refusals.rs (target/debug/deps/refusals-6e8eb45562f73632)
+  Executable tests/relational_ct.rs (target/debug/deps/relational_ct-9951f97596a96bbc)
+  Executable tests/required_relationships.rs (target/debug/deps/required_relationships-24d3a5106836ff89)
+  Executable tests/schedule_normalisation.rs (target/debug/deps/schedule_normalisation-aceea5e0d0c2c364)
+  Executable tests/sealed_bench.rs (target/debug/deps/sealed_bench-1f43221405bf90d5)
+  Executable tests/semantics.rs (target/debug/deps/semantics-4cc7dcf7edee9281)
+  Executable tests/spec_gate_controls.rs (target/debug/deps/spec_gate_controls-51fc672583e2c444)
+  Executable tests/state_transition.rs (target/debug/deps/state_transition-f198be0cef9714d0)
+  Executable tests/structure_dispatch.rs (target/debug/deps/structure_dispatch-19696e5d040b6340)
+  Executable tests/t111_118_3_tomont_routing.rs (target/debug/deps/t111_118_3_tomont_routing-7530dae959dcdcdf)
+  Executable tests/t11_116_20_scalar_calculus.rs (target/debug/deps/t11_116_20_scalar_calculus-87c5d11a14766f01)
+  Executable tests/t11_116_22_mont_calculus.rs (target/debug/deps/t11_116_22_mont_calculus-5e0a8f0d80a6c2e2)
+  Executable tests/t11_118_11_canonical_equivalence.rs (target/debug/deps/t11_118_11_canonical_equivalence-9b5bf38875374978)
+  Executable tests/t11_118_12_worker_scaling.rs (target/debug/deps/t11_118_12_worker_scaling-7a7946e882bc3e2c)
+  Executable tests/t11_118_13_width_parametric.rs (target/debug/deps/t11_118_13_width_parametric-9c0ff0a6ea05643e)
+  Executable tests/t11_118_16_construction_context.rs (target/debug/deps/t11_118_16_construction_context-cbf0bfa5874a1764)
+  Executable tests/t11_118_18_entrypoint_reachability.rs (target/debug/deps/t11_118_18_entrypoint_reachability-71be54238d41ff88)
+  Executable tests/t11_118_19_production_convergence.rs (target/debug/deps/t11_118_19_production_convergence-89d53e7c332ecb2b)
+  Executable tests/t11_118_20_cross_family_transfer.rs (target/debug/deps/t11_118_20_cross_family_transfer-49d190161b86374f)
+  Executable tests/t11_118_9_product_lattice_wiring.rs (target/debug/deps/t11_118_9_product_lattice_wiring-801e350a9916d408)
+  Executable tests/t11_120_8_pending_self_containment_repair.rs (target/debug/deps/t11_120_8_pending_self_containment_repair-06f06e193dc4e833)
+  Executable tests/t11_120_9_snapshot_provenance_invalidation.rs (target/debug/deps/t11_120_9_snapshot_provenance_invalidation-c1c743f61c2c330d)
+  Executable tests/t11_120_adversarial_path_matrix.rs (target/debug/deps/t11_120_adversarial_path_matrix-cf6e7bd93e7d6b20)
+  Executable tests/t11_120_dev_row_freeze_census.rs (target/debug/deps/t11_120_dev_row_freeze_census-384266057f2b189b)
+  Executable tests/t11_120_math_dependency_metrics.rs (target/debug/deps/t11_120_math_dependency_metrics-cec8e5b2fd99fa96)
+  Executable tests/t11_120_rehearsal_path_guard.rs (target/debug/deps/t11_120_rehearsal_path_guard-e797d2e8f131a36a)
+  Executable tests/t11_121_122_semantics_targets_plan.rs (target/debug/deps/t11_121_122_semantics_targets_plan-b02565f1969a1e57)
+  Executable tests/t11_123_memory_efficiency.rs (target/debug/deps/t11_123_memory_efficiency-d881b3f9033f7cd3)
+  Executable tests/t11_123_memory_efficiency_part2.rs (target/debug/deps/t11_123_memory_efficiency_part2-b2d1a59cf5fe3388)
+  Executable tests/t11_124_assumption_closure.rs (target/debug/deps/t11_124_assumption_closure-44a07503f154e0a7)
+  Executable tests/t11_124_certificate_families.rs (target/debug/deps/t11_124_certificate_families-6521e6e6ed12d730)
+  Executable tests/t11_124_memory_aware_planner.rs (target/debug/deps/t11_124_memory_aware_planner-da9dceb9d7d2332c)
+  Executable tests/t11_124_memory_reduction_ledger.rs (target/debug/deps/t11_124_memory_reduction_ledger-21fbd63f2ab860e0)
+  Executable tests/t11_124_memory_regression_gate.rs (target/debug/deps/t11_124_memory_regression_gate-68e8ed98629fc848)
+  Executable tests/t11_125_certificate_generalisation.rs (target/debug/deps/t11_125_certificate_generalisation-e8906cdf35ed594b)
+  Executable tests/t11_125_certificate_ir.rs (target/debug/deps/t11_125_certificate_ir-5dbe99a80efa9eb6)
+  Executable tests/t11_125_quotient_calculus.rs (target/debug/deps/t11_125_quotient_calculus-1c409efdf5d38ead)
+  Executable tests/t11_127_branch53_elimination.rs (target/debug/deps/t11_127_branch53_elimination-200b66990260abb7)
+  Executable tests/t11_127_construction_boundary.rs (target/debug/deps/t11_127_construction_boundary-5137e5d252ee4f54)
+  Executable tests/t11_127_instruction_corpus.rs (target/debug/deps/t11_127_instruction_corpus-f3e7d9b9dc0d959e)
+  Executable tests/t11_127_part2_liveness_amplification.rs (target/debug/deps/t11_127_part2_liveness_amplification-29f3e1acb6c53498)
+  Executable tests/t11_127_part2_obstruction_domains.rs (target/debug/deps/t11_127_part2_obstruction_domains-2cec6d217461a4a0)
+  Executable tests/t11_127_part2_propagation.rs (target/debug/deps/t11_127_part2_propagation-a4d4d4ec58978759)
+  Executable tests/t11_127_part2_select.rs (target/debug/deps/t11_127_part2_select-fbf91af349bb352c)
+  Executable tests/t11_127_progress_search.rs (target/debug/deps/t11_127_progress_search-93d3ebd2a3e335a5)
+  Executable tests/t11_127_proof_tree.rs (target/debug/deps/t11_127_proof_tree-ea4b5a3e505f102d)
+  Executable tests/t11_127_theory_exploration.rs (target/debug/deps/t11_127_theory_exploration-9da2fefbf8d09605)
+  Executable tests/t11_128_assurance_algebra.rs (target/debug/deps/t11_128_assurance_algebra-69b17a582c81b080)
+  Executable tests/t11_128_assurance_continuity.rs (target/debug/deps/t11_128_assurance_continuity-58111e65fe9edd1b)
+  Executable tests/t11_128_assurance_gate.rs (target/debug/deps/t11_128_assurance_gate-ed629292ec465737)
+  Executable tests/t11_128_assurance_stack.rs (target/debug/deps/t11_128_assurance_stack-5ab2289e79c3863e)
+  Executable tests/t11_128_doctrine_laws.rs (target/debug/deps/t11_128_doctrine_laws-9111d92c68b320b8)
+  Executable tests/t11_128_predicates.rs (target/debug/deps/t11_128_predicates-761dd2229b8f3a0d)
+  Executable tests/t11_128_projections.rs (target/debug/deps/t11_128_projections-dfd69df7ded1ba2d)
+  Executable tests/t11_128_refinement.rs (target/debug/deps/t11_128_refinement-40630de262591d57)
+  Executable tests/t11_129_ai_consumer.rs (target/debug/deps/t11_129_ai_consumer-4cb00833f16be89d)
+  Executable tests/t11_130_13_overhead_target.rs (target/debug/deps/t11_130_13_overhead_target-99186aa434c96ce0)
+  Executable tests/t11_130_14_estimator_signals.rs (target/debug/deps/t11_130_14_estimator_signals-49580b6d78a7c685)
+  Executable tests/t11_130_15_tree_themes_pty.rs (target/debug/deps/t11_130_15_tree_themes_pty-db5a4c2507687848)
+  Executable tests/t11_130_16_observability_hardening.rs (target/debug/deps/t11_130_16_observability_hardening-23fdbf069e1ee92d)
+  Executable tests/t11_130_observability.rs (target/debug/deps/t11_130_observability-4c64dae86681492c)
+  Executable tests/t11_131_0_1_inventory_foundation.rs (target/debug/deps/t11_131_0_1_inventory_foundation-fc80b0c95bb6fce8)
+  Executable tests/t11_131_2a_reference_api_core.rs (target/debug/deps/t11_131_2a_reference_api_core-646c98658c2b351c)
+  Executable tests/t11_131_2b_evidence_dimensions.rs (target/debug/deps/t11_131_2b_evidence_dimensions-28fe5e6a975ec4b0)
+  Executable tests/t11_131_3_measurement_tools.rs (target/debug/deps/t11_131_3_measurement_tools-b6f31da0ba7decf0)
+  Executable tests/t11_131_4_evidence_benchmark_tools.rs (target/debug/deps/t11_131_4_evidence_benchmark_tools-c60bd8a72e5c758c)
+  Executable tests/t11_131_5_governance_tools.rs (target/debug/deps/t11_131_5_governance_tools-b7908e3e2f1567ca)
+  Executable tests/t11_131_6a_corpus_sealed_tools.rs (target/debug/deps/t11_131_6a_corpus_sealed_tools-747cd0d35751af0e)
+  Executable tests/t11_131_6b_mutation_sealed_tools.rs (target/debug/deps/t11_131_6b_mutation_sealed_tools-34848721705c441d)
+  Executable tests/t11_131_6c_remaining_tools.rs (target/debug/deps/t11_131_6c_remaining_tools-e63ae7281bb5f83e)
+  Executable tests/t11_131_6d_dev_corpus_generators.rs (target/debug/deps/t11_131_6d_dev_corpus_generators-8009aa4bc000d2fc)
+  Executable tests/t11_131_6e_mutation_redteam_reserve.rs (target/debug/deps/t11_131_6e_mutation_redteam_reserve-376bc5cd67b009bf)
+  Executable tests/t11_131_6f_template_provenance_sealed_reports.rs (target/debug/deps/t11_131_6f_template_provenance_sealed_reports-a8493c9d0eb8734b)
+  Executable tests/t11_131_6g_sealed_clean_redteam.rs (target/debug/deps/t11_131_6g_sealed_clean_redteam-2b8a4b6f4d14ba1f)
+  Executable tests/t11_131_7a_arithmetic_experiment_tools.rs (target/debug/deps/t11_131_7a_arithmetic_experiment_tools-71af21295c4a8050)
+  Executable tests/t11_131_7b_report_benchmark_tools.rs (target/debug/deps/t11_131_7b_report_benchmark_tools-ed283b4ae729072f)
+  Executable tests/t11_131_7c_arithmetic_lattice_policy_tools.rs (target/debug/deps/t11_131_7c_arithmetic_lattice_policy_tools-f4ba7b6c725279ee)
+  Executable tests/t11_131_7d_cache_prediction_snapshot_report_tools.rs (target/debug/deps/t11_131_7d_cache_prediction_snapshot_report_tools-6e9eca15e6d892ea)
+  Executable tests/t11_131_7e_boundary_access_dev_prototypes.rs (target/debug/deps/t11_131_7e_boundary_access_dev_prototypes-5a252c95c66983ad)
+  Executable tests/t11_131_7f_experiments_batch.rs (target/debug/deps/t11_131_7f_experiments_batch-f37ad976aef15b21)
+  Executable tests/t11_131_7g_experiments_batch2.rs (target/debug/deps/t11_131_7g_experiments_batch2-714f57e10aa9515a)
+  Executable tests/t11_131_7h_experiments_batch3.rs (target/debug/deps/t11_131_7h_experiments_batch3-654c075f46c6c732)
+  Executable tests/t11_131_7i_specs_receipts_discovery_tools.rs (target/debug/deps/t11_131_7i_specs_receipts_discovery_tools-8c8ca586a287897f)
+  Executable tests/t11_131_8a_python_runtime_gate.rs (target/debug/deps/t11_131_8a_python_runtime_gate-6651161930a5f77b)
+  Executable tests/t11_131_8a_python_test_batch.rs (target/debug/deps/t11_131_8a_python_test_batch-88063e847da833fc)
+  Executable tests/t11_131_8b_python_test_batch.rs (target/debug/deps/t11_131_8b_python_test_batch-0c2463558c90d58a)
+  Executable tests/t11_131_8c_python_test_batch.rs (target/debug/deps/t11_131_8c_python_test_batch-58ddefe04219347f)
+  Executable tests/t11_131_8d_python_test_batch.rs (target/debug/deps/t11_131_8d_python_test_batch-636b9d22ec19809a)
+  Executable tests/t11_131_8e_python_test_batch.rs (target/debug/deps/t11_131_8e_python_test_batch-0e3de3734ed40ff3)
+  Executable tests/t11_131_8f_python_test_batch.rs (target/debug/deps/t11_131_8f_python_test_batch-ce7ceb5d5beaddd6)
+  Executable tests/t11_131_8g_python_test_batch.rs (target/debug/deps/t11_131_8g_python_test_batch-c45f598017ce3389)
+  Executable tests/t11_131_9_port_parity.rs (target/debug/deps/t11_131_9_port_parity-0bcd7574621e0fe1)
+  Executable tests/t11_132_1_oracle_parity.rs (target/debug/deps/t11_132_1_oracle_parity-719867e77fc5a564)
+  Executable tests/t11_132_4_port_acceptance.rs (target/debug/deps/t11_132_4_port_acceptance-425560f221f6b03c)
+  Executable tests/t11_132_5_python_independence.rs (target/debug/deps/t11_132_5_python_independence-135f8ea0398f0670)
+  Executable tests/t11_132_6_rust_quality.rs (target/debug/deps/t11_132_6_rust_quality-cf8226616cd3ba9a)
+  Executable tests/t11_133_10_cli_quality.rs (target/debug/deps/t11_133_10_cli_quality-8b30f6fbbc182ef1)
+  Executable tests/t11_133_1_cli_discovery.rs (target/debug/deps/t11_133_1_cli_discovery-327deb04503fa574)
+  Executable tests/t11_133_3_presentation_progress.rs (target/debug/deps/t11_133_3_presentation_progress-7859e57bffab522d)
+  Executable tests/t11_133_4_ai_contract.rs (target/debug/deps/t11_133_4_ai_contract-ef321b04d318631d)
+  Executable tests/t11_133_6_plan_estimator.rs (target/debug/deps/t11_133_6_plan_estimator-d5b4cfdd159b5077)
+  Executable tests/t11_133_7_obstruction_intelligence.rs (target/debug/deps/t11_133_7_obstruction_intelligence-28e5c62c0bdc461d)
+  Executable tests/t11_133_8_flight_recorder.rs (target/debug/deps/t11_133_8_flight_recorder-f79a6a1573e5965e)
+  Executable tests/t11_133_9_evidence_intelligence.rs (target/debug/deps/t11_133_9_evidence_intelligence-e57f299c4c3a06e9)
+  Executable tests/t11_134_11_critical_path_eta.rs (target/debug/deps/t11_134_11_critical_path_eta-de11d992efdc66eb)
+  Executable tests/t11_134_12_agent_usability.rs (target/debug/deps/t11_134_12_agent_usability-3ecb9b1db8b8a8af)
+  Executable tests/t11_134_13_cli_acceptance_audit.rs (target/debug/deps/t11_134_13_cli_acceptance_audit-7f41effc53a56782)
+  Executable tests/t11_134_14_branch_elim.rs (target/debug/deps/t11_134_14_branch_elim-5afc10ec6394a96d)
+  Executable tests/t11_134_14_branch_explain.rs (target/debug/deps/t11_134_14_branch_explain-11501a9f48cfdbd1)
+  Executable tests/t11_134_8_hardening_schema_lifecycle.rs (target/debug/deps/t11_134_8_hardening_schema_lifecycle-aece4465bdb06929)
+  Executable tests/t11_134_receipt_lint.rs (target/debug/deps/t11_134_receipt_lint-b83ddaaba39891a2)
+  Executable tests/t11_134_reuse_safety.rs (target/debug/deps/t11_134_reuse_safety-f9c75dfd92667999)
+  Executable tests/t11_136_14_decision_0036_audit.rs (target/debug/deps/t11_136_14_decision_0036_audit-d3193d0545fe449d)
+  Executable tests/t11_136_4_ots_snapshots.rs (target/debug/deps/t11_136_4_ots_snapshots-aa525c51d22e05fe)
+  Executable tests/t11_136_7_fixture_refresh.rs (target/debug/deps/t11_136_7_fixture_refresh-aac0727d976dc159)
+  Executable tests/t11_137_2_carry_s36_contradiction.rs (target/debug/deps/t11_137_2_carry_s36_contradiction-c07450be3817da30)
+  Executable tests/t11_137_2_carry_s36_simulation.rs (target/debug/deps/t11_137_2_carry_s36_simulation-7f1822b83a3a5a76)
+  Executable tests/t11_137_2_modular_closure_solve.rs (target/debug/deps/t11_137_2_modular_closure_solve-db5ce1a0a1d29f0a)
+  Executable tests/t11_137_2_plan_only_output_write_gate.rs (target/debug/deps/t11_137_2_plan_only_output_write_gate-dd737b4a883b8891)
+  Executable tests/t11_137_2_synthetic_bounds.rs (target/debug/deps/t11_137_2_synthetic_bounds-df1698dba53239b9)
+  Executable tests/t11_138_conflict_generalisation.rs (target/debug/deps/t11_138_conflict_generalisation-06daa49448c778d0)
+  Executable tests/t11_138_implication_rows.rs (target/debug/deps/t11_138_implication_rows-82d847c493263159)
+  Executable tests/t11_138_mask_semantics.rs (target/debug/deps/t11_138_mask_semantics-3bb359ae190900aa)
+  Executable tests/t11_138_paired_carry_inference.rs (target/debug/deps/t11_138_paired_carry_inference-afa6c8afe060cacb)
+  Executable tests/t11_138_private_x86_fixtures.rs (target/debug/deps/t11_138_private_x86_fixtures-40e9f411082ae928)
+  Executable tests/t11_138_propagation_fallback_linear_close.rs (target/debug/deps/t11_138_propagation_fallback_linear_close-e4d670a204b99710)
+  Executable tests/t11_138_wc_caps_lookahead_pairs.rs (target/debug/deps/t11_138_wc_caps_lookahead_pairs-def3cac51bd43677)
+  Executable tests/t11_138_word_congruence.rs (target/debug/deps/t11_138_word_congruence-a045fdde908f8a54)
+  Executable tests/t11_139_admission_lifecycle.rs (target/debug/deps/t11_139_admission_lifecycle-cb8663152ac024b9)
+  Executable tests/todo_inventory.rs (target/debug/deps/todo_inventory-1a4777cea8ae7a92)
+  Executable tests/todo_triage.rs (target/debug/deps/todo_triage-db24353ef399fbc0)
+  Executable tests/toolchains_lock.rs (target/debug/deps/toolchains_lock-8da3e3b636cbb74e)
+  Executable tests/tools.rs (target/debug/deps/tools-b2e94dc6b9ae053e)
+  Executable tests/tools_arith_derive.rs (target/debug/deps/tools_arith_derive-38d0b0cd78791331)
+  Executable tests/tools_attempt.rs (target/debug/deps/tools_attempt-e3acb8140e151ca6)
+  Executable tests/tools_derive.rs (target/debug/deps/tools_derive-37cf95a84d1cc9ea)
+  Executable tests/tools_disasm.rs (target/debug/deps/tools_disasm-3764857acc14c520)
+  Executable tests/tools_emit.rs (target/debug/deps/tools_emit-3ab26a6094260647)
+  Executable tests/tools_fcdist.rs (target/debug/deps/tools_fcdist-3ad44a969de3dcff)
+  Executable tests/tools_freeze.rs (target/debug/deps/tools_freeze-00bce93dc99cf981)
+  Executable tests/tools_guard.rs (target/debug/deps/tools_guard-741fd8176999ba06)
+  Executable tests/tools_patch_wrapper.rs (target/debug/deps/tools_patch_wrapper-8785d50221a14ef5)
+  Executable tests/tools_receipt.rs (target/debug/deps/tools_receipt-4d5bf63c59114d9e)
+  Executable tests/tools_trace_conformance.rs (target/debug/deps/tools_trace_conformance-550ac28275b4280e)
+  Executable tests/trust_cutset.rs (target/debug/deps/trust_cutset-16b15184eb928a6e)
+  Executable tests/withholding_protocol.rs (target/debug/deps/withholding_protocol-12bb7dad4b6e6f56)
+  Executable tests/write_through.rs (target/debug/deps/write_through-4772cc9d70d2130b)
+  Executable tests/xcii133_exit_mapping.rs (target/debug/deps/xcii133_exit_mapping-87fbabb238427ab2)
+  Executable tests/xcii174_inverse.rs (target/debug/deps/xcii174_inverse-cecb5b741339d6f0)
+  Executable tests/xcii175_remainder.rs (target/debug/deps/xcii175_remainder-73dbd3b1d2746145)
+  Executable tests/xcii176_symbolic_weights.rs (target/debug/deps/xcii176_symbolic_weights-97a559e1ce0f904e)
+  Executable tests/xcii177_basis_justification.rs (target/debug/deps/xcii177_basis_justification-93883670c0dfb098)
+  Executable tests/xcii178_apply_decomposition.rs (target/debug/deps/xcii178_apply_decomposition-0e905ea4b5a2e5bd)
+  Executable tests/xcii179_monomials_w.rs (target/debug/deps/xcii179_monomials_w-15cdf81a1ba1a932)
+  Executable tests/xcii180_wired_invariant.rs (target/debug/deps/xcii180_wired_invariant-3d7e950d73d676b1)
+  Executable tests/xcii181_exit_transport.rs (target/debug/deps/xcii181_exit_transport-47ed293a0e1d3bdc)
+  Executable tests/xcii182_observation_identity.rs (target/debug/deps/xcii182_observation_identity-b0d1b9b67acfe602)
+  Executable tests/xcii183_solver_completeness.rs (target/debug/deps/xcii183_solver_completeness-70534280433d74a4)
+  Executable tests/xcii184_representation.rs (target/debug/deps/xcii184_representation-ff1c98dbbcbfc2cc)
+  Executable tests/xcii185_inner_premises.rs (target/debug/deps/xcii185_inner_premises-1ec70255d2f16574)
+  Executable tests/xcii186_cost_model.rs (target/debug/deps/xcii186_cost_model-09956fede7e98fff)
+  Executable tests/xcii187_ablation.rs (target/debug/deps/xcii187_ablation-a36981baa0f1dd7c)
+  Executable tests/xcii190_nonoverlap.rs (target/debug/deps/xcii190_nonoverlap-1bf8c62f8c40fcf0)
+  Executable tests/xcii192_coarsening.rs (target/debug/deps/xcii192_coarsening-d4395422ddd6ad19)
+  Executable tests/xcii193_signature_bank.rs (target/debug/deps/xcii193_signature_bank-401884990566d403)
+  Executable tests/xcii194_destination.rs (target/debug/deps/xcii194_destination-69c593755ebb1c75)
+  Executable tests/xcii195_configs.rs (target/debug/deps/xcii195_configs-39d1d52d004db728)
+  Executable tests/xcii196_egraph_transport.rs (target/debug/deps/xcii196_egraph_transport-0c038e6a9b167e60)
+  Executable tests/xcii197_history.rs (target/debug/deps/xcii197_history-ef61750f5a26559c)
+  Executable tests/xcii199_inner_witness.rs (target/debug/deps/xcii199_inner_witness-24e5a0031d5d4d06)
+  Executable tests/xcii200_stability.rs (target/debug/deps/xcii200_stability-6260bcacc4e02cb1)
+  Executable tests/xcii203_keep_step.rs (target/debug/deps/xcii203_keep_step-271a827dbb552f0f)
+  Executable tests/xcii204_pointwise.rs (target/debug/deps/xcii204_pointwise-dafde290ef73d0ba)
+  Executable tests/xcii205_pointwise_run.rs (target/debug/deps/xcii205_pointwise_run-9eff5982a5e3e8f6)
+  Executable tests/xcii206_confirm.rs (target/debug/deps/xcii206_confirm-1164be192e7d1dac)
+  Executable tests/xcii207_carriers.rs (target/debug/deps/xcii207_carriers-acd86105eebab7fe)
+  Executable tests/xcii208_normal_form.rs (target/debug/deps/xcii208_normal_form-82729680121639f5)
+  Executable tests/xcii209_bridge.rs (target/debug/deps/xcii209_bridge-68096eb6f5113bb4)
+  Executable tests/xcii210_body.rs (target/debug/deps/xcii210_body-e1520fbdd53a8ef3)
+  Executable tests/xcii211_pointers.rs (target/debug/deps/xcii211_pointers-be877102d6f20ea7)
+  Executable tests/xcii212_wiring.rs (target/debug/deps/xcii212_wiring-ad34fd755474ff45)
+  Executable tests/xcii213_body_conjuncts.rs (target/debug/deps/xcii213_body_conjuncts-e1ece1b49f7d13a7)
+  Executable tests/xcii214_body_stepper.rs (target/debug/deps/xcii214_body_stepper-623dcfc33c947c71)
+  Executable tests/xcii216_construction.rs (target/debug/deps/xcii216_construction-a4dbcfc8099a7954)
+  Executable tests/xcii217_ablation_deconfounded.rs (target/debug/deps/xcii217_ablation_deconfounded-62289c9f39273a43)
+  Executable tests/xcii218_sealed_targets.rs (target/debug/deps/xcii218_sealed_targets-04beeb1eda6afa10)
+  Executable tests/xcii219_fail_open.rs (target/debug/deps/xcii219_fail_open-80c0bf521ac88052)
+  Executable tests/xcii219_solver_claim.rs (target/debug/deps/xcii219_solver_claim-deda276491ed2f69)
+  Executable tests/xcii220_accumulator.rs (target/debug/deps/xcii220_accumulator-0a74834ca59184a3)
+  Executable tests/xcii221_reindex.rs (target/debug/deps/xcii221_reindex-11168763bbd30fd1)
+  Executable tests/xcii222_accumulator_algebra.rs (target/debug/deps/xcii222_accumulator_algebra-f877559ee53e68cf)
+  Executable tests/xcii223_identity.rs (target/debug/deps/xcii223_identity-a1871673770eeb1e)
+  Executable tests/xcii224_ensures.rs (target/debug/deps/xcii224_ensures-90fd0a94a65c81cc)
+  Executable tests/xcii226_p3_observed.rs (target/debug/deps/xcii226_p3_observed-bda4181f53048022)
+  Executable tests/xcii227_strata.rs (target/debug/deps/xcii227_strata-793ac2fb2cf69a93)
+  Executable tests/xcii228_sealed_freeze.rs (target/debug/deps/xcii228_sealed_freeze-0ec1671306c9ab2c)
+  Executable tests/xcii229_accumulator_certificate.rs (target/debug/deps/xcii229_accumulator_certificate-819378ef6fc0730f)
+  Executable tests/xcii230_selector_invariance.rs (target/debug/deps/xcii230_selector_invariance-9a753197328f89d5)
+  Executable tests/xcii231_ablation_aligned.rs (target/debug/deps/xcii231_ablation_aligned-d66e3aa90e27c686)
+  Executable tests/xcii232_lint_gate.rs (target/debug/deps/xcii232_lint_gate-397a3644b7d525d8)
+  Executable tests/xcii233_forensics.rs (target/debug/deps/xcii233_forensics-7f6ac7b6328d7eb5)
+  Executable tests/xcii236_strict_controls.rs (target/debug/deps/xcii236_strict_controls-44b4f0b77a012da0)
+  Executable tests/xcii237_last_two.rs (target/debug/deps/xcii237_last_two-cf5e3c3d65d6ec29)
+  Executable tests/xcii238_last_two_keepstep.rs (target/debug/deps/xcii238_last_two_keepstep-9601146b6b508cc2)
+  Executable tests/xcii239_close.rs (target/debug/deps/xcii239_close-64e8534a6eb7a49a)
+  Executable tests/xcii242_prologue_link.rs (target/debug/deps/xcii242_prologue_link-2351d868e05f3bf5)
+  Executable tests/xcii243_pointers.rs (target/debug/deps/xcii243_pointers-85322022c3c6019c)
+  Executable tests/xcii245_zero_trip.rs (target/debug/deps/xcii245_zero_trip-e7a51b62ae4d0448)
+  Executable tests/xcii248_frf_transfer.rs (target/debug/deps/xcii248_frf_transfer-a4475b506d30ec67)
+  Executable tests/xcii249_ghost_reciprocal.rs (target/debug/deps/xcii249_ghost_reciprocal-1e1d5cc9fad46a08)
+  Executable tests/xcii250_pilot_endpoint.rs (target/debug/deps/xcii250_pilot_endpoint-1ae43f62180a3683)
+  Executable tests/xcii251_madd_fence.rs (target/debug/deps/xcii251_madd_fence-976c5c15b6b64ae2)
+  Executable tests/xcii253_x86_madd_decode.rs (target/debug/deps/xcii253_x86_madd_decode-2f082439fd30edd4)
+  Executable tests/xcii254_accum_standalone.rs (target/debug/deps/xcii254_accum_standalone-3f26556c0826225c)
+  Executable tests/xcii259_semantic_ordering.rs (target/debug/deps/xcii259_semantic_ordering-1db3a10a6ee23860)
+  Executable tests/xcii260_write_set.rs (target/debug/deps/xcii260_write_set-902990c71f75269f)
+  Executable tests/xcii263_generic_strict.rs (target/debug/deps/xcii263_generic_strict-3a16078728ed2bf7)
+  Executable tests/xcii264_accum_general.rs (target/debug/deps/xcii264_accum_general-9e31696d2c6e76b6)
+  Executable tests/xcii266_fail_closed_effects.rs (target/debug/deps/xcii266_fail_closed_effects-089710853ed1d97c)
+  Executable tests/xcii268_fences.rs (target/debug/deps/xcii268_fences-c52ac0bf244678c4)
+  Executable tests/xcii271_external_spec.rs (target/debug/deps/xcii271_external_spec-0edee04be5641368)
+  Executable tests/xcii272_object_driven.rs (target/debug/deps/xcii272_object_driven-80377370676a96f6)
+  Executable tests/xcii274_object_driven_x86.rs (target/debug/deps/xcii274_object_driven_x86-70b8c0bff12b24aa)
+  Executable tests/xcii283_renaming.rs (target/debug/deps/xcii283_renaming-14d61bd066c89aaf)
+  Executable tests/xcii286_accum_provenance.rs (target/debug/deps/xcii286_accum_provenance-c9f972bd5748ba28)
+  Executable tests/xcii30_identity.rs (target/debug/deps/xcii30_identity-595cc091da8d2415)
+  Executable tests/xcii364_branch_resolution.rs (target/debug/deps/xcii364_branch_resolution-5f3d6f8501c11550)
+  Executable tests/xcii364_mont_discovery.rs (target/debug/deps/xcii364_mont_discovery-ae4e8d3504ac7da4)
+  Executable tests/xcii364_x86_madd_zero_trip.rs (target/debug/deps/xcii364_x86_madd_zero_trip-17e823bdfb5e4f2a)
+  Executable tests/xcii424_inner_addend.rs (target/debug/deps/xcii424_inner_addend-7db62662e337ee85)
+  Executable tests/xcii582_dev_object_root.rs (target/debug/deps/xcii582_dev_object_root-783a97b1cbf9fb4a)
+  Executable tests/xcii596_windows_entry.rs (target/debug/deps/xcii596_windows_entry-13e81f0469748285)
+  Executable tests/xcii627_refinement.rs (target/debug/deps/xcii627_refinement-1e84e5f5b8c578b2)
+  Executable tests/xcii667_demont_p384.rs (target/debug/deps/xcii667_demont_p384-25383c4e3667e20f)
+  Executable tests/xcii713_carry_bound_canonical.rs (target/debug/deps/xcii713_carry_bound_canonical-47870ddfd2053c21)
+  Executable tests/xcii99_windows_region.rs (target/debug/deps/xcii99_windows_region-e31c807fb50c936d)
+cap.sh: group=3642373 rc=0 sampled_group_peak_rss_kb=6608780 max_process_vmhwm_kb=6549704 elapsed_s=286.229
