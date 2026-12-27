@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=7 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_cmul_quotient_transfer_p384_p521_measurements/cmul_p384_alt_emitted.tactic sha256=3c45b3682e9e17ba238d7de0517f9d6a3b5eccfee8a216b524dc7b4c13c309ee bytes=496710
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_34/p384_alt_attempt2/tactic.fed sha256=3c45b3682e9e17ba238d7de0517f9d6a3b5eccfee8a216b524dc7b4c13c309ee
+=== capture exit rc=0 ===
+Stepping to state s62
+CPU time (user): 0.017326
+Stepping to state s63
+CPU time (user): 0.023773
+Stepping to state s64
+CPU time (user): 0.018083
+ANSWER_EXCEPTION: Failure("CMR_REAL: cannot force residual quotient atoms count=9 bad=[&(bitval carry_s63) coeff=-39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(bitval carry_s51) coeff=18446744073709551616; &(bitval carry_s45) coeff=39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(val (word_neg (word_neg (word (bitval carry_s35))))) coeff=-6277101735386680763835789423207666416102355444464034512896; &(bitval carry_s35) coeff=6277101735386680763835789423207666416102355444464034512896; &(bitval carry_s30) coeff=6277101736848182401166692341332123086322820870600132657152; &(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,1))) coeff=340282366920938463481821351505477763071; &(val (word_ushr (word_not (word_neg (word (bitval carry_s45)))) 32)) coeff=-79228162514264337589248983040; &(val (word_ushr (word_not (word_neg (word (bitval carry_s45)))) 1)) coeff=36893488147419103230] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3), &(val a_4), &(val a_5)] rows=36")
+===TACTIC EXCEPTION===
+Failure("CMR_REAL: cannot force residual quotient atoms count=9 bad=[&(bitval carry_s63) coeff=-39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(bitval carry_s51) coeff=18446744073709551616; &(bitval carry_s45) coeff=39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(val (word_neg (word_neg (word (bitval carry_s35))))) coeff=-6277101735386680763835789423207666416102355444464034512896; &(bitval carry_s35) coeff=6277101735386680763835789423207666416102355444464034512896; &(bitval carry_s30) coeff=6277101736848182401166692341332123086322820870600132657152; &(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,1))) coeff=340282366920938463481821351505477763071; &(val (word_ushr (word_not (word_neg (word (bitval carry_s45)))) 32)) coeff=-79228162514264337589248983040; &(val (word_ushr (word_not (word_neg (word (bitval carry_s45)))) 1)) coeff=36893488147419103230] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3), &(val a_4), &(val a_5)] rows=36")
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z c x a pc.
+     nonoverlapping (word pc,227) (z,8 * 6)
+     ==> ensures x86
+         (\s.
+              bytes_loaded s (word pc) (BUTLAST bignum_cmul_p384_alt_tmc) /\
+              read RIP s = word (pc + 2) /\
+              C_ARGUMENTS [z; c; x] s /\
+              bignum_from_memory (x,6) s = a)
+         (\s.
+              read RIP s = word (pc + 224) /\
+              (a < p_384
+               ==> bignum_from_memory (z,6) s = (val c * a) MOD p_384))
+         (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11; R12] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 6)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===
+cap.sh: group=3360783 rc=0 sampled_group_peak_rss_kb=372356 max_process_vmhwm_kb=372356 elapsed_s=57.764
+cap.sh: group=3358343 rc=0 sampled_group_peak_rss_kb=465584 max_process_vmhwm_kb=442452 elapsed_s=71.124

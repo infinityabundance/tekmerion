@@ -1,0 +1,8 @@
+               total        used        free      shared  buff/cache   available
+Mem:             125         119           2           1           5           6
+Swap:            125         125           0
+               total        used        free      shared  buff/cache   available
+Mem:       131564140   125008728     2827248     1477492     5491696     6555412
+Swap:      131563516   131563032         484
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p1  1.3T  1.1T  138G  90% /mnt/1tb_kingston

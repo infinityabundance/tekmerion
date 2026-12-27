@@ -1,0 +1,10 @@
+cap.sh: preflight memory available_gb=6 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_cmul_quotient_transfer_p384_p521_measurements/cmul_p384_alt_emitted.tactic sha256=3c45b3682e9e17ba238d7de0517f9d6a3b5eccfee8a216b524dc7b4c13c309ee bytes=496710
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_34/p384_alt/tactic.fed sha256=3c45b3682e9e17ba238d7de0517f9d6a3b5eccfee8a216b524dc7b4c13c309ee
+COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: REFUSE: available=5G (5242880 kB) < 3x requested cap (2097152 kB; need 6291456 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=5 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=refuse override=0
+cap.sh: group=3356598 rc=1 sampled_group_peak_rss_kb=66432 max_process_vmhwm_kb=43316 elapsed_s=2.041

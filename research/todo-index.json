@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 118,
-    "archive": 1612,
+    "active": 117,
+    "archive": 1613,
     "blocked": 100,
-    "done": 1612,
+    "done": 1613,
     "in_progress": 223,
-    "open": 2073,
+    "open": 2072,
     "open_backlog": 1955,
-    "todo": 1750,
+    "todo": 1749,
     "total": 3685
   },
   "duplicate_ids": [
@@ -14208,16 +14208,18 @@
       "title": "(P0) Immutable sealed preregistration for `x86.bignum_tomont_p384`.** Pin to clean final commit + freeze `4d3458d8`; stop for owner authorisation; exact spend command reported;..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.34",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_cmul_quotient_transfer_p384_p521.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Quotient-inference transfer on frozen engine.** Run `x86.bignum_cmul_p384_alt` and `x86.bignum_cmul_p521_alt` once each on freeze `4d3458d8`, no edits; report verdict or re..."
     },
     {

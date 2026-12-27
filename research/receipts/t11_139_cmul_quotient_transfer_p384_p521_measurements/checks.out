@@ -1,0 +1,8 @@
+== receipt_lint research/receipts ==
+receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+== todo_lint --root . ==
+todo_lint: OK TODO.md=99013 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+== todo_index --root . --check ==
+todo_index: OK
+== files over 8388608 bytes (count) ==
+0

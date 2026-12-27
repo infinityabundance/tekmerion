@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.34 quotient-inference transfer on the frozen engine for
+`x86.bignum_cmul_p384_alt` and `x86.bignum_cmul_p521_alt` (2026-12-27; receipt
+`research/receipts/t11_139_cmul_quotient_transfer_p384_p521.md`): on freeze
+`4d3458d8` with the release `emit_x86` (`2a6a5706…`) and no engine edits, each
+public development row was emitted once (`p384_alt` 496,710 B `3c45b368…`;
+`p521_alt` 496,716 B `5c0507e7…`) and captured once under the largest
+preflight-compliant 2 GiB cap (no cap fire; outer peaks 465,584 KiB and
+465,488 KiB). Both tactics completed and refused the original goal with
+`CMR_REAL: cannot force residual quotient atoms count=9` (row counts 36 and 39;
+exact refusal dumps saved), so the quotient-error route does not close these
+rows and both remain `unsupported` development rows. A first `p384_alt` capture
+attempt was refused by a nested compile-stage preflight at 5 GiB available and a
+labelled second attempt at the same 2 GiB cap completed after memory rose to
+7 GiB (no override). Freeze `4d3458d8`, engine binaries and tracked sources are
+unchanged; no coverage, admission, ledger or refreeze change; no protected
+access or spend.
+
 T11.139.33 fresh immutable sealed preregistration for `x86.bignum_tomont_p384`
 (2026-12-27; receipt `research/receipts/t11_139_final_preregistration.md`): new
 `research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_final_engine.json`

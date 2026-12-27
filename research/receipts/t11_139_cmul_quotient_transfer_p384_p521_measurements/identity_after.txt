@@ -1,0 +1,11 @@
+Sun 27 Dec 16:44:02 UTC 2026
+b108eec5bd79c60d3e92818ed66e5c8232942f52
+staging
+4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea  research/sealed/frozen.json
+2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163  target/release/emit_x86
+d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f  target/release/emit
+dd7221877942cb76d5781494be0ea8541642260cdfff5ea14d184ec7f7127452  target/debug/emit_x86
+28d63a883328d07b2da97b4a7e931a116d0564ab0d664481cbb8f5612044ef17  tools/bridge_cmul.ml
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_cmul_quotient_transfer_p384_p521_measurements/
