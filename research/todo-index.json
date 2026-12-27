@@ -14313,7 +14313,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Real-cap rehearsal, attestation finalisation and guarded protected attempt.** Wait for compliant memory (>=60GB; 16G/8G caps), rerun `x86.bignum_tomont_p384_alt` rehearsal,..."
+      "title": "(P0) Real-cap rehearsal, attestation finalisation and guarded protected attempt.** After host restart: (1) confirm >=60 GiB available (currently 23 GiB, last boot 2026-12-19); (..."
     },
     {
       "acceptance_present": false,
