@@ -7,6 +7,23 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.33 fresh immutable sealed preregistration for `x86.bignum_tomont_p384`
+(2026-12-27; receipt `research/receipts/t11_139_final_preregistration.md`): new
+`research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_final_engine.json`
+(40,096 B, SHA-256 `995cb4a8…`, schema `tekmerion.preregistration.v1`,
+`status=awaiting_owner_authorization`) pins the protected target to clean HEAD
+`e6f19805` (freeze `4d3458d8` last written at `feacad10`; native
+`freeze_sealed_engine --verify` `verify=ok` before and after) and the 19-source
+closure `ff05e56c…`, with release emitter, bridge, adjudicator, capture driver,
+image, caps (16G heavy, 8G preflight), timeouts (900 s kernel/emission, 1200 s
+outer, 600 s preflight), attempt budget 1, expected `CheckedVerdict` (`hyp=0
+frees=0 mask=[1, 2, 3]`) and the exact owner-facing native pipeline. Both
+withdrawn-unspent predecessors are preserved byte-identically. The T11.139.32
+rehearsal passed the native stages on the permitted `x86.bignum_tomont_p384_alt`
+at the host-compliant 2G diagnostic; the real 16G rehearsal remains blocked at
+8 GiB available (48 GiB required). No protected target was accessed, probed or
+spent; no engine/freeze edit.
+
 T11.139.32 sealed-pipeline rehearsal on the permitted development/admitted target
 `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` (2026-12-27; receipt
 `research/receipts/t11_139_sealed_pipeline_rehearsal.md`): a native-only
