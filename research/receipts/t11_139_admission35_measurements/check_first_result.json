@@ -1,0 +1,227 @@
+{
+ "admitted": 0,
+ "applied": false,
+ "cap": "16G",
+ "free_text": "               total        used        free      shared  buff/cache   available\nMem:             125          30          26           3          71          95\nSwap:            125           0         125\n",
+ "refused": 3,
+ "results": [
+  {
+   "admitted": false,
+   "arch": "x86",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256_alt.o",
+    "object_sha256": "de30230399f3c54af33535b1ef418e012698f6b722116a9aa99f9eee78d6a453",
+    "staged_new_row": true
+   },
+   "emitter": {
+    "answer_sha256": "e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=forward-mont",
+     "ROUTE_REASON reason=forward-mont-x86 limbs=4 last=167",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351",
+     "ROUTE_SELECTION basis=conclusion class=forward-mont",
+     "ROUTE_REASON reason=forward-mont-x86 limbs=4 last=167",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=86 total=351"
+    ],
+    "solver_label": "solver-assisted"
+   },
+   "existing_admission": {
+    "passed": true,
+    "problems": []
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "c76ee75b2b3ab43ed008ef2ece1ae6cafb46d615d04fb46c7784d473ef720e51",
+    "freshly_derived_sha256": "4826f38c0159cdbd81d685ff01dd018399004e210f6d5a8c67caf2327d32beff",
+    "matches": false,
+    "recorded_sha256": "",
+    "staged_new_row": true,
+    "statement_file_sha256": "42cb5b87492b8bcb5ada896989f02ab8091bbf6b8f7b1ae6d24a294c137ad5b6",
+    "statement_source": ".bench/problems.json#x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_139_admission35/check/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_tomont_p256_alt.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "4826f38c0159cdbd81d685ff01dd018399004e210f6d5a8c67caf2327d32beff",
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "de30230399f3c54af33535b1ef418e012698f6b722116a9aa99f9eee78d6a453",
+    "theorem": "BIGNUM_TOMONT_P256_ALT_CORRECT",
+    "transcript_sha256": "98963aec75d013f5a14d1203cce5cce8285cf863bef348c7d1561320684e4bf5",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "admission-lifecycle:duplicate object key \"t11_139_extension\""
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 3170,
+    "query_symbol_count": 40,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 3743
+   },
+   "task": "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+   "theorem": "BIGNUM_TOMONT_P256_ALT_CORRECT"
+  },
+  {
+   "admitted": false,
+   "arch": "x86",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/x86/p256/bignum_cmul_p256.o",
+    "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+    "staged_new_row": true
+   },
+   "emitter": {
+    "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+     "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351",
+     "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+     "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351"
+    ],
+    "solver_label": "solver-assisted"
+   },
+   "existing_admission": {
+    "passed": true,
+    "problems": []
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "9547e641e106f118e2cb7b7dd5756494389dd1000af920be3a028c738e77d9e3",
+    "freshly_derived_sha256": "36755b4ea90d6c4445b6ee5e04573ccce53b8df016feea7ade1ca296e8362ac4",
+    "matches": false,
+    "recorded_sha256": "",
+    "staged_new_row": true,
+    "statement_file_sha256": "bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b",
+    "statement_source": ".bench/problems.json#x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_139_admission35/check/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_cmul_p256.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "36755b4ea90d6c4445b6ee5e04573ccce53b8df016feea7ade1ca296e8362ac4",
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+    "theorem": "BIGNUM_CMUL_P256_CORRECT",
+    "transcript_sha256": "ffc1558a2c234cad0c35146b14f8d43438099df7519bd431503de05ebe006908",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "admission-lifecycle:duplicate object key \"t11_139_extension\""
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 2058,
+    "query_symbol_count": 37,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 2563
+   },
+   "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+   "theorem": "BIGNUM_CMUL_P256_CORRECT"
+  },
+  {
+   "admitted": false,
+   "arch": "x86",
+   "artifact": {
+    "object_path": ".bench/s2n-bignum/x86/p256/bignum_cmul_p256_alt.o",
+    "object_sha256": "b8ea891ec88908362f7b25a552a4ee75c7e592dd4c7768fd37c460d8b934a86d",
+    "staged_new_row": true
+   },
+   "emitter": {
+    "answer_sha256": "145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55",
+    "deterministic_reproduction": true,
+    "frozen_release": true,
+    "route_lines": [
+     "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+     "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=53",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351",
+     "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+     "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=53",
+     "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351"
+    ],
+    "solver_label": "solver-assisted"
+   },
+   "existing_admission": {
+    "passed": true,
+    "problems": []
+   },
+   "expected_statement": {
+    "derivation_transcript_sha256": "794dfd3160e124c1364dc3727712989a9acaee08262fb41d3037cd7a6de2f3de",
+    "freshly_derived_sha256": "5c758dfddb2b0866dc4e8dbce40fd13eb903f8b10a0c8279c18310c8e32ad70d",
+    "matches": false,
+    "recorded_sha256": "",
+    "staged_new_row": true,
+    "statement_file_sha256": "8430a86d373d0c1685e43619459840a1f3b3e6bb00b0f0cb5f8aa6bb23d6afcf",
+    "statement_source": ".bench/problems.json#x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.query"
+   },
+   "kernel_proof": {
+    "answer_sha256": "145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55",
+    "capture_rc": 0,
+    "capture_workdir": ".bench/t11_139_admission35/check/x86__bignum_cmul_p256_alt__BIGNUM_CMUL_P256_ALT_CORRECT/capture",
+    "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_cmul_p256_alt.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+    "conclusion_sha256": "5c758dfddb2b0866dc4e8dbce40fd13eb903f8b10a0c8279c18310c8e32ad70d",
+    "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+    "frees": "0",
+    "hyp": "0",
+    "mask": "1,2,3",
+    "object_sha256": "b8ea891ec88908362f7b25a552a4ee75c7e592dd4c7768fd37c460d8b934a86d",
+    "theorem": "BIGNUM_CMUL_P256_ALT_CORRECT",
+    "transcript_sha256": "919f63573fed1fe9a8eb9f152ca25a50c449107d02ee94a85471fb5a6239870b",
+    "verdict_status": "checked"
+   },
+   "provenance": {
+    "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+    "human_proof_consulted": false,
+    "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+    "proof_consultations_lines": 0,
+    "token_lcs_measured": false
+   },
+   "reasons": [
+    "admission-lifecycle:duplicate object key \"t11_139_extension\""
+   ],
+   "schema": "tekmerion.sanctioned-admission-record/v1",
+   "self_containment": {
+    "defined_in_answer_count": 2058,
+    "query_symbol_count": 37,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 2563
+   },
+   "task": "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
+   "theorem": "BIGNUM_CMUL_P256_ALT_CORRECT"
+  }
+ ],
+ "schema": "tekmerion.sanctioned-admission-transaction/v1",
+ "timeout_s": 900
+}

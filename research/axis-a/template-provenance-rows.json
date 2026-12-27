@@ -338,22 +338,22 @@
     ]
   },
   "counts": {
-    "accepted_rows": 283,
+    "accepted_rows": 286,
     "rows_by_construction_lock_relation": {
-      "post-lock": 7,
+      "post-lock": 10,
       "pre-lock": 276
     },
     "rows_by_origin_resolution": {
       "classified-from-construction-receipt": 171,
       "matched-template": 110,
-      "unresolved": 2
+      "unresolved": 5
     },
     "rows_by_row_construction_exposure_class": {
       "development-exposed": 120,
-      "unknown": 163
+      "unknown": 166
     },
     "rows_by_self_contained_status": {
-      "self_contained": 250,
+      "self_contained": 253,
       "unbound": 33
     },
     "rows_by_template_origin_exposure_class": {
@@ -368,14 +368,14 @@
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
       "pre-lock-unknown": 165,
-      "unknown-needs-review": 2
+      "unknown-needs-review": 5
     },
     "rows_with_template_match": 110,
-    "rows_without_template_match": 173,
+    "rows_without_template_match": 176,
     "rows_without_template_match_by_origin_exposure": {
       "consulted-proof-derived": 24,
       "pre-lock-unknown": 147,
-      "unknown-needs-review": 2
+      "unknown-needs-review": 5
     },
     "templates_with_accepted_rows": 71
   },
@@ -9289,6 +9289,92 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/answer.fed",
+      "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+      "arch": "x86",
+      "base": "bignum_cmul_p256",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
+      "family": "p256",
+      "independently_constructed_claim": false,
+      "op": "cmul",
+      "origin_classification": {
+        "build_date": "2026-12-26",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "post-lock",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_CMUL_P256_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/x86__bignum_cmul_p256_alt__BIGNUM_CMUL_P256_ALT_CORRECT/answer.fed",
+      "answer_sha256": "145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55",
+      "arch": "x86",
+      "base": "bignum_cmul_p256_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json",
+      "family": "p256_alt",
+      "independently_constructed_claim": false,
+      "op": "cmul",
+      "origin_classification": {
+        "build_date": "2026-12-26",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "post-lock",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_CMUL_P256_ALT_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_copy__BIGNUM_COPY_CORRECT/answer.fed",
       "answer_sha256": "1230615fb6636c78af0ccb3a274cd8d893fdd9bf19e636c6a5a0bd90f46ee285",
       "arch": "x86",
@@ -16715,6 +16801,49 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/answer.fed",
+      "answer_sha256": "e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019",
+      "arch": "x86",
+      "base": "bignum_tomont_p256_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json",
+      "family": "p256_alt",
+      "independently_constructed_claim": false,
+      "op": "tomont",
+      "origin_classification": {
+        "build_date": "2026-12-26",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "post-lock",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_TOMONT_P256_ALT_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed",
       "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
       "arch": "x86",
@@ -17819,7 +17948,7 @@
   ],
   "schema": "tekmerion.template-provenance-rows.v1",
   "scope": {
-    "accepted_rows": 283,
+    "accepted_rows": 286,
     "lock": {
       "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
       "date": "2026-12-16",

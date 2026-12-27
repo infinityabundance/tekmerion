@@ -22,8 +22,8 @@ pub const STATUS_SCHEMA: &str = "tekmerion.self-containment-admission-status.v1"
 pub const SCANNER_SCHEMA: &str = "tekmerion.answer-self-containment.v1";
 pub const CLASS_SELF_CONTAINED: &str = "self_contained_accepted";
 pub const CLASS_PENDING_REPAIR: &str = "pending_repair_unbound";
-pub const EXPECTED_ACCEPTED_ROWS: i64 = 283;
-pub const EXPECTED_SELF_CONTAINED: i64 = 250;
+pub const EXPECTED_ACCEPTED_ROWS: i64 = 286;
+pub const EXPECTED_SELF_CONTAINED: i64 = 253;
 pub const EXPECTED_PENDING_REPAIR: i64 = 33;
 
 fn load_status_report(root: &Path) -> Result<Json, String> {
@@ -502,9 +502,11 @@ pub fn derive_status(root: &Path) -> Result<PValue, String> {
         ("coverage_mutated", PValue::Bool(false)),
         (
             "note",
-            PValue::str(
-                "Separate strict admission dimension. The official coverage ledger remains 283/898 and no coverage cell is modified by this report.",
-            ),
+            PValue::str(format!(
+                "Separate strict admission dimension. The official coverage ledger remains {}/{} and no coverage cell is modified by this report.",
+                accepted_tasks.len(),
+                total_rows
+            )),
         ),
         ("coverage_path", PValue::str(COVERAGE_REL)),
         ("coverage_sha256", PValue::str(coverage_sha)),

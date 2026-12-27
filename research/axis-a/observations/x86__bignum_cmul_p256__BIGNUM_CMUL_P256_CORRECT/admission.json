@@ -1,0 +1,289 @@
+{
+ "admission_lifecycle": {
+  "audit_row": {
+   "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+  },
+  "bound_observation": {
+   "K_construction": "a42b766e326f631974419dc5f5db19cff70dc997ece2cda20416c57cf8af9f46",
+   "K_observation": "23063f80d842432d110ead76c506b15dcd887cc4961fff0631b4b2bec6713392",
+   "K_proof": "efbae9e89924a4bfe84365574521fd3fe18fa1a3fd0187139b998d85bbd6e918",
+   "path": "research/axis-a/observations/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/observation.json",
+   "problems": [],
+   "sha256": "1a29fe613c5256f9641a4c25a8f793936349aee3f680cd90b0aeb6f8705fcfa6",
+   "status": "bound-observation/v1"
+  },
+  "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+  "construction_record": {
+   "path": "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
+   "sha256": "f53d0d3e97dd9ef06833cf9207c1d6827f439143344797e80b69d5de81c6647d"
+  },
+  "current_emission_row": {
+   "audit_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+   "command": "target/release/emit_x86 --task x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT --mode answer --out .bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/emitted.answer --object .bench/s2n-bignum/x86/p256/bignum_cmul_p256.o --query .bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/statement.txt",
+   "compiler_revision": "64efba99753f6549b5fddd6a1fdec0a7e8f21f4f",
+   "emission_path": "standard",
+   "emitted_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+   "emitter_bytes_sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
+   "emitter_sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
+   "emitter_source_sha256": "0e49161bc0a272f76c2a343c86492e6b5d785d554c7d863e62fe56e494165734",
+   "matches": "yes",
+   "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+  },
+  "evidence_dimensions": {
+   "artifact_bound": "yes",
+   "currently_admissible": "yes",
+   "currently_reproducible": "yes",
+   "dependency_closed": "yes",
+   "historically_accepted": "yes",
+   "independently_constructed": "no",
+   "revoked": "no",
+   "statement_bound": "yes",
+   "valid_proof": "yes"
+  },
+  "official_evaluator": {
+   "receipt_path": "research/receipts/t11_139_official_eval/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT.json",
+   "receipt_sha256": "ad28a92915287f3111bae4e788174b650f10836d1d7647b887c85bc608fd4f2c",
+   "status": "OK",
+   "verdict": "OK"
+  },
+  "records": [
+   {
+    "name": "audit-identity"
+   },
+   {
+    "name": "dependency-closed-replay"
+   },
+   {
+    "name": "current-emission"
+   },
+   {
+    "name": "construction-record"
+   },
+   {
+    "name": "evidence-dimensions"
+   },
+   {
+    "name": "evidence-keys"
+   },
+   {
+    "name": "bound-observation"
+   },
+   {
+    "name": "text-provenance-locked-not-consulted"
+   },
+   {
+    "name": "official-evaluator-receipt"
+   }
+  ],
+  "replay_row": {
+   "admission_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+   "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+   "arch": "x86",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "benchmark_template": "ml_files/x86/bignum_cmul_p256.ml",
+   "capture_transcript_sha256": "e9e252a96ad4b300990c777d3580a47750f342ca7395d6d0b32762526015211f",
+   "chunk": "t11_139_x86",
+   "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+   "defining_upstream_file": ".bench/s2n-bignum/x86/proofs/bignum_cmul_p256.ml",
+   "estimate_xcii21_prove_s": null,
+   "extra_axiom_ids": [],
+   "identity": "sealed-capture-admission",
+   "method": "no-prefix sealed capture over the genuine X25 prelude; the upstream target proof is reachable=no read=no (not on the load path); the fresh CheckedVerdict reports hyp=0 frees=0 mask=[1,2,3]",
+   "nfrees": 0,
+   "nhyps": 0,
+   "session_axioms_count": 3,
+   "session_registry_size": 3,
+   "status": "PASS",
+   "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+   "wall_s_task_local": null
+  },
+  "schema": "tekmerion.admission-lifecycle/v1",
+  "semantics_derivation": {
+   "agreeing_accepted_observations": 140,
+   "commits_match": true,
+   "consensus_sha256": "b97a7e3a34a55642c0f478908c80cc2ad4b5ab8ab2ddfcc63fd08b4c2763bfc6",
+   "method": "recorded-accepted-observations-under-pinned-commit",
+   "no_proof_read": true,
+   "note": "decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest",
+   "pinned_commit": "5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240",
+   "pinned_commit_source": ".bench/s2n-bignum/.git/HEAD",
+   "recorded_commit_sources": {
+    "session.rerun_session.s2n_bignum_head": "5e0fc782",
+    "session.s2n_bignum_head": "5e0fc782"
+   },
+   "recorded_commit_tokens": [
+    "5e0fc782"
+   ],
+   "recorded_semantics_bytes": 2515,
+   "recorded_semantics_sha256": "0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527",
+   "semantics_path": ".bench/s2n-bignum/x86/proofs/base.ml",
+   "source_observation": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+   "source_observation_sha256": "52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb",
+   "tree_lock": {
+    "base_ml_metadata": "refused-permission-denied",
+    "basis": "filesystem metadata only; no proof-tree content was read",
+    "dir_listing": "refused-permission-denied",
+    "locked": true,
+    "mode": "000",
+    "path": ".bench/s2n-bignum/x86/proofs",
+    "readable": false
+   }
+  },
+  "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+  "text_provenance": {
+   "measurement": "not_measured",
+   "overlap": null,
+   "path": "research/axis-a/text-provenance/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT.json",
+   "record": {
+    "access_evidence": {
+     "construction_provenance": {
+      "receipt_path": "research/receipts/t11_139_admission_lifecycle.md",
+      "receipt_sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6",
+      "value": "generated:research/receipts/t11_139_admission_lifecycle.md"
+     },
+     "evidence_files": [
+      {
+       "kind": "decision-0042",
+       "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+       "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+      },
+      {
+       "kind": "proof-consultation-log",
+       "path": "research/axis-a/proof-consultations.jsonl",
+       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+       "kind": "sealed-capture-manifest",
+       "path": "research/axis-a/observations/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/run/manifest.txt",
+       "sha256": "9bc485e16cb09d77465283c05968d29bf8675fe9de485376c7bb09a5a6e6071c"
+      },
+      {
+       "kind": "construction-receipt",
+       "path": "research/receipts/t11_139_admission_lifecycle.md",
+       "sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6"
+      },
+      {
+       "kind": "decision-0002",
+       "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+       "sha256": "430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7"
+      }
+     ],
+     "proof_consultation_log": {
+      "entry_for_task": false,
+      "line_count": 0,
+      "path": "research/axis-a/proof-consultations.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+     },
+     "sealed_capture_manifest": {
+      "path": "research/axis-a/observations/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/run/manifest.txt",
+      "reachable": "no",
+      "read": "no",
+      "sha256": "9bc485e16cb09d77465283c05968d29bf8675fe9de485376c7bb09a5a6e6071c",
+      "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cmul_p256.ml reachable=no read=no"
+     },
+     "tree_lock": {
+      "base_ml_metadata": "refused-permission-denied",
+      "basis": "filesystem metadata only; no proof-tree content was read",
+      "dir_listing": "refused-permission-denied",
+      "locked": true,
+      "mode": "000",
+      "path": ".bench/s2n-bignum/x86/proofs",
+      "readable": false
+     }
+    },
+    "arch": "x86",
+    "decision": {
+     "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+     "proof_tree_lock_decision": "research/decisions/0002-constructor-development-without-human-proofs.md",
+     "reference": "decision 0042",
+     "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+    },
+    "measurement": "not_measured",
+    "measurement_note": "the human proof tree is locked and was never accessed; no token-LCS overlap value exists to measure and the value is recorded as null, not as a number",
+    "overlap": null,
+    "schema": "tekmerion.text-provenance-evidence/v1",
+    "status": "locked_not_consulted",
+    "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+   },
+   "sha256": "a424aed0d0a6f1ef6488d303fa6ec3863bde1a0d56d7b87e0512d499aa70886c",
+   "status": "locked_not_consulted"
+  }
+ },
+ "admitted": true,
+ "arch": "x86",
+ "artifact": {
+  "object_path": ".bench/s2n-bignum/x86/p256/bignum_cmul_p256.o",
+  "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+  "staged_new_row": true
+ },
+ "emitter": {
+  "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+  "deterministic_reproduction": true,
+  "frozen_release": true,
+  "route_lines": [
+   "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+   "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41",
+   "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351",
+   "ROUTE_SELECTION basis=conclusion class=const-mul-mod",
+   "ROUTE_REASON reason=const-mul-mod-x86 limbs=4 last=41",
+   "ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351"
+  ],
+  "solver_label": "solver-assisted"
+ },
+ "existing_admission": {
+  "passed": true,
+  "problems": []
+ },
+ "expected_statement": {
+  "derivation_transcript_sha256": "8cbac9e5febc621f49e3f02451d03c6565e3bd9fdb00cdceb25541ac0de972a8",
+  "freshly_derived_sha256": "36755b4ea90d6c4445b6ee5e04573ccce53b8df016feea7ade1ca296e8362ac4",
+  "matches": false,
+  "recorded_sha256": "",
+  "staged_new_row": true,
+  "statement_file_sha256": "bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b",
+  "statement_source": ".bench/problems.json#x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.query"
+ },
+ "kernel_proof": {
+  "answer_sha256": "86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b",
+  "capture_rc": 0,
+  "capture_workdir": ".bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/capture",
+  "command": "tools/cap.sh --timeout 1200 16G -- tools/sealed_capture.sh --task x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT --arch x86 --statement <statement> --library-dir .bench/xcii34/gen --object .bench/s2n-bignum/x86/p256/bignum_cmul_p256.o --answer <emitted.answer> --expected-statements <staged> --artifact-bindings <staged> --adjudicator target/debug/adjudicate --cap 16G --timeout 900 --workdir <workdir>",
+  "conclusion_sha256": "36755b4ea90d6c4445b6ee5e04573ccce53b8df016feea7ade1ca296e8362ac4",
+  "exec_ctor": "X86_MK_CORE_EXEC_RULE",
+  "frees": "0",
+  "hyp": "0",
+  "mask": "1,2,3",
+  "object_sha256": "b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3",
+  "theorem": "BIGNUM_CMUL_P256_CORRECT",
+  "transcript_sha256": "ae65d5807694d1ec7c63dba07ac7b5c6602190c538568c72579c98e85239dcfa",
+  "verdict_status": "checked"
+ },
+ "provenance": {
+  "basis": "frozen-emitter-generated; proof-consultation log empty; sealed capture manifest reports upstream proof reachable=no read=no",
+  "human_proof_consulted": false,
+  "limitation": "human-proof text-provenance (token LCS) is not measured because the proof tree is locked (decision 0002); this record is not used to inflate the historical XCII.22 text-structural census",
+  "proof_consultations_lines": 0,
+  "token_lcs_measured": false
+ },
+ "reasons": [],
+ "schema": "tekmerion.sanctioned-admission-record/v1",
+ "self_containment": {
+  "defined_in_answer_count": 2058,
+  "query_symbol_count": 37,
+  "status": "self_contained",
+  "unbound_count": 0,
+  "unbound_identifiers": [],
+  "used_identifier_count": 2563
+ },
+ "task": "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+ "theorem": "BIGNUM_CMUL_P256_CORRECT"
+}

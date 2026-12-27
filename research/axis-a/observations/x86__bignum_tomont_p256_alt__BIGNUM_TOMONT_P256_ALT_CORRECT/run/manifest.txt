@@ -1,0 +1,28 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=retry-after-bytes-loaded-mismatch
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p256/bignum_tomont_p256_alt.o sha256=de30230399f3c54af33535b1ef418e012698f6b722116a9aa99f9eee78d6a453
+statement=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/statement.txt sha256=42cb5b87492b8bcb5ada896989f02ab8091bbf6b8f7b1ae6d24a294c137ad5b6
+expected_statement_source=expected-statements.csv
+expected_statement_sha256=4826f38c0159cdbd81d685ff01dd018399004e210f6d5a8c67caf2327d32beff
+expected_object_sha256=de30230399f3c54af33535b1ef418e012698f6b722116a9aa99f9eee78d6a453
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=6449b3aebb81e4cd97edc3103e3f84f349a05925616c39ad30c2bab8cdb9de67
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_tomont_p256_alt.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/emitted.answer sha256=e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/capture/answer.fed sha256=e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019
+===END MANIFEST===
+attempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_tomont_p256_alt__BIGNUM_TOMONT_P256_ALT_CORRECT/capture/attempt-ledger.json
+exec_ctor_default=X86_MK_EXEC_RULE
+exec_ctor_explicit=0
+exec_ctor_attempts=2
+exec_ctor_manual_switch=0
+hand_choice_count=0

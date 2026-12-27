@@ -6,10 +6,10 @@ public queries. No proof file or `.bench` file is read.
 
 - schema: `tekmerion.answer-self-containment.v1`
 - allowlist: `tools/answer_self_containment_allowlist.json` (`567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2`)
-- coverage: `research/axis-a/coverage.csv` (`0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea`)
-- accepted rows: **283**
-- scanned rows: **283**
-- self-contained rows: **250**
+- coverage: `research/axis-a/coverage.csv` (`5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c`)
+- accepted rows: **286**
+- scanned rows: **286**
+- self-contained rows: **253**
 - unbound rows: **33**
 - distinct unbound identifiers: **12**
 - unbound identifier occurrences: **37**
@@ -182,6 +182,8 @@ public queries. No proof file or `.bench` file is read.
 | `x86.bignum_cld.BIGNUM_CLD_CORRECT` | self_contained | — | `19aff070f9da5732559169b906fbc3d51647847704bc4fde2a3c7e0fb109421c` |
 | `x86.bignum_clz.BIGNUM_CLZ_CORRECT` | self_contained | — | `ce13ff90c53cd1d16881ea0ec641d7e6d67f6da0a45844184804d77d154def53` |
 | `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT` | self_contained | — | `316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4` |
+| `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT` | self_contained | — | `86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b` |
+| `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT` | self_contained | — | `145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55` |
 | `x86.bignum_copy.BIGNUM_COPY_CORRECT` | self_contained | — | `1230615fb6636c78af0ccb3a274cd8d893fdd9bf19e636c6a5a0bd90f46ee285` |
 | `x86.bignum_ctd.BIGNUM_CTD_CORRECT` | self_contained | — | `239a24d2b8ffe3135e334cde57fb92a4d60c9db156f0515925d6cbddb7a4dc1a` |
 | `x86.bignum_ctz.BIGNUM_CTZ_CORRECT` | self_contained | — | `7d419f7ecf36d7d16cb6ab92acb1eb9954649370535e5af60f1067794af404f3` |
@@ -300,6 +302,7 @@ public queries. No proof file or `.bench` file is read.
 | `x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT` | self_contained | — | `7309cba1362ea6b7cd4741a98a2b1999db35335e0d3bfd3357d95ce25ed08be1` |
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | self_contained | — | `a0346df50e893f2d15401846f26de295524f6b51cc42b0746290fcf4477500c9` |
 | `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | self_contained | — | `194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb` |
+| `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT` | self_contained | — | `e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019` |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | self_contained | — | `86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131` |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | self_contained | — | `0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | self_contained | — | `5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c` |

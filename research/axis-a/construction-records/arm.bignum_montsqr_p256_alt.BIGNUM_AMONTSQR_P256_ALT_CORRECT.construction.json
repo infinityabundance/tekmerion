@@ -136,7 +136,7 @@
   "template_provenance": {
     "schema": "tekmerion.template-provenance-tag/1",
     "map": "research/axis-a/template-provenance.json",
-    "map_sha256": "c39a8424a3b19c841396fb92f772ba5e02f46edc4fd440d28e5e807b9f94130e",
+    "map_sha256": "94cb657fd1bb19625a83df4531918d195865221b22efa3505b3475dac9c4bc36",
     "templates": [
       {
         "id": "emit.rs::MONT_AMONTSQR_P256_ALT_CLOSE",

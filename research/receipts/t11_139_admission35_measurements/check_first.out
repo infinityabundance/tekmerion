@@ -1,0 +1,9 @@
+cap.sh: preflight memory available_gb=95 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+admit_candidates: REFUSED 3 of 3 candidates
+  refuse x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT: admission-lifecycle:duplicate object key "t11_139_extension"
+  refuse x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT: admission-lifecycle:duplicate object key "t11_139_extension"
+  refuse x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT: admission-lifecycle:duplicate object key "t11_139_extension"
+cap.sh: group=275867 rc=1 sampled_group_peak_rss_kb=885376 max_process_vmhwm_kb=778184 elapsed_s=640.168

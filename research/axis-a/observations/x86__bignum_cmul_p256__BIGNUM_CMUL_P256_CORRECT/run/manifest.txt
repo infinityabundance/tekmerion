@@ -1,0 +1,28 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=retry-after-bytes-loaded-mismatch
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p256/bignum_cmul_p256.o sha256=b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3
+statement=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/statement.txt sha256=bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b
+expected_statement_source=expected-statements.csv
+expected_statement_sha256=36755b4ea90d6c4445b6ee5e04573ccce53b8df016feea7ade1ca296e8362ac4
+expected_object_sha256=b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=6449b3aebb81e4cd97edc3103e3f84f349a05925616c39ad30c2bab8cdb9de67
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_cmul_p256.ml reachable=no read=no
+answer=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/emitted.answer sha256=86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b
+answer_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/capture/answer.fed sha256=86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b
+===END MANIFEST===
+attempt_ledger=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_admission35/apply/x86__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/capture/attempt-ledger.json
+exec_ctor_default=X86_MK_EXEC_RULE
+exec_ctor_explicit=0
+exec_ctor_attempts=2
+exec_ctor_manual_switch=0
+hand_choice_count=0

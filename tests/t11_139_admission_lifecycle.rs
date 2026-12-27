@@ -568,6 +568,87 @@ fn replay_append_is_append_only_deterministic_and_foundational() {
 }
 
 #[test]
+fn replay_append_chooses_unique_extension_key_across_transactions() {
+    let base = "{\n \"receipt\": \"fixture\",\n \"rows\": [\n  {\n   \"task\": \"arm.a.T\",\n   \"arch\": \"arm\",\n   \"status\": \"PASS\",\n   \"axiom_mask_ids\": [\n    1,\n    2,\n    3\n   ],\n   \"nhyps\": 0,\n   \"nfrees\": 0,\n   \"answer_sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n  }\n ],\n \"other\": {\n  \"x\": 1\n }\n}\n";
+    let row = |task: &str, sha: &str| {
+        Json::object([
+            ("task", Json::Str(task.into())),
+            ("arch", Json::Str("arm".into())),
+            ("status", Json::Str("PASS".into())),
+            (
+                "axiom_mask_ids",
+                Json::array([Json::Int(1), Json::Int(2), Json::Int(3)]),
+            ),
+            ("nhyps", Json::Int(0)),
+            ("nfrees", Json::Int(0)),
+            ("answer_sha256", Json::Str(sha.into())),
+        ])
+    };
+    let row2 = row("arm.b.T", &"b".repeat(64));
+    let row3 = row("arm.c.T", &"c".repeat(64));
+    let row4 = row("arm.d.T", &"d".repeat(64));
+    let extension1 = Json::object([
+        ("receipt", Json::Str("fixture".into())),
+        ("tasks", Json::Int(1)),
+        ("rows", Json::array([row2.clone()])),
+    ]);
+    let extension2 = Json::object([
+        ("receipt", Json::Str("fixture".into())),
+        ("tasks", Json::Int(2)),
+        ("rows", Json::array([row3.clone()])),
+    ]);
+    let extension3 = Json::object([
+        ("receipt", Json::Str("fixture".into())),
+        ("tasks", Json::Int(3)),
+        ("rows", Json::array([row4.clone()])),
+    ]);
+
+    let first =
+        life::append_replay_rows_and_extension(base, std::slice::from_ref(&row2), &extension1)
+            .expect("first append succeeds");
+    let second =
+        life::append_replay_rows_and_extension(&first, std::slice::from_ref(&row3), &extension2)
+            .expect("second append succeeds");
+    let third =
+        life::append_replay_rows_and_extension(&second, std::slice::from_ref(&row4), &extension3)
+            .expect("third append succeeds");
+
+    let parsed_first =
+        json::parse_exact(first.as_bytes()).expect("first parses without duplicates");
+    assert_eq!(parsed_first.get("t11_139_extension"), Some(&extension1));
+    assert_eq!(parsed_first.get("t11_139_extension_2"), None);
+
+    let parsed_second =
+        json::parse_exact(second.as_bytes()).expect("second parses without duplicates");
+    assert_eq!(parsed_second.get("t11_139_extension"), Some(&extension1));
+    assert_eq!(parsed_second.get("t11_139_extension_2"), Some(&extension2));
+    assert_eq!(parsed_second.get("t11_139_extension_3"), None);
+
+    let parsed_third =
+        json::parse_exact(third.as_bytes()).expect("third parses without duplicates");
+    assert_eq!(parsed_third.get("t11_139_extension"), Some(&extension1));
+    assert_eq!(parsed_third.get("t11_139_extension_2"), Some(&extension2));
+    assert_eq!(parsed_third.get("t11_139_extension_3"), Some(&extension3));
+    assert_eq!(
+        parsed_third.get("receipt"),
+        Some(&Json::Str("fixture".into()))
+    );
+    assert_eq!(
+        parsed_third.get("other").and_then(|o| o.get_i64("x")),
+        Some(1)
+    );
+    let rows = parsed_third.get("rows").and_then(Json::as_array).unwrap();
+    assert_eq!(rows.len(), 4);
+    assert_eq!(rows[0].get_str("task"), Some("arm.a.T"));
+    assert_eq!(rows[1].get_str("task"), Some("arm.b.T"));
+    assert_eq!(rows[2].get_str("task"), Some("arm.c.T"));
+    assert_eq!(rows[3].get_str("task"), Some("arm.d.T"));
+    assert_eq!(&rows[1], &row2);
+    assert_eq!(&rows[2], &row3);
+    assert_eq!(&rows[3], &row4);
+}
+
+#[test]
 fn construction_record_is_deterministic_and_valid() {
     let root = repo_root();
     let task = "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT";

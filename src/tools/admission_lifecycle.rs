@@ -2875,10 +2875,24 @@ pub fn append_replay_rows_and_extension(
     }
     let close_idx = trimmed.len() - 1;
     let before_close_doc = trimmed[..close_idx].trim_end();
+    let extension_key = match original.as_obj() {
+        Some(map) if map.contains_key(REPLAY_EXTENSION_KEY) => {
+            let mut index = 2usize;
+            loop {
+                let candidate = format!("{REPLAY_EXTENSION_KEY}_{index}");
+                if !map.contains_key(&candidate) {
+                    break candidate;
+                }
+                index += 1;
+            }
+        }
+        _ => REPLAY_EXTENSION_KEY.to_string(),
+    };
     let encoded_ext = indent_after_first(&json::encode_pretty(extension, 1), " ");
-    let result = format!("{before_close_doc},\n \"{REPLAY_EXTENSION_KEY}\": {encoded_ext}\n}}\n");
-    // Semantic verification: new document parses, prior rows and top-level keys
-    // are unchanged, and the extension is present.
+    let result = format!("{before_close_doc},\n \"{extension_key}\": {encoded_ext}\n}}\n");
+    // Semantic verification: new document parses (parse_exact rejects duplicate
+    // top-level keys), prior rows and top-level keys are unchanged, and the
+    // extension is present under the chosen unique key.
     let parsed = json::parse_exact(result.as_bytes())?;
     let parsed_rows = parsed.get("rows").and_then(Json::as_array).unwrap_or(&[]);
     if parsed_rows.len() != existing_rows.len() + rows.len() {
@@ -2904,7 +2918,7 @@ pub fn append_replay_rows_and_extension(
             }
         }
     }
-    if parsed.get(REPLAY_EXTENSION_KEY) != Some(extension) {
+    if parsed.get(&extension_key) != Some(extension) {
         return Err("replay:extension-not-preserved".into());
     }
     Ok(result)

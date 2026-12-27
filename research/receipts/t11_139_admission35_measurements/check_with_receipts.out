@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=94 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+admit_candidates: all 3 candidates pass; check-only mode (use --apply to transact)
+cap.sh: group=421911 rc=0 sampled_group_peak_rss_kb=839840 max_process_vmhwm_kb=778656 elapsed_s=641.187

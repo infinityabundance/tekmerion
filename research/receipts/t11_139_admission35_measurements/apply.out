@@ -1,0 +1,12 @@
+cap.sh: preflight memory available_gb=94 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+admit_candidates: checking x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+=== admitted 3
+  admit x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT
+  admit x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
+  admit x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+coverage_before_sha256 0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea
+coverage_after_sha256 5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c
+transaction research/receipts/t11_138_admission_transaction.json
+cap.sh: group=520934 rc=0 sampled_group_peak_rss_kb=850404 max_process_vmhwm_kb=777684 elapsed_s=641.014
