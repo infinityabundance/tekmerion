@@ -537,6 +537,835 @@ pub fn patch_phase_answer(text: &str) -> Result<(String, PValue), String> {
     Ok((current, meta))
 }
 
+/// Measurement-only instrumentation for the constant-multiply-mod (cmul)
+/// emitted answer.  It is applied to a throw-away copy of an emitted tactic;
+/// the tracked emitter and bridge sources are untouched, and every inserted
+/// operation only reads GC/RSS/term statistics (or wraps a tactic with an
+/// identity marker).  The helper is a leading `let ... in` binding inside the
+/// answer expression, so it is in scope for all inlined chunks.
+pub const CMUL_MEM_STAGE_HELPER: &str = r#"let tek_mem_stage =
+  let t0 = Unix.gettimeofday () in
+  let seq = ref 0 in
+  let full_mode = try Sys.getenv "TEK_MEM_STAGE_FULL_GC" with Not_found -> "" in
+  let rss_kb () =
+    try
+      let ic = open_in "/proc/self/statm" in
+      let line = input_line ic in
+      close_in ic;
+      match String.split_on_char ' ' line with
+      | _ :: res :: _ -> (int_of_string res) * 4
+      | _ -> 0
+    with _ -> 0 in
+  let () =
+    Printf.printf "MEM_STAGE seq=0 label=instrumentation:start wall_s=0.000 rss_kb=%d\n%!" (rss_kb ()) in
+  let want_full label =
+    let matches_token tok =
+      tok = "all" || tok = "1" || tok = label ||
+      (String.length tok > 7 &&
+       String.sub tok 0 7 = "prefix:" &&
+       let p = String.sub tok 7 (String.length tok - 7) in
+       String.length label >= String.length p &&
+       String.sub label 0 (String.length p) = p) in
+    full_mode <> "" &&
+    List.exists matches_token (String.split_on_char ',' full_mode) in
+  fun label ->
+    incr seq;
+    let s = Gc.quick_stat () in
+    let wall = Unix.gettimeofday () -. t0 in
+    let full_flag, full_ms, fl, fh, ft, ff =
+      if want_full label then begin
+        let a = Unix.gettimeofday () in
+        let s2 = Gc.stat () in
+        let b = Unix.gettimeofday () in
+        (1, (b -. a) *. 1000.0, s2.Gc.live_words, s2.Gc.heap_words,
+         s2.Gc.top_heap_words, s2.Gc.free_words)
+      end else (0, 0.0, -1, -1, -1, -1) in
+    Printf.printf "MEM_STAGE seq=%d label=%s wall_s=%.3f rss_kb=%d gc_live_words=%d gc_heap_words=%d gc_top_heap_words=%d gc_free_words=%d gc_minor_words=%.0f gc_major_words=%.0f gc_promoted_words=%.0f gc_minor_collections=%d gc_major_collections=%d gc_forced_major=%d gc_compactions=%d gc_full=%d gc_full_ms=%.3f gc_full_live_words=%d gc_full_heap_words=%d gc_full_top_heap_words=%d gc_full_free_words=%d\n%!" !seq label wall (rss_kb ()) s.Gc.live_words s.Gc.heap_words s.Gc.top_heap_words s.Gc.free_words s.Gc.minor_words s.Gc.major_words s.Gc.promoted_words s.Gc.minor_collections s.Gc.major_collections s.Gc.forced_major_collections s.Gc.compactions full_flag full_ms fl fh ft ff
+in
+let tek_mem_sampled =
+  let counts : (string, int) Hashtbl.t = Hashtbl.create 64 in
+  fun label ->
+    let n = try Hashtbl.find counts label with Not_found -> 0 in
+    Hashtbl.replace counts label (n + 1);
+    if n < 8 || n mod 1000 = 0 then
+      tek_mem_stage (Printf.sprintf "%s:n_%d" label n)
+in
+let tek_mem_mark label : tactic =
+  fun g -> tek_mem_stage label; ALL_TAC g
+in
+let tek_mem_sampled_mark label : tactic =
+  fun g -> tek_mem_sampled label; ALL_TAC g
+in
+let tek_mem_probe_first : string -> tactic =
+  let seen : (string, bool) Hashtbl.t = Hashtbl.create 64 in
+  fun label g ->
+    if not (Hashtbl.mem seen label) then begin
+      Hashtbl.replace seen label true;
+      tek_mem_stage label;
+      Tek_mem_probe.mark_tac label g
+    end else begin
+      tek_mem_sampled label;
+      ALL_TAC g
+    end
+in
+"#;
+
+/// The cmul bridge stage anchors.  Every replacement is measurement-only: it
+/// inserts `tek_mem_stage`/`tek_mem_sampled`/`tek_mem_probe_first` calls or
+/// wraps a tactic with identity markers.  Anchors are generic phrases of the
+/// constant-multiply-mod bridge (no task id, modulus literal or register).
+pub fn cmul_mem_stage_patches() -> Vec<(&'static str, &'static str, &'static str)> {
+    vec![
+        (
+            "cmul_pipeline",
+            r#"    let pipeline =
+      BRIDGE_REWRITE_MODULUS pth THEN
+      RULE_ASSUM_TAC(REWRITE_RULE
+        [REAL_OF_NUM_CLAUSES; VAL_WORD_BITVAL; REAL_BITVAL_NOT; ADD_CLAUSES]) THEN
+      cmr_collect_product_bounds bounds_ref THEN
+      cmr_rewrite_product_tac operand THEN
+      BRIDGE_CANON_ZERO_SELECT_TAC THEN
+      REWRITE_TAC[CMR_WORD_FLAG_TRUE] THEN
+      BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
+      RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      RULE_ASSUM_TAC (REWRITE_RULE CMR_WORD_CMP_RULES) THEN
+      REWRITE_TAC CMR_WORD_CMP_RULES THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      cmr_split_conditions_tac THEN
+      (fun g -> cmr_close_branch_tac operand !bounds_ref g)
+    in"#,
+            r#"    let pipeline =
+      tek_mem_probe_first "cmr:pipe:entry" THEN
+      BRIDGE_REWRITE_MODULUS pth THEN
+      tek_mem_probe_first "cmr:pipe:after_modulus" THEN
+      RULE_ASSUM_TAC(REWRITE_RULE
+        [REAL_OF_NUM_CLAUSES; VAL_WORD_BITVAL; REAL_BITVAL_NOT; ADD_CLAUSES]) THEN
+      tek_mem_probe_first "cmr:pipe:after_real_norm" THEN
+      cmr_collect_product_bounds bounds_ref THEN
+      tek_mem_probe_first "cmr:pipe:after_collect_bounds" THEN
+      cmr_rewrite_product_tac operand THEN
+      tek_mem_probe_first "cmr:pipe:after_rewrite_product" THEN
+      BRIDGE_CANON_ZERO_SELECT_TAC THEN
+      tek_mem_probe_first "cmr:pipe:after_canon_zero" THEN
+      REWRITE_TAC[CMR_WORD_FLAG_TRUE] THEN
+      tek_mem_probe_first "cmr:pipe:after_flag_true" THEN
+      BRIDGE_SPLIT_CONDITIONS_KEEP_TAC THEN
+      tek_mem_probe_first "cmr:pipe:after_split_conditions" THEN
+      RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+      tek_mem_probe_first "cmr:pipe:after_alg_norm" THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      tek_mem_probe_first "cmr:pipe:after_decide_bitvals_1" THEN
+      RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
+      tek_mem_probe_first "cmr:pipe:after_real_to_int" THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      tek_mem_probe_first "cmr:pipe:after_cmr_norm_1" THEN
+      RULE_ASSUM_TAC (REWRITE_RULE CMR_WORD_CMP_RULES) THEN
+      tek_mem_probe_first "cmr:pipe:after_cmp_rules_assum" THEN
+      REWRITE_TAC CMR_WORD_CMP_RULES THEN
+      tek_mem_probe_first "cmr:pipe:after_cmp_rules_goal" THEN
+      BRIDGE_DECIDE_BITVALS_TAC THEN
+      tek_mem_probe_first "cmr:pipe:after_decide_bitvals_2" THEN
+      RULE_ASSUM_TAC cmr_norm_th THEN
+      tek_mem_probe_first "cmr:pipe:after_cmr_norm_2" THEN
+      cmr_split_conditions_tac THEN
+      tek_mem_probe_first "cmr:pipe:after_split_conditions_2" THEN
+      (fun g -> cmr_close_branch_tac operand !bounds_ref g)
+    in"#,
+        ),
+        (
+            "cmul_rewrite_product_tac",
+            r#"let cmr_rewrite_product_tac a : tactic = fun (asl,w) ->
+  let digit = cmr_find_digit_rule asl a in
+  let rules = cmr_product_rules asl in
+  if rules = [] then
+    failwith "BRIDGE_CMUL_TAC: no decoded product rows to linearise `val c * a'" else
+  let conv = REWRITE_CONV (LEFT_ADD_DISTRIB :: CMUL_PULL_FACTOR ::
+                           digit :: rules) in
+  (CONV_TAC (LAND_CONV (LAND_CONV conv))) (asl,w)"#,
+            r#"let cmr_rewrite_product_tac a : tactic = fun (asl,w) ->
+  let digit = cmr_find_digit_rule asl a in
+  let rules = cmr_product_rules asl in
+  if rules = [] then
+    failwith "BRIDGE_CMUL_TAC: no decoded product rows to linearise `val c * a'" else
+  let conv = REWRITE_CONV (LEFT_ADD_DISTRIB :: CMUL_PULL_FACTOR ::
+                           digit :: rules) in
+  tek_mem_sampled (Printf.sprintf "cmr:rewrite_product:before:rules_%d" (List.length rules));
+  let res = (CONV_TAC (LAND_CONV (LAND_CONV conv))) (asl,w) in
+  tek_mem_sampled "cmr:rewrite_product:after";
+  res"#,
+        ),
+        (
+            "cmul_propagate",
+            r#"let cmr_propagate rows tbl0 =
+  let rec loop tbl it =
+    if it > 1000 then failwith "cmr_propagate: iteration limit" else
+    let changed = ref false in
+    let tbl' = List.fold_left (fun tbl (th,form) ->
+        cmr_try_row tbl th form changed) tbl rows in
+    if !changed then loop tbl' (it+1) else tbl'
+  in loop tbl0 0"#,
+            r#"let cmr_propagate rows tbl0 =
+  tek_mem_sampled (Printf.sprintf "cmr:propagate:entry:rows_%d" (List.length rows));
+  let rec loop tbl it =
+    if it > 1000 then failwith "cmr_propagate: iteration limit" else
+    let changed = ref false in
+    tek_mem_sampled (Printf.sprintf "cmr:propagate:iter_%d:before" it);
+    let tbl' = List.fold_left (fun tbl (th,form) ->
+        cmr_try_row tbl th form changed) tbl rows in
+    tek_mem_sampled (Printf.sprintf "cmr:propagate:iter_%d:after_changed_%d:tbl_%d" it (if !changed then 1 else 0) (List.length tbl'));
+    if !changed then loop tbl' (it+1) else tbl'
+  in loop tbl0 0"#,
+        ),
+        (
+            "cmul_forced_eqs",
+            r#"let cmr_forced_eqs tbl atoms =
+  List.filter_map (fun a ->
+    let (lo,hi) = cmr_tbl_find tbl a in
+    match lo,hi with
+    | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
+        let goal = mk_eq(a, bridge_int_lit lv) in
+        let th = prove(bridge_mk_imps [lth; hth] goal, INT_ARITH_TAC) in
+        let eqth = List.fold_left (fun acc h -> MP acc h) th [lth; hth] in
+        Some(a,lv,eqth)
+    | _ -> None) atoms"#,
+            r#"let cmr_forced_eqs tbl atoms =
+  tek_mem_sampled (Printf.sprintf "cmr:forced_eqs:entry:atoms_%d:tbl_%d" (List.length atoms) (List.length tbl));
+  let res = List.filter_map (fun a ->
+    let (lo,hi) = cmr_tbl_find tbl a in
+    match lo,hi with
+    | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
+        let goal = mk_eq(a, bridge_int_lit lv) in
+        let th = prove(bridge_mk_imps [lth; hth] goal, INT_ARITH_TAC) in
+        let eqth = List.fold_left (fun acc h -> MP acc h) th [lth; hth] in
+        Some(a,lv,eqth)
+    | _ -> None) atoms in
+  tek_mem_sampled (Printf.sprintf "cmr:forced_eqs:done:forced_%d" (List.length res));
+  res"#,
+        ),
+        (
+            "cmul_solve_linear",
+            r#"let cmr_solve_linear goal rows =
+  let reduce f cb basis ="#,
+            r#"let cmr_solve_linear goal rows =
+  tek_mem_sampled (Printf.sprintf "cmr:solve_linear:entry:rows_%d" (List.length rows));
+  let reduce f cb basis ="#,
+        ),
+        (
+            "cmul_solve_linear_done",
+            r#"  List.filter_map (fun (i,q) ->
+      let (n,d) = numdom q in
+      let w = Num.mult_num n (Num.div_num den d) in
+      if Num.eq_num w cmr_zero then None
+      else if not (Num.is_integer_num w) then
+        failwith "CMR_REAL: non-integral certificate weight"
+      else Some(i,w)) cb"#,
+            r#"  let ws = List.filter_map (fun (i,q) ->
+      let (n,d) = numdom q in
+      let w = Num.mult_num n (Num.div_num den d) in
+      if Num.eq_num w cmr_zero then None
+      else if not (Num.is_integer_num w) then
+        failwith "CMR_REAL: non-integral certificate weight"
+      else Some(i,w)) cb in
+  tek_mem_sampled (Printf.sprintf "cmr:solve_linear:done:weights_%d" (List.length ws));
+  ws"#,
+        ),
+        (
+            "cmul_eliminate",
+            r#"let cmr_eliminate target rows free =
+  let is_free a = List.exists (aconv a) free in"#,
+            r#"let cmr_eliminate target rows free =
+  tek_mem_sampled (Printf.sprintf "cmr:eliminate:entry:rows_%d:free_%d" (List.length rows) (List.length free));
+  let is_free a = List.exists (aconv a) free in"#,
+        ),
+        (
+            "cmul_eliminate_done",
+            r#"        bridge_lf_add acc (bridge_lf_scale (Num.minus_num alpha) bf)) target !basis in
+  f"#,
+            r#"        bridge_lf_add acc (bridge_lf_scale (Num.minus_num alpha) bf)) target !basis in
+  tek_mem_sampled (Printf.sprintf "cmr:eliminate:done:basis_%d" (List.length !basis));
+  f"#,
+        ),
+        (
+            "cmul_combine_theorems",
+            r#"let cmr_combine_theorems rows weights =
+  let pieces = List.filter_map (fun (i,k) ->
+      if Num.eq_num k cmr_zero then None else
+      let th = fst (List.nth rows i) in
+      if Num.lt_num k cmr_zero then
+        Some (cmr_eq_scale (SYM th) (Num.minus_num k))
+      else
+        Some (cmr_eq_scale th k)) weights in
+  match pieces with
+  | [] -> failwith "CMR_REAL: empty linear combination"
+  | p0 :: ps -> List.fold_left (fun acc p -> cmr_eq_add acc p) p0 ps"#,
+            r#"let cmr_combine_theorems rows weights =
+  tek_mem_sampled (Printf.sprintf "cmr:combine:entry:weights_%d" (List.length weights));
+  let pieces = List.filter_map (fun (i,k) ->
+      if Num.eq_num k cmr_zero then None else
+      let th = fst (List.nth rows i) in
+      if Num.lt_num k cmr_zero then
+        Some (cmr_eq_scale (SYM th) (Num.minus_num k))
+      else
+        Some (cmr_eq_scale th k)) weights in
+  tek_mem_sampled (Printf.sprintf "cmr:combine:pieces_%d" (List.length pieces));
+  let res = match pieces with
+  | [] -> failwith "CMR_REAL: empty linear combination"
+  | p0 :: ps -> List.fold_left (fun acc p -> cmr_eq_add acc p) p0 ps in
+  tek_mem_sampled "cmr:combine:done";
+  res"#,
+        ),
+        (
+            "cmul_split_conditions_go",
+            r#"let rec cmr_split_conditions_go done_ (asl,w) =
+  let cands = List.filter (fun p ->
+      not (List.exists (aconv p) done_)) (cmr_condition_terms (asl,w)) in
+  match List.find_opt (fun p -> not (cmr_condition_decided asl p)) cands with"#,
+            r#"let rec cmr_split_conditions_go done_ (asl,w) =
+  let cands = List.filter (fun p ->
+      not (List.exists (aconv p) done_)) (cmr_condition_terms (asl,w)) in
+  tek_mem_sampled (Printf.sprintf "cmr:split_conditions:depth_%d:cands_%d:asl_%d" (List.length done_) (List.length cands) (List.length asl));
+  match List.find_opt (fun p -> not (cmr_condition_decided asl p)) cands with"#,
+        ),
+        (
+            "cmul_try_force_atom_once",
+            r#"let cmr_try_force_atom_once rows extra_facts tbl target max_rows fuel0 =
+  let rec grow frontier selected fuel ="#,
+            r#"let cmr_try_force_atom_once rows extra_facts tbl target max_rows fuel0 =
+  tek_mem_sampled (Printf.sprintf "cmr:force_atom_once:entry:rows_%d:max_rows_%d:fuel_%d" (List.length rows) max_rows fuel0);
+  let rec grow frontier selected fuel ="#,
+        ),
+        (
+            "cmul_force_atom_once_prove",
+            r#"        | None ->
+            (mk_eq(target, bridge_int_lit v), fun h -> h) in
+      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+      let h = List.fold_left (fun acc h -> MP acc h) th ths in
+      Some(conv h)
+    with Failure _ -> None in"#,
+            r#"        | None ->
+            (mk_eq(target, bridge_int_lit v), fun h -> h) in
+      tek_mem_sampled (Printf.sprintf "cmr:force_atom_once:prove:ths_%d:atoms_%d:v_%s" (List.length ths) (List.length atoms) (Num.string_of_num v));
+      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+      tek_mem_sampled "cmr:force_atom_once:prove_done";
+      let h = List.fold_left (fun acc h -> MP acc h) th ths in
+      Some(conv h)
+    with Failure _ ->
+      tek_mem_sampled (Printf.sprintf "cmr:force_atom_once:prove_failed:ths_%d:atoms_%d:v_%s" (List.length ths) (List.length atoms) (Num.string_of_num v));
+      None in"#,
+        ),
+        (
+            "cmul_try_force_atom",
+            r#"    | (mr,fu) :: rest ->
+        (match cmr_try_force_atom_once rows extra_facts tbl target mr fu with
+         | Some _ as res -> res
+         | None -> go rest) in
+  go attempts"#,
+            r#"    | (mr,fu) :: rest ->
+        tek_mem_sampled (Printf.sprintf "cmr:force_atom:attempt_mr_%d:fu_%d" mr fu);
+        (match cmr_try_force_atom_once rows extra_facts tbl target mr fu with
+         | Some _ as res -> res
+         | None -> go rest) in
+  go attempts"#,
+        ),
+        (
+            "cmul_try_force_bound_prove",
+            r#"  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
+             else BRIDGE_INT_LE target (bridge_int_lit v) in
+  try
+    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+    Some(List.fold_left (fun acc h -> MP acc h) th ths)
+  with Failure _ -> None"#,
+            r#"  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
+             else BRIDGE_INT_LE target (bridge_int_lit v) in
+  tek_mem_sampled (Printf.sprintf "cmr:force_bound:prove:ths_%d:max_rows_%d" (List.length ths) max_rows);
+  try
+    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
+    Some(List.fold_left (fun acc h -> MP acc h) th ths)
+  with Failure _ -> None"#,
+        ),
+        (
+            "cmul_try_contradiction",
+            r#"let cmr_try_contradiction rows extra_facts tbl target max_rows =
+  let rec grow frontier selected fuel ="#,
+            r#"let cmr_try_contradiction rows extra_facts tbl target max_rows =
+  tek_mem_sampled (Printf.sprintf "cmr:contradiction:entry:rows_%d:max_rows_%d" (List.length rows) max_rows);
+  let rec grow frontier selected fuel ="#,
+        ),
+        (
+            "cmul_prove_w_lt_p",
+            r#"let cmr_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
+  let rec pick i ="#,
+            r#"let cmr_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
+  tek_mem_sampled (Printf.sprintf "cmr:prove_w_lt_p:entry:rows_%d:atoms_%d" (List.length rows) (List.length atoms));
+  let rec pick i ="#,
+        ),
+        (
+            "cmul_prove_w_lt_p_done",
+            r#"  let lt_int = EQ_MP (ISPECL [bridge_int_lit pnum; w_int_tm] CMR_LE_FALSE_LT) le_false in
+  lt_int"#,
+            r#"  let lt_int = EQ_MP (ISPECL [bridge_int_lit pnum; w_int_tm] CMR_LE_FALSE_LT) le_false in
+  tek_mem_sampled "cmr:prove_w_lt_p:done";
+  lt_int"#,
+        ),
+        (
+            "cmul_derive_shift_facts_entry",
+            r#"let cmr_derive_shift_facts rows tbl =
+  let big = cmr_pow2 64 in"#,
+            r#"let cmr_derive_shift_facts rows tbl =
+  tek_mem_sampled (Printf.sprintf "cmr:shift_facts:entry:rows_%d:tbl_%d" (List.length rows) (List.length tbl));
+  let big = cmr_pow2 64 in"#,
+        ),
+        (
+            "cmul_derive_shift_facts_done",
+            r#"      cmr_tbl_set tb s (lo_s, Some(Num.sub_num m cmr_one, s_bound))) tbl !bound_updates in
+  (!facts, tbl_out)"#,
+            r#"      cmr_tbl_set tb s (lo_s, Some(Num.sub_num m cmr_one, s_bound))) tbl !bound_updates in
+  tek_mem_sampled (Printf.sprintf "cmr:shift_facts:done:facts_%d:tbl_%d" (List.length !facts) (List.length tbl_out));
+  (!facts, tbl_out)"#,
+        ),
+        (
+            "cmul_close_branch_start",
+            r#"let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
+  let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
+  let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in"#,
+            r#"let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
+  tek_mem_sampled (Printf.sprintf "cmr:close:entry:asl_%d" (List.length asl));
+  let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
+  tek_mem_sampled "cmr:close:parsed";
+  let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
+  tek_mem_sampled "cmr:close:expanded_w";"#,
+        ),
+        (
+            "cmul_close_branch_w_form",
+            r#"    | None -> failwith "CMR_REAL: cannot linearise written bignum" in
+  let (d_int_tm, d_eq_int_th) = cmr_expand_num_int dividend in"#,
+            r#"    | None -> failwith "CMR_REAL: cannot linearise written bignum" in
+  tek_mem_sampled "cmr:close:w_form";
+  let (d_int_tm, d_eq_int_th) = cmr_expand_num_int dividend in
+  tek_mem_sampled "cmr:close:expanded_d";"#,
+        ),
+        (
+            "cmul_close_branch_d_form",
+            r#"    | None -> failwith "CMR_REAL: cannot linearise dividend" in
+  let rows = cmr_initial_rows asl in
+  let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
+  let atoms0 = cmr_collect_atoms rows in
+  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
+  let tbl0 = cmr_initial_tbl atoms in"#,
+            r#"    | None -> failwith "CMR_REAL: cannot linearise dividend" in
+  tek_mem_sampled "cmr:close:d_form";
+  let rows = cmr_initial_rows asl in
+  tek_mem_sampled (Printf.sprintf "cmr:close:rows_%d" (List.length rows));
+  let extra_facts = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
+  tek_mem_sampled (Printf.sprintf "cmr:close:extra_facts_%d" (List.length extra_facts));
+  let atoms0 = cmr_collect_atoms rows in
+  let atoms = setify (atoms0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
+  tek_mem_sampled (Printf.sprintf "cmr:close:atoms_%d" (List.length atoms));
+  let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
+  let tbl0 = cmr_initial_tbl atoms in
+  tek_mem_sampled (Printf.sprintf "cmr:close:tbl0_%d" (List.length tbl0));"#,
+        ),
+        (
+            "cmul_close_branch_guard_free",
+            r#"    | None -> failwith "BRIDGE_CMUL_TAC: guard bound `a < p` not found in int context" in
+  let ia_opt = cmr_find_atom_by_num atoms operand in
+  let input_atoms = match ia_opt with
+    | Some ia ->
+        List.concat (List.filter_map (fun (_,(xs,_)) ->
+          if not (Num.eq_num (bridge_lf_coeff ia xs) cmr_zero) then
+            Some (List.filter (fun (a,_) -> not (aconv a ia)) xs)
+          else None) rows)
+    | None -> [] in
+  let free_atoms = List.map fst input_atoms in"#,
+            r#"    | None -> failwith "BRIDGE_CMUL_TAC: guard bound `a < p` not found in int context" in
+  tek_mem_sampled "cmr:close:guard_bound";
+  let ia_opt = cmr_find_atom_by_num atoms operand in
+  let input_atoms = match ia_opt with
+    | Some ia ->
+        List.concat (List.filter_map (fun (_,(xs,_)) ->
+          if not (Num.eq_num (bridge_lf_coeff ia xs) cmr_zero) then
+            Some (List.filter (fun (a,_) -> not (aconv a ia)) xs)
+          else None) rows)
+    | None -> [] in
+  let free_atoms = List.map fst input_atoms in
+  tek_mem_sampled (Printf.sprintf "cmr:close:free_atoms_%d" (List.length free_atoms));"#,
+        ),
+        (
+            "cmul_close_branch_propagate",
+            r#"    try
+      let tbl = cmr_propagate rows tbl0 in
+      let (shift_facts, tbl) = cmr_derive_shift_facts rows tbl in
+      let extra_facts = extra_facts @ shift_facts in
+      let forced = cmr_forced_eqs tbl atoms in"#,
+            r#"    try
+      tek_mem_sampled (Printf.sprintf "cmr:close:before_propagate:rows_%d:tbl_%d" (List.length rows) (List.length tbl0));
+      let tbl = cmr_propagate rows tbl0 in
+      tek_mem_sampled (Printf.sprintf "cmr:close:after_propagate:rows_%d:tbl_%d" (List.length rows) (List.length tbl));
+      let (shift_facts, tbl) = cmr_derive_shift_facts rows tbl in
+      tek_mem_sampled (Printf.sprintf "cmr:close:after_shift:facts_%d:tbl_%d" (List.length shift_facts) (List.length tbl));
+      let extra_facts = extra_facts @ shift_facts in
+      let forced = cmr_forced_eqs tbl atoms in
+      tek_mem_sampled (Printf.sprintf "cmr:close:after_forced_eqs:forced_%d" (List.length forced));"#,
+        ),
+        (
+            "cmul_close_branch_solve_residual",
+            r#"      let rec solve_residual rows_acc forced_acc tbl_acc =
+        let row_forms = List.map snd rows_acc in
+        let residual = cmr_eliminate target_form row_forms free_atoms in
+        let bad = List.filter (fun (a,k) ->
+            not (Num.eq_num (Num.mod_num k pnum) cmr_zero)) (fst residual) in
+        let bad = List.filter (fun (a,_) ->
+            not (List.exists (fun (a',_,_) -> aconv a a') forced_acc)) bad in
+        if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)"#,
+            r#"      let rec solve_residual rows_acc forced_acc tbl_acc =
+        tek_mem_sampled (Printf.sprintf "cmr:solve_residual:entry:rows_%d:forced_%d" (List.length rows_acc) (List.length forced_acc));
+        let row_forms = List.map snd rows_acc in
+        let residual = cmr_eliminate target_form row_forms free_atoms in
+        tek_mem_sampled (Printf.sprintf "cmr:solve_residual:after_eliminate:resid_%d" (List.length (fst residual)));
+        let bad = List.filter (fun (a,k) ->
+            not (Num.eq_num (Num.mod_num k pnum) cmr_zero)) (fst residual) in
+        let bad = List.filter (fun (a,_) ->
+            not (List.exists (fun (a',_,_) -> aconv a a') forced_acc)) bad in
+        tek_mem_sampled (Printf.sprintf "cmr:solve_residual:bad_%d" (List.length bad));
+        if bad = [] then (rows_acc, residual, forced_acc, tbl_acc)"#,
+        ),
+        (
+            "cmul_close_branch_force_atom_loop",
+            r#"          List.iter (fun (a,_) ->
+            if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
+              match cmr_try_force_atom !rows_acc extra_facts !tbl_ref a 8 with
+              | Some(v,eqth) ->"#,
+            r#"          List.iter (fun (a,_) ->
+            if not (List.exists (fun (a',_,_) -> aconv a a') !forced_acc) then begin
+              tek_mem_sampled (Printf.sprintf "cmr:solve_residual:force_atom:entry:rows_%d:forced_%d" (List.length !rows_acc) (List.length !forced_acc));
+              match cmr_try_force_atom !rows_acc extra_facts !tbl_ref a 8 with
+              | Some(v,eqth) ->"#,
+        ),
+        (
+            "cmul_close_branch_force_atom_success",
+            r#"                  rows_acc := !rows_acc @ [(eqth, form)];
+                  forced_acc := !forced_acc @ [(a,v,eqth)];
+                  tbl_ref := update_tbl_eq !tbl_ref a v eqth;
+                  progressed := true"#,
+            r#"                  rows_acc := !rows_acc @ [(eqth, form)];
+                  forced_acc := !forced_acc @ [(a,v,eqth)];
+                  tbl_ref := update_tbl_eq !tbl_ref a v eqth;
+                  tek_mem_sampled (Printf.sprintf "cmr:solve_residual:force_atom:success:rows_%d:forced_%d" (List.length !rows_acc) (List.length !forced_acc));
+                  progressed := true"#,
+        ),
+        (
+            "cmul_close_branch_after_solve",
+            r#"      let (rows_plus, residual, forced_all, tbl_solved) =
+        solve_residual rows_plus forced tbl in
+      let row_forms = List.map snd rows_plus in"#,
+            r#"      let (rows_plus, residual, forced_all, tbl_solved) =
+        solve_residual rows_plus forced tbl in
+      tek_mem_sampled (Printf.sprintf "cmr:close:after_solve_residual:rows_%d:forced_%d" (List.length rows_plus) (List.length forced_all));
+      let row_forms = List.map snd rows_plus in"#,
+        ),
+        (
+            "cmul_close_branch_quotient",
+            r#"      let quotient_opt =
+        try Some(cmr_quotient pnum residual)"#,
+            r#"      let quotient_opt =
+        tek_mem_sampled "cmr:close:before_quotient";
+        try Some(cmr_quotient pnum residual)"#,
+        ),
+        (
+            "cmul_close_branch_after_quotient",
+            r#"          | None -> raise (Failure s)) in
+      let q_form = match quotient_opt with Some q -> q | None -> assert false in"#,
+            r#"          | None -> raise (Failure s)) in
+      tek_mem_sampled "cmr:close:after_quotient";
+      let q_form = match quotient_opt with Some q -> q | None -> assert false in"#,
+        ),
+        (
+            "cmul_close_branch_convert",
+            r#"      let q_num_tm = cmr_num_lin_term q_form in
+      let right_num = mk_binop `(+):num->num->num`
+          (mk_binop `(*):num->num->num` q_num_tm pterm) w_num in
+      let want_num_eq_tm = mk_eq(dividend, right_num) in
+      let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
+      let th_w = REWRITE_CONV [w_conv] want_num_eq_tm in
+      let expanded = rand (concl th_w) in
+      let th_i = NUM_TO_INT_CONV expanded in"#,
+            r#"      let q_num_tm = cmr_num_lin_term q_form in
+      tek_mem_sampled "cmr:close:q_num_tm";
+      let right_num = mk_binop `(+):num->num->num`
+          (mk_binop `(*):num->num->num` q_num_tm pterm) w_num in
+      let want_num_eq_tm = mk_eq(dividend, right_num) in
+      tek_mem_sampled "cmr:close:want_num_eq";
+      let w_conv = BIGNUM_OF_WORDLIST_CONV w_num in
+      let th_w = REWRITE_CONV [w_conv] want_num_eq_tm in
+      tek_mem_sampled "cmr:close:th_w";
+      let expanded = rand (concl th_w) in
+      let th_i = NUM_TO_INT_CONV expanded in
+      tek_mem_sampled "cmr:close:th_i";"#,
+        ),
+        (
+            "cmul_close_branch_linear",
+            r#"      let weights = cmr_solve_linear goal_form row_forms in
+      let combined = cmr_combine_theorems rows_plus weights in
+      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
+        with _ -> failwith "CMR_REAL: linear certificate did not bridge to goal" in
+      let want_int_th = MP imp combined in
+      let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in"#,
+            r#"      tek_mem_sampled (Printf.sprintf "cmr:close:before_solve_linear:rows_%d" (List.length row_forms));
+      let weights = cmr_solve_linear goal_form row_forms in
+      tek_mem_sampled (Printf.sprintf "cmr:close:after_solve_linear:weights_%d" (List.length weights));
+      let combined = cmr_combine_theorems rows_plus weights in
+      tek_mem_sampled "cmr:close:after_combine";
+      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
+        with _ -> failwith "CMR_REAL: linear certificate did not bridge to goal" in
+      tek_mem_sampled "cmr:close:after_final_imp";
+      let want_int_th = MP imp combined in
+      let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in"#,
+        ),
+        (
+            "cmul_close_branch_ltp",
+            r#"      let lt_int = cmr_prove_w_lt_p rows tbl_final atoms forbidden w_int_tm pnum in
+      let lt_int' = REWRITE_RULE[GSYM w_eq_int_th] lt_int in"#,
+            r#"      tek_mem_sampled (Printf.sprintf "cmr:close:before_prove_w_lt_p:tbl_%d" (List.length tbl_final));
+      let lt_int = cmr_prove_w_lt_p rows tbl_final atoms forbidden w_int_tm pnum in
+      tek_mem_sampled "cmr:close:after_prove_w_lt_p";
+      let lt_int' = REWRITE_RULE[GSYM w_eq_int_th] lt_int in"#,
+        ),
+        (
+            "cmul_close_branch_accept",
+            r#"       | None -> failwith "CMR_REAL: lost branch contradiction proof") in
+  ACCEPT_TAC final_th (asl,w)"#,
+            r#"       | None -> failwith "CMR_REAL: lost branch contradiction proof") in
+  tek_mem_sampled "cmr:close:before_accept";
+  ACCEPT_TAC final_th (asl,w)"#,
+        ),
+        (
+            "cmul_bridge_tac_entry",
+            r#"let BRIDGE_CMUL_TAC pth : tactic =
+  fun g0 ->
+    let (asl0,w0) = g0 in"#,
+            r#"let BRIDGE_CMUL_TAC pth : tactic =
+  fun g0 ->
+    tek_mem_stage "cmr:bridge_tac:entry";
+    let (asl0,w0) = g0 in"#,
+        ),
+        (
+            "cmul_bridge_tac_bounds",
+            r#"    let bounds_ref = ref [] in
+    let pipeline ="#,
+            r#"    let bounds_ref = ref [] in
+    tek_mem_sampled (Printf.sprintf "cmr:bridge_tac:pre_pipeline:asl_%d" (List.length asl0));
+    let pipeline ="#,
+        ),
+        (
+            "cmul_bridge_tac_run",
+            r#"    in
+    pipeline g0
+in
+(fun g ->"#,
+            r#"    in
+    tek_mem_sampled "cmr:bridge_tac:before_pipeline_run";
+    let tek_res = pipeline g0 in
+    tek_mem_sampled "cmr:bridge_tac:after_pipeline_run";
+    tek_res
+in
+(fun g ->"#,
+        ),
+    ]
+}
+
+/// Wrap the x86 accumulate-step call with per-step compact stage markers.  The
+/// wrapper has the same step sequence as `X86_ACCSTEPS_TAC` (same MAP_EVERY,
+/// same `X86_ACCSTEP_TAC`, same arguments); it only prints MEM_STAGE before
+/// and after each step.
+fn wrap_cmul_simulation(text: &str) -> Result<(String, PValue), String> {
+    let needle = "X86_ACCSTEPS_TAC ";
+    let count = text.matches(needle).count();
+    if count != 1 {
+        return Err(format!(
+            "cmul simulation anchor: expected 1 occurrence of {needle:?}, got {count}"
+        ));
+    }
+    let start = text.find(needle).unwrap();
+    let line_start = text[..start].rfind('\n').map(|i| i + 1).unwrap_or(0);
+    let line_end = text[start..]
+        .find('\n')
+        .map(|i| start + i)
+        .unwrap_or(text.len());
+    let line = &text[line_start..line_end];
+    let rest = line
+        .strip_prefix(needle)
+        .ok_or_else(|| "cmul simulation line does not start with the tactic".to_string())?;
+    let body = rest
+        .strip_suffix(" THEN")
+        .ok_or_else(|| format!("cmul simulation line does not end with THEN: {line:?}"))?;
+    let paren = body
+        .rfind(" (")
+        .ok_or_else(|| format!("cmul simulation line has no range: {line:?}"))?;
+    let head = body[..paren].trim();
+    let range = body[paren + 1..].trim();
+    let (execth, anums) = head
+        .split_once(' ')
+        .ok_or_else(|| format!("cmul simulation line has no exec/anums: {line:?}"))?;
+    let replacement = format!(
+        r#"(fun tek_th tek_anums tek_snums ->
+  MAP_EVERY (fun tek_n ->
+    (fun tek_g ->
+      tek_mem_stage (Printf.sprintf "sim:%d:before_aflag_%d" tek_n (if mem tek_n tek_anums then 1 else 0));
+      let tek_gs = X86_ACCSTEP_TAC tek_th (mem tek_n tek_anums) ("s" ^ string_of_int tek_n) tek_g in
+      tek_mem_stage (Printf.sprintf "sim:%d:after" tek_n);
+      tek_gs)) tek_snums) {} {} {} THEN"#,
+        execth.trim(),
+        anums.trim(),
+        range
+    );
+    let mut out = String::with_capacity(text.len() + replacement.len());
+    out.push_str(&text[..line_start]);
+    out.push_str(&replacement);
+    out.push_str(&text[line_end..]);
+    Ok((
+        out,
+        PValue::obj(vec![
+            ("what", PValue::str("cmul_simulation_wrapper")),
+            ("execth", PValue::str(execth.trim())),
+            ("last", PValue::str(range.trim())),
+        ]),
+    ))
+}
+
+/// Instrument the final emitted tactic chain: insert compact/probe stage
+/// markers around the post-simulation closing stages and wrap the final
+/// `BRIDGE_CMUL_TAC <modulus>` application to print exit markers.  The
+/// modulus argument is read from the answer text, never hardcoded.
+fn instrument_cmul_final_tactic(text: &str) -> Result<(String, PValue), String> {
+    let mut current = text.to_string();
+    let mut repairs: Vec<PValue> = Vec::new();
+    for (what, old, new) in [
+        (
+            "cmul_final_entry",
+            "(fun g ->\n  try\n    (",
+            "(fun g ->\n  try\n    (tek_mem_probe_first \"top:before_tactic\" THEN\n",
+        ),
+        (
+            "cmul_final_ensures",
+            "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN",
+            "tek_mem_probe_first \"top:before_ensures_final\" THEN\nENSURES_FINAL_STATE_TAC THEN tek_mem_probe_first \"top:after_ensures_final\" THEN\nASM_REWRITE_TAC[] THEN tek_mem_probe_first \"top:after_asm_rewrite_1\" THEN\nSTRIP_TAC THEN tek_mem_probe_first \"top:after_strip\" THEN",
+        ),
+        (
+            "cmul_final_sym_lexpand",
+            "CONV_TAC SYM_CONV THEN CONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN",
+            "tek_mem_probe_first \"top:before_sym\" THEN\nCONV_TAC SYM_CONV THEN tek_mem_probe_first \"top:after_sym\" THEN\nCONV_TAC(RAND_CONV BIGNUM_LEXPAND_CONV) THEN tek_mem_probe_first \"top:after_lexpand\" THEN",
+        ),
+        (
+            "cmul_final_assum_rewrite",
+            "ASM_REWRITE_TAC[] THEN\nRULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN\n",
+            "ASM_REWRITE_TAC[] THEN tek_mem_probe_first \"top:after_asm_rewrite_2\" THEN\nRULE_ASSUM_TAC(REWRITE_RULE [REAL_BITVAL_NOT; ADD_CLAUSES; VAL_WORD_BITVAL]) THEN tek_mem_probe_first \"top:after_assum_rewrite\" THEN\n",
+        ),
+        (
+            "cmul_final_discard_state",
+            "THEN\nDISCARD_STATE_TAC ",
+            "THEN tek_mem_probe_first \"top:before_discard_state\" THEN\nDISCARD_STATE_TAC ",
+        ),
+    ] {
+        let count = current.matches(old).count();
+        if count != 1 {
+            return Err(format!(
+                "cmul final anchor {what}: expected 1 occurrence, got {count}"
+            ));
+        }
+        current = current.replacen(old, new, 1);
+        repairs.push(PValue::obj(vec![
+            ("what", PValue::str(what)),
+            ("count", PValue::Int(1)),
+        ]));
+    }
+    // Wrap the final `BRIDGE_CMUL_TAC <arg>` line generically.
+    let needle = "\nBRIDGE_CMUL_TAC ";
+    let count = current.matches(needle).count();
+    if count != 1 {
+        return Err(format!(
+            "cmul final bridge anchor: expected 1 occurrence, got {count}"
+        ));
+    }
+    let start = current.find(needle).unwrap() + 1;
+    let after = &current[start..];
+    let arg_end = after
+        .find(") g")
+        .ok_or_else(|| "cmul final bridge call has no `) g` terminator".to_string())?;
+    let arg = &after["BRIDGE_CMUL_TAC ".len()..arg_end];
+    let replacement = format!(
+        r#"tek_mem_probe_first "top:after_discard_state" THEN
+(fun tek_g ->
+  tek_mem_stage "cmr:tactic:entry";
+  let tek_res = (Tek_mem_probe.mark_tac "cmr:tactic:entry" THEN BRIDGE_CMUL_TAC {}) tek_g in
+  tek_mem_stage "cmr:tactic:exit";
+  tek_res)) g"#,
+        arg
+    );
+    let consumed = arg_end + ") g".len();
+    let mut out = String::with_capacity(current.len() + replacement.len());
+    out.push_str(&current[..start]);
+    out.push_str(&replacement);
+    out.push_str(&current[start + consumed..]);
+    repairs.push(PValue::obj(vec![
+        ("what", PValue::str("cmul_final_bridge_call")),
+        ("count", PValue::Int(1)),
+    ]));
+    Ok((out, PValue::Arr(repairs)))
+}
+
+/// Measurement-only instrumentation of a cmul emitted answer/tactic text.
+/// Refuses any answer that does not contain the generic cmul bridge anchors.
+pub fn instrument_cmul_answer(text: &str) -> Result<(String, PValue), String> {
+    if !text.starts_with("(\n") {
+        return Err("instrument_cmul_answer: answer does not start with `(\\n`".to_string());
+    }
+    let mut current = text.to_string();
+    let mut replacements: Vec<PValue> = Vec::new();
+    for (what, old, new) in cmul_mem_stage_patches() {
+        let count = current.matches(old).count();
+        if count != 1 {
+            return Err(format!(
+                "instrument_cmul_answer: anchor {what}: expected 1 occurrence, got {count}"
+            ));
+        }
+        current = current.replacen(old, new, 1);
+        replacements.push(PValue::obj(vec![
+            ("what", PValue::str(what)),
+            ("count", PValue::Int(1)),
+        ]));
+    }
+    let (next, sim_meta) = wrap_cmul_simulation(&current)?;
+    current = next;
+    replacements.push(sim_meta);
+    let (next, final_meta) = instrument_cmul_final_tactic(&current)?;
+    current = next;
+    if let PValue::Arr(items) = final_meta {
+        replacements.extend(items);
+    } else {
+        replacements.push(final_meta);
+    }
+    let injected = format!("({}\n{}", CMUL_MEM_STAGE_HELPER, &current[2..]);
+    let meta = PValue::obj(vec![
+        (
+            "schema",
+            PValue::str("tekmerion.cmul-mem-stage-instrumentation/v1"),
+        ),
+        ("replacements", PValue::Arr(replacements)),
+        (
+            "instrumented_sha256",
+            PValue::Str(sha256_bytes(injected.as_bytes())),
+        ),
+        ("instrumented_bytes", PValue::Int(injected.len() as i64)),
+        ("instrumentation_only", PValue::Bool(true)),
+    ]);
+    Ok((injected, meta))
+}
+
 fn parse_kv_line(prefix: &str, line: &str) -> PValue {
     let mut members: Vec<(String, PValue)> = Vec::new();
     let rest = line.strip_prefix(prefix).unwrap_or("");
@@ -1733,6 +2562,67 @@ fn run_capture(
 }
 
 pub fn run(argv: &[String]) -> i32 {
+    // Measurement-only helper mode: instrument a saved cmul emitted tactic
+    // without generating or running a capture.  This is used by the allocation
+    // diagnosis and never touches the verdict path.
+    let mut instrument_in: Option<&str> = None;
+    let mut instrument_out: Option<&str> = None;
+    let mut index = 0usize;
+    while index < argv.len() {
+        if argv[index] == "--instrument-tactic-in" && index + 1 < argv.len() {
+            instrument_in = Some(&argv[index + 1]);
+            index += 2;
+            continue;
+        }
+        if argv[index] == "--instrument-tactic-out" && index + 1 < argv.len() {
+            instrument_out = Some(&argv[index + 1]);
+            index += 2;
+            continue;
+        }
+        index += 1;
+    }
+    if instrument_in.is_some() || instrument_out.is_some() {
+        let (Some(input), Some(output)) = (instrument_in, instrument_out) else {
+            eprintln!(
+                "tomont_memory_diagnosis: --instrument-tactic-in and --instrument-tactic-out must be given together"
+            );
+            return 2;
+        };
+        let text = match fs::read_to_string(input) {
+            Ok(text) => text,
+            Err(error) => {
+                eprintln!("tomont_memory_diagnosis: cannot read {input}: {error}");
+                return 1;
+            }
+        };
+        match instrument_cmul_answer(&text) {
+            Ok((instrumented, meta)) => {
+                if let Err(error) = fs::write(output, instrumented.as_bytes()) {
+                    eprintln!("tomont_memory_diagnosis: cannot write {output}: {error}");
+                    return 1;
+                }
+                println!(
+                    "tomont_memory_diagnosis: instrumented {} -> {} bytes={} replacements={}",
+                    input,
+                    output,
+                    instrumented.len(),
+                    meta.get("replacements")
+                        .and_then(PValue::as_arr)
+                        .map(|items| items.len())
+                        .unwrap_or(0)
+                );
+                println!(
+                    "CMUL_MEM_INSTRUMENT_META={}",
+                    crate::tools::json::encode(&meta.to_json())
+                );
+                return 0;
+            }
+            Err(error) => {
+                eprintln!("tomont_memory_diagnosis: {error}");
+                return 1;
+            }
+        }
+    }
     let args = match parse_cli(argv) {
         Ok(args) => args,
         Err(error) => {
@@ -2157,6 +3047,47 @@ pub fn run(argv: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cmul_mem_stage_instrumentation_anchors_and_markers() {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let answer = root.join(
+            "research/receipts/t11_138_mask_semantics_p256_measurements/cmul_p256_emitted.tactic",
+        );
+        let text = fs::read_to_string(&answer).expect("saved cmul answer");
+        let (instrumented, meta) =
+            instrument_cmul_answer(&text).expect("instrument saved cmul answer");
+        let count = meta
+            .get("replacements")
+            .and_then(PValue::as_arr)
+            .map(|items| items.len())
+            .unwrap_or(0);
+        assert!(count >= 30, "expected many anchors, got {count}");
+        assert!(instrumented.contains("MEM_STAGE seq=%d label=%s"));
+        assert!(instrumented.contains("sim:%d:before_aflag_%d"));
+        assert!(instrumented.contains("cmr:pipe:after_split_conditions"));
+        assert!(instrumented.contains("cmr:close:before_accept"));
+        assert!(instrumented.contains("top:after_discard_state"));
+        assert!(instrumented.contains("BRIDGE_CMUL_TAC p_256"));
+        assert!(instrumented.starts_with("(let tek_mem_stage ="));
+        assert_eq!(meta.get_bool("instrumentation_only"), Some(true));
+        // A non-cmul answer must be refused rather than silently unmeasured.
+        let mut synthetic = text.clone();
+        synthetic.push_str("\n(* unrelated *)");
+        assert!(instrument_cmul_answer("not an answer").is_err());
+    }
+
+    #[test]
+    fn parses_mem_stage_lines() {
+        let value = parse_kv_line(
+            "MEM_STAGE ",
+            "MEM_STAGE seq=7 label=cmr:pipe:entry wall_s=2.5 rss_kb=99 gc_live_words=12 gc_heap_words=34",
+        );
+        assert_eq!(value.get_i64("seq"), Some(7));
+        assert_eq!(value.get_str("label"), Some("cmr:pipe:entry"));
+        assert_eq!(value.get_f64("wall_s"), Some(2.5));
+        assert_eq!(value.get_i64("rss_kb"), Some(99));
+    }
 
     #[test]
     fn tree_counters_from_markers_are_derived_not_invented() {

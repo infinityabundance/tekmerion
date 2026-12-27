@@ -1,0 +1,25 @@
+148 cmr:solve_residual:bad_9:n_0 wall=2.218 rss=312368 live=35293718 heap=35806806
+149 cmr:solve_residual:force_atom:entry:rows_23:forced_1:n_0 wall=2.218 rss=312368 live=35293718 heap=35806806 dminor=0 dmajor=0 dprom=0 dwall=0.000
+150 cmr:force_atom:attempt_mr_2:fu_1:n_0 wall=2.218 rss=312368 live=35293718 heap=35806806 dminor=0 dmajor=0 dprom=0 dwall=0.000
+151 cmr:force_atom_once:entry:rows_23:max_rows_2:fuel_1:n_0 wall=2.218 rss=312368 live=35293718 heap=35806806 dminor=0 dmajor=0 dprom=0 dwall=0.000
+152 cmr:force_atom_once:prove:ths_9:atoms_4:v_0:n_0 wall=2.218 rss=312368 live=35295211 heap=35810902 dminor=262140 dmajor=0 dprom=1493 dwall=0.000
+153 cmr:force_atom_once:prove:ths_9:atoms_4:v_1:n_0 wall=2.220 rss=312368 live=35298795 heap=35810902 dminor=786410 dmajor=5077 dprom=3584 dwall=0.002
+154 cmr:force_atom:attempt_mr_3:fu_2:n_0 wall=2.221 rss=312368 live=35300290 heap=35810902 dminor=786425 dmajor=1011 dprom=1495 dwall=0.001
+155 cmr:force_atom_once:entry:rows_23:max_rows_3:fuel_2:n_0 wall=2.221 rss=312368 live=35300290 heap=35810902 dminor=0 dmajor=0 dprom=0 dwall=0.000
+156 cmr:force_atom_once:prove:ths_30:atoms_12:v_0:n_0 wall=2.222 rss=312368 live=35300290 heap=35810902 dminor=0 dmajor=484 dprom=0 dwall=0.001
+157 cmr:force_atom_once:prove:ths_30:atoms_12:v_1:n_0 wall=2.228 rss=312384 live=35314960 heap=35831956 dminor=3145684 dmajor=13970 dprom=14406 dwall=0.006
+158 cmr:force_atom:attempt_mr_4:fu_2:n_0 wall=2.233 rss=312396 live=35327227 heap=35837139 dminor=2621374 dmajor=13211 dprom=11310 dwall=0.005
+159 cmr:force_atom_once:entry:rows_23:max_rows_4:fuel_2:n_0 wall=2.233 rss=312396 live=35327227 heap=35837139 dminor=0 dmajor=0 dprom=0 dwall=0.000
+160 cmr:force_atom_once:prove:ths_33:atoms_13:v_0:n_0 wall=2.234 rss=312396 live=35327227 heap=35837139 dminor=0 dmajor=0 dprom=0 dwall=0.001
+161 cmr:force_atom_once:prove:ths_33:atoms_13:v_1:n_0 wall=2.241 rss=312412 live=35360068 heap=35867490 dminor=3669926 dmajor=31418 dprom=31364 dwall=0.007
+162 cmr:force_atom:attempt_mr_6:fu_3:n_0 wall=2.248 rss=312424 live=35381924 heap=35897203 dminor=3145692 dmajor=23261 dprom=20815 dwall=0.007
+163 cmr:force_atom_once:entry:rows_23:max_rows_6:fuel_3:n_0 wall=2.248 rss=312424 live=35381924 heap=35897203 dminor=0 dmajor=0 dprom=0 dwall=0.000
+164 cmr:force_atom_once:prove:ths_43:atoms_17:v_0:n_0 wall=2.248 rss=312424 live=35386264 heap=35898504 dminor=262138 dmajor=0 dprom=3039 dwall=0.000
+165 cmr:force_atom_once:prove:ths_43:atoms_17:v_1:n_0 wall=2.259 rss=312444 live=35455995 heap=35960462 dminor=4718464 dmajor=74059 dprom=69469 dwall=0.011
+166 cmr:force_atom:attempt_mr_8:fu_3:n_0 wall=2.269 rss=312456 live=35544499 heap=36031865 dminor=4456357 dmajor=87178 dprom=86989 dwall=0.010
+167 cmr:force_atom_once:entry:rows_23:max_rows_8:fuel_3:n_0 wall=2.269 rss=312456 live=35544499 heap=36031865 dminor=0 dmajor=0 dprom=0 dwall=0.000
+168 cmr:force_atom_once:prove:ths_57:atoms_23:v_0:n_0 wall=2.269 rss=312456 live=35544499 heap=36031865 dminor=0 dmajor=2305 dprom=0 dwall=0.000
+169 cmr:force_atom_once:prove:ths_57:atoms_23:v_1:n_0 wall=2.750 rss=368648 live=42196355 heap=42937893 dminor=136051276 dmajor=27970095 dprom=27967730 dwall=0.481
+170 cmr:force_atom:attempt_mr_10:fu_5:n_0 wall=2.988 rss=453512 live=52867354 heap=53742069 dminor=59506049 dmajor=11619044 dprom=11614539 dwall=0.238
+171 cmr:force_atom_once:entry:rows_23:max_rows_10:fuel_5:n_0 wall=2.988 rss=453512 live=52867354 heap=53742069 dminor=0 dmajor=0 dprom=0 dwall=0.000
+172 cmr:force_atom_once:prove:ths_66:atoms_25:v_0:n_0 wall=2.989 rss=453512 live=52871595 heap=53745820 dminor=262143 dmajor=0 dprom=490 dwall=0.001

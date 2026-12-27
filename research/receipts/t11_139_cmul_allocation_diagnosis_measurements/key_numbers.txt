@@ -1,0 +1,14 @@
+ths57_v0_minor_words=136051276 bytes=1088410208
+ths57_v0_major_words=27970095 bytes=223760760
+ths57_v0_promoted_words=27967730 bytes=223741840
+ths57_v0_alloc_words=136053641 bytes=1088429128
+ths57_v0_live_delta_words=6651856 bytes=53214848
+ths57_v0_heap_delta_words=6906028 bytes=55248224
+ths57_v1_minor_words=59506049 bytes=476048392
+ths57_v1_major_words=11619044 bytes=92952352
+ths57_v1_alloc_words=59510554 bytes=476084432
+ths43_v0_minor_words=4718464 bytes=37747712
+ths43_v0_major_words=74059 bytes=592472
+ths57_vs_ths43_minor_ratio=28.8 major_ratio=377.7
+full_live_words=13345278 bytes=106762224
+quick_live_seq172_words=52871595 bytes=422972760

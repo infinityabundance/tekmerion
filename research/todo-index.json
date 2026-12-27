@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 116,
-    "archive": 1600,
+    "archive": 1601,
     "blocked": 100,
-    "done": 1600,
+    "done": 1601,
     "in_progress": 222,
     "open": 2071,
     "open_backlog": 1955,
     "todo": 1749,
-    "total": 3671
+    "total": 3672
   },
   "duplicate_ids": [
     "A1",
@@ -13930,16 +13930,18 @@
       "title": "(P0) Full self-test validation under compliant resources.** Run complete `tools/selftest.sh` under caps after fixing compile OOM; record every pre-existing failure with receipts..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.17",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_cmul_allocation_diagnosis.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) CMUL p256 allocation-amplification diagnosis.** Instrument stage allocation/live heap/unique vs expanded expression nodes/theorem retention; identify earliest responsible o..."
     },
     {
@@ -14022,6 +14024,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, independently checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUA..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.139.23",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P1) CMUL closure allocation correction.** General bridge work in `tools/bridge_cmul.ml`: replace or guard the unbounded `INT_ARITH_TAC` closure certificate attempts (port exist..."
     },
     {
       "acceptance_present": false,
