@@ -1,0 +1,30 @@
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib test) generated 266 warnings (run `cargo fix --lib -p tekmerion --tests` to apply 136 suggestions)
+    Finished `test` profile [optimized] target(s) in 1m 53s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-b9c2b90dac63c71e)
+
+running 7 tests
+test tools::tomont_memory_diagnosis::tests::cmul_mem_stage_instrumentation_anchors_and_markers ... ok
+test tools::tomont_memory_diagnosis::tests::compile_policy_appends_to_existing ... ok
+test tools::tomont_memory_diagnosis::tests::find_sim_matches_is_utf8_byte_safe ... ok
+test tools::tomont_memory_diagnosis::tests::parses_mem_stage_lines ... ok
+test tools::tomont_memory_diagnosis::tests::parses_tek_lines ... ok
+test tools::tomont_memory_diagnosis::tests::rss_stage_attribution_splits_at_boundary ... ok
+test tools::tomont_memory_diagnosis::tests::tree_counters_from_markers_are_derived_not_invented ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1379 filtered out; finished in 0.01s
+
+cap.sh: group=3448290 rc=0 sampled_group_peak_rss_kb=5289548 max_process_vmhwm_kb=5401112 elapsed_s=113.176

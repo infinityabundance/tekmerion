@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=63 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_cmul_fix/cmul_p256_instrumented_new.tactic sha256=5bc05b26fa6d275fc6e61f5bfc46b256f203e1cb4f239d65c4603ddcd685bc16 bytes=460764
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_cmul_fix/run1/tactic.fed sha256=5bc05b26fa6d275fc6e61f5bfc46b256f203e1cb4f239d65c4603ddcd685bc16
+=== capture exit rc=0 ===
+MEM_STAGE seq=802 label=cmr:force_atom_once:prove:ths_73:atoms_30:v_1:n_3 wall_s=2.885 rss_kb=318760 gc_live_words=34725983 gc_heap_words=35814611 gc_top_heap_words=38235643 gc_free_words=900532 gc_minor_words=15850262275 gc_major_words=219519602 gc_promoted_words=216939667 gc_minor_collections=60525 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=803 label=cmr:force_atom_once:prove_failed:ths_73:atoms_30:v_1:n_3 wall_s=2.889 rss_kb=318760 gc_live_words=34648138 gc_heap_words=35712622 gc_top_heap_words=38235643 gc_free_words=876070 gc_minor_words=15851048703 gc_major_words=219553124 gc_promoted_words=216968210 gc_minor_collections=60528 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=804 label=cmr:force_atom_once:prove:ths_81:atoms_33:v_0:n_1 wall_s=2.890 rss_kb=318760 gc_live_words=34648138 gc_heap_words=35712622 gc_top_heap_words=38235643 gc_free_words=876070 gc_minor_words=15851048703 gc_major_words=219568510 gc_promoted_words=216968210 gc_minor_collections=60528 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=805 label=cmr:force_atom_once:prove_failed:ths_81:atoms_33:v_0:n_1 wall_s=2.895 rss_kb=318820 gc_live_words=34509108 gc_heap_words=35538066 gc_top_heap_words=38235643 gc_free_words=840450 gc_minor_words=15852359371 gc_major_words=219640905 gc_promoted_words=217040605 gc_minor_collections=60533 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=806 label=cmr:force_atom_once:prove:ths_81:atoms_33:v_1:n_1 wall_s=2.895 rss_kb=318820 gc_live_words=34509108 gc_heap_words=35538066 gc_top_heap_words=38235643 gc_free_words=840450 gc_minor_words=15852359371 gc_major_words=219640905 gc_promoted_words=217040605 gc_minor_collections=60533 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=807 label=cmr:force_atom_once:prove_failed:ths_81:atoms_33:v_1:n_1 wall_s=2.899 rss_kb=318896 gc_live_words=34377101 gc_heap_words=35388086 gc_top_heap_words=38235643 gc_free_words=822399 gc_minor_words=15853407940 gc_major_words=219692488 gc_promoted_words=217117677 gc_minor_collections=60537 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+ANSWER_EXCEPTION: Failure("CMR_REAL: cannot force residual quotient atoms count=8 bad=[&(val mulhi_s8) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886; &(bitval carry_s40) coeff=115792089237316195423570985008687907853269984665640564039457584007913129639936; &(val (word_and (word 4294967295) sum_s29)) coeff=6277101735386680763835789423207666416083908700390324961280; &(bitval carry_s33) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639936; &(bitval carry_s29) coeff=-18446744073709551616; &(val mulhi_s27) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s28) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s9) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3)] rows=24")
+===TACTIC EXCEPTION===
+Failure("CMR_REAL: cannot force residual quotient atoms count=8 bad=[&(val mulhi_s8) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886; &(bitval carry_s40) coeff=115792089237316195423570985008687907853269984665640564039457584007913129639936; &(val (word_and (word 4294967295) sum_s29)) coeff=6277101735386680763835789423207666416083908700390324961280; &(bitval carry_s33) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639936; &(bitval carry_s29) coeff=-18446744073709551616; &(val mulhi_s27) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s28) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s9) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3)] rows=24")
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z c x a pc.
+     nonoverlapping (word pc,166) (z,8 * 4)
+     ==> ensures x86
+         (\s.
+              bytes_loaded s (word pc) (BUTLAST bignum_cmul_p256_tmc) /\
+              read RIP s = word pc /\
+              C_ARGUMENTS [z; c; x] s /\
+              bignum_from_memory (x,4) s = a)
+         (\s.
+              read RIP s = word (pc + 165) /\
+              (a < p_256
+               ==> bignum_from_memory (z,4) s = (val c * a) MOD p_256))
+         (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 4)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===
+cap.sh: group=3458044 rc=0 sampled_group_peak_rss_kb=317764 max_process_vmhwm_kb=317764 elapsed_s=58.111
+cap.sh: group=3456829 rc=0 sampled_group_peak_rss_kb=430500 max_process_vmhwm_kb=395464 elapsed_s=69.395

@@ -14031,7 +14031,9 @@
       "id": "T11.139.23",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_cmul_closure_correction.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
       "source": "TODO.md",
       "status": "todo",

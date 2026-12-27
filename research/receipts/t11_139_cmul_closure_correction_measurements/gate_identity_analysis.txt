@@ -1,0 +1,5 @@
+current-emission sha mismatches (gate_279.tsv matches_current=no): 89
+frozen results_frozen_898.tsv identity_match=no: 89
+symmetric difference count: 0
+newer admitted rows (in current-emission, not in frozen accepted TSV): 4
+newer admitted rows matching current-emission sha: 4

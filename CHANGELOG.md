@@ -7,6 +7,20 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-26
 
+T11.139.23 CMUL closure allocation correction (2026-12-27; receipt
+`research/receipts/t11_139_cmul_closure_correction.md`): `tools/bridge_cmul.ml`
+now uses a guarded integer linear close (8-assumption threshold) and a bounded
+exact rational linear certificate with bounded Chvatal-Gomory rounding for the
+CMUL closure searches, with no fallback to general `INT_ARITH_TAC` on large
+hypothesis bundles; new `tests/bridge_cmul_cert_selftest.sh` passes 68 checks.
+`x86.bignum_cmul_p256` re-emits as 450,054 B (`2ce6f5af…`) and its 6G
+instrumented capture exits `rc=0` at ~0.43 GB sampled peak in 69 s with a
+bounded refusal (`CMR_REAL: cannot force residual quotient atoms count=8 ...
+rows=24`), not a kernel verdict; `x86.bignum_cmul_p256_alt` shows the same
+bounded refusal (`count=10 ... rows=30`). All 279 frozen accepted rows re-emit
+byte-identical (plus 4/4 newer rows); no refreeze (frozen.json unchanged;
+bridge source unpinned).
+
 T11.139.15 launch-level Python execution enforcement (receipt
 `research/receipts/t11_139_launch_python_sandbox.md`): `tools/python_free_launch.sh`
 launches delegated commands under bwrap with dynamic interpreter discovery and

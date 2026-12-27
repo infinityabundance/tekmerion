@@ -1,0 +1,30 @@
+
+warning: function `get_i64` is never used
+  --> src/tools/xcii710_reports.rs:29:4
+   |
+29 | fn get_i64(value: &J, key: &str) -> Option<i64> {
+   |    ^^^^^^^
+
+warning: function `get_bool` is never used
+   --> src/tools/xcii_widened_generator.rs:198:4
+    |
+198 | fn get_bool(obj: &J, key: &str) -> Option<bool> {
+    |    ^^^^^^^^
+
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib) generated 266 warnings (run `cargo fix --lib -p tekmerion` to apply 136 suggestions)
+    Finished `dev` profile [unoptimized] target(s) in 47.10s
+cap.sh: group=3445603 rc=0 sampled_group_peak_rss_kb=8981308 max_process_vmhwm_kb=9264472 elapsed_s=47.153

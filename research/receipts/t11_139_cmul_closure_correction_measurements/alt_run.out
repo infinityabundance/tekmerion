@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=62 requested_cap_kb=6291456 required_available_kb=18874368 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_cmul_fix/cmul_p256_alt_instrumented_new.tactic sha256=19333995037e43a86628f7d0ed1dbedf7efac3acd454b691568a152cd145347c bytes=460784
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_cmul_fix/alt_run/tactic.fed sha256=19333995037e43a86628f7d0ed1dbedf7efac3acd454b691568a152cd145347c
+=== capture exit rc=0 ===
+MEM_STAGE seq=923 label=cmr:force_atom_once:prove:ths_65:atoms_26:v_1:n_1 wall_s=3.787 rss_kb=317840 gc_live_words=33778129 gc_heap_words=35166340 gc_top_heap_words=38129147 gc_free_words=1197791 gc_minor_words=15992665790 gc_major_words=222553401 gc_promoted_words=219946951 gc_minor_collections=61066 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=924 label=cmr:force_atom_once:prove_failed:ths_65:atoms_26:v_1:n_1 wall_s=3.789 rss_kb=317840 gc_live_words=33812989 gc_heap_words=35199252 gc_top_heap_words=38129147 gc_free_words=1195438 gc_minor_words=15993452205 gc_major_words=222572069 gc_promoted_words=219981809 gc_minor_collections=61069 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=925 label=cmr:force_atom_once:prove:ths_71:atoms_28:v_0:n_1 wall_s=3.792 rss_kb=317840 gc_live_words=33822759 gc_heap_words=35207444 gc_top_heap_words=38129147 gc_free_words=1193852 gc_minor_words=15993714346 gc_major_words=222588259 gc_promoted_words=219991579 gc_minor_collections=61070 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=926 label=cmr:force_atom_once:prove_failed:ths_71:atoms_28:v_0:n_1 wall_s=3.797 rss_kb=317848 gc_live_words=33875561 gc_heap_words=35257007 gc_top_heap_words=38129147 gc_free_words=1189960 gc_minor_words=15994762918 gc_major_words=222650827 gc_promoted_words=220044377 gc_minor_collections=61074 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=927 label=cmr:force_atom_once:prove:ths_71:atoms_28:v_1:n_1 wall_s=3.797 rss_kb=317848 gc_live_words=33875561 gc_heap_words=35257007 gc_top_heap_words=38129147 gc_free_words=1189960 gc_minor_words=15994762918 gc_major_words=222650827 gc_promoted_words=220044377 gc_minor_collections=61074 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+MEM_STAGE seq=928 label=cmr:force_atom_once:prove_failed:ths_71:atoms_28:v_1:n_1 wall_s=3.800 rss_kb=317856 gc_live_words=33917774 gc_heap_words=35290186 gc_top_heap_words=38129147 gc_free_words=1180583 gc_minor_words=15995549332 gc_major_words=222693036 gc_promoted_words=220086586 gc_minor_collections=61077 gc_major_collections=84 gc_forced_major=0 gc_compactions=0 gc_full=0 gc_full_ms=0.000 gc_full_live_words=-1 gc_full_heap_words=-1 gc_full_top_heap_words=-1 gc_full_free_words=-1
+ANSWER_EXCEPTION: Failure("CMR_REAL: cannot force residual quotient atoms count=10 bad=[&(val mulhi_s17) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886; &(bitval carry_s52) coeff=115792089237316195423570985008687907853269984665640564039457584007913129639936; &(val (word_and (word 4294967295) sum_s41)) coeff=6277101735386680763835789423207666416083908700390324961280; &(bitval carry_s45) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639936; &(bitval carry_s41) coeff=-18446744073709551616; &(val mulhi_s39) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s40) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s37) coeff=-18446744073709551616; &(bitval carry_s36) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s19) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3)] rows=30")
+===TACTIC EXCEPTION===
+Failure("CMR_REAL: cannot force residual quotient atoms count=10 bad=[&(val mulhi_s17) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886; &(bitval carry_s52) coeff=115792089237316195423570985008687907853269984665640564039457584007913129639936; &(val (word_and (word 4294967295) sum_s41)) coeff=6277101735386680763835789423207666416083908700390324961280; &(bitval carry_s45) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639936; &(bitval carry_s41) coeff=-18446744073709551616; &(val mulhi_s39) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s40) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s37) coeff=-18446744073709551616; &(bitval carry_s36) coeff=-115792089237316195423570985008687907853269984665640564039457584007913129639935; &(bitval carry_s19) coeff=231584178447672444186268431958095481383356128080930878234991215316780227493886] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3)] rows=30")
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z c x a pc.
+     nonoverlapping (word pc,190) (z,8 * 4)
+     ==> ensures x86
+         (\s.
+              bytes_loaded s (word pc) (BUTLAST bignum_cmul_p256_alt_tmc) /\
+              read RIP s = word pc /\
+              C_ARGUMENTS [z; c; x] s /\
+              bignum_from_memory (x,4) s = a)
+         (\s.
+              read RIP s = word (pc + 189) /\
+              (a < p_256
+               ==> bignum_from_memory (z,4) s = (val c * a) MOD p_256))
+         (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 4)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===
+cap.sh: group=3478731 rc=0 sampled_group_peak_rss_kb=317492 max_process_vmhwm_kb=317492 elapsed_s=58.975
+cap.sh: group=3477072 rc=0 sampled_group_peak_rss_kb=439008 max_process_vmhwm_kb=396724 elapsed_s=70.150

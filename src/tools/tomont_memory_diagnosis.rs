@@ -842,15 +842,18 @@ pub fn cmul_mem_stage_patches() -> Vec<(&'static str, &'static str, &'static str
             "cmul_force_atom_once_prove",
             r#"        | None ->
             (mk_eq(target, bridge_int_lit v), fun h -> h) in
-      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
-      let h = List.fold_left (fun acc h -> MP acc h) th ths in
-      Some(conv h)
-    with Failure _ -> None in"#,
+      let th ="#,
             r#"        | None ->
             (mk_eq(target, bridge_int_lit v), fun h -> h) in
       tek_mem_sampled (Printf.sprintf "cmr:force_atom_once:prove:ths_%d:atoms_%d:v_%s" (List.length ths) (List.length atoms) (Num.string_of_num v));
-      let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
-      tek_mem_sampled "cmr:force_atom_once:prove_done";
+      let th ="#,
+        ),
+        (
+            "cmul_force_atom_once_prove_done",
+            r#"      let h = List.fold_left (fun acc h -> MP acc h) th ths in
+      Some(conv h)
+    with Failure _ -> None in"#,
+            r#"      tek_mem_sampled "cmr:force_atom_once:prove_done";
       let h = List.fold_left (fun acc h -> MP acc h) th ths in
       Some(conv h)
     with Failure _ ->
@@ -876,16 +879,12 @@ pub fn cmul_mem_stage_patches() -> Vec<(&'static str, &'static str, &'static str
             r#"  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
              else BRIDGE_INT_LE target (bridge_int_lit v) in
   try
-    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
-    Some(List.fold_left (fun acc h -> MP acc h) th ths)
-  with Failure _ -> None"#,
+    let th ="#,
             r#"  let goal = if side = 0 then BRIDGE_INT_LE (bridge_int_lit v) target
              else BRIDGE_INT_LE target (bridge_int_lit v) in
   tek_mem_sampled (Printf.sprintf "cmr:force_bound:prove:ths_%d:max_rows_%d" (List.length ths) max_rows);
   try
-    let th = prove(bridge_mk_imps ths goal, INT_ARITH_TAC) in
-    Some(List.fold_left (fun acc h -> MP acc h) th ths)
-  with Failure _ -> None"#,
+    let th ="#,
         ),
         (
             "cmul_try_contradiction",
