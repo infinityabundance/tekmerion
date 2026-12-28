@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=76 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+cap.sh: group=2610542 rc=0 sampled_group_peak_rss_kb=5736 max_process_vmhwm_kb=17812 elapsed_s=0.104

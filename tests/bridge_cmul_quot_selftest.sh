@@ -40,6 +40,20 @@ for wanted in CMQ_VAL_DIVMOD_SUBWORD CMQ_VAL_MASK_LOW_HALF \
               CMQ_VAL_SHL_LOW CMQ_VAL_USHR_HI_INT CMQ_VAL_SUBWORD_HI \
               CMQ_INT_BINARY_CASES CMQ_INT_LT_LE_CASES \
               CMQ_INT_LE_PRED_LT CMQ_INT_QUOTIENT_NONNEG CMQ_PROD_BOUND \
+              CMQ_BITVAL_NOT CMQ_VAL_WORD_NEG_BITVAL \
+              CMQ_VAL_WORD_NOT_NEG_BITVAL CMQ_VAL_WORD_NOT_BITVAL \
+              CMQ_VAL_WORD_NEG_NEG_BITVAL CMQ_WORD_NOT_NEG_BITVAL \
+              CMQ_VAL_WORD_NOT_NEG_BITVAL_ALT \
+              CMQ_WORD_NOT_AS_SUB_UINT_MAX \
+              CMQ_WORD_NOT_NEG_BITVAL_AS_SUB \
+              CMQ_WORD_NEG_1_UINT_MAX CMQ_EXP_MASK_LT \
+              CMQ_VAL_WORD_BITVAL_SCALE CMQ_WORD_SUBWORD_NEG_1 \
+              CMQ_WORD_USHR_NEG_1 CMQ_VAL_WORD_SUBWORD_MASK_BITVAL \
+              CMQ_VAL_WORD_USHR_MASK_BITVAL \
+              CMQ_VAL_WORD_SUBWORD_NOT_NEG_BITVAL \
+              CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL \
+              cmr_q_unary_bitval_thm cmr_q_unary_split_info \
+              cmr_q_unary_split_thms \
               cmr_q_elim_mask_exponent cmr_q_linearise_word_ops \
               cmr_q_derive_product_bounds cmr_q_val_nonneg \
               cmr_q_val_le_width; do

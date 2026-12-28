@@ -218,20 +218,20 @@ The metamorphic noninterference proof for protected-population membership is gen
 | path | sha256 | bytes |
 |---|---|---:|
 | `research/axis-a/construction-exposure.json` | `5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221` | 62733 |
-| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `a580d37e9e8a76098b2eaf38a38cab89d1a4b8ab00a32fe74a0290a5b39f7248` | 9188 |
+| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `80c12106a3eb8c4d1338a4ca905b3d67252620226b38b052cda0ada9b9d0d251` | 9188 |
 | `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | `46b007de5cb7705f0a3f0fe48c003f4276da0251371a793616999b63ab9a5ca4` | 38064 |
-| `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` | `d05ec8021427bd6d60fff7160e783839434440f7d733d9a0c9564e162de2fb4d` | 6439 |
-| `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` | `e2a65cda1963227af5cf6dd29a464867d00ee32f0d1cf711c4b69a5439ee8845` | 6483 |
+| `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` | `e9d6e60cd9a71f0fcab1d9aeabf4ff4002ea58dd19877ca23eb7b628aa0b405a` | 6439 |
+| `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` | `fef1bad38b86491e2721d4900e015399e19cc2b8296a2c95ee30135e5ed3677b` | 6483 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | `7e0e75a375ebd3f51016e8513530c5f03cee22bee144e38d5feec2b33a69832d` | 21377 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | `18db5acf6489dd426d9b869d5e1a665ee6390aece75e62adb7498a56e7e40619` | 26438 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | `92c9683b03bd27beec0b9019482c4f7dc042bbbf1410b32516acd532a4f9b110` | 26526 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | `c9cfe4916e0d91032c28e055e41cfb1956763b608dd448bb5260c5457bffd45b` | 21578 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | `77e4c887107411cc2b57150afb3d8bc8419fda841caa47fab76b94e1e3c9f7e6` | 21666 |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | `2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8` | 49976 |
-| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `8f501496b7ba73faa4d8efabb2a46fe1a60a48ea913207de42d9ead607a6b666` | 10611 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` | `eb29c462207f9baee88fc58ce58b83732517e083ad746679968f0582941723dc` | 6461 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` | `bf323e2e37a03b1d43adcc87b274bd6470de657b9e95534fb7d912dbdb9d26e1` | 6505 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `52c2ad4815f23a14a63abe7c36265971fc37c8ad971f120e51793995116d99f3` | 6505 |
+| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `2fae3b0461df95d0f61c1d50a729f2f32b5e18d3e97c507606e69445c2defd9c` | 10611 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` | `157c972e61b8cb1b77a16a1d7963b74e60b25429f1f77ca48134380e07454d77` | 6461 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` | `70c869b46214f19db6a3aaedf4fcad890927f5514fde805091b110c47882ceb8` | 6505 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `76871897663534daed5b71fb374509beef6df76535547f4c86a3a94153dea7f7` | 6505 |
 | `research/axis-a/coverage-summary.json` | `6a63cc4d334cd06dab00fe7ab0c4933491b1a3649fb2257b7deab03d35538925` | 4198 |
 | `research/axis-a/coverage.csv` | `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c` | 110843 |
 | `research/axis-a/current-emission.csv` | `3d5f5a41b112ba41c25c8afb26b66d75255e81ee707e1eea8db37b8113e61d5e` | 214119 |
@@ -239,7 +239,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/evidence-record-completeness.json` | `def142e2a4d6286a1309e2ad856014bbc8c28721883110367d7d45d36e167687` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
 | `research/axis-a/kernel-attempt-budget-table.json` | `939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916` | 34319 |
-| `research/axis-a/marginal-cost.json` | `505e978674070bfee4e2a7e006629ea296adaf53ff5f604fd51073b70cc73b90` | 528972 |
+| `research/axis-a/marginal-cost.json` | `c5f0d7eded0557c38cce1214cd310feaa7c682efea681b8461948b667140526c` | 528972 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |

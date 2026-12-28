@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 116,
-    "archive": 1618,
+    "active": 115,
+    "archive": 1619,
     "blocked": 100,
-    "done": 1618,
+    "done": 1619,
     "in_progress": 222,
-    "open": 2071,
+    "open": 2070,
     "open_backlog": 1955,
-    "todo": 1749,
+    "todo": 1748,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14284,17 +14284,21 @@
       "title": "(P1, post-evaluation) P384/P521 CMUL obstruction + general quotient-error envelope recovery.** Compare the 9-atom residual systems (36/39 rows) and do not infer equivalence from..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.39",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_sbb_not_mask.md",
+        "research/receipts/t11_139_sbb_not_mask_measurements/",
+        "research/decisions/0047-sbb-not-mask-composition-and-refreeze.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1, post-evaluation) Exact SBB/NOT mask composition.** Recover `sbb c,c` (`c=(2^64-1)b`) then `not c` (`c=(2^64-1)(1-b)`) via compositional lifting; connect to general SHLD/SBB..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1, post-evaluation) Exact SBB/NOT mask composition.** Recover `sbb c,c` then `not c` as the complement mask via compositional lifting; connect to general SHLD/SBB/mask relatio..."
     },
     {
       "acceptance_present": false,

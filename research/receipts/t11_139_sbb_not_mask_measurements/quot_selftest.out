@@ -1,0 +1,43 @@
+cap.sh: preflight memory available_gb=78 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+FAIL: bridge_cmul_quot_selftest (no successful BRIDGE_CMUL_QUOT_OK)
+        (match l with Comb(Const("word_not",_),_) -> true | _ -> false) &&
+        (match r with Comb(Comb(Const("word_sub",_),_),_) -> true | _ -> false)));
+    let bvnot = SPEC b CMQ_BITVAL_NOT in
+    ok "sbb_mask: bitval complement identity"
+      (lemma_ok bvnot);
+  ;;
+  
+  (* --- 4. Product-bound derivation in both orientations ---------------- *)
+  
+  let () =
+    let w64 = bridge_finty 64 in
+    let mkval nm =
+      let w = mk_var(nm, mk_type("word",[w64])) in
+      let tyv = List.hd (tyvars (get_const_type "val")) in
+      mk_comb(`int_of_num:num->int`,
+        mk_comb(mk_const("val",[w64, tyv]), w)) in
+    let H = mkval "h" and L = mkval "l" and U = mkval "u" and V = mkval "v" in
+    let K = lit (cmr_q_pow2 64) in
+    let sum = mk_binop `(+):int->int->int`
+        (mk_binop `(*):int->int->int` K H) L in
+    let prod = mk_binop `(*):int->int->int` U V in
+    let eq_th = ASSUME (mk_eq(sum, prod)) in
+    let facts = cmr_q_derive_product_bounds [eq_th] in
+    ok "product_bounds: both orientations derived"
+      (List.length facts = 2);
+    ok "product_bounds: same equation hypothesis"
+      (List.for_all (fun th -> hyp th = [concl eq_th]) facts);
+    ok "product_bounds: linear upper bounds"
+      (List.for_all (fun th ->
+          List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th) &&
+          let (l, r) = dest_binop `(<=):int->int->bool` (concl th) in
+          bridge_lf_of_term l <> None && bridge_lf_of_term r <> None) facts);
+    let facts_sym = cmr_q_derive_product_bounds [SYM eq_th] in
+    ok "product_bounds: reversed equation also derives two"
+      (List.length facts_sym = 2);
+  ;;
+  
+  Printf.printf "BRIDGE_CMUL_QUOT_OK checks=%d failures=%d\n%!" !checks !failures;;
+Lexing error: comment not terminated
+cap.sh: group=2351082 rc=0 sampled_group_peak_rss_kb=227392 max_process_vmhwm_kb=221364 elapsed_s=62.718
+cap.sh: group=2351009 rc=1 sampled_group_peak_rss_kb=255240 max_process_vmhwm_kb=221364 elapsed_s=62.742

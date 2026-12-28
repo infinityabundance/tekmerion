@@ -11,7 +11,7 @@
     {
       "target": "tests/fixtures/t11_131_2b/generation_ed.csv",
       "source": "tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30 and T11.139.35 post-refreeze: after decision 0046 target-identity-only refreeze of research/sealed/frozen.json (sha256 1a38675426b564b6402170c0076e5907f5530026c50d450011a96ae87e3615f6) and the template_provenance --refresh-evidence updates to 7 construction records, the native `evidence_dimensions --historical-audit` CSV over the current 286-row ledger moved only those 7 construction-record evidence digests; header, row set (287 lines) and schema stayed unchanged."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30, T11.139.35 and T11.139.39 post-refreeze: after the T11.139.39 refreeze of research/sealed/frozen.json (sha256 09eed65668b2eb2ee5a6d8098e97ce3adf5faadcb025878234f94813632f9899) and the template_provenance --refresh-evidence updates to 7 construction records, the native `evidence_dimensions --historical-audit` CSV over the current 286-row ledger moved only those 7 construction-record evidence digests; header, row set (287 lines) and schema stayed unchanged."
     },
     {
       "target": "tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt",
@@ -26,42 +26,42 @@
     {
       "target": "tests/fixtures/t11_131_7h/xcii708_report.json",
       "source": "tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json",
-      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30: regenerate the XCII.708 report fixture via the native experiment_xcii708_report tool after measured source sizes/records changed; report semantics and sources were unchanged."
+      "reason": "Full-suite repair 246e1c006ed785c844abd6b7935b4fbef1a7ac67, re-refreshed in T11.139.24/30 and T11.139.39: regenerate the XCII.708 report fixture via the native experiment_xcii708_report tool after the T11.139.39 complement-mask lifting changed src/tools/arith_derive/state_transition.rs source size/line counts; report semantics and sources were unchanged."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved research/axis-a/lifecycle-perf-receipt.json to sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229 and the memory-ledger reference digest to 2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca; refreshed from the native tools on the current tree."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md to sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 and research/axis-a/lifecycle-perf-receipt.json to sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1, moving the memory-ledger reference digest to d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved research/axis-a/lifecycle-perf-receipt.json to sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229 and the memory-ledger reference digest to 2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca; refreshed from the native tools on the current tree."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md to sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 and research/axis-a/lifecycle-perf-receipt.json to sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1, moving the memory-ledger reference digest to d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/build.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved research/axis-a/lifecycle-perf-receipt.json to sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229 and the memory-ledger reference digest to 2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca; refreshed from the native tools on the current tree."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md to sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 and research/axis-a/lifecycle-perf-receipt.json to sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1, moving the memory-ledger reference digest to d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/check.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved research/axis-a/lifecycle-perf-receipt.json to sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229 and the memory-ledger reference digest to 2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca; refreshed from the native tools on the current tree."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md to sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 and research/axis-a/lifecycle-perf-receipt.json to sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1, moving the memory-ledger reference digest to d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved research/axis-a/lifecycle-perf-receipt.json to sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229 and the memory-ledger reference digest to 2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca; refreshed from the native tools on the current tree."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md to sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 and research/axis-a/lifecycle-perf-receipt.json to sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1, moving the memory-ledger reference digest to d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5; refreshed from the native tools on the current tree."
     },
     {
       "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.json",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved TODO.md (99286 bytes, sha256 babce5405a31a485e9f8b03539ca45a727ade65b58499e5a7f403c3955959d58) and research/axis-a/lifecycle-perf-receipt.json (sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229); regenerated from the native performance_ambitions_report on the current tree, semantics unchanged."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md (98896 bytes, sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40) and research/axis-a/lifecycle-perf-receipt.json (sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1); regenerated from the native performance_ambitions_report on the current tree, semantics unchanged, out.json sha256 85186f5f5b703002ffc2cb993f36db49fd1be36219ca31febc24aa8001ba92af."
     },
     {
       "target": "tests/fixtures/t11_131_3/performance_ambitions_report/out.md",
       "source": "tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md",
-      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 post-refreeze after the T11.139.35 refreeze/TODO/README/CHANGELOG provenance edits moved TODO.md (99286 bytes, sha256 babce5405a31a485e9f8b03539ca45a727ade65b58499e5a7f403c3955959d58) and research/axis-a/lifecycle-perf-receipt.json (sha256 0566a656cb0bc2990967772bbb248b9826ffb456bcd9673a5cc694c5cabd8229); regenerated from the native performance_ambitions_report on the current tree, semantics unchanged."
+      "reason": "T11.136.5/.9 refresh, re-refreshed in T11.139.35 and T11.139.39 finalize after the T11.139.39 orchestrator documentation/decision/TODO edits moved TODO.md (98896 bytes, sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40) and research/axis-a/lifecycle-perf-receipt.json (sha256 ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1); regenerated from the native performance_ambitions_report on the current tree, semantics unchanged, out.md sha256 b0c20fd68bd88c7bfb93a8d36daee7c5173f4572b819945435a68581b5c00abc."
     }
   ]
 }

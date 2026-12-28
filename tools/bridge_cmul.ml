@@ -1258,6 +1258,164 @@ let CMQ_VAL_MASK_LOW_HALF_SYM = prove
        (ISPECL [`x:N word`; `word (2 EXP (k:num) - 1):N word`] WORD_AND_SYM) ;
      ALL_TAC ] THEN
   MATCH_MP_TAC CMQ_VAL_MASK_LOW_HALF THEN ASM_REWRITE_TAC[]);;
+(* Exact SBB/NOT mask family over an abstract width N.  `sbb r,r`
+   materialises `word_neg(word(bitval b))` and a following `not` gives
+   `word_not(word_neg(word(bitval b)))`; both are exact integer multiples
+   of the all-ones mask.  The double negation is the bitval involute. *)
+let CMQ_BITVAL_NOT = prove
+ (`!(b:bool). &(bitval(~b)):int = &1 - &(bitval b)`,
+  GEN_TAC THEN BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN CONV_TAC INT_REDUCE_CONV);;
+let CMQ_VAL_WORD_NEG_BITVAL = prove
+ (`!(b:bool). &(val(word_neg(word(bitval b):N word))):int =
+     &(2 EXP dimindex(:N) - 1) * &(bitval b)`,
+  GEN_TAC THEN REWRITE_TAC[GSYM CMQ_INT_EXP_PRED_POW; INT_VAL_WORD_MASK]);;
+let CMQ_VAL_WORD_NOT_NEG_BITVAL = prove
+ (`!(b:bool). &(val(word_not(word_neg(word(bitval b):N word)))):int =
+     &(2 EXP dimindex(:N) - 1) * (&1 - &(bitval b))`,
+  GEN_TAC THEN
+  REWRITE_TAC[INT_VAL_WORD_NOT; GSYM CMQ_INT_EXP_PRED_POW;
+              CMQ_VAL_WORD_NEG_BITVAL] THEN
+  CONV_TAC INT_RING);;
+let CMQ_VAL_WORD_NOT_BITVAL = prove
+ (`!(b:bool). &(val(word_not(word(bitval b):N word))):int =
+     &(2 EXP dimindex(:N) - 1) - &(bitval b)`,
+  GEN_TAC THEN
+  REWRITE_TAC[INT_VAL_WORD_NOT; VAL_WORD_BITVAL;
+              GSYM CMQ_INT_EXP_PRED_POW]);;
+let CMQ_VAL_WORD_NEG_NEG_BITVAL = prove
+ (`!(b:bool). &(val(word_neg(word_neg(word(bitval b):N word)))):int =
+     &(bitval b)`,
+  GEN_TAC THEN REWRITE_TAC[WORD_NEG_NEG; VAL_WORD_BITVAL]);;
+let CMQ_WORD_NOT_NEG_BITVAL = prove
+ (`!(b:bool). word_not(word_neg(word(bitval b):N word)) =
+     word_neg(word(bitval(~b)))`,
+  GEN_TAC THEN MATCH_ACCEPT_TAC (SPEC `b:bool` WORD_NOT_MASK));;
+let CMQ_VAL_WORD_NOT_NEG_BITVAL_ALT = prove
+ (`!(b:bool). &(val(word_not(word_neg(word(bitval b):N word)))):int =
+     &(2 EXP dimindex(:N) - 1) * &(bitval(~b))`,
+  GEN_TAC THEN REWRITE_TAC[WORD_NOT_MASK; CMQ_VAL_WORD_NEG_BITVAL]);;
+let CMQ_WORD_NOT_AS_SUB_UINT_MAX = prove
+ (`!x:N word. word_not x = word_sub word_UINT_MAX x`,
+  GEN_TAC THEN REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_NOT; VAL_WORD_SUB_CASES;
+                           VAL_WORD_UINT_MAX] THEN
+  SUBGOAL_THEN `val (x:N word) <= 2 EXP dimindex(:N) - 1` ASSUME_TAC THENL
+   [ MP_TAC (ISPEC `x:N word` VAL_BOUND) THEN ARITH_TAC ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[]);;
+let CMQ_WORD_NOT_NEG_BITVAL_AS_SUB = prove
+ (`!(b:bool).
+     word_not(word_neg(word(bitval b):N word)) =
+     word_sub (word(2 EXP dimindex(:N) - 1):N word) (word_neg(word(bitval b)))`,
+  GEN_TAC THEN
+  SUBGOAL_THEN `word(2 EXP dimindex(:N) - 1):N word = word_UINT_MAX`
+    (fun th -> REWRITE_TAC[th]) THENL
+   [ REWRITE_TAC[word_UINT_MAX] ;
+     MATCH_ACCEPT_TAC
+       (ISPEC `word_neg(word(bitval b):N word)` CMQ_WORD_NOT_AS_SUB_UINT_MAX) ]);;
+(* Exact split/ushr values of the SBB/NOT bitval masks and their
+   complements at a split point k <= dimindex(:N).  The split rows connect
+   word_subword/word_ushr of a recognised mask word to its base row. *)
+let CMQ_WORD_NEG_1_UINT_MAX = prove
+ (`word_neg(word 1:N word) = word_UINT_MAX`,
+  REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_NEG_1; VAL_WORD_UINT_MAX]);;
+let CMQ_EXP_MASK_LT = prove
+ (`!k d:num. k <= d ==> 2 EXP k - 1 < 2 EXP d`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `2 EXP k <= 2 EXP d` ASSUME_TAC THENL
+   [ REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC);;
+let CMQ_VAL_WORD_BITVAL_SCALE = prove
+ (`!(m:num) (b:bool). m < 2 EXP dimindex(:N) ==>
+     &(val(word(m * bitval b):N word)):int = &m * &(bitval b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  BOOL_CASES_TAC `b:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; MULT_CLAUSES; VAL_WORD_0;
+                  INT_MUL_RZERO; INT_MUL_RID] THEN
+  ASM_SIMP_TAC[VAL_WORD_EQ]);;
+let CMQ_WORD_SUBWORD_NEG_1 = prove
+ (`!k. k <= dimindex(:N) ==>
+     word_subword (word_neg(word 1:N word)) (0,k):N word =
+       word(2 EXP k - 1)`,
+  GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[CMQ_WORD_NEG_1_UINT_MAX; word_UINT_MAX] THEN
+  MP_TAC (MP (SPECL [`word(2 EXP dimindex(:N) - 1):N word`; `k:num`]
+                CMQ_WORD_AND_MASK_SUBWORD)
+             (ASSUME `k <= dimindex(:N)`)) THEN
+  DISCH_THEN (fun th -> REWRITE_TAC[SYM th]) THEN
+  REWRITE_TAC[WORD_AND_MASK_WORDS] THEN
+  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  REWRITE_TAC[]);;
+let CMQ_WORD_USHR_NEG_1 = prove
+ (`!k. k <= dimindex(:N) ==>
+     word_ushr (word_neg(word 1:N word)) k:N word =
+       word(2 EXP (dimindex(:N) - k) - 1)`,
+  GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[CMQ_WORD_NEG_1_UINT_MAX; word_UINT_MAX] THEN
+  MATCH_ACCEPT_TAC (MP (SPECL [`dimindex(:N)`; `k:num`] WORD_USHR_MASK_WORD)
+                       (SPEC `dimindex(:N)` LE_REFL)));;
+let CMQ_VAL_WORD_SUBWORD_MASK_BITVAL = prove
+ (`!(b:bool) k. k <= dimindex(:N) ==>
+     &(val(word_subword (word_neg(word(bitval b):N word)) (0,k):N word)):int =
+       &(2 EXP k - 1) * &(bitval b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_subword (word_neg(word(bitval b):N word)) (0,k):N word =
+                word((2 EXP k - 1) * bitval b)` SUBST1_TAC THENL
+   [ BOOL_CASES_TAC `b:bool` THEN
+     ASM_SIMP_TAC[BITVAL_CLAUSES; WORD_NEG_0; WORD_SUBWORD_0;
+                  MULT_CLAUSES; CMQ_WORD_SUBWORD_NEG_1] ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC (SPECL [`2 EXP k - 1:num`; `b:bool`] CMQ_VAL_WORD_BITVAL_SCALE) THEN
+  ACCEPT_TAC (MP (SPECL [`k:num`; `dimindex(:N)`] CMQ_EXP_MASK_LT)
+                 (ASSUME `k <= dimindex(:N)`)));;
+let CMQ_VAL_WORD_USHR_MASK_BITVAL = prove
+ (`!(b:bool) k. k <= dimindex(:N) ==>
+     &(val(word_ushr (word_neg(word(bitval b):N word)) k)):int =
+       &(2 EXP (dimindex(:N) - k) - 1) * &(bitval b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_ushr (word_neg(word(bitval b):N word)) k:N word =
+                word((2 EXP (dimindex(:N) - k) - 1) * bitval b)`
+    SUBST1_TAC THENL
+   [ BOOL_CASES_TAC `b:bool` THEN
+     ASM_SIMP_TAC[BITVAL_CLAUSES; WORD_NEG_0; WORD_USHR_0;
+                  MULT_CLAUSES; CMQ_WORD_USHR_NEG_1] ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC (SPECL [`2 EXP (dimindex(:N) - k) - 1:num`; `b:bool`]
+                CMQ_VAL_WORD_BITVAL_SCALE) THEN
+  SUBGOAL_THEN `dimindex(:N) - k <= dimindex(:N)` ASSUME_TAC THENL
+   [ ARITH_TAC ; ALL_TAC ] THEN
+  ACCEPT_TAC (MP (SPECL [`dimindex(:N) - k:num`; `dimindex(:N)`]
+                  CMQ_EXP_MASK_LT)
+                  (ASSUME `dimindex(:N) - k <= dimindex(:N)`)));;
+let CMQ_VAL_WORD_SUBWORD_NOT_NEG_BITVAL = prove
+ (`!(b:bool) k. k <= dimindex(:N) ==>
+     &(val(word_subword (word_not(word_neg(word(bitval b):N word)))
+                        (0,k):N word)):int =
+       &(2 EXP k - 1) * (&1 - &(bitval b))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `&(val(word_subword
+                     (word_neg(word(bitval (~b)):N word)) (0,k):N word)):int =
+                &(2 EXP k - 1) * &(bitval(~b))` ASSUME_TAC THENL
+   [ ACCEPT_TAC (MP (SPECL [`~b:bool`; `k:num`]
+                     CMQ_VAL_WORD_SUBWORD_MASK_BITVAL)
+                     (ASSUME `k <= dimindex(:N)`)) ; ALL_TAC ] THEN
+  REWRITE_TAC[WORD_NOT_MASK] THEN
+  ASM_REWRITE_TAC[CMQ_BITVAL_NOT] THEN
+  CONV_TAC INT_RING);;
+let CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL = prove
+ (`!(b:bool) k. k <= dimindex(:N) ==>
+     &(val(word_ushr (word_not(word_neg(word(bitval b):N word))) k)):int =
+       &(2 EXP (dimindex(:N) - k) - 1) * (&1 - &(bitval b))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `&(val(word_ushr
+                     (word_neg(word(bitval (~b)):N word)) k)):int =
+                &(2 EXP (dimindex(:N) - k) - 1) * &(bitval(~b))` ASSUME_TAC THENL
+   [ ACCEPT_TAC (MP (SPECL [`~b:bool`; `k:num`]
+                     CMQ_VAL_WORD_USHR_MASK_BITVAL)
+                     (ASSUME `k <= dimindex(:N)`)) ; ALL_TAC ] THEN
+  REWRITE_TAC[WORD_NOT_MASK] THEN
+  ASM_REWRITE_TAC[CMQ_BITVAL_NOT] THEN
+  CONV_TAC INT_RING);;
 let CMQ_VAL_SUBWORD_LT = prove
  (`!(x:N word) k. k <= dimindex(:N) ==> val(word_subword x (0,k):N word) < 2 EXP k`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
@@ -1437,6 +1595,74 @@ let cmr_q_word_subword t =
       (try let (i,l) = dest_pair p in Some(w,i,l) with _ -> None)
   | _ -> None;;
 
+(* Recognise the unary word_neg/word_not compositions of `word(bitval b)`
+   and return the exact integer value lemma specialized to the width. *)
+let cmr_q_word_bitval t =
+  match t with
+  | Comb(Const("word",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+let cmr_q_word_neg_operand t =
+  match t with
+  | Comb(Const("word_neg",_), a) -> Some a
+  | _ -> None;;
+let cmr_q_word_not_operand t =
+  match t with
+  | Comb(Const("word_not",_), a) -> Some a
+  | _ -> None;;
+let cmr_q_unary_bitval_thm bits w =
+  let apply lem b =
+    cmr_q_norm_word_th
+      (SPEC b (INST_TYPE [bridge_finty bits, `:N`] lem)) in
+  match w with
+  | Comb(Const("word_neg",_), inner) ->
+      (match cmr_q_word_neg_operand inner with
+       | Some inner2 ->
+           (match cmr_q_word_bitval inner2 with
+            | Some b -> Some(apply CMQ_VAL_WORD_NEG_NEG_BITVAL b)
+            | None -> None)
+       | None ->
+           (match cmr_q_word_bitval inner with
+            | Some b -> Some(apply CMQ_VAL_WORD_NEG_BITVAL b)
+            | None -> None))
+  | Comb(Const("word_not",_), inner) ->
+      (match cmr_q_word_neg_operand inner with
+       | Some inner2 ->
+           (match cmr_q_word_bitval inner2 with
+            | Some b -> Some(apply CMQ_VAL_WORD_NOT_NEG_BITVAL b)
+            | None -> None)
+       | None ->
+           (match cmr_q_word_bitval inner with
+            | Some b -> Some(apply CMQ_VAL_WORD_NOT_BITVAL b)
+            | None -> None))
+  | _ -> None;;
+
+let cmr_q_unary_split_info x =
+  match cmr_q_word_neg_operand x with
+  | Some inner ->
+      (match cmr_q_word_bitval inner with
+       | Some b -> Some(b, false)
+       | None -> None)
+  | None ->
+      (match cmr_q_word_not_operand x with
+       | Some inner ->
+           (match cmr_q_word_neg_operand inner with
+            | Some inner2 ->
+                (match cmr_q_word_bitval inner2 with
+                 | Some b -> Some(b, true)
+                 | None -> None)
+            | None -> None)
+       | None -> None);;
+
+let cmr_q_unary_split_thms bits b complement k =
+  let ktm = mk_numeral (Num.num_of_int k) in
+  let sub_lem = if complement then CMQ_VAL_WORD_SUBWORD_NOT_NEG_BITVAL
+                else CMQ_VAL_WORD_SUBWORD_MASK_BITVAL in
+  let ushr_lem = if complement then CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL
+                 else CMQ_VAL_WORD_USHR_MASK_BITVAL in
+  let mk lem =
+    cmr_q_norm_word_th (cmr_q_imp_inst bits lem [b; ktm]) in
+  [mk sub_lem; mk ushr_lem];;
+
 let cmr_q_elim_mask_exponent m bits =
   let rec go k =
     if k > bits then None
@@ -1475,6 +1701,24 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
   let add_bound atom side v th =
     let thn = cmr_q_norm_word_th th in
     bounds := !bounds @ [(atom, side, v, thn)] in
+  let add_unary_row x =
+    match cmr_q_unary_bitval_thm (bridge_word_width (type_of x)) x with
+    | None -> ()
+    | Some th ->
+        (match concl th with
+         | Comb(Comb(Const("=",_), lhs), _) ->
+             (match cmr_q_dest_val_atom lhs with
+              | Some xw when aconv xw x -> add_row th
+              | _ -> ())
+         | _ -> ()) in
+  let add_unary_split_rows x k =
+    let bits = bridge_word_width (type_of x) in
+    let k_int = try Num.int_of_num (dest_numeral k) with _ -> -1 in
+    if k_int <= 0 || k_int > bits then ()
+    else match cmr_q_unary_split_info x with
+      | None -> ()
+      | Some(b, complement) ->
+          List.iter add_row (cmr_q_unary_split_thms bits b complement k_int) in
   let split_done = ref [] in
   let register_split x k =
     let bits = bridge_word_width (type_of x) in
@@ -1495,6 +1739,8 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
                         cmr_q_dest_val_atom lo_atom with
                   | Some lw, Some hw, Some low when aconv lw x ->
                       add_row thn;
+                      add_unary_row x;
+                      add_unary_split_rows x k;
                       add_bound hi_atom 0 cmr_zero (cmr_q_val_nonneg hw);
                       add_bound lo_atom 0 cmr_zero (cmr_q_val_nonneg low);
                       let hi_hi_th = cmr_q_norm_word_th
@@ -1543,6 +1789,7 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
       match cmr_q_dest_val_atom atom with
       | None -> ()
       | Some w ->
+          add_unary_row w;
           (match cmr_q_word_binary "word_and" w with
            | Some(w1, w2) ->
                (match cmr_q_word_const w1, cmr_q_word_const w2 with

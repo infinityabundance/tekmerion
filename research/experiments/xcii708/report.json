@@ -1,9 +1,9 @@
 {
   "arith_boundary": {
     "arith_derive_all": {
-      "bytes": 3411138,
+      "bytes": 3417216,
       "files": 63,
-      "lines": 86414,
+      "lines": 86578,
       "proof_string_blocks": 8,
       "proof_string_bytes": 29005
     },
@@ -74,8 +74,8 @@
         "raw_string_blocks": 14
       },
       "src/tools/arith_derive/state_transition.rs": {
-        "bytes": 65942,
-        "lines": 1794,
+        "bytes": 72020,
+        "lines": 1958,
         "macro_rules": 0,
         "proof_string_blocks": 0,
         "proof_string_bytes": 0,

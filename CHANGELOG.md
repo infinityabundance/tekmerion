@@ -7,6 +7,18 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.39 exact SBB/NOT mask composition (2026-12-28; receipt
+`research/receipts/t11_139_sbb_not_mask.md`, decision 0047): the CMUL bridge
+adds generic abstract-width kernel lemmas for `sbb r,r` mask, its `not`
+complement, double-negation bitval involution and exact subword/ushr split
+values, with shape-only recognition in `cmr_q_linearise_word_ops`; `arith_derive`
+adds contextual `ComplementMask`/`MaskComplement` lifting for `sbb r,r; not r`
+with fail-closed refusals and private fixtures; kernel selftests pass 59/0 and
+68/0; `x86.bignum_cmul_p384_alt` residual drops 9 atoms/36 rows to 4 atoms/42
+rows (not closed), `x86.bignum_cmul_p521_alt` unchanged 9/39, and `p256`/`p256_alt`
+remain closed; native refreeze `frozen.json` `1a386754…`→`09eed656…`, closure
+`ff05e56c…`→`3a9874b1…`, bridge `28d63a88…`→`355788bd…`, release emitters unchanged.
+
 T11.139.35 sanctioned admission to 286/898 (2026-12-28; receipt
 `research/receipts/t11_139_admission35.md`): three kernel-closed candidates
 (`x86.bignum_tomont_p256_alt`, `x86.bignum_cmul_p256`, `x86.bignum_cmul_p256_alt`)

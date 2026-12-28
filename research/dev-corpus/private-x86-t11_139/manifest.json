@@ -1,0 +1,20 @@
+{
+  "schema": "tekmerion.private-x86-fixtures.v1",
+  "task": "T11.139.39",
+  "private_development_fixtures": true,
+  "note": "Synthetic x86_64 development routine compiled locally for unit tests only. No benchmark task id, reserve id or protected target; no upstream proof, object or human proof was read.",
+  "targets_protected": false,
+  "fixtures": [
+    {
+      "name": "sbb_not_mask",
+      "symbol": "t11_139_sbb_not_mask",
+      "source": "sbb_not_mask.S",
+      "source_sha256": "f9d532feedcae608117827e042c123dc226e02954e5b2473feacfc936f44ad3f",
+      "object": "sbb_not_mask.o",
+      "object_sha256": "380b38a23d3bc6ece7b42acf405c5884b7c344f25cb45baa3f727f50f621028a",
+      "disassembly": "sbb_not_mask.dis",
+      "disassembly_sha256": "47f47c80c35701ec9a1672340e1151501546d4ad37a2780c62673829d1995c49",
+      "forms": ["sbb r,r carry mask", "not complement mask"]
+    }
+  ]
+}

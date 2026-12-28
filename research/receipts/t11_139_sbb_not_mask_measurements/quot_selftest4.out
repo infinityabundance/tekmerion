@@ -1,0 +1,43 @@
+cap.sh: preflight memory available_gb=74 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+FAIL: bridge_cmul_quot_selftest (no successful BRIDGE_CMUL_QUOT_OK)
+#     val bitval_atom_for : int -> Hol_lib.term -> Hol_lib.term = <fun>
+#                         val check_unary_row :
+  int ->
+  string ->
+  Hol_lib.thm list -> Hol_lib.term -> Hol_lib.term -> Q.t -> Q.t -> unit =
+  <fun>
+#                                                                                                                                                                                                                                                                                                   OK sbb_mask: zero hypotheses and bounded stamps
+OK sbb_mask16: neg row exact
+OK sbb_mask16: not_neg row exact
+OK sbb_mask16: not row exact
+OK sbb_mask16: neg_neg row exact
+OK sbb_mask16: wrong mask formula is not accepted
+OK sbb_mask16: non-bitval composition refused
+OK sbb_mask16: ushr split k=1 connects to base
+OK sbb_mask16: subword split k=1 connects to base
+OK sbb_mask16: ushr split k=8 connects to base
+OK sbb_mask16: subword split k=8 connects to base
+OK sbb_mask64: neg row exact
+OK sbb_mask64: not_neg row exact
+OK sbb_mask64: not row exact
+OK sbb_mask64: neg_neg row exact
+OK sbb_mask64: wrong mask formula is not accepted
+OK sbb_mask64: non-bitval composition refused
+OK sbb_mask64: ushr split k=1 connects to base
+OK sbb_mask64: subword split k=1 connects to base
+OK sbb_mask64: ushr split k=32 connects to base
+OK sbb_mask64: subword split k=32 connects to base
+OK sbb_mask16: complement equals ~b mask value
+OK sbb_mask64: complement equals ~b mask value
+FAIL sbb_mask: word_not_neg equals ~b mask word
+OK sbb_mask: complement mask as word_sub UINT_MAX (bitval mask)
+OK sbb_mask: bitval complement identity
+#                                                           OK product_bounds: both orientations derived
+OK product_bounds: same equation hypothesis
+OK product_bounds: linear upper bounds
+OK product_bounds: reversed equation also derives two
+#   BRIDGE_CMUL_QUOT_OK checks=51 failures=1
+val it : unit = ()
+# 
+cap.sh: group=2370083 rc=0 sampled_group_peak_rss_kb=236776 max_process_vmhwm_kb=231020 elapsed_s=63.300
+cap.sh: group=2370010 rc=1 sampled_group_peak_rss_kb=265408 max_process_vmhwm_kb=231180 elapsed_s=63.324

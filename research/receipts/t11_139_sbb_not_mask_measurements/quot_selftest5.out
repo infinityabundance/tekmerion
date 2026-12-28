@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=74 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+FAIL: bridge_cmul_quot_selftest (HOL Light reported an error)
+Error: This expression has type Hol_lib.term = Hol_lib.Hol.term
+cap.sh: group=2375307 rc=1 sampled_group_peak_rss_kb=256372 max_process_vmhwm_kb=222596 elapsed_s=63.050

@@ -238,3 +238,119 @@ fn both_zeroing_idioms_decode_identically_on_the_cmadd_preamble() {
         TransitionRefusal::UnsupportedSemantics { .. }
     ));
 }
+
+#[test]
+fn sbb_r_r_then_not_r_composes_as_the_complement_mask() {
+    let steps = vec![step(1, "sbb", &["rbx", "rbx"]), step(2, "not", &["rbx"])];
+    let certificate = compose_transitions("x86", &steps).expect("the complement mask composes");
+    assert_eq!(certificate.transitions.len(), 2);
+    assert!(matches!(
+        certificate.transitions[0].relation,
+        TransitionRelation::BorrowMaterialise { .. }
+    ));
+    assert!(matches!(
+        certificate.transitions[1].relation,
+        TransitionRelation::ComplementMask { .. }
+    ));
+    assert_eq!(certificate.transitions[1].role.token(), "borrow");
+    assert!(matches!(
+        certificate.final_state[&StateAtom::register("rbx")],
+        SymbolicTerm::MaskComplement(_)
+    ));
+    assert!(matches!(
+        certificate.final_state[&StateAtom::carry()],
+        SymbolicTerm::CarryOut { ref kind, .. } if kind == "borrow"
+    ));
+    assert!(certificate
+        .discharged
+        .iter()
+        .any(|obligation| obligation.class == ScheduleObligationClass::RegisterReadWrite));
+    assert!(certificate
+        .discharged
+        .iter()
+        .any(|obligation| obligation.class == ScheduleObligationClass::FlagOrCarry));
+
+    // A later instruction that clobbers the carry makes the sbb carry dead,
+    // so the same pair still composes before that instruction.
+    let clobber = vec![
+        step(1, "sbb", &["rbx", "rbx"]),
+        step(2, "not", &["rbx"]),
+        step(3, "xor", &["r10", "r10"]),
+    ];
+    assert!(compose_transitions("x86", &clobber).is_ok());
+
+    // The width-suffixed spelling is the same complement mask.
+    let suffixed = vec![step(1, "sbbq", &["rbx", "rbx"]), step(2, "notq", &["rbx"])];
+    assert!(compose_transitions("x86", &suffixed).is_ok());
+}
+
+#[test]
+fn complement_mask_refuses_unknown_values_and_live_carry_ambiguity() {
+    // `not` alone is the complement of an unknown value: refused both in a
+    // composition and through the single-step decoder.
+    let unknown = compose_transitions("x86", &[step(1, "not", &["rbx"])])
+        .expect_err("not of an unknown value is refused");
+    assert!(matches!(
+        unknown,
+        TransitionRefusal::UnsupportedSemantics { .. }
+    ));
+    assert!(matches!(
+        decode_step_transition("x86", &step(1, "not", &["rbx"])),
+        Err(TransitionRefusal::UnsupportedSemantics { .. })
+    ));
+
+    // A different preceding instruction or a different register is not the
+    // materialised mask.
+    for body in [
+        vec![step(1, "xor", &["rbx", "rbx"]), step(2, "not", &["rbx"])],
+        vec![step(1, "sbb", &["rbx", "rbx"]), step(2, "not", &["rcx"])],
+        vec![
+            step(1, "sbb", &["rbx", "rbx"]),
+            step(2, "mov", &["rax", "rbx"]),
+            step(3, "not", &["rbx"]),
+        ],
+    ] {
+        let refusal = compose_transitions("x86", &body)
+            .expect_err("not not directly after the matching sbb r,r is refused");
+        assert!(matches!(
+            refusal,
+            TransitionRefusal::UnsupportedSemantics { .. }
+        ));
+    }
+
+    // A later carry reader keeps the sbb carry live, so the complement-mask
+    // encoding is ambiguous and refused rather than guessed.
+    let live = vec![
+        step(1, "sbb", &["rbx", "rbx"]),
+        step(2, "not", &["rbx"]),
+        step(3, "adc", &["rdx", "rax"]),
+    ];
+    let refusal =
+        compose_transitions("x86", &live).expect_err("a live carry after the pair is refused");
+    match refusal {
+        TransitionRefusal::UnsupportedSemantics { detail, .. } => {
+            assert!(detail.contains("live"), "{detail}");
+        }
+        other => panic!("expected UnsupportedSemantics, got {other:?}"),
+    }
+
+    // Malformed operands are typed refusals.
+    let two = compose_transitions(
+        "x86",
+        &[
+            step(1, "sbb", &["rbx", "rbx"]),
+            step(2, "not", &["rbx", "rcx"]),
+        ],
+    )
+    .expect_err("two-operand not is ambiguous");
+    assert!(matches!(two, TransitionRefusal::AmbiguousOperand { .. }));
+    let memory = compose_transitions(
+        "x86",
+        &[step(1, "sbb", &["rbx", "rbx"]), step(2, "not", &["[rsi]"])],
+    )
+    .expect_err("memory not is unsupported");
+    assert!(matches!(
+        memory,
+        TransitionRefusal::UnsupportedSemantics { .. }
+    ));
+}

@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=75 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=59 failures=0)
+cap.sh: group=2653454 rc=0 sampled_group_peak_rss_kb=268460 max_process_vmhwm_kb=234548 elapsed_s=63.913

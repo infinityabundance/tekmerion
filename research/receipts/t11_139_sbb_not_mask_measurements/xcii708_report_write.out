@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=75 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+report: wrote /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+cap.sh: group=2638879 rc=0 sampled_group_peak_rss_kb=16672 max_process_vmhwm_kb=16880 elapsed_s=0.189

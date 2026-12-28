@@ -197,6 +197,9 @@ pub enum DecodedOperation {
     BorrowMaterialise {
         target: StateAtom,
     },
+    ComplementMask {
+        target: StateAtom,
+    },
     PointerAdvance {
         pointer: StateAtom,
         stride: u64,
@@ -223,6 +226,7 @@ impl DecodedOperation {
             DecodedOperation::CarryShift { .. } => "carry-shift",
             DecodedOperation::Accumulate { .. } => "accumulate",
             DecodedOperation::BorrowMaterialise { .. } => "borrow-materialise",
+            DecodedOperation::ComplementMask { .. } => "complement-mask",
             DecodedOperation::PointerAdvance { .. } => "pointer-advance",
             DecodedOperation::MemoryAccumulate { .. } => "memory-accumulate",
             DecodedOperation::MemoryStore { .. } => "memory-store",
@@ -244,6 +248,9 @@ impl DecodedOperation {
             }
             DecodedOperation::BorrowMaterialise { target } => {
                 format!("borrow-materialise({})", target.render())
+            }
+            DecodedOperation::ComplementMask { target } => {
+                format!("complement-mask({})", target.render())
             }
             DecodedOperation::PointerAdvance { pointer, stride } => {
                 format!("advance({} += {stride})", pointer.render())
@@ -289,6 +296,9 @@ pub enum TransitionRelation {
         borrow_in: StateAtom,
         borrow_out: StateAtom,
     },
+    ComplementMask {
+        target: StateAtom,
+    },
     PointerAdvance {
         pointer: StateAtom,
         stride: u64,
@@ -315,6 +325,7 @@ impl TransitionRelation {
             TransitionRelation::CarryShift { .. } => "carry-shift",
             TransitionRelation::Accumulate { .. } => "accumulate",
             TransitionRelation::BorrowMaterialise { .. } => "borrow-materialise",
+            TransitionRelation::ComplementMask { .. } => "complement-mask",
             TransitionRelation::PointerAdvance { .. } => "pointer-advance",
             TransitionRelation::MemoryAccumulate { .. } => "memory-accumulate",
             TransitionRelation::MemoryStore { .. } => "memory-store",
@@ -353,6 +364,9 @@ impl TransitionRelation {
             TransitionRelation::BorrowMaterialise { .. } => {
                 "target_after = target_before - target_before - borrow_in; borrow_out is the subtraction borrow; every other state atom framed"
             }
+            TransitionRelation::ComplementMask { .. } => {
+                "target_after = mask complement of the immediately preceding self-borrow materialisation; carry and every other state atom framed"
+            }
             TransitionRelation::PointerAdvance { .. } => {
                 "pointer_after = pointer_before + stride; carry_out is the addition carry; every other state atom framed"
             }
@@ -382,6 +396,10 @@ impl TransitionRelation {
             | TransitionRelation::BorrowMaterialise { .. } => {
                 vec![ScheduleObligationClass::FlagOrCarry]
             }
+            TransitionRelation::ComplementMask { .. } => vec![
+                ScheduleObligationClass::RegisterReadWrite,
+                ScheduleObligationClass::FlagOrCarry,
+            ],
             TransitionRelation::PointerAdvance { .. } => {
                 vec![ScheduleObligationClass::RegisterReadWrite]
             }
@@ -398,6 +416,7 @@ impl TransitionRelation {
     fn writes_flags(&self) -> bool {
         match self {
             TransitionRelation::RegisterCopy { .. }
+            | TransitionRelation::ComplementMask { .. }
             | TransitionRelation::MemoryStore { .. }
             | TransitionRelation::MemoryLoad { .. } => false,
             TransitionRelation::Zeroing { writes_flags, .. } => *writes_flags,
@@ -423,7 +442,8 @@ impl TransitionRelation {
             TransitionRelation::Zeroing { target, .. }
             | TransitionRelation::CarryShift { target, .. }
             | TransitionRelation::Accumulate { target, .. }
-            | TransitionRelation::BorrowMaterialise { target, .. } => atom_register_name(target),
+            | TransitionRelation::BorrowMaterialise { target, .. }
+            | TransitionRelation::ComplementMask { target } => atom_register_name(target),
             TransitionRelation::PointerAdvance { pointer, .. } => atom_register_name(pointer),
             TransitionRelation::MemoryAccumulate { .. }
             | TransitionRelation::MemoryStore { .. } => Vec::new(),
@@ -471,6 +491,9 @@ impl TransitionRelation {
             } => {
                 atoms.insert(target.clone());
                 atoms.insert(borrow_in.clone());
+            }
+            TransitionRelation::ComplementMask { target } => {
+                atoms.insert(target.clone());
             }
             TransitionRelation::PointerAdvance { pointer, .. } => {
                 atoms.insert(pointer.clone());
@@ -523,6 +546,9 @@ impl TransitionRelation {
             } => {
                 atoms.insert(target.clone());
                 atoms.insert(borrow_out.clone());
+            }
+            TransitionRelation::ComplementMask { target } => {
+                atoms.insert(target.clone());
             }
             TransitionRelation::PointerAdvance { pointer, .. } => {
                 atoms.insert(pointer.clone());
@@ -591,6 +617,7 @@ pub enum SymbolicTerm {
     Constant(u64),
     Add(Vec<SymbolicTerm>),
     Sub(Box<SymbolicTerm>, Box<SymbolicTerm>),
+    MaskComplement(Box<SymbolicTerm>),
     CarryOut {
         transition_index: usize,
         kind: String,
@@ -609,6 +636,9 @@ impl SymbolicTerm {
             }
             SymbolicTerm::Sub(left, right) => {
                 format!("({} - {})", left.render(), right.render())
+            }
+            SymbolicTerm::MaskComplement(inner) => {
+                format!("mask_complement({})", inner.render())
             }
             SymbolicTerm::CarryOut {
                 transition_index,
@@ -1104,6 +1134,132 @@ fn certify(
     })
 }
 
+fn is_complement_mask_mnemonic(step: &Step) -> bool {
+    matches!(
+        step.mnemonic.trim().to_ascii_lowercase().as_str(),
+        "not" | "notb" | "notw" | "notl" | "notq"
+    )
+}
+
+fn canonical_transition_mnemonic(mnemonic: &str) -> String {
+    let mnemonic = mnemonic.trim().to_ascii_lowercase();
+    let semantics = crate::tools::derive::x86_semantics();
+    if semantics.contains_key(mnemonic.as_str()) {
+        return mnemonic;
+    }
+    for suffix in ['b', 'w', 'l', 'q'] {
+        if let Some(stem) = mnemonic.strip_suffix(suffix) {
+            if semantics.contains_key(stem) {
+                return stem.to_string();
+            }
+        }
+    }
+    mnemonic
+}
+
+/// Whether the carry flag written by a `sbb r,r` pair remains live after the
+/// `not r` at `position`: a later carry/flag reader before any clobber makes
+/// the complement-mask encoding ambiguous and is refused.
+fn carry_is_live_after(steps: &[Step], position: usize) -> bool {
+    let semantics = crate::tools::derive::x86_semantics();
+    for later in steps.iter().skip(position + 1) {
+        let mnemonic = canonical_transition_mnemonic(&later.mnemonic);
+        if let Some(info) = semantics.get(mnemonic.as_str()) {
+            if info.reads_carry || info.reads_flags {
+                return true;
+            }
+            if info.writes_carry {
+                return false;
+            }
+            continue;
+        }
+        match instruction_effects(later, "x86") {
+            Ok(effects) => {
+                if effects.control_flow {
+                    return false;
+                }
+                if effects.writes_flags {
+                    return true;
+                }
+            }
+            Err(_) => return false,
+        }
+    }
+    false
+}
+
+/// Decode `not r` only when it immediately complements the materialised borrow
+/// mask of the preceding `sbb r,r`.  A live carry or an unknown value is
+/// refused rather than guessed.
+fn decode_complement_mask_at(
+    step: &Step,
+    steps: &[Step],
+    transition_index: usize,
+    previous: Option<&CertifiedTransition>,
+) -> Result<CertifiedTransition, TransitionRefusal> {
+    let mnemonic = step.mnemonic.trim().to_ascii_lowercase();
+    if !is_complement_mask_mnemonic(step) {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic,
+            detail: "internal: not a complement-mask candidate".to_string(),
+        });
+    }
+    if step.operands.len() != 1 {
+        return Err(TransitionRefusal::AmbiguousOperand {
+            mnemonic,
+            operand: step.operands.join(","),
+        });
+    }
+    let target_name = decode_x86_general_register(&step.operands[0]).ok_or_else(|| {
+        TransitionRefusal::UnsupportedSemantics {
+            mnemonic: mnemonic.clone(),
+            detail: "not is certified only for a single general register operand".to_string(),
+        }
+    })?;
+    let target = StateAtom::Register(target_name);
+    let materialised = matches!(
+        previous.map(|transition| &transition.relation),
+        Some(TransitionRelation::BorrowMaterialise {
+            target: previous_target,
+            ..
+        }) if previous_target == &target
+    );
+    if !materialised {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic,
+            detail:
+                "not is certified only immediately after `sbb r, r` as the complement mask; the complement of an unknown value is refused"
+                    .to_string(),
+        });
+    }
+    if carry_is_live_after(steps, transition_index) {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic,
+            detail:
+                "the carry written by the preceding `sbb r, r` is live after `not r`; the complement-mask encoding is ambiguous and refused"
+                    .to_string(),
+        });
+    }
+    let effects = instruction_effects(step, "x86").map_err(|error| {
+        TransitionRefusal::UnsupportedSemantics {
+            mnemonic: mnemonic.clone(),
+            detail: error.to_string(),
+        }
+    })?;
+    let relation = TransitionRelation::ComplementMask {
+        target: target.clone(),
+    };
+    let operation = DecodedOperation::ComplementMask { target };
+    certify(
+        transition_index,
+        step,
+        operation,
+        relation,
+        StateRole::Borrow,
+        &effects,
+    )
+}
+
 fn decode_step_transition_at(
     arch: &str,
     step: &Step,
@@ -1466,6 +1622,10 @@ fn apply_relation(
                 },
             );
         }
+        TransitionRelation::ComplementMask { target } => {
+            let old = read_state(state, target);
+            state.insert(target.clone(), SymbolicTerm::MaskComplement(Box::new(old)));
+        }
         TransitionRelation::PointerAdvance { pointer, stride } => {
             let old = read_state(state, pointer);
             state.insert(
@@ -1613,7 +1773,11 @@ pub fn compose_transitions(
     let mut discharged: Vec<TransitionDischarge> = Vec::new();
     let mut state: BTreeMap<StateAtom, SymbolicTerm> = BTreeMap::new();
     for (position, step) in steps.iter().enumerate() {
-        let mut certified = decode_step_transition_at("x86", step, position)?;
+        let mut certified = if is_complement_mask_mnemonic(step) {
+            decode_complement_mask_at(step, steps, position, transitions.last())?
+        } else {
+            decode_step_transition_at("x86", step, position)?
+        };
         for prior in &transitions {
             certified
                 .obligations

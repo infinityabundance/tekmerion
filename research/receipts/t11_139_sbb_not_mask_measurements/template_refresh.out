@@ -1,0 +1,11 @@
+cap.sh: preflight memory available_gb=76 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+template_provenance: refreshed evidence digest in arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence research/sealed/frozen.json sha256=09eed65668b2eb2ee5a6d8098e97ce3adf5faadcb025878234f94813632f9899
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=7
+cap.sh: group=2611742 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027

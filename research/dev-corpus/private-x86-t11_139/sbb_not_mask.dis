@@ -1,0 +1,14 @@
+
+sbb_not_mask.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_139_sbb_not_mask>:
+   0:	endbr64
+   4:	add    rdi,0x1
+   8:	sbb    rcx,rcx
+   b:	not    rcx
+   e:	xor    rdx,rdx
+  11:	mov    QWORD PTR [rdi],rcx
+  14:	ret

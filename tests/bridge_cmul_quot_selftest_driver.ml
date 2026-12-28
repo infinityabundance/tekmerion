@@ -239,6 +239,237 @@ let () =
      List.length ushr_bounds >= 1 && List.for_all bound_ok ushr_bounds);
 ;;
 
+(* --- 3b. SBB/NOT mask family and double-negation involution --------- *)
+
+let row_form_of th =
+  let t = concl th in
+  if not (is_eq t) then None else
+  match bridge_lf_of_term (lhand t), bridge_lf_of_term (rand t) with
+  | Some l, Some r -> Some(bridge_lf_add l (bridge_lf_neg r))
+  | _ -> None;;
+
+let row_for_atom rows atom =
+  List.find_opt (fun th ->
+    match row_form_of th with
+    | Some (xs, _) -> List.exists (fun (a,k) -> aconv a atom && Num.eq_num k cmr_one) xs
+    | None -> false) rows;;
+
+let form_coeff form a = bridge_lf_coeff a (fst form);;
+let form_const form = snd form;;
+
+let inst_bitval_lemma bits lem b =
+  cmr_q_norm_word_th
+    (SPEC b (INST_TYPE [bridge_finty bits, `:N`] lem));;
+
+let bitval_atom_for bits b =
+  rand (concl (inst_bitval_lemma bits CMQ_VAL_WORD_NEG_NEG_BITVAL b));;
+
+let check_unary_row bits label rows atom bit_atom exp_bit_coeff exp_const =
+  ok (Printf.sprintf "sbb_mask%d: %s row exact" bits label)
+    (List.for_all row_ok rows &&
+     match row_for_atom rows atom with
+     | Some th ->
+         (match row_form_of th with
+          | Some f ->
+              Num.eq_num (form_coeff f atom) cmr_one &&
+              Num.eq_num (form_coeff f bit_atom) exp_bit_coeff &&
+              Num.eq_num (form_const f) exp_const
+          | None -> false)
+     | None -> false);;
+
+let () =
+  let lemmas = [CMQ_BITVAL_NOT; CMQ_VAL_WORD_NEG_BITVAL;
+                CMQ_VAL_WORD_NOT_NEG_BITVAL; CMQ_VAL_WORD_NOT_BITVAL;
+                CMQ_VAL_WORD_NEG_NEG_BITVAL; CMQ_WORD_NOT_NEG_BITVAL;
+                CMQ_VAL_WORD_NOT_NEG_BITVAL_ALT;
+                CMQ_WORD_NOT_AS_SUB_UINT_MAX;
+                CMQ_WORD_NOT_NEG_BITVAL_AS_SUB;
+                CMQ_WORD_NEG_1_UINT_MAX; CMQ_EXP_MASK_LT;
+                CMQ_VAL_WORD_BITVAL_SCALE; CMQ_WORD_SUBWORD_NEG_1;
+                CMQ_WORD_USHR_NEG_1;
+                CMQ_VAL_WORD_SUBWORD_MASK_BITVAL;
+                CMQ_VAL_WORD_USHR_MASK_BITVAL;
+                CMQ_VAL_WORD_SUBWORD_NOT_NEG_BITVAL;
+                CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL] in
+  ok "sbb_mask: zero hypotheses and bounded stamps"
+    (List.for_all lemma_ok lemmas);
+
+  let b = mk_var("b",`:bool`) in
+  let check_width bits =
+    let M = Num.sub_num
+        (Num.power_num (Num.num_of_int 2) (Num.num_of_int bits))
+        (Num.num_of_int 1) in
+    let negM = Num.minus_num M and zero = Num.num_of_int 0
+    and one = Num.num_of_int 1 in
+    let neg1 = Num.minus_num one in
+    let bit_atom = bitval_atom_for bits b in
+    let neg_th = inst_bitval_lemma bits CMQ_VAL_WORD_NEG_BITVAL b in
+    let notneg_th = inst_bitval_lemma bits CMQ_VAL_WORD_NOT_NEG_BITVAL b in
+    let not_th = inst_bitval_lemma bits CMQ_VAL_WORD_NOT_BITVAL b in
+    let nn_th = inst_bitval_lemma bits CMQ_VAL_WORD_NEG_NEG_BITVAL b in
+    let neg_atom = val_atom_of_eq neg_th in
+    let notneg_atom = val_atom_of_eq notneg_th in
+    let not_atom = val_atom_of_eq not_th in
+    let nn_atom = val_atom_of_eq nn_th in
+    let (neg_rows, _) = cmr_q_linearise_word_ops [neg_atom] [] in
+    let (notneg_rows, _) = cmr_q_linearise_word_ops [notneg_atom] [] in
+    let (not_rows, _) = cmr_q_linearise_word_ops [not_atom] [] in
+    let (nn_rows, _) = cmr_q_linearise_word_ops [nn_atom] [] in
+    check_unary_row bits "neg" neg_rows neg_atom bit_atom negM zero;
+    check_unary_row bits "not_neg" notneg_rows notneg_atom bit_atom M negM;
+    check_unary_row bits "not" not_rows not_atom bit_atom one negM;
+    check_unary_row bits "neg_neg" nn_rows nn_atom bit_atom neg1 zero;
+    (* negative controls: distinct formulas and non-bitval refusal *)
+    ok (Printf.sprintf "sbb_mask%d: wrong mask formula is not accepted" bits)
+      (not (aconv (concl notneg_th) (concl neg_th)) &&
+       (match row_for_atom notneg_rows notneg_atom with
+        | Some th -> (match row_form_of th with
+            | Some f -> not (Num.eq_num (form_coeff f bit_atom) negM) &&
+                        not (Num.eq_num (form_const f) zero)
+            | None -> false)
+        | None -> false));
+    let atom = notneg_atom in
+    let w = word_of_val_atom atom in
+    let val_app = rand atom and int_num_c = rator atom in
+    let val_c = rator val_app in
+    let w_not_c = rator w in
+    let w_neg = rand w in
+    let w_neg_c = rator w_neg in
+    let w_word = rand w_neg in
+    let word_c = rator w_word in
+    let word_one = mk_comb(word_c, mk_numeral one) in
+    let neg_one = mk_comb(w_neg_c, word_one) in
+    let not_neg_one = mk_comb(w_not_c, neg_one) in
+    let bad_atom = mk_comb(int_num_c, mk_comb(val_c, not_neg_one)) in
+    let (bad_rows, bad_bounds) = cmr_q_linearise_word_ops [bad_atom] [] in
+    ok (Printf.sprintf "sbb_mask%d: non-bitval composition refused" bits)
+      (bad_rows = [] && bad_bounds = []);
+    (* split connectivity for both word_ushr and word_subword atoms *)
+    let check_split k =
+      let ktm = mk_numeral (Num.num_of_int k) in
+      let th_split = cmr_q_norm_word_th
+          (cmr_q_imp_inst bits CMQ_VAL_DIVMOD_SUBWORD [w; ktm]) in
+      let (base_atom, rhs) = dest_eq (concl th_split) in
+      let (hi_atom, lo_atom) =
+        match rhs with
+        | Comb(Comb(Const("int_add",_),
+                   Comb(Comb(Const("int_mul",_),_), hi)), lo) -> (hi, lo)
+        | _ -> failwith "split shape" in
+      let check_dir label split_atom =
+        let (rows, bounds) = cmr_q_linearise_word_ops [split_atom] [] in
+        let base_ok =
+          List.exists (fun th ->
+            match row_form_of th with
+            | Some f ->
+                Num.eq_num (form_coeff f base_atom) cmr_one &&
+                Num.eq_num (form_coeff f bit_atom) M &&
+                Num.eq_num (form_const f) negM
+            | None -> false) rows in
+        let split_ok =
+          List.exists (fun th ->
+            match row_form_of th with
+            | Some f ->
+                Num.eq_num (form_coeff f base_atom) cmr_one &&
+                Num.eq_num (form_coeff f hi_atom)
+                  (Num.minus_num (Num.power_num (Num.num_of_int 2)
+                                    (Num.num_of_int k))) &&
+                Num.eq_num (form_coeff f lo_atom) neg1
+            | None -> false) rows in
+        ok (Printf.sprintf "sbb_mask%d: %s split k=%d connects to base"
+              bits label k)
+          (base_ok && split_ok && List.length rows >= 2 &&
+           bounds <> [] && List.for_all bound_ok bounds) in
+      check_dir "ushr" hi_atom;
+      check_dir "subword" lo_atom in
+    check_split 1;
+    check_split (bits / 2);
+    let check_exact_split k subword_flag label =
+      let L = if subword_flag then k else bits - k in
+      let ML = Num.sub_num
+          (Num.power_num (Num.num_of_int 2) (Num.num_of_int L))
+          (Num.num_of_int 1) in
+      let ktm = mk_numeral (Num.num_of_int k) in
+      let inst_atom lem =
+        let th = cmr_q_norm_word_th (cmr_q_imp_inst bits lem [b; ktm]) in
+        val_atom_of_eq th in
+      let comp_atom = inst_atom (if subword_flag
+        then CMQ_VAL_WORD_SUBWORD_NOT_NEG_BITVAL
+        else CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL) in
+      let mask_atom = inst_atom (if subword_flag
+        then CMQ_VAL_WORD_SUBWORD_MASK_BITVAL
+        else CMQ_VAL_WORD_USHR_MASK_BITVAL) in
+      let (crow, _) = cmr_q_linearise_word_ops [comp_atom] [] in
+      let (mrow, _) = cmr_q_linearise_word_ops [mask_atom] [] in
+      let check rows atom want_coeff want_const =
+        List.exists (fun th ->
+          match row_form_of th with
+          | Some f ->
+              Num.eq_num (form_coeff f atom) cmr_one &&
+              Num.eq_num (form_coeff f bit_atom) want_coeff &&
+              Num.eq_num (form_const f) want_const
+          | None -> false) rows in
+      ok (Printf.sprintf "sbb_mask%d: %s exact row k=%d"
+            bits label k)
+        (check crow comp_atom ML (Num.minus_num ML) &&
+         check mrow mask_atom (Num.minus_num ML) zero) in
+    check_exact_split 1 true "subword";
+    check_exact_split 1 false "ushr";
+    check_exact_split (bits / 2) true "subword";
+    check_exact_split (bits / 2) false "ushr" in
+  check_width 16;
+  check_width 64;
+  (* complement-mask connections at both widths *)
+  let w16 = bridge_finty 16 and w64 = bridge_finty 64 in
+  let alt16 = inst_bitval_lemma 16 CMQ_VAL_WORD_NOT_NEG_BITVAL_ALT b in
+  let alt64 = inst_bitval_lemma 64 CMQ_VAL_WORD_NOT_NEG_BITVAL_ALT b in
+  let main16 = inst_bitval_lemma 16 CMQ_VAL_WORD_NOT_NEG_BITVAL b in
+  let main64 = inst_bitval_lemma 64 CMQ_VAL_WORD_NOT_NEG_BITVAL b in
+  let mask_alt_ok bits th =
+    let M = Num.sub_num
+        (Num.power_num (Num.num_of_int 2) (Num.num_of_int bits))
+        (Num.num_of_int 1) in
+    match concl th with
+    | Comb(Comb(Const("=",_), _), rhs) ->
+        (match rhs with
+         | Comb(Comb(Const("int_mul",_), c), Comb(Const("int_of_num",_),
+             Comb(Const("bitval",_), Comb(Const("~",_), bb))))
+             when aconv bb b ->
+             (match bridge_lf_num c with
+              | Some k -> Num.eq_num k M
+              | None -> false)
+         | _ -> false)
+    | _ -> false in
+  ok "sbb_mask16: complement equals ~b mask value"
+    (lemma_ok alt16 && mask_alt_ok 16 alt16 &&
+     not (aconv (concl alt16) (concl main16)));
+  ok "sbb_mask64: complement equals ~b mask value"
+    (lemma_ok alt64 && mask_alt_ok 64 alt64 &&
+     not (aconv (concl alt64) (concl main64)));
+  let inst_all_word bits th =
+    let th' = SPEC b th in
+    let wty = type_of (lhand (concl th')) in
+    INST_TYPE (List.map (fun tv -> (bridge_finty bits, tv)) (tyvars wty)) th' in
+  let eqmask16 = inst_all_word 16 CMQ_WORD_NOT_NEG_BITVAL in
+  let eqmask64 = inst_all_word 64 CMQ_WORD_NOT_NEG_BITVAL in
+  ok "sbb_mask: word_not_neg equals ~b mask word"
+    (lemma_ok eqmask16 && lemma_ok eqmask64 &&
+     aconv (concl eqmask16) (concl (inst_all_word 16 WORD_NOT_MASK)) &&
+     aconv (concl eqmask64) (concl (inst_all_word 64 WORD_NOT_MASK)) &&
+     not (aconv (concl eqmask16) (concl eqmask64)));
+  let asub16 = SPEC b (INST_TYPE [w16, `:N`] CMQ_WORD_NOT_NEG_BITVAL_AS_SUB) in
+  let asub64 = SPEC b (INST_TYPE [w64, `:N`] CMQ_WORD_NOT_NEG_BITVAL_AS_SUB) in
+  ok "sbb_mask: complement mask as word_sub UINT_MAX (bitval mask)"
+    (hyp asub16 = [] && stamp_ok asub16 &&
+     hyp asub64 = [] && stamp_ok asub64 &&
+     not (aconv (concl asub16) (concl asub64)) &&
+     (let (l, r) = dest_eq (concl asub16) in
+      (match l with Comb(Const("word_not",_),_) -> true | _ -> false) &&
+      (match r with Comb(Comb(Const("word_sub",_),_),_) -> true | _ -> false)));
+  let bvnot = SPEC b CMQ_BITVAL_NOT in
+  ok "sbb_mask: bitval complement identity"
+    (lemma_ok bvnot);
+;;
+
 (* --- 4. Product-bound derivation in both orientations ---------------- *)
 
 let () =

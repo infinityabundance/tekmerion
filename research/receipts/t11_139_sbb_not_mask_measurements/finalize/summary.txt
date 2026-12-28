@@ -1,0 +1,186 @@
+T11.139.39 finalize / native regeneration + fixture refresh + full-suite verification
+===============================================================================
+Repository: /mnt/1tb_kingston/Tekmerion  Branch: staging  HEAD: e18b7d73
+Working tree only. NO commit, NO push, NO branch change. NO Python used
+(no python3 invocation, no .py edits; jq/awk/sed/shell/Rust only).
+All outputs saved under:
+  research/receipts/t11_139_sbb_not_mask_measurements/finalize/
+No forbidden file edited: TODO.md, README.md, CHANGELOG.md, decisions,
+historical receipts, research/sealed/**, tools/bridge*.ml, coverage/admission
+ledgers, and research/receipts/t11_139_sbb_not_mask.md were not modified by
+this run (the first four/decision were pre-existing orchestrator edits).
+No protected query/sealed outcome accessed.
+
+Memory preflight (rule 7a)
+-------------------------
+free_before_chain.txt: Mem total=125 GiB used=49 free=11 buff/cache=71 available=76 GiB.
+free_before_full_suite.txt: Mem total=125 GiB used=50 free=10 buff/cache=71 available=74 GiB.
+All heavy commands ran one at a time through tools/cap_cargo.sh (16G cap,
+requires >=48 GiB available; 74-76 GiB available).
+
+1. Native regeneration chain (dependency order; outputs saved 01..16b)
+---------------------------------------------------------------------
+Already run earlier in this follow-up and saved under finalize/:
+- `target/debug/clean_provenance_status --root . --write`
+  -> official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9
+- `target/debug/math_dependency_metrics --root . --write`
+  -> L_math=3.530864
+- `target/debug/pending_repair_ledger --root . --write`
+  -> pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=286/898
+- `target/debug/self_containment_repair --root . --write`
+  -> pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33
+- `target/debug/research_dashboard --root .`
+  -> accepted=286/898 unsupported=612
+- `target/debug/doctrine_progress --root .`
+  -> accepted=286/898 unsupported=612 strict_self_contained=253 pending_repair=33 best_completed_raw_ratio=1.211876x ladder_any_met=False
+- `target/debug/coverage_frontier --root .`
+  -> total=898 accepted=286 unsupported=612 classified=612 capabilities=9; top_leverage=bound_derivation score=46.738889 direct=607
+- `target/debug/coverage_frontier_metamorphic --root . --write`
+  -> development_identical=True protected_changed=True proof_checks_pass=True
+- `target/debug/rate_confidence_report --write`
+  -> rates=28 not_converted=9
+- `target/debug/answer_self_containment --root . --write`
+  -> accepted=286 self_contained=253 unbound_rows=33 distinct_unbound=12
+- `target/debug/lifecycle_perf_receipt --root .`
+  -> runs=3 stages=10
+- `target/debug/performance_ambitions_report --root .`
+  -> json 98738 bytes, md 45402 bytes
+- `target/debug/t11_128 doctrine-laws --root . --write-baseline research/doctrine-laws-todo-baseline.json`
+  -> item_count=115
+- `target/debug/todo_index --root .`
+  -> total=3689 open=2070 done=1619 active=115 open_backlog=1955 archive=1619
+- `target/debug/port_inventory --root . --write` / `port_acceptance --root . --write` / `port_parity --root . --write`
+  -> files=322 ported=29 retired=293 pending=0 byte_identical=58
+- `target/debug/research_scheduler --write-derived-aggregates`
+  -> wrote coverage-by-op.csv and coverage-by-family.csv
+- `target/debug/arm_registry_coverage`
+  -> arm_registry_recognised 307/463 census_registry_recognised 18/18
+
+Additional regeneration in this continuation (outputs 17f, 18a-e):
+- `target/debug/memory_ledger build --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_a.json --measurement tests/fixtures/t11_131_3/memory_ledger/measurement_b.json --out-json .bench/t11_139_39_memfix/ledger.expected.json --out-md .bench/t11_139_39_memfix/ledger.expected.md --root .`
+  (plus validate/check/adjudicate) initially produced ledger sha 818e4607... with lifecycle receipt b8c0f491...; after the marginal_cost correction below the final fixture ledger is:
+  `memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5`
+  `memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=2`
+  `memory_ledger: check=ok sha256=d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5 bytes=58290`
+  `memory_ledger: adjudicate=ok ledger_sha256=d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5 workloads=2`
+- `target/debug/marginal_cost --root .`
+  -> accepted=286/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795; wrote research/axis-a/marginal-cost.json bytes=528972 and .md bytes=56369
+  (this was discovered by the first targeted test run: `marginal_cost_parity` failed because the doc/TODO provenance edits made committed marginal-cost.json/.md stale)
+- `target/debug/lifecycle_perf_receipt --root .` (re-run after marginal_cost moved the marginal-cost digest)
+  -> runs=3 stages=10; final sha256 of research/axis-a/lifecycle-perf-receipt.json =
+     ba8c027790143a7de8a846078365c00517f90b166b8844d038cc0c0b7fe0b8f1
+- `target/debug/coverage_frontier --root .` (re-run after lifecycle/marginal-cost moved; check had reported stale)
+  -> total=898 accepted=286 unsupported=612 classified=612 capabilities=9
+- `target/debug/coverage_frontier_metamorphic --root . --write`
+  -> development_identical=True protected_changed=True proof_checks_pass=True
+- `target/debug/math_dependency_metrics --root . --write` (re-run after lifecycle moved; check had reported mismatch)
+  -> L_math=3.530864
+- `target/debug/performance_ambitions_report --root .` (re-run after lifecycle/marginal-cost moved)
+  -> json 98738 bytes sha256 85186f5f5b703002ffc2cb993f36db49fd1be36219ca31febc24aa8001ba92af,
+     md 45402 bytes sha256 b0c20fd68bd88c7bfb93a8d36daee7c5173f4572b819945435a68581b5c00abc
+
+2. Memory ledger main outputs
+-----------------------------
+Command:
+`target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md --root .`
+- `memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=c3080578b6a5109c15f6b69cc04c1bf699407e2d656c7d741e55333a48dc4b7f`
+- `memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=5`
+- `memory_ledger: adjudicate=ok ledger_sha256=c3080578b6a5109c15f6b69cc04c1bf699407e2d656c7d741e55333a48dc4b7f workloads=5`
+File sha256 matches c3080578...; the only semantic movement vs prior committed ledger is the embedded lifecycle-perf-receipt reference digest.
+
+3. Fixture discovery / refresh
+------------------------------
+- `target/debug/evidence_dimensions --historical-audit --out .bench/t11_139_39_memfix/ed/ed.csv --evidence-keys-out .bench/t11_139_39_memfix/ed/keys.csv`
+  -> ed.csv and keys.csv byte-identical to tests/fixtures/t11_131_2b/{generation_ed.csv,generation_keys.csv}; stdout differed only in output path strings. No change to generation_ed.csv (kept prior T11.139.39 refreshed bytes).
+- Initial `target/debug/fixture_refresh --root . --check` printed OK for the 12 recorded targets (recorded snapshots matched), but live tools were stale: memory-ledger fixture ledger sha 2f63c10f... vs fresh 818e4607...; performance_ambitions_report fixture out.json bbbdf7e8... vs fresh c785595f...; lifecycle_perf_receipt fixture out.json 37498dd2... vs fresh (old TODO 99792 bytes / marginal-cost 505e9786...).
+  Refreshed memory-ledger (5 outputs), performance-ambitions (2 outputs), and lifecycle-perf-receipt out.json/out.md (not a manifest entry historically) from native tools on the current tree.
+  After marginal_cost/lifecycle correction, refreshed the same files again to final digests:
+  - tests/fixtures/t11_131_3/memory_ledger/{ledger.expected.json,ledger.expected.md,build.stdout,check.stdout,adjudicate.stdout}
+    (ledger sha256 d4ff24919cc639821da4e46db3cee937a176d8d828ab88ed4ffb7c3f5c7484a5)
+  - tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/{same five}
+  - tests/fixtures/t11_131_3/performance_ambitions_report/{out.json,out.md}
+    (sha256 85186f5f... and b0c20fd6...)
+  - tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/{out.json,out.md}
+  - tests/fixtures/t11_131_3/lifecycle_perf_receipt/{out.json,out.md}
+    (sha256 ba8c0277... and a6a3945e...; validate.stdout/check.stdout unchanged and still matching live output)
+- Updated written reasons in research/fixture-refresh-manifest.json for the 7 memory-ledger/performance-ambitions entries with final TODO.md sha256 59f67b103763a954e72861e9cd994f3f9c8890a3e54286e47b84c2fc553b7d40 (98896 bytes), lifecycle sha ba8c0277..., ledger reference digest d4ff2491..., pam out digests; kept exactly 12 manifest entries and preserved original-five citation 246e1c006ed785c844abd6b7935b4fbef1a7ac67.
+- `target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest.json --apply`
+  -> `fixture_refresh: applied entries=12 updated=0 unchanged=12 manifest=./research/fixture-refresh-manifest.json`
+- `target/debug/fixture_refresh --root . --manifest research/fixture-refresh-manifest.json --check` (final)
+  -> `fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json` (rc=0)
+
+4. Native stale-output checks (all rc=0, run before full suite)
+--------------------------------------------------------------
+clean_provenance_status --root . --check: OK
+math_dependency_metrics --root . --check: OK
+pending_repair_ledger --root . --check: OK
+self_containment_repair --root . --check: OK
+doctrine_progress --root . --check: OK
+coverage_frontier --root . --check: OK
+coverage_frontier_metamorphic --root . --check: OK
+rate_confidence_report --check: ok
+answer_self_containment --root . --check: OK
+lifecycle_perf_receipt --root . --check: check=ok runs=3 stages=10
+performance_ambitions_report --root . --check: check=ok
+marginal_cost --root . --check: check=ok
+port_inventory/port_acceptance/port_parity --root . --check: OK
+todo_index --root . --check: OK
+research_dashboard --root . --check: OK
+ots_status --root . --check: OK
+self_containment_status --root . --check: OK
+Note: `current_evidence --check --root .` and `self_containment_replay --check --root .` reject `--root` (arg mismatch); not treated as failures, covered by the full suite.
+
+5. Targeted tests (sequential; tools/cap_cargo.sh --timeout 1800 16G -- cargo test --offline --test <name>; free recorded before each in targeted/*.out)
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+All final runs: rc=0.
+receipt_lint :: test result: ok. 11 passed; 0 failed; 0 ignored
+t11_134_receipt_lint :: ok. 2 passed; 0 failed
+t11_120_math_dependency_metrics :: ok. 2 passed; 0 failed
+t11_128_doctrine_laws :: ok. 4 passed; 0 failed
+t11_131_2b_evidence_dimensions :: ok. 12 passed; 0 failed
+t11_131_3_measurement_tools :: ok. 13 passed; 0 failed (first runs failed marginal_cost_parity, then stale coverage/lifecycle outputs, then stale lifecycle fixture; each fixed by legitimate native regeneration/fixture refresh)
+t11_131_5_governance_tools :: ok. 10 passed; 0 failed
+t11_131_6f_template_provenance_sealed_reports :: ok. 5 passed; 0 failed
+t11_131_7d_cache_prediction_snapshot_report_tools :: ok. 10 passed; 0 failed
+t11_131_7h_experiments_batch3 :: ok. 11 passed; 0 failed
+t11_131_8a_python_test_batch :: ok. 104 passed; 0 failed
+t11_131_8c_python_test_batch :: ok. 135 passed; 0 failed
+t11_131_8d_python_test_batch :: ok. 195 passed; 0 failed
+t11_131_8e_python_test_batch :: ok. 249 passed; 0 failed
+t11_131_8f_python_test_batch :: ok. 236 passed; 0 failed
+t11_131_8g_python_test_batch :: ok. 133 passed; 0 failed
+t11_131_9_port_parity :: ok. 2 passed; 0 failed
+t11_132_4_port_acceptance :: ok. 2 passed; 0 failed
+t11_139_25_freeze_completeness :: ok. 9 passed; 0 failed
+t11_139_private_x86_fixtures :: ok. 2 passed; 0 failed
+tools_freeze :: ok. 18 passed; 0 failed
+xcii228_sealed_freeze :: ok. 5 passed; 0 failed
+t11_120_dev_row_freeze_census :: ok. 3 passed; 0 failed
+
+6. Full no-fail-fast cargo suite
+--------------------------------
+Command (after free_before_full_suite.txt recorded available=74 GiB):
+`tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline --no-fail-fast > research/receipts/t11_139_sbb_not_mask_measurements/finalize/full_cargo_test_no_fail_fast_final.out 2>&1`
+- Output file: 560376 bytes (< 8 MiB).
+- `test result:` lines = 571; passed=4729 failed=0 ignored=9 measured=0.
+- No `FAILED` result or `failures:` block; FULL_RC=0.
+- Cap lines verbatim:
+  `cap.sh: preflight memory available_gb=74 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0`
+  `cap.sh: group=2848315 rc=0 sampled_group_peak_rss_kb=5233996 max_process_vmhwm_kb=5230900 elapsed_s=1253.078`
+
+7. Final integrity / lint checks (after full suite)
+-------------------------------------------------
+- `sha256sum research/sealed/frozen.json`
+  -> `09eed65668b2eb2ee5a6d8098e97ce3adf5faadcb025878234f94813632f9899  research/sealed/frozen.json` (unchanged)
+- `target/debug/freeze_sealed_engine --verify` -> rc=0, `freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json`
+- `target/debug/receipt_lint research/receipts` -> rc=0, `receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts` (no files modified; git status of research/receipts unchanged)
+- `target/debug/todo_lint --root .` -> rc=0, `todo_lint: OK TODO.md=98896 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open`
+- Oversize scan `find . -type f -size +8388608c -printf '%s %p\n'` saved to oversized_files.txt (567929 bytes; all listed paths are pre-existing build/.bench/target/objects; only pre-existing untracked `Tekmerion 898 proof compiler roadmap.md` 212184400 B and `research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out` 23464815 B are untracked non-build files). No file >8,388,608 bytes exists under finalize/, research/dev-corpus/private-x86-t11_139/ or research/receipts/t11_139_sbb_not_mask_measurements/; largest newly written file is finalize/oversized_files.txt at 567929 bytes. Largest modified tracked file is research/axis-a/mathematical-memory-ledger.json at 7932725 bytes (<8 MiB).
+
+8. Honest limits / notes
+------------------------
+- `template_provenance --root . --check` was not re-run here; the pre-existing fail-closed census drift noted in prior summaries is not a cargo test and was not weakened or suppressed.
+- `current_evidence`/`self_containment_replay` check invocations with `--root --check` were rejected on argument parsing; their behavior is covered by the full cargo suite (0 failures).
+- Fixture refresh required two passes because `marginal_cost` first moved lifecycle/math/coverage/performance outputs; final fixture_refresh --check passed and the full suite ran after all final regenerations, so the tree is consistent.
+- No assertion was weakened; no source code in src/ or tools/ was edited by this finalize run; only generated outputs, fixture snapshots, fixture manifest reasons, and finalize artifacts changed. The source/test changes listed [PRIOR]/[ORCH] are pre-existing working-tree state from the T11.139.39 implementation and orchestrator documentation work and were left untouched.
+- All commands that can allocate heavily ran through tools/cap_cargo.sh one at a time; no two heavy commands ran concurrently outside the sequential test loops.

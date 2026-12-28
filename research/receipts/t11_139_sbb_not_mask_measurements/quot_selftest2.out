@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=79 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+FAIL: bridge_cmul_quot_selftest (HOL Light reported an error)
+Error: The constructor Comb expects 2 argument(s),
+Error: Unbound value cmr_q_linearise_word_ops
+Error: The value one has type Hol_lib.thm = Hol_lib.Hol.thm
+cap.sh: group=2357722 rc=1 sampled_group_peak_rss_kb=255432 max_process_vmhwm_kb=221680 elapsed_s=63.725

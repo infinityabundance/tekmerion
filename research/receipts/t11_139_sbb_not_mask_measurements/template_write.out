@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=76 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=0
+template_provenance: wrote research/axis-a/template-provenance.json (204868 bytes), research/axis-a/template-provenance.md (114064 bytes), research/axis-a/template-provenance-rows.json (884524 bytes), research/axis-a/template-provenance-rows.md (166350 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=286 rows_matched=110 rows_classified=171 rows_unresolved=5
+cap.sh: group=2617891 rc=0 sampled_group_peak_rss_kb=155956 max_process_vmhwm_kb=134624 elapsed_s=24.441
