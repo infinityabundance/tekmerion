@@ -19,7 +19,7 @@
     "checker_digest": "f05d6fd31eb574c87daf4a64d415682a8049292b684db22d15e1b188381a66f5",
     "checker_id": "verdict-checker-contract",
     "definition_context_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
-    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e",
+    "semantics_digest": "d7248c9dce0528eedcf80ca33757d42222807f532891022096d067711029fa7b",
     "type_context_digest": "de543bcba912542091c6833ea1903b2a996c2f42c225b2aec264500276f49bef"
   },
   "context_sources": {
@@ -30,7 +30,7 @@
     "semantics_digest": "src/tools/derive.rs",
     "type_context_digest": "src/obligations.rs"
   },
-  "deterministic_digest": "68e4576d41eab4414c0f8d8a69ee8ce0a68f386e82ff6cfde373ea9ca1680605",
+  "deterministic_digest": "e4cf05bc476056e7e7bdbd49bf28b00c0ba2be774325e363f9d6383666861a66",
   "graph": {
     "artifacts": 264,
     "cached_obligations_and_lemmas": 298,
@@ -72,8 +72,8 @@
         "reused": 0,
         "revalidated": 298
       },
-      "elapsed_s": 0.018141598,
-      "report_digest": "71f7596381c21b1b6beeed1fec5c875b97ca710ed7597166fe8b98d4d6f1aa30",
+      "elapsed_s": 0.018582158,
+      "report_digest": "745253c475d63da72e3e713f8fe65de57ac8a6bf0637a7b56d67d6d4e5e36c91",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 286
     },
@@ -99,8 +99,8 @@
         "reused": 295,
         "revalidated": 3
       },
-      "elapsed_s": 0.015674036,
-      "report_digest": "37b03012290d93c308ebddcc7c0ca4c9a2406a17b750f0c44b5fbcd067b9af04",
+      "elapsed_s": 0.015735109,
+      "report_digest": "47ab334d191de7258fa6da6e36cd4c43ba0ab8c2ac4a2a199355ea51dce589a3",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 283
     },
@@ -125,8 +125,8 @@
         "reused": 296,
         "revalidated": 2
       },
-      "elapsed_s": 0.015749276,
-      "report_digest": "624b4370159ef9b076c6e0fb732adbd659b272bdc738702f81d7c37ccdb55f2f",
+      "elapsed_s": 0.015715803,
+      "report_digest": "0c04170a72f6e09f9e910c95e2737525df918465e743fb354988ba7d39bb13d3",
       "unaffected_lemmas": 10,
       "unaffected_obligations": 286
     },
@@ -146,8 +146,8 @@
         "reused": 298,
         "revalidated": 0
       },
-      "elapsed_s": 0.015684264,
-      "report_digest": "20e993ebca170aaa76204ebda3d29724a0ea5becda3b74d5eca1d16d8760734f",
+      "elapsed_s": 0.015729629,
+      "report_digest": "761d8706df5250bf3b2845d175d9563dc6b8778a60f44cfb7aba435b957889c9",
       "unaffected_lemmas": 12,
       "unaffected_obligations": 286
     }

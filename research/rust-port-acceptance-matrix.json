@@ -347,8 +347,8 @@
       "exception_lines": 0,
       "ok": true,
       "scanned_files": 69,
-      "scanned_lines": 12925,
-      "summary": "PYTHON_RUNTIME_GATE_OK files=69 lines=12925 exceptions=0"
+      "scanned_lines": 12934,
+      "summary": "PYTHON_RUNTIME_GATE_OK files=69 lines=12934 exceptions=0"
     },
     "ready_for_retirement_after_acceptance": []
   },

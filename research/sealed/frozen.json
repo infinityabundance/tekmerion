@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "3a9874b1af8ca69a130f62e1adff2a53b40ad107d54549bcc63c88f3333dbbc2",
+  "construction_source_closure_sha256": "13b4102152a1857f41dfb47654358892d0eb57e1178bfee41411847c55b6c575",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -33,10 +33,10 @@
       "sha256": "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a"
     },
     {
-      "bytes": 158466,
+      "bytes": 169521,
       "path": "tools/bridge_cmul.ml",
       "present": true,
-      "sha256": "355788bd120cb61fa74cc44cfd5d01b775bb2e8e349e4e267ca0d55c2dab6998"
+      "sha256": "57655a1d87a42a763f8e5b8ad905338f7856c4bbd23cb9b279f8d4af10e0ca59"
     },
     {
       "bytes": 471918,

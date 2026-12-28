@@ -454,6 +454,9 @@ fn x86_effects(step: &Step, mnemonic: &str) -> Result<InstructionEffects, Unsupp
         "shl" | "shr" | "sar" | "sal" | "rol" | "ror" | "rcl" | "rcr" => {
             Ok(read_write(dest_register.into_iter().collect(), true))
         }
+        // Double-precision shifts write their destination and the flags; the
+        // shift count must be an immediate in the certified transition subset.
+        "shld" | "shrd" => Ok(read_write(dest_register.into_iter().collect(), true)),
         // One-operand MUL/DIV write RDX:RAX.
         "mul" | "div" | "idiv" => Ok(InstructionEffects {
             registers: vec!["rax".to_string(), "rdx".to_string()],
@@ -775,6 +778,8 @@ fn is_x86_width_suffixed(stem: &str) -> bool {
             | "shr"
             | "sal"
             | "sar"
+            | "shld"
+            | "shrd"
             | "rol"
             | "ror"
             | "mov"

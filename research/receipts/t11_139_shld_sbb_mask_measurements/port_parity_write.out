@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=67 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+PORT_PARITY_WRITE_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+wrote ./research/receipts/t11_131_9-parity-matrix.json and ./research/receipts/t11_131_9-parity-matrix.md
+cap.sh: group=3432934 rc=0 sampled_group_peak_rss_kb=14796 max_process_vmhwm_kb=14796 elapsed_s=0.929

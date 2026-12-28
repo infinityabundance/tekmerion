@@ -16,7 +16,7 @@
     "checker_digest": "f05d6fd31eb574c87daf4a64d415682a8049292b684db22d15e1b188381a66f5",
     "checker_id": "verdict-checker-contract",
     "definition_context_digest": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
-    "semantics_digest": "2c5269652437d5e6abd52c124c8d156804964e34fdf368d54a6d2539a6dcf99e",
+    "semantics_digest": "d7248c9dce0528eedcf80ca33757d42222807f532891022096d067711029fa7b",
     "type_context_digest": "de543bcba912542091c6833ea1903b2a996c2f42c225b2aec264500276f49bef"
   },
   "counts": {
@@ -50,50 +50,50 @@
       "action": "reused",
       "affected": false,
       "id": "L1",
-      "identity": "8cb7a9222c31a441e588395460d89da7447f6dc985d66d36b561865a772e2f6d",
+      "identity": "61562e64129a04fcb5c4b29305616e9e9acb9d90ae426fa4e53fb3b8c7971cba",
       "kind": "lemma",
-      "proof_digest": "626f1c86c48ec4d1c5f3d865fa9db224912d5b45014a0b59e51c217a9abc795c",
+      "proof_digest": "7d5fdd12041b0601c0d7f2510ef36f5d998d6482658afd7e36a51c3fb019abbf",
       "reused": true
     },
     {
       "action": "reused",
       "affected": false,
       "id": "L2",
-      "identity": "68d6cbf0b43dfab5de648a604d1649725f57b3b9852177c0cec15bd45e5dd882",
+      "identity": "69dacce5b81e674f604ec231f310880624010b3b2737d0acb7ff3325da39dccc",
       "kind": "lemma",
-      "proof_digest": "d755bf7a5a552cde8cc64acf942712c6eeebc1251bea348959a660104f428284",
+      "proof_digest": "2170b51c117c30bb6457ffb30488de8de5db70484584e58c03ac34f6ad303488",
       "reused": true
     },
     {
       "action": "reused",
       "affected": false,
       "id": "L3",
-      "identity": "14542a390a60dc51b79ad5e7fdff7aa42e45c08ade22990f29803fba08a460a1",
+      "identity": "62461132cf03b1585bf05eedb75b63a941ebb11d264f0a9bb9ec590961463cb5",
       "kind": "lemma",
-      "proof_digest": "2a9af1272e8f65a10b0b44a45a1d6730bcbd3c31aa48cbd3616a6dc9c1b77ee3",
+      "proof_digest": "613e30307a8b2f8fb8263e19afd3cddcdb5e8c02e4164c81d69e98e03984a938",
       "reused": true
     },
     {
       "action": "reused",
       "affected": false,
       "id": "O1",
-      "identity": "157918d61f6971ff7f55107dd2619459345c1ad43714dc4979f1c3ec502507d5",
+      "identity": "b81fc50d9602c347f67f544fb4a0d132437d3b123ef4e5e408fa065d7c188eaf",
       "kind": "obligation",
-      "proof_digest": "f3072bc72e09a4d04503b0f5c268c80a58f8e0fafe99b0053f3779afa4d05bb9",
+      "proof_digest": "9c7cc96c3307bb25398491d0850e29849d50671f56ee2c3b7181569f63521fff",
       "reused": true
     },
     {
       "action": "reused",
       "affected": false,
       "id": "O2",
-      "identity": "c7f2581212790fa8870a25bcc1dd8c93c89c32214f8ec9241c714b1b550f0594",
+      "identity": "cceea5e2c0136c05815b9312890fc812c687ba61ddcf929ec9f60eba1eb89b48",
       "kind": "obligation",
-      "proof_digest": "2da4996c87f81368dc3b81b71af9d1e00a970e2a60d99f04c21a32fcf304f558",
+      "proof_digest": "bdf703c697843a8661e4b6849a028e5517b359c645a1cc0363a6937a4d0dc789",
       "reused": true
     }
   ],
   "protocol": "tekmerion-lemma-cache/v1",
-  "report_digest": "8b94dd667483bceedb83965ad18667fe9bd3c80a955c9c0bf1d49023a0fffb30",
+  "report_digest": "1a584516d750510f421b12bc54a6be7d08cfa4cba2d4fef777f9eb8dca8df38b",
   "reused": [
     "L1",
     "L2",

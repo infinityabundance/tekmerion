@@ -22,6 +22,7 @@ use super::expr::{
     ProductSemantics, ProductTerm, Quantity, RegionWrites, ValueTerm, WideningWrite, WordSlot,
     LIMB_BITS,
 };
+use super::state_transition::{decode_double_shift_step, DoubleShiftDirection};
 use super::sum::{Evidence, InitialisationObligation, ObligationRefusal, SemanticContextId};
 
 /// The architecture whose decoded semantics name the transition.
@@ -967,6 +968,17 @@ pub enum StateEffectKind {
     /// An x86 `lea` address addition.  A typed value definition, not a load: it
     /// carries no carry, flag or memory effect (T11.89.3).
     AddressAdd(AddressAdd),
+    /// A certified immediate `shld`/`shrd` double-precision shift.  The
+    /// destination is the exact width-marked shift of the old destination and
+    /// source; the instruction writes flags as decoded.
+    DoubleShift {
+        direction: DoubleShiftDirection,
+        width: u8,
+        count: u8,
+        target: String,
+        source: String,
+        destination: String,
+    },
     /// An add/sub equation.  `None` when the form is loop-control arithmetic
     /// that is deliberately kept out of the chain.
     Arithmetic { equation: Option<usize> },
@@ -1483,6 +1495,8 @@ fn writes_first_operand(mnemonic: &str) -> bool {
             | "shr"
             | "sar"
             | "sal"
+            | "shld"
+            | "shrd"
             | "rol"
             | "ror"
             | "neg"
@@ -2088,6 +2102,8 @@ fn classify_unmodelled(arch: Arch, step: &Step) -> OperandAction {
                     | "shr"
                     | "sal"
                     | "sar"
+                    | "shld"
+                    | "shrd"
                     | "rol"
                     | "ror"
             ) {
@@ -2557,6 +2573,45 @@ pub(crate) fn lift_body_events(arch: Arch, body: &[Step]) -> Result<BodyLift, Li
                     });
                     continue;
                 }
+            }
+        }
+
+        if arch == Arch::X86 {
+            match decode_double_shift_step(step) {
+                Ok(Some(shift)) => {
+                    let dest_operand = step
+                        .operands
+                        .first()
+                        .cloned()
+                        .ok_or(LiftRefusal::UnsupportedShape)?;
+                    let source_operand = step
+                        .operands
+                        .get(1)
+                        .cloned()
+                        .ok_or(LiftRefusal::UnsupportedShape)?;
+                    let target = source_symbol(&register_version, &dest_operand);
+                    let source = source_symbol(&register_version, &source_operand);
+                    mention(&mut mentioned, &target);
+                    mention(&mut mentioned, &source);
+                    let written = versioned_write(&mut register_version, &dest_operand);
+                    mention(&mut mentioned, &written);
+                    flags_mentioned = true;
+                    effects.push(StateEffect {
+                        instruction,
+                        kind: StateEffectKind::DoubleShift {
+                            direction: shift.direction,
+                            width: shift.width,
+                            count: shift.count,
+                            target,
+                            source,
+                            destination: written,
+                        },
+                        invalidation: None,
+                    });
+                    continue;
+                }
+                Ok(None) => {}
+                Err(_) => return Err(LiftRefusal::UnsupportedShape),
             }
         }
 
@@ -3371,10 +3426,7 @@ mod positive_carry_tests {
         // without a digit equation; only the consuming add is an equation.
         assert!(lifted.effects.iter().any(|effect| {
             effect.instruction == 1
-                && matches!(
-                    effect.kind,
-                    StateEffectKind::Arithmetic { equation: None }
-                )
+                && matches!(effect.kind, StateEffectKind::Arithmetic { equation: None })
         }));
         assert!(lifted.effects.iter().any(|effect| {
             effect.instruction == 2

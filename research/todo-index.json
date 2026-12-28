@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 115,
-    "archive": 1619,
+    "active": 114,
+    "archive": 1620,
     "blocked": 100,
-    "done": 1619,
+    "done": 1620,
     "in_progress": 222,
-    "open": 2070,
+    "open": 2069,
     "open_backlog": 1955,
-    "todo": 1748,
+    "todo": 1747,
     "total": 3689
   },
   "duplicate_ids": [
@@ -13989,17 +13989,21 @@
       "title": "(P0) Bind and admit the two AMONTSQR rows.** Bind expected/object for both `AMONTSQR_P256_ALT` rows (arm+x86); sanctioned checked admission only; never hand-edit coverage/ledger..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.20",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_shld_sbb_mask.md",
+        "research/receipts/t11_139_shld_sbb_mask_measurements/",
+        "research/decisions/0048-shld-high-mask-and-refreeze.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) General SHLD and SBB-mask semantic relationships.** Certified relationships preserving flags/widths/signedness/exact semantics; private fixtures + incorrect controls; p521..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) General SHLD and SBB-mask semantic relationships.** Generic exact kernel lemmas for arbitrary-shift join-subword splitting (`CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN`, half-width lem..."
     },
     {
       "acceptance_present": true,

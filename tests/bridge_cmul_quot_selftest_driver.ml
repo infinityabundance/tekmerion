@@ -470,6 +470,221 @@ let () =
     (lemma_ok bvnot);
 ;;
 
+(* --- 3c. General SHLD join-subword and high-ones mask relationships -- *)
+
+let shld_split_atoms bits x ktm =
+  let th_split = cmr_q_norm_word_th
+      (cmr_q_imp_inst bits CMQ_VAL_DIVMOD_SUBWORD [x; ktm]) in
+  let (base_atom, rhs) = dest_eq (concl th_split) in
+  let (hi_atom, lo_atom) =
+    match rhs with
+    | Comb(Comb(Const("int_add",_),
+               Comb(Comb(Const("int_mul",_),_), hi)), lo) -> (hi, lo)
+    | _ -> failwith "split shape" in
+  (base_atom, hi_atom, lo_atom);;
+
+let check_join_general bits k =
+  let w = bridge_finty bits in
+  let h = mk_var("h", mk_type("word",[w]))
+  and l = mk_var("l", mk_type("word",[w])) in
+  let ktm = mk_numeral (Num.num_of_int k) in
+  let th = cmr_q_norm_word_th
+      (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN [h; l; ktm]) in
+  let atom = val_atom_of_eq th in
+  let (rows, bounds) = cmr_q_linearise_word_ops [atom] [] in
+  let (base_h, hi_h, lo_h) = shld_split_atoms bits h ktm in
+  let (base_l, hi_l, lo_l) = shld_split_atoms bits l ktm in
+  let zero = Num.num_of_int 0 and one = Num.num_of_int 1 in
+  let pow_hi = Num.power_num (Num.num_of_int 2) (Num.num_of_int (bits - k)) in
+  let pow_k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+  let join_row_ok =
+    match row_for_atom rows atom with
+    | Some rth ->
+        (match row_form_of rth with
+         | Some f ->
+             Num.eq_num (form_coeff f atom) cmr_one &&
+             Num.eq_num (form_coeff f lo_h) (Num.minus_num pow_hi) &&
+             Num.eq_num (form_coeff f hi_l) (Num.minus_num one) &&
+             Num.eq_num (form_const f) zero
+         | None -> false)
+    | None -> false in
+  let split_row_ok base hi lo =
+    List.exists (fun rth ->
+      match row_form_of rth with
+      | Some f ->
+          Num.eq_num (form_coeff f base) cmr_one &&
+          Num.eq_num (form_coeff f hi) (Num.minus_num pow_k) &&
+          Num.eq_num (form_coeff f lo) (Num.minus_num one)
+      | None -> false) rows in
+  let expect_splits = k > 0 in
+  let split_ok =
+    if expect_splits then
+      split_row_ok base_h hi_h lo_h && split_row_ok base_l hi_l lo_l
+    else true in
+  let bounds_ok =
+    List.for_all bound_ok bounds &&
+    (not expect_splits ||
+     (List.length bounds >= 8 &&
+      has_bound_value bounds 1 (Num.sub_num pow_k one) &&
+      has_bound_value bounds 1 (Num.sub_num pow_hi one))) in
+  ok (Printf.sprintf "shld_mask%d: general join split k=%d exact row" bits k)
+    (List.for_all row_ok rows && bounds_ok && join_row_ok && split_ok &&
+     List.length rows >= (if expect_splits then 3 else 1));
+  if k > 0 && k <> bits - k then
+    ok (Printf.sprintf "shld_mask%d: wrong shift exponent k=%d not accepted" bits k)
+      (match row_for_atom rows atom with
+       | Some rth ->
+           (match row_form_of rth with
+            | Some f ->
+                not (Num.eq_num (form_coeff f lo_h) (Num.minus_num pow_k)) &&
+                not (Num.eq_num (form_coeff f lo_h)
+                       (Num.minus_num
+                          (Num.power_num (Num.num_of_int 2)
+                             (Num.num_of_int bits))))
+            | None -> false)
+       | None -> false)
+  else ();;
+
+let check_or_mask_variant bits k is_not use_sym =
+  let w = bridge_finty bits in
+  let x = mk_var("x", mk_type("word",[w])) in
+  let ktm = mk_numeral (Num.num_of_int k) in
+  let lem =
+    match is_not, use_sym with
+    | false, false -> CMQ_VAL_WORD_OR_HIGH_MASK
+    | false, true -> CMQ_VAL_WORD_OR_HIGH_MASK_SYM
+    | true, false -> CMQ_VAL_WORD_OR_HIGH_MASK_NOT
+    | true, true -> CMQ_VAL_WORD_OR_HIGH_MASK_NOT_SYM in
+  let th = cmr_q_norm_word_th (cmr_q_imp_inst bits lem [x; ktm]) in
+  let atom = val_atom_of_eq th in
+  let (rows, bounds) = cmr_q_linearise_word_ops [atom] [] in
+  let (base_x, hi_x, lo_x) = shld_split_atoms bits x ktm in
+  let one = Num.num_of_int 1 in
+  let pow_k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+  let pow_hi = Num.power_num (Num.num_of_int 2) (Num.num_of_int (bits - k)) in
+  let mask = Num.sub_num
+      (Num.power_num (Num.num_of_int 2) (Num.num_of_int bits)) pow_k in
+  let row_ok_exact =
+    match row_for_atom rows atom with
+    | Some rth ->
+        (match row_form_of rth with
+         | Some f ->
+             Num.eq_num (form_coeff f atom) cmr_one &&
+             Num.eq_num (form_coeff f lo_x) (Num.minus_num one) &&
+             Num.eq_num (form_const f) (Num.minus_num mask)
+         | None -> false)
+    | None -> false in
+  let split_ok =
+    k <= 0 ||
+    List.exists (fun rth ->
+      match row_form_of rth with
+      | Some f ->
+          Num.eq_num (form_coeff f base_x) cmr_one &&
+          Num.eq_num (form_coeff f hi_x) (Num.minus_num pow_k) &&
+          Num.eq_num (form_coeff f lo_x) (Num.minus_num one)
+      | None -> false) rows in
+  let bounds_ok =
+    List.for_all bound_ok bounds &&
+    (k <= 0 ||
+     (List.length bounds >= 4 &&
+      has_bound_value bounds 1 (Num.sub_num pow_k one) &&
+      has_bound_value bounds 1 (Num.sub_num pow_hi one))) in
+  let label = Printf.sprintf "%s%s"
+      (if is_not then "not_" else "") (if use_sym then "sym" else "mask") in
+  ok (Printf.sprintf "shld_mask%d: high ones %s k=%d exact row" bits label k)
+    (List.for_all row_ok rows && bounds_ok && row_ok_exact && split_ok &&
+     List.length rows >= (if k > 0 then 2 else 1));;
+
+let () =
+  let lemmas = [CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN; CMQ_WORD_HIGH_MASK;
+                CMQ_VAL_WORD_HIGH_MASK; CMQ_VAL_WORD_OR_HIGH_MASK;
+                CMQ_VAL_WORD_OR_HIGH_MASK_SYM;
+                CMQ_VAL_WORD_OR_HIGH_MASK_NOT;
+                CMQ_VAL_WORD_OR_HIGH_MASK_NOT_SYM] in
+  ok "shld_mask: zero hypotheses and bounded stamps"
+    (List.for_all lemma_ok lemmas);
+
+  List.iter (fun (bits, k) -> check_join_general bits k)
+    [(16, 1); (16, 8); (32, 9); (32, 16); (64, 9); (64, 32); (64, 55)];
+  List.iter (fun bits ->
+      let w = bridge_finty bits in
+      let h = mk_var("h", mk_type("word",[w]))
+      and l = mk_var("l", mk_type("word",[w])) in
+      let k = bits / 2 in
+      let ktm = mk_numeral (Num.num_of_int k) in
+      let old_th = cmr_q_norm_word_th
+          (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT [h; l; ktm]) in
+      let gen_th = cmr_q_norm_word_th
+          (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN [h; l; ktm]) in
+      ok (Printf.sprintf
+            "shld_mask%d: general join split reduces to half width" bits)
+        (lemma_ok old_th && lemma_ok gen_th &&
+         aconv (concl old_th) (concl gen_th))) [16; 32; 64];
+
+  List.iter (fun (bits, k) ->
+      check_or_mask_variant bits k false false;
+      check_or_mask_variant bits k false true)
+    [(16, 1); (16, 8); (32, 9); (32, 16); (64, 9); (64, 32)];
+  List.iter (fun (bits, k) ->
+      check_or_mask_variant bits k true false;
+      check_or_mask_variant bits k true true)
+    [(16, 1); (64, 9)];
+
+  let pow2 n = Num.power_num (Num.num_of_int 2) (Num.num_of_int n) in
+  ok "high_mask_elim: 2^64 - 2^9 at width 64"
+    (cmr_q_elim_high_mask_exponent
+       (Num.sub_num (pow2 64) (pow2 9)) 64 = Some 9);
+  ok "high_mask_elim: 2^64 - 2^9 at width 16 refused"
+    (cmr_q_elim_high_mask_exponent
+       (Num.sub_num (pow2 64) (pow2 9)) 16 = None);
+  ok "high_mask_elim: non-mask 0x200 refused"
+    (cmr_q_elim_high_mask_exponent (pow2 9) 64 = None);
+  ok "not_mask_elim: 2^9 - 1 at width 64"
+    (cmr_q_elim_not_mask_exponent
+       (Num.sub_num (pow2 9) (Num.num_of_int 1)) 64 = Some 9);
+
+  (* Negative controls: a non-join subword and a non-mask word_or produce
+     no rows and no bounds. *)
+  let bits = 64 in
+  let w = bridge_finty bits in
+  let h = mk_var("h", mk_type("word",[w]))
+  and l = mk_var("l", mk_type("word",[w]))
+  and y = mk_var("y", mk_type("word",[w])) in
+  let ktm = mk_numeral (Num.num_of_int 9) in
+  let join_atom = val_atom_of_eq (cmr_q_norm_word_th
+      (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN [h; l; ktm])) in
+  let join_word = word_of_val_atom join_atom in
+  let sub_op = rator (rator join_word) and pair = rand join_word in
+  let join_input = rand (rator join_word) in
+  let z = mk_var("z", type_of join_input) in
+  let atom_c = rator join_atom and val_c = rator (rand join_atom) in
+  let bad_sub_word = mk_comb(mk_comb(sub_op, z), pair) in
+  let bad_sub_atom = mk_comb(atom_c, mk_comb(val_c, bad_sub_word)) in
+  let (bad_sub_rows, bad_sub_bounds) =
+    cmr_q_linearise_word_ops [bad_sub_atom] [] in
+  ok "shld_mask64: non-join subword atom refused"
+    (bad_sub_rows = [] && bad_sub_bounds = []);
+
+  let mask_atom = val_atom_of_eq (cmr_q_norm_word_th
+      (cmr_q_imp_inst bits CMQ_VAL_WORD_OR_HIGH_MASK [y; ktm])) in
+  let mask_word = word_of_val_atom mask_atom in
+  let or_op = rator (rator mask_word) and xterm = rand (rator mask_word) in
+  let atom_c = rator mask_atom and val_c = rator (rand mask_atom) in
+  let bad_or_word = mk_comb(mk_comb(or_op, xterm), y) in
+  let bad_or_atom = mk_comb(atom_c, mk_comb(val_c, bad_or_word)) in
+  let (bad_or_rows, bad_or_bounds) =
+    cmr_q_linearise_word_ops [bad_or_atom] [] in
+  ok "shld_mask64: non-mask word_or atom refused"
+    (bad_or_rows = [] && bad_or_bounds = []);
+  let word_c = rator mask_word in
+  let bad_const = mk_comb(word_c, mk_numeral (Num.num_of_int 5)) in
+  let bad_or2_word = mk_comb(mk_comb(or_op, xterm), bad_const) in
+  let bad_or2_atom = mk_comb(atom_c, mk_comb(val_c, bad_or2_word)) in
+  let (bad_or2_rows, bad_or2_bounds) =
+    cmr_q_linearise_word_ops [bad_or2_atom] [] in
+  ok "shld_mask64: non-high-mask constant word_or refused"
+    (bad_or2_rows = [] && bad_or2_bounds = []);;
+
 (* --- 4. Product-bound derivation in both orientations ---------------- *)
 
 let () =

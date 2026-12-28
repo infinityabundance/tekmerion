@@ -7,10 +7,11 @@
 
 use tekmerion::tools::arith_derive::{
     compose_transitions, decode_general_register_operand, decode_register_copy_step,
-    decode_step_transition, decode_zeroing_step, ScheduleObligationClass, StateAtom, SymbolicTerm,
-    TransitionRefusal, TransitionRelation, ZeroingIdiom,
+    decode_step_transition, decode_zeroing_step, x86_flag_model, DoubleShiftDirection, FlagEffect,
+    FlagId, ScheduleObligationClass, StateAtom, SymbolicTerm, TransitionRefusal,
+    TransitionRelation, ZeroingIdiom,
 };
-use tekmerion::tools::derive::Step;
+use tekmerion::tools::derive::{instruction_effects, Step};
 
 fn step(index: usize, mnemonic: &str, operands: &[&str]) -> Step {
     Step::new(
@@ -352,5 +353,178 @@ fn complement_mask_refuses_unknown_values_and_live_carry_ambiguity() {
     assert!(matches!(
         memory,
         TransitionRefusal::UnsupportedSemantics { .. }
+    ));
+}
+
+#[test]
+fn shld_shrd_immediate_double_shifts_compose_with_exact_width_and_flags() {
+    let steps = vec![
+        step(1, "mov", &["r9", "[rsi]"]),
+        step(2, "shld", &["r10", "r9", "0x9"]),
+        step(3, "shrd", &["r8", "r10", "0x37"]),
+    ];
+    let certificate = compose_transitions("x86", &steps).expect("double shifts compose");
+    assert_eq!(certificate.transitions.len(), 3);
+    match &certificate.transitions[1].relation {
+        TransitionRelation::DoubleShift {
+            target,
+            source,
+            direction,
+            width,
+            count,
+        } => {
+            assert_eq!(target, &StateAtom::register("r10"));
+            assert_eq!(source, &StateAtom::register("r9"));
+            assert_eq!(*direction, DoubleShiftDirection::Left);
+            assert_eq!(*width, 64);
+            assert_eq!(*count, 9);
+        }
+        other => panic!("expected a double-shift relation, got {other:?}"),
+    }
+    match &certificate.transitions[2].relation {
+        TransitionRelation::DoubleShift {
+            target,
+            source,
+            direction,
+            width,
+            count,
+        } => {
+            assert_eq!(target, &StateAtom::register("r8"));
+            assert_eq!(source, &StateAtom::register("r10"));
+            assert_eq!(*direction, DoubleShiftDirection::Right);
+            assert_eq!(*width, 64);
+            assert_eq!(*count, 55);
+        }
+        other => panic!("expected a double-shift relation, got {other:?}"),
+    }
+    match &certificate.final_state[&StateAtom::register("r10")] {
+        SymbolicTerm::DoubleShift {
+            direction,
+            width,
+            count,
+            target,
+            source,
+        } => {
+            assert_eq!(*direction, DoubleShiftDirection::Left);
+            assert_eq!(*width, 64);
+            assert_eq!(*count, 9);
+            assert!(matches!(**target, SymbolicTerm::Initial(_)));
+            assert!(matches!(**source, SymbolicTerm::Initial(_)));
+        }
+        other => panic!("expected a symbolic double shift, got {other:?}"),
+    }
+    assert!(matches!(
+        certificate.final_state[&StateAtom::carry()],
+        SymbolicTerm::CarryOut { ref kind, .. } if kind == "shrd"
+    ));
+    assert!(certificate
+        .discharged
+        .iter()
+        .any(|obligation| obligation.class == ScheduleObligationClass::RegisterReadWrite));
+    assert!(certificate
+        .discharged
+        .iter()
+        .any(|obligation| obligation.class == ScheduleObligationClass::FlagOrCarry));
+
+    // The 16/32-bit forms carry their own exact width and count range.
+    let w16 = compose_transitions("x86", &[step(1, "shld", &["ax", "bx", "0xf"])])
+        .expect("16-bit shld composes");
+    assert!(matches!(
+        w16.transitions[0].relation,
+        TransitionRelation::DoubleShift {
+            width: 16,
+            count: 15,
+            direction: DoubleShiftDirection::Left,
+            ..
+        }
+    ));
+    let w32 = compose_transitions("x86", &[step(1, "shrd", &["eax", "ebx", "0x1f"])])
+        .expect("32-bit shrd composes");
+    assert!(matches!(
+        w32.transitions[0].relation,
+        TransitionRelation::DoubleShift {
+            width: 32,
+            count: 31,
+            direction: DoubleShiftDirection::Right,
+            ..
+        }
+    ));
+
+    let effects = instruction_effects(&step(1, "shld", &["r10", "r9", "0x9"]), "x86")
+        .expect("shld is modelled");
+    assert_eq!(effects.registers, vec!["r10".to_string()]);
+    assert!(effects.writes_flags);
+    assert!(!effects.writes_memory);
+    assert!(!effects.control_flow);
+    let model = x86_flag_model("shld", &[]).expect("shld flag model");
+    assert_eq!(model.carry_in(), None);
+    assert_eq!(model.effect(FlagId::Cf), FlagEffect::Written);
+    assert_eq!(model.effect(FlagId::Of), FlagEffect::Undefined);
+    let model_s = x86_flag_model("shrdq", &[]).expect("suffixed shrd flag model");
+    assert_eq!(model_s.effect(FlagId::Zf), FlagEffect::Written);
+}
+
+#[test]
+fn double_shift_refuses_bad_forms_and_sbb_mask_stays_fail_closed() {
+    let bad_forms = vec![
+        step(1, "shld", &["r10", "r9", "0"]),
+        step(1, "shld", &["r10", "r9", "64"]),
+        step(1, "shld", &["r10", "r9", "0x40"]),
+        step(1, "shld", &["rax", "eax", "1"]),
+        step(1, "shld", &["al", "bl", "1"]),
+        step(1, "shld", &["r10", "r9", "cl"]),
+        step(1, "shld", &["r10", "r9"]),
+        step(1, "shld", &["r10", "r9", "1", "2"]),
+        step(1, "shld", &["[rax]", "r9", "1"]),
+        step(1, "shld", &["r10", "[rsi]", "1"]),
+        step(1, "shld", &["r10", "0x1", "1"]),
+        step(1, "shld", &["r10", "@bad", "1"]),
+        step(1, "shrd", &["r10", "r9", "0"]),
+        step(1, "shrd", &["r10", "r9", "cl"]),
+        step(1, "shrd", &["r10", "r9", "64"]),
+    ];
+    for bad in bad_forms {
+        let refusal = compose_transitions("x86", &[bad.clone()])
+            .expect_err("malformed double shift is refused");
+        assert!(matches!(
+            refusal,
+            TransitionRefusal::UnsupportedSemantics { .. }
+                | TransitionRefusal::AmbiguousOperand { .. }
+        ));
+    }
+    match decode_step_transition("x86", &step(1, "shld", &["r10", "r9", "cl"])) {
+        Err(TransitionRefusal::UnsupportedSemantics { detail, .. }) => {
+            assert!(detail.contains("register"), "{detail}");
+        }
+        other => panic!("expected a register-count refusal, got {other:?}"),
+    }
+    let unknown = compose_transitions("x86", &[step(1, "shld", &["r10", "@src", "1"])])
+        .expect_err("an unknown source operand is ambiguous");
+    assert!(matches!(
+        unknown,
+        TransitionRefusal::AmbiguousOperand { .. }
+    ));
+    assert!(compose_transitions("x86", &[step(1, "shld", &["r10", "r9", "63"])]).is_ok());
+    assert!(compose_transitions("x86", &[step(1, "shld", &["eax", "ebx", "31"])]).is_ok());
+
+    // The T11.139.39 `sbb r,r; not r` mask relationship stays fail-closed.
+    let live = vec![
+        step(1, "sbb", &["rbx", "rbx"]),
+        step(2, "not", &["rbx"]),
+        step(3, "adc", &["rdx", "rax"]),
+    ];
+    match compose_transitions("x86", &live).expect_err("live carry is refused") {
+        TransitionRefusal::UnsupportedSemantics { detail, .. } => {
+            assert!(detail.contains("live"), "{detail}");
+        }
+        other => panic!("expected a live-carry refusal, got {other:?}"),
+    }
+    assert!(matches!(
+        decode_step_transition("x86", &step(1, "not", &["rbx"])),
+        Err(TransitionRefusal::UnsupportedSemantics { .. })
+    ));
+    assert!(matches!(
+        decode_step_transition("x86", &step(1, "sbb", &["rbx", "rcx"])),
+        Err(TransitionRefusal::UnsupportedSemantics { .. })
     ));
 }

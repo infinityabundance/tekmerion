@@ -1,0 +1,10 @@
+
+research/dev-corpus/private-x86-t11_139_shld/shld_reg_count.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_139_shld_reg_count>:
+   0:	endbr64
+   4:	shld   r10,r9,cl
+   8:	ret

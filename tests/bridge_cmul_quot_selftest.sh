@@ -37,6 +37,11 @@ awk '/BEGIN CMR_QUOT_STANDALONE/{on=1; next} /END CMR_QUOT_STANDALONE/{on=0} on'
 
 for wanted in CMQ_VAL_DIVMOD_SUBWORD CMQ_VAL_MASK_LOW_HALF \
               CMQ_VAL_MASK_LOW_HALF_SYM CMQ_VAL_SUBWORD_JOIN_SPLIT \
+              CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN CMQ_WORD_HIGH_MASK \
+              CMQ_VAL_WORD_HIGH_MASK CMQ_VAL_WORD_OR_HIGH_MASK \
+              CMQ_VAL_WORD_OR_HIGH_MASK_SYM \
+              CMQ_VAL_WORD_OR_HIGH_MASK_NOT \
+              CMQ_VAL_WORD_OR_HIGH_MASK_NOT_SYM \
               CMQ_VAL_SHL_LOW CMQ_VAL_USHR_HI_INT CMQ_VAL_SUBWORD_HI \
               CMQ_INT_BINARY_CASES CMQ_INT_LT_LE_CASES \
               CMQ_INT_LE_PRED_LT CMQ_INT_QUOTIENT_NONNEG CMQ_PROD_BOUND \
@@ -54,7 +59,9 @@ for wanted in CMQ_VAL_DIVMOD_SUBWORD CMQ_VAL_MASK_LOW_HALF \
               CMQ_VAL_WORD_USHR_NOT_NEG_BITVAL \
               cmr_q_unary_bitval_thm cmr_q_unary_split_info \
               cmr_q_unary_split_thms \
-              cmr_q_elim_mask_exponent cmr_q_linearise_word_ops \
+              cmr_q_elim_mask_exponent cmr_q_elim_high_mask_exponent \
+              cmr_q_elim_not_mask_exponent cmr_q_word_not_const \
+              cmr_q_linearise_word_ops \
               cmr_q_derive_product_bounds cmr_q_val_nonneg \
               cmr_q_val_le_width; do
   if ! grep -q "$wanted" "$block"; then

@@ -385,7 +385,7 @@ fn modeled(mnemonic: &str) -> Option<FlagModel> {
         "mulx" => FlagModel::none(),
         // Shifts and rotates.  RCL/RCR also consume CF as an input.
         "rcl" | "rcr" => FlagModel::new(Some(FlagId::Cf), ROTATE_WRITES),
-        "shl" | "shr" | "sar" | "sal" => FlagModel::new(None, SHIFT_WRITES),
+        "shl" | "shr" | "sar" | "sal" | "shld" | "shrd" => FlagModel::new(None, SHIFT_WRITES),
         "rol" | "ror" => FlagModel::new(None, ROTATE_WRITES),
         // Bit-test forms.  BT only defines CF; BTR/BTC/BTS also mutate the bit,
         // and all four leave OF/SF/AF/PF undefined.

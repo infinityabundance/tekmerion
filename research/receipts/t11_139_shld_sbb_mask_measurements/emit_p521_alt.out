@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=70 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod-x86 limbs=9 last=79
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=351
+wrote research/receipts/t11_139_shld_sbb_mask_measurements/cmul_p521_alt_emitted.tactic mode=answer task=x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT entry=6 last=79 neg=false accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29, 30, 32, 34, 35, 37, 38, 41, 42, 44, 45, 56, 58, 60, 61, 63, 65, 67, 69, 71, 73, 75, 77] bytes=518945
+cap.sh: group=3340031 rc=0 sampled_group_peak_rss_kb=65920 max_process_vmhwm_kb=68092 elapsed_s=0.219

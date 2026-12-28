@@ -1473,20 +1473,167 @@ let CMQ_VAL_SHL_LOW = prove
    [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN
   ASM_SIMP_TAC[CMQ_DIVMOD_MOD] THEN
   REWRITE_TAC[INT_OF_NUM_MUL] THEN REFL_TAC);;
+let CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN = prove
+ (`!(h:N word) (l:N word) k. k <= dimindex(:N) ==>
+     &(val(word_subword (word_join h l:(N tybit0)word) (k,dimindex(:N)):N word)):int =
+       &(2 EXP (dimindex(:N) - k)) * &(val(word_subword h (0,k):N word)) +
+       &(val(word_ushr l k))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+    `val(word_subword (word_join (h:N word) (l:N word):(N tybit0)word)
+                      (k,dimindex(:N)):N word) =
+     2 EXP (dimindex(:N) - k) * val(word_subword (h:N word) (0,k):N word) +
+     val(word_ushr (l:N word) k)`
+    SUBST1_TAC THENL
+   [ MP_TAC (MP (ISPECL [`h:N word`; `l:N word`; `k:num`]
+                   VAL_WORD_SUBWORD_JOIN_FULL)
+                (ASSUME `k <= dimindex(:N)`)) THEN
+     REWRITE_TAC[VAL_WORD_SUBWORD; VAL_WORD_USHR; EXP; DIV_1] THEN
+     SUBGOAL_THEN `MIN k (dimindex(:N)) = k` ASSUME_TAC THENL
+      [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[] THEN DISCH_TAC THEN FIRST_ASSUM ACCEPT_TAC ;
+     REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_MUL]]);;
 let CMQ_VAL_SUBWORD_JOIN_SPLIT = prove
  (`!(h:N word) (l:N word) k. dimindex(:N) = 2 * k ==>
      &(val(word_subword (word_join h l:(N tybit0)word) (k,dimindex(:N)):N word)):int =
        &(2 EXP k) * &(val(word_subword h (0,k):N word)) +
        &(val(word_ushr l k))`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
-  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
-  SUBGOAL_THEN `dimindex(:N) - k = k` SUBST1_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN
-  ASM_SIMP_TAC[VAL_WORD_SUBWORD_JOIN_FULL] THEN
-  SUBGOAL_THEN `2 * k - k = k` SUBST1_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN
-  REWRITE_TAC[VAL_WORD_USHR; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
-  SUBGOAL_THEN `MIN k (dimindex(:N)) = k` (fun h -> REWRITE_TAC[h]) THENL
-   [ REWRITE_TAC[MIN] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
-  REWRITE_TAC[INT_OF_NUM_MUL; INT_OF_NUM_ADD] THEN REFL_TAC);;
+  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  MP_TAC (MP (SPECL [`h:N word`; `l:N word`; `k:num`]
+                    CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN)
+               (ASSUME `k <= dimindex(:N)`)) THEN
+  SUBGOAL_THEN `dimindex(:N) - k = k` SUBST1_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  DISCH_TAC THEN FIRST_ASSUM ACCEPT_TAC);;
+(* High-ones mask `word (2^N - 2^k)` and its `word_not(word(2^k - 1))`
+   complement form.  The low `k` bits are free, the high `N - k` bits are
+   all ones; OR-ing it into `x` keeps the low `k` bits of `x` and forces
+   the high bits. *)
+let CMQ_WORD_HIGH_MASK = prove
+ (`!k. k <= dimindex(:N) ==>
+     word(2 EXP dimindex(:N) - 2 EXP k):N word =
+       word_not(word(2 EXP k - 1))`,
+  GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[GSYM VAL_EQ; VAL_WORD_NOT; VAL_WORD] THEN
+  SUBGOAL_THEN `2 EXP k <= 2 EXP dimindex(:N)` ASSUME_TAC THENL
+   [ REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) - 2 EXP k < 2 EXP dimindex(:N)`
+    ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP k - 1 < 2 EXP dimindex(:N)` ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[MOD_LT] THEN
+  MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC);;
+let CMQ_VAL_WORD_HIGH_MASK = prove
+ (`!k. k <= dimindex(:N) ==>
+     &(val(word_not(word(2 EXP k - 1):N word))):int =
+       &(2 EXP dimindex(:N) - 2 EXP k)`,
+  GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_not(word(2 EXP k - 1):N word):N word =
+                word(2 EXP dimindex(:N) - 2 EXP k)` SUBST1_TAC THENL
+   [ ACCEPT_TAC (SYM (MP (SPEC `k:num` CMQ_WORD_HIGH_MASK)
+                          (ASSUME `k <= dimindex(:N)`))) ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD] THEN
+  SUBGOAL_THEN `1 <= 2 EXP dimindex(:N)` ASSUME_TAC THENL
+   [ ACCEPT_TAC (SPEC `dimindex(:N)` CMQ_ONE_LE_EXP2) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) - 2 EXP k < 2 EXP dimindex(:N)`
+    ASSUME_TAC THENL
+   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  ASM_SIMP_TAC[MOD_LT]);;
+let CMQ_VAL_WORD_OR_HIGH_MASK = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_or x (word(2 EXP dimindex(:N) - 2 EXP k):N word))):int =
+       &(2 EXP dimindex(:N) - 2 EXP k) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word(2 EXP dimindex(:N) - 2 EXP k):N word =
+                word_not(word(2 EXP k - 1))` SUBST1_TAC THENL
+   [ MATCH_MP_TAC CMQ_WORD_HIGH_MASK THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `word_or (x:N word) (word_not(word(2 EXP k - 1):N word)) =
+                word_or (word_and x (word(2 EXP k - 1)):N word)
+                        (word_not(word(2 EXP k - 1):N word))`
+    SUBST1_TAC THENL
+   [ REWRITE_TAC[WORD_EQ_BITS_ALT; BIT_WORD_OR; BIT_WORD_AND;
+                  BIT_WORD_NOT; BIT_MASK_WORD] THEN
+     X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+     SUBGOAL_THEN `(i < dimindex(:N) /\ i < k) <=> i < k`
+       (fun th -> REWRITE_TAC[th]) THENL
+      [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+     ASM_CASES_TAC `i < k` THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `word_and (word_and (x:N word) (word(2 EXP k - 1)))
+              (word_not(word(2 EXP k - 1):N word)) = word 0`
+    ASSUME_TAC THENL
+   [ REWRITE_TAC[WORD_EQ_BITS_ALT; BIT_WORD_AND; BIT_WORD_NOT;
+                  BIT_WORD_0; BIT_MASK_WORD] THEN
+     X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+     SUBGOAL_THEN `(i < dimindex(:N) /\ i < k) <=> i < k`
+       (fun th -> REWRITE_TAC[th]) THENL
+      [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+     ASM_CASES_TAC `i < k` THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+    `val(word_or (word_and (x:N word) (word(2 EXP k - 1)))
+                 (word_not(word(2 EXP k - 1):N word))):num =
+     val(word_and (x:N word) (word(2 EXP k - 1))) +
+     val(word_not(word(2 EXP k - 1):N word))`
+    SUBST1_TAC THENL
+   [ MATCH_MP_TAC (ISPECL
+       [`word_and (x:N word) (word(2 EXP k - 1)):N word`;
+        `word_not(word(2 EXP k - 1):N word)`]
+       VAL_WORD_OR_DISJOINT) THEN
+     FIRST_ASSUM ACCEPT_TAC ;
+     ALL_TAC ] THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_ADD] THEN
+  SUBGOAL_THEN `&(val(word_and (x:N word) (word(2 EXP k - 1)))):int =
+                &(val(word_subword x (0,k):N word))` SUBST1_TAC THENL
+   [ ACCEPT_TAC (MP (ISPECL [`x:N word`; `k:num`] CMQ_VAL_MASK_LOW_HALF_SYM)
+                    (ASSUME `k <= dimindex(:N)`)) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `&(val(word_not(word(2 EXP k - 1):N word))):int =
+                &(2 EXP dimindex(:N) - 2 EXP k)` SUBST1_TAC THENL
+   [ ACCEPT_TAC (MP (SPEC `k:num` CMQ_VAL_WORD_HIGH_MASK)
+                    (ASSUME `k <= dimindex(:N)`)) ; ALL_TAC ] THEN
+  CONV_TAC INT_RING);;
+let CMQ_VAL_WORD_OR_HIGH_MASK_SYM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_or (word(2 EXP dimindex(:N) - 2 EXP k):N word) x)):int =
+       &(2 EXP dimindex(:N) - 2 EXP k) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_or (word(2 EXP dimindex(:N) - 2 EXP k):N word) (x:N word) =
+                word_or x (word(2 EXP dimindex(:N) - 2 EXP k):N word)`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL
+       [`word(2 EXP dimindex(:N) - 2 EXP k):N word`; `x:N word`] WORD_OR_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC CMQ_VAL_WORD_OR_HIGH_MASK THEN ASM_REWRITE_TAC[]);;
+let CMQ_VAL_WORD_OR_HIGH_MASK_NOT = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_or x (word_not(word(2 EXP k - 1):N word)))):int =
+       &(2 EXP dimindex(:N) - 2 EXP k) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_not(word(2 EXP k - 1):N word):N word =
+                word(2 EXP dimindex(:N) - 2 EXP k)` SUBST1_TAC THENL
+   [ ACCEPT_TAC (SYM (MP (SPEC `k:num` CMQ_WORD_HIGH_MASK)
+                          (ASSUME `k <= dimindex(:N)`))) ; ALL_TAC ] THEN
+  MATCH_MP_TAC CMQ_VAL_WORD_OR_HIGH_MASK THEN ASM_REWRITE_TAC[]);;
+let CMQ_VAL_WORD_OR_HIGH_MASK_NOT_SYM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_or (word_not(word(2 EXP k - 1):N word)) x)):int =
+       &(2 EXP dimindex(:N) - 2 EXP k) +
+       &(val(word_subword x (0,k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word_or (word_not(word(2 EXP k - 1):N word)) (x:N word) =
+                word_or x (word_not(word(2 EXP k - 1):N word))`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL
+       [`word_not(word(2 EXP k - 1):N word)`; `x:N word`] WORD_OR_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC CMQ_VAL_WORD_OR_HIGH_MASK_NOT THEN ASM_REWRITE_TAC[]);;
 let CMQ_INT_BINARY_CASES = INT_ARITH
  (`!(x:int). &0 <= x /\ x <= &1 ==> x = &0 \/ x = &1`);;
 let CMQ_INT_ADJACENT_CASES = INT_ARITH
@@ -1672,6 +1819,31 @@ let cmr_q_elim_mask_exponent m bits =
       else go (k + 1) in
   go 1;;
 
+(* Recognise the high-ones mask `2^N - 2^k` (low k bits free) and its
+   complement form `word_not(word(2^k - 1))`.  Shape only: no literal
+   carries a task, register, modulus or atom name. *)
+let cmr_q_elim_high_mask_exponent m bits =
+  let two_n = Num.power_num (Num.num_of_int 2) (Num.num_of_int bits) in
+  let rec go k =
+    if k > bits then None
+    else
+      let two_k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+      if Num.eq_num m (Num.sub_num two_n two_k) then Some k
+      else go (k + 1) in
+  go 0;;
+let cmr_q_elim_not_mask_exponent m bits =
+  let rec go k =
+    if k > bits then None
+    else
+      let two_k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k) in
+      if Num.eq_num m (Num.sub_num two_k cmr_one) then Some k
+      else go (k + 1) in
+  go 0;;
+let cmr_q_word_not_const t =
+  match t with
+  | Comb(Const("word_not",_), w) -> cmr_q_word_const w
+  | _ -> None;;
+
 let cmr_q_val_nonneg w =
   let bits = bridge_word_width (type_of w) in
   cmr_q_norm_word_th
@@ -1785,6 +1957,50 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
              end
            end
          with _ -> ()) in
+  let or_mask_spec w1 w2 =
+    let bits = bits_of w1 in
+    if bits_of w2 <> bits then None
+    else
+      let spec t =
+        match cmr_q_word_const t with
+        | Some m ->
+            (match cmr_q_elim_high_mask_exponent m bits with
+             | Some k -> Some(k, false)
+             | None -> None)
+        | None ->
+            (match cmr_q_word_not_const t with
+             | Some m ->
+                 (match cmr_q_elim_not_mask_exponent m bits with
+                  | Some k -> Some(k, true)
+                  | None -> None)
+             | None -> None) in
+      match spec w1, spec w2 with
+      | Some(k, is_not), None -> Some(w2, k, is_not, true)
+      | None, Some(k, is_not) -> Some(w1, k, is_not, false)
+      | _ -> None in
+  let or_mask_lemma is_not const_left =
+    match is_not, const_left with
+    | false, true -> CMQ_VAL_WORD_OR_HIGH_MASK_SYM
+    | false, false -> CMQ_VAL_WORD_OR_HIGH_MASK
+    | true, true -> CMQ_VAL_WORD_OR_HIGH_MASK_NOT_SYM
+    | true, false -> CMQ_VAL_WORD_OR_HIGH_MASK_NOT in
+  let or_mask_row atom w1 w2 =
+    match or_mask_spec w1 w2 with
+    | None -> ()
+    | Some(x, k, is_not, const_left) ->
+        (try
+           let bits = bits_of x in
+           let ktm = mk_numeral (Num.num_of_int k) in
+           let lem = or_mask_lemma is_not const_left in
+           let th = cmr_q_norm_word_th (cmr_q_imp_inst bits lem [x; ktm]) in
+           if is_eq (concl th) then begin
+             let (lhs, _) = dest_eq (concl th) in
+             if aconv lhs atom then begin
+               add_row th;
+               register_split x ktm
+             end
+           end
+         with _ -> ()) in
   List.iter (fun atom ->
       match cmr_q_dest_val_atom atom with
       | None -> ()
@@ -1797,6 +2013,9 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
                 | None, Some m -> mask_row atom w1 w2 m false
                 | None, None -> ())
            | None ->
+               (match cmr_q_word_binary "word_or" w with
+                | Some(w1, w2) -> or_mask_row atom w1 w2
+                | None ->
                (match cmr_q_word_subword w with
                 | Some(jw, ki, li) ->
                     (match cmr_q_word_binary "word_join" jw with
@@ -1807,11 +2026,10 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
                             if bits_of l = bits &&
                                not (cmr_q_is_word_const h || cmr_q_is_word_const l) &&
                                Num.eq_num lv (Num.num_of_int bits) &&
-                               Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
-                                  (Num.num_of_int bits)
+                               Num.le_num kv (Num.num_of_int bits)
                             then begin
                               let th = cmr_q_norm_word_th
-                                  (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT [h; l; ki]) in
+                                  (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN [h; l; ki]) in
                               let (lhs,_) = dest_eq (concl th) in
                               if aconv lhs atom then begin
                                 add_row th;
@@ -1847,7 +2065,7 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
                             if Num.le_num (dest_numeral k) (Num.num_of_int (bits_of x))
                             then register_split x k
                           with _ -> ())
-                     | None -> ())))
+                     | None -> ()))))
     ) atoms;
   (* Word equality theorems from the context. *)
   let handle_shl eq_th op_word other =
@@ -1890,11 +2108,10 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
                 if bits_of l = bits &&
                    not (cmr_q_is_word_const h) && not (cmr_q_is_word_const l) &&
                    Num.eq_num lv (Num.num_of_int bits) &&
-                   Num.eq_num (Num.mult_num (Num.num_of_int 2) kv)
-                      (Num.num_of_int bits)
+                   Num.le_num kv (Num.num_of_int bits)
                 then begin
                   let th_val = cmr_q_norm_word_th
-                      (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT [h; l; ki]) in
+                      (cmr_q_imp_inst bits CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN [h; l; ki]) in
                   let th_eq_int = cmr_q_word_eq_to_int eq_th in
                   let th_row = TRANS (SYM th_eq_int) th_val in
                   add_row th_row;
@@ -1927,6 +2144,24 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
               with _ -> ())
          | _ -> ())
     | None -> () in
+  let handle_or_mask eq_th op_word other =
+    match cmr_q_word_binary "word_or" op_word with
+    | Some(w1, w2) ->
+        (match or_mask_spec w1 w2 with
+         | None -> ()
+         | Some(x, k, is_not, const_left) ->
+             (try
+                let bits = bits_of x in
+                let ktm = mk_numeral (Num.num_of_int k) in
+                let lem = or_mask_lemma is_not const_left in
+                let th_val = cmr_q_norm_word_th
+                    (cmr_q_imp_inst bits lem [x; ktm]) in
+                let th_eq_int = cmr_q_word_eq_to_int eq_th in
+                let th_row = TRANS (SYM th_eq_int) th_val in
+                add_row th_row;
+                register_split x ktm
+              with _ -> ()))
+    | None -> () in
   List.iter (fun th ->
       let t = concl th in
       let is_word_eq =
@@ -1950,6 +2185,12 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
           match cmr_q_word_binary "word_and" x with
           | Some(a,b) -> cmr_q_is_word_const a || cmr_q_is_word_const b
           | None -> false in
+        let is_or_mask x =
+          let is_not_const t = match cmr_q_word_not_const t with Some _ -> true | None -> false in
+          match cmr_q_word_binary "word_or" x with
+          | Some(a,b) -> cmr_q_is_word_const a || cmr_q_is_word_const b ||
+                         is_not_const a || is_not_const b
+          | None -> false in
         let handle_one = ref false in
         (match orient is_shl with
          | Some(th',op,other) -> handle_shl th' op other; handle_one := true
@@ -1961,6 +2202,10 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
         if not !handle_one then
           (match orient is_mask with
            | Some(th',op,other) -> handle_mask th' op other; handle_one := true
+           | None -> ());
+        if not !handle_one then
+          (match orient is_or_mask with
+           | Some(th',op,other) -> handle_or_mask th' op other; handle_one := true
            | None -> ());
         if not !handle_one then
           (match orient is_ushr with

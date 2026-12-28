@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.20 general SHLD and high-ones mask relationships (2026-12-28; receipt
+`research/receipts/t11_139_shld_sbb_mask.md`, decision 0048): the CMUL bridge
+adds zero-hypothesis abstract-width kernel lemmas for arbitrary-shift
+join-subword splitting and high-ones `word_or` masks (both operand orders and
+the `word_not` complement form), with shape-only recognition in
+`cmr_q_linearise_word_ops` inside the production `CMR_QUOT_STANDALONE` block;
+`arith_derive` adds certified immediate `shld`/`shrd` double-shift semantics
+with fail-closed refusals and private positive/incorrect-control fixtures;
+kernel selftests pass 96/0 (was 59, all preserved) and 68/0;
+`x86.bignum_cmul_p521_alt` residual drops 9 atoms/39 rows to 4 atoms/43 rows
+(not closed), `x86.bignum_cmul_p384_alt` unchanged 4/42 (byte-identical
+control), and `p256`/`p256_alt` remain closed; native refreeze `frozen.json`
+`09eed656…`→`ae112db0…`, closure `3a9874b1…`→`13b41021…`, bridge
+`355788bd…`→`57655a1d…`, release emitters unchanged.
+
 T11.139.39 exact SBB/NOT mask composition (2026-12-28; receipt
 `research/receipts/t11_139_sbb_not_mask.md`, decision 0047): the CMUL bridge
 adds generic abstract-width kernel lemmas for `sbb r,r` mask, its `not`

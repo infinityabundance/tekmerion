@@ -1,0 +1,17 @@
+
+research/dev-corpus/private-x86-t11_139_shld/shld_sbb_mask.o:     file format elf64-x86-64
+
+
+Disassembly of section .text:
+
+0000000000000000 <t11_139_shld_sbb_mask>:
+   0:	endbr64
+   4:	shld   r10,r9,0x9
+   9:	shld   r9,r8,0x1
+   e:	sbb    rcx,rcx
+  11:	not    rcx
+  14:	xor    rdx,rdx
+  17:	mov    QWORD PTR [rdi],r10
+  1a:	mov    QWORD PTR [rdi+0x8],r9
+  1e:	mov    QWORD PTR [rdi+0x10],rcx
+  22:	ret

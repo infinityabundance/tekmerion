@@ -35,6 +35,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use super::flags::register_width;
 use super::schedule::ScheduleObligationClass;
 use crate::tools::derive::{instruction_effects, is_general_register, InstructionEffects, Step};
 
@@ -168,6 +169,35 @@ pub struct RegisterCopyEffect {
     pub source: String,
 }
 
+/// The direction of a certified immediate double-precision shift.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DoubleShiftDirection {
+    /// `shld dst, src, imm`
+    Left,
+    /// `shrd dst, src, imm`
+    Right,
+}
+
+impl DoubleShiftDirection {
+    pub fn token(self) -> &'static str {
+        match self {
+            DoubleShiftDirection::Left => "shld",
+            DoubleShiftDirection::Right => "shrd",
+        }
+    }
+}
+
+/// A decoded immediate `shld`/`shrd` double-precision shift of two matching-
+/// width general registers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DoubleShiftEffect {
+    pub target: String,
+    pub source: String,
+    pub direction: DoubleShiftDirection,
+    pub width: u8,
+    pub count: u8,
+}
+
 /// A decoded instruction operand.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DecodedOperand {
@@ -200,6 +230,13 @@ pub enum DecodedOperation {
     ComplementMask {
         target: StateAtom,
     },
+    DoubleShift {
+        target: StateAtom,
+        source: StateAtom,
+        direction: DoubleShiftDirection,
+        width: u8,
+        count: u8,
+    },
     PointerAdvance {
         pointer: StateAtom,
         stride: u64,
@@ -227,6 +264,7 @@ impl DecodedOperation {
             DecodedOperation::Accumulate { .. } => "accumulate",
             DecodedOperation::BorrowMaterialise { .. } => "borrow-materialise",
             DecodedOperation::ComplementMask { .. } => "complement-mask",
+            DecodedOperation::DoubleShift { .. } => "double-shift",
             DecodedOperation::PointerAdvance { .. } => "pointer-advance",
             DecodedOperation::MemoryAccumulate { .. } => "memory-accumulate",
             DecodedOperation::MemoryStore { .. } => "memory-store",
@@ -252,6 +290,18 @@ impl DecodedOperation {
             DecodedOperation::ComplementMask { target } => {
                 format!("complement-mask({})", target.render())
             }
+            DecodedOperation::DoubleShift {
+                target,
+                source,
+                direction,
+                width,
+                count,
+            } => format!(
+                "{}({} <- {}, width={width}, count={count})",
+                direction.token(),
+                target.render(),
+                source.render()
+            ),
             DecodedOperation::PointerAdvance { pointer, stride } => {
                 format!("advance({} += {stride})", pointer.render())
             }
@@ -299,6 +349,13 @@ pub enum TransitionRelation {
     ComplementMask {
         target: StateAtom,
     },
+    DoubleShift {
+        target: StateAtom,
+        source: StateAtom,
+        direction: DoubleShiftDirection,
+        width: u8,
+        count: u8,
+    },
     PointerAdvance {
         pointer: StateAtom,
         stride: u64,
@@ -326,6 +383,7 @@ impl TransitionRelation {
             TransitionRelation::Accumulate { .. } => "accumulate",
             TransitionRelation::BorrowMaterialise { .. } => "borrow-materialise",
             TransitionRelation::ComplementMask { .. } => "complement-mask",
+            TransitionRelation::DoubleShift { .. } => "double-shift",
             TransitionRelation::PointerAdvance { .. } => "pointer-advance",
             TransitionRelation::MemoryAccumulate { .. } => "memory-accumulate",
             TransitionRelation::MemoryStore { .. } => "memory-store",
@@ -367,6 +425,18 @@ impl TransitionRelation {
             TransitionRelation::ComplementMask { .. } => {
                 "target_after = mask complement of the immediately preceding self-borrow materialisation; carry and every other state atom framed"
             }
+            TransitionRelation::DoubleShift {
+                direction: DoubleShiftDirection::Left,
+                ..
+            } => {
+                "target_after = (target_before << count | source_before >> (width - count)) mod 2^width; carry and flags written; every other state atom framed"
+            }
+            TransitionRelation::DoubleShift {
+                direction: DoubleShiftDirection::Right,
+                ..
+            } => {
+                "target_after = (target_before >> count | source_before << (width - count)) mod 2^width; carry and flags written; every other state atom framed"
+            }
             TransitionRelation::PointerAdvance { .. } => {
                 "pointer_after = pointer_before + stride; carry_out is the addition carry; every other state atom framed"
             }
@@ -396,10 +466,12 @@ impl TransitionRelation {
             | TransitionRelation::BorrowMaterialise { .. } => {
                 vec![ScheduleObligationClass::FlagOrCarry]
             }
-            TransitionRelation::ComplementMask { .. } => vec![
-                ScheduleObligationClass::RegisterReadWrite,
-                ScheduleObligationClass::FlagOrCarry,
-            ],
+            TransitionRelation::ComplementMask { .. } | TransitionRelation::DoubleShift { .. } => {
+                vec![
+                    ScheduleObligationClass::RegisterReadWrite,
+                    ScheduleObligationClass::FlagOrCarry,
+                ]
+            }
             TransitionRelation::PointerAdvance { .. } => {
                 vec![ScheduleObligationClass::RegisterReadWrite]
             }
@@ -423,6 +495,7 @@ impl TransitionRelation {
             TransitionRelation::CarryShift { .. }
             | TransitionRelation::Accumulate { .. }
             | TransitionRelation::BorrowMaterialise { .. }
+            | TransitionRelation::DoubleShift { .. }
             | TransitionRelation::PointerAdvance { .. }
             | TransitionRelation::MemoryAccumulate { .. } => true,
         }
@@ -443,7 +516,8 @@ impl TransitionRelation {
             | TransitionRelation::CarryShift { target, .. }
             | TransitionRelation::Accumulate { target, .. }
             | TransitionRelation::BorrowMaterialise { target, .. }
-            | TransitionRelation::ComplementMask { target } => atom_register_name(target),
+            | TransitionRelation::ComplementMask { target }
+            | TransitionRelation::DoubleShift { target, .. } => atom_register_name(target),
             TransitionRelation::PointerAdvance { pointer, .. } => atom_register_name(pointer),
             TransitionRelation::MemoryAccumulate { .. }
             | TransitionRelation::MemoryStore { .. } => Vec::new(),
@@ -494,6 +568,10 @@ impl TransitionRelation {
             }
             TransitionRelation::ComplementMask { target } => {
                 atoms.insert(target.clone());
+            }
+            TransitionRelation::DoubleShift { target, source, .. } => {
+                atoms.insert(target.clone());
+                atoms.insert(source.clone());
             }
             TransitionRelation::PointerAdvance { pointer, .. } => {
                 atoms.insert(pointer.clone());
@@ -549,6 +627,10 @@ impl TransitionRelation {
             }
             TransitionRelation::ComplementMask { target } => {
                 atoms.insert(target.clone());
+            }
+            TransitionRelation::DoubleShift { target, .. } => {
+                atoms.insert(target.clone());
+                atoms.insert(StateAtom::carry());
             }
             TransitionRelation::PointerAdvance { pointer, .. } => {
                 atoms.insert(pointer.clone());
@@ -618,6 +700,13 @@ pub enum SymbolicTerm {
     Add(Vec<SymbolicTerm>),
     Sub(Box<SymbolicTerm>, Box<SymbolicTerm>),
     MaskComplement(Box<SymbolicTerm>),
+    DoubleShift {
+        direction: DoubleShiftDirection,
+        width: u8,
+        count: u8,
+        target: Box<SymbolicTerm>,
+        source: Box<SymbolicTerm>,
+    },
     CarryOut {
         transition_index: usize,
         kind: String,
@@ -640,6 +729,18 @@ impl SymbolicTerm {
             SymbolicTerm::MaskComplement(inner) => {
                 format!("mask_complement({})", inner.render())
             }
+            SymbolicTerm::DoubleShift {
+                direction,
+                width,
+                count,
+                target,
+                source,
+            } => format!(
+                "{}(width={width},count={count},{},{})",
+                direction.token(),
+                target.render(),
+                source.render()
+            ),
             SymbolicTerm::CarryOut {
                 transition_index,
                 kind,
@@ -1045,6 +1146,111 @@ pub fn decode_register_copy_step(
     }
 }
 
+/// Decode an immediate `shld`/`shrd` double-precision shift, failing closed on
+/// every unsupported form.
+///
+/// The certified form is Intel-order `shld dst, src, imm` / `shrd dst, src,
+/// imm` where `dst` and `src` are matching 16/32/64-bit general registers and
+/// the immediate count is in `1..width`.  Register counts (`cl`), memory or
+/// immediate source operands, mismatched widths, out-of-range counts, a
+/// zero count and malformed operand lists are typed refusals.
+pub fn decode_double_shift_step(
+    step: &Step,
+) -> Result<Option<DoubleShiftEffect>, TransitionRefusal> {
+    let mnemonic = step.mnemonic.trim().to_ascii_lowercase();
+    let direction = match mnemonic.as_str() {
+        "shld" | "shldq" | "shldl" | "shldw" => DoubleShiftDirection::Left,
+        "shrd" | "shrdq" | "shrdl" | "shrdw" => DoubleShiftDirection::Right,
+        _ => return Ok(None),
+    };
+    let canonical = direction.token().to_string();
+    if step.operands.len() != 3 {
+        return Err(TransitionRefusal::AmbiguousOperand {
+            mnemonic: canonical,
+            operand: step.operands.join(","),
+        });
+    }
+    let dest_text = step.operands[0].trim();
+    let source_text = step.operands[1].trim();
+    let count_text = step.operands[2].trim();
+    if dest_text.contains('[')
+        || dest_text.contains('(')
+        || source_text.contains('[')
+        || source_text.contains('(')
+    {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic: canonical,
+            detail:
+                "double shift is certified only for register-register `shld/shrd dst, src, imm`; memory operands are refused"
+                    .to_string(),
+        });
+    }
+    let dest = decode_x86_general_register(dest_text).ok_or_else(|| {
+        TransitionRefusal::AmbiguousOperand {
+            mnemonic: canonical.clone(),
+            operand: dest_text.to_string(),
+        }
+    })?;
+    let source = decode_x86_general_register(source_text).ok_or_else(|| {
+        TransitionRefusal::AmbiguousOperand {
+            mnemonic: canonical.clone(),
+            operand: source_text.to_string(),
+        }
+    })?;
+    let dest_width =
+        register_width(dest_text).ok_or_else(|| TransitionRefusal::AmbiguousOperand {
+            mnemonic: canonical.clone(),
+            operand: dest_text.to_string(),
+        })?;
+    let source_width =
+        register_width(source_text).ok_or_else(|| TransitionRefusal::AmbiguousOperand {
+            mnemonic: canonical.clone(),
+            operand: source_text.to_string(),
+        })?;
+    if dest_width != source_width || !matches!(dest_width, 16 | 32 | 64) {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic: canonical,
+            detail: "double shift is certified only for matching 16/32/64-bit general registers"
+                .to_string(),
+        });
+    }
+    let count_raw = match parse_immediate_literal(count_text) {
+        Some(value) => value,
+        None => {
+            if decode_x86_general_register(count_text).is_some()
+                || count_text.eq_ignore_ascii_case("cl")
+            {
+                return Err(TransitionRefusal::UnsupportedSemantics {
+                    mnemonic: canonical,
+                    detail:
+                        "register shift counts are refused; only an immediate count is certified"
+                            .to_string(),
+                });
+            }
+            return Err(TransitionRefusal::AmbiguousOperand {
+                mnemonic: canonical,
+                operand: count_text.to_string(),
+            });
+        }
+    };
+    if count_raw == 0 || count_raw >= u64::from(dest_width) {
+        return Err(TransitionRefusal::UnsupportedSemantics {
+            mnemonic: canonical,
+            detail: format!(
+                "double-shift immediate count {count_raw} is outside the certified range 1..={} for width {dest_width}",
+                dest_width - 1
+            ),
+        });
+    }
+    Ok(Some(DoubleShiftEffect {
+        target: dest,
+        source,
+        direction,
+        width: dest_width as u8,
+        count: count_raw as u8,
+    }))
+}
+
 fn decode_x86_operand(operand: &str, mnemonic: &str) -> Result<DecodedOperand, TransitionRefusal> {
     let text = operand.trim();
     if text.is_empty() {
@@ -1327,6 +1533,33 @@ fn decode_step_transition_at(
             operation,
             relation,
             StateRole::Register,
+            &effects,
+        );
+    }
+
+    if let Some(shift) = decode_double_shift_step(step)? {
+        let target = StateAtom::Register(shift.target);
+        let source = StateAtom::Register(shift.source);
+        let relation = TransitionRelation::DoubleShift {
+            target: target.clone(),
+            source: source.clone(),
+            direction: shift.direction,
+            width: shift.width,
+            count: shift.count,
+        };
+        let operation = DecodedOperation::DoubleShift {
+            target,
+            source,
+            direction: shift.direction,
+            width: shift.width,
+            count: shift.count,
+        };
+        return certify(
+            transition_index,
+            step,
+            operation,
+            relation,
+            StateRole::Limb,
             &effects,
         );
     }
@@ -1625,6 +1858,33 @@ fn apply_relation(
         TransitionRelation::ComplementMask { target } => {
             let old = read_state(state, target);
             state.insert(target.clone(), SymbolicTerm::MaskComplement(Box::new(old)));
+        }
+        TransitionRelation::DoubleShift {
+            target,
+            source,
+            direction,
+            width,
+            count,
+        } => {
+            let old = read_state(state, target);
+            let source_value = read_state(state, source);
+            state.insert(
+                target.clone(),
+                SymbolicTerm::DoubleShift {
+                    direction: *direction,
+                    width: *width,
+                    count: *count,
+                    target: Box::new(old),
+                    source: Box::new(source_value),
+                },
+            );
+            state.insert(
+                carry,
+                SymbolicTerm::CarryOut {
+                    transition_index,
+                    kind: direction.token().to_string(),
+                },
+            );
         }
         TransitionRelation::PointerAdvance { pointer, stride } => {
             let old = read_state(state, pointer);

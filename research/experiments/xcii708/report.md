@@ -90,12 +90,12 @@ Check: `ok`; refusals: `0`.
 | `src/tools/arith_derive/carry_graph.rs` | 2729 | 99844 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/compact_certificate.rs` | 2061 | 77327 | 0 | 0 | 0 | 1 | 0 |
 | `src/tools/arith_derive/cmadd_primitives.rs` | 683 | 28876 | 23 | 1 | 1249 | 22 | 23 |
-| `src/tools/arith_derive/state_transition.rs` | 1958 | 72020 | 0 | 0 | 0 | 0 | 0 |
+| `src/tools/arith_derive/state_transition.rs` | 2218 | 81136 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/pass_close_primitives.rs` | 583 | 24932 | 14 | 3 | 6404 | 14 | 14 |
 | `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |
 
-All `arith_derive` files: `63` files, `86578` lines, `3417216` bytes, proof-string blocks `8`.
+All `arith_derive` files: `63` files, `86893` lines, `3428782` bytes, proof-string blocks `8`.
 
 ## Sources and digests
 

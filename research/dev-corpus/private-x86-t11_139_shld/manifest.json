@@ -1,0 +1,31 @@
+{
+  "schema": "tekmerion.private-x86-fixtures.v1",
+  "task": "T11.139.20",
+  "private_development_fixtures": true,
+  "note": "Synthetic x86_64 development routines compiled locally for unit tests only. No benchmark task id, reserve id or protected target; no upstream proof, object or human proof was read.",
+  "targets_protected": false,
+  "fixtures": [
+    {
+      "name": "shld_sbb_mask",
+      "symbol": "t11_139_shld_sbb_mask",
+      "source": "shld_sbb_mask.S",
+      "source_sha256": "1400f419d35abddb3405fa4cd3e871d185c4ecbec416075adcb2f6b361aa2cff",
+      "object": "shld_sbb_mask.o",
+      "object_sha256": "7b356836141e0770fd6c80a97c080c17d482225a980c88c9b30c9500aca3f2d5",
+      "disassembly": "shld_sbb_mask.dis",
+      "disassembly_sha256": "8da76cf63028ee11f7251c7001c8f8c29adce76ff8736fe4764c72185a8ff5bd",
+      "forms": ["shld immediate", "sbb r,r carry mask", "not complement mask"]
+    },
+    {
+      "name": "shld_reg_count",
+      "symbol": "t11_139_shld_reg_count",
+      "source": "shld_reg_count.S",
+      "source_sha256": "466ae6bc3f441af5b94d2c837d028551f59437a19327ff5c6ac12d8b6092d74a",
+      "object": "shld_reg_count.o",
+      "object_sha256": "943750fa9b535ab6c46ccc744b9b9e331e39af12ce407eef9ca0565452fe9532",
+      "disassembly": "shld_reg_count.dis",
+      "disassembly_sha256": "f2e885160142f6af4f00718ea3c0e122c477cfd71e6a84f5357009ca61dbe0b3",
+      "forms": ["shld register count (incorrect control, refused)"]
+    }
+  ]
+}

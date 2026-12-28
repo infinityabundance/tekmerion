@@ -236,11 +236,11 @@ pub use sequential::*;
 pub use signature::*;
 pub use solve::*;
 pub use state_transition::{
-    compose_transitions, decode_general_register_operand, decode_register_copy_step,
-    decode_step_transition, decode_zeroing_step, CertifiedTransition, DecodedOperand,
-    DecodedOperation, RegisterCopyEffect, StateAtom, StateRole, SymbolicTerm,
-    TransitionCertificate, TransitionDischarge, TransitionRefusal, TransitionRelation,
-    ZeroingEffect, ZeroingIdiom,
+    compose_transitions, decode_double_shift_step, decode_general_register_operand,
+    decode_register_copy_step, decode_step_transition, decode_zeroing_step, CertifiedTransition,
+    DecodedOperand, DecodedOperation, DoubleShiftDirection, DoubleShiftEffect, RegisterCopyEffect,
+    StateAtom, StateRole, SymbolicTerm, TransitionCertificate, TransitionDischarge,
+    TransitionRefusal, TransitionRelation, ZeroingEffect, ZeroingIdiom,
 };
 pub use structured_answer::{
     BridgeBinding, ExceptionHandler, RoleBoundRegisterLists, SpanBoundOperator, StructuredAnswer,
