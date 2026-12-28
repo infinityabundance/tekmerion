@@ -2558,7 +2558,7 @@
   "research/axis-a/coverage.csv": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
   "research/axis-a/self-containment-admission-status.json": "aec502bd94811482706f0d29078a02b754e04ace528844fe3716eac593695b16",
-  "src/tools/emit.rs": "1b4f37939213a31a148c83d0d35d03ae1904934b2ae7154a26fadb22a569e354",
+  "src/tools/emit.rs": "83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },

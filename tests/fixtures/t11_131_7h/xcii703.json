@@ -1,25 +1,25 @@
 {
   "freeze_state": {
     "frozen_json": "research/sealed/frozen.json",
-    "frozen_json_sha256": "28e4800c9d38e8e45afe683fd77ea46d7cf8ca8228314e1c33d59726d72b60c6",
-    "git_revision": "93be2ec142a746b983c2f6a7d2a9ce40bd9d149a",
+    "frozen_json_sha256": "535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68",
+    "git_revision": "728a2650c397e6cd9bc7d12e1ee389b46bdc453b",
     "checks": [
       {
         "label": "emit",
         "path": "target/release/emit",
-        "expected_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
-        "live_sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f",
-        "expected_bytes": 9435568,
-        "live_bytes": 9435568,
+        "expected_sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75",
+        "live_sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75",
+        "expected_bytes": 9474824,
+        "live_bytes": 9474824,
         "match": true
       },
       {
         "label": "emit_x86",
         "path": "target/release/emit_x86",
-        "expected_sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
-        "live_sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163",
-        "expected_bytes": 9576552,
-        "live_bytes": 9576552,
+        "expected_sha256": "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f",
+        "live_sha256": "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f",
+        "expected_bytes": 9615824,
+        "live_bytes": 9615824,
         "match": true
       },
       {

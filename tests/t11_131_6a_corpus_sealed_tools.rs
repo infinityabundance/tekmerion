@@ -709,14 +709,16 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
         None,
     );
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
-    // The preregistration builders bind the live active/spent reserve state.
-    // T11.136.25/T11.139.40 moved the active reserve (32→31) and spent map
-    // (8→9), so the live reserve2/reserve3 preregistration digests are
-    // 8fc35860… and fc202581… respectively; historical receipts keep their
-    // original digests.
+    // The preregistration builders bind the live active/spent reserve state
+    // and the live release engine binaries. T11.136.25/T11.139.40 moved the
+    // active reserve (32→31) and spent map (8→9), and the T11.139.29
+    // certificate-substitution refreeze rebuilt the release engine binaries,
+    // so the live reserve2/reserve3 preregistration digests are 8fc35860… and
+    // 8b0eed8b… respectively; historical receipts keep their original
+    // digests.
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 fc202581fa1a3897fc45e16e25eb27092a586cee7d951daf4b7d2d40c345e8cc\n"
+        "preregistration_sha256 8b0eed8bd59e1b9a5893f0144fbdffb8ac38716b3ef604c4c9afcee4bc919e89\n"
     );
 
     let tmp = temp_dir("prereg-missing");

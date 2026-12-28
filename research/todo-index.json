@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 113,
-    "archive": 1621,
+    "active": 112,
+    "archive": 1622,
     "blocked": 100,
-    "done": 1621,
+    "done": 1622,
     "in_progress": 222,
-    "open": 2068,
+    "open": 2067,
     "open_backlog": 1955,
-    "todo": 1746,
+    "todo": 1745,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14124,17 +14124,21 @@
       "title": "(P1) CMUL quotient-error invariant + general quotient certificates.** Analyse 8 residual quotient atoms/24 rows; derive/certify general quotient-error bound and projection auton..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.29",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_certificate_substitution.md",
+        "research/receipts/t11_139_certificate_substitution_measurements/",
+        "research/decisions/0050-certificate-substitution-and-refreeze.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Domain-specific certificate substitution.** Audit expensive general-purpose `INT_ARITH_TAC`/search callsites in bridges; replace where exact rational/integer/modular certif..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Domain-specific certificate substitution.** Complete audit of 516 bridge callsites: 382 fixed kernel-lemma proofs (class a), 134 bounded runtime proofs (class b), 0 variabl..."
     },
     {
       "acceptance_present": false,

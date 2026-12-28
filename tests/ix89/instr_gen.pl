@@ -71,15 +71,14 @@ $s = repl1($s,
                with _ -> REFL tm)",
 "flatten INT_RING");
 
-# 4. Carry-band fact: `v < 1' by INT_ARITH.
+# 4. Carry-band fact: `v < 1' by the exact linear certificate (legacy
+#    G:INT_ARITH marker names retained for the harness buckets).
 $s = repl1($s,
-"      let th = prove(bridge_mk_imps premises
-                       (mk_binop lt_tm v (bridge_int_lit num_1)),
-                     INT_ARITH_TAC) in",
+"      let th = blc_prove_imps \"bridge_aggregate_band\" premises
+                 (mk_binop lt_tm v (bridge_int_lit num_1)) in",
 "      let _ = csat_mark_at \"G:INT_ARITH:band-start\" in
-      let th = prove(bridge_mk_imps premises
-                       (mk_binop lt_tm v (bridge_int_lit num_1)),
-                     INT_ARITH_TAC) in
+      let th = blc_prove_imps \"bridge_aggregate_band\" premises
+                 (mk_binop lt_tm v (bridge_int_lit num_1)) in
       let _ = csat_mark_at \"G:INT_ARITH:band-end\" in",
 "band INT_ARITH");
 
@@ -97,23 +96,23 @@ $s = repl1($s,
       let _ = csat_mark_at \"G:INT_REDUCE:finish-end\" in",
 "finish INT_REDUCE");
 
-# 6. Pinned fact: `v = k' by INT_ARITH.
+# 6. Pinned fact: `v = k' by the exact linear certificate.
 $s = repl1($s,
-"      let th = prove(bridge_mk_imps premises (mk_eq(v, bridge_int_lit k)),
-                     INT_ARITH_TAC) in",
+"      let th = blc_prove_imps \"bridge_aggregate_fact\" premises
+                 (mk_eq(v, bridge_int_lit k)) in",
 "      let _ = csat_mark_at \"G:INT_ARITH:fact-start\" in
-      let th = prove(bridge_mk_imps premises (mk_eq(v, bridge_int_lit k)),
-                     INT_ARITH_TAC) in
+      let th = blc_prove_imps \"bridge_aggregate_fact\" premises
+                 (mk_eq(v, bridge_int_lit k)) in
       let _ = csat_mark_at \"G:INT_ARITH:fact-end\" in",
 "pinned fact INT_ARITH");
 
-# 7. Linear close: the branch system closed by INT_ARITH.
+# 7. Linear close: the branch system closed by the exact linear certificate.
 $s = repl1($s,
 "      csat_mark_at \"bridge:pre-close\";
-      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in",
+      let th = blc_prove_imps \"bridge_oracle_full\" ants w' in",
 "      csat_mark_at \"bridge:pre-close\";
       let _ = csat_mark_at \"G:INT_ARITH:close-start\" in
-      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in
+      let th = blc_prove_imps \"bridge_oracle_full\" ants w' in
       let _ = csat_mark_at \"G:INT_ARITH:close-end\" in",
 "linear close INT_ARITH");
 

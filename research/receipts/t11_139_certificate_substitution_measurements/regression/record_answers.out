@@ -1,0 +1,9 @@
+cap.sh: preflight memory available_gb=3 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+
+running 2 tests
+test arm_answers_are_byte_identical ... ok
+test x86_answers_are_byte_identical ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 16 filtered out; finished in 0.65s
+
+cap.sh: group=2486890 rc=0 sampled_group_peak_rss_kb=10436 max_process_vmhwm_kb=10752 elapsed_s=0.678

@@ -1,0 +1,140 @@
+frozen	file	line	enclosing	kind	pattern	match	context
+yes	tools/bridge.ml	434	INT_JOIN_ZERO_TH	runtime_fn	prove(	prove(	    prove(cond,
+yes	tools/bridge.ml	470	INT_SHIFT_TO_JOIN_CONV	runtime_fn	prove(	prove(	        let val_th = prove(mk_eq(v,n),
+yes	tools/bridge.ml	594	BRIDGE_VAL_JOIN_FOLD	runtime_fn	prove(	prove(	  prove(mk_eq(mk_comb(mk_const("val",
+yes	tools/bridge.ml	596	BRIDGE_VAL_JOIN_FOLD	runtime_fn	ARITH_TAC	ARITH_TAC	    REWRITE_TAC sts THEN CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC);;
+yes	tools/bridge.ml	938	BRIDGE_CSAT_TAC	runtime_fn	CSAT_TAC	CSAT_TAC	let BRIDGE_CSAT_TAC : tactic =
+yes	tools/bridge.ml	963	BRIDGE_CSAT_TAC	runtime_fn	prove(	prove(	      let th = prove(imp, CSAT_TAC) in
+yes	tools/bridge.ml	963	BRIDGE_CSAT_TAC	runtime_fn	CSAT_TAC	CSAT_TAC	      let th = prove(imp, CSAT_TAC) in
+yes	tools/bridge.ml	984	BRIDGE_FINISH_TAC	runtime_fn	CSAT_TAC	CSAT_TAC	  fun g -> (BRIDGE_PREPARE_TAC expand THEN BRIDGE_CSAT_TAC) g;;
+yes	tools/bridge.ml	993	BRIDGE_FINISH_KEEP_TAC	runtime_fn	CSAT_TAC	CSAT_TAC	     BRIDGE_CSAT_TAC) g;;
+yes	tools/bridge.ml	1283	BRIDGE_BOUND_NONNEG	runtime_fn	prove(	prove(	  prove(BRIDGE_INT_LE `(&0):int` t,
+yes	tools/bridge.ml	1284	BRIDGE_BOUND_NONNEG	runtime_fn	ARITH_TAC	ARITH_TAC	        REWRITE_TAC[INT_OF_NUM_LE] THEN ARITH_TAC);;
+yes	tools/bridge.ml	1287	BRIDGE_BOUND_BITVAL_HI	runtime_fn	prove(	prove(	  prove(BRIDGE_INT_LE t `(&1):int`,
+yes	tools/bridge.ml	1289	BRIDGE_BOUND_BITVAL_HI	runtime_fn	ARITH_TAC	ARITH_TAC	        TRY COND_CASES_TAC THEN ARITH_TAC);;
+yes	tools/bridge.ml	1435	BRIDGE_AND_MASK_FACTS_TAC	runtime_fn	ARITH_RULE	ARITH_RULE	          MATCH_MP_TAC(ARITH_RULE `~(a:num < b) ==> b <= a`) THEN
+yes	tools/bridge.ml	1932	blc_guarded_int_arith	runtime_fn	prove(	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge.ml	1932	blc_guarded_int_arith	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge.ml	1971	blc_prove_int_ring	runtime_fn	prove(	prove(	      let th = prove(tm, CONV_TAC INT_RING) in
+yes	tools/bridge.ml	2415	blc_cert_nonneg	runtime_fn	prove(	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),
+yes	tools/bridge.ml	2429	blc_cert_nonneg	runtime_fn	prove(	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),
+yes	tools/bridge.ml	2692	bridge_flat_conv	runtime_fn	prove(	prove(	         else (try prove(mk_eq(tm, flat), CONV_TAC INT_RING)
+yes	tools/bridge.ml	2735	bridge_split_close	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	      THEN INT_ARITH_TAC in
+yes	tools/bridge.ml	2736	bridge_split_close	runtime_fn	prove(	prove(	    prove(bridge_mk_imps ants goal, tac);;
+yes	tools/bridge.ml	2893	BRIDGE_JOIN_ZERO_CONV	runtime_fn	prove(	prove(	    let side_th = prove(side,
+yes	tools/bridge.ml	3228	bridge_chain_aggregate	runtime_fn	prove(	prove(	           prove(mk_eq(mk_binop sub l r, mk_binop sub l' r'),
+yes	tools/bridge.ml	3231	bridge_chain_aggregate	runtime_fn	prove(	prove(	           prove(mk_eq(mk_binop sub r r, bridge_int_lit num_0),
+yes	tools/bridge.ml	4074	bridge_cert_replay	runtime_fn	prove (	prove (	                           let heq = prove (mk_eq (lhs, target_term),
+yes	tools/bridge.ml	4327	bridge_aggregate_facts	runtime_fn	prove(	prove(	      let th2 = prove(mk_imp (concl th, mk_eq(v, bridge_int_lit num_0)),
+yes	tools/bridge.ml	5410	BRIDGE_ORACLE_TAC	runtime_fn	prove(	prove(	                      let hid = prove(mk_eq(sum, lit), CONV_TAC INT_RING) in
+yes	tools/bridge.ml	5413	BRIDGE_ORACLE_TAC	runtime_fn	prove(	prove(	                        prove(mk_binop bridge_int_lt_tm lit bridge_int_zero_tm,
+yes	tools/bridge.ml	5414	BRIDGE_ORACLE_TAC	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	                              INT_ARITH_TAC) in
+yes	tools/bridge.ml	5576	BRIDGE_ZERO_LT_TAC	runtime_fn	ARITH_TAC	ARITH_TAC	   (fun th -> ASSUME_TAC th) THENL [ARITH_TAC; ALL_TAC];;
+yes	tools/bridge.ml	5594	BRIDGE_ADD_TAC	runtime_fn	ASM_ARITH_TAC	ASM_ARITH_TAC	         ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+yes	tools/bridge.ml	5630	BRIDGE_ADD_REF_TAC	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge.ml	5631	BRIDGE_ADD_REF_TAC	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1,
+yes	tools/bridge.ml	5672	bridge_add_ref_alg_close	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge.ml	5673	bridge_add_ref_alg_close	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1,
+yes	tools/bridge.ml	5904	BRIDGE_FIND_BOUND	runtime_fn	prove(	prove(	    if aconv ph p then [] else [prove(mk_eq(p, ph), REWRITE_TAC[NUMERAL])] in
+yes	tools/bridge.ml	5944	bridge_sub_ref_core	runtime_fn	prove(	prove(	    let zpos = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge.ml	6378	BRIDGE_CMP_FLAG_TAC	runtime_fn	prove(	prove(	  let pval = prove(mk_eq(mk_comb(`bignum_of_wordlist`,ys), pconst),
+yes	tools/bridge.ml	6381	BRIDGE_CMP_FLAG_TAC	runtime_fn	prove(	prove(	  let lenf = prove(
+yes	tools/bridge.ml	6455	bridge_borrow_connect	runtime_fn	prove(	prove(	    prove(mk_eq(bt, side),
+yes	tools/bridge.ml	6456	bridge_borrow_connect	runtime_fn	ARITH_TAC	ARITH_TAC	          CONV_TAC (LAND_CONV BIGNUM_OF_WORDLIST_CONV) THEN ARITH_TAC) in
+yes	tools/bridge.ml	6542	BRIDGE_BORROW_FLAG_TAC	runtime_fn	prove(	prove(	  let lenf = prove(
+yes	tools/bridge.ml	6592	BRIDGE_MASK_SELECT_TAC	runtime_fn	prove(	prove(	      let cond_eq = prove(mk_eq(cnd, mk_neg(mk_disj(a,b))),
+yes	tools/bridge.ml	6593	BRIDGE_MASK_SELECT_TAC	runtime_fn	MESON_TAC	MESON_TAC	        REWRITE_TAC[VAL_WORD_ADD_BITVAL; BITVAL_ADD_ZERO] THEN MESON_TAC[]) in
+yes	tools/bridge.ml	6610	BRIDGE_FINISH_KEEP_ZERO_TAC	runtime_fn	CSAT_TAC	CSAT_TAC	     BRIDGE_CSAT_TAC) g;;
+yes	tools/bridge.ml	6879	bridge_sub_residue_plan	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	            REWRITE_TAC[GSYM INT_OF_NUM_CLAUSES; pth] THEN INT_ARITH_TAC ] THEN
+yes	tools/bridge.ml	6886	bridge_sub_residue_plan	runtime_fn	REAL_ARITH_TAC	REAL_ARITH_TAC	            CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC;
+yes	tools/bridge.ml	7214	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in
+yes	tools/bridge.ml	7214	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	    let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in
+yes	tools/bridge.ml	7215	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in
+yes	tools/bridge.ml	7215	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	    let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in
+yes	tools/bridge.ml	7216	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let ws_x = TRANS ws_c (prove(mk_eq(sflat_c, sflat), ARITH_TAC)) in
+yes	tools/bridge.ml	7216	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	    let ws_x = TRANS ws_c (prove(mk_eq(sflat_c, sflat), ARITH_TAC)) in
+yes	tools/bridge.ml	7219	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let wc = prove(mk_eq(bm ys_c, mk_binop `(-):num->num->num` enum p0),
+yes	tools/bridge.ml	7225	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let len_a = prove(
+yes	tools/bridge.ml	7232	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let len_c = prove(
+yes	tools/bridge.ml	7246	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let hrhs = prove(mk_eq(rhs, mk_cond(c13, tflat, sflat)),
+yes	tools/bridge.ml	7249	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	        ARITH_TAC) in
+yes	tools/bridge.ml	7251	bridge_add_residue_plan	runtime_fn	prove(	prove(	    let hk = prove(mk_eq(mk_binop `(+):num->num->num` p0 ktm, enum), ARITH_TAC) in
+yes	tools/bridge.ml	7251	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	    let hk = prove(mk_eq(mk_binop `(+):num->num->num` p0 ktm, enum), ARITH_TAC) in
+yes	tools/bridge.ml	7280	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	          [ ARITH_TAC;
+yes	tools/bridge.ml	7282	bridge_add_residue_plan	runtime_fn	ARITH_TAC	ARITH_TAC	            ARITH_TAC;
+yes	tools/bridge_cmul.ml	435	cmr_guarded_int_arith	runtime_fn	prove(	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge_cmul.ml	435	cmr_guarded_int_arith	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge_cmul.ml	474	cmr_prove_int_ring	runtime_fn	prove(	prove(	      let th = prove(tm, CONV_TAC INT_RING) in
+yes	tools/bridge_cmul.ml	879	cmr_cert_nonneg	runtime_fn	prove(	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),
+yes	tools/bridge_cmul.ml	893	cmr_cert_nonneg	runtime_fn	prove(	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),
+yes	tools/bridge_cmul.ml	1166	cmr_q_prove_num_side	runtime_fn	prove(	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+yes	tools/bridge_cmul.ml	3573	cmr_derive_shift_facts	runtime_fn	prove (	prove (	                     let s_bound = cmr_mp_prove (c_zero_th :: ths3)
+yes	tools/bridge_cmul.ml	3874	cmr_q_ground_prove	runtime_fn	prove(	prove(	    try Some(prove(goal, CONV_TAC INT_REDUCE_CONV))
+yes	tools/bridge_cmul.ml	3931	cmr_q_high_word_bound_facts	runtime_binding	prove (	prove (	                      then cmr_q_ground_prove (pre ^ "_" ^ tag) g
+yes	tools/bridge_cmul.ml	3933	cmr_q_high_word_bound_facts	runtime_binding	prove(	prove(	                      then (try Some(prove(g, CONV_TAC INT_RING)) with Failure _ -> None)
+yes	tools/bridge_cmul.ml	4268	cmr_q_try_quotient_error	runtime_binding	prove(	prove(	    let x_nonneg = prove(
+yes	tools/bridge_cmul.ml	4273	cmr_q_try_quotient_error	runtime_binding	prove(	prove(	    let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+yes	tools/bridge_cmul.ml	4304	cmr_q_try_quotient_error	runtime_binding	prove(	prove(	    let pos_num_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+yes	tools/bridge_cmul.ml	4600	cmr_close_branch_tac	runtime_fn	prove(	prove(	      let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+yes	tools/bridge_fwd_mont.ml	179	BRIDGE_FWD_MONT_REF_OLD_TAC	runtime_fn	prove(	prove(	        try prove(rel_tm, CONV_TAC NUM_REDUCE_CONV) with _ ->
+yes	tools/bridge_fwd_mont.ml	188	BRIDGE_FWD_MONT_REF_OLD_TAC	runtime_fn	prove(	prove(	        try prove(eq_tm, REWRITE_TAC[rel_th; FWD_MOD_EQ] THEN REFL_TAC) with _ ->
+yes	tools/bridge_fwd_mont.ml	197	BRIDGE_FWD_MONT_REF_OLD_TAC	runtime_fn	prove(	prove(	      let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_fwd_mont.ml	199	BRIDGE_FWD_MONT_REF_OLD_TAC	runtime_fn	prove(	prove(	        prove(List.nth ants 1,
+yes	tools/bridge_fwd_mont.ml	203	BRIDGE_FWD_MONT_REF_OLD_TAC	runtime_fn	prove(	prove(	        prove(List.nth ants 2,
+yes	tools/bridge_fwd_mont.ml	485	fwd_guarded_int_arith	runtime_fn	prove(	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge_fwd_mont.ml	485	fwd_guarded_int_arith	runtime_fn	INT_ARITH_TAC	INT_ARITH_TAC	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+yes	tools/bridge_fwd_mont.ml	516	fwd_prove_int_ring	runtime_fn	prove(	prove(	      let th = prove(tm, CONV_TAC INT_RING) in
+yes	tools/bridge_fwd_mont.ml	1185	fwd_cert_nonneg	runtime_fn	prove(	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),
+yes	tools/bridge_fwd_mont.ml	1199	fwd_cert_nonneg	runtime_fn	prove(	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),
+yes	tools/bridge_fwd_mont.ml	3100	fwd_elim_normalize_row	runtime_fn	prove(	prove(	          prove(mk_neg(mk_eq(g_int, bridge_int_lit fwd_zero)),
+yes	tools/bridge_fwd_mont.ml	4144	fwd_pair_prove_shared_sum	runtime_fn	prove (	prove (	        prove (i + 1) (assumptions @ [(a,v,h)]) in
+yes	tools/bridge_fwd_mont.ml	4671	fwd_select_resolve_rows	runtime_fn	prove(	prove(	                       let branch_imp = prove(branch_goal,
+yes	tools/bridge_fwd_mont.ml	5124	fwd_mask_prove_num_side	runtime_fn	prove(	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+yes	tools/bridge_fwd_mont.ml	5245	fwd_mask_try_polarity	runtime_fn	prove(	prove(	      let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in
+yes	tools/bridge_fwd_mont.ml	5300	fwd_mask_try_polarity	runtime_fn	prove(	prove(	          let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in
+yes	tools/bridge_fwd_mont.ml	6225	fwd_prove_num_side	runtime_fn	prove(	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))
+yes	tools/bridge_fwd_mont.ml	6477	fwd_try_and_by_neg	runtime_fn	prove(	prove(	    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in
+yes	tools/bridge_fwd_mont.ml	6491	fwd_try_and_by_neg_sym	runtime_fn	prove(	prove(	    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in
+yes	tools/bridge_fwd_mont.ml	7118	fwd_cond_eliminate_term	runtime_fn	prove(	prove(	              let hlit = prove(mk_eq(mk_binop bridge_int_sub_tm xlit ylit, dlit),
+yes	tools/bridge_fwd_mont.ml	7804	fwd_factor_rewrite_tac	runtime_fn	prove(	prove(	  let rel_th = try prove(rel_tm, CONV_TAC NUM_REDUCE_CONV) with _ ->
+yes	tools/bridge_fwd_mont.ml	7810	fwd_factor_rewrite_tac	runtime_fn	prove(	prove(	  let eq_th = try prove(eq_tm, REWRITE_TAC[rel_th; FWD_FACTOR_SPLIT] THEN REFL_TAC) with _ ->
+yes	tools/bridge_fwd_mont.ml	10462	fwd_close_branch_tac_body	runtime_fn	prove(	prove(	      let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,
+yes	tools/bridge_fwd_mont.ml	10470	fwd_close_branch_tac_body	runtime_fn	prove(	prove(	      let x_nonneg_th = prove(BRIDGE_INT_LE (bridge_int_lit fwd_zero) left_int0,
+yes	tools/bridge_half_ref.ml	271	BRIDGE_HALF_REF_TAC	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_half_ref.ml	272	BRIDGE_HALF_REF_TAC	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1, CONV_TAC NUM_REDUCE_CONV) in
+yes	tools/bridge_half_ref.ml	273	BRIDGE_HALF_REF_TAC	runtime_fn	prove(	prove(	    let s3 = prove(List.nth ants 2, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_half_ref.ml	274	BRIDGE_HALF_REF_TAC	runtime_fn	prove(	prove(	    let s4 = prove(List.nth ants 3,
+yes	tools/bridge_seeded.ml	248	bridge_add_match_sbc	runtime_fn	prove(	prove(	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	248	bridge_add_match_sbc	runtime_fn	ARITH_TAC	ARITH_TAC	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	261	bridge_add_match_sbc	runtime_fn	prove(	prove(	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	261	bridge_add_match_sbc	runtime_fn	ARITH_TAC	ARITH_TAC	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	439	bridge_biased_plan	runtime_fn	prove(	prove(	  let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	439	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	440	bridge_biased_plan	runtime_fn	prove(	prove(	  let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	440	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	463	bridge_biased_plan	runtime_fn	prove(	prove(	  let hY = prove(mk_eq(bm ys_c, num_mul H (bitval_tm (bool_not ci))),
+yes	tools/bridge_seeded.ml	511	bridge_biased_plan	runtime_fn	prove(	prove(	  let len1 = prove(subst [ss1, `ll:int64 list`; xs1, `mm:int64 list`]
+yes	tools/bridge_seeded.ml	520	bridge_biased_plan	runtime_fn	prove(	prove(	  let valw = MATCH_MP VAL_WORD_EQ_64 (prove(num_lt k_num `2 EXP 64`, ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	520	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let valw = MATCH_MP VAL_WORD_EQ_64 (prove(num_lt k_num `2 EXP 64`, ARITH_TAC)) in
+yes	tools/bridge_seeded.ml	532	bridge_biased_plan	runtime_fn	prove(	prove(	  let lenf = prove(subst [front_l, `ll:int64 list`]
+yes	tools/bridge_seeded.ml	541	bridge_biased_plan	runtime_fn	prove(	prove(	  let eqth = prove(mk_eq(app_tm, ss_a), REWRITE_TAC[APPEND] THEN REFL_TAC) in
+yes	tools/bridge_seeded.ml	546	bridge_biased_plan	runtime_fn	prove(	prove(	  let zeroB = prove(num_lt `0` bterm,
+yes	tools/bridge_seeded.ml	550	bridge_biased_plan	runtime_fn	prove(	prove(	  let hkB = prove(mk_eq(num_mul k_num bterm, H),
+yes	tools/bridge_seeded.ml	559	bridge_biased_plan	runtime_fn	prove(	prove(	  let h1H = prove(num_lt `1` H, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	559	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let h1H = prove(num_lt `1` H, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	560	bridge_biased_plan	runtime_fn	prove(	prove(	  let hH  = prove(mk_eq(pt, num_sub H `1`), ARITH_TAC) in
+yes	tools/bridge_seeded.ml	560	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let hH  = prove(mk_eq(pt, num_sub H `1`), ARITH_TAC) in
+yes	tools/bridge_seeded.ml	561	bridge_biased_plan	runtime_fn	prove(	prove(	  let h2p = prove(num_le (num_mul `2` pt) enum, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	561	bridge_biased_plan	runtime_fn	ARITH_TAC	ARITH_TAC	  let h2p = prove(num_le (num_mul `2` pt) enum, ARITH_TAC) in
+yes	tools/bridge_seeded.ml	568	bridge_biased_plan	runtime_fn	prove(	prove(	  let len_a = prove(subst [ss_a, `ll:int64 list`; xs_a, `mm:int64 list`]
+yes	tools/bridge_seeded.ml	574	bridge_biased_plan	runtime_fn	prove(	prove(	  let len_c = prove(subst [ss_c, `ll:int64 list`; ss_a, `mm:int64 list`]
+yes	tools/bridge_triple_ref.ml	184	BRIDGE_TRIPLE_REF_TAC	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_triple_ref.ml	185	BRIDGE_TRIPLE_REF_TAC	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1,
+yes	tools/bridge_triple_ref.ml	188	BRIDGE_TRIPLE_REF_TAC	runtime_fn	prove(	prove(	    let s3 = prove(List.nth ants 2,
+yes	tools/bridge_triple_ref.ml	297	BRIDGE_TRIPLE_RAW_REF_TAC	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_triple_ref.ml	298	BRIDGE_TRIPLE_RAW_REF_TAC	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1,
+yes	tools/bridge_triple_ref.ml	392	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	runtime_fn	prove(	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in
+yes	tools/bridge_triple_ref.ml	393	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	runtime_fn	prove(	prove(	    let s2 = prove(List.nth ants 1,
+yes	tools/bridge_triple_ref.ml	422	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	runtime_fn	prove(	prove(	      let bnd = MP (prove(mk_imp(concl guard, bnd_tm),
+yes	tools/bridge_triple_ref.ml	425	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	runtime_fn	ARITH_TAC	ARITH_TAC	                           [ARITH_TAC; ASM_ARITH_TAC])) guard in
+yes	tools/bridge_triple_ref.ml	425	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	runtime_fn	ASM_ARITH_TAC	ASM_ARITH_TAC	                           [ARITH_TAC; ASM_ARITH_TAC])) guard in

@@ -184,6 +184,133 @@ let () =
   check "hook: direct clear empties all caches"
     (agg_len () = 0 && ctx_len () = 0 && carrier_len () = 0);;
 
+(* 7. T11.139.29: exact rational Farkas / Chvatal-Gomory linear certificate. *)
+
+let ble a b = mk_comb(mk_comb(`(<=):int->int->bool`, a), b);;
+let blt a b = mk_binop `(<):int->int->bool` a b;;
+let bnot t = mk_neg t;;
+let bdisj a b = mk_binop `(\/):bool->bool->bool` a b;;
+let starts_with p s =
+  let n = String.length p in
+  String.length s >= n && String.sub s 0 n = p;;
+let contains sub s =
+  let n = String.length sub and m = String.length s in
+  let rec go j =
+    if j + n > m then false
+    else if String.sub s j n = sub then true
+    else go (j + 1) in
+  n = 0 || go 0;;
+let expect_failure name pred f =
+  let matched = ref false and msg = ref "" in
+  (try ignore (f ())
+   with Failure s -> msg := s; matched := pred s
+      | _ -> ());
+  check name !matched;
+  if not !matched then Printf.printf "  message: %s\n%!" !msg;
+  !msg;;
+
+let check_cert name ths goal th =
+  check (name ^ ": no hypotheses") (hyp th = []);
+  check (name ^ ": conclusion is stacked implication")
+    (aconv (concl th) (bridge_mk_imps ths goal));
+  check (name ^ ": stamps bounded")
+    (List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th));
+  let g = List.fold_left (fun acc h -> MP acc h) th ths in
+  check (name ^ ": MP reaches goal") (aconv (concl g) goal);
+  let assms = List.map concl ths in
+  check (name ^ ": MP hypotheses from assumptions")
+    (List.for_all (fun h -> List.exists (aconv h) assms) (hyp g));;
+
+let () =
+  let junk n tag =
+    List.init n (fun k -> ASSUME (ble (lit 0) (ivar (Printf.sprintf "%s%d" tag k)))) in
+  let a = ivar "lca" and b = ivar "lcb" and c = ivar "lcc" in
+
+  (* rational antisymmetry from 0 <= a <= b <= 0, 9 assumptions *)
+  let ths = ASSUME (ble a b) :: ASSUME (ble (lit 0) a) ::
+            ASSUME (ble b (lit 0)) :: junk 6 "la" in
+  let goal = beq a (lit 0) in
+  check_cert "lc: rational equality (9 hyps)"
+    ths goal (blc_prove_imps "lc_eq9" ths goal);
+
+  (* negated disjunction of strict comparisons -> ~A /\ ~B -> order facts *)
+  let hdis = ASSUME (bnot (bdisj (blt a b) (blt b a))) in
+  let ths = hdis :: junk 8 "ld" in
+  let goal = ble a b in
+  check_cert "lc: negated disjunction (9 hyps)"
+    ths goal (blc_prove_imps "lc_not_or" ths goal);
+
+  (* negated <= is a strict comparison *)
+  let ths = ASSUME (bnot (ble a b)) :: junk 8 "le" in
+  let goal = blt b a in
+  check_cert "lc: negated <= (9 hyps)"
+    ths goal (blc_prove_imps "lc_not_le" ths goal);
+
+  (* conjunction hypothesis is split into both conjuncts *)
+  let hconj = ASSUME (mk_conj (ble (lit 0) a, beq a (lit 0))) in
+  let ths = hconj :: junk 8 "lc" in
+  let goal = beq a (lit 0) in
+  check_cert "lc: conjunction hypothesis (9 hyps)"
+    ths goal (blc_prove_imps "lc_conj" ths goal);
+
+  (* integer rounding: 2a <= -1 gives a <= -1 only over the integers *)
+  let ths = ASSUME (ble (bmul (lit 2) a) (lit (-1))) :: junk 8 "lg" in
+  let goal = ble a (lit (-1)) in
+  check_cert "lc: integer rounding strict (9 hyps)"
+    ths goal (blc_prove_imps "lc_round_le" ths goal);
+
+  (* integer rounding on an equality: 0 <= a <= 1/2 gives a = 0 *)
+  let ths = ASSUME (ble (bmul (lit 2) a) (lit 1)) ::
+            ASSUME (ble (lit 0) a) :: junk 7 "lh" in
+  let goal = beq a (lit 0) in
+  check_cert "lc: integer rounding equality (9 hyps)"
+    ths goal (blc_prove_imps "lc_round_eq" ths goal);
+
+  (* large coefficients: a + 2^256 c <= 0, 0 <= a, 0 <= c -> a = 0 *)
+  let big = Num.power_num (Num.num_of_int 2) (Num.num_of_int 256) in
+  let bigl = bridge_int_lit big in
+  let ths = ASSUME (ble (badd a (bmul bigl c)) (lit 0)) ::
+            ASSUME (ble (lit 0) a) ::
+            ASSUME (ble (lit 0) c) :: junk 6 "li" in
+  let goal = beq a (lit 0) in
+  check_cert "lc: large coefficient equality (9 hyps)"
+    ths goal (blc_prove_imps "lc_big" ths goal);
+
+  (* contradiction goal F from 0 <= a and a < 0 with 9 assumptions *)
+  let ths = ASSUME (ble (lit 0) a) :: ASSUME (blt a (lit 0)) :: junk 7 "lf" in
+  let goal = `F` in
+  check_cert "lc: inconsistent closure proves F (9 hyps)"
+    ths goal (blc_prove_imps "lc_contra" ths goal);
+
+  (* small closure uses the exact certificate too *)
+  let ths = [ASSUME (ble a b); ASSUME (ble b c)] in
+  let goal = ble a c in
+  check_cert "lc: transitive <= (2 hyps)"
+    ths goal (blc_prove_imps "lc_small" ths goal);
+
+  (* fail-closed: satisfiable closure above the guard must not return F *)
+  let ths = junk 9 "ln" in
+  let msg = expect_failure "lc: satisfiable F refuses (BLC_CERT_NOMATCH)"
+      (fun s -> starts_with "BLC_CERT_NOMATCH" s && contains "limit" s = false)
+      (fun () -> blc_prove_imps "lc_nomatch" ths `F`) in
+  check "lc: refusal names label/count"
+    (contains "lc_nomatch" msg && contains "9 assumptions" msg);
+
+  (* structural guard still rejects general INT_ARITH_TAC above 8 *)
+  let msg = expect_failure "lc: guard refuses 9 assumptions"
+      (fun s -> starts_with "BLC_ARITH_GUARD" s && contains "limit 8" s)
+      (fun () -> blc_guarded_int_arith "lc_guard" (junk 9 "lo") (ble a a)) in
+  check "lc: guard diagnostic names label/count/limit"
+    (contains "lc_guard" msg && contains "9 assumptions" msg &&
+     contains "limit 8" msg);
+
+  (* unsupported non-linear goal above the guard fails closed *)
+  let nl = beq (bmul a b) (lit 0) in
+  let msg = expect_failure "lc: non-linear goal fails closed"
+      (fun s -> starts_with "BLC_ARITH_GUARD" s)
+      (fun () -> blc_prove_imps "lc_badshape" (junk 9 "lp") nl) in
+  ignore msg;;
+
 Printf.printf "BRIDGE_CACHE_RETENTION_OK checks=%d failures=%d\n%!"
   !checks !failures;;
 if !failures > 0 then exit 1;;

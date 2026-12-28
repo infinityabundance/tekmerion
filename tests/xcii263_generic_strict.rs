@@ -30,9 +30,11 @@ use tekmerion::tools::{emit, guard};
 
 /// The anchor answer digest for `arm.bignum_add` at this tree.
 // Re-recorded at T11.131.9 after the intentional T11.126.14 bounded-cache
-// comment/code change in tools/bridge.ml (sha256 a24ac4c6...).
-const ARM_ADD_ANCHOR_SHA: &str = "aecc02aaca97a24d6aa74a610acb29cb6ff2e28abd76e12ec85c67effaa39fe2";
-const ARM_ADD_ANCHOR_BYTES: usize = 377860;
+// comment/code change in tools/bridge.ml (sha256 a24ac4c6...), and re-recorded
+// again after the T11.139.29 certificate-substitution change to tools/bridge.ml
+// (sha256 d361e6a4...) and tools/bridge_cmul.ml.
+const ARM_ADD_ANCHOR_SHA: &str = "402759c58ca932e574808b7590244cc26a4249bdf5880edcb3f3a4e5046a4b68";
+const ARM_ADD_ANCHOR_BYTES: usize = 412597;
 
 /// Serialise every read or write of the process environment in this binary.
 static ENV_LOCK: Mutex<()> = Mutex::new(());

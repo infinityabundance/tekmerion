@@ -133,7 +133,16 @@ use tekmerion::tools::{curve_check, dropin};
 /// `bridge_attempt_tac` to clear all three on entry and on normal or exception
 /// exit.  Five new top-level phrases; no new `prove` and no change to proof
 /// semantics; the library text and every inlined answer text moved.
-const BRIDGE_DIGEST: &str = "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a";
+/// `d361e6a4…` (after T11.139.29's domain-specific certificate substitution:
+/// the unguarded runtime `INT_ARITH_TAC` closures in `bridge_prove_from`,
+/// `bridge_try_value`, `bridge_carry_certificate`, the aggregate band/fact
+/// provers and `BRIDGE_ORACLE_TAC` are replaced by the exact rational
+/// Farkas + bounded Chvatal-Gomory linear-certificate replay `blc_prove_imps`,
+/// which falls back to the guarded `INT_ARITH_TAC` only at up to 8
+/// assumptions and fails closed above that.  The new standalone block adds
+/// two fixed kernel lemmas and thirty-one top-level phrases; the library text
+/// and every inlined answer text moved.
+const BRIDGE_DIGEST: &str = "d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -266,7 +275,10 @@ fn curve_check_reproduces_the_recorded_report() {
     // bounds, the digit-sum connections, the correction-sum evaluation, the two
     // `BIGNUM_BOUND` length facts, the selector equation and the base offset),
     // so 102 -> 118; hits remain 0 (no curve name and no 5+ digit numeral).
-    assert_eq!(statements, 118);
+    // T11.139.29's certificate substitution adds two fixed kernel lemma
+    // `prove`s (`BLC_NOT_NEG_GE`, `BLC_INT_LT_SUC_LE`), so 118 -> 120; hits
+    // remain 0.
+    assert_eq!(statements, 120);
     assert_eq!(hits, 0);
     let expected =
         fs::read_to_string(manifest_dir().join("tests/fixtures/curve_check_bridge.txt")).unwrap();
@@ -370,11 +382,15 @@ fn instrument_reproduces_the_recorded_output() {
     // phrases (`bridge_cache_limit`, `bridge_cache_bounded_cons`,
     // `bridge_clear_attempt_caches`, `bridge_attempt_depth`,
     // `bridge_attempt_tac`) and wrap the existing entry points, so 346 -> 351
+    // and wraps the existing entry points, so 346 -> 351
     // and the instrumented-output digest moved.
-    assert_eq!(phrases, 351);
+    // T11.139.29's exact linear-certificate block adds thirty-three top-level
+    // phrases (the certificate calculus, the parser, the LP/CG engine and the
+    // guarded `blc_prove_imps`), so 351 -> 384 and the digest moved.
+    assert_eq!(phrases, 384);
     assert_eq!(
         sha256(out.as_bytes()),
-        "cfda69e3daece1c2c63ea20d11890e4287c418dc8fc4bb05e9f98618246e8beb"
+        "1baf60afe8589e17fa48a219f794116a7c5383af3506d58aa8087ed560a9a968"
     );
 }
 
@@ -452,7 +468,11 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // five top-level phrases to bridge.ml, so the inlined part count is
     // 390 -> 395 and every inlined answer digest moved; the emitted tactics
     // and proof semantics are unchanged.
-    assert_eq!(parts.len(), 395);
+    // T11.139.29 boundary. The exact rational/Farkas + Chvatal-Gomory
+    // certificate block adds thirty-three top-level phrases to bridge.ml, so
+    // the inlined part count is 395 -> 428 and every inlined answer digest
+    // moved; the emitted tactics changed only at the replaced closures.
+    assert_eq!(parts.len(), 428);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -599,19 +619,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "7c3f51fb1d3ae43db6a1021bb53715f79aeaa770a9bf5689419e1bce06effc1b",
+            "3296f5f8a826ded8a13890ffa82d821b377ce7b15a81aee9c9522617d541256d",
         ),
         (
             "sub",
-            "c9d15532ccbedfadec5088b2bb18b1f52fc07a18c5fd1b329f7b8121a9be8941",
+            "61993e00a718dbbf74c99110eaa957a448842d10faad063491e2b279542e33bb",
         ),
         (
             "neg",
-            "72f9ff79c4a5ad7c3089b702b4e363074cc74a62f81da276f61514b64c64e66f",
+            "5aa1ad1dda4cc25dd2d1e611fc80e99263600ccbf08943af150eb9f0536b4dd7",
         ),
         (
             "add-p384",
-            "1ab95ebe2f9a3aa5f624b098d185778aefb337f8f3250fb4400acb6d1f2d029b",
+            "5fb3bbeae7db07489ad17a0f37e6a5724051a0cdfb4b9130802bacf19023af72",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

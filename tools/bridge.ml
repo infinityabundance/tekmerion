@@ -1847,6 +1847,825 @@ let bridge_cone atoms ineqs =
 let bridge_mk_imps sups goal =
   itlist (fun a b -> mk_imp(a,b)) (List.map concl sups) goal;;
 
+(* ------------------------------------------------------------------------- *)
+(* 6c.1b Exact rational Farkas + Chvatal-Gomory linear certificate.          *)
+(*                                                                           *)
+(* The oracle close and the aggregate-fact phase used to hand a variable     *)
+(* bundle of integer hypotheses (up to ~60 at a branch close and ~50 in the  *)
+(* fact phase) to `INT_ARITH_TAC'.  Measured per-callsite costs in the       *)
+(* published captures were ~56K-180K inferences per slim close and ~51K-    *)
+(* 629K per aggregate fact.  The replacement below is the                 *)
+(* same generic bounded certificate calculus already used by the CMUL and    *)
+(* forward-Montgomery bridges (`cmr_linear_cert_prove`/`fwd_linear_cert_    *)
+(* prove`): exact rational Phase-I simplex (Bland's rule, iteration budget), *)
+(* bounded Chvatal-Gomory rounding cuts for integer infeasibility, exact    *)
+(* denominator clearing, and replay with derived kernel rules only.  The     *)
+(* parser normalises negated comparisons and conjunctions through derived    *)
+(* rules (`INT_NOT_LE`, `INT_NOT_LT`, `NOT_CLAUSES`, NOT_OR introduction),   *)
+(* ignores non-linear hypotheses (sound weakening), and fails closed above  *)
+(* the assumption guard with no fallback to general search.  No task,        *)
+(* register, modulus or atom literal occurs below.                          *)
+(* ------------------------------------------------------------------------- *)
+(* BEGIN BRIDGE_LC_STANDALONE *)
+
+let blc_eq_scale th k =
+  if Num.eq_num k num_1 then th
+  else if Num.eq_num k (Num.minus_num num_1) then SYM th
+  else if Num.lt_num k num_0 then
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit (Num.minus_num k))) (SYM th)
+  else
+    AP_TERM (mk_comb(bridge_int_mul_tm, bridge_int_lit k)) th;;
+
+let blc_eq_add th1 th2 =
+  MK_COMB(AP_TERM bridge_int_add_tm th1, th2);;
+
+let blc_int_arith_guard_limit = 8;;
+
+let blc_pos_le k = ISPEC (mk_numeral k) INT_POS;;
+
+(* ------------------------------------------------------------------------- *)
+(* Failed-proof transient heap reclaim (T11.124.2).                          *)
+(*                                                                           *)
+(* A failed general INT_ARITH_TAC on a large closure leaves the transient   *)
+(* search state unreachable in the major heap but uncollected: quick_stat    *)
+(* still counts it as live and the next major GC cycle can be scheduled far *)
+(* away, so a subsequent attempt stacks gigabytes (measured 21.5 GB at the   *)
+(* old 46-assumption failure; a synthetic failed closure left 1.35 GB quick  *)
+(* live that Gc.stat reclaimed to 0.039 GB, while the exception message was  *)
+(* only 1,735 bytes).  The exception value, bridge memo tables, try_val      *)
+(* arguments and probe instrumentation are not the holder.  On any failed    *)
+(* certificate attempt, reclaim meaningful growth with a full major GC and   *)
+(* bound the failure message.  Success paths do no GC work.                  *)
+(* ------------------------------------------------------------------------- *)
+
+let blc_failure_message_limit = 512;;
+
+let blc_truncate_failure_message s =
+  if String.length s <= blc_failure_message_limit then s
+  else
+    String.sub s 0 blc_failure_message_limit ^
+      Printf.sprintf "...(truncated %d bytes)"
+        (String.length s - blc_failure_message_limit);;
+
+let blc_reclaim_growth_bytes = 32 * 1024 * 1024;;
+let blc_reclaim_count = ref 0;;
+
+let blc_reclaim_after_failure
+    ?(threshold_bytes = blc_reclaim_growth_bytes) before_live_words =
+  let after_live_words = (Gc.quick_stat ()).Gc.live_words in
+  let word_bytes = Sys.word_size / 8 in
+  if after_live_words > before_live_words &&
+     (after_live_words - before_live_words) * word_bytes >= threshold_bytes
+  then begin
+    incr blc_reclaim_count;
+    Gc.full_major ()
+  end;;
+
+let blc_guarded_int_arith label ths goal =
+  let n = List.length ths in
+  if n > blc_int_arith_guard_limit then
+    failwith (Printf.sprintf
+      "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"
+      label n blc_int_arith_guard_limit)
+  else begin
+    let before = (Gc.quick_stat ()).Gc.live_words in
+    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)
+    with Failure s ->
+      blc_reclaim_after_failure before;
+      failwith (blc_truncate_failure_message s)
+  end;;
+
+let BLC_NOT_NEG_GE = prove
+ (`!G:int. ~(&0 <= --G - &1) <=> (&0 <= G)`,
+  GEN_TAC THEN INT_ARITH_TAC);;
+
+(* The single discrete integer step used by Chvatal-Gomory rounding:
+   for integer `x` and `y`, `x < y + 1` already gives `x <= y`.  Derived
+   from `INT_LT_DISCRETE` and addition cancellation; no new axiom. *)
+let BLC_INT_LT_SUC_LE = prove
+ (`!x y:int. x < y + &1 ==> x <= y`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[INT_LT_DISCRETE; INT_LE_RADD]);;
+
+(* Content-addressed memo for closed polynomial identities.  Every entry is
+   re-checked to have no hypotheses and exactly the requested conclusion. *)
+let blc_intring_cache_max = 1024;;
+let blc_intring_cache : (int, (term * thm) list) Hashtbl.t = Hashtbl.create 64;;
+let blc_intring_cache_size = ref 0;;
+let blc_intring_cache_reset () =
+  Hashtbl.clear blc_intring_cache;
+  blc_intring_cache_size := 0;;
+
+let blc_prove_int_ring tm =
+  let h = Hashtbl.hash_param 12 128 tm in
+  let hit =
+    match Hashtbl.find_opt blc_intring_cache h with
+    | None -> None
+    | Some entries ->
+        List.find_opt (fun (t0, th) ->
+            (t0 == tm || aconv t0 tm) && hyp th = [] &&
+            (concl th == tm || aconv (concl th) tm)) entries in
+  match hit with
+  | Some (_, th) -> th
+  | None ->
+      let th = prove(tm, CONV_TAC INT_RING) in
+      if hyp th = [] && aconv (concl th) tm then begin
+        if !blc_intring_cache_size >= blc_intring_cache_max then
+          blc_intring_cache_reset ();
+        let entries =
+          match Hashtbl.find_opt blc_intring_cache h with
+          | Some e -> e | None -> [] in
+        Hashtbl.replace blc_intring_cache h ((tm, th) :: entries);
+        incr blc_intring_cache_size
+      end;
+      th;;
+
+let blc_cert_lcm a b =
+  if Num.eq_num a num_0 || Num.eq_num b num_0 then num_0
+  else Num.div_num (Num.mult_num a b) (gcd_num a b);;
+
+(* Exact rational Phase-I simplex for `A z = b, z >= 0', with Bland's rule.   *)
+(* Returns the feasible nonnegative solution or `None' (infeasible).        *)
+let blc_cert_lp_feasible matrix rhs ncols =
+  let m = Array.length matrix in
+  if Array.length rhs <> m then
+    failwith "BLC_CERT: simplex matrix/rhs row mismatch";
+  if m = 0 then Some (Array.make ncols num_0) else begin
+    let total = ncols + m in
+    let tab = Array.init m (fun i ->
+      let row = Array.make (total + 1) num_0 in
+      let neg = Num.lt_num rhs.(i) num_0 in
+      for j = 0 to ncols - 1 do
+        let v = matrix.(i).(j) in
+        row.(j) <- if neg then Num.minus_num v else v
+      done;
+      row.(ncols + i) <- num_1;
+      row.(total) <- if neg then Num.minus_num rhs.(i) else rhs.(i);
+      row) in
+    let basis = Array.init m (fun i -> ncols + i) in
+    let obj = Array.make total num_0 in
+    for j = 0 to ncols - 1 do
+      let s = ref num_0 in
+      for i = 0 to m - 1 do s := Num.add_num !s tab.(i).(j) done;
+      obj.(j) <- Num.minus_num !s
+    done;
+    let iterations = ref 0 in
+    let max_iterations = 20000 in
+    let rec loop () =
+      let enter = ref (-1) in
+      if !iterations < 2000 then begin
+        (* Most negative reduced cost, ties to the lowest column index. *)
+        let best = ref num_0 in
+        for j = 0 to total - 1 do
+          if Num.lt_num obj.(j) !best then begin
+            best := obj.(j); enter := j
+          end
+        done
+      end else begin
+        (* Bland's rule guarantees termination on degenerate tails. *)
+        let j = ref 0 in
+        while !enter < 0 && !j < total do
+          if Num.lt_num obj.(!j) num_0 then enter := !j;
+          incr j
+        done
+      end;
+      if !enter >= 0 then begin
+        incr iterations;
+        if !iterations > max_iterations then
+          failwith "BLC_CERT: simplex iteration budget exceeded";
+        let e = !enter in
+        let leave = ref (-1) and best = ref num_0 in
+        for i = 0 to m - 1 do
+          let c = tab.(i).(e) in
+          if Num.lt_num num_0 c then begin
+            let theta = Num.div_num tab.(i).(total) c in
+            if !leave < 0 || Num.lt_num theta !best ||
+               (Num.eq_num theta !best && basis.(i) < basis.(!leave)) then begin
+              best := theta; leave := i
+            end
+          end
+        done;
+        if !leave < 0 then
+          failwith "BLC_CERT: simplex ratio-test failure";
+        let l = !leave in
+        let piv = tab.(l).(e) in
+        for q = 0 to total do
+          tab.(l).(q) <- Num.div_num tab.(l).(q) piv
+        done;
+        for i = 0 to m - 1 do
+          if i <> l then begin
+            let fac = tab.(i).(e) in
+            if not (Num.eq_num fac num_0) then
+              for q = 0 to total do
+                tab.(i).(q) <-
+                  Num.sub_num tab.(i).(q) (Num.mult_num fac tab.(l).(q))
+              done
+          end
+        done;
+        let fac = obj.(e) in
+        if not (Num.eq_num fac num_0) then
+          for q = 0 to total - 1 do
+            obj.(q) <- Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q))
+          done;
+        basis.(l) <- e;
+        loop ()
+      end in
+    loop ();
+    let value = ref num_0 in
+    for i = 0 to m - 1 do
+      if basis.(i) >= ncols then value := Num.add_num !value tab.(i).(total)
+    done;
+    if not (Num.eq_num !value num_0) then (
+      None) else begin
+      let z = Array.make ncols num_0 in
+      for i = 0 to m - 1 do
+        if basis.(i) < ncols then z.(basis.(i)) <- tab.(i).(total)
+      done;
+      for j = 0 to ncols - 1 do
+        if Num.lt_num z.(j) num_0 then
+          failwith "BLC_CERT: negative solution entry"
+      done;
+      for i = 0 to m - 1 do
+        let s = ref num_0 in
+        for j = 0 to ncols - 1 do
+          let a = matrix.(i).(j) in
+          if not (Num.eq_num a num_0) && not (Num.eq_num z.(j) num_0) then
+            s := Num.add_num !s (Num.mult_num a z.(j))
+        done;
+        if not (Num.eq_num !s rhs.(i)) then
+          failwith "BLC_CERT: simplex primal replay mismatch"
+      done;
+      Some z
+    end
+  end;;
+
+(* Decompose one integer hypothesis into primitive linear constraints.  Each
+   constraint carries a thunk that derives its primitive theorem from the
+   assumed original hypothesis, so negation and conjunction normalisation is
+   proved with derived rules and the final `DISCH' still removes the original
+   hypothesis term.  Non-linear or non-arithmetic hypotheses are ignored
+   (sound weakening); a positive disjunction cannot be split linearly. *)
+let blc_not_or_left th a b =
+  let f = MP (NOT_ELIM th) (DISJ1 (ASSUME a) b) in
+  NOT_INTRO (DISCH a f);;
+
+let blc_not_or_right th a b =
+  let f = MP (NOT_ELIM th) (DISJ2 a (ASSUME b)) in
+  NOT_INTRO (DISCH b f);;
+
+let blc_cert_lf_le_of a b =
+  match bridge_lf_of_term a, bridge_lf_of_term b with
+  | Some fa, Some fb -> Some (bridge_lf_add fb (bridge_lf_neg fa))
+  | _ -> None;;
+
+let blc_cert_lf_lt_of a b =
+  match bridge_lf_of_term a, bridge_lf_of_term b with
+  | Some fa, Some fb ->
+      Some (bridge_lf_add (bridge_lf_add fb (bridge_lf_neg fa))
+                          ([], Num.minus_num num_1))
+  | _ -> None;;
+
+let blc_cert_lf_eq_of a b =
+  match bridge_lf_of_term a, bridge_lf_of_term b with
+  | Some fa, Some fb -> Some (bridge_lf_add fa (bridge_lf_neg fb))
+  | _ -> None;;
+
+let blc_cert_hyps hyps_terms =
+  let eqs = ref [] and ineqs = ref [] in
+  let add_ineq kind a b f mk =
+    ineqs := (kind, a, b, f, mk) :: !ineqs in
+  let add_eq l r f mk =
+    eqs := (l, r, f, mk) :: !eqs in
+  let rec parse tm mk =
+    match tm with
+    | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+        (match blc_cert_lf_le_of a b with
+         | Some f -> add_ineq 0 a b f mk
+         | None -> ())
+    | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+        (match blc_cert_lf_lt_of a b with
+         | Some f -> add_ineq 1 a b f mk
+         | None -> ())
+    | Comb(Comb(Const("=",_),a),b) when type_of a = `:int` ->
+        (match blc_cert_lf_eq_of a b with
+         | Some f -> add_eq a b f mk
+         | None -> ())
+    | Comb(Const("~",_), q) ->
+        (match q with
+         | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+             (match blc_cert_lf_lt_of b a with
+              | Some f ->
+                  add_ineq 1 b a f
+                    (fun () -> EQ_MP (ISPECL [a;b] INT_NOT_LE) (mk ()))
+              | None -> ())
+         | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+             (match blc_cert_lf_le_of b a with
+              | Some f ->
+                  add_ineq 0 b a f
+                    (fun () -> EQ_MP (ISPECL [a;b] INT_NOT_LT) (mk ()))
+              | None -> ())
+         | Comb(Comb(Const("\\/",_),x),y) ->
+             parse (mk_neg x) (fun () -> blc_not_or_left (mk ()) x y);
+             parse (mk_neg y) (fun () -> blc_not_or_right (mk ()) x y)
+         | Comb(Const("~",_), u) ->
+             parse u (fun () ->
+                 EQ_MP (SPEC u (CONJUNCT1 NOT_CLAUSES)) (mk ()))
+         | _ -> ())
+    | Comb(Comb(Const("/\\",_),a),b) ->
+        let h = mk () in
+        parse a (fun () -> CONJUNCT1 h);
+        parse b (fun () -> CONJUNCT2 h)
+    | _ -> () in
+  List.iter (fun tm -> parse tm (fun () -> ASSUME tm)) hyps_terms;
+  (List.rev !eqs, List.rev !ineqs);;
+
+let blc_cg_node_form (f,_,_,_) = f;;
+let blc_cg_node_thunk (_,t,_,_) = t;;
+let blc_cg_node_parents (_,_,p,_) = p;;
+let blc_cg_node_div (_,_,_,d) = d;;
+
+let blc_cert_form_eq (xs,c) (ys,d) =
+  Num.eq_num c d &&
+  List.for_all (fun (t,k) ->
+      Num.eq_num k (bridge_lf_coeff t ys)) xs &&
+  List.for_all (fun (t,k) ->
+      Num.eq_num k (bridge_lf_coeff t xs)) ys;;
+
+let blc_cert_nonneg hyps_terms g_tm =
+  let zero_tm = bridge_int_lit num_0 in
+  let one_tm = bridge_int_lit num_1 in
+  let sub_tm = `(-):int->int->int` in
+  let le_zero_tm = mk_comb(`(<=):int->int->bool`, zero_tm) in
+  let (eqs, ineqs) = blc_cert_hyps hyps_terms in
+  let g_form = match bridge_lf_of_term g_tm with
+    | Some f -> f
+    | None -> failwith "BLC_CERT: goal is not linear" in
+  let n_form =
+    bridge_lf_add (bridge_lf_scale (Num.minus_num num_1) g_form)
+                  ([], Num.minus_num num_1) in
+  let n_tm =
+    mk_binop sub_tm (mk_comb(bridge_int_neg_tm, g_tm)) one_tm in
+  let atoms =
+    setify (List.concat (List.map bridge_lf_atoms
+      (g_form :: List.map (fun (_,_,f,_) -> f) eqs
+              @ List.map (fun (_,_,_,f,_) -> f) ineqs))) in
+  let n_eq = List.length eqs and n_ineq = List.length ineqs in
+  let eq_arr = Array.of_list eqs and ineq_arr = Array.of_list ineqs in
+  let atoms_arr = Array.of_list atoms in
+  let m_atoms = Array.length atoms_arr in
+  let base_forms = Array.map (fun (_,_,_,f,_) -> f) ineq_arr in
+  let nonneg_ineq_th kind a b th =
+    if kind = 0 then
+      EQ_MP (SYM (ISPECL [b; a] INT_SUB_LE)) th
+    else
+      let a1 = mk_binop bridge_int_add_tm a one_tm in
+      let th1 = EQ_MP (ISPECL [a; b] INT_LT_DISCRETE) th in
+      EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
+  let solve_lp ineq_forms_arr =
+    try
+    let n_all_ineq = Array.length ineq_forms_arr in
+    let total_col = 2 * n_eq + n_all_ineq in
+    let ncols = total_col + 1 in
+    let m = m_atoms + 1 in
+    let matrix = Array.init m (fun _ -> Array.make ncols num_0) in
+    for r = 0 to m - 1 do
+      let row = matrix.(r) in
+      let coeff f =
+        if r < m_atoms then bridge_lf_coeff atoms_arr.(r) (fst f)
+        else snd f in
+      for i = 0 to n_eq - 1 do
+        let (_,_,f,_) = eq_arr.(i) in
+        let c = coeff f in
+        row.(i) <- c;
+        row.(n_eq + i) <- Num.minus_num c
+      done;
+      for j = 0 to n_all_ineq - 1 do
+        row.(2 * n_eq + j) <- coeff ineq_forms_arr.(j)
+      done;
+      row.(total_col) <- coeff n_form
+    done;
+    let rhs = Array.init m (fun r ->
+      if r < m_atoms then num_0 else Num.minus_num num_1) in
+    let z = match blc_cert_lp_feasible matrix rhs ncols with
+      | Some z -> z
+      | None -> failwith "BLC_CERT_NOMATCH" in
+    let res = (z, total_col) in
+    res
+    with Failure s ->
+      raise (Failure s) in
+  let cut_forms = ref [] in
+  let proof_of_node_opt = ref (None : (int -> thm) option) in
+  let base_count_ref = ref 0 in
+  let z_and_col =
+    try Some (solve_lp base_forms)
+    with Failure s when s = "BLC_CERT_NOMATCH" -> None in
+  let (z, total_col) =
+    match z_and_col with
+    | Some res -> res
+    | None ->
+        let dummy_node = (([], num_0), None, [], num_1) in
+        let sources = ref [] in
+        let add_source form thunk =
+          sources := (form, thunk) :: !sources in
+        Array.iter (fun (kind,a,b,f,mk) ->
+            let th = mk () in
+            add_source f (fun () -> nonneg_ineq_th kind a b th)) ineq_arr;
+        Array.iter (fun (l,r,f,mk) ->
+            add_source f (fun () ->
+                let hle = MP (ISPECL [r; l] INT_EQ_IMP_LE)
+                             (SYM (mk ())) in
+                EQ_MP (SYM (ISPECL [l; r] INT_SUB_LE)) hle);
+            add_source (bridge_lf_neg f) (fun () ->
+                let hle = MP (ISPECL [l; r] INT_EQ_IMP_LE)
+                             (mk ()) in
+                EQ_MP (SYM (ISPECL [r; l] INT_SUB_LE)) hle)) eq_arr;
+        add_source n_form (fun () -> ASSUME (BRIDGE_INT_LE zero_tm n_tm));
+        let source_list = List.rev !sources in
+        let base_count = List.length source_list in
+        base_count_ref := base_count;
+        let max_cuts = 64 and max_pairs = 512 and max_rounds = 3 in
+        let cap = base_count + max_cuts + 1 in
+        let nodes = Array.make cap dummy_node in
+        List.iteri (fun i (form, thunk) ->
+            nodes.(i) <- (form, Some thunk, [], num_1)) source_list;
+        let node_count = ref base_count in
+        let form_tbl : (int, ((term * Num.num) list * Num.num) list) Hashtbl.t =
+          Hashtbl.create 256 in
+        let form_hash f = Hashtbl.hash_param 8 64 f in
+        let form_exists f =
+          match Hashtbl.find_opt form_tbl (form_hash f) with
+          | None -> false
+          | Some entries ->
+              List.exists (fun f0 -> blc_cert_form_eq f0 f) entries in
+        let memo_form f =
+          let h = form_hash f in
+          let entries =
+            match Hashtbl.find_opt form_tbl h with Some e -> e | None -> [] in
+          Hashtbl.replace form_tbl h (f :: entries) in
+        List.iter (fun (form, _) -> memo_form form) source_list;
+        let add_cut_node f parents g =
+          if !node_count >= base_count + max_cuts then false
+          else if form_exists f then false
+          else begin
+            nodes.(!node_count) <- (f, None, parents, g);
+            incr node_count;
+            memo_form f;
+            true
+          end in
+        let try_add_cut ids weights =
+          if !node_count >= base_count + max_cuts then ()
+          else begin
+            let forms = List.map (fun i -> blc_cg_node_form nodes.(i)) ids in
+            let comb = ref ([], num_0) in
+            List.iter2 (fun form w ->
+                comb := bridge_lf_add !comb (bridge_lf_scale w form))
+              forms weights;
+            let (xs,c) = !comb in
+            if List.for_all (fun (_,k) -> Num.is_integer_num k) xs &&
+               Num.is_integer_num c then begin
+              let g = List.fold_left (fun acc (_,k) ->
+                  let ak = Num.abs_num k in
+                  if Num.eq_num ak num_0 then acc
+                  else if Num.eq_num acc num_0 then ak
+                  else gcd_num acc ak) num_0 xs in
+              if Num.gt_num g num_1 then begin
+                let q = Num.floor_num (Num.div_num c g) in
+                let rem = Num.sub_num c (Num.mult_num g q) in
+                if not (Num.eq_num rem num_0) &&
+                   Num.le_num num_0 rem && Num.lt_num rem g then begin
+                  let xs' = List.map (fun (a,k) ->
+                      let kq = Num.div_num k g in
+                      if not (Num.is_integer_num kq) then
+                        failwith "BLC_CERT: non-integral CG coefficient";
+                      (a, kq)) xs in
+                  let parents = List.filter (fun (_,w) ->
+                      not (Num.eq_num w num_0))
+                      (List.combine ids weights) in
+                  ignore (add_cut_node (xs', q) parents g)
+                end
+              end
+            end
+          end in
+        for i = 0 to base_count - 1 do
+          try_add_cut [i] [num_1]
+        done;
+        let pairs_checked = ref 0 in
+        for _ = 1 to max_rounds do
+          let before = !node_count in
+          let i = ref 0 in
+          while !i < before && !node_count < base_count + max_cuts &&
+                !pairs_checked < max_pairs do
+            let j = ref (!i + 1) in
+            while !j < before && !node_count < base_count + max_cuts &&
+                  !pairs_checked < max_pairs do
+              let fi = blc_cg_node_form nodes.(!i)
+              and fj = blc_cg_node_form nodes.(!j) in
+              let share = List.exists (fun (a,_) ->
+                  List.exists (fun (b,_) -> aconv a b) (fst fj)) (fst fi) in
+              if share then begin
+                incr pairs_checked;
+                try_add_cut [!i; !j] [num_1; num_1]
+              end;
+              incr j
+            done;
+            incr i
+          done
+        done;
+        let cuts_rev = ref [] in
+        for i = base_count to !node_count - 1 do
+          cuts_rev := blc_cg_node_form nodes.(i) :: !cuts_rev
+        done;
+        let cuts = List.rev !cuts_rev in
+        cut_forms := cuts;
+        let cut_arr = Array.of_list cuts in
+        let all_forms = Array.append base_forms cut_arr in
+        let res = solve_lp all_forms in
+        let proof_cache = ref [] in
+        let rec proof_of_node idx =
+          try List.assoc idx !proof_cache with Not_found ->
+            let node = nodes.(idx) in
+            let th =
+              match blc_cg_node_thunk node with
+              | Some f -> f ()
+              | None ->
+                  let parents = blc_cg_node_parents node in
+                  let pieces = List.map (fun (pi,w) ->
+                      let hp = proof_of_node pi in
+                      let p = rand (concl hp) in
+                      if Num.eq_num w num_1 then (hp, p)
+                      else
+                        let hs = MP (ISPECL [bridge_int_lit w; p] INT_LE_MUL)
+                                   (CONJ (blc_pos_le w) hp) in
+                        (hs, rand (concl hs))) parents in
+                  let (h_sum,s_tm) = match pieces with
+                    | [] -> failwith "BLC_CERT: empty CG proof step"
+                    | (h0,p0)::rest ->
+                        List.fold_left (fun (h,p) (h2,p2) ->
+                            let h' = MP (ISPECL [p; p2] INT_LE_ADD)
+                                       (CONJ h h2) in
+                            (h', rand (concl h'))) (h0,p0) rest in
+                  let f_raw = List.fold_left (fun acc (pi,w) ->
+                      bridge_lf_add acc
+                        (bridge_lf_scale w (blc_cg_node_form nodes.(pi))))
+                      ([], num_0) parents in
+                  let f_raw_tm = bridge_lf_term f_raw in
+                  let h_norm =
+                    if aconv s_tm f_raw_tm then h_sum
+                    else
+                      let heq = prove(mk_eq(s_tm, f_raw_tm),
+                                      CONV_TAC INT_RING) in
+                      EQ_MP (AP_TERM le_zero_tm heq) h_sum in
+                  let g = blc_cg_node_div node in
+                  if Num.eq_num g num_1 then h_norm
+                  else begin
+                    let q_cut = snd (blc_cg_node_form node) in
+                    let r = Num.sub_num (snd f_raw)
+                        (Num.mult_num g q_cut) in
+                    let target_tm = bridge_lf_term (blc_cg_node_form node) in
+                    let gtm = bridge_int_lit g in
+                    let prod_tm = mk_binop bridge_int_mul_tm gtm target_tm in
+                    let rhs_term = mk_binop bridge_int_add_tm prod_tm
+                        (bridge_int_lit r) in
+                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),
+                                     CONV_TAC INT_RING) in
+                    let h_rw = EQ_MP (AP_TERM le_zero_tm heq2) h_norm in
+                    let h_rpos = prove
+                        (mk_binop `(<):int->int->bool` zero_tm gtm,
+                         CONV_TAC INT_REDUCE_CONV) in
+
+                    let h_rlt = prove
+                        (mk_binop `(<):int->int->bool`
+                           (bridge_int_lit r) gtm,
+                         CONV_TAC INT_REDUCE_CONV) in
+                    let h_lt0 = EQ_MP
+                        (SYM (ISPECL [bridge_int_lit r; gtm; prod_tm]
+                               INT_LT_RADD))
+                        h_rlt in
+                    let h_lt1 = CONV_RULE
+                        (LAND_CONV (REWR_CONV INT_ADD_SYM)) h_lt0 in
+                    let h_lt2 = CONV_RULE
+                        (RAND_CONV (REWR_CONV INT_ADD_SYM)) h_lt1 in
+                    let tp1 = mk_binop bridge_int_add_tm target_tm one_tm in
+                    let b_tm = mk_binop bridge_int_mul_tm gtm tp1 in
+                    let rhs_eq = prove
+                        (mk_eq(mk_binop bridge_int_add_tm prod_tm gtm, b_tm),
+                         CONV_TAC INT_RING) in
+                    let h_lt_step = CONV_RULE
+                        (RAND_CONV (REWR_CONV rhs_eq)) h_lt2 in
+                    let h_posprod = MP
+                        (ISPECL [zero_tm; rhs_term; b_tm] INT_LET_TRANS)
+                        (CONJ h_rw h_lt_step) in
+                    let iff = MP
+                        (ISPECL [zero_tm; tp1; gtm] INT_LT_LMUL_EQ)
+                        h_rpos in
+                    let iff' = REWRITE_RULE[INT_MUL_RZERO] iff in
+                    let h_lt_mul = EQ_MP iff' h_posprod in
+                    MP (ISPECL [zero_tm; target_tm] BLC_INT_LT_SUC_LE)
+                       h_lt_mul
+                  end in
+            proof_cache := (idx, th) :: !proof_cache;
+            th in
+        proof_of_node_opt := Some proof_of_node;
+        res in
+  let n_cut = List.length !cut_forms in
+  let lam i = Num.sub_num z.(i) z.(n_eq + i) in
+  let mu j = z.(2 * n_eq + j) in
+  let mu_cut k = z.(2 * n_eq + n_ineq + k) in
+  let nu = z.(total_col) in
+  (* Exact rational replay of the certificate before any proof is built. *)
+  let comb = ref ([], num_0) in
+  for i = 0 to n_eq - 1 do
+    let (_,_,f,_) = eq_arr.(i) in
+    comb := bridge_lf_add !comb (bridge_lf_scale (lam i) f)
+  done;
+  for j = 0 to n_ineq - 1 do
+    let (_,_,_,f,_) = ineq_arr.(j) in
+    comb := bridge_lf_add !comb (bridge_lf_scale (mu j) f)
+  done;
+  List.iteri (fun k f ->
+      comb := bridge_lf_add !comb (bridge_lf_scale (mu_cut k) f))
+    !cut_forms;
+  comb := bridge_lf_add !comb (bridge_lf_scale nu n_form);
+  if fst !comb <> [] ||
+     not (Num.eq_num (snd !comb) (Num.minus_num num_1)) then
+    failwith "BLC_CERT: rational certificate replay mismatch";
+  let den_acc = ref num_1 in
+  let add_den q =
+    den_acc := blc_cert_lcm !den_acc
+      (Num.abs_num (snd (numdom q))) in
+  for i = 0 to n_eq - 1 do add_den (lam i) done;
+  for j = 0 to n_ineq - 1 do add_den (mu j) done;
+  for k = 0 to n_cut - 1 do add_den (mu_cut k) done;
+  add_den nu;
+  let D = !den_acc in
+  if not (Num.is_integer_num D) || Num.le_num D num_0 then
+    failwith "BLC_CERT: invalid cleared denominator";
+  let int_w q =
+    let w = Num.mult_num q D in
+    if not (Num.is_integer_num w) then
+      failwith "BLC_CERT: non-integral cleared weight";
+    w in
+  (* Equality combination `EL = ER'. *)
+  let eq_pieces = List.filter_map (fun i ->
+      let (_,_,_,mk) = eq_arr.(i) in
+      let w = int_w (lam i) in
+      if Num.eq_num w num_0 then None
+      else Some(blc_eq_scale (mk ()) w)) (List.init n_eq (fun i -> i)) in
+  let eq_combo_opt =
+    match eq_pieces with
+    | [] -> None
+    | p0 :: ps -> Some(List.fold_left blc_eq_add p0 ps) in
+  (* Inequality combination `0 <= I_sum'. *)
+  let le_pieces = ref [] in
+  for j = 0 to n_ineq - 1 do
+    let (kind,a,b,_,mk) = ineq_arr.(j) in
+    let m = int_w (mu j) in
+    if Num.lt_num m num_0 then
+      failwith "BLC_CERT: negative inequality multiplier";
+    if not (Num.eq_num m num_0) then begin
+      let h0 = nonneg_ineq_th kind a b (mk ()) in
+      let p = rand (concl h0) in
+      if Num.eq_num m num_1 then le_pieces := (h0, p) :: !le_pieces
+      else begin
+        let hs = MP (ISPECL [bridge_int_lit m; p] INT_LE_MUL)
+                   (CONJ (blc_pos_le m) h0) in
+        le_pieces := (hs, rand (concl hs)) :: !le_pieces
+      end
+    end
+  done;
+  (match !proof_of_node_opt with
+   | None -> ()
+   | Some proof_of_node ->
+       for k = 0 to n_cut - 1 do
+         let m = int_w (mu_cut k) in
+         if Num.lt_num m num_0 then
+           failwith "BLC_CERT: negative cut multiplier";
+         if not (Num.eq_num m num_0) then begin
+           let th_cut = proof_of_node (!base_count_ref + k) in
+           let p = rand (concl th_cut) in
+           if Num.eq_num m num_1 then
+             le_pieces := (th_cut, p) :: !le_pieces
+           else begin
+             let hs = MP (ISPECL [bridge_int_lit m; p] INT_LE_MUL)
+                        (CONJ (blc_pos_le m) th_cut) in
+             le_pieces := (hs, rand (concl hs)) :: !le_pieces
+           end
+         end
+       done);
+  let nu_w = int_w nu in
+  if Num.lt_num nu_w num_0 then
+    failwith "BLC_CERT: negative goal-negation multiplier";
+  if not (Num.eq_num nu_w num_0) then begin
+    let ptm = BRIDGE_INT_LE zero_tm n_tm in
+    let h0 = ASSUME ptm in
+    if Num.eq_num nu_w num_1 then le_pieces := (h0, n_tm) :: !le_pieces
+    else begin
+      let hs = MP (ISPECL [bridge_int_lit nu_w; n_tm] INT_LE_MUL)
+                 (CONJ (blc_pos_le nu_w) h0) in
+      le_pieces := (hs, rand (concl hs)) :: !le_pieces
+    end
+  end;
+  let le_pieces = List.rev !le_pieces in
+  let (h_le_sum, i_sum_tm) =
+    match le_pieces with
+    | [] -> (ISPEC zero_tm INT_LE_REFL, zero_tm)
+    | (h0, p0) :: rest ->
+        List.fold_left (fun (h, p) (h2, p2) ->
+            let h' = MP (ISPECL [p; p2] INT_LE_ADD) (CONJ h h2) in
+            (h', rand (concl h'))) (h0, p0) rest in
+  let minus_D_tm = bridge_int_lit (Num.minus_num D) in
+  let h_isum_eq =
+    match eq_combo_opt with
+    | None ->
+        blc_prove_int_ring (mk_eq(i_sum_tm, minus_D_tm))
+    | Some eq_combo ->
+        let el = lhand (concl eq_combo)
+        and er = rand (concl eq_combo) in
+        let eq_delta = mk_binop sub_tm el er in
+        let h_eq0 = EQ_MP (SYM (ISPECL [el; er] INT_SUB_0)) eq_combo in
+        let h_add_zero =
+          TRANS (MK_COMB(AP_TERM bridge_int_add_tm h_eq0, REFL i_sum_tm))
+                (ISPEC i_sum_tm INT_ADD_LID) in
+        let h_id =
+          blc_prove_int_ring (mk_eq(mk_binop bridge_int_add_tm eq_delta i_sum_tm,
+                      minus_D_tm)) in
+        TRANS (SYM h_add_zero) h_id in
+  let h_le_false = EQ_MP (AP_TERM le_zero_tm h_isum_eq) h_le_sum in
+  let p_ground = BRIDGE_INT_LE zero_tm minus_D_tm in
+  let h_not_ground =
+    let hP = ASSUME p_ground in
+    NOT_INTRO (DISCH p_ground (EQ_MP (INT_LE_CONV p_ground) hP)) in
+  let fth = MP (NOT_ELIM h_not_ground) h_le_false in
+  let p_neg = BRIDGE_INT_LE zero_tm n_tm in
+  let h_not_neg = NOT_INTRO (DISCH p_neg fth) in
+  let h_goal = EQ_MP (SPEC g_tm BLC_NOT_NEG_GE) h_not_neg in
+  h_goal;;
+
+let blc_linear_cert_prove ths goal =
+  let hyps_terms = List.map concl ths in
+  let goff = `(-):int->int->int` in
+  let finish h_goal =
+    let th = itlist (fun tm t -> DISCH tm t) hyps_terms h_goal in
+    let expected = bridge_mk_imps ths goal in
+    if not (aconv (concl th) expected) then
+      failwith "BLC_CERT: conclusion mismatch";
+    if hyp th <> [] then
+      failwith "BLC_CERT: certificate left hypotheses";
+    th in
+  match goal with
+  | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+      let g_tm = mk_binop goff b a in
+      let h_raw = blc_cert_nonneg hyps_terms g_tm in
+      finish (EQ_MP (ISPECL [b; a] INT_SUB_LE) h_raw)
+  | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+      let a1 = mk_binop bridge_int_add_tm a (bridge_int_lit num_1) in
+      let g_tm = mk_binop goff b a1 in
+      let h_raw = blc_cert_nonneg hyps_terms g_tm in
+      let h_le = EQ_MP (ISPECL [b; a1] INT_SUB_LE) h_raw in
+      finish (EQ_MP (SYM (ISPECL [a; b] INT_LT_DISCRETE)) h_le)
+  | _ when is_eq goal && type_of (lhand goal) = `:int` ->
+      let l = lhand goal and r = rand goal in
+      let h_lr = EQ_MP (ISPECL [r; l] INT_SUB_LE)
+                   (blc_cert_nonneg hyps_terms (mk_binop goff r l)) in
+      let h_rl = EQ_MP (ISPECL [l; r] INT_SUB_LE)
+                   (blc_cert_nonneg hyps_terms (mk_binop goff l r)) in
+      let h_eq = EQ_MP (ISPECL [l; r] INT_LE_ANTISYM) (CONJ h_lr h_rl) in
+      finish h_eq
+  | _ when aconv goal `F` ->
+      let h = blc_cert_nonneg hyps_terms
+          (bridge_int_lit (Num.minus_num num_1)) in
+      let p_ground = concl h in
+      finish (EQ_MP (INT_LE_CONV p_ground) h)
+  | _ -> failwith "BLC_CERT: unsupported goal shape";;
+
+(* The guarded implication close used by the CMUL closure searches.  Above the
+   threshold only the bounded explicit linear certificate is attempted; there
+   is no fallback to general `INT_ARITH_TAC' over a large hypothesis bundle. *)
+let blc_prove_imps label ths goal =
+  let n = List.length ths in
+  let before = (Gc.quick_stat ()).Gc.live_words in
+  try blc_linear_cert_prove ths goal
+  with Failure s ->
+    blc_reclaim_after_failure before;
+    if n <= blc_int_arith_guard_limit then begin
+      try blc_guarded_int_arith label ths goal
+      with Failure s2 ->
+        blc_reclaim_after_failure before;
+        failwith (blc_truncate_failure_message s2)
+    end else
+      let msg =
+        if s = "BLC_CERT_NOMATCH" then
+          Printf.sprintf
+            "BLC_CERT_NOMATCH: no explicit linear certificate for %s (%d assumptions)"
+            label n
+        else
+          Printf.sprintf
+            "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"
+            label n blc_int_arith_guard_limit s in
+      failwith (blc_truncate_failure_message msg);;
+
+(* END BRIDGE_LC_STANDALONE *)
+
 (* remove the `+ &0' and `-- &1 *' artefacts the normalisation leaves behind;
    they are semantically inert but multiply the linear forms the prover
    builds. *)
@@ -1897,21 +2716,27 @@ let bridge_bitval_bool t =
    removed the carry whose integrality is load-bearing, and the residual is
    flat -- so the split is small and each branch is a pure value equation. *)
 let bridge_split_close ants goal =
-  let bools = List.fold_left (fun acc th ->
-      List.fold_left (fun acc t ->
-          match bridge_bitval_bool t with
-          | Some b when not (List.exists (aconv b) acc) -> b :: acc
-          | _ -> acc)
-        acc (find_terms (fun _ -> true) (concl th))) [] ants in
-  let bools = List.rev bools in
-  let tac =
-    EVERY (List.map (fun b ->
-        ASM_CASES_TAC b THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) bools)
-    THEN INT_ARITH_TAC in
-  prove(bridge_mk_imps ants goal, tac);;
+  let n = List.length ants in
+  if n > blc_int_arith_guard_limit then
+    failwith (Printf.sprintf
+      "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for bridge_split_close on %d assumptions (limit %d)"
+      n blc_int_arith_guard_limit)
+  else
+    let bools = List.fold_left (fun acc th ->
+        List.fold_left (fun acc t ->
+            match bridge_bitval_bool t with
+            | Some b when not (List.exists (aconv b) acc) -> b :: acc
+            | _ -> acc)
+          acc (find_terms (fun _ -> true) (concl th))) [] ants in
+    let bools = List.rev bools in
+    let tac =
+      EVERY (List.map (fun b ->
+          ASM_CASES_TAC b THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) bools)
+      THEN INT_ARITH_TAC in
+    prove(bridge_mk_imps ants goal, tac);;
 
 let bridge_prove_from sups goal =
-  let th = prove(bridge_mk_imps sups goal, INT_ARITH_TAC) in
+  let th = blc_prove_imps "bridge_prove_from" sups goal in
   List.fold_left (fun acc h -> MP acc h) th sups;;
 
 (* try `v = k' from the definition and the cone; returns the proof or None *)
@@ -1919,7 +2744,7 @@ let bridge_try_value def_th cone v k =
   let ants = def_th :: List.map (fun (th,_,_) -> th) cone in
   try
     let goal = mk_eq(v, bridge_int_lit k) in
-    let th = prove(bridge_mk_imps ants goal, INT_ARITH_TAC) in
+    let th = blc_prove_imps "bridge_try_value" ants goal in
     Some(List.fold_left (fun acc h -> MP acc h) th ants)
   with _ -> None;;
 
@@ -3028,7 +3853,8 @@ let bridge_cert_carrier_cache = ref [];;
 let bridge_clear_attempt_caches () =
   bridge_aggregate_cache := [];
   bridge_aggregate_context := [];
-  bridge_cert_carrier_cache := [];;
+  bridge_cert_carrier_cache := [];
+  blc_intring_cache_reset ();;
 
 let bridge_attempt_depth = ref 0;;
 
@@ -3421,7 +4247,7 @@ let bridge_carry_certificate aggregates all_hyps v =
                          (string_of_term v) (Num.string_of_num base) limbs;
                        Some th
                    | None ->
-                  let th = prove(bridge_mk_imps prems goal, INT_ARITH_TAC) in
+                  let th = blc_prove_imps "bridge_carry_certificate" prems goal in
                   let th = List.fold_left (fun acc h -> MP acc h) th prems in
                   bridge_slice_note
                     "ORACLE carry-cert %s = 0 base=%s limbs=%d premises=%d"
@@ -3494,9 +4320,8 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
         | _ -> false) all_hyps in
   let prove_zero_lt v =
     let attempt premises =
-      let th = prove(bridge_mk_imps premises
-                       (mk_binop lt_tm v (bridge_int_lit num_1)),
-                     INT_ARITH_TAC) in
+      let th = blc_prove_imps "bridge_aggregate_band" premises
+                 (mk_binop lt_tm v (bridge_int_lit num_1)) in
       let th = List.fold_left (fun acc h -> MP acc h) th premises in
       let b = rand (rand v) in
       let th2 = prove(mk_imp (concl th, mk_eq(v, bridge_int_lit num_0)),
@@ -3515,8 +4340,8 @@ let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =
     go (premise_sets v) in
   let prove_fact v k =
     let attempt premises =
-      let th = prove(bridge_mk_imps premises (mk_eq(v, bridge_int_lit k)),
-                     INT_ARITH_TAC) in
+      let th = blc_prove_imps "bridge_aggregate_fact" premises
+                 (mk_eq(v, bridge_int_lit k)) in
       List.fold_left (fun acc h -> MP acc h) th premises in
     let rec go = function
       | [] -> None
@@ -4636,7 +5461,7 @@ let BRIDGE_ORACLE_TAC : tactic =
         bridge_slice_note "ORACLE close farkas-nomatch ants=%d" (List.length ants);
         if List.length slim < List.length ants then
           (try
-             let th = prove(bridge_mk_imps slim w', INT_ARITH_TAC) in
+             let th = blc_prove_imps "bridge_oracle_slim" slim w' in
              bridge_slice_note "ORACLE close slim ok ants=%d (full %d)"
                (List.length slim) (List.length ants);
              Some (EQ_MP (SYM w_eq)
@@ -4649,7 +5474,7 @@ let BRIDGE_ORACLE_TAC : tactic =
       match slim_closed with
       | Some closed -> ACCEPT_TAC closed (asl,w)
       | None ->
-      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in
+      let th = blc_prove_imps "bridge_oracle_full" ants w' in
       let closed = List.fold_left (fun acc h -> MP acc h) th ants in
       let closed = EQ_MP (SYM w_eq) closed in
       bridge_slice_note "ORACLE close ok";

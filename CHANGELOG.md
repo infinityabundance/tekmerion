@@ -7,6 +7,21 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.29 domain-specific certificate substitution (2026-12-28; receipt
+`research/receipts/t11_139_certificate_substitution.md`, decision 0050): audit
+of 516 bridge callsites (382 fixed kernel lemmas, 134 bounded runtime proofs,
+0 variable-closure general-search callsites remaining); `tools/bridge.ml` gains
+an abstract `blc_*` exact rational Farkas + bounded Chvátal–Gomory certificate
+block and replaces runtime variable-hypothesis `INT_ARITH_TAC`/oracle callsites;
+`tools/bridge_cmul.ml` routes two direct callsites through
+`cmr_linear_cert_prove`; selftests 69/0, 79/0, 170/0, 445/0; four CMUL captures
+remain `===CLOSED===`; native refreeze `frozen.json` `28e4800c…`→`535daf1b…`,
+closure `7c03dd79…`, `bridge.ml` `d361e6a4…`, `bridge_cmul.ml` `c5eb5b67…`,
+release emitters `8e1a911e…`/`bbc2eae1…` with `frozen_artifact store` verified;
+full suite 573 targets, 4,737 passed, 0 failed, 9 ignored; accepted-row gate
+286/286 emitted (`MATCHES_FROZEN=206 DIFFS=94 FAILED=0`; 73 frozen re-emissions
+differ because the inlined bridge library grew); no coverage or admission change.
+
 T11.139.38 general quotient-error envelope recovery (2026-12-28; receipts
 `research/receipts/t11_139_p384_p521_quotient_envelope.md`,
 `research/receipts/t11_139_quotient_envelope_implementation.md`, decision 0049):

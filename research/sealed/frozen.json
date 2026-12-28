@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "535c680d791391b09856361210214c5e6309da00bd510e793093dfa6b5b51bc6",
+  "construction_source_closure_sha256": "7c03dd793a6c853fab8092302debd79b83ad9c456fadfc8ec8d72b9bd01a8989",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -27,16 +27,16 @@
       "sha256": "3a34bfe69968dcdec7b6523ed1fb70b8d6806b1f24b9cc25b161b7f737086d1a"
     },
     {
-      "bytes": 314341,
+      "bytes": 349071,
       "path": "tools/bridge.ml",
       "present": true,
-      "sha256": "a24ac4c6c2095e290da5855a404eae5f7a637ba012cc1e8242ae19129a1bef3a"
+      "sha256": "d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e"
     },
     {
-      "bytes": 202367,
+      "bytes": 202337,
       "path": "tools/bridge_cmul.ml",
       "present": true,
-      "sha256": "306d637d2e0b3968a7877d242d9e898410d79820fe239c05645a0e0cf54014ea"
+      "sha256": "c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27"
     },
     {
       "bytes": 471918,
@@ -173,20 +173,20 @@
   "egress": "unverified",
   "engine_binaries": [
     {
-      "bytes": 9435568,
+      "bytes": 9474824,
       "name": "emit",
       "path": "target/release/emit",
       "present": true,
       "profile": "release",
-      "sha256": "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f"
+      "sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75"
     },
     {
-      "bytes": 9576552,
+      "bytes": 9615824,
       "name": "emit_x86",
       "path": "target/release/emit_x86",
       "present": true,
       "profile": "release",
-      "sha256": "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163"
+      "sha256": "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f"
     }
   ],
   "engine_profile": "release",

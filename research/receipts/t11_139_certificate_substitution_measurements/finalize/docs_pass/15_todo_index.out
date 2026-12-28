@@ -1,0 +1,2 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+todo_index: wrote research/todo-index.json (2177790 B) and research/todo-index.md (1308983 B); total=3689 open=2067 done=1622 active=112 open_backlog=1955 archive=1622

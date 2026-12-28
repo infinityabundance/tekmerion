@@ -1,0 +1,531 @@
+file	line	enclosing_top	first_line	pattern	match	context
+tools/bridge.ml	66	ADD_MOD_GE	let ADD_MOD_GE = prove	ASM_ARITH_TAC	    SUBGOAL_THEN `~(m + n < p)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	78	ADD_GE_SUM	let ADD_GE_SUM = prove	ASM_ARITH_TAC	    ASM_ARITH_TAC]);;	
+tools/bridge.ml	89	ADD_MOD_SPLIT	let ADD_MOD_SPLIT = prove	ASM_ARITH_TAC	   [ASM_SIMP_TAC[ADD_MOD_LT] THEN ASM_ARITH_TAC;	
+tools/bridge.ml	90	ADD_MOD_SPLIT	let ADD_MOD_SPLIT = prove	ASM_ARITH_TAC	    SUBGOAL_THEN `p <= m + n` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	92	ADD_MOD_SPLIT	let ADD_MOD_SPLIT = prove	ASM_ARITH_TAC	    ASM_SIMP_TAC[ADD_GE_SUM] THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	99	SUB_REM_LT	let SUB_REM_LT = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `n <= m + p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	104	SUB_REM_LT	let SUB_REM_LT = prove	INT_ARITH	   [UNDISCH_TAC `&((m + p) - n):int = (&m + &p) - &n` THEN CONV_TAC INT_ARITH;	
+tools/bridge.ml	105	SUB_REM_LT	let SUB_REM_LT = prove	ARITH_TAC	    REWRITE_TAC[INT_OF_NUM_LE] THEN ARITH_TAC;	
+tools/bridge.ml	106	SUB_REM_LT	let SUB_REM_LT = prove	ASM_ARITH_TAC	    REWRITE_TAC[INT_OF_NUM_LT] THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	112	SUB_REM_GE	let SUB_REM_GE = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `n <= m` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	117	SUB_REM_GE	let SUB_REM_GE = prove	INT_ARITH	   [UNDISCH_TAC `&(m - n):int = &m - &n` THEN CONV_TAC INT_ARITH;	
+tools/bridge.ml	118	SUB_REM_GE	let SUB_REM_GE = prove	ARITH_TAC	    REWRITE_TAC[INT_OF_NUM_LE] THEN ARITH_TAC;	
+tools/bridge.ml	119	SUB_REM_GE	let SUB_REM_GE = prove	ASM_ARITH_TAC	    REWRITE_TAC[INT_OF_NUM_LT] THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	124	SUB_LT_SUM	let SUB_LT_SUM = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `n <= m + p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	130	SUB_LT_SUM	let SUB_LT_SUM = prove	ASM_ARITH_TAC	    ASM_ARITH_TAC]);;	
+tools/bridge.ml	135	SUB_GE_SUM	let SUB_GE_SUM = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `n <= m` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	140	SUB_GE_SUM	let SUB_GE_SUM = prove	ASM_ARITH_TAC	    DISCH_TAC THEN UNDISCH_TAC `(m - n) + n = m` THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	162	NEG_MOD_NZ	let NEG_MOD_NZ = prove	ASM_ARITH_TAC	  REPEAT GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	171	NEG_NZ_SUM	let NEG_NZ_SUM = prove	ASM_ARITH_TAC	    DISCH_TAC THEN UNDISCH_TAC `(p - n) + n = p` THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	181	NEG_MOD_SPLIT	let NEG_MOD_SPLIT = prove	ASM_ARITH_TAC	   [ASM_SIMP_TAC[NEG_MOD_ZERO] THEN ASM_ARITH_TAC;	
+tools/bridge.ml	183	NEG_MOD_SPLIT	let NEG_MOD_SPLIT = prove	ASM_ARITH_TAC	    ASM_SIMP_TAC[NEG_NZ_SUM] THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	211	MOD_SUB_ONE	let MOD_SUB_ONE = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ASM_ARITH_TAC]);;	
+tools/bridge.ml	218	SUB_MOD	let SUB_MOD = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ASM_ARITH_TAC]);;	
+tools/bridge.ml	227	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	233	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	       ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	234	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC;	
+tools/bridge.ml	236	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	239	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	       ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	241	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	243	MOD_SUB_REF_A1	let MOD_SUB_REF_A1 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	252	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	258	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	       ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	262	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC SUB_MOD THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	264	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	267	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	270	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	       ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	272	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	274	MOD_SUB_REF_A2	let MOD_SUB_REF_A2 = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	289	MOD_KEEP_REF	let MOD_KEEP_REF = prove	ASM_ARITH_TAC	       ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	291	MOD_KEEP_REF	let MOD_KEEP_REF = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	294	MOD_KEEP_REF	let MOD_KEEP_REF = prove	ASM_ARITH_TAC	      [MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	296	MOD_KEEP_REF	let MOD_KEEP_REF = prove	ASM_ARITH_TAC	      [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	306	ADD_REF_VAL	let ADD_REF_VAL = prove	ARITH	   [REWRITE_TAC[EXP_LT_0; ARITH]; ALL_TAC] THEN	
+tools/bridge.ml	364	EXP2_NZ	let EXP2_NZ = prove	ARITH_TAC	  GEN_TAC THEN REWRITE_TAC[EXP_EQ_0] THEN ARITH_TAC);;	
+tools/bridge.ml	370	LT_EXP_MULT	let LT_EXP_MULT = prove	ARITH	  REWRITE_TAC[EXP_EQ_0; ARITH] THEN ASM_REWRITE_TAC[]);;	
+tools/bridge.ml	434	INT_JOIN_ZERO_TH	let INT_JOIN_ZERO_TH x k =	prove(	    prove(cond,	
+tools/bridge.ml	470	INT_SHIFT_TO_JOIN_CONV	let INT_SHIFT_TO_JOIN_CONV : conv =	prove(	        let val_th = prove(mk_eq(v,n),	
+tools/bridge.ml	549	BRIDGE_VAL_JOIN_STEP	let BRIDGE_VAL_JOIN_STEP (x:term) (y:term) =	prove(	  let side = prove(lhand (concl th),	
+tools/bridge.ml	594	BRIDGE_VAL_JOIN_FOLD	let BRIDGE_VAL_JOIN_FOLD (ws:term list) (flat:term) =	prove(	  prove(mk_eq(mk_comb(mk_const("val",	
+tools/bridge.ml	596	BRIDGE_VAL_JOIN_FOLD	let BRIDGE_VAL_JOIN_FOLD (ws:term list) (flat:term) =	ARITH_TAC	    REWRITE_TAC sts THEN CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC);;	
+tools/bridge.ml	938	BRIDGE_CSAT_TAC	let BRIDGE_CSAT_TAC : tactic =	CSAT_TAC	let BRIDGE_CSAT_TAC : tactic =	
+tools/bridge.ml	963	BRIDGE_CSAT_TAC	let BRIDGE_CSAT_TAC : tactic =	prove(	      let th = prove(imp, CSAT_TAC) in	
+tools/bridge.ml	984	BRIDGE_FINISH_TAC	let BRIDGE_FINISH_TAC expand : tactic =	CSAT_TAC	  fun g -> (BRIDGE_PREPARE_TAC expand THEN BRIDGE_CSAT_TAC) g;;	
+tools/bridge.ml	993	BRIDGE_FINISH_KEEP_TAC	let BRIDGE_FINISH_KEEP_TAC expand : tactic =	CSAT_TAC	     BRIDGE_CSAT_TAC) g;;	
+tools/bridge.ml	1000	BRIDGE_FINISH_KEEP_TAC	let BRIDGE_FINISH_KEEP_TAC expand : tactic =	ASM_INT_ARITH_TAC	(* `ASM_INT_ARITH_TAC' on the first residual; the verbatim goal and          *)	
+tools/bridge.ml	1004	BRIDGE_FINISH_KEEP_TAC	let BRIDGE_FINISH_KEEP_TAC expand : tactic =	INT_ARITH	(* *is* closed by `INT_ARITH' when the top carry's integrality is supplied   *)	
+tools/bridge.ml	1010	BRIDGE_FINISH_KEEP_TAC	let BRIDGE_FINISH_KEEP_TAC expand : tactic =	INT_ARITH	(* call to `INT_ARITH' (XV.D1).                                             *)	
+tools/bridge.ml	1012	BRIDGE_FINISH_KEEP_TAC	let BRIDGE_FINISH_KEEP_TAC expand : tactic =	CSAT_TAC	(* The residue `BRIDGE_CSAT_TAC' decides is a *value-level* identity: every   *)	
+tools/bridge.ml	1060	BRIDGE_VAL_WORD_CONV	let BRIDGE_VAL_WORD_CONV : conv =	prove(	        let side = prove(lhand (concl th0),	
+tools/bridge.ml	1164	BRIDGE_DECIDE_BITVALS_TAC	let BRIDGE_DECIDE_BITVALS_TAC : tactic =	INT_ARITH	(* [IX.70] INT_ARITH/ARITH_RULE reason over the *reals* (the error text is	
+tools/bridge.ml	1221	BRIDGE_DECIDED_BITVAL	let BRIDGE_DECIDED_BITVAL asl b =	ASM_INT_ARITH_TAC	(* [IX.70] `ASM_INT_ARITH_TAC' quantifies over *every* assumption.  The	
+tools/bridge.ml	1283	BRIDGE_BOUND_NONNEG	let BRIDGE_BOUND_NONNEG t =	prove(	  prove(BRIDGE_INT_LE `(&0):int` t,	
+tools/bridge.ml	1284	BRIDGE_BOUND_NONNEG	let BRIDGE_BOUND_NONNEG t =	ARITH_TAC	        REWRITE_TAC[INT_OF_NUM_LE] THEN ARITH_TAC);;	
+tools/bridge.ml	1287	BRIDGE_BOUND_BITVAL_HI	let BRIDGE_BOUND_BITVAL_HI t =	prove(	  prove(BRIDGE_INT_LE t `(&1):int`,	
+tools/bridge.ml	1289	BRIDGE_BOUND_BITVAL_HI	let BRIDGE_BOUND_BITVAL_HI t =	ARITH_TAC	        TRY COND_CASES_TAC THEN ARITH_TAC);;	
+tools/bridge.ml	1340	BRIDGE_VAL_TOP_MASK_BOUND	let BRIDGE_VAL_TOP_MASK_BOUND = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; REWRITE_TAC[VAL_BOUND]]);;	
+tools/bridge.ml	1364	BRIDGE_AND_TOP_MASK_HIGH	let BRIDGE_AND_TOP_MASK_HIGH = prove	ASM_ARITH_TAC	  ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	1435	BRIDGE_AND_MASK_FACTS_TAC	let BRIDGE_AND_MASK_FACTS_TAC : tactic =	ARITH_RULE	          MATCH_MP_TAC(ARITH_RULE `~(a:num < b) ==> b <= a`) THEN	
+tools/bridge.ml	1444	BRIDGE_AND_MASK_FACTS_TAC	let BRIDGE_AND_MASK_FACTS_TAC : tactic =	ASM_INT_ARITH_TAC	(* IX.70 handed the whole residue to `ASM_INT_ARITH_TAC' and it exhausted the   *)	
+tools/bridge.ml	1468	BRIDGE_AND_MASK_FACTS_TAC	let BRIDGE_AND_MASK_FACTS_TAC : tactic =	INT_ARITH	(*      relaxation* (the same rational procedure `INT_ARITH' runs, but on the   *)	
+tools/bridge.ml	1479	BRIDGE_AND_MASK_FACTS_TAC	let BRIDGE_AND_MASK_FACTS_TAC : tactic =	ASM_INT_ARITH_TAC	(* The old route (`BRIDGE_SPLIT_TOP_CARRY_TAC' + `ASM_INT_ARITH_TAC') is kept   *)	
+tools/bridge.ml	1678	bridge_gauss_jordan	let bridge_gauss_jordan keep rows =	INT_ARITH	(* `INT_ARITH' on a *false* bound is expensive (it searches for a            *)	
+tools/bridge.ml	1831	bridge_lo_of_neg	let bridge_lo_of_neg tbl ineqs t = 	INT_ARITH	(* the same one `INT_ARITH' uses.  It is consulted only on a *reduced*        *)	
+tools/bridge.ml	1855	bridge_mk_imps	let bridge_mk_imps sups goal =	INT_ARITH_TAC	(* fact phase) to `INT_ARITH_TAC'.  Measured per-callsite costs in the       *)	
+tools/bridge.ml	1889	blc_pos_le	let blc_pos_le k = ISPEC (mk_numeral k) INT_POS;;	INT_ARITH_TAC	(* A failed general INT_ARITH_TAC on a large closure leaves the transient   *)	
+tools/bridge.ml	1928	blc_guarded_int_arith	let blc_guarded_int_arith label ths goal =	INT_ARITH_TAC	      "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"	
+tools/bridge.ml	1932	blc_guarded_int_arith	let blc_guarded_int_arith label ths goal =	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)	
+tools/bridge.ml	1940	BLC_NOT_NEG_GE	let BLC_NOT_NEG_GE = prove	INT_ARITH_TAC	  GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge.ml	1971	blc_prove_int_ring	let blc_prove_int_ring tm =	prove(	      let th = prove(tm, CONV_TAC INT_RING) in	
+tools/bridge.ml	2415	blc_cert_nonneg	let blc_cert_nonneg hyps_terms g_tm =	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),	
+tools/bridge.ml	2429	blc_cert_nonneg	let blc_cert_nonneg hyps_terms g_tm =	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),	
+tools/bridge.ml	2643	blc_linear_cert_prove	let blc_linear_cert_prove ths goal =	INT_ARITH_TAC	   is no fallback to general `INT_ARITH_TAC' over a large hypothesis bundle. *)	
+tools/bridge.ml	2663	blc_prove_imps	let blc_prove_imps label ths goal =	INT_ARITH_TAC	            "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"	
+tools/bridge.ml	2692	bridge_flat_conv	let rec bridge_flat_conv tm =	prove(	         else (try prove(mk_eq(tm, flat), CONV_TAC INT_RING)	
+tools/bridge.ml	2722	bridge_split_close	let bridge_split_close ants goal =	INT_ARITH_TAC	      "BLC_ARITH_GUARD: refusing general INT_ARITH_TAC for bridge_split_close on %d assumptions (limit %d)"	
+tools/bridge.ml	2735	bridge_split_close	let bridge_split_close ants goal =	INT_ARITH_TAC	      THEN INT_ARITH_TAC in	
+tools/bridge.ml	2736	bridge_split_close	let bridge_split_close ants goal =	prove(	    prove(bridge_mk_imps ants goal, tac);;	
+tools/bridge.ml	2893	BRIDGE_JOIN_ZERO_CONV	let BRIDGE_JOIN_ZERO_CONV : conv =	prove(	    let side_th = prove(side,	
+tools/bridge.ml	3075	BRIDGE_CANON_ZERO_SELECT_TAC	let BRIDGE_CANON_ZERO_SELECT_TAC : tactic = fun (asl,w) ->	INT_ARITH	(* `2^256 * &(bitval carry_s8)'), and `INT_ARITH' then either omits the raw  *)	
+tools/bridge.ml	3228	bridge_chain_aggregate	let bridge_chain_aggregate chain =	prove(	           prove(mk_eq(mk_binop sub l r, mk_binop sub l' r'),	
+tools/bridge.ml	3231	bridge_chain_aggregate	let bridge_chain_aggregate chain =	prove(	           prove(mk_eq(mk_binop sub r r, bridge_int_lit num_0),	
+tools/bridge.ml	3390	bridge_int_eq_has_carry	let bridge_int_eq_has_carry th =	INT_ARITH	(* the chain: the aggregate is `M + N = W + B^n * c', `INT_ARITH' encodes     *)	
+tools/bridge.ml	3432	bridge_aggregate_carriers	let bridge_aggregate_carriers aggregates =	INT_ARITH	(* `INT_ARITH' over only the equations that combination used, the bound       *)	
+tools/bridge.ml	3661	bridge_cert_shape	let bridge_cert_shape v row =	INT_ARITH	(* one `INT_ARITH' over the aggregate and the bounds.  The aggregate is a     *)	
+tools/bridge.ml	3673	bridge_cert_shape	let bridge_cert_shape v row =	INT_ARITH	(* value mismatch returns `None' and the caller keeps the IX.99 `INT_ARITH'    *)	
+tools/bridge.ml	4074	bridge_cert_replay	let bridge_cert_replay th0 v base limbs rels all_hyps =	prove (	                           let heq = prove (mk_eq (lhs, target_term),	
+tools/bridge.ml	4185	bridge_carry_certificate	let bridge_carry_certificate aggregates all_hyps v =	INT_ARITH	                replay then proves `c = 0' along it.  The IX.99 `INT_ARITH'	
+tools/bridge.ml	4327	bridge_aggregate_facts	let bridge_aggregate_facts ?(band_only=false) aggregates all_hyps =	prove(	      let th2 = prove(mk_imp (concl th, mk_eq(v, bridge_int_lit num_0)),	
+tools/bridge.ml	4543	bridge_close_hyps	let bridge_close_hyps asl =	INT_ARITH	(* `&(bitval ...)' atom (a type fact, `INT_POS', which `INT_ARITH' also uses) *)	
+tools/bridge.ml	4545	bridge_close_hyps	let bridge_close_hyps asl =	INT_ARITH	(* inconsistent.  `INT_ARITH' finds this but pays a rational elimination     *)	
+tools/bridge.ml	4658	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	INT_ARITH	         `INT_ARITH' call; it is a constructed theorem, and its weights are the	
+tools/bridge.ml	4764	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	INT_ARITH	         of order rules, not a fresh `INT_ARITH' call: the equation is oriented	
+tools/bridge.ml	5410	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	prove(	                      let hid = prove(mk_eq(sum, lit), CONV_TAC INT_RING) in	
+tools/bridge.ml	5413	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	prove(	                        prove(mk_binop bridge_int_lt_tm lit bridge_int_zero_tm,	
+tools/bridge.ml	5414	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	INT_ARITH_TAC	                              INT_ARITH_TAC) in	
+tools/bridge.ml	5487	BRIDGE_ORACLE_TAC	let BRIDGE_ORACLE_TAC : tactic =	INT_ARITH	   after normalisation.  Handing that to `INT_ARITH' makes it case-split	
+tools/bridge.ml	5576	BRIDGE_ZERO_LT_TAC	let BRIDGE_ZERO_LT_TAC p : tactic =	ARITH_TAC	   (fun th -> ASSUME_TAC th) THENL [ARITH_TAC; ALL_TAC];;	
+tools/bridge.ml	5594	BRIDGE_ADD_TAC	let BRIDGE_ADD_TAC expand pth : tactic =	ASM_ARITH_TAC	         ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5630	BRIDGE_ADD_REF_TAC	let BRIDGE_ADD_REF_TAC expand pth : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge.ml	5631	BRIDGE_ADD_REF_TAC	let BRIDGE_ADD_REF_TAC expand pth : tactic =	prove(	    let s2 = prove(List.nth ants 1,	
+tools/bridge.ml	5672	bridge_add_ref_alg_close	let bridge_add_ref_alg_close expand : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge.ml	5673	bridge_add_ref_alg_close	let bridge_add_ref_alg_close expand : tactic =	prove(	    let s2 = prove(List.nth ants 1,	
+tools/bridge.ml	5757	SUB_REARRANGE	let SUB_REARRANGE = prove	ASM_ARITH_TAC	  REPEAT GEN_TAC THEN DISCH_TAC THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	5764	REF_SUB_KEEP	let REF_SUB_KEEP = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5766	REF_SUB_KEEP	let REF_SUB_KEEP = prove	ASM_ARITH_TAC	  CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	5775	REF_SUB_BORROW	let REF_SUB_BORROW = prove	ASM_ARITH_TAC	   [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5777	REF_SUB_BORROW	let REF_SUB_BORROW = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `(a + p - b) < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5778	REF_SUB_BORROW	let REF_SUB_BORROW = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `(a + p - b) < t` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5796	SUB_REF_VAL	let SUB_REF_VAL = prove	ASM_ARITH_TAC	      [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5802	SUB_REF_VAL	let SUB_REF_VAL = prove	ASM_ARITH_TAC	      [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5837	NEG_REF_VAL	let NEG_REF_VAL = prove	ASM_ARITH_TAC	     CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	5857	SUB_INT_REM_MOD	let SUB_INT_REM_MOD = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `n <= p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5861	SUB_INT_REM_MOD	let SUB_INT_REM_MOD = prove	ASM_ARITH_TAC	     CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC;	
+tools/bridge.ml	5864	SUB_INT_REM_MOD	let SUB_INT_REM_MOD = prove	ASM_ARITH_TAC	      [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	5866	SUB_INT_REM_MOD	let SUB_INT_REM_MOD = prove	ASM_ARITH_TAC	     CONV_TAC SYM_CONV THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC]);;	
+tools/bridge.ml	5904	BRIDGE_FIND_BOUND	let BRIDGE_FIND_BOUND tag rel p tm asl =	prove(	    if aconv ph p then [] else [prove(mk_eq(p, ph), REWRITE_TAC[NUMERAL])] in	
+tools/bridge.ml	5918	BRIDGE_REF_SIDES	let BRIDGE_REF_SIDES tag p (lem:thm) : thm * thm =	prove(	  let pos = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge.ml	5919	BRIDGE_REF_SIDES	let BRIDGE_REF_SIDES tag p (lem:thm) : thm * thm =	prove(	  let width = prove(List.nth ants 1,	
+tools/bridge.ml	5944	bridge_sub_ref_core	let bridge_sub_ref_core tag finish expand pth : tactic =	prove(	    let zpos = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge.ml	6021	EXP64_SUC	let EXP64_SUC = prove	ARITH_TAC	   [ARITH_TAC; ALL_TAC] THEN REWRITE_TAC[EXP_ADD] THEN ARITH_TAC);;	
+tools/bridge.ml	6035	CARRY_CHAIN_ADD_STEP	let CARRY_CHAIN_ADD_STEP = prove	ASM_ARITH_TAC	  REPEAT STRIP_TAC THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	6060	CARRY_CHAIN_SUB_STEP	let CARRY_CHAIN_SUB_STEP = prove	ASM_ARITH_TAC	  REPEAT STRIP_TAC THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	6074	SUB_FLAG_ARITH	let SUB_FLAG_ARITH = prove	ARITH	let SUB_FLAG_ARITH = prove	
+tools/bridge.ml	6079	SUB_FLAG_ARITH	let SUB_FLAG_ARITH = prove	ASM_ARITH_TAC	  STRIP_TAC THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	6092	SUB_CHAIN_FLAG	let SUB_CHAIN_FLAG = prove	ARITH	                        `2 EXP (64 * LENGTH (xs:int64 list))`] SUB_FLAG_ARITH) THEN	
+tools/bridge.ml	6104	FLAG_LE	let FLAG_LE = prove	MESON_TAC	  MESON_TAC[NOT_LT]);;	
+tools/bridge.ml	6114	ADD_ACC_NUM_0	let ADD_ACC_NUM_0 = prove	ASM_REAL_ARITH_TAC	  REWRITE_TAC[REAL_ADD_LID] THEN DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6124	ADD_ACC_NUM	let ADD_ACC_NUM = prove	ASM_REAL_ARITH_TAC	  DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6134	SBC_ACC_NUM_0	let SBC_ACC_NUM_0 = prove	ASM_REAL_ARITH_TAC	  REWRITE_TAC[REAL_ADD_RID] THEN DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6144	SBC_ACC_NUM	let SBC_ACC_NUM = prove	ASM_REAL_ARITH_TAC	  DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6154	ADC_NUM	let ADC_NUM = prove	ASM_REAL_ARITH_TAC	  DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6164	REAL_EXP64_SUB1	let REAL_EXP64_SUB1 = prove	ARITH_RULE	  MP_TAC (MATCH_MP REAL_OF_NUM_SUB (ARITH_RULE `1 <= 2 EXP 64`)) THEN	
+tools/bridge.ml	6171	VAL_WORD_ALLONES	let VAL_WORD_ALLONES = prove	ARITH_TAC	   [ARITH_TAC; ASM_SIMP_TAC[MOD_LT]]);;	
+tools/bridge.ml	6184	ADC_ALLONES_NUM	let ADC_ALLONES_NUM = prove	ASM_REAL_ARITH_TAC	  DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6194	VAL_WORD_ADD_BITVAL	let VAL_WORD_ADD_BITVAL = prove	ARITH_TAC	    MP_TAC (SPEC `b:bool` BITVAL_BOUND) THEN ARITH_TAC;	
+tools/bridge.ml	6203	BITVAL_ADD_ZERO	let BITVAL_ADD_ZERO = prove	ARITH_TAC	  ARITH_TAC);;	
+tools/bridge.ml	6210	CSETM_EQ	let CSETM_EQ = prove	ARITH_RULE	  REWRITE_TAC[ARITH_RULE `2 EXP 64 - 1 = 18446744073709551615`] THEN	
+tools/bridge.ml	6378	BRIDGE_CMP_FLAG_TAC	let BRIDGE_CMP_FLAG_TAC (pth:thm) : tactic = fun (asl,w) ->	prove(	  let pval = prove(mk_eq(mk_comb(`bignum_of_wordlist`,ys), pconst),	
+tools/bridge.ml	6381	BRIDGE_CMP_FLAG_TAC	let BRIDGE_CMP_FLAG_TAC (pth:thm) : tactic = fun (asl,w) ->	prove(	  let lenf = prove(	
+tools/bridge.ml	6407	BRIDGE_CMP_FLAG_TAC	let BRIDGE_CMP_FLAG_TAC (pth:thm) : tactic = fun (asl,w) ->	ARITH	(* `SUB_FLAG_ARITH' decides both sides at once:                              *)	
+tools/bridge.ml	6455	bridge_borrow_connect	let bridge_borrow_connect asl bt ws =	prove(	    prove(mk_eq(bt, side),	
+tools/bridge.ml	6456	bridge_borrow_connect	let bridge_borrow_connect asl bt ws =	ARITH_TAC	          CONV_TAC (LAND_CONV BIGNUM_OF_WORDLIST_CONV) THEN ARITH_TAC) in	
+tools/bridge.ml	6542	BRIDGE_BORROW_FLAG_TAC	let BRIDGE_BORROW_FLAG_TAC : tactic =	prove(	  let lenf = prove(	
+tools/bridge.ml	6592	BRIDGE_MASK_SELECT_TAC	let BRIDGE_MASK_SELECT_TAC : tactic = fun (asl,w) ->	prove(	      let cond_eq = prove(mk_eq(cnd, mk_neg(mk_disj(a,b))),	
+tools/bridge.ml	6593	BRIDGE_MASK_SELECT_TAC	let BRIDGE_MASK_SELECT_TAC : tactic = fun (asl,w) ->	MESON_TAC	        REWRITE_TAC[VAL_WORD_ADD_BITVAL; BITVAL_ADD_ZERO] THEN MESON_TAC[]) in	
+tools/bridge.ml	6610	BRIDGE_FINISH_KEEP_ZERO_TAC	let BRIDGE_FINISH_KEEP_ZERO_TAC expand : tactic =	CSAT_TAC	     BRIDGE_CSAT_TAC) g;;	
+tools/bridge.ml	6879	bridge_sub_residue_plan	let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =	INT_ARITH_TAC	            REWRITE_TAC[GSYM INT_OF_NUM_CLAUSES; pth] THEN INT_ARITH_TAC ] THEN	
+tools/bridge.ml	6886	bridge_sub_residue_plan	let bridge_sub_residue_plan (asl) w (pth:thm) : tactic option =	REAL_ARITH_TAC	            CONV_TAC NUM_REDUCE_CONV THEN REAL_ARITH_TAC;	
+tools/bridge.ml	6972	ADD_ACC_NUM_CONST_W	let ADD_ACC_NUM_CONST_W = prove	ASM_REAL_ARITH_TAC	  ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6985	ADD_ACC_NUM_CONST_W0	let ADD_ACC_NUM_CONST_W0 = prove	ASM_REAL_ARITH_TAC	  ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	6996	ADD_ACC_BIT_WORD	let ADD_ACC_BIT_WORD = prove	ASM_REAL_ARITH_TAC	  DISCH_TAC THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge.ml	7004	ADD_TOP_FLAG_NONE	let ADD_TOP_FLAG_NONE = prove	ASM_ARITH_TAC	  STRIP_TAC THEN ASM_ARITH_TAC);;	
+tools/bridge.ml	7016	ADD_RESIDUE_FOLD	let ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `M + N < E` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge.ml	7029	ADD_RESIDUE_FOLD	let ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     REWRITE_TAC[EQ_CLAUSES] THEN ASM_ARITH_TAC;	
+tools/bridge.ml	7036	ADD_RESIDUE_FOLD	let ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	      [ MP_TAC (ASSUME `S + K = Z + E`) THEN ASM_ARITH_TAC; ALL_TAC ] THEN	
+tools/bridge.ml	7038	ADD_RESIDUE_FOLD	let ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     MATCH_MP_TAC MOD_SUB_ONE THEN ASM_ARITH_TAC;	
+tools/bridge.ml	7043	ADD_RESIDUE_FOLD	let ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	      [ MP_TAC (ASSUME `S + K = Z`) THEN ASM_ARITH_TAC; ALL_TAC ] THEN	
+tools/bridge.ml	7091	bridge_add_match_const	let bridge_add_match_const tag t th =	prove(	    let kbound = prove(mk_binop `(<):num->num->bool` k `2 EXP 64`, ARITH_TAC) in	
+tools/bridge.ml	7099	bridge_add_match_const	let bridge_add_match_const tag t th =	prove(	    let kbound = prove(mk_binop `(<):num->num->bool` k `2 EXP 64`, ARITH_TAC) in	
+tools/bridge.ml	7214	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in	
+tools/bridge.ml	7215	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in	
+tools/bridge.ml	7216	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let ws_x = TRANS ws_c (prove(mk_eq(sflat_c, sflat), ARITH_TAC)) in	
+tools/bridge.ml	7219	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let wc = prove(mk_eq(bm ys_c, mk_binop `(-):num->num->num` enum p0),	
+tools/bridge.ml	7225	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let len_a = prove(	
+tools/bridge.ml	7232	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let len_c = prove(	
+tools/bridge.ml	7246	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let hrhs = prove(mk_eq(rhs, mk_cond(c13, tflat, sflat)),	
+tools/bridge.ml	7249	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	ARITH_TAC	        ARITH_TAC) in	
+tools/bridge.ml	7251	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	prove(	    let hk = prove(mk_eq(mk_binop `(+):num->num->num` p0 ktm, enum), ARITH_TAC) in	
+tools/bridge.ml	7280	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	ARITH_TAC	          [ ARITH_TAC;	
+tools/bridge.ml	7282	bridge_add_residue_plan	let bridge_add_residue_plan (asl) w (pth:thm) : tactic option =	ARITH_TAC	            ARITH_TAC;	
+tools/bridge_carry.ml	49	SMALL_MULTIPLE_STEP	let SMALL_MULTIPLE_STEP = prove	ARITH_TAC	     ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_carry_check.ml	51	SMALL_MULTIPLE_STEP	let SMALL_MULTIPLE_STEP = prove	ARITH_TAC	     ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	36	CMUL_VAL_LE	let CMUL_VAL_LE = prove	ARITH_TAC	  REWRITE_TAC[CMUL_B64_NUM] THEN ARITH_TAC);;	
+tools/bridge_cmul.ml	56	CMUL_PROD_HI_BOUND	let CMUL_PROD_HI_BOUND = prove	ASM_MESON_TAC	   [ ASM_MESON_TAC[LE_ADD]; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	59	CMUL_PROD_HI_BOUND	let CMUL_PROD_HI_BOUND = prove	ASM_MESON_TAC	     CONJ_TAC THENL [ ASM_MESON_TAC[];	
+tools/bridge_cmul.ml	64	CMUL_PROD_HI_BOUND	let CMUL_PROD_HI_BOUND = prove	ASM_MESON_TAC	     CONJ_TAC THENL [ ASM_MESON_TAC[]; CONV_TAC NUM_REDUCE_CONV ];	
+tools/bridge_cmul.ml	67	CMUL_PROD_HI_BOUND	let CMUL_PROD_HI_BOUND = prove	ASM_MESON_TAC	   [ MATCH_MP_TAC CMUL_B_LT_CANCEL THEN ASM_MESON_TAC[] ;	
+tools/bridge_cmul.ml	69	CMUL_PROD_HI_BOUND	let CMUL_PROD_HI_BOUND = prove	ASM_ARITH_TAC	  ASM_ARITH_TAC);;	
+tools/bridge_cmul.ml	81	CMUL_PROD_HI_BOUND_CONST	let CMUL_PROD_HI_BOUND_CONST = prove	ARITH_TAC	      [ CONV_TAC NUM_REDUCE_CONV; ARITH_TAC ];	
+tools/bridge_cmul.ml	85	CMUL_PROD_HI_BOUND_CONST	let CMUL_PROD_HI_BOUND_CONST = prove	ASM_MESON_TAC	   [ ASM_MESON_TAC[LE_ADD]; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	102	CMUL_PROD_HI_BOUND_CONST	let CMUL_PROD_HI_BOUND_CONST = prove	ASM_ARITH_TAC	  ASM_ARITH_TAC);;	
+tools/bridge_cmul.ml	245	CMR_VAL_HI_64	let CMR_VAL_HI_64 = prove	ASM_INT_ARITH_TAC	     DISCH_TAC THEN ASM_INT_ARITH_TAC ]);;	
+tools/bridge_cmul.ml	257	CMR_NUM_LE_64	let CMR_NUM_LE_64 = prove	ARITH_TAC	  REWRITE_TAC[CMR_TWO64_NUM] THEN ARITH_TAC);;	
+tools/bridge_cmul.ml	297	CMR_NUM_LT1	let CMR_NUM_LT1 = prove	ARITH_TAC	  ARITH_TAC);;	
+tools/bridge_cmul.ml	301	CMR_NUM_POS1	let CMR_NUM_POS1 = prove	ARITH_TAC	  ARITH_TAC);;	
+tools/bridge_cmul.ml	357	cmr_lf_atoms	let cmr_lf_atoms (xs,_) = List.map fst xs;;	INT_ARITH_TAC	(* equalities, interval bounds and comparison facts to `INT_ARITH_TAC'.  On  *)	
+tools/bridge_cmul.ml	361	cmr_lf_atoms	let cmr_lf_atoms (xs,_) = List.map fst xs;;	INT_ARITH_TAC	(*     `cmr_guarded_int_arith' refuses general `INT_ARITH_TAC' above it      *)	
+tools/bridge_cmul.ml	392	cmr_pos_le	let cmr_pos_le k = ISPEC (mk_numeral k) INT_POS;;	INT_ARITH_TAC	(* A failed general INT_ARITH_TAC on a large closure leaves the transient   *)	
+tools/bridge_cmul.ml	431	cmr_guarded_int_arith	let cmr_guarded_int_arith label ths goal =	INT_ARITH_TAC	      "CMR_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"	
+tools/bridge_cmul.ml	435	cmr_guarded_int_arith	let cmr_guarded_int_arith label ths goal =	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)	
+tools/bridge_cmul.ml	443	CMR_NOT_NEG_GE	let CMR_NOT_NEG_GE = prove	INT_ARITH_TAC	  GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge_cmul.ml	474	cmr_prove_int_ring	let cmr_prove_int_ring tm =	prove(	      let th = prove(tm, CONV_TAC INT_RING) in	
+tools/bridge_cmul.ml	879	cmr_cert_nonneg	let cmr_cert_nonneg hyps_terms g_tm =	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),	
+tools/bridge_cmul.ml	893	cmr_cert_nonneg	let cmr_cert_nonneg hyps_terms g_tm =	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),	
+tools/bridge_cmul.ml	1107	cmr_linear_cert_prove	let cmr_linear_cert_prove ths goal =	INT_ARITH_TAC	   is no fallback to general `INT_ARITH_TAC' over a large hypothesis bundle. *)	
+tools/bridge_cmul.ml	1124	cmr_prove_imps	let cmr_prove_imps label ths goal =	INT_ARITH_TAC	            "CMR_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"	
+tools/bridge_cmul.ml	1166	cmr_q_prove_num_side	let cmr_q_prove_num_side side =	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))	
+tools/bridge_cmul.ml	1181	CMQ_LE_TWO_MUL	let CMQ_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;	prove (	let CMQ_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;	
+tools/bridge_cmul.ml	1303	CMQ_WORD_NOT_AS_SUB_UINT_MAX	let CMQ_WORD_NOT_AS_SUB_UINT_MAX = prove	ARITH_TAC	   [ MP_TAC (ISPEC `x:N word` VAL_BOUND) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1325	CMQ_EXP_MASK_LT	let CMQ_EXP_MASK_LT = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1326	CMQ_EXP_MASK_LT	let CMQ_EXP_MASK_LT = prove	ASM_ARITH_TAC	  MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC);;	
+tools/bridge_cmul.ml	1386	CMQ_VAL_WORD_USHR_MASK_BITVAL	let CMQ_VAL_WORD_USHR_MASK_BITVAL = prove	ARITH_TAC	   [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1426	CMQ_VAL_SUBWORD_LT	let CMQ_VAL_SUBWORD_LT = prove	ARITH_RULE	    (MP (SPEC `2 EXP k` (ARITH_RULE `!n:num. 1 <= n ==> 0 < n`))	
+tools/bridge_cmul.ml	1428	CMQ_INT_LT_LE_PRED	let CMQ_INT_LT_LE_PRED = INT_ARITH	INT_ARITH	let CMQ_INT_LT_LE_PRED = INT_ARITH	
+tools/bridge_cmul.ml	1445	CMQ_VAL_USHR_HI	let CMQ_VAL_USHR_HI = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1447	CMQ_VAL_USHR_HI	let CMQ_VAL_USHR_HI = prove	ARITH_TAC	   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1466	CMQ_VAL_SHL_LOW	let CMQ_VAL_SHL_LOW = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1471	CMQ_VAL_SHL_LOW	let CMQ_VAL_SHL_LOW = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1473	CMQ_VAL_SHL_LOW	let CMQ_VAL_SHL_LOW = prove	ARITH_TAC	   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1503	CMQ_VAL_SUBWORD_JOIN_SPLIT	let CMQ_VAL_SUBWORD_JOIN_SPLIT = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1508	CMQ_VAL_SUBWORD_JOIN_SPLIT	let CMQ_VAL_SUBWORD_JOIN_SPLIT = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1521	CMQ_WORD_HIGH_MASK	let CMQ_WORD_HIGH_MASK = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[LE_EXP; ARITH_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1524	CMQ_WORD_HIGH_MASK	let CMQ_WORD_HIGH_MASK = prove	ASM_ARITH_TAC	   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1526	CMQ_WORD_HIGH_MASK	let CMQ_WORD_HIGH_MASK = prove	ASM_ARITH_TAC	   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1528	CMQ_WORD_HIGH_MASK	let CMQ_WORD_HIGH_MASK = prove	ASM_ARITH_TAC	  MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC);;	
+tools/bridge_cmul.ml	1543	CMQ_VAL_WORD_HIGH_MASK	let CMQ_VAL_WORD_HIGH_MASK = prove	ASM_ARITH_TAC	   [ MP_TAC (SPEC `k:num` CMQ_ONE_LE_EXP2) THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1563	CMQ_VAL_WORD_OR_HIGH_MASK	let CMQ_VAL_WORD_OR_HIGH_MASK = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1575	CMQ_VAL_WORD_OR_HIGH_MASK	let CMQ_VAL_WORD_OR_HIGH_MASK = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1637	CMQ_INT_BINARY_CASES	let CMQ_INT_BINARY_CASES = INT_ARITH	INT_ARITH	let CMQ_INT_BINARY_CASES = INT_ARITH	
+tools/bridge_cmul.ml	1639	CMQ_INT_ADJACENT_CASES	let CMQ_INT_ADJACENT_CASES = INT_ARITH	INT_ARITH	let CMQ_INT_ADJACENT_CASES = INT_ARITH	
+tools/bridge_cmul.ml	1641	CMQ_INT_LT_LE_CASES	let CMQ_INT_LT_LE_CASES = INT_ARITH	INT_ARITH	let CMQ_INT_LT_LE_CASES = INT_ARITH	
+tools/bridge_cmul.ml	1643	CMQ_INT_LT_OR_LE	let CMQ_INT_LT_OR_LE = INT_ARITH	INT_ARITH	let CMQ_INT_LT_OR_LE = INT_ARITH	
+tools/bridge_cmul.ml	1645	CMQ_INT_LE_PRED_LT	let CMQ_INT_LE_PRED_LT = INT_ARITH	INT_ARITH	let CMQ_INT_LE_PRED_LT = INT_ARITH	
+tools/bridge_cmul.ml	1679	CMQ_INT_ADD_LT_ZERO	let CMQ_INT_ADD_LT_ZERO = INT_ARITH	INT_ARITH	let CMQ_INT_ADD_LT_ZERO = INT_ARITH	
+tools/bridge_cmul.ml	1687	CMQ_INT_NONNEG_CONTR	let CMQ_INT_NONNEG_CONTR = prove	ASM_MESON_TAC	  ASM_MESON_TAC[INT_LET_ANTISYM]);;	
+tools/bridge_cmul.ml	1726	CMQ_COND_WRAP_BOUND	let CMQ_COND_WRAP_BOUND = prove	ASM_INT_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC ;	
+tools/bridge_cmul.ml	1727	CMQ_COND_WRAP_BOUND	let CMQ_COND_WRAP_BOUND = prove	ASM_INT_ARITH_TAC	     ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC ]);;	
+tools/bridge_cmul.ml	1737	CMQ_COND_WRAP_GE	let CMQ_COND_WRAP_GE = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1769	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1771	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1788	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1794	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_INT_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1801	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1803	CMQ_HIGH_WORD_LT_BASE	let CMQ_HIGH_WORD_LT_BASE = prove	ASM_MESON_TAC	   [ ASM_MESON_TAC[INT_LT_RMUL_EQ] ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1813	CMQ_HIGH_WORD_LT_DIVIDEND	let CMQ_HIGH_WORD_LT_DIVIDEND = prove	ASM_INT_ARITH_TAC	   [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1819	CMQ_HIGH_WORD_LT_DIVIDEND	let CMQ_HIGH_WORD_LT_DIVIDEND = prove	ASM_INT_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1826	CMQ_HIGH_WORD_LT_DIVIDEND	let CMQ_HIGH_WORD_LT_DIVIDEND = prove	ASM_MESON_TAC	   [ ASM_MESON_TAC[INT_LT_RMUL_EQ] ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1844	CMQ_REM_ADD_ENVELOPE	let CMQ_REM_ADD_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ;	
+tools/bridge_cmul.ml	1846	CMQ_REM_ADD_ENVELOPE	let CMQ_REM_ADD_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1848	CMQ_REM_ADD_ENVELOPE	let CMQ_REM_ADD_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_REWRITE_TAC[] ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ]);;	
+tools/bridge_cmul.ml	1859	CMQ_REM_SUB_ENVELOPE	let CMQ_REM_SUB_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ;	
+tools/bridge_cmul.ml	1861	CMQ_REM_SUB_ENVELOPE	let CMQ_REM_SUB_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1863	CMQ_REM_SUB_ENVELOPE	let CMQ_REM_SUB_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ]);;	
+tools/bridge_cmul.ml	1874	CMQ_REM_EITHER_ENVELOPE	let CMQ_REM_EITHER_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ;	
+tools/bridge_cmul.ml	1876	CMQ_REM_EITHER_ENVELOPE	let CMQ_REM_EITHER_ENVELOPE = prove	ASM_INT_ARITH_TAC	      [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1879	CMQ_REM_EITHER_ENVELOPE	let CMQ_REM_EITHER_ENVELOPE = prove	ASM_INT_ARITH_TAC	         [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ;	
+tools/bridge_cmul.ml	1881	CMQ_REM_EITHER_ENVELOPE	let CMQ_REM_EITHER_ENVELOPE = prove	ASM_INT_ARITH_TAC	         [ ASM_INT_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_cmul.ml	1883	CMQ_REM_EITHER_ENVELOPE	let CMQ_REM_EITHER_ENVELOPE = prove	ASM_INT_ARITH_TAC	         [ ASM_INT_ARITH_TAC ; ASM_INT_ARITH_TAC ; CONV_TAC INT_RING ] ] ]);;	
+tools/bridge_cmul.ml	2937	CMR_WORD_FLAG_TRUE	let CMR_WORD_FLAG_TRUE = prove	INT_ARITH	   equalities and interval bounds using INT_ARITH.  This is generic: no atom	
+tools/bridge_cmul.ml	2943	cmr_row_atoms	let cmr_row_atoms (th, (xs, _)) =	INT_ARITH	   comparison fact usable by INT_ARITH.  Non-comparison hypotheses yield	
+tools/bridge_cmul.ml	3573	cmr_derive_shift_facts	let cmr_derive_shift_facts rows tbl =	prove (	                     let s_bound = cmr_mp_prove (c_zero_th :: ths3)	
+tools/bridge_cmul.ml	3874	cmr_q_ground_prove	let cmr_q_ground_prove tag goal =	prove(	    try Some(prove(goal, CONV_TAC INT_REDUCE_CONV))	
+tools/bridge_cmul.ml	3931	cmr_q_high_word_bound_facts	let cmr_q_high_word_bound_facts label pnum operand d_int_tm d_form	prove (	                      then cmr_q_ground_prove (pre ^ "_" ^ tag) g	
+tools/bridge_cmul.ml	3933	cmr_q_high_word_bound_facts	let cmr_q_high_word_bound_facts label pnum operand d_int_tm d_form	prove(	                      then (try Some(prove(g, CONV_TAC INT_RING)) with Failure _ -> None)	
+tools/bridge_cmul.ml	4268	cmr_q_try_quotient_error	let cmr_q_try_quotient_error pnum pterm operand dividend w_num	prove(	    let x_nonneg = prove(	
+tools/bridge_cmul.ml	4273	cmr_q_try_quotient_error	let cmr_q_try_quotient_error pnum pterm operand dividend w_num	prove(	    let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,	
+tools/bridge_cmul.ml	4304	cmr_q_try_quotient_error	let cmr_q_try_quotient_error pnum pterm operand dividend w_num	prove(	    let pos_num_th = prove(mk_binop `(<):num->num->bool` `0` pterm,	
+tools/bridge_cmul.ml	4600	cmr_close_branch_tac	let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->	prove(	      let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,	
+tools/bridge_d2.ml	29	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `M + N < 2 * p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	32	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `M + N = S + E` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	33	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `S < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	34	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `Z + p = M + N` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	35	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `Z < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	39	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	       CONJ_TAC THENL [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]; ALL_TAC] THEN	
+tools/bridge_d2.ml	42	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	      [ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	46	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	         [MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	49	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	         [ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	50	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	        SUBGOAL_THEN `Z < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2.ml	54	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	          CONJ_TAC THENL [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	31	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `M + N < 2 * p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	34	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `M + N = S + E` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	35	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `S < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	36	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `Z + p = M + N` ASSUME_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	37	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `Z < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	41	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	       CONJ_TAC THENL [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	44	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	      [ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	48	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	         [MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	51	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	         [ASM_REWRITE_TAC[ADD_CLAUSES] THEN ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	52	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	        SUBGOAL_THEN `Z < p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_d2_check.ml	56	D2_RESIDUE_FOLD	let D2_RESIDUE_FOLD = prove	ASM_ARITH_TAC	          CONJ_TAC THENL [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]; ALL_TAC] THEN	
+tools/bridge_fwd_mont.ml	47	FWD_EXP_HALF	let FWD_EXP_HALF = prove	ASM_ARITH_TAC	   [ AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	48	FWD_EXP_HALF	let FWD_EXP_HALF = prove	ARITH_TAC	  REWRITE_TAC[EXP_ADD; EXP_1] THEN ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	62	REF_FWD_NORM_VAL	let REF_FWD_NORM_VAL = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	69	REF_FWD_NORM_VAL	let REF_FWD_NORM_VAL = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ASM_ARITH_TAC ] ;	
+tools/bridge_fwd_mont.ml	71	REF_FWD_NORM_VAL	let REF_FWD_NORM_VAL = prove	ASM_ARITH_TAC	     MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ]);;	
+tools/bridge_fwd_mont.ml	87	REF_FWD_ITER_VAL	let REF_FWD_ITER_VAL = prove	ASM_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ;	
+tools/bridge_fwd_mont.ml	95	REF_FWD_ITER_VAL	let REF_FWD_ITER_VAL = prove	ASM_ARITH_TAC	      [ ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ;	
+tools/bridge_fwd_mont.ml	179	BRIDGE_FWD_MONT_REF_OLD_TAC	let BRIDGE_FWD_MONT_REF_OLD_TAC expand pth : tactic =	prove(	        try prove(rel_tm, CONV_TAC NUM_REDUCE_CONV) with _ ->	
+tools/bridge_fwd_mont.ml	188	BRIDGE_FWD_MONT_REF_OLD_TAC	let BRIDGE_FWD_MONT_REF_OLD_TAC expand pth : tactic =	prove(	        try prove(eq_tm, REWRITE_TAC[rel_th; FWD_MOD_EQ] THEN REFL_TAC) with _ ->	
+tools/bridge_fwd_mont.ml	197	BRIDGE_FWD_MONT_REF_OLD_TAC	let BRIDGE_FWD_MONT_REF_OLD_TAC expand pth : tactic =	prove(	      let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_fwd_mont.ml	199	BRIDGE_FWD_MONT_REF_OLD_TAC	let BRIDGE_FWD_MONT_REF_OLD_TAC expand pth : tactic =	prove(	        prove(List.nth ants 1,	
+tools/bridge_fwd_mont.ml	203	BRIDGE_FWD_MONT_REF_OLD_TAC	let BRIDGE_FWD_MONT_REF_OLD_TAC expand pth : tactic =	prove(	        prove(List.nth ants 2,	
+tools/bridge_fwd_mont.ml	263	FWD_VAL_HI_64	let FWD_VAL_HI_64 = prove	ASM_INT_ARITH_TAC	     DISCH_TAC THEN ASM_INT_ARITH_TAC ]);;	
+tools/bridge_fwd_mont.ml	275	FWD_NUM_LE_64	let FWD_NUM_LE_64 = prove	ARITH_TAC	  REWRITE_TAC[FWD_TWO64_NUM] THEN ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	403	fwd_stat_emit	let fwd_stat_emit event =	INT_ARITH_TAC	(* interval bounds to the general `INT_ARITH_TAC'.  On the private p384      *)	
+tools/bridge_fwd_mont.ml	409	fwd_stat_emit	let fwd_stat_emit event =	INT_ARITH_TAC	(*     `fwd_guarded_int_arith' refuses general `INT_ARITH_TAC' above it      *)	
+tools/bridge_fwd_mont.ml	442	fwd_has_prefix	let fwd_has_prefix p s =	INT_ARITH_TAC	(* A failed general INT_ARITH_TAC on a large closure leaves the transient   *)	
+tools/bridge_fwd_mont.ml	481	fwd_guarded_int_arith	let fwd_guarded_int_arith label ths goal =	INT_ARITH_TAC	      "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d)"	
+tools/bridge_fwd_mont.ml	485	fwd_guarded_int_arith	let fwd_guarded_int_arith label ths goal =	prove(	    try prove(bridge_mk_imps ths goal, INT_ARITH_TAC)	
+tools/bridge_fwd_mont.ml	493	FWD_NOT_NEG_GE	let FWD_NOT_NEG_GE = prove	INT_ARITH_TAC	  GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	516	fwd_prove_int_ring	let fwd_prove_int_ring tm =	prove(	      let th = prove(tm, CONV_TAC INT_RING) in	
+tools/bridge_fwd_mont.ml	1185	fwd_cert_nonneg	let fwd_cert_nonneg hyps_terms g_tm =	prove(	                      let heq = prove(mk_eq(s_tm, f_raw_tm),	
+tools/bridge_fwd_mont.ml	1199	fwd_cert_nonneg	let fwd_cert_nonneg hyps_terms g_tm =	prove(	                    let heq2 = prove(mk_eq(f_raw_tm, rhs_term),	
+tools/bridge_fwd_mont.ml	1703	fwd_prove_imps	let fwd_prove_imps label ths goal =	INT_ARITH_TAC	                    "FWD_ARITH_GUARD: refusing general INT_ARITH_TAC for %s on %d assumptions (limit %d): %s"	
+tools/bridge_fwd_mont.ml	2041	FWD_LE_TWO_MUL	let FWD_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;	prove (	let FWD_LE_TWO_MUL = prove (`!(y:num). 1 <= y ==> 1 <= 2 * y`, ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	2082	FWD_VAL_WORD_NOT_CONST	let FWD_VAL_WORD_NOT_CONST = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2161	FWD_VAL_SUBWORD_LT	let FWD_VAL_SUBWORD_LT = prove	ARITH_RULE	    (MP (SPEC `2 EXP k` (ARITH_RULE `!n:num. 1 <= n ==> 0 < n`))	
+tools/bridge_fwd_mont.ml	2167	FWD_INT_LT_LE_PRED	let FWD_INT_LT_LE_PRED = INT_ARITH	INT_ARITH	let FWD_INT_LT_LE_PRED = INT_ARITH	
+tools/bridge_fwd_mont.ml	2184	FWD_VAL_USHR_HI	let FWD_VAL_USHR_HI = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2186	FWD_VAL_USHR_HI	let FWD_VAL_USHR_HI = prove	ARITH_TAC	   [ MP_TAC (SPEC `k:num` FWD_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2197	FWD_VAL_SHL_LOW	let FWD_VAL_SHL_LOW = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2202	FWD_VAL_SHL_LOW	let FWD_VAL_SHL_LOW = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2204	FWD_VAL_SHL_LOW	let FWD_VAL_SHL_LOW = prove	ARITH_TAC	   [ MP_TAC (SPEC `k:num` FWD_ONE_LE_EXP2) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2213	FWD_VAL_SUBWORD_JOIN_SPLIT	let FWD_VAL_SUBWORD_JOIN_SPLIT = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `k <= dimindex(:N)` ASSUME_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2214	FWD_VAL_SUBWORD_JOIN_SPLIT	let FWD_VAL_SUBWORD_JOIN_SPLIT = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `dimindex(:N) - k = k` SUBST1_TAC THENL [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2216	FWD_VAL_SUBWORD_JOIN_SPLIT	let FWD_VAL_SUBWORD_JOIN_SPLIT = prove	ARITH_TAC	  SUBGOAL_THEN `2 * k - k = k` SUBST1_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2229	FWD_VAL_WORD_SUB_ZERO	let FWD_VAL_WORD_SUB_ZERO = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2232	FWD_VAL_WORD_SUB_ZERO	let FWD_VAL_WORD_SUB_ZERO = prove	ARITH_TAC	   [ MP_TAC (SPEC `(v:N word)` VAL_BOUND) THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2242	FWD_VAL_WORD_NE_ZERO	let FWD_VAL_WORD_NE_ZERO = prove	ASM_ARITH_TAC	  ASM_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	2254	FWD_INT_ADD_LT_ZERO	let FWD_INT_ADD_LT_ZERO = INT_ARITH	INT_ARITH	let FWD_INT_ADD_LT_ZERO = INT_ARITH	
+tools/bridge_fwd_mont.ml	2262	FWD_INT_NONNEG_CONTR	let FWD_INT_NONNEG_CONTR = prove	ASM_MESON_TAC	  ASM_MESON_TAC[INT_LET_ANTISYM]);;	
+tools/bridge_fwd_mont.ml	2313	NAT_TO_SUB	let NAT_TO_SUB = prove	ARITH_RULE	    let h2 = MATCH_MP (ARITH_RULE `!(a:num) (b:num) (c:num). a + b = 2 * b + c ==> a = c + b`) h in	
+tools/bridge_fwd_mont.ml	2384	FWD_MASK_AND_WORD_SYM	let FWD_MASK_AND_WORD_SYM = prove	ASM_MESON_TAC	   [ MATCH_MP_TAC FWD_MASK_AND_WORD THEN ASM_MESON_TAC[] ; ALL_TAC ]) THEN	
+tools/bridge_fwd_mont.ml	2411	FWD_VAL_WORD_AND_BINARY	let FWD_VAL_WORD_AND_BINARY = prove	ARITH_TAC	         [ REWRITE_TAC[LE_EXP; DIMINDEX_GE_1] THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2413	FWD_VAL_WORD_AND_BINARY	let FWD_VAL_WORD_AND_BINARY = prove	ARITH_TAC	         [ REWRITE_TAC[MOD_LT_EQ_LT] THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2414	FWD_VAL_WORD_AND_BINARY	let FWD_VAL_WORD_AND_BINARY = prove	ASM_ARITH_TAC	        ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_fwd_mont.ml	2418	FWD_INT_BINARY_CASES	let FWD_INT_BINARY_CASES = INT_ARITH	INT_ARITH	let FWD_INT_BINARY_CASES = INT_ARITH	
+tools/bridge_fwd_mont.ml	2422	FWD_INT_BINARY_CASES	let FWD_INT_BINARY_CASES = INT_ARITH	INT_ARITH	   [a, b] with b = a + 1 is either a or b.  Proved directly by INT_ARITH; no	
+tools/bridge_fwd_mont.ml	2424	FWD_INT_ADJACENT_CASES	let FWD_INT_ADJACENT_CASES = INT_ARITH	INT_ARITH	let FWD_INT_ADJACENT_CASES = INT_ARITH	
+tools/bridge_fwd_mont.ml	2438	FWD_WORD_NE_01	let FWD_WORD_NE_01 = prove	MESON_TAC	  MESON_TAC[WORD_NE_10]);;	
+tools/bridge_fwd_mont.ml	2518	FWD_BINARY_PRODUCT_ZERO	let FWD_BINARY_PRODUCT_ZERO = prove	ASM_INT_ARITH_TAC	  ASM_INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	2526	FWD_BINARY_PRODUCT_ONE	let FWD_BINARY_PRODUCT_ONE = prove	ASM_INT_ARITH_TAC	                  INT_MUL_LID] THEN ASM_INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	2536	FWD_BINARY_PRODUCT_LEMMA	let FWD_BINARY_PRODUCT_LEMMA = prove	ASM_MESON_TAC	      [ ASM_MESON_TAC[] ;	
+tools/bridge_fwd_mont.ml	2571	FWD_INT_DIFF_BOUNDS	let FWD_INT_DIFF_BOUNDS = prove	ASM_INT_ARITH_TAC	  ASM_INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	2584	FWD_BINARY_PRODUCT_SIGNED	let FWD_BINARY_PRODUCT_SIGNED = prove	ASM_INT_ARITH_TAC	     ASM_INT_ARITH_TAC ;	
+tools/bridge_fwd_mont.ml	2590	FWD_BINARY_PRODUCT_SIGNED	let FWD_BINARY_PRODUCT_SIGNED = prove	ASM_INT_ARITH_TAC	     ASM_INT_ARITH_TAC ]);;	
+tools/bridge_fwd_mont.ml	2616	FWD_BIG_M_IMPL_ONE	let FWD_BIG_M_IMPL_ONE = prove	ASM_INT_ARITH_TAC	       ASM_INT_ARITH_TAC ;	
+tools/bridge_fwd_mont.ml	2643	FWD_BIG_M_IMPL_ZERO	let FWD_BIG_M_IMPL_ZERO = prove	ASM_INT_ARITH_TAC	       ASM_INT_ARITH_TAC ]));;	
+tools/bridge_fwd_mont.ml	2709	fwd_cert_adjacent_cases_thm	let fwd_cert_adjacent_cases_thm target base lo_th hi_th =	prove(	  let step = prove(	
+tools/bridge_fwd_mont.ml	2825	FWD_ELIM_MUL_CANCEL	let FWD_ELIM_MUL_CANCEL = prove	MESON_TAC	  REPEAT GEN_TAC THEN REWRITE_TAC[INT_EQ_MUL_LCANCEL] THEN MESON_TAC[]);;	
+tools/bridge_fwd_mont.ml	3100	fwd_elim_normalize_row	let fwd_elim_normalize_row th =	prove(	          prove(mk_neg(mk_eq(g_int, bridge_int_lit fwd_zero)),	
+tools/bridge_fwd_mont.ml	4144	fwd_pair_prove_shared_sum	let fwd_pair_prove_shared_sum rows tbl ats refutations sum =	prove (	        prove (i + 1) (assumptions @ [(a,v,h)]) in	
+tools/bridge_fwd_mont.ml	4671	fwd_select_resolve_rows	let fwd_select_resolve_rows rows atoms =	prove(	                       let branch_imp = prove(branch_goal,	
+tools/bridge_fwd_mont.ml	4976	FWD_INT_SMALL2_CASES	let FWD_INT_SMALL2_CASES = INT_ARITH	INT_ARITH	let FWD_INT_SMALL2_CASES = INT_ARITH	
+tools/bridge_fwd_mont.ml	4988	FWD_INT_PEEL_HI	let FWD_INT_PEEL_HI = prove	INT_ARITH_TAC	  REPEAT GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	4992	FWD_INT_PEEL_LO	let FWD_INT_PEEL_LO = prove	INT_ARITH_TAC	  REPEAT GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	5004	FWD_INT_MUL_NZ_ZERO	let FWD_INT_MUL_NZ_ZERO = prove	MESON_TAC	  ASM_REWRITE_TAC[INT_MUL_RZERO] THEN MESON_TAC[]);;	
+tools/bridge_fwd_mont.ml	5011	FWD_INT_ABS_LT_B	let FWD_INT_ABS_LT_B = prove	INT_ARITH_TAC	  GEN_TAC THEN INT_ARITH_TAC);;	
+tools/bridge_fwd_mont.ml	5028	FWD_VAL_WORD_AND_NEG_BINARY	let FWD_VAL_WORD_AND_NEG_BINARY = prove	ASM_ARITH_TAC	        DISJ2_TAC THEN REWRITE_TAC[GSYM VAL_EQ_1] THEN ASM_ARITH_TAC ] ;	
+tools/bridge_fwd_mont.ml	5124	fwd_mask_prove_num_side	let fwd_mask_prove_num_side side =	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))	
+tools/bridge_fwd_mont.ml	5245	fwd_mask_try_polarity	let fwd_mask_try_polarity rows tbl row_th form ca b small bits reverse w entries =	prove(	      let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in	
+tools/bridge_fwd_mont.ml	5300	fwd_mask_try_polarity	let fwd_mask_try_polarity rows tbl row_th form ca b small bits reverse w entries =	prove(	          let heq = prove(mk_eq(rhs1, target), CONV_TAC INT_RING) in	
+tools/bridge_fwd_mont.ml	5944	FWD_WORD_FLAG_TRUE	let FWD_WORD_FLAG_TRUE = prove	INT_ARITH	   equalities and interval bounds using INT_ARITH.  This is generic: no atom	
+tools/bridge_fwd_mont.ml	6225	fwd_prove_num_side	let fwd_prove_num_side side =	prove(	  try prove(side, CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV))	
+tools/bridge_fwd_mont.ml	6477	fwd_try_and_by_neg	let fwd_try_and_by_neg bits p_bool maskw cw mnum a rows refused =	prove(	    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in	
+tools/bridge_fwd_mont.ml	6491	fwd_try_and_by_neg_sym	let fwd_try_and_by_neg_sym bits p_bool maskw cw mnum a rows refused =	prove(	    let eq_th = prove(eqprem, ACCEPT_TAC (REFL maskw)) in	
+tools/bridge_fwd_mont.ml	7118	fwd_cond_eliminate_term	let fwd_cond_eliminate_term tm =	prove(	              let hlit = prove(mk_eq(mk_binop bridge_int_sub_tm xlit ylit, dlit),	
+tools/bridge_fwd_mont.ml	7315	fwd_big_m_rows_of_imp	let fwd_big_m_rows_of_imp b x v lo hi lo_th hi_th bv imp_th =	prove(	  let h_lo_v = prove(BRIDGE_INT_LE (bridge_int_lit lo) (bridge_int_lit v),	
+tools/bridge_fwd_mont.ml	7317	fwd_big_m_rows_of_imp	let fwd_big_m_rows_of_imp b x v lo hi lo_th hi_th bv imp_th =	prove(	  let h_v_hi = prove(BRIDGE_INT_LE (bridge_int_lit v) (bridge_int_lit hi),	
+tools/bridge_fwd_mont.ml	7804	fwd_factor_rewrite_tac	let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->	prove(	  let rel_th = try prove(rel_tm, CONV_TAC NUM_REDUCE_CONV) with _ ->	
+tools/bridge_fwd_mont.ml	7810	fwd_factor_rewrite_tac	let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->	prove(	  let eq_th = try prove(eq_tm, REWRITE_TAC[rel_th; FWD_FACTOR_SPLIT] THEN REFL_TAC) with _ ->	
+tools/bridge_fwd_mont.ml	10462	fwd_close_branch_tac_body	let fwd_close_branch_tac_body : tactic = fun (asl,w) ->	prove(	      let pos_th = prove(mk_binop `(<):num->num->bool` `0` pterm,	
+tools/bridge_fwd_mont.ml	10470	fwd_close_branch_tac_body	let fwd_close_branch_tac_body : tactic = fun (asl,w) ->	prove(	      let x_nonneg_th = prove(BRIDGE_INT_LE (bridge_int_lit fwd_zero) left_int0,	
+tools/bridge_half.ml	24	EVEN_NOT_SUC2	let EVEN_NOT_SUC2 = prove	ARITH_TAC	      [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	34	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ;	
+tools/bridge_half.ml	36	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	40	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	        MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ] ]);;	
+tools/bridge_half.ml	47	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	     REPEAT STRIP_TAC THEN EXISTS_TAC `m:num` THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	49	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ARITH_TAC	  SUBGOAL_THEN `0 < 2 * k + 1` ASSUME_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	53	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_TWICE THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	57	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_TWICE THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	61	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_ARITH_TAC ;	
+tools/bridge_half.ml	65	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	         [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	72	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	         [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	76	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_ARITH_TAC ] ]);;	
+tools/bridge_half.ml	96	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     REWRITE_TAC[ASSUME `(n + (if ODD n then p else 0)) MOD 2 = 0`] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	98	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ COND_CASES_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	100	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	105	HALF_RESIDUE	let HALF_RESIDUE = prove	ARITH_TAC	         [ ARITH_TAC ; ASM_ARITH_TAC ] ;	
+tools/bridge_half.ml	106	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[ADD_CLAUSES] THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ] ; ALL_TAC ] THEN	
+tools/bridge_half.ml	110	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `p + 1 = 2 * (m + 1)` ASSUME_TAC THENL [ASM_ARITH_TAC;ALL_TAC] THEN	
+tools/bridge_half.ml	116	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     REWRITE_TAC[ASSUME `(p + 1) MOD 2 = 0`] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half.ml	118	HALF_RESIDUE	let HALF_RESIDUE = prove	ARITH_TAC	   [ SUBGOAL_THEN `2 * ((n * ((p + 1) DIV 2)) MOD p) = ((n * ((p + 1) DIV 2)) MOD p) * 2` ASSUME_TAC THENL [ARITH_TAC;ALL_TAC] THEN	
+tools/bridge_half.ml	129	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	      [ REWRITE_TAC[LEFT_ADD_DISTRIB; MULT_CLAUSES] ; ASM_ARITH_TAC ] ; ALL_TAC ] THEN	
+tools/bridge_half.ml	131	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	26	EVEN_NOT_SUC2	let EVEN_NOT_SUC2 = prove	ARITH_TAC	      [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	36	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ;	
+tools/bridge_half_check.ml	38	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	42	MOD_TWICE	let MOD_TWICE = prove	ASM_ARITH_TAC	        MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ] ]);;	
+tools/bridge_half_check.ml	49	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	     REPEAT STRIP_TAC THEN EXISTS_TAC `m:num` THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	51	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ARITH_TAC	  SUBGOAL_THEN `0 < 2 * k + 1` ASSUME_TAC THENL [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	55	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_TWICE THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	59	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	   [ MATCH_MP_TAC MOD_TWICE THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	63	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_ARITH_TAC ;	
+tools/bridge_half_check.ml	67	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	         [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	74	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	         [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	78	MOD_CANCEL_2	let MOD_CANCEL_2 = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_ARITH_TAC ] ]);;	
+tools/bridge_half_check.ml	98	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     REWRITE_TAC[ASSUME `(n + (if ODD n then p else 0)) MOD 2 = 0`] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	100	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ COND_CASES_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	102	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	107	HALF_RESIDUE	let HALF_RESIDUE = prove	ARITH_TAC	         [ ARITH_TAC ; ASM_ARITH_TAC ] ;	
+tools/bridge_half_check.ml	108	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	        ASM_REWRITE_TAC[ADD_CLAUSES] THEN MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ] ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	112	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `p + 1 = 2 * (m + 1)` ASSUME_TAC THENL [ASM_ARITH_TAC;ALL_TAC] THEN	
+tools/bridge_half_check.ml	118	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	     REWRITE_TAC[ASSUME `(p + 1) MOD 2 = 0`] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	120	HALF_RESIDUE	let HALF_RESIDUE = prove	ARITH_TAC	   [ SUBGOAL_THEN `2 * ((n * ((p + 1) DIV 2)) MOD p) = ((n * ((p + 1) DIV 2)) MOD p) * 2` ASSUME_TAC THENL [ARITH_TAC;ALL_TAC] THEN	
+tools/bridge_half_check.ml	131	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	      [ REWRITE_TAC[LEFT_ADD_DISTRIB; MULT_CLAUSES] ; ASM_ARITH_TAC ] ; ALL_TAC ] THEN	
+tools/bridge_half_check.ml	133	HALF_RESIDUE	let HALF_RESIDUE = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_ref.ml	54	DIV2_EVEN	let DIV2_EVEN = prove	ARITH_TAC	     REWRITE_TAC[MULT_CLAUSES] THEN CONJ_TAC THENL [ARITH_TAC; ARITH_TAC] ;	
+tools/bridge_half_ref.ml	63	DIV2_ODD_ADD	let DIV2_ODD_ADD = prove	ARITH_TAC	     CONJ_TAC THENL [ARITH_TAC; ARITH_TAC] ;	
+tools/bridge_half_ref.ml	64	DIV2_ODD_ADD	let DIV2_ODD_ADD = prove	ARITH_TAC	     ARITH_TAC ]);;	
+tools/bridge_half_ref.ml	82	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_ref.ml	89	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ASM_ARITH_TAC	     REWRITE_TAC[ASSUME `(p + 1) MOD 2 = 0`] THEN ASM_ARITH_TAC ;	
+tools/bridge_half_ref.ml	97	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ARITH_TAC	        CONJ_TAC THENL [ARITH_TAC; ASM_ARITH_TAC] ;	
+tools/bridge_half_ref.ml	100	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ASM_ARITH_TAC	      [ MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ; REFL_TAC ] ;	
+tools/bridge_half_ref.ml	102	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ARITH_RULE	      [ MATCH_MP_TAC(ARITH_RULE `2 * x <= p + 1 ==> x <= p`) THEN	
+tools/bridge_half_ref.ml	104	INVERSE_MOD_2	let INVERSE_MOD_2 = prove	ASM_ARITH_TAC	        DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o CONJUNCT1) THEN ASM_ARITH_TAC ] ]);;	
+tools/bridge_half_ref.ml	144	VAL_HALF_PW	let VAL_HALF_PW = prove	ARITH_RULE	      [ MATCH_MP_TAC(ARITH_RULE `2 * x <= p /\ 1 <= p ==> x + 1 <= p`) THEN	
+tools/bridge_half_ref.ml	145	VAL_HALF_PW	let VAL_HALF_PW = prove	ASM_ARITH_TAC	        CONJ_TAC THENL [ REWRITE_TAC[DIV_MUL_LE] ; ASM_ARITH_TAC ] ;	
+tools/bridge_half_ref.ml	147	VAL_HALF_PW	let VAL_HALF_PW = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ;	
+tools/bridge_half_ref.ml	198	HALF_REF_VAL_WORD	let HALF_REF_VAL_WORD = prove	ARITH_TAC	         [ ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_half_ref.ml	212	HALF_REF_VAL_WORD	let HALF_REF_VAL_WORD = prove	ASM_ARITH_TAC	        ASM_ARITH_TAC ;	
+tools/bridge_half_ref.ml	214	HALF_REF_VAL_WORD	let HALF_REF_VAL_WORD = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ;	
+tools/bridge_half_ref.ml	230	HALF_REF_VAL_WORD	let HALF_REF_VAL_WORD = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ;	
+tools/bridge_half_ref.ml	240	HALF_REF_VAL_WORD	let HALF_REF_VAL_WORD = prove	ASM_ARITH_TAC	     CONJ_TAC THENL [ ASM_REWRITE_TAC[] ; ASM_ARITH_TAC ] ;	
+tools/bridge_half_ref.ml	271	BRIDGE_HALF_REF_TAC	let BRIDGE_HALF_REF_TAC expand pth : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_half_ref.ml	272	BRIDGE_HALF_REF_TAC	let BRIDGE_HALF_REF_TAC expand pth : tactic =	prove(	    let s2 = prove(List.nth ants 1, CONV_TAC NUM_REDUCE_CONV) in	
+tools/bridge_half_ref.ml	273	BRIDGE_HALF_REF_TAC	let BRIDGE_HALF_REF_TAC expand pth : tactic =	prove(	    let s3 = prove(List.nth ants 2, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_half_ref.ml	274	BRIDGE_HALF_REF_TAC	let BRIDGE_HALF_REF_TAC expand pth : tactic =	prove(	    let s4 = prove(List.nth ants 3,	
+tools/bridge_mul.ml	35	DIV_LT_SELF	let DIV_LT_SELF = prove	ASM_MESON_TAC	  ASM_MESON_TAC[]);;	
+tools/bridge_mul.ml	37	DIV_LT_SELF	let DIV_LT_SELF = prove	ARITH	(* Ground positivity of the radix, decided by conversion (no ARITH needed). *)	
+tools/bridge_mul.ml	49	MUL_LIMB_REGROUP	let MUL_LIMB_REGROUP = prove	ARITH_RULE	  REWRITE_TAC[ARITH_RULE `64 * (i + j) = 64 * i + 64 * j`] THEN	
+tools/bridge_mul.ml	199	MOD_CANCEL_COPRIME	let MOD_CANCEL_COPRIME = prove	ASM_MESON_TAC	      [ ASM_MESON_TAC[] ;	
+tools/bridge_mul.ml	200	MOD_CANCEL_COPRIME	let MOD_CANCEL_COPRIME = prove	ASM_MESON_TAC	        REWRITE_TAC[CONG] THEN ASM_MESON_TAC[] ] ;	
+tools/bridge_mul.ml	207	MOD_CANCEL_COPRIME	let MOD_CANCEL_COPRIME = prove	ASM_MESON_TAC	   [ MATCH_MP_TAC MOD_LT THEN ASM_MESON_TAC[] ; ALL_TAC ] THEN	
+tools/bridge_mul.ml	209	MOD_CANCEL_COPRIME	let MOD_CANCEL_COPRIME = prove	ASM_MESON_TAC	   [ MATCH_MP_TAC MOD_LT THEN ASM_MESON_TAC[] ; ALL_TAC ] THEN	
+tools/bridge_mul.ml	210	MOD_CANCEL_COPRIME	let MOD_CANCEL_COPRIME = prove	ASM_MESON_TAC	  ASM_MESON_TAC[]);;	
+tools/bridge_seeded.ml	55	BIASED_RESIDUE_SUB	let BIASED_RESIDUE_SUB = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC;	
+tools/bridge_seeded.ml	83	BIASED_BORROW_A2	let BIASED_BORROW_A2 = prove	ASM_ARITH_TAC	  ASM_ARITH_TAC);;	
+tools/bridge_seeded.ml	93	BIASED_TOP_TEST	let BIASED_TOP_TEST = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `1 <= K - d8` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_seeded.ml	97	BIASED_TOP_TEST	let BIASED_TOP_TEST = prove	ASM_ARITH_TAC	     SUBGOAL_THEN `L < (K - d8) * B` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_seeded.ml	99	BIASED_TOP_TEST	let BIASED_TOP_TEST = prove	ASM_ARITH_TAC	      [ ASM_ARITH_TAC; ALL_TAC ] THEN	
+tools/bridge_seeded.ml	103	BIASED_TOP_TEST	let BIASED_TOP_TEST = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC;	
+tools/bridge_seeded.ml	108	BIASED_TOP_TEST	let BIASED_TOP_TEST = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ]);;	
+tools/bridge_seeded.ml	133	SBC_ACC_NUM_0_CONST	let SBC_ACC_NUM_0_CONST = prove	ASM_REAL_ARITH_TAC	  ASM_REAL_ARITH_TAC);;	
+tools/bridge_seeded.ml	146	SBC_ACC_NUM_CONST	let SBC_ACC_NUM_CONST = prove	ASM_REAL_ARITH_TAC	  ASM_REAL_ARITH_TAC);;	
+tools/bridge_seeded.ml	248	bridge_add_match_sbc	let bridge_add_match_sbc tag t th =	prove(	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in	
+tools/bridge_seeded.ml	261	bridge_add_match_sbc	let bridge_add_match_sbc tag t th =	prove(	      let kb = prove(num_lt n `2 EXP 64`, ARITH_TAC) in	
+tools/bridge_seeded.ml	310	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	        CONJ_TAC THENL [ FIRST_ASSUM MATCH_ACCEPT_TAC; ASM_ARITH_TAC ] ];	
+tools/bridge_seeded.ml	316	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC; ALL_TAC ] THEN	
+tools/bridge_seeded.ml	329	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	               ASM_ARITH_TAC );	
+tools/bridge_seeded.ml	335	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	               ASM_ARITH_TAC ) ] );	
+tools/bridge_seeded.ml	346	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	               ASM_ARITH_TAC );	
+tools/bridge_seeded.ml	352	BIASED_ADD_RESIDUE_FOLD	let BIASED_ADD_RESIDUE_FOLD = prove	ASM_ARITH_TAC	               ASM_ARITH_TAC ) ] ) ];	
+tools/bridge_seeded.ml	439	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let wm = TRANS wm0 (prove(mk_eq(mflat, mt), ARITH_TAC)) in	
+tools/bridge_seeded.ml	440	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let wn = TRANS wn0 (prove(mk_eq(nflat, nt), ARITH_TAC)) in	
+tools/bridge_seeded.ml	463	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let hY = prove(mk_eq(bm ys_c, num_mul H (bitval_tm (bool_not ci))),	
+tools/bridge_seeded.ml	511	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let len1 = prove(subst [ss1, `ll:int64 list`; xs1, `mm:int64 list`]	
+tools/bridge_seeded.ml	520	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let valw = MATCH_MP VAL_WORD_EQ_64 (prove(num_lt k_num `2 EXP 64`, ARITH_TAC)) in	
+tools/bridge_seeded.ml	532	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let lenf = prove(subst [front_l, `ll:int64 list`]	
+tools/bridge_seeded.ml	541	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let eqth = prove(mk_eq(app_tm, ss_a), REWRITE_TAC[APPEND] THEN REFL_TAC) in	
+tools/bridge_seeded.ml	546	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let zeroB = prove(num_lt `0` bterm,	
+tools/bridge_seeded.ml	550	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let hkB = prove(mk_eq(num_mul k_num bterm, H),	
+tools/bridge_seeded.ml	559	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let h1H = prove(num_lt `1` H, ARITH_TAC) in	
+tools/bridge_seeded.ml	560	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let hH  = prove(mk_eq(pt, num_sub H `1`), ARITH_TAC) in	
+tools/bridge_seeded.ml	561	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let h2p = prove(num_le (num_mul `2` pt) enum, ARITH_TAC) in	
+tools/bridge_seeded.ml	568	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let len_a = prove(subst [ss_a, `ll:int64 list`; xs_a, `mm:int64 list`]	
+tools/bridge_seeded.ml	574	bridge_biased_plan	let bridge_biased_plan asl w (pth:thm) : tactic =	prove(	  let len_c = prove(subst [ss_c, `ll:int64 list`; ss_a, `mm:int64 list`]	
+tools/bridge_signed.ml	36	BRIDGE_UMULL32_LIFT	let BRIDGE_UMULL32_LIFT = prove	ARITH_RULE	  REWRITE_TAC[DIMINDEX_64; ARITH_RULE `2 EXP 64 = 2 EXP 32 * 2 EXP 32`] THEN	
+tools/bridge_signed.ml	48	BRIDGE_SHL33_MOD	let BRIDGE_SHL33_MOD = prove	ARITH_TAC	  REWRITE_TAC[GSYM MOD_MULT2] THEN ARITH_TAC);;	
+tools/bridge_signed.ml	69	BRIDGE_WORD_SPLIT32	let BRIDGE_WORD_SPLIT32 = prove	REAL_ARITH	(*      REAL_RING/REAL_ARITH after the numeric split of BRIDGE_WORD_SPLIT32.  *)	
+tools/bridge_signed.ml	106	BRIDGE_BORROW_TELESCOPE	let BRIDGE_BORROW_TELESCOPE = prove	REAL_ARITH_TAC	  REAL_ARITH_TAC);;	
+tools/bridge_signed.ml	116	BRIDGE_BORROW_MAGNITUDE	let BRIDGE_BORROW_MAGNITUDE = prove	REAL_ARITH_TAC	  REPEAT GEN_TAC THEN REAL_ARITH_TAC);;	
+tools/bridge_signed.ml	162	BRIDGE_SIGN_MAGNITUDE_DIFF	let BRIDGE_SIGN_MAGNITUDE_DIFF = prove	REAL_ARITH	  REWRITE_TAC[WORD_NEG_SUB; REAL_ARITH	
+tools/bridge_signed.ml	198	BRIDGE_SIGN_MAGNITUDE_PRODUCT	let BRIDGE_SIGN_MAGNITUDE_PRODUCT = prove	ARITH_RULE	  REPEAT(FIRST_X_ASSUM(ASSUME_TAC o MATCH_MP (ARITH_RULE	
+tools/bridge_signed.ml	201	BRIDGE_SIGN_MAGNITUDE_PRODUCT	let BRIDGE_SIGN_MAGNITUDE_PRODUCT = prove	REAL_ARITH_TAC	  REAL_ARITH_TAC);;	
+tools/bridge_signed.ml	217	BRIDGE_KARATSUBA_PRODUCT	let BRIDGE_KARATSUBA_PRODUCT = prove	ASM_REAL_ARITH_TAC	  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN ASM_REAL_ARITH_TAC);;	
+tools/bridge_triple.ml	28	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `0 < E` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple.ml	29	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `~(E = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple.ml	31	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple.ml	33	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MATCH_MP LE_LDIV_EQ (ASSUME `~(E = 0)`)] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple.ml	38	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ;	
+tools/bridge_triple.ml	41	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ]) ;;	
+tools/bridge_triple.ml	53	SMALL_MULTIPLE_RESIDUE	let SMALL_MULTIPLE_RESIDUE = prove	ASM_ARITH_TAC	      [ REWRITE_TAC[LT_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple.ml	56	SMALL_MULTIPLE_RESIDUE	let SMALL_MULTIPLE_RESIDUE = prove	ARITH_TAC	        ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple.ml	80	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `~(p = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple.ml	82	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[LE_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple.ml	84	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ARITH_TAC	   [ UNDISCH_TAC `k * x = q * p + r` THEN UNDISCH_TAC `k * x <= k * (E - 1)` THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	30	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `0 < E` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple_check.ml	31	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `~(E = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple_check.ml	33	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	35	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[MATCH_MP LE_LDIV_EQ (ASSUME `~(E = 0)`)] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	40	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ;	
+tools/bridge_triple_check.ml	43	TRIPLE_SHORT_RED	let TRIPLE_SHORT_RED = prove	ASM_ARITH_TAC	     ASM_ARITH_TAC ]) ;;	
+tools/bridge_triple_check.ml	55	SMALL_MULTIPLE_RESIDUE	let SMALL_MULTIPLE_RESIDUE = prove	ASM_ARITH_TAC	      [ REWRITE_TAC[LT_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	58	SMALL_MULTIPLE_RESIDUE	let SMALL_MULTIPLE_RESIDUE = prove	ARITH_TAC	        ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	82	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ASM_ARITH_TAC	  SUBGOAL_THEN `~(p = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN	
+tools/bridge_triple_check.ml	84	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ASM_ARITH_TAC	   [ REWRITE_TAC[LE_MULT_LCANCEL] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_check.ml	86	SMALL_MULTIPLE_QUOTIENT_BOUND	let SMALL_MULTIPLE_QUOTIENT_BOUND = prove	ARITH_TAC	   [ UNDISCH_TAC `k * x = q * p + r` THEN UNDISCH_TAC `k * x <= k * (E - 1)` THEN ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_ref.ml	47	EXP_HALF	let EXP_HALF = prove	ASM_ARITH_TAC	   [ AP_TERM_TAC THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_ref.ml	48	EXP_HALF	let EXP_HALF = prove	ARITH_TAC	  REWRITE_TAC[EXP_ADD; EXP_1] THEN ARITH_TAC);;	
+tools/bridge_triple_ref.ml	62	REF_NORM_VAL	let REF_NORM_VAL = prove	ASM_ARITH_TAC	   [ ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_ref.ml	70	REF_NORM_VAL	let REF_NORM_VAL = prove	ASM_ARITH_TAC	     CONJ_TAC THENL [ ASM_ARITH_TAC ; ASM_ARITH_TAC ] ;	
+tools/bridge_triple_ref.ml	73	REF_NORM_VAL	let REF_NORM_VAL = prove	ASM_ARITH_TAC	     MATCH_MP_TAC MOD_LT THEN ASM_ARITH_TAC ]);;	
+tools/bridge_triple_ref.ml	90	TRIPLE_MOD_ADD	let TRIPLE_MOD_ADD = prove	ARITH_TAC	   [ ARITH_TAC ; REFL_TAC ]);;	
+tools/bridge_triple_ref.ml	111	TRIPLE_REF_VAL	let TRIPLE_REF_VAL = prove	ASM_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_ref.ml	128	TRIPLE_REF_VAL	let TRIPLE_REF_VAL = prove	ASM_ARITH_TAC	   [ ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN	
+tools/bridge_triple_ref.ml	184	BRIDGE_TRIPLE_REF_TAC	let BRIDGE_TRIPLE_REF_TAC expand pth : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_triple_ref.ml	185	BRIDGE_TRIPLE_REF_TAC	let BRIDGE_TRIPLE_REF_TAC expand pth : tactic =	prove(	    let s2 = prove(List.nth ants 1,	
+tools/bridge_triple_ref.ml	188	BRIDGE_TRIPLE_REF_TAC	let BRIDGE_TRIPLE_REF_TAC expand pth : tactic =	prove(	    let s3 = prove(List.nth ants 2,	
+tools/bridge_triple_ref.ml	231	RAW_TRIPLE_MOD_ADD	let RAW_TRIPLE_MOD_ADD = prove	ARITH_TAC	   [ ARITH_TAC ; REFL_TAC ]);;	
+tools/bridge_triple_ref.ml	258	TRIPLE_RAW_VAL_WORD	let TRIPLE_RAW_VAL_WORD = prove	ASM_ARITH_TAC	      [ ASM_REWRITE_TAC[] THEN REWRITE_TAC[MOD_LT_EQ] THEN ASM_ARITH_TAC ;	
+tools/bridge_triple_ref.ml	297	BRIDGE_TRIPLE_RAW_REF_TAC	let BRIDGE_TRIPLE_RAW_REF_TAC expand pth : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_triple_ref.ml	298	BRIDGE_TRIPLE_RAW_REF_TAC	let BRIDGE_TRIPLE_RAW_REF_TAC expand pth : tactic =	prove(	    let s2 = prove(List.nth ants 1,	
+tools/bridge_triple_ref.ml	321	BRIDGE_TRIPLE_RAW_REF_TAC	let BRIDGE_TRIPLE_RAW_REF_TAC expand pth : tactic =	ARITH_TAC	(* proposition: `ACCUMULATE_ARITH_TAC' keeps `bitval P' where                *)	
+tools/bridge_triple_ref.ml	350	BRIDGE_DOUBLE_SHIFT_OVERFLOW	let BRIDGE_DOUBLE_SHIFT_OVERFLOW = prove	INT_ARITH	  REWRITE_TAC[INT_ARITH `x + x:int < &2 pow 64 <=> ~(&2 pow 63 <= x)`] THEN	
+tools/bridge_triple_ref.ml	355	BRIDGE_DOUBLE_SHIFT_OVERFLOW	let BRIDGE_DOUBLE_SHIFT_OVERFLOW = prove	INT_ARITH_TAC	  ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN INT_ARITH_TAC);;	
+tools/bridge_triple_ref.ml	392	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	let BRIDGE_TRIPLE_RAW_REF_SEED_TAC expand pth : tactic =	prove(	    let s1 = prove(List.nth ants 0, CONV_TAC NUM_LT_CONV) in	
+tools/bridge_triple_ref.ml	393	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	let BRIDGE_TRIPLE_RAW_REF_SEED_TAC expand pth : tactic =	prove(	    let s2 = prove(List.nth ants 1,	
+tools/bridge_triple_ref.ml	422	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	let BRIDGE_TRIPLE_RAW_REF_SEED_TAC expand pth : tactic =	prove(	      let bnd = MP (prove(mk_imp(concl guard, bnd_tm),	
+tools/bridge_triple_ref.ml	425	BRIDGE_TRIPLE_RAW_REF_SEED_TAC	let BRIDGE_TRIPLE_RAW_REF_SEED_TAC expand pth : tactic =	ARITH_TAC	                           [ARITH_TAC; ASM_ARITH_TAC])) guard in	

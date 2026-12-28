@@ -1,0 +1,37 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=22 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_139_certificate_substitution_measurements/emitted_tactics/cmul_p384_alt.tactic sha256=e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88 bytes=586503
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_cert_substitution/capture/p384_alt_work/tactic.fed sha256=e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88
+=== capture exit rc=0 ===
+Stepping to state s52
+CPU time (user): 0.016538
+Stepping to state s53
+CPU time (user): 0.016046
+Stepping to state s54
+CPU time (user): 0.013743
+Stepping to state s55
+CPU time (user): 0.01735
+Stepping to state s56
+CPU time (user): 0.013993
+Stepping to state s57
+CPU time (user): 0.018882
+Stepping to state s58
+CPU time (user): 0.015938
+Stepping to state s59
+CPU time (user): 0.022783
+Stepping to state s60
+CPU time (user): 0.018108
+Stepping to state s61
+CPU time (user): 0.022868
+Stepping to state s62
+CPU time (user): 0.01769
+Stepping to state s63
+CPU time (user): 0.025053
+Stepping to state s64
+CPU time (user): 0.019285
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1526 rc=0 sampled_group_peak_rss_kb=417364 max_process_vmhwm_kb=417364 elapsed_s=66.825
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=743608 max_process_vmhwm_kb=674368 elapsed_s=85.533

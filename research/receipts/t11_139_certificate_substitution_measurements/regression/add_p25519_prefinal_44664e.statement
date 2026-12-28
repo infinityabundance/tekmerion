@@ -1,0 +1,6 @@
+STATEMENT_CHECK_FILE /mnt/1tb_kingston/Tekmerion/.bench/t11_139_cert_substitution/gen/add_p25519.correct
+STATEMENT_OK task=arm.bignum_add_p25519 aconv=1 hyps=0 axioms=3
+STATEMENT_AXIOM exists f. ONE_ONE f /\ ~ONTO f
+STATEMENT_AXIOM forall P x. P x ==> P ((@) P)
+STATEMENT_AXIOM forall t. (\x. t x) = t
+STATEMENT_CHECK_COMPLETE task=arm.bignum_add_p25519

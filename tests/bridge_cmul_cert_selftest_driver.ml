@@ -231,5 +231,27 @@ let () =
     (fun () -> cmr_prove_imps "no_false" safe_ths ff))
 ;;
 
+(* --- 5. T11.139.29 direct certificate callsites -------------------- *)
+
+let () =
+  let a = var "fe_a" and v = lit (Num.num_of_int 5) in
+  let lth = ASSUME (le v a) and hth = ASSUME (le a v) in
+  check_cert "direct: forced equality from lo/hi (2 hyps)"
+    [lth; hth] (eq a v)
+    (cmr_linear_cert_prove [lth; hth] (eq a v));
+
+  let b = var "lb_b" and c = var "lb_c" in
+  let comb = ASSUME (eq (mk_binop bridge_int_add_tm a b) c) in
+  let goal = eq (mk_binop bridge_int_add_tm b a) c in
+  check_cert "direct: linear bridge to goal (1 hyp)"
+    [comb] goal (cmr_linear_cert_prove [comb] goal);
+
+  let loose = ASSUME (le a (lit cmr_zero)) in
+  let bad = le (lit cmr_one) a in
+  ignore (expect_failure "direct: unprovable linear bridge refused"
+    (fun s -> starts_with "CMR_CERT_NOMATCH" s || starts_with "CMR_ARITH_GUARD" s)
+    (fun () -> cmr_linear_cert_prove [loose] bad))
+;;
+
 Printf.printf "#   BRIDGE_CMUL_CERT_OK checks=%d failures=%d\n%!" !checks !failures;;
 if !failures <> 0 then exit 1;;

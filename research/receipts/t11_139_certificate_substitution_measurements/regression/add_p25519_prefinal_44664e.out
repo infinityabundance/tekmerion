@@ -1,0 +1,25 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_139_cert_substitution/gen/add_p25519.raw.answer mode=phase task=arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT accumulate=[3, 4, 7, 8, 10, 11, 12, 13] bytes=418489
+instrumented generated answer -> /mnt/1tb_kingston/Tekmerion/.bench/t11_139_cert_substitution/gen/add_p25519.answer
+assembled /mnt/1tb_kingston/Tekmerion/.bench/dropin/arm/proofs/bignum_add_p25519.ml (424974 bytes)
+STATEMENT_INJECT task=arm.bignum_add_p25519 proof=/mnt/1tb_kingston/Tekmerion/.bench/dropin/arm/proofs/bignum_add_p25519.ml cache=valid
+STATEMENT_OK task=arm.bignum_add_p25519 aconv=1 hyps=0 axioms=3
+LEVER liveness fired=1 skipped=0 reasons=none
+LEVER supersede fired=12 skipped=0 reasons=none
+LEVER frame fired=19 skipped=0 reasons=none
+LEVER aggregate cache fired=0 skipped=1 reasons=replaced-by-residue
+LEVER carry certificate fired=0 skipped=1 reasons=replaced-by-residue
+LEVER hoist fired=0 skipped=1 reasons=replaced-by-residue
+LEVER selector fold fired=0 skipped=1 reasons=not-used,no-event
+LEVER borrow fired=0 skipped=1 reasons=not-used,no-event
+LEVER modular-projection fired=1 skipped=0 reasons=none
+LEVER_REPORT_OK
+GEN_RUN add_p25519 rc=0 statement_rc=0 lever_rc=0
+STAMP_INF_BEFORE 67646907
+STAMP_INFERENCES 2316497
+STATEMENT_OK task=arm.bignum_add_p25519 aconv=1 hyps=0 axioms=3
+STATEMENT_AXIOM exists f. ONE_ONE f /\ ~ONTO f
+STATEMENT_AXIOM forall P x. P x ==> P ((@) P)
+STATEMENT_AXIOM forall t. (\x. t x) = t
+STATEMENT_CHECK_COMPLETE task=arm.bignum_add_p25519
+Running time: 25.000000 sec, Start unixtime: 1798486220.000000, End unixtime: 1798486245.000000

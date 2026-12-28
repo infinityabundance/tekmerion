@@ -1,0 +1,8 @@
+callsites_actual=516
+class_A=382
+class_B=134
+class_C=0
+frozen_A=306
+frozen_B=134
+nonfrozen_A=76
+nonfrozen_B=0

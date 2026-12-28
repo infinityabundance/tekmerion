@@ -87,6 +87,6 @@ let BRIDGE_ORACLE_TAC : tactic =
       match slim_closed with
       | Some closed -> ACCEPT_TAC closed (asl,w)
       | None ->
-      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in
+      let th = blc_prove_imps "bridge_oracle_full" ants w' in
       bridge_slice_note "ORACLE close ok";
       ACCEPT_TAC closed (asl,w);;

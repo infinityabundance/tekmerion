@@ -1,0 +1,50 @@
+ M research/axis-a/arm-registry-coverage.json
+ M research/axis-a/clean-provenance-status.json
+ M research/axis-a/clean-provenance-status.md
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/coverage-frontier.json
+ M research/axis-a/coverage-frontier.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/marginal-cost.json
+ M research/axis-a/marginal-cost.md
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/axis-a/self-containment-pending-repair-plan.json
+ M research/axis-a/self-containment-pending-repair.json
+ M research/axis-a/self-containment-pending-repair.md
+ M research/doctrine-progress.json
+ M research/doctrine-progress.md
+ M research/fixture-refresh-manifest.json
+ M research/receipts/t11_118_20_preregistration.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_131_6a/arm_registry_coverage/expected.json
+ M tests/fixtures/t11_131_7d/current_evidence/expected_audit.json
+ M tests/fixtures/t11_131_7d/current_evidence/out.stdout
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.json
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+ M tests/t11_131_6a_corpus_sealed_tools.rs
+ M tests/xcii263_generic_strict.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_certificate_substitution_measurements/finalize/
+?? research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+?? research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz

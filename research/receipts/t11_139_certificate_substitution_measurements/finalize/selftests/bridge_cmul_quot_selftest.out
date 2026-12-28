@@ -1,0 +1,9 @@
+=== free -g before bridge_cmul_quot_selftest
+               total        used        free      shared  buff/cache   available
+Mem:             125          29          73           0          23          95
+Swap:            125          12         112
+=== command: tools/cap.sh --timeout 600 16G -- bash tests/bridge_cmul_quot_selftest.sh
+cap.sh: preflight memory available_gb=95 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=170 failures=0)
+cap.sh: group=2825467 rc=0 sampled_group_peak_rss_kb=262436 max_process_vmhwm_kb=239216 elapsed_s=65.873
+RC=0

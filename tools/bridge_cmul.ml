@@ -2690,7 +2690,7 @@ let cmr_forced_eqs tbl atoms =
     match lo,hi with
     | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
         let goal = mk_eq(a, bridge_int_lit lv) in
-        let th = prove(bridge_mk_imps [lth; hth] goal, INT_ARITH_TAC) in
+        let th = cmr_linear_cert_prove [lth; hth] goal in
         let eqth = List.fold_left (fun acc h -> MP acc h) th [lth; hth] in
         Some(a,lv,eqth)
     | _ -> None) atoms;;
@@ -4587,7 +4587,7 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         | None -> failwith "CMR_REAL: converted goal is not linear" in
       let weights = cmr_solve_linear goal_form row_forms in
       let combined = cmr_combine_theorems rows_plus weights in
-      let imp = try prove(bridge_mk_imps [combined] want_int_tm, INT_ARITH_TAC)
+      let imp = try cmr_linear_cert_prove [combined] want_int_tm
         with _ -> failwith "CMR_REAL: linear certificate did not bridge to goal" in
       let want_int_th = MP imp combined in
       let want_num_eq_th = EQ_MP (SYM th_conv) want_int_th in

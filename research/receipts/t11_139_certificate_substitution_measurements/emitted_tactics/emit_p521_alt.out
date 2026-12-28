@@ -1,0 +1,7 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=15 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod-x86 limbs=9 last=79
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=384
+wrote research/receipts/t11_139_certificate_substitution_measurements/emitted_tactics/cmul_p521_alt.tactic mode=answer task=x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT entry=6 last=79 neg=false accumulate=[3, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29, 30, 32, 34, 35, 37, 38, 41, 42, 44, 45, 56, 58, 60, 61, 63, 65, 67, 69, 71, 73, 75, 77] bytes=586509
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=55172 max_process_vmhwm_kb=57084 elapsed_s=0.235

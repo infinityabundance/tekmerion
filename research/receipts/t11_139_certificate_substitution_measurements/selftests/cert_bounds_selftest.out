@@ -1,0 +1,48 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+rules: (1) x<q => x<=ceil(q)-1  (2) x<=q => x<=floor(q)
+       (3) x>q => x>=floor(q)+1  (4) x>=q => x>=ceil(q)
+       (5) strict/non-strict tightening under a rational multiplier
+OK k=0 emits no bound
+OK rule 4: 2x+1 >= 0  -> x >= 0
+OK rule 4: 2x-1 >= 0  -> x >= 1
+OK rule 3: 2x+1 > 0   -> x >= 0
+OK rule 3: 2x-1 > 0   -> x >= 1
+OK rule 2: -2x+1 >= 0 -> x <= 0
+OK rule 2: -2x-1 >= 0 -> x <= -1
+OK rule 1: -2x+1 > 0  -> x <= 0
+OK rule 1: -2x-1 > 0  -> x <= -1
+  bound_core: no counterexample
+bound_core grid: k in [-4,4]\{0} x c in [-8,8] x strict: cases=272 failures=0
+OK bound_core is the exact integer endpoint on the whole grid
+join grid: 17 x 17 pairs=289 lower_failures=0 upper_failures=0
+OK join_lo is the max of lower constraints
+OK join_hi is the min of upper constraints
+OK cert_add keeps the tighter (max) lower bound
+OK cert_add keeps the tighter (min) upper bound
+negative control (legacy join_lo): pairs the semantics rejects=224
+OK the harness rejects the pre-fix join_lo
+OK hi: x < 1/2   -> x <= 0
+OK hi: x <= 1/2  -> x <= 0
+OK hi: x < -1/2  -> x <= -1
+OK hi: x <= -1/2 -> x <= -1
+OK hi: x < 3/2   -> x <= 1
+OK hi: x <= 3/2  -> x <= 1
+OK hi: x < -3/2  -> x <= -2
+OK hi: x <= -3/2 -> x <= -2
+case x<1/2: inner bound=1/2, legacy(v-1)=-1/2, true max=0
+OK the legacy (v-1) candidate for x<1/2 is unsound
+rational form y+1/2, y<1/2: shipped=1 over-rounded=0 true_sup=1/2
+OK a rational-valued form is not over-rounded
+OK over-rounding a rational-valued form is unsound
+OK lo: 2x+1 > 0   -> x >= 0
+OK lo: 2x+1 >= 0  -> x >= 0
+OK lo: 2x+3 > 0   -> x >= -1
+OK lo: 2x+3 >= 0  -> x >= -1
+OK lo: 2x-1 > 0   -> x >= 1
+OK lo: 2x-1 >= 0  -> x >= 1
+OK base: sum of upper bounds is 3+5=8
+OK base: negative coefficient swaps the endpoint (-2)*(-2)+3=7
+
+carry-cert bound checks: 34, failures: 0
+OK cert_bounds_selftest
+OK: cert_bounds_selftest

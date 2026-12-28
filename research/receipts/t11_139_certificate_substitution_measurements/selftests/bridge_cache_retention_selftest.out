@@ -1,0 +1,2 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+OK: bridge_cache_retention_selftest (#     BRIDGE_CACHE_RETENTION_OK checks=69 failures=0)

@@ -1,0 +1,26 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+case: 0 <= x <= 3, 0 <= y <= 4
+  shipped: lo=0 hi=7
+OK sum lower bound is 0
+OK sum upper bound is 7 (not the old join's 0)
+OK upper bound <= 7
+OK a missing lower endpoint makes the sum's lower endpoint unknown
+OK one unbounded summand is enough for the lower endpoint
+OK a missing upper endpoint makes the sum's upper endpoint unknown
+OK the known upper endpoints of both summands are still added
+exhaustive add: bound_pairs=4356 points=360000 failures=0
+  counterexamples: none
+OK every sampled sum lies in the computed interval
+OK computed endpoints are tight to within two grid steps
+exhaustive scale: cases=330 failures=0
+  counterexamples: none
+OK every sampled scaled value lies in the computed interval
+join rule: lower_failures=0 upper_failures=0
+OK join of lower bounds is max
+OK join of upper bounds is min
+negative control (legacy join rule): failures=185026
+  first counterexample: legacy-join: -3 + -3 = -6 not in [0, 0]
+OK the exhaustive test rejects the retired join-based rule
+
+OK interval_engine_selftest
+OK: interval_engine_selftest

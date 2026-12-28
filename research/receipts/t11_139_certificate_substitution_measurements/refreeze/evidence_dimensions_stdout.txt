@@ -1,0 +1,28 @@
+wrote research/receipts/t11_139_certificate_substitution_measurements/refreeze/generation_ed_new.csv
+wrote research/receipts/t11_139_certificate_substitution_measurements/refreeze/generation_keys_new.csv
+rows 286
+observation_denominator 253 admitted, 33 refused, of 286 (benchmark 253/286, extra 0/0)
+current_emission_rows 286
+policy_differences 241 rows 21 negative-preservation
+construction_records 14 invalid 0
+historically_accepted: yes=279 no=7 unknown=0
+valid_proof: yes=286 no=0 unknown=0
+currently_reproducible: yes=0 no=46 unknown=240
+dependency_closed: yes=286 no=0 unknown=0
+artifact_bound: yes=286 no=0 unknown=0
+independently_constructed: yes=0 no=58 unknown=228
+statement_bound: yes=286 no=0 unknown=0
+revoked: yes=0 no=286 unknown=0
+currently_admissible: yes=272 no=14 unknown=0
+evidence_key: available=0 unavailable=286
+proof_key: available=0 unavailable=286
+construction_key: available=0 unavailable=286
+observation_key: available=0 unavailable=286
+collection_key: unknown reason=unavailable-observation-key n=286 type=ordered-log
+evidence_key_admitted 0 refused 286
+inventory_policy undeclared
+statement_unknown 0: -
+certificate_unavailable 46 transplanted 44 sets_equal=False subset_of_transplanted=False
+bound_observations: used=0 unavailable=0 current_artifact_superseded=0
+freeze_authenticity: yes
+bindings: statement=286/286 executable=286/286 certificate=240/286 semantics=0/286 dependencies=286/286 target_manifest=286/286 kernel=0/286 engine=0/286 configuration=0/286 ledger=286/286 observation=286/286 transcript=7/286 verdict=286/286

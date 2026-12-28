@@ -1,0 +1,15 @@
+      4 ARITH
+     11 ARITH_RULE
+     75 ARITH_TAC
+    209 ASM_ARITH_TAC
+     36 ASM_INT_ARITH_TAC
+     17 ASM_MESON_TAC
+     12 ASM_REAL_ARITH_TAC
+      1 CSAT_TAC
+     15 INT_ARITH
+     13 INT_ARITH_TAC
+      5 MESON_TAC
+      6 prove (
+    107 prove(
+      1 REAL_ARITH
+      4 REAL_ARITH_TAC

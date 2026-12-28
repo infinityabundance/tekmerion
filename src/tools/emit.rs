@@ -6196,8 +6196,8 @@ const BRIDGE_EDITS: &[MarkerEdit] = &[
         marked: "      match slim_closed with\n      | Some closed ->\n          csat_mark_at \"bridge:close-exit\";\n          ACCEPT_TAC closed (asl,w)",
     },
     MarkerEdit {
-        plain: "      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in",
-        marked: "      csat_mark_at \"bridge:pre-close\";\n      let th = prove(bridge_mk_imps ants w', INT_ARITH_TAC) in",
+        plain: "      let th = blc_prove_imps \"bridge_oracle_full\" ants w' in",
+        marked: "      csat_mark_at \"bridge:pre-close\";\n      let th = blc_prove_imps \"bridge_oracle_full\" ants w' in",
     },
     MarkerEdit {
         plain: "      bridge_slice_note \"ORACLE close ok\";\n      ACCEPT_TAC closed (asl,w)",
@@ -38276,7 +38276,9 @@ pub fn x86_forward_mont_accumulate(
 pub fn forward_mont_equation_mnemonics(arch: &str) -> &'static [&'static str] {
     match arch {
         "x86" => &["mul", "mulx", "add", "adc", "adcx", "adox", "sub", "sbb"],
-        _ => &["mul", "umulh", "adds", "adcs", "adc", "subs", "sbcs", "add", "sub"],
+        _ => &[
+            "mul", "umulh", "adds", "adcs", "adc", "subs", "sbcs", "add", "sub",
+        ],
     }
 }
 
@@ -38303,7 +38305,12 @@ pub fn check_forward_mont_equations(
             if step.operands.is_empty() {
                 format!("s{} {}", step.index, step.mnemonic)
             } else {
-                format!("s{} {} {}", step.index, step.mnemonic, step.operands.join(","))
+                format!(
+                    "s{} {} {}",
+                    step.index,
+                    step.mnemonic,
+                    step.operands.join(",")
+                )
             }
         })
         .collect();
@@ -42355,7 +42362,10 @@ mod backend_tests {
         assert!(err.contains("s6 mulx"), "{err}");
         assert!(err.contains("s7 adcx"), "{err}");
         assert!(err.contains("s8 adox"), "{err}");
-        assert!(!err.contains("shld"), "shifts do not produce equations: {err}");
+        assert!(
+            !err.contains("shld"),
+            "shifts do not produce equations: {err}"
+        );
         assert!(check_forward_mont_equations("x86", &x86, &[1, 2, 3, 4, 5, 6, 7, 8], 10).is_ok());
         // A step outside the simulated span is not required.
         assert!(check_forward_mont_equations("x86", &x86, &[1, 2, 3, 4, 5, 6, 7], 7).is_ok());

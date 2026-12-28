@@ -1,0 +1,9 @@
+=== free -g before bridge_fwd_cert_selftest
+               total        used        free      shared  buff/cache   available
+Mem:             125          30          72           0          23          94
+Swap:            125          12         112
+=== command: tools/cap.sh --timeout 600 16G -- bash tests/bridge_fwd_cert_selftest.sh
+cap.sh: preflight memory available_gb=94 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=445 failures=0)
+cap.sh: group=2836445 rc=0 sampled_group_peak_rss_kb=277944 max_process_vmhwm_kb=319452 elapsed_s=73.240
+RC=0

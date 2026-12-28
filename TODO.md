@@ -1046,7 +1046,7 @@ Owner 2026-12-25: withdraw earlier prereg unspent; leave `x86.bignum_tomont_p384
 
 - [ ] **T11.139.21 (P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves everything the previous engine did plus something new. *Acceptance:* measurements + receipt.
 - [ ] **T11.139.22 (P1) Semantic coverage and capability metrics.** Report autonomous construction, checked outcomes, semantic coverage (instructions→relationships, `FWD_MISSING_EQUATION`), residual independent atoms and computational expenditure per routine. *Acceptance:* tool/report + receipt.
-- [ ] **T11.139.29 (P1) Domain-specific certificate substitution.** Audit expensive general-purpose `INT_ARITH_TAC`/search callsites in bridges; replace where exact rational/integer/modular certificates exist (Farkas rational + integer modular/divisibility where needed); reuse existing certificate calculus; tests/transfer. *Acceptance:* code/tests + receipt.
+
 
 
 

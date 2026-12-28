@@ -1,0 +1,80 @@
+=== anchors
+535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68  research/sealed/frozen.json
+=== freeze verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+=== frozen_artifact verify
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+=== free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          44          54           1          26          81
+Swap:            125          24         100
+=== status
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/axis-a/arm-registry-coverage.json
+ M research/axis-a/clean-provenance-status.json
+ M research/axis-a/clean-provenance-status.md
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/coverage-frontier.json
+ M research/axis-a/coverage-frontier.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/marginal-cost.json
+ M research/axis-a/marginal-cost.md
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/axis-a/self-containment-pending-repair-plan.json
+ M research/axis-a/self-containment-pending-repair.json
+ M research/axis-a/self-containment-pending-repair.md
+ M research/doctrine-progress.json
+ M research/doctrine-progress.md
+ M research/fixture-refresh-manifest.json
+ M research/receipts/t11_118_20_preregistration.json
+ M research/receipts/t11_139_certificate_substitution.md
+ M research/todo-archive/T11.139.md
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_131_6a/arm_registry_coverage/expected.json
+ M tests/fixtures/t11_131_7d/current_evidence/expected_audit.json
+ M tests/fixtures/t11_131_7d/current_evidence/out.stdout
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.json
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+ M tests/t11_131_6a_corpus_sealed_tools.rs
+ M tests/xcii263_generic_strict.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0050-certificate-substitution-and-refreeze.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_certificate_substitution_measurements/finalize/
+?? research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+?? research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+=== doc hashes
+7a549dff32bd0743633de34c3ec41a6e17e8e24f1fc9a1494f03df057b3e3859  TODO.md
+831a153612a62f2a0262713819f089abb04f688fd315bb0284a572511223108f  README.md
+3d5582302b7bb121a5d844f4042830a2b0d75f6b580c049eda05e78758e3aba6  CHANGELOG.md
+ff28d3de647b01e5b4ed2eefa88abeac1d279260834b67d1320928b0c7b94ee3  research/decisions/0050-certificate-substitution-and-refreeze.md
+b04034b781e578c17795b66dbef00bd9c396347560892d973bccf0474286d42d  research/receipts/t11_139_certificate_substitution.md
+96618 TODO.md
+192861 README.md
+298764 CHANGELOG.md
+7922 research/decisions/0050-certificate-substitution-and-refreeze.md
+28315 research/receipts/t11_139_certificate_substitution.md
