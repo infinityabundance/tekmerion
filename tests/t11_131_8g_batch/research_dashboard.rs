@@ -15,7 +15,7 @@ use tekmerion::tools::research_dashboard as rd;
 
 use crate::support::*;
 
-const COPY_FILES: [&str; 36] = [
+const COPY_FILES: [&str; 40] = [
     "research/axis-a/coverage-summary.json",
     "research/axis-a/coverage.csv",
     "research/axis-a/answer-self-containment.json",
@@ -34,6 +34,7 @@ const COPY_FILES: [&str; 36] = [
     "research/sealed/reserve2/preregistration.json",
     "research/sealed/reserve3/preregistration.json",
     "research/sealed/reserve3/attempt2/preregistration.json",
+    "research/sealed/x86_bignum_tomont_p384/preregistration_t11_139_superseding_stopping_rule_finalised.json",
     "research/axis-a/bridge-dependencies.json",
     "research/axis-a/construction-records/hand-choices.csv",
     "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
@@ -47,6 +48,9 @@ const COPY_FILES: [&str; 36] = [
     "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/schema.json",
     "TODO.md",
     "research/DASHBOARD.md",

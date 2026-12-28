@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+cap.sh: group=772848 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028

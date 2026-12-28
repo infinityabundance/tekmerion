@@ -1,0 +1,9 @@
+template_provenance: refreshed evidence digest in arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence research/sealed/frozen.json sha256=1a38675426b564b6402170c0076e5907f5530026c50d450011a96ae87e3615f6
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=7

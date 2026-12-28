@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 117,
-    "archive": 1617,
+    "active": 116,
+    "archive": 1618,
     "blocked": 100,
-    "done": 1617,
+    "done": 1618,
     "in_progress": 222,
-    "open": 2072,
+    "open": 2071,
     "open_backlog": 1955,
-    "todo": 1750,
+    "todo": 1749,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14223,16 +14223,21 @@
       "title": "(P1) Quotient-inference transfer on frozen engine.** Run `x86.bignum_cmul_p384_alt` and `x86.bignum_cmul_p521_alt` once each on freeze `4d3458d8`, no edits; report verdict or re..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.35",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_official_eval/",
+        "research/receipts/t11_139_admission35.md",
+        "research/receipts/t11_139_admission35_measurements/",
+        "research/decisions/0046-refreeze-after-admission-to-286.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1, post-evaluation) Additional admission to 286/898.** Sanctioned transactional admission of `x86.bignum_tomont_p256_alt`, `x86.bignum_cmul_p256`, `x86.bignum_cmul_p256_alt` a..."
     },
     {

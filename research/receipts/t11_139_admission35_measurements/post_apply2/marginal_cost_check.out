@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=83 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+marginal_cost: accepted=286/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=281 construction_records=14
+marginal_cost: check=ok json=research/axis-a/marginal-cost.json md=research/axis-a/marginal-cost.md
+cap.sh: group=723852 rc=0 sampled_group_peak_rss_kb=76008 max_process_vmhwm_kb=53924 elapsed_s=14.577

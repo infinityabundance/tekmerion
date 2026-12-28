@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=86 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+sealed_report: populations=2 targets=47 emitted=0 refused=47 crashed=0 expectation_correct=0
+sealed_report: generated_from=485980e4872349edf0ab13377f5bf8eab0cff79ade6145fc9a7204d429ae84cd
+sealed_report: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-report.json
+sealed_report: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/sealed-report.md
+cap.sh: group=683943 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027

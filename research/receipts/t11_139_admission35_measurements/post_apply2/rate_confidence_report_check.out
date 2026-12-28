@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=82 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+rate_confidence_report: check=ok rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md
+cap.sh: group=993464 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027

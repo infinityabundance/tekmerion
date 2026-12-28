@@ -1,1 +1,1 @@
-self_containment_replay: OK accepted=283 self_contained=250 unbound=33 replay_verified=11 evidence_derived=272 unrun=0 overall_pass=250 overall_fail=33
+self_containment_replay: OK accepted=286 self_contained=253 unbound=33 replay_verified=11 evidence_derived=275 unrun=0 overall_pass=253 overall_fail=33

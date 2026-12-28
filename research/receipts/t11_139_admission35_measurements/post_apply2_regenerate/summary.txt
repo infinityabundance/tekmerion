@@ -1,0 +1,131 @@
+# T11.139.35 post_apply2_regenerate — regeneration after refreeze/README/TODO/CHANGELOG provenance edits
+
+Working tree only. No commit, no push, no branch. No Python used.
+All outputs saved under research/receipts/t11_139_admission35_measurements/post_apply2_regenerate/.
+Heavy commands ran one at a time through tools/cap_cargo.sh (16G cap); `free -g` recorded
+initial available=79 GiB and before both full-suite runs available=79 GiB (>= 48 GiB).
+
+## 1. Native regeneration chain (dependency order; outputs saved)
+
+- `target/debug/clean_provenance_status --root . --write`
+  `clean_provenance_status: wrote ... official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9`
+- `target/debug/math_dependency_metrics --root . --write`
+  `math_dependency_metrics: wrote ... L_math=3.530864`
+- `target/debug/pending_repair_ledger --root . --write`
+  `pending_repair_ledger: wrote ... pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=286/898`
+- `target/debug/self_containment_repair --root . --write`
+  `self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33`
+- `target/debug/research_dashboard --root .`
+  `research_dashboard: wrote research/DASHBOARD.md, research/dashboard.json, updated research/CLAIMS.md metrics block; accepted=286/898 unsupported=612`
+- `target/debug/doctrine_progress --root .`
+  `doctrine_progress: wrote research/doctrine-progress.json, research/doctrine-progress.md; accepted=286/898 unsupported=612 strict_self_contained=253 pending_repair=33`
+- `target/debug/coverage_frontier --root .`
+  `coverage_frontier: wrote research/axis-a/coverage-frontier.json/.md, capability-dependency-graph.json, capability-portfolio.json; total=898 accepted=286 unsupported=612 classified=612 capabilities=9`
+- `target/debug/coverage_frontier_metamorphic --root . --write`
+  `coverage_frontier_metamorphic: wrote .../coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True`
+- `target/debug/rate_confidence_report --write`
+  `rate_confidence_report: wrote rates=28 not_converted=9`
+- `target/debug/answer_self_containment --root . --write`
+  `answer_self_containment: wrote ... accepted=286 self_contained=253 unbound_rows=33 distinct_unbound=12`
+- `target/debug/lifecycle_perf_receipt --root .`
+  `lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10`
+- `target/debug/performance_ambitions_report --root .`
+  `performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes), ...md (45402 bytes)`
+- `target/debug/t11_128 doctrine-laws --root . --write-baseline research/doctrine-laws-todo-baseline.json`
+  `doctrine_laws: wrote baseline research/doctrine-laws-todo-baseline.json (item_count=116)`
+- `target/debug/todo_index --root .`
+  `todo_index: wrote research/todo-index.json (2176760 B) and research/todo-index.md (1307242 B); total=3689 open=2071 done=1618 active=116 open_backlog=1955 archive=1618`
+- `target/debug/port_inventory --root . --write` / `port_acceptance --root . --write` / `port_parity --root . --write`
+  `PORT_INVENTORY_WRITE_OK files=322` / `PORT_ACCEPTANCE_WRITE_OK rows=322 ported=29 retired=293 pending=0` / `PORT_PARITY_WRITE_OK rows=322 byte_identical=58`
+- `target/debug/research_scheduler --write-derived-aggregates`
+  `schedule: wrote derived aggregates research/axis-a/coverage-by-op.csv and research/axis-a/coverage-by-family.csv`
+- `target/debug/arm_registry_coverage`
+  `arm_registry_recognised 307/463`; wrote research/axis-a/arm-registry-coverage.json/.md
+
+## 2. evidence_dimensions historical-audit + fixture refresh
+
+- `target/debug/evidence_dimensions --historical-audit --out .bench/t11_131_2b/ed.py.csv --evidence-keys-out .bench/t11_131_2b/keys.py.csv`
+  stdout identical to tests/fixtures/t11_131_2b/generation_stdout.txt; generation_keys.csv identical;
+  generation_ed.csv differed only in the 7 construction-record evidence digests moved by the
+  decision 0046 frozen.json refreeze + template_provenance --refresh-evidence (exact row digests:
+  x86/arm bignum_montsqr_p256_alt, x86 bignum_cmul_p256/_alt, x86 bignum_montsqr_p256_alt,
+  x86 bignum_tomont_p256/_alt/_p384_alt).
+- `target/debug/memory_ledger build ... --out-json .../ledger.expected.json --out-md .../ledger.expected.md`
+  (fixture measurement inputs): build=ok bytes=58290 sha256=2f63c10fac70031ab763051181bda28618f04cc5b19fcaac66b929948572c6ca;
+  check=ok; adjudicate=ok; only diff vs old fixture was the embedded
+  research/axis-a/lifecycle-perf-receipt.json digest 37498dd2... -> 0566a656....
+- `target/debug/performance_ambitions_report --root . --out-json ... --out-md ...`
+  refreshed fixture out.json (sha256 bbbdf7e83c66550d4556ec2ee7066dc0951d3848c337d5cd6ee343b6a9081c5a)
+  and out.md after TODO.md/lifecycle-perf-receipt provenance moved.
+- Updated source snapshots under tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv and
+  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/{memory_ledger,performance_ambitions_report}/*,
+  and updated research/fixture-refresh-manifest.json written reasons (mentions decision 0046
+  refreeze, T11.139.35 TODO/README/CHANGELOG provenance changes, and required 246e1c006ed7... commit
+  on the original-five entries). Then:
+  - `target/debug/fixture_refresh --root . --apply` (1st) -> `applied entries=12 updated=3 unchanged=9`
+  - `target/debug/fixture_refresh --root . --apply` (2nd) -> `applied entries=12 updated=5 unchanged=7`
+  - `target/debug/fixture_refresh --root . --check` -> `fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json`
+- `target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/{dev_real_p384,dev_real_p384_memprof,tomont_p384_full,tomont_p384_trace_23g,tomont_p384_trace_4g}.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md --root .`
+  `memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=436a834e382813e8ee49f859272963822a1b82cdd541944bcc62550e5b8b0e9b`
+  `adjudicate=ok ledger_sha256=436a834e... workloads=5`; `validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=5`.
+
+## 3. Native checks — final state (all rc=0)
+
+clean_provenance_status, math_dependency_metrics, pending_repair_ledger, self_containment_repair,
+research_dashboard, doctrine_progress, coverage_frontier, coverage_frontier_metamorphic,
+rate_confidence_report, answer_self_containment, lifecycle_perf_receipt, performance_ambitions_report,
+marginal_cost, priority_order_ledger, port_inventory, port_acceptance, port_parity, todo_index,
+t11_128 doctrine-laws, current_evidence, ots_status, self_containment_replay,
+self_containment_status, fixture_refresh — all OK (saved as final_check_*.out).
+`template_provenance --root . --check` remains rc=1 with the pre-existing fail-closed census drift
+(`CENSUS ERROR current-emission.csv emitter_source_sha256 is stale: recorded=[...] current=493ba6e6...`),
+not a cargo test and not hand-edited.
+
+## 4. Tests — previously failing targets (all pass)
+
+Each run: tools/cap_cargo.sh --timeout 1800 16G -- cargo test --offline --test <name> (saved output).
+- t11_120_math_dependency_metrics: `test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s`
+- t11_128_doctrine_laws: `test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s`
+- t11_131_2b_evidence_dimensions: `test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s`
+- t11_131_3_measurement_tools: first run failed `memory_ledger_parity` (stale memory-ledger fixture);
+  refreshed natively (section 2); rerun `test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.06s`
+- t11_131_5_governance_tools: `test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s`
+- t11_131_8a_python_test_batch: `test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.90s`
+- t11_131_8c_python_test_batch: `test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.11s`
+- t11_131_8d_python_test_batch: `test result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.46s`
+- t11_131_8e_python_test_batch: `test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.93s`
+- t11_131_8g_python_test_batch: `test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 126.99s`
+- t11_131_9_port_parity: `test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s`
+- t11_132_4_port_acceptance: `test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s`
+- t11_131_8f_python_test_batch: first full-suite run failed
+  `memory_ledger::committed_ledger_if_present_is_fresh_and_valid` (committed mathematical-memory-ledger
+  embedded pre-regeneration lifecycle-perf-receipt digest); regenerated natively (section 2);
+  rerun `test result: ok. 236 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.91s`
+
+## 5. Full suite (final state)
+
+Command: tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline --no-fail-fast
+File: full_cargo_test_no_fail_fast_final3.out
+- `test result:` lines = 570 (570 ok, 0 FAILED)
+- summary: `targets_with_test_result=570 passed=4725 failed=0 ignored=9 measured=0`
+- cap: `cap.sh: group=2183447 rc=0 sampled_group_peak_rss_kb=1521480 max_process_vmhwm_kb=1438012 elapsed_s=1034.468`
+First full-suite run (1 failure) preserved as full_cargo_test_no_fail_fast_final3_attempt1.out.
+
+## 6. Tree integrity
+
+- `sha256sum research/sealed/frozen.json` = 1a38675426b564b6402170c0076e5907f5530026c50d450011a96ae87e3615f6 (unchanged from task start).
+- `git diff --name-only` shows these orchestrator changes that were PRE-EXISTING before this task
+  (not modified by this run): README.md, CHANGELOG.md, TODO.md, research/todo-archive/T11.139.md,
+  research/sealed/frozen.json, research/sealed/ots-snapshots/manifest.json,
+  research/receipts/t11_118_18-entrypoint-rehearsal.json, 7 construction records under
+  research/axis-a/construction-records/, tests/fixtures/t11_131_7h/{xcii703.json,cli_refusals.json},
+  tests/t11_136_4_ots_snapshots.rs; plus untracked decision 0046.
+- No accidental changes by this run under research/sealed/**, tools/bridge*.ml,
+  research/axis-a/coverage.csv, coverage-summary.json, admission ledgers, protected query,
+  TODO.md, README.md, CHANGELOG.md, decisions, or historical receipts.
+- All tracked changed files: 198, each with a one-line reason in changed_files.txt.
+- All saved outputs under this receipt directory are <= 560,591 B (< 8 MiB).
+  Two pre-existing untracked files exceed 8 MiB and were not touched:
+  research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out (23,464,815 B) and
+  research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast_final2.out
+  (27,091,891 B, orchestrator's pre-existing run).

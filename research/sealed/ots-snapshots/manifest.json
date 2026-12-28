@@ -15,13 +15,13 @@
       "source_commit_subject": "T11.102.11: refuse an absent reserve manifest in eval modes",
       "source_path_at_commit": "research/axis-a/sealed-reserve.json",
       "current_target": "research/axis-a/sealed-reserve.json",
-      "current_target_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "current_target_sha256": "8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3",
       "current_target_matches_anchor": false,
       "matching_unchanged_archive": "research/axis-a/sealed-reserve-v1.json",
       "matching_unchanged_archive_sha256": "21a43ca7e431bc27a5ab4499d23bec6754bff626b21369b52e3bb0376f4ede61",
       "is_preregistration": false,
       "historical_role": "Initial 40-task sealed reserve manifest (T11.101.3 seed), not a preregistration. The same bytes were archived byte-identically as research/axis-a/sealed-reserve-v1.json, which carries its own separately stamped anchor.",
-      "impact_on_sealed_claims": "The anchor attests the historical 40-task reserve at commit 04e4555b; the current active reserve has advanced through archived v1-v5 snapshots and recorded spends to 32 tasks. No sealed claim depends on the current active file matching this historical anchor. Preregistrations and runs are anchored separately and are unaffected; the later active reserve and spend changes were recorded in new separately stamped files, not by rewriting this anchor.",
+      "impact_on_sealed_claims": "The anchor attests the historical 40-task reserve at commit 04e4555b; the current active reserve has advanced through archived v1-v6 snapshots and recorded spends to 31 tasks. No sealed claim depends on the current active file matching this historical anchor. Preregistrations and runs are anchored separately and are unaffected; the later active reserve and spend changes were recorded in new separately stamped files, not by rewriting this anchor.",
       "later_changes_require_new_separately_stamped_file": true
     },
     {

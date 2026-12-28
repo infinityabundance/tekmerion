@@ -1,6 +1,6 @@
 {
   "allowlist_sha256": "fe7a25195d2c5cc79acec911d837c9b069b7c2f3d4ec5ef3e552fe27a127bbd5",
-  "coverage_sha256": "0a7a4c506206c2015ab8a86dc8538d0ae48606c73561ab839faf6294f154fc46",
+  "coverage_sha256": "6ddacf77bd775820ad2f33b1bf7b47455916b9aaa656d9d8214ca217b22c5c54",
   "rows": [
     {
       "answer_path": "answers/arm.t000.T000_CORRECT.answer",
@@ -2713,14 +2713,41 @@
       "task": "arm.t282.T282_CORRECT",
       "unbound_count": 0,
       "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t283.T283_CORRECT.answer",
+      "answer_sha256": "ed0b3fdf800c23be5f675e4a96b3b0fdcb9981e70deef33abe610edd6893cd95",
+      "query_path": "queries/arm.t283.T283_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t283.T283_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t284.T284_CORRECT.answer",
+      "answer_sha256": "17b6b007f00bf0147b5e30b0345fcf3af5992f8275508619893bf17c08f842d1",
+      "query_path": "queries/arm.t284.T284_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t284.T284_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t285.T285_CORRECT.answer",
+      "answer_sha256": "d7598581c1f8fbfe6e399f5d1882aca4ccc71e7f098b72ebd0dbc04a52756c32",
+      "query_path": "queries/arm.t285.T285_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t285.T285_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
     }
   ],
   "schema": "tekmerion.answer-self-containment.v1",
   "summary": {
-    "accepted_rows": 283,
+    "accepted_rows": 286,
     "distinct_unbound_identifiers": 5,
-    "scanned_rows": 283,
-    "self_contained_rows": 250,
+    "scanned_rows": 286,
+    "self_contained_rows": 253,
     "unbound_identifier_occurrences": 96,
     "unbound_names": {
       "unbound_1": {

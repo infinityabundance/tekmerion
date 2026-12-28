@@ -10,21 +10,26 @@
       "attempt": 2,
       "status": "spent",
       "target": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "attempt": 1,
+      "status": "spent",
+      "target": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
     }
   ],
   "counts": {
-    "currently_spent_total": 8,
-    "eligible_in_active_reserve": 4,
+    "currently_spent_total": 9,
+    "eligible_in_active_reserve": 3,
     "previously_v3_eligible": 5,
-    "previously_v3_eligible_now_v4_ineligible": 1,
-    "previously_v3_eligible_spent_excluded": 1,
-    "previously_v3_eligible_still_v4_eligible": 4,
+    "previously_v3_eligible_now_v4_ineligible": 2,
+    "previously_v3_eligible_spent_excluded": 2,
+    "previously_v3_eligible_still_v4_eligible": 3,
     "previously_v3_eligible_still_v4_witness_eligible": 5,
     "reserve_spent_this_operation": 0,
-    "spent_excluded": 1,
+    "spent_excluded": 2,
     "total": 33,
-    "v4_eligible": 4,
-    "v4_ineligible": 29,
+    "v4_eligible": 3,
+    "v4_ineligible": 30,
     "v4_witness_eligible": 5,
     "voided_but_restored": 0
   },
@@ -36,13 +41,13 @@
     "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
     "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT",
     "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
-    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
+    "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "eligible_in_active_reserve_ids_sorted": [
     "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
     "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
   ],
   "generated_by": "tools/reserve_populations.py",
   "generated_for": "T11.118.6 deterministic v4 eligibility re-derivation excluding currently spent ids and distinguishing active-reserve eligibility, spent exclusion and void-restored ids",
@@ -54,16 +59,17 @@
     "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "previously_v3_eligible_now_v4_ineligible_sorted": [
-    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "previously_v3_eligible_spent_excluded_sorted": [
-    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "previously_v3_eligible_still_v4_eligible_sorted": [
     "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
     "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
   ],
   "previously_v3_eligible_still_v4_witness_eligible_sorted": [
     "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
@@ -635,13 +641,13 @@
     },
     {
       "arch": "x86",
-      "currently_spent": false,
-      "eligibility_reason": "1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion",
-      "eligibility_state": "eligible_in_active_reserve",
-      "in_active_reserve": true,
+      "currently_spent": true,
+      "eligibility_reason": "excluded: currently spent (active spent ledger); witness rule: 1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion",
+      "eligibility_state": "spent_excluded",
+      "in_active_reserve": false,
       "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
       "query_shape_class": "forward_montgomery_conversion",
-      "spent_excluded": false,
+      "spent_excluded": true,
       "target_modulus_class": {
         "modulus_bits": 384,
         "modulus_symbol": "p_384",
@@ -661,7 +667,7 @@
       "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "v3_assigned_population": "A",
       "v3_eligible": true,
-      "v4_eligible": true,
+      "v4_eligible": false,
       "v4_matching_witnesses": [
         "x86.bignum_tomont_real_x86_p384.P_TOMONT_REAL_X86_P384_CORRECT"
       ],
@@ -1009,10 +1015,10 @@
   "schema": "tekmerion.reserve-v4-rederivation/v2",
   "sources": {
     "active_reserve": {
-      "file_sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+      "file_sha256": "8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3",
       "path": "research/axis-a/sealed-reserve.json",
-      "size": 32,
-      "task_list_sha256": "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42"
+      "size": 31,
+      "task_list_sha256": "1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197"
     },
     "classification": {
       "file_sha256": "f794402082d7676ddf8dce48d1809a2ed17345f4f759057018e1ec17a63d4b2a",
@@ -1025,12 +1031,12 @@
       "task_list_sha256": "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a"
     },
     "spent": {
-      "active_size": 32,
-      "attempt_count": 2,
-      "current_spent_count": 8,
-      "file_sha256": "bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9",
+      "active_size": 31,
+      "attempt_count": 3,
+      "current_spent_count": 9,
+      "file_sha256": "c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431",
       "path": "research/axis-a/sealed-reserve-spent.json",
-      "spent_count": 8,
+      "spent_count": 9,
       "voided_but_restored_count": 0,
       "voided_count": 1
     },
@@ -1057,13 +1063,13 @@
     "statement": "v4 eligibility re-derivation is report-only; no reserve id is spent."
   },
   "spent_excluded_ids_sorted": [
-    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
   ],
   "v4_eligible_ids_sorted": [
     "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
     "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-    "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
   ],
   "v4_witness_eligible_ids_sorted": [
     "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",

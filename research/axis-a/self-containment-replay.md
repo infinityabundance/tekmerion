@@ -5,35 +5,35 @@ object bytes, committed observations/refusals and real no-prefix sealed
 replays. No proof file is read.
 
 - schema: `tekmerion.self-containment-replay.v1`
-- coverage sha256: `0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea`
+- coverage sha256: `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c`
 - allowlist sha256: `567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2`
-- accepted rows: **283**
-- static scanner: self-contained **250**, unbound **33**, committed-report matches **283**
-- committed evidence: observation-pass **250**, refusal-fail **33**, invalid **0**, none **0**
-- real replay: replay-verified **11** (pass **8**, fail/unbound **3**, blocked **0**), evidence-derived **272**, unrun **0**
-- overall: pass **250**, fail **33**
+- accepted rows: **286**
+- static scanner: self-contained **253**, unbound **33**, committed-report matches **286**
+- committed evidence: observation-pass **253**, refusal-fail **33**, invalid **0**, none **0**
+- real replay: replay-verified **11** (pass **8**, fail/unbound **3**, blocked **0**), evidence-derived **275**, unrun **0**
+- overall: pass **253**, fail **33**
 
 ## Replay runs (real no-prefix sealed captures)
 
 | task | result | rc | elapsed s | cap | peak VmHWM kB | log sha256 |
 |---|---|---:|---:|---|---:|---|
-| `arm.bignum_add.BIGNUM_ADD_CORRECT` | pass | 0 | 36.769 | 3G | 198808 | `abcfd5adc2c80843369d543a4fa2587d9e7e47f4ffc188fbd2e29b1758a6ac78` |
-| `arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT` | pass | 0 | 117.321 | 3G | 1502296 | `b1f2b693c9ed9295ecf6e50f221055fa9500ccc116d17f1e1f27de3e03a7d159` |
-| `arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT` | unbound | 1 | 0.986 | 3G | 13228 | `914a036eb03488021a81248095306ff1da57116fcbddca0de9815b4749afde91` |
-| `arm.bignum_madd.BIGNUM_MADD_CORRECT` | pass | 0 | 40.799 | 3G | 206488 | `c525ba1e15212f965ccec140789d20925992c99dd7527646299e4d680376c3b9` |
-| `arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT` | pass | 0 | 33.179 | 3G | 175292 | `05869d016e94b7a503e47246e2d40fe2399b9a2f020c62f128a4408cfa8c0dd0` |
-| `arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT` | unbound | 1 | 0.996 | 3G | 13292 | `edf2e951d56089475544a4b62cc843fa36bcc2702926c4b980b7814f5f9a77e8` |
-| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | pass | 0 | 35.272 | 3G | 208776 | `e89855ba20e0720b0ca83bbf6b620f8dde973f3a6a0fcd23cf3ca47381bb0de8` |
-| `x86.bignum_add.BIGNUM_ADD_CORRECT` | pass | 0 | 60.915 | 3G | 311688 | `214c574f6ade75825d0b1bdd5e1950441ff658a23b4fce54353c34854ad4c09e` |
-| `x86.bignum_madd.BIGNUM_MADD_CORRECT` | pass | 0 | 127.905 | 3G | 477204 | `b508e7dd687d87b66fa044b9692598ab21c1c3d0946ca88a3f2faa980adc8458` |
-| `x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT` | unbound | 1 | 1.006 | 3G | 13164 | `f78a4f27a40e14f3f085b20ac80b676b3df28ec0f5229d904848f871c18395d2` |
-| `x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT` | pass | 0 | 115.866 | 3G | 312892 | `7b2b019c774ea52abaad599199b39f64de0861936b236a9e86de3072a19faa31` |
+| `arm.bignum_add.BIGNUM_ADD_CORRECT` | pass | 0 | 36.296 | 3G | 199568 | `6244fc40ded4a7fae5cea1e78cafaf5a86e7ba950e38ff0d6a6b30b9f736ab38` |
+| `arm.bignum_add_p521.BIGNUM_ADD_P521_CORRECT` | pass | 0 | 116.634 | 3G | 1495524 | `8700251caea97503f3e0225ce10da4c9025c2f4ab5a995bd9047a43d30aeb0ab` |
+| `arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT` | unbound | 1 | 0.372 | 3G | 13320 | `bf3974172562cc6f97b97ca970a43e22ecebaf601de1599bf096df2aae06abe9` |
+| `arm.bignum_madd.BIGNUM_MADD_CORRECT` | pass | 0 | 40.147 | 3G | 207744 | `e82baf6829a1cdfa339078d9f81e989520590b99e76df888cd165912375340ef` |
+| `arm.bignum_mod_n256_4.BIGNUM_MOD_N256_4_CORRECT` | pass | 0 | 32.384 | 3G | 176000 | `aa55cc9b2ceef87eda7e71a98e1561ac5a98c90b0baf8bd01352e7f48e77fbe3` |
+| `arm.bignum_montmul_p384_alt.BIGNUM_MONTMUL_P384_ALT_CORRECT` | unbound | 1 | 0.392 | 3G | 13252 | `272b126cc8e630df623db02f822c9ae807b3d1c7025b58f14cefd4f229747b13` |
+| `arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT` | pass | 0 | 34.558 | 3G | 208228 | `a9c2626a74e2baa9f139674c85bb763b91949975ce08b91b503dbf2f1de91333` |
+| `x86.bignum_add.BIGNUM_ADD_CORRECT` | pass | 0 | 60.056 | 3G | 311948 | `b53a10a3f5f488da44ef73ed9f4d37ca8f51ff2560756334c5e643c163736e54` |
+| `x86.bignum_madd.BIGNUM_MADD_CORRECT` | pass | 0 | 127.825 | 3G | 481868 | `ecf393f0751f6c156027c5aec9d0d74df3a731c88af60ff4ae4526ac0062d2ef` |
+| `x86.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT` | unbound | 1 | 0.402 | 3G | 13244 | `b87de363defd248c2a3b8ed61f3cf4507c7cd871cc15a1a80c3ba1b4899f4fd6` |
+| `x86.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT` | pass | 0 | 114.312 | 3G | 309648 | `4f38cb94545a0bfa959c4970e8e878acc55a064ca5535813f10254a7009e27f3` |
 
 ## Static self-containment results
 
 | status | rows |
 |---|---:|
-| self_contained | 250 |
+| self_contained | 253 |
 | unbound | 33 |
 
 ## Unbound / failing rows for repair or removal review (not deleted)
@@ -225,6 +225,8 @@ replays. No proof file is read.
 | `x86.bignum_cld.BIGNUM_CLD_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `19aff070f9da5732559169b906fbc3d51647847704bc4fde2a3c7e0fb109421c` | `56ca35c3a2a1a89aa2045eab5baa81bbfbe53c2e6ebde830918abf7f06b9f612` | `5b705a418170d3e9dd793902b4740956fd965499507323a0bc0c609eb8d10f24` |
 | `x86.bignum_clz.BIGNUM_CLZ_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `ce13ff90c53cd1d16881ea0ec641d7e6d67f6da0a45844184804d77d154def53` | `a710480e4be6f5677a5d46a1b780c59a5a853ed463e526ed526a1b1d26a3c823` | `5860f8559c1fdd2f1ba2948e6cccd1a9293f137c124e212e714f2ac8a1f3805b` |
 | `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `316f7887307e617925bfa98e84acb3b5c6be8609c6542568be73ec4390412ff4` | `662e3f9644b525584b03209822dc3aa395b8ef2c6bc943033cd4088a4a8c6ab8` | `88cf174aadafb4206da69ff1b3b83fcb0538da27d937f97ed5c0e7f45e8cd5f1` |
+| `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b` | `bf0975adffd9097a3eb3c1510dab49f397f0938151701101cf7a41c54cf9655b` | `b316e5eb453989728fe801bd267f38dc9bd46b1fb332173d83407bdb6a729ca3` |
+| `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55` | `8430a86d373d0c1685e43619459840a1f3b3e6bb00b0f0cb5f8aa6bb23d6afcf` | `b8ea891ec88908362f7b25a552a4ee75c7e592dd4c7768fd37c460d8b934a86d` |
 | `x86.bignum_copy.BIGNUM_COPY_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `1230615fb6636c78af0ccb3a274cd8d893fdd9bf19e636c6a5a0bd90f46ee285` | `61ffaa6b4a55e4cb8184d167ae91a873bb222b598ec040c72ccaa9f2d05a3e9c` | `243c518dc30973c32910b094c66d117ebe1cde512f9a78a660afa304680b043c` |
 | `x86.bignum_ctd.BIGNUM_CTD_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `239a24d2b8ffe3135e334cde57fb92a4d60c9db156f0515925d6cbddb7a4dc1a` | `901eef13759204c7c8155015ee7f6cba397ea2ed33ff8a9fbf506d3f91fd2edf` | `4e6329f459b2abd8ea7c47647cbbefb3463254da0025c340a26beb4ea6ac247c` |
 | `x86.bignum_ctz.BIGNUM_CTZ_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `7d419f7ecf36d7d16cb6ab92acb1eb9954649370535e5af60f1067794af404f3` | `2808e6e5b795ba4600ce83b0daafaf3ee2efc320afd12325060e3716b2e49d50` | `6db6cd31a63d8c1e9041c179e6a716741be948876a87036c658148d7a8ee4a09` |
@@ -343,6 +345,7 @@ replays. No proof file is read.
 | `x86.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `7309cba1362ea6b7cd4741a98a2b1999db35335e0d3bfd3357d95ce25ed08be1` | `c614fc5a85acd19ebfb6f42662e4eb299a43febba37c2d186300a9a64e9eb0a1` | `310b507815337b477aa581b0beb3f51f807b3632a202f05e132ee89468acdb89` |
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `a0346df50e893f2d15401846f26de295524f6b51cc42b0746290fcf4477500c9` | `ba579c2cb5c2d90516ddc8cc6fd54ac106cc9bf8cf7a642b2243aea929c155f2` | `55f2e1dd588f9d2a52f20f68c86851d9dfc95bbe4140b62e0eea2d29f01029d8` |
 | `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb` | `9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924` | `6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908` |
+| `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019` | `42cb5b87492b8bcb5ada896989f02ab8091bbf6b8f7b1ae6d24a294c137ad5b6` | `de30230399f3c54af33535b1ef418e012698f6b722116a9aa99f9eee78d6a453` |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131` | `becd71f2a7f068f7f81b01ac4e07db47d5c6777c1b69219bfee48d243f3c70a0` | `f4de5290857b7107186ac48c6a675e2dc68735b35ce1e51be1323dcbef228c2d` |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314` | `9ed20b18e25445adf7e15fb61a5f88da4de0f6e0adedfcf60312fe46c1e96fb7` | `a399a7a47b9e5b344cde6d236d5f43349bdca4584c68617022b7b450ed274e8a` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | self_contained | observation:pass | evidence-derived | pass | `5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c` | `7f2ed1d43a198b86343b6f788f6d1267c245cd28a24be9148dc3ac9cbab41bbe` | `d306e06f8d9213f5c09974d02ba270576ebebf4d78774f36090e9b98680887bd` |

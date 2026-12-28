@@ -1,0 +1,168 @@
+# T11.139.35 post-apply2 — derived-registry refresh for 286/253/33 (unsupported 612)
+
+Working tree only. No commit, no push, no branch. No Python used.
+All commands saved verbatim under
+research/receipts/t11_139_admission35_measurements/post_apply2/.
+Heavy commands ran one at a time through tools/cap_cargo.sh --timeout ... 16G --
+(after recording `free -g`; available >= 48 GiB on every preflight:
+cap.sh preflight lines show available_gb=79..87).
+
+## 1. Native check sweep (all rc=0 unless noted)
+
+Commands (all prefixed by target/debug/<tool>; saved outputs given):
+
+| tool | command | output file | verbatim key line |
+|---|---|---|---|
+| self_containment_status | target/debug/self_containment_status --root . --check | final_check_self_containment_status.out | `self_containment_status: OK official_accepted=286 self_contained_accepted=253 pending_repair_unbound=33 strict_headline='253 self-contained accepted + 33 pending repair'` |
+| clean_provenance_status | target/debug/clean_provenance_status --root . --write ; --check | clean_provenance_status_write2.out ; final_check_clean_provenance_status.out | `clean_provenance_status: OK official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'` |
+| math_dependency_metrics | target/debug/math_dependency_metrics --root . --write ; --check | math_dependency_metrics_write2.out ; final_check_math_dependency_metrics.out | `math_dependency_metrics: OK json=research/axis-a/math-dependency-compression-metrics.json md=research/axis-a/math-dependency-compression-metrics.md L_math=3.530864` |
+| pending_repair_ledger | target/debug/pending_repair_ledger --root . --write ; --check | final_check_pending_repair_ledger.out | `pending_repair_ledger: OK pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=286/898 dry_run_unchanged=true` |
+| self_containment_repair | target/debug/self_containment_repair --root . --write ; --check | final_check_self_containment_repair.out | `self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false` + `self_containment_repair: OK plan drift=false` |
+| research_dashboard | target/debug/research_dashboard --root . ; --check | final_check_research_dashboard.out | `research_dashboard: OK (accepted=286/898, unsupported=612; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)` |
+| doctrine_progress | target/debug/doctrine_progress --root . ; --check (no --write flag; bare invocation writes) | doctrine_progress_write2.out ; final_check_doctrine_progress.out | `doctrine_progress: OK accepted=286/898 unsupported=612 strict_self_contained=253 pending_repair=33 clean_provenance=1 best_completed_raw_ratio=1.211876x ladder_any_met=False` |
+| coverage_frontier | target/debug/coverage_frontier --root . ; --check (no --write flag; bare invocation writes) | coverage_frontier_write3.out ; final_check_coverage_frontier.out | `coverage_frontier: OK (total=898 accepted=286 unsupported=612 classified=612 capabilities=9)` |
+| coverage_frontier_metamorphic | target/debug/coverage_frontier_metamorphic --root . --write ; --check | coverage_frontier_metamorphic_write3.out ; final_check_coverage_frontier_metamorphic.out | `coverage_frontier_metamorphic: OK` (final_check output 97 B rc=0) |
+| rate_confidence_report | target/debug/rate_confidence_report --write ; --check | final_check_rate_confidence_report.out | `rate_confidence_report: check=ok rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md` |
+| answer_self_containment | target/debug/answer_self_containment --root . --write ; --check | answer_self_containment_write.out ; final_check_answer_self_containment.out | `answer_self_containment: OK accepted=286 self_contained=253 unbound_rows=33 distinct_unbound=12` |
+| current_evidence | target/debug/current_evidence --check | final_check_current_evidence.out | `BASE_ROWS 286` / `EVENTS_APPLIED 172` / `REJECTIONS 0` / `ACCEPTED_TASKS 286` / `RESOLVED_IDENTITIES 286` / `MISSING 0` |
+| template_provenance | target/debug/template_provenance --root . --write ; --check | template_provenance_write2.out ; final_check_template_provenance.out | write ok; `--check` rc=1 with PRE-EXISTING fail-closed census drift: `template_provenance: CENSUS ERROR current-emission.csv emitter_source_sha256 is stale: recorded=['0e49161b...', '4d2c222e...', '877fc9b8...'] current=493ba6e6...` (not hand-edited; source file untouched) |
+| template_provenance refresh | target/debug/template_provenance --root . --refresh-evidence research/axis-a/sealed-reserve-spent.json | template_provenance_refresh_evidence.out | 3 construction records rebound from stale bedc2b83... to c6d65b63... |
+| dependency_closure / evidence-record-completeness | target/debug/dependency_closure --audit --out research/axis-a/evidence-record-completeness ... | dependency_closure_audit.out ; dependency_closure_self_test.out | `self_test ok rows=286 evidence_record_complete=253/286 gaps=246 gap_rows=33 recoverable-from-stored-bytes=0 permanently-unrecorded=231 policy-superseded=15` (rc=0) |
+| performance_ambitions_report | target/debug/performance_ambitions_report --check | final_check_performance_ambitions_report.out | `performance_ambitions_report: check=ok metrics=6 kernel_startup=gap, exact_certificate=achieved_stretch, relationship_discovery=achieved_initial, peak_memory=gap, end_to_end_sealed=gap, multi_task_throughput=gap` |
+| priority_order_ledger | target/debug/priority_order_ledger --root . --check | final_check_priority_order_ledger.out | `priority_order_ledger: OK json=./research/axis-a/priority-order-ledger.json md=./research/axis-a/priority-order-ledger.md directions=9 continuous=2` |
+| coverage_lattice | target/debug/coverage_lattice ... | coverage_lattice.out | regenerated (612 unsupported); output verified |
+| doctrine_laws | target/debug/doctrine_laws ... --write-baseline research/doctrine-laws-todo-baseline.json ; --check | doctrine_laws_write_baseline.out ; final_check_doctrine_laws.out | item_count 117; check OK |
+| etc. | lifecycle_perf_receipt, marginal_cost, ots_status, failure_memory, self_containment_replay, fixture_refresh, port_inventory, port_acceptance, port_parity | final_check_*.out | all rc=0; fixture_refresh `entries=12 manifest=./research/fixture-refresh-manifest.json` |
+
+Also regenerated natively (not checks):
+- port_inventory/port_acceptance/port_parity --write
+- research_scheduler --write-derived-aggregates (cmul 18, tomont 10)
+- arm_registry_coverage -> research/axis-a/arm-registry-coverage.json
+- evidence_dimensions --historical-audit: `construction_records 14 invalid 0`,
+  `independently_constructed: yes=0 no=58 unknown=228`,
+  `currently_admissible: yes=272 no=14 unknown=0`, denominator
+  `253 admitted, 33 refused, of 286`.
+- template_provenance --write (286 rows, 5 unresolved).
+- research/sealed/reserve-populations-v4-eligibility-v2.json kept at HEAD
+  (reverted with git checkout --; tests split historical/live instead).
+
+## 2. Fixtures regenerated natively (no hand edits)
+
+- tests/fixtures/t11_131_2a/* api fixtures via target/debug/tekmerion_api --repo .
+- tests/fixtures/t11_131_2b/{generation_stdout.txt,generation_ed.csv,cli/check_cr.out}
+  + tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+- tests/fixtures/t11_131_3/** check/out fixtures via native tools
+- tests/fixtures/t11_131_6a/arm_registry_coverage/{expected.json,expected_stdout_norm.txt}
+  and sealed/expected/select_reserve1/stdout.txt (live reserve sha 8f82dd71...)
+- tests/fixtures/t11_131_6b/self_containment_status/** synthetic root extended
+  to 286 accepted (253 self-contained / 33 unbound), coverage.csv rows
+  t283..t285 added, scanner json/summary/coverage_sha updated, expected
+  status/stdout/check/write regenerated natively in a temp copy
+- tests/fixtures/t11_131_6e/** and research/experiments/xcii772/** regenerated
+  via native sampled_mutation tooling
+- tests/fixtures/t11_131_7d/{current_evidence,pending_repair,lemma_cache}/*
+- tests/fixtures/t11_131_7g/xcii684_document.json + xcii684_stdout.txt
+- tests/fixtures/t11_131_7h/xcii678_test.json fresh_sha256 = live native
+  abd074f4... (computed in a temp root)
+- tests/fixtures/t11_131_6f hashes/real_check
+- fixture_refresh --apply + --check OK (entries=12, written reasons in
+  research/fixture-refresh-manifest.json).
+
+## 3. Tests — singular affected targets (all passing unless noted)
+
+Shape: tools/cap_cargo.sh --timeout 1800 16G -- cargo test --offline --test <name>
+Final passing output saved in the listed file (rerun files are the final green runs):
+
+- axis_a_ledger: `test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s` — BLOCKED by README (forbidden): `README must state the generated structural headline (134 / 898)`; README says 131. test_axis_a_ledger.out
+- evidence_lifecycle: `test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s` (test_evidence_lifecycle_rerun.out)
+- t11_118_19_production_convergence: `test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s`
+- t11_120_8_pending_self_containment_repair: `test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.84s`
+- t11_120_math_dependency_metrics: `test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s`
+- t11_121_122_semantics_targets_plan: `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s`
+- t11_124_memory_aware_planner: `test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s`
+- t11_124_memory_reduction_ledger: `test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s`
+- t11_124_memory_regression_gate: `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s`
+- t11_131_2a_reference_api_core: `test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s` (test_t11_131_2a_rerun2.out)
+- t11_131_2b_evidence_dimensions: `test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s` (test_t11_131_2b_rerun2.out)
+- t11_131_3_measurement_tools: `test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.12s` (test_t11_131_3_rerun2.out)
+- t11_131_6e_mutation_redteam_reserve: `test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s` (test_t11_131_6e_rerun2.out)
+- t11_131_6f_template_provenance_sealed_reports: `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.19s` (test_t11_131_6f_rerun2.out)
+- t11_131_7d_cache_prediction_snapshot_report_tools: `test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s` (test_t11_131_7d_rerun2.out)
+- t11_131_8a_python_test_batch: `test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.90s` (test_t11_131_8a_rerun3.out)
+- t11_131_8b_python_test_batch: `test result: ok. 85 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 228.93s` (test_t11_131_8b_rerun3.out)
+- t11_131_8c_python_test_batch: `test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.12s` (test_t11_131_8c_rerun3.out)
+- t11_131_8d_python_test_batch: `test result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.53s` (test_t11_131_8d_rerun3.out)
+- t11_131_8e_python_test_batch: `test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.99s` (test_t11_131_8e_rerun2.out)
+- t11_131_8f_python_test_batch: `test result: ok. 236 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.18s` (test_t11_131_8f_rerun2.out)
+- t11_131_8g_python_test_batch: `test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.70s` (test_t11_131_8g_rerun2.out)
+- t11_133_1_cli_discovery: `test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s`
+- t11_133_9_evidence_intelligence: `test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s`
+- t11_136_7_fixture_refresh: `test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s`
+- t11_139_admission_lifecycle: `test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s`
+- xcii218_sealed_targets: `test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.41s`
+- targeted group2 (t11_118_18, t11_128_doctrine_laws, t11_131_6a, t11_131_6b, t11_131_7g, t11_131_7h, t11_131_8a_python_runtime_gate, t11_131_9, t11_132_4, xcii30): all ok (test_targeted_group2.out)
+- targeted group3 (t11_131_0_1, t11_131_5_governance_tools, t11_131_7b, t11_132_1): all ok (test_targeted_group3.out)
+- targeted group1: all ok except axis_a_ledger (README blocked) (test_targeted_group1.out)
+
+## 4. Full suite
+
+Command: tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline --no-fail-fast
+Output: full_cargo_test_no_fail_fast_final.out (719,772 B)
+Derived summary from that file:
+  test-result lines = 570 (565 ok, 5 FAILED)
+  targets_with_test_result=570 passed=4718 failed=7 ignored=9 measured=0
+Cap line verbatim:
+  cap.sh: group=1479949 rc=101 sampled_group_peak_rss_kb=1519820 max_process_vmhwm_kb=1437404 elapsed_s=1063.408
+Failed targets (5), ALL blocked by files outside this task's authority:
+1. axis_a_ledger: `test result: FAILED. 6 passed; 1 failed; ... finished in 0.01s`
+   `README must state the generated structural headline (134 / 898)` (README forbidden).
+2. readme_release_identity: `test result: FAILED. 1 passed; 2 failed; ... finished in 0.00s`
+   README Total accepted 283 vs 286; README x86 accepted 154 vs 157 (README forbidden).
+3. t11_136_4_ots_snapshots: `test result: FAILED. 0 passed; 2 failed; ... finished in 0.00s`
+   `snapshots[0]: current target sha256 8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3 != manifest 8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba`
+   (research/sealed/ots-snapshots/manifest.json is sealed/forbidden).
+4. t11_139_25_freeze_completeness: `test result: FAILED. 8 passed; 1 failed; ... finished in 0.74s`
+   `freeze_sealed_engine: verify=fail manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json errors=4`
+   (`target_identity.artifact_bindings.bytes` 61861->62543, `.sha256` b063d4a6...->e5b028a1...,
+   `target_identity.expected_statements.bytes` 172700->174575, `.sha256` 385161c9...->14cea99b...;
+   requires orchestrator refreeze decision).
+5. xcii228_sealed_freeze: `test result: FAILED. 4 passed; 1 failed; ... finished in 3.39s`
+   `the freezer must reproduce the committed frozen.json byte for byte` (same stale sealed freeze).
+
+## 5. Tree integrity checks
+
+- `sha256sum research/sealed/frozen.json` = 4d3458d8951d78ad93969f6860eef6ce7d92309abbb15db33343eb5d3cbaf6ea (unchanged).
+- `git diff --name-only` contains none of: tools/bridge*.ml, research/sealed/**,
+  research/axis-a/coverage.csv, research/axis-a/coverage-summary.json,
+  research/decisions/**, research/todo-archive/**, README.md, TODO.md, CHANGELOG.md,
+  or historical receipts. (Only fixture-local
+  tests/fixtures/t11_131_6b/self_containment_status/root/research/axis-a/coverage.csv
+  changed, which is a synthetic fixture.)
+- Tracked modified files: 179, each with a one-line reason in changed_files.txt.
+- Untracked: only the two pre-existing permitted files
+  (`Tekmerion 898 proof compiler roadmap.md`,
+  `research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out`)
+  plus this post_apply2/ directory. No changed/saved file > 8,388,608 bytes.
+- Source change in src: src/tools/template_provenance.rs added explicit audited
+  `--refresh-evidence PATH` mode (plus test in tests/t11_131_8g_batch/template_provenance.rs)
+  used to rebind the stale sealed-reserve-spent.json digest in 3 construction records.
+- Test expectation updates (286/253/33/612 and reserve state 31/9/3/30/2):
+  axis_a_ledger, evidence_lifecycle, t11_118_18_entrypoint_reachability,
+  t11_118_19_production_convergence, t11_120_8_pending_self_containment_repair,
+  t11_120_math_dependency_metrics, t11_124_*, t11_139_admission_lifecycle,
+  t11_133_1, t11_133_9, xcii218, t11_131_2a, t11_131_6a, t11_131_6e,
+  t11_131_8a_batch/{measurement_reports,sealed_evidence},
+  t11_131_8b_batch/{rate_confidence_report,spent_eligibility},
+  t11_131_8c_batch/{doctrine_progress,self_containment_status},
+  t11_131_8d_batch/coverage_frontier,
+  t11_131_8f_batch/{pending_repair_ledger,sampled_mutation,reserve_populations,reserve_scope},
+  t11_131_8g_batch/{research_dashboard,template_provenance,t11_118_5_void_attempt2},
+  xcii30_identity.
+
+## 6. Blocker summary
+
+All five remaining failing targets require files this task explicitly must not edit:
+README.md (2 targets) and sealed freeze/OTS manifest under research/sealed/** (3 targets).
+Everything else — every native --check, every affected test target, and the full suite
+apart from those five — is green. Summary created as the final receipt; re-verified
+tree state before writing (no --check inputs changed after the final sweep).

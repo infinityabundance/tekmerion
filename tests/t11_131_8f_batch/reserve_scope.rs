@@ -162,7 +162,6 @@ fn find_in_scope_ids() -> Vec<String> {
         "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
         "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
     ])
 }
 
@@ -575,14 +574,14 @@ fn missing_or_malformed_v4_metadata_fails_closed() {
 }
 
 #[test]
-fn current_32_active_reserve_ids_scope_matches_witnesses() {
+fn current_31_active_reserve_ids_scope_matches_witnesses() {
     let root = repo_root();
     let reserve = parse_pv_file(&root.join("research/axis-a/sealed-reserve.json"));
     let tasks = reserve
         .get("tasks")
         .and_then(PValue::as_arr)
         .expect("tasks");
-    assert_eq!(tasks.len(), 32);
+    assert_eq!(tasks.len(), 31);
     let in_scope_ids = find_in_scope_ids();
     let tmp = TempDir::new_in_repo("rs-current");
     let out_path = tmp.path().join("reserve-classification.json");
@@ -608,10 +607,10 @@ fn current_32_active_reserve_ids_scope_matches_witnesses() {
         .expect("rows");
     let document = rs::load_witnesses(&root, None).expect("witnesses");
     let (in_scope, evaluated) = rs::filter_in_scope(rows, &document, &root);
-    assert_eq!(evaluated.len(), 32);
+    assert_eq!(evaluated.len(), 31);
     assert_eq!(in_scope, in_scope_ids);
     let selected = rs::select_reserve(rows, &document, 4, &root).unwrap();
-    assert_eq!(selected, in_scope_ids[..4].to_vec());
+    assert_eq!(selected, in_scope_ids.clone());
     let shape_class_by_task: BTreeMap<&str, &str> = [
         (
             "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
@@ -686,11 +685,11 @@ fn reserve3_selector_uses_scope_module_and_reports_witness_backed_selection() {
     );
     assert_eq!(
         pv_strings(&selection, &["selected_task_ids"]),
-        in_scope_ids[..4].to_vec()
+        in_scope_ids.clone()
     );
     assert_eq!(selection.get_bool("spend_permitted"), Some(true));
     assert!(selection
         .get_str("spend_statement")
         .unwrap_or("")
-        .contains("4 witness-backed reserve id(s) selected"));
+        .contains("3 witness-backed reserve id(s) selected"));
 }

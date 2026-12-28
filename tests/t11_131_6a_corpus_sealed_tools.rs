@@ -701,7 +701,7 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
     assert_eq!(r2.status.code(), Some(0), "{}", stderr(&r2));
     assert_eq!(
         stdout(&r2),
-        "preregistration_sha256 0b532202b95ca41bfd5e504bfc339ef2ad640a5de8ed2851fb7367a9e733d040\n"
+        "preregistration_sha256 8fc35860a9f1e42775b56017592e8e75447bb905ed415ea3e7dd69a6bee97226\n"
     );
     let r3 = run_bin(
         env!("CARGO_BIN_EXE_sealed_reserve3_build_preregistration"),
@@ -709,14 +709,14 @@ fn build_preregistration_reserve2_reserve3_hash_parity_and_refusal() {
         None,
     );
     assert_eq!(r3.status.code(), Some(0), "{}", stderr(&r3));
-    // T11.136 sealed-clean image repair changed the committed sealed-clean
-    // image inputs (manifest.arm.json/meta.arm.ml; frozen digest 3dd9b87d… →
-    // 53c2fc99…) so the reserve3 preregistration digest moved from the
-    // historical 740e1a2e… value. Historical receipts keep 740e1a2e…; the
-    // reserve2 digest above is unchanged.
+    // The preregistration builders bind the live active/spent reserve state.
+    // T11.136.25/T11.139.40 moved the active reserve (32→31) and spent map
+    // (8→9), so the live reserve2/reserve3 preregistration digests are
+    // 8fc35860… and fc202581… respectively; historical receipts keep their
+    // original digests.
     assert_eq!(
         stdout(&r3),
-        "preregistration_sha256 4d0a381a3023dfe3a1ebecdff31d52a58b786434291c622e6f2d19bca151840c\n"
+        "preregistration_sha256 fc202581fa1a3897fc45e16e25eb27092a586cee7d951daf4b7d2d40c345e8cc\n"
     );
 
     let tmp = temp_dir("prereg-missing");

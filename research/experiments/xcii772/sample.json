@@ -39,16 +39,16 @@
     ]
   },
   "population": {
-    "coverage_sha256": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
+    "coverage_sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
     "coverage_source": "research/axis-a/coverage.csv",
-    "eligible_self_contained_accepted": 250,
+    "eligible_self_contained_accepted": 253,
     "excluded_pending_repair_unbound": 33,
     "excluded_reason": "strict_admission_eligible is false; pending_repair_unbound rows are never sampled",
-    "expected_statements_sha256": "385161c9a75d52b68821d9032587ccf23aa67ef941a2f6494abd1c294bf5ea74",
+    "expected_statements_sha256": "14cea99b3c549219d8583266ded325d00c599d69ff71ef64bed7a23da0bd0db3",
     "expected_statements_source": "research/axis-a/expected-statements.csv",
     "source": "research/axis-a/self-containment-admission-status.json",
-    "source_sha256": "d475fc81ada80373e49901dca4bb82dbeca507d59e66adcb30e01cc64417bfcf",
-    "total_admission_rows": 283
+    "source_sha256": "aec502bd94811482706f0d29078a02b754e04ace528844fe3716eac593695b16",
+    "total_admission_rows": 286
   },
   "sample_size": 48,
   "schema": "tekmerion.sampled-mutation-sample/v1",
@@ -1164,7 +1164,7 @@
       "expected_conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
       "expected_statement_row_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
       "family": "p256",
-      "inclusion_probability": "1/2",
+      "inclusion_probability": "1/5",
       "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
       "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
       "observation_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/observation.json",
@@ -1793,10 +1793,10 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "inclusion_probability": "1/2",
-      "inclusion_probability_float": 0.5,
+      "inclusion_probability": "1/5",
+      "inclusion_probability_float": 0.2,
       "op_class": "other",
-      "population": 2,
+      "population": 5,
       "provenance": "structural",
       "sample": 1,
       "selected": [

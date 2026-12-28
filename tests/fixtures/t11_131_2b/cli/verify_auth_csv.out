@@ -297,8 +297,11 @@
   x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT statement: unknown path-unrecorded
   x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT statement: unknown path-unrecorded
   x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT statement: unknown path-unrecorded
-rows 283
-authenticity_artifact: yes=283 no=0 unknown=0
-authenticity_statement: yes=0 no=0 unknown=283
-authenticity_certificate: yes=267 no=16 unknown=0
-authenticity: yes=0 no=16 unknown=267
+  x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT statement: unknown path-unrecorded
+  x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT statement: unknown path-unrecorded
+  x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT statement: unknown path-unrecorded
+rows 286
+authenticity_artifact: yes=286 no=0 unknown=0
+authenticity_statement: yes=0 no=0 unknown=286
+authenticity_certificate: yes=270 no=16 unknown=0
+authenticity: yes=0 no=16 unknown=270

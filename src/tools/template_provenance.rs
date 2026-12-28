@@ -4542,6 +4542,69 @@ pub fn write_construction_records(
     Ok(0)
 }
 
+/// Rebind the recorded `sha256` of an explicitly named evidence path in every
+/// construction record that cites it, then regenerate `hand-choices.csv`.
+/// This is an explicit, audited rebinding mode: `--write`/`--check` do not call
+/// it, so a receipt or ledger digest cannot drift silently.
+pub fn refresh_evidence_paths(root: &Path, rel_paths: &[String]) -> Result<usize, String> {
+    if rel_paths.is_empty() {
+        return Err("no evidence path given to refresh".to_string());
+    }
+    let mut digests: BTreeMap<String, String> = BTreeMap::new();
+    for rel in rel_paths {
+        let path = root.join(rel);
+        if !path.is_file() {
+            return Err(format!("evidence path not found: {rel}"));
+        }
+        digests.insert(rel.clone(), sha256_file(&path)?);
+    }
+    let record_dir = root.join(RECORDS_DIR_REL);
+    let mut names: Vec<String> = fs::read_dir(&record_dir)
+        .map(|read| {
+            read.flatten()
+                .filter_map(|entry| entry.file_name().into_string().ok())
+                .filter(|name| name.ends_with(".construction.json"))
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    let mut updated = 0usize;
+    for name in &names {
+        let path = record_dir.join(name);
+        let original_text = fs::read_to_string(&path).map_err(|error| error.to_string())?;
+        let mut record = read_json_pv_ordered(&path)?;
+        let mut changed_evidence = false;
+        if let Some(PValue::Arr(items)) = record.get_mut("evidence") {
+            for item in items.iter_mut() {
+                let rel = item.get("path").map(|v| pv_str_like(v)).unwrap_or_default();
+                if let Some(current) = digests.get(&rel) {
+                    let recorded = item.get("sha256").cloned();
+                    if recorded.as_ref().and_then(PValue::as_str) != Some(current.as_str()) {
+                        item.set("sha256", PValue::Str(current.clone()));
+                        changed_evidence = true;
+                    }
+                }
+            }
+        }
+        if !changed_evidence {
+            continue;
+        }
+        let text = format!("{}\n", record.dumps_pretty(2, false, false));
+        if original_text != text {
+            fs::write(&path, text.as_bytes()).map_err(|error| error.to_string())?;
+            updated += 1;
+            println!("template_provenance: refreshed evidence digest in {name}");
+        }
+    }
+    regenerate_hand_choices_ledger(&record_dir, &record_dir.join("hand-choices.csv"))?;
+    for rel in rel_paths {
+        let digest = digests.get(rel).cloned().unwrap_or_default();
+        println!("template_provenance: refreshed evidence {rel} sha256={digest}");
+    }
+    println!("template_provenance: regenerated {HAND_CHOICES_REL}; records updated={updated}");
+    Ok(updated)
+}
+
 fn csv_cell(value: &PValue) -> String {
     match value {
         PValue::Null => String::new(),
@@ -4819,12 +4882,27 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let mut apply_tags_flag = false;
     let mut write = false;
     let mut check = false;
+    let mut refresh_evidence: Vec<String> = Vec::new();
     let mut i = 0usize;
     while i < argv.len() {
         let arg = argv[i].as_str();
         if arg == "-h" || arg == "--help" {
-            println!("usage: template_provenance.py [-h] [--root ROOT] [--apply-tags] [--write | --check]");
+            println!("usage: template_provenance.py [-h] [--root ROOT] [--apply-tags] [--refresh-evidence PATH]... [--write | --check]");
             return 0;
+        }
+        if arg == "--refresh-evidence" {
+            if i + 1 >= argv.len() {
+                eprintln!("template_provenance: error: argument --refresh-evidence: expected one argument");
+                return 2;
+            }
+            refresh_evidence.push(argv[i + 1].clone());
+            i += 2;
+            continue;
+        }
+        if let Some(value) = arg.strip_prefix("--refresh-evidence=") {
+            refresh_evidence.push(value.to_string());
+            i += 1;
+            continue;
         }
         if arg == "--apply-tags" {
             apply_tags_flag = true;
@@ -4863,6 +4941,21 @@ pub fn run_cli(argv: &[String]) -> i32 {
             "template_provenance: error: argument --check: not allowed with argument --write"
         );
         return 2;
+    }
+    if !refresh_evidence.is_empty() {
+        if write || check || apply_tags_flag {
+            eprintln!(
+                "template_provenance: error: --refresh-evidence cannot be combined with --write, --check or --apply-tags"
+            );
+            return 2;
+        }
+        return match refresh_evidence_paths(&root, &refresh_evidence) {
+            Ok(_) => 0,
+            Err(error) => {
+                eprintln!("template_provenance: {error}");
+                1
+            }
+        };
     }
     if apply_tags_flag {
         return match apply_tags(&root) {

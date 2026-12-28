@@ -1,0 +1,110 @@
+cap.sh: preflight memory available_gb=86 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+LATTICE_ROWS 612
+PER_OP
+  edwards25519	54
+  mod	50
+  p521	48
+  montsqr	38
+  montmul	36
+  inv	30
+  p256	27
+  mldsa	22
+  mlkem	22
+  curve25519	20
+  p384	20
+  mul	19
+  sqr	19
+  cmul	18
+  montinv	18
+  sm2	16
+  aes	13
+  invsqrt	12
+  secp256k1	12
+  sqrt	12
+  sha3	10
+  tomont	10
+  deamont	9
+  emontredc	7
+  kmul	6
+  demont	5
+  cdiv	4
+  madd	4
+  modinv	4
+  word	4
+  ksqr	3
+  optneg	3
+  amontifier	2
+  amontmul	2
+  amontredc	2
+  amontsqr	2
+  bitfield	2
+  cmnegadd	2
+  cmod	2
+  coprime	2
+  divmod10	2
+  modexp	2
+  modifier	2
+  montifier	2
+  montredc	2
+  mux16	2
+  negmodinv	2
+  normalize	2
+  optsubadd	2
+  cmadd	1
+  copy	1
+  muladd10	1
+PER_CAPABILITY
+  carry-conservation	targets=528	rarest=0
+  operand-exhaustion	targets=26	rarest=26
+  padding	targets=233	rarest=190
+  product-channel	targets=443	rarest=1
+  positional-weight	targets=398	rarest=73
+  nested-induction	targets=254	rarest=22
+  modular-reduction	targets=492	rarest=0
+  quotient-witness	targets=244	rarest=187
+  lane-semantics	targets=67	rarest=29
+  abi-region	targets=58	rarest=34
+  relational	targets=52	rarest=50
+  range	targets=607	rarest=0
+PRIORITY
+  1	range	targets=607	rarest=0	frontier=12	effort=3	ratio=202.33
+  2	carry-conservation	targets=528	rarest=0	frontier=10	effort=3	ratio=176.00
+  3	positional-weight	targets=398	rarest=73	frontier=0	effort=3	ratio=132.67
+  4	padding	targets=233	rarest=190	frontier=0	effort=2	ratio=116.50
+  5	product-channel	targets=443	rarest=1	frontier=57	effort=4	ratio=110.75
+  6	modular-reduction	targets=492	rarest=0	frontier=101	effort=5	ratio=98.40
+  7	nested-induction	targets=254	rarest=22	frontier=254	effort=6	ratio=42.33
+  8	quotient-witness	targets=244	rarest=187	frontier=244	effort=6	ratio=40.67
+  9	abi-region	targets=58	rarest=34	frontier=3	effort=2	ratio=29.00
+  10	relational	targets=52	rarest=50	frontier=3	effort=2	ratio=26.00
+  11	lane-semantics	targets=67	rarest=29	frontier=0	effort=5	ratio=13.40
+  12	operand-exhaustion	targets=26	rarest=26	frontier=0	effort=5	ratio=5.20
+DIFFICULTY_HIST
+  4	3
+  7	2
+  8	9
+  9	2
+  10	2
+  13	20
+  14	8
+  15	32
+  16	10
+  17	58
+  18	68
+  19	15
+  20	32
+  21	4
+  22	2
+  23	69
+  24	136
+  25	15
+  26	109
+  27	5
+  28	4
+  36	7
+BLOCKERS
+  T11.23.5	4
+  T11.25.7	2
+  T11.26.1	2
+  T11.26.2	2
+cap.sh: group=683906 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.030

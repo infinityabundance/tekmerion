@@ -19,6 +19,7 @@ const ARM_WITNESS: &str = "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORREC
 const ARM_P521_TARGET: &str = "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT";
 const ARM_P521_WITNESS: &str = "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT";
 const X86_RESERVE_TARGET: &str = "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
+const PROTECTED_RESERVE_TARGET: &str = "arm.bignum_modinv.BIGNUM_MODINV_CORRECT";
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -106,7 +107,7 @@ fn committed_private_rehearsal_makes_only_the_matching_shape_reachable() {
     assert_eq!(counts.get_i64("targets_v4_supported"), Some(5));
     assert!(counts.get_i64("private_witness_only").unwrap() >= 5);
     assert_eq!(counts.get_i64("eligible"), Some(1));
-    assert_eq!(counts.get_i64("excluded_spent_targets"), Some(1));
+    assert_eq!(counts.get_i64("excluded_spent_targets"), Some(2));
     assert_eq!(
         counts.get_i64("excluded_development_exposed_targets"),
         Some(0)
@@ -348,7 +349,7 @@ fn tampered_rehearsal_records_are_all_refused() {
                     Some(PValue::Arr(items)) => items.clone(),
                     _ => vec![PValue::str("tools/sealed_jail.sh")],
                 };
-                command.push(PValue::str(X86_RESERVE_TARGET));
+                command.push(PValue::str(PROTECTED_RESERVE_TARGET));
                 r.set("command", PValue::Arr(command));
             }),
         ),
@@ -381,8 +382,8 @@ fn rehearse_refuses_protected_targets_and_non_private_paths_without_spawning() {
     let root = repo_root();
     let err = reach::rehearse_private_witness(
         &root,
-        X86_RESERVE_TARGET,
-        "x86",
+        PROTECTED_RESERVE_TARGET,
+        "arm",
         "tomont",
         "research/dev-corpus/tomont-real/bignum_tomont_real_x86_p384.o",
         "research/dev-corpus/tomont-real/query_bignum_tomont_real_x86_p384.txt",

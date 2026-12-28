@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=82 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+wrote /tmp/rehearsal_native_p384_new.json
+cap.sh: group=1691818 rc=0 sampled_group_peak_rss_kb=10000 max_process_vmhwm_kb=6364 elapsed_s=0.831

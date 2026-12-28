@@ -30,13 +30,13 @@
     "semantics_digest": "src/tools/derive.rs",
     "type_context_digest": "src/obligations.rs"
   },
-  "deterministic_digest": "78cea900d18ae4bb5477dff17fd8afede8c3f17bf02bb3c0945f2d2702c30934",
+  "deterministic_digest": "68e4576d41eab4414c0f8d8a69ee8ce0a68f386e82ff6cfde373ea9ca1680605",
   "graph": {
-    "artifacts": 261,
-    "cached_obligations_and_lemmas": 295,
+    "artifacts": 264,
+    "cached_obligations_and_lemmas": 298,
     "lemmas": 12,
-    "nodes": 556,
-    "obligations": 283,
+    "nodes": 562,
+    "obligations": 286,
     "sources": [
       "research/axis-a/evidence-keys.csv",
       "research/axis-a/kernel-lemmas.json",
@@ -46,14 +46,14 @@
   "mode": "development",
   "protocol": "tekmerion-lemma-cache/v1",
   "reuse_savings": {
-    "cached_obligations_and_lemmas": 295,
-    "cold_rechecker_calls": 295,
+    "cached_obligations_and_lemmas": 298,
+    "cold_rechecker_calls": 298,
     "incremental_artifact_rechecker_calls": 3,
-    "incremental_artifact_rechecker_calls_avoided": 292,
+    "incremental_artifact_rechecker_calls_avoided": 295,
     "incremental_lemma_rechecker_calls": 2,
-    "incremental_lemma_rechecker_calls_avoided": 293,
+    "incremental_lemma_rechecker_calls_avoided": 296,
     "warm_rechecker_calls": 0,
-    "warm_rechecker_calls_avoided": 295
+    "warm_rechecker_calls_avoided": 298
   },
   "scenarios": {
     "cold": {
@@ -65,17 +65,17 @@
       "changed_nodes": [],
       "counts": {
         "cache_hits": 0,
-        "cache_lookups": 295,
-        "cache_misses": 295,
+        "cache_lookups": 298,
+        "cache_misses": 298,
         "forced_revalidations": 0,
-        "rechecker_calls": 295,
+        "rechecker_calls": 298,
         "reused": 0,
-        "revalidated": 295
+        "revalidated": 298
       },
-      "elapsed_s": 0.058059119,
-      "report_digest": "030124e183016fa3e49ba38ad58280ebd0409ef9b56ca7a60b3e0ed3ff4b3b4d",
+      "elapsed_s": 0.018141598,
+      "report_digest": "71f7596381c21b1b6beeed1fec5c875b97ca710ed7597166fe8b98d4d6f1aa30",
       "unaffected_lemmas": 12,
-      "unaffected_obligations": 283
+      "unaffected_obligations": 286
     },
     "incremental_artifact": {
       "admission_ok": true,
@@ -91,18 +91,18 @@
         "artifact-013ca3f82f4a44a8c32ee6a7ff9ce2196561c6074c549426d1045f6e6fb97cec"
       ],
       "counts": {
-        "cache_hits": 292,
-        "cache_lookups": 292,
+        "cache_hits": 295,
+        "cache_lookups": 295,
         "cache_misses": 0,
         "forced_revalidations": 3,
         "rechecker_calls": 3,
-        "reused": 292,
+        "reused": 295,
         "revalidated": 3
       },
-      "elapsed_s": 0.051983904,
-      "report_digest": "562dec762d63c2772a1ba42c44cb1d0d6a4a75ca2f363bceb627bb56ba41ca0f",
+      "elapsed_s": 0.015674036,
+      "report_digest": "37b03012290d93c308ebddcc7c0ca4c9a2406a17b750f0c44b5fbcd067b9af04",
       "unaffected_lemmas": 12,
-      "unaffected_obligations": 280
+      "unaffected_obligations": 283
     },
     "incremental_lemma": {
       "admission_ok": true,
@@ -117,18 +117,18 @@
         "kernel-INT_TELESCOPE_STEP"
       ],
       "counts": {
-        "cache_hits": 293,
-        "cache_lookups": 293,
+        "cache_hits": 296,
+        "cache_lookups": 296,
         "cache_misses": 0,
         "forced_revalidations": 2,
         "rechecker_calls": 2,
-        "reused": 293,
+        "reused": 296,
         "revalidated": 2
       },
-      "elapsed_s": 0.051990817,
-      "report_digest": "5b0c5232e3696bb7419bf2523751d5737557184c048b08368533b1d11884f2fb",
+      "elapsed_s": 0.015749276,
+      "report_digest": "624b4370159ef9b076c6e0fb732adbd659b272bdc738702f81d7c37ccdb55f2f",
       "unaffected_lemmas": 10,
-      "unaffected_obligations": 283
+      "unaffected_obligations": 286
     },
     "warm": {
       "admission_ok": true,
@@ -138,18 +138,18 @@
       "affected_obligations": 0,
       "changed_nodes": [],
       "counts": {
-        "cache_hits": 295,
-        "cache_lookups": 295,
+        "cache_hits": 298,
+        "cache_lookups": 298,
         "cache_misses": 0,
         "forced_revalidations": 0,
         "rechecker_calls": 0,
-        "reused": 295,
+        "reused": 298,
         "revalidated": 0
       },
-      "elapsed_s": 0.051304938,
-      "report_digest": "cf27bea5dd832f1b929e2b2975aae6a171edbac18203990af1b58283ce84c86d",
+      "elapsed_s": 0.015684264,
+      "report_digest": "20e993ebca170aaa76204ebda3d29724a0ea5becda3b74d5eca1d16d8760734f",
       "unaffected_lemmas": 12,
-      "unaffected_obligations": 283
+      "unaffected_obligations": 286
     }
   },
   "schema": "tekmerion.lemma-cache-demo-report/1",

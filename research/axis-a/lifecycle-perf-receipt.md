@@ -35,9 +35,9 @@ Combines the reusable XCII.721 sealed-check profile with two measured standalone
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | task-queue | 99959 | `b032226954ae222bb72c431ae03b064927a4a74166de3baad1669a6ed07be208` |
+| `TODO.md` | task-queue | 99286 | `babce5405a31a485e9f8b03539ca45a727ade65b58499e5a7f403c3955959d58` |
 | `research/axis-a/lifecycle-perf-receipt.schema.json` | receipt-schema | 10018 | `000eeb1eb6985d12c0fb6583c1c776c0c8599aa5d4b28d08b9810a53509c4716` |
-| `research/axis-a/marginal-cost.json` | marginal-cost-report | 521516 | `595a4c0fffee4470499bc4f2a98f03f98261140fe494cd073eaac1ef7e83ab8b` |
+| `research/axis-a/marginal-cost.json` | marginal-cost-report | 528972 | `505e978674070bfee4e2a7e006629ea296adaf53ff5f604fd51073b70cc73b90` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.candidates` | probe-input-fixture | 286 | `4a98a7707278dd35d402fccc222d656dec35bb76f13ab524367797bfd444eb84` |
 | `research/fixtures/incremental-dsfb/fold4_missing_terminal.system` | probe-input-fixture | 1923 | `366056b2d3b253d9be9c4d1b4e6b94af47bb601a4e39e7010b44c691d6e93768` |
@@ -276,7 +276,7 @@ Resource (`measured`): source `research/receipts/xcii739-lifecycle-perf-capture.
 
 ## Integration
 
-- marginal-cost report: `research/axis-a/marginal-cost.json` (schema `tekmerion.marginal-cost/1`, sha256 `595a4c0fffee4470499bc4f2a98f03f98261140fe494cd073eaac1ef7e83ab8b`); this receipt carries a parseable session footer for `tools/marginal_cost.py` and is refreshed alongside it.
+- marginal-cost report: `research/axis-a/marginal-cost.json` (schema `tekmerion.marginal-cost/1`, sha256 `505e978674070bfee4e2a7e006629ea296adaf53ff5f604fd51073b70cc73b90`); this receipt carries a parseable session footer for `tools/marginal_cost.py` and is refreshed alongside it.
 - proof exposure log: `research/axis-a/proof-consultations.jsonl` (0 lines); no human proof access.
 - sealed mode: standalone_tools_only=true; Instrumentation lives under tools/ and research/; it does not load sealed images, read human proof files, weaken sealed mode, or modify src/** or frozen artifacts.
 

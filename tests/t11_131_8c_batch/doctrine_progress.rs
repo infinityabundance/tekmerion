@@ -79,8 +79,8 @@ fn test_real_repo_check_is_green_and_compact() {
         "{}",
         run.stdout
     );
-    assert!(run.stdout.contains("accepted=283/898"), "{}", run.stdout);
-    assert!(run.stdout.contains("unsupported=615"), "{}", run.stdout);
+    assert!(run.stdout.contains("accepted=286/898"), "{}", run.stdout);
+    assert!(run.stdout.contains("unsupported=612"), "{}", run.stdout);
     assert!(
         run.stdout.contains("ladder_any_met=False"),
         "{}",
@@ -127,16 +127,16 @@ fn test_fixture_write_values_and_read_only_inputs() {
 
     let cov = pv_path(&doc, &["coverage"]);
     assert_eq!(pv_i64(cov, &["total"]), 898);
-    assert_eq!(pv_i64(cov, &["official_accepted"]), 283);
-    assert_eq!(pv_i64(cov, &["unsupported"]), 615);
+    assert_eq!(pv_i64(cov, &["official_accepted"]), 286);
+    assert_eq!(pv_i64(cov, &["unsupported"]), 612);
     assert_close(
         measurement_util::py_round(pv_f64(cov, &["accepted_fraction_percent"]), 2),
-        31.51,
+        31.85,
         1e-9,
     );
     assert_eq!(
         pv_i64(cov, &["strict_admission", "self_contained_accepted"]),
-        250
+        253
     );
     assert_eq!(
         pv_i64(cov, &["strict_admission", "pending_repair_unbound"]),

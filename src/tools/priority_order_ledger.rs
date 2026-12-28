@@ -105,7 +105,7 @@ const DIRECTIONS: [Entry; 9] = [
             "research/receipts/xcii544-exit-generalisation.md",
         ],
         blocker: Some(
-            "Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 615 tasks remain unsupported.",
+            "Width-generic and production-generalisation evidence exists for selected routes, but no {total}-task certified generalisation is established; {unsupported} tasks remain unsupported.",
         ),
     },
     Entry {
@@ -216,7 +216,15 @@ fn root_dir() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")))
 }
 
-fn entry_json(entry: &Entry) -> J {
+fn entry_json(entry: &Entry, total_rows: i64, unsupported_rows: i64) -> J {
+    let blocker = entry
+        .blocker
+        .map(|text| {
+            text.replace("{total}", &total_rows.to_string())
+                .replace("{unsupported}", &unsupported_rows.to_string())
+        })
+        .map(|text| J::str(text))
+        .unwrap_or(J::Null);
     J::obj(vec![
         ("order", J::int(entry.order as i64)),
         ("id", J::str(entry.id)),
@@ -230,8 +238,25 @@ fn entry_json(entry: &Entry) -> J {
             "evidence",
             J::Arr(entry.evidence.iter().map(|p| J::str(*p)).collect()),
         ),
-        ("blocker", entry.blocker.map(J::str).unwrap_or(J::Null)),
+        ("blocker", blocker),
     ])
+}
+
+/// Derive the unsupported-task count from the committed coverage ledger so the
+/// ledger wording cannot silently drift from the authoritative ledger.
+fn coverage_counts(root: &Path) -> Result<(i64, i64), String> {
+    let rel = "research/axis-a/coverage.csv";
+    let path = root.join(rel);
+    let text = fs::read_to_string(&path)
+        .map_err(|e| format!("coverage ledger unavailable ({}): {e}", path.display()))?;
+    let rows = crate::tools::csv::parse_dicts(&text)
+        .map_err(|e| format!("coverage ledger malformed: {e}"))?;
+    let total = rows.len() as i64;
+    let accepted = rows
+        .iter()
+        .filter(|row| row.get("status").map(|s| s.as_str()) == Some("official_accepted"))
+        .count() as i64;
+    Ok((total, total - accepted))
 }
 
 pub fn validate_evidence(root: &Path, entries: &[Entry]) -> Result<(), String> {
@@ -258,6 +283,7 @@ pub fn validate_evidence(root: &Path, entries: &[Entry]) -> Result<(), String> {
 pub fn build_report(root: &Path) -> Result<J, String> {
     validate_evidence(root, &DIRECTIONS)?;
     validate_evidence(root, &CONTINUOUS)?;
+    let (total_rows, unsupported_rows) = coverage_counts(root)?;
     let mut body = J::obj(vec![
         ("schema", J::str(SCHEMA)),
         ("task", J::str(TASK)),
@@ -273,11 +299,21 @@ pub fn build_report(root: &Path) -> Result<J, String> {
         ),
         (
             "priority_order",
-            J::Arr(DIRECTIONS.iter().map(entry_json).collect()),
+            J::Arr(
+                DIRECTIONS
+                    .iter()
+                    .map(|e| entry_json(e, total_rows, unsupported_rows))
+                    .collect(),
+            ),
         ),
         (
             "continuous_foundations",
-            J::Arr(CONTINUOUS.iter().map(entry_json).collect()),
+            J::Arr(
+                CONTINUOUS
+                    .iter()
+                    .map(|e| entry_json(e, total_rows, unsupported_rows))
+                    .collect(),
+            ),
         ),
         (
             "scope",

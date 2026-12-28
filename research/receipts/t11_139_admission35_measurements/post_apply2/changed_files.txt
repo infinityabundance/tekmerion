@@ -1,0 +1,347 @@
+# T11.139.35 post-apply2 changed files (working tree; no commit/push).
+# Tracked modified files (git diff --name-only), one-line reason each:
+research/axis-a/arm-registry-coverage.json :: native arm_registry_coverage output refreshed
+research/axis-a/capability-dependency-graph.json :: native coverage_frontier / metamorphic write after ledger/record state
+research/axis-a/capability-portfolio.json :: native coverage_frontier / metamorphic write after ledger/record state
+research/axis-a/clean-provenance-status.json :: native clean_provenance_status --write for 286/253/33 ledger
+research/axis-a/clean-provenance-status.md :: native clean_provenance_status --write for 286/253/33 ledger
+research/axis-a/construction-records/hand-choices.csv :: native regeneration after construction-record pin refresh
+research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json :: native template_provenance --refresh-evidence rebind of sealed-reserve-spent.json evidence pin
+research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json :: native template_provenance --refresh-evidence rebind of sealed-reserve-spent.json evidence pin
+research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json :: native template_provenance --refresh-evidence rebind of sealed-reserve-spent.json evidence pin
+research/axis-a/coverage-by-family.csv :: native research_scheduler --write-derived-aggregates from coverage.csv
+research/axis-a/coverage-by-op.csv :: native research_scheduler --write-derived-aggregates from coverage.csv
+research/axis-a/coverage-frontier.json :: native coverage_frontier / metamorphic write after ledger/record state
+research/axis-a/coverage-frontier.md :: native coverage_frontier / metamorphic write after ledger/record state
+research/axis-a/coverage-frontier-metamorphic.json :: native coverage_frontier / metamorphic write after ledger/record state
+research/axis-a/coverage-lattice.csv :: native coverage_lattice regeneration (612 unsupported)
+research/axis-a/coverage-lattice.md :: native coverage_lattice regeneration (612 unsupported)
+research/axis-a/evidence-record-completeness.csv :: native dependency_closure --audit regeneration
+research/axis-a/evidence-record-completeness.json :: native dependency_closure --audit regeneration
+research/axis-a/evidence-record-completeness.md :: native dependency_closure --audit regeneration
+research/axis-a/lifecycle-perf-receipt.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/lifecycle-perf-receipt.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/marginal-cost.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/marginal-cost.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/math-dependency-compression-metrics.json :: native math_dependency_metrics --write (L_math=3.530864)
+research/axis-a/math-dependency-compression-metrics.md :: native math_dependency_metrics --write (L_math=3.530864)
+research/axis-a/mathematical-memory-ledger.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/mathematical-memory-ledger.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/performance-ambitions.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/performance-ambitions.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/priority-order-ledger.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/priority-order-ledger.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/rate-confidence-intervals.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/rate-confidence-intervals.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/sealed-report.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/sealed-report.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-pending-repair.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-pending-repair.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-pending-repair-plan.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-pending-repair-plan.md :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay.json :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_add__BIGNUM_ADD_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_madd__BIGNUM_MADD_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/x86__bignum_add__BIGNUM_ADD_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/x86__bignum_madd__BIGNUM_MADD_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay-logs/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT.log.gz :: native derived registry regenerated for the 286/253/33 ledger
+research/axis-a/self-containment-replay.md :: native derived registry regenerated for the 286/253/33 ledger
+research/CLAIMS.md :: native research_dashboard write/refresh of live claims
+research/dashboard.json :: native research_dashboard write/refresh of live claims
+research/DASHBOARD.md :: native research_dashboard write/refresh of live claims
+research/doctrine-laws-todo-baseline.json :: native t11_128 doctrine-laws --write-baseline for current TODO items
+research/doctrine-progress.json :: native doctrine_progress write
+research/doctrine-progress.md :: native doctrine_progress write
+research/experiments/xcii772/report.json :: native sampled_mutation sample/run regeneration
+research/experiments/xcii772/report.md :: native sampled_mutation sample/run regeneration
+research/experiments/xcii772/results.json :: native sampled_mutation sample/run regeneration
+research/experiments/xcii772/sample.json :: native sampled_mutation sample/run regeneration
+research/failure-memory/export.json :: native failure_memory export
+research/fixture-refresh-manifest.json :: fixture-refresh manifest reasons updated for refreshed snapshots
+research/ots-status.json :: native ots_status --write refresh
+research/receipts/t11_131_9-parity-matrix.json :: native port_parity --write regeneration
+research/rust-port-acceptance-matrix.json :: native port_acceptance --write after source edit
+research/rust-port-inventory.json :: native port_inventory --write after source edit
+research/rust-port-inventory.md :: native port_inventory --write after source edit
+src/bin/tekmerion.rs :: live 286/898 coverage wording
+src/tools/cli_discovery.rs :: live 286/898 coverage wording
+src/tools/cli_support.rs :: live 286/898 coverage wording
+src/tools/dependency_closure.rs :: ACCEPTED_ROWS 283 -> 286
+src/tools/priority_order_ledger.rs :: unsupported count derived from coverage.csv (612)
+src/tools/sampled_mutation.rs :: eligible 253/total 286 derived from ledger population
+src/tools/self_containment_repair.rs :: dynamic 286 official-accepted wording from ledger/report
+src/tools/template_provenance.rs :: native construction-record evidence refresh mode (--refresh-evidence) added for the stale sealed-reserve-spent.json pins
+tests/axis_a_ledger.rs :: live 286 accepted/7 admitted/241 generated/134 structural expectations (README check remains blocked)
+tests/evidence_lifecycle.rs :: live 14 construction records/286 observation denominator expectations
+tests/fixtures/t11_131_2a/api_coverage_summary.json :: native tekmerion_api fixture regeneration
+tests/fixtures/t11_131_2a/api_verification_diagnostics.json :: native tekmerion_api fixture regeneration
+tests/fixtures/t11_131_2b/api/api_claim_assess_x86.json :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/api/claim_assessment_x86.json :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/cli/check_admission.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/cli/check_cr.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/cli/check_dimensions.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/cli/check_emission.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/cli/verify_auth_csv.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/generation_ed.csv :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/generation_keys.csv :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/generation_stdout.txt :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/neg/dims_mutated.csv :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_2b/neg_expected/policy_mutated.out :: native evidence_dimensions/current-ledger fixture regeneration
+tests/fixtures/t11_131_3/coverage_frontier/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/doctrine_progress/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/marginal_cost/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/memory_ledger/build.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/memory_ledger/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/performance_ambitions_report/out.json :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/performance_ambitions_report/out.md :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_3/research_dashboard/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_131_6a/arm_registry_coverage/expected.json :: native arm_registry_coverage / select_reserve1 fixture regeneration
+tests/fixtures/t11_131_6a/sealed/expected/select_reserve1/stdout.txt :: native arm_registry_coverage / select_reserve1 fixture regeneration
+tests/fixtures/t11_131_6b/self_containment_status/check_stdout.txt :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/expected_status.json :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/expected_status.md :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/root/research/axis-a/answer-self-containment.json :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/root/research/axis-a/coverage.csv :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/summary_stdout.txt :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6b/self_containment_status/write_stdout.txt :: synthetic fixture extended to 286 accepted and expected outputs regenerated natively
+tests/fixtures/t11_131_6e/reserve_populations/expected/real_rederive_v4.out :: native reserve_populations/sampled_mutation fixture regeneration
+tests/fixtures/t11_131_6e/sampled_mutation/sample.json :: native reserve_populations/sampled_mutation fixture regeneration
+tests/fixtures/t11_131_6f/self_containment_replay/expected/real_check.out :: native template_provenance/self_containment_replay fixture refresh
+tests/fixtures/t11_131_6f/self_containment_replay/expected/real_check.rc :: native template_provenance/self_containment_replay fixture refresh
+tests/fixtures/t11_131_6f/template_provenance/expected/real_repo_hashes.json :: native template_provenance/self_containment_replay fixture refresh
+tests/fixtures/t11_131_7d/current_evidence/default.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/current_evidence/expected_audit.json :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/current_evidence/missing_task.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/current_evidence/out.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/context.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/demo.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_changed_L1.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_changed_L3.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_cold.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_cycle.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_unknown_changed.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/lemma_cache/recheck_warm.rc :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/api/dry_run_coverage_changed.txt :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/check.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/check_temp.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/expected_report.json :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/expected_report.md :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/prl_default.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7d/pending_repair/write.stdout :: native current_evidence/pending_repair/lemma_cache fixture refresh
+tests/fixtures/t11_131_7g/xcii684_document.json :: native xcii684 recheck fixture regeneration
+tests/fixtures/t11_131_7g/xcii684_stdout.txt :: native xcii684 recheck fixture regeneration
+tests/fixtures/t11_131_7h/xcii678_test.json :: fresh_sha256 updated to live native xcii678 classification digest
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md :: native measurement-tool fixture/snapshot refresh
+tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv :: native evidence_dimensions/current-ledger fixture regeneration
+tests/t11_118_18_entrypoint_reachability.rs :: live spent=2 and active protected reserve target for reachability tests
+tests/t11_118_19_production_convergence.rs :: live 286/253/33 ledger expectations
+tests/t11_120_8_pending_self_containment_repair.rs :: live 286/253/33 ledger expectations
+tests/t11_120_math_dependency_metrics.rs :: live 286/253/33 ledger expectations
+tests/t11_124_memory_aware_planner.rs :: live 286/253/33 ledger expectations
+tests/t11_124_memory_reduction_ledger.rs :: live 286/253/33 ledger expectations
+tests/t11_124_memory_regression_gate.rs :: live 286/253/33 ledger expectations
+tests/t11_131_2a_reference_api_core.rs :: live 286/613 lattice/population expectations
+tests/t11_131_6a_corpus_sealed_tools.rs :: live reserve preregistration digest expectations (8fc35860/fc202581)
+tests/t11_131_6e_mutation_redteam_reserve.rs :: live 286/613 lattice/population expectations
+tests/t11_131_8a_batch/measurement_reports.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8a_batch/sealed_evidence.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8b_batch/rate_confidence_report.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8b_batch/spent_eligibility.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8c_batch/doctrine_progress.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8c_batch/self_containment_status.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8d_batch/coverage_frontier.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8f_batch/pending_repair_ledger.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8f_batch/reserve_populations.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8f_batch/reserve_scope.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8f_batch/sampled_mutation.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8g_batch/research_dashboard.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_131_8g_batch/template_provenance.rs :: live 286/253/33 and reserve-state test expectations; historical/live split for pre-spend v2 report
+tests/t11_133_1_cli_discovery.rs :: live 286/253/33 ledger expectations
+tests/t11_133_9_evidence_intelligence.rs :: live 286/253/33 ledger expectations
+tests/t11_139_admission_lifecycle.rs :: live 286/253/33 ledger expectations
+tests/xcii218_sealed_targets.rs :: live 286/253/33 ledger expectations
+tests/xcii30_identity.rs :: replay extras validated against union of current and prior sanctioned admission transaction tasks
+# Untracked saved measurement outputs under this receipt directory:
+research/receipts/t11_139_admission35_measurements/post_apply2/answer_self_containment_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/answer_self_containment_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/api_coverage_summary.err :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/api_verification_diagnostics.err :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/build_bins.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/build_template_provenance.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/changed_files.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/coverage_lattice.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/current_evidence_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/dependency_closure_audit.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/dependency_closure_self_test.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_laws_write_baseline.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit_after_pin_repair.err :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit_after_pin_repair.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/failure_memory_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/failure_memory_export.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_answer_self_containment.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_clean_provenance_status.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_coverage_frontier.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_coverage_frontier_metamorphic.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_current_evidence.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_doctrine_laws.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_doctrine_progress.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_failure_memory.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_fixture_refresh.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_lifecycle_perf_receipt.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_marginal_cost.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_math_dependency_metrics.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_ots_status.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_pending_repair_ledger.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_performance_ambitions_report.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_acceptance.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_inventory.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_parity.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_priority_order_ledger.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_rate_confidence_report.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_research_dashboard.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_repair.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_replay.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_status.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/final_check_template_provenance.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_8d.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_build.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_full_suite.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_full_suite_final.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_refresh_tool.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_tests.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/free_before_tests2.txt :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast_final.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/lifecycle_perf_receipt_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/lifecycle_perf_receipt_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/marginal_cost_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/marginal_cost_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/memory_ledger_adjudicate.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/memory_ledger_build.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/ots_status_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/ots_status_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/pending_repair_ledger_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/pending_repair_ledger_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/performance_ambitions_report_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/performance_ambitions_report_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/port_acceptance_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/port_inventory_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/port_parity_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/priority_order_ledger_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/priority_order_ledger_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/rate_confidence_report_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/rate_confidence_report_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/research_dashboard_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/research_dashboard_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/research_scheduler_write_aggregates.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/reserve_rederive_v4_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/sampled_mutation_run_xcii772.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/sampled_mutation_sample_fixture.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/sealed_report.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_repair_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_repair_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_check.err :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check2.err :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_refresh_evidence.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_write.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_write2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_axis_a_ledger.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_blocked_targets.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_evidence_lifecycle.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_evidence_lifecycle_rerun.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_118_19_production_convergence.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_120_8_pending_self_containment_repair.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_120_math_dependency_metrics.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_121_122_semantics_targets_plan.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_aware_planner.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_reduction_ledger.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_regression_gate.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2a_reference_api_core.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2a_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_evidence_dimensions.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_rerun.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_measurement_tools.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_rerun.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6e_mutation_redteam_reserve.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6e_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6f_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6f_template_provenance_sealed_reports.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_7d_cache_prediction_snapshot_report_tools.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_7d_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_python_test_batch.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_rerun3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_python_test_batch.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_rerun3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_python_test_batch.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_rerun3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8d_rerun3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8e_rerun1.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8e_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8f_python_test_batch.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8f_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8g_python_test_batch.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8g_rerun2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_133_1_cli_discovery.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_136_7_fixture_refresh.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_139_admission_lifecycle.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group1.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group2.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group3.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/test_xcii218_sealed_targets.out :: saved verbatim command/test output (T11.139.35 post_apply2)
+research/receipts/t11_139_admission35_measurements/post_apply2/summary.txt :: summary receipt (commands, verbatim results, blockers) for T11.139.35 post_apply2

@@ -699,7 +699,7 @@ fn audit_document_regeneration_preserves_prior_tasks() {
         life::build_audit_document(&root, &replay, &coverage).expect("deterministic");
     assert_eq!(first, second);
     let tasks = doc.get("tasks").and_then(Json::as_array).unwrap();
-    assert_eq!(tasks.len(), 283);
+    assert_eq!(tasks.len(), 286);
     assert!(doc
         .get("missing")
         .and_then(Json::as_array)

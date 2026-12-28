@@ -1,0 +1,3 @@
+marginal_cost: accepted=286/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=281 construction_records=14
+marginal_cost: wrote research/receipts/t11_139_admission35_measurements/post_apply2_regenerate/live_mc.json bytes=528972
+marginal_cost: wrote research/receipts/t11_139_admission35_measurements/post_apply2_regenerate/live_mc.md bytes=56369

@@ -27,6 +27,8 @@ pub const SCHEMA_REPORT: &str = "tekmerion.sampled-mutation-report/v1";
 pub const SCHEMA_BINDING: &str = "tekmerion.sampled-mutation-binding-manifest/v1";
 pub const SEED: &str = "T11.119.8:xcii772:seed-v1";
 pub const DEFAULT_SAMPLE_SIZE: i64 = 48;
+pub const EXPECTED_ELIGIBLE_ROWS: usize = 253;
+pub const EXPECTED_EXCLUDED_ROWS: usize = 33;
 pub const MUTATION_SEED: i64 = 77211908;
 pub const RANDOM_CASES: i64 = 32;
 pub const MASK64: u64 = u64::MAX;
@@ -241,6 +243,7 @@ pub fn construction_kind(construction: &str) -> String {
 pub struct Population {
     pub entries: Vec<J>,
     pub excluded_tasks: Vec<String>,
+    pub total_admission_rows: i64,
     pub admission_sha256: String,
     pub coverage_sha256: String,
     pub expected_statements_sha256: String,
@@ -279,16 +282,16 @@ pub fn load_population() -> Result<Population, Refusal> {
         .filter(|row| !(matches!(row, J::Obj(_)) && is_eligible(row)))
         .cloned()
         .collect();
-    if eligible_rows.len() != 250 {
+    if eligible_rows.len() != EXPECTED_ELIGIBLE_ROWS {
         return Err(Refusal::new(
             "population-size-mismatch",
             format!(
-                "expected 250 eligible self-contained accepted rows, got {}",
+                "expected {EXPECTED_ELIGIBLE_ROWS} eligible self-contained accepted rows, got {}",
                 eligible_rows.len()
             ),
         ));
     }
-    if excluded_rows.len() != 33
+    if excluded_rows.len() != EXPECTED_EXCLUDED_ROWS
         || excluded_rows
             .iter()
             .any(|row| jstr(row, "classification").as_deref() != Some("pending_repair_unbound"))
@@ -296,7 +299,7 @@ pub fn load_population() -> Result<Population, Refusal> {
         return Err(Refusal::new(
             "excluded-population-mismatch",
             format!(
-                "expected 33 pending_repair_unbound exclusions, got {}",
+                "expected {EXPECTED_EXCLUDED_ROWS} pending_repair_unbound exclusions, got {}",
                 excluded_rows.len()
             ),
         ));
@@ -399,6 +402,7 @@ pub fn load_population() -> Result<Population, Refusal> {
     Ok(Population {
         entries,
         excluded_tasks,
+        total_admission_rows: rows.len() as i64,
         admission_sha256: path_sha256(&admission_path)?,
         coverage_sha256: path_sha256(&coverage_path)?,
         expected_statements_sha256: path_sha256(&expected_path)?,
@@ -510,6 +514,9 @@ pub fn selection_key(seed: &str, task: &str) -> String {
 pub fn build_sample(sample_size: i64, seed: &str) -> Result<J, Refusal> {
     let pop = load_population()?;
     let entries = pop.entries;
+    let total_admission_rows = pop.total_admission_rows;
+    let eligible_self_contained_accepted = entries.len() as i64;
+    let excluded_pending_repair_unbound = pop.excluded_tasks.len() as i64;
     if sample_size < 1 || sample_size > entries.len() as i64 {
         return Err(Refusal::new("bad-sample-size", sample_size.to_string()));
     }
@@ -624,9 +631,15 @@ pub fn build_sample(sample_size: i64, seed: &str) -> Result<J, Refusal> {
         (
             "population",
             J::obj(vec![
-                ("total_admission_rows", J::int(283)),
-                ("eligible_self_contained_accepted", J::int(250)),
-                ("excluded_pending_repair_unbound", J::int(33)),
+                ("total_admission_rows", J::int(total_admission_rows)),
+                (
+                    "eligible_self_contained_accepted",
+                    J::int(eligible_self_contained_accepted),
+                ),
+                (
+                    "excluded_pending_repair_unbound",
+                    J::int(excluded_pending_repair_unbound),
+                ),
                 (
                     "excluded_reason",
                     J::str("strict_admission_eligible is false; pending_repair_unbound rows are never sampled"),
@@ -682,7 +695,7 @@ pub fn build_sample(sample_size: i64, seed: &str) -> Result<J, Refusal> {
         (
             "exclusions",
             J::obj(vec![
-                ("pending_repair_unbound_count", J::int(33)),
+                ("pending_repair_unbound_count", J::int(excluded_pending_repair_unbound)),
                 (
                     "pending_repair_unbound_tasks",
                     J::Arr(
@@ -694,7 +707,9 @@ pub fn build_sample(sample_size: i64, seed: &str) -> Result<J, Refusal> {
                 ),
                 (
                     "note",
-                    J::str("all 33 pending-repair/unbound rows are excluded before selection"),
+                    J::str(format!(
+                        "all {excluded_pending_repair_unbound} pending-repair/unbound rows are excluded before selection"
+                    )),
                 ),
             ]),
         ),

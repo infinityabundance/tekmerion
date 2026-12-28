@@ -275,7 +275,10 @@ fn evidence_dimensions_surface_is_native_and_matches_fixtures() {
     let result_json = body.get("result").unwrap();
     assert_eq!(result_json.get_i64("accepted"), Some(12));
     assert_eq!(result_json.get_i64("record_count"), Some(12));
-    assert_eq!(result_json.get_str("protocol"), Some("target-proof-withholding"));
+    assert_eq!(
+        result_json.get_str("protocol"),
+        Some("target-proof-withholding")
+    );
     assert_eq!(
         result_json.get("validator").unwrap().get_i64("exit"),
         Some(0)
@@ -716,7 +719,9 @@ fn tool_cli_parity_fixtures() {
     let seed_str = seed_root.to_string_lossy().into_owned();
     let result = run_bin("failure_store", &["--root", &seed_str, "seed-real"]);
     assert_eq!(result.code, 0, "stderr={}", result.stderr);
-    assert!(result.stdout.contains("seed-real: added=31 duplicate=0 root="));
+    assert!(result
+        .stdout
+        .contains("seed-real: added=31 duplicate=0 root="));
     let repeat = run_bin("failure_store", &["--root", &seed_str, "seed-real"]);
     assert_eq!(repeat.code, 0, "stderr={}", repeat.stderr);
     assert!(repeat.stdout.contains("added=0 duplicate=31"));
@@ -745,7 +750,7 @@ fn coverage_lattice_matches_committed_outputs() {
             "--out-md",
             out_md.to_str().unwrap(),
             "--expect-unsupported",
-            "615",
+            "612",
             "--print-summary",
         ],
     );
@@ -758,7 +763,7 @@ fn coverage_lattice_matches_committed_outputs() {
         fs::read(&out_md).unwrap(),
         fs::read(root.join("research/axis-a/coverage-lattice.md")).unwrap()
     );
-    assert!(result.stdout.starts_with("LATTICE_ROWS 615\nPER_OP\n"));
+    assert!(result.stdout.starts_with("LATTICE_ROWS 612\nPER_OP\n"));
     assert!(result.stdout.contains("DIFFICULTY_HIST"));
     assert!(result.stdout.contains("BLOCKERS"));
 
@@ -777,7 +782,7 @@ fn coverage_lattice_matches_committed_outputs() {
     assert_eq!(result.code, 2);
     assert!(result
         .stderr
-        .contains("expected 1 unsupported rows, found 615"));
+        .contains("expected 1 unsupported rows, found 612"));
     let _ = fs::remove_dir_all(&out_dir);
 }
 
@@ -809,7 +814,7 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
             "{ext}"
         );
     }
-    assert!(result.stdout.contains("evidence_record_complete 250/283"));
+    assert!(result.stdout.contains("evidence_record_complete 253/286"));
     assert!(result.stdout.contains("class policy-superseded 15"));
     assert!(result
         .stdout
@@ -820,7 +825,7 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
     assert_eq!(self_test.code, 0);
     assert!(self_test
         .stdout
-        .contains("self_test ok rows=283 evidence_record_complete=250/283"));
+        .contains("self_test ok rows=286 evidence_record_complete=253/286"));
 
     // --substitution-control is native. On this host the committed observation's
     // semantics model is unreadable so the baseline is refused (rc 2); where it
@@ -838,7 +843,9 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
             .stdout
             .contains("refusing: baseline record is not admitted");
     let tamper_refused = control.code == 0
-        && control.stdout.contains("substitution_control accepted=false");
+        && control
+            .stdout
+            .contains("substitution_control accepted=false");
     assert!(
         baseline_refused || tamper_refused,
         "code={} stdout={}",

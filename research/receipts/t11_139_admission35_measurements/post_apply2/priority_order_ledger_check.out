@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=87 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+priority_order_ledger: OK json=./research/axis-a/priority-order-ledger.json md=./research/axis-a/priority-order-ledger.md directions=9 continuous=2
+cap.sh: group=676190 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.026

@@ -1,0 +1,8 @@
+wrote research/sealed/reserve-populations-v4-eligibility-v2.json
+witnesses_sha256 c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe
+counts total=33 v4_eligible=3 v4_ineligible=30 v4_witness_eligible=5 eligible_in_active_reserve=3 spent_excluded=2 voided_but_restored=0 v3_eligible_previously=5 still_v4_eligible=3 now_v4_ineligible=2 reserve_spent_this_operation=0
+previously_v3_eligible arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT v4_eligible=false state=spent_excluded reason=excluded: currently spent (active spent ledger); witness rule: 1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion
+previously_v3_eligible arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT v4_eligible=true state=eligible_in_active_reserve reason=1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion
+previously_v3_eligible x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT v4_eligible=true state=eligible_in_active_reserve reason=1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod
+previously_v3_eligible x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT v4_eligible=true state=eligible_in_active_reserve reason=1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for constant_multiply_mod
+previously_v3_eligible x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT v4_eligible=false state=spent_excluded reason=excluded: currently spent (active spent ledger); witness rule: 1 valid v4 kernel-checked witness(es) matching public-query preconditions and modulus class for forward_montgomery_conversion

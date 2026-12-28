@@ -249,7 +249,7 @@ fn committed_row_view_counts_and_separation() {
         counts,
         &["rows_by_template_origin_exposure_summary"],
     ));
-    assert_eq!(summary_counts.get("unknown-needs-review"), Some(&2));
+    assert_eq!(summary_counts.get("unknown-needs-review"), Some(&5));
     let by_template = pv_path(&doc, &["accepted_rows_by_template"])
         .as_obj()
         .unwrap();
@@ -439,7 +439,10 @@ fn unmatched_route_classification_spot_checks() {
     assert_eq!(
         needs_review,
         vec![
+            "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT".to_string(),
+            "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT".to_string(),
             "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT".to_string(),
+            "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT".to_string(),
             "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT".to_string(),
         ]
     );
@@ -676,4 +679,63 @@ fn cli_check_passes() {
             );
         }
     }
+}
+
+#[test]
+fn refresh_evidence_paths_rebinds_only_the_named_digest_and_fails_closed() {
+    let repo = repo_root();
+    let tmp = TempDir::new("tp-refresh-evidence");
+    let root = tmp.path();
+    copy_dir(
+        &repo.join(tp::RECORDS_DIR_REL),
+        &root.join(tp::RECORDS_DIR_REL),
+    );
+    let rel = "research/axis-a/sealed-reserve-spent.json";
+    fs::create_dir_all(root.join("research/axis-a")).unwrap();
+    fs::copy(repo.join(rel), root.join(rel)).unwrap();
+    let expected = tekmerion::tools::sha256::hex(&fs::read(repo.join(rel)).unwrap());
+    let zeros = "0".repeat(64);
+    let record_path = root
+        .join(tp::RECORDS_DIR_REL)
+        .join("x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json");
+    let mut record = parse_j_file(&record_path);
+    let evidence = record.get_mut("evidence").and_then(J::as_arr_mut).unwrap();
+    let item = evidence
+        .iter_mut()
+        .find(|item| item.get_str("path") == Some(rel))
+        .expect("evidence item for the reserve spent map");
+    item.get_mut("sha256")
+        .unwrap()
+        .clone_from(&J::Str(zeros.clone()));
+    fs::write(
+        &record_path,
+        format!("{}\n", record.dumps_pretty(2, false, true)),
+    )
+    .unwrap();
+    assert_eq!(
+        tp::refresh_evidence_paths(root, &[rel.to_string()]).unwrap(),
+        1
+    );
+    let refreshed = parse_j_file(&record_path);
+    let sha = refreshed
+        .get("evidence")
+        .and_then(J::as_arr)
+        .unwrap()
+        .iter()
+        .find(|item| item.get_str("path") == Some(rel))
+        .and_then(|item| item.get_str("sha256"))
+        .unwrap()
+        .to_string();
+    assert_eq!(sha, expected);
+    assert!(!fs::read_to_string(&record_path).unwrap().contains(&zeros));
+    // A second run is an idempotent no-op.
+    assert_eq!(
+        tp::refresh_evidence_paths(root, &[rel.to_string()]).unwrap(),
+        0
+    );
+    // A missing evidence path fails closed without writing.
+    assert!(
+        tp::refresh_evidence_paths(root, &["research/axis-a/does-not-exist.json".to_string()])
+            .is_err()
+    );
 }

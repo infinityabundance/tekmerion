@@ -1,0 +1,377 @@
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/CLAIMS.md
+ M research/DASHBOARD.md
+ M research/axis-a/arm-registry-coverage.json
+ M research/axis-a/capability-dependency-graph.json
+ M research/axis-a/capability-portfolio.json
+ M research/axis-a/clean-provenance-status.json
+ M research/axis-a/clean-provenance-status.md
+ M research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/hand-choices.csv
+ M research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+ M research/axis-a/coverage-by-family.csv
+ M research/axis-a/coverage-by-op.csv
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/coverage-frontier.json
+ M research/axis-a/coverage-frontier.md
+ M research/axis-a/coverage-lattice.csv
+ M research/axis-a/coverage-lattice.md
+ M research/axis-a/evidence-record-completeness.csv
+ M research/axis-a/evidence-record-completeness.json
+ M research/axis-a/evidence-record-completeness.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/marginal-cost.json
+ M research/axis-a/marginal-cost.md
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/math-dependency-compression-metrics.md
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/axis-a/priority-order-ledger.json
+ M research/axis-a/priority-order-ledger.md
+ M research/axis-a/rate-confidence-intervals.json
+ M research/axis-a/rate-confidence-intervals.md
+ M research/axis-a/sealed-report.json
+ M research/axis-a/sealed-report.md
+ M research/axis-a/self-containment-pending-repair-plan.json
+ M research/axis-a/self-containment-pending-repair-plan.md
+ M research/axis-a/self-containment-pending-repair.json
+ M research/axis-a/self-containment-pending-repair.md
+ M research/axis-a/self-containment-replay-logs/arm__bignum_add__BIGNUM_ADD_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_madd__BIGNUM_MADD_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/x86__bignum_add__BIGNUM_ADD_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/x86__bignum_madd__BIGNUM_MADD_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT.log.gz
+ M research/axis-a/self-containment-replay-logs/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT.log.gz
+ M research/axis-a/self-containment-replay.json
+ M research/axis-a/self-containment-replay.md
+ M research/dashboard.json
+ M research/doctrine-laws-todo-baseline.json
+ M research/doctrine-progress.json
+ M research/doctrine-progress.md
+ M research/experiments/xcii772/report.json
+ M research/experiments/xcii772/report.md
+ M research/experiments/xcii772/results.json
+ M research/experiments/xcii772/sample.json
+ M research/failure-memory/export.json
+ M research/fixture-refresh-manifest.json
+ M research/ots-status.json
+ M research/receipts/t11_118_18-entrypoint-rehearsal.json
+ M research/receipts/t11_131_9-parity-matrix.json
+ M research/rust-port-acceptance-matrix.json
+ M research/rust-port-inventory.json
+ M research/rust-port-inventory.md
+ M research/sealed/frozen.json
+ M research/sealed/ots-snapshots/manifest.json
+ M research/todo-archive/T11.139.md
+ M research/todo-index.json
+ M research/todo-index.md
+ M src/bin/tekmerion.rs
+ M src/tools/cli_discovery.rs
+ M src/tools/cli_support.rs
+ M src/tools/dependency_closure.rs
+ M src/tools/priority_order_ledger.rs
+ M src/tools/sampled_mutation.rs
+ M src/tools/self_containment_repair.rs
+ M src/tools/template_provenance.rs
+ M tests/axis_a_ledger.rs
+ M tests/evidence_lifecycle.rs
+ M tests/fixtures/t11_131_2a/api_coverage_summary.json
+ M tests/fixtures/t11_131_2a/api_verification_diagnostics.json
+ M tests/fixtures/t11_131_2b/api/api_claim_assess_x86.json
+ M tests/fixtures/t11_131_2b/api/claim_assessment_x86.json
+ M tests/fixtures/t11_131_2b/cli/check_admission.out
+ M tests/fixtures/t11_131_2b/cli/check_cr.out
+ M tests/fixtures/t11_131_2b/cli/check_dimensions.out
+ M tests/fixtures/t11_131_2b/cli/check_emission.out
+ M tests/fixtures/t11_131_2b/cli/verify_auth_csv.out
+ M tests/fixtures/t11_131_2b/generation_ed.csv
+ M tests/fixtures/t11_131_2b/generation_keys.csv
+ M tests/fixtures/t11_131_2b/generation_stdout.txt
+ M tests/fixtures/t11_131_2b/neg/dims_mutated.csv
+ M tests/fixtures/t11_131_2b/neg_expected/policy_mutated.out
+ M tests/fixtures/t11_131_3/coverage_frontier/check.stdout
+ M tests/fixtures/t11_131_3/doctrine_progress/check.stdout
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/marginal_cost/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_131_3/research_dashboard/check.stdout
+ M tests/fixtures/t11_131_6a/arm_registry_coverage/expected.json
+ M tests/fixtures/t11_131_6a/sealed/expected/select_reserve1/stdout.txt
+ M tests/fixtures/t11_131_6b/self_containment_status/check_stdout.txt
+ M tests/fixtures/t11_131_6b/self_containment_status/expected_status.json
+ M tests/fixtures/t11_131_6b/self_containment_status/expected_status.md
+ M tests/fixtures/t11_131_6b/self_containment_status/root/research/axis-a/answer-self-containment.json
+ M tests/fixtures/t11_131_6b/self_containment_status/root/research/axis-a/coverage.csv
+ M tests/fixtures/t11_131_6b/self_containment_status/summary_stdout.txt
+ M tests/fixtures/t11_131_6b/self_containment_status/write_stdout.txt
+ M tests/fixtures/t11_131_6e/reserve_populations/expected/real_rederive_v4.out
+ M tests/fixtures/t11_131_6e/sampled_mutation/sample.json
+ M tests/fixtures/t11_131_6f/self_containment_replay/expected/real_check.out
+ M tests/fixtures/t11_131_6f/self_containment_replay/expected/real_check.rc
+ M tests/fixtures/t11_131_6f/template_provenance/expected/real_repo_hashes.json
+ M tests/fixtures/t11_131_7d/current_evidence/default.stdout
+ M tests/fixtures/t11_131_7d/current_evidence/expected_audit.json
+ M tests/fixtures/t11_131_7d/current_evidence/missing_task.stdout
+ M tests/fixtures/t11_131_7d/current_evidence/out.stdout
+ M tests/fixtures/t11_131_7d/lemma_cache/context.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/demo.stdout
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_changed_L1.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_changed_L3.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_cold.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_cycle.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_unknown_changed.rc
+ M tests/fixtures/t11_131_7d/lemma_cache/recheck_warm.rc
+ M tests/fixtures/t11_131_7d/pending_repair/api/dry_run_coverage_changed.txt
+ M tests/fixtures/t11_131_7d/pending_repair/check.stdout
+ M tests/fixtures/t11_131_7d/pending_repair/check_temp.stdout
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.json
+ M tests/fixtures/t11_131_7d/pending_repair/expected_report.md
+ M tests/fixtures/t11_131_7d/pending_repair/prl_default.stdout
+ M tests/fixtures/t11_131_7d/pending_repair/write.stdout
+ M tests/fixtures/t11_131_7g/xcii684_document.json
+ M tests/fixtures/t11_131_7g/xcii684_stdout.txt
+ M tests/fixtures/t11_131_7h/cli_refusals.json
+ M tests/fixtures/t11_131_7h/xcii678_test.json
+ M tests/fixtures/t11_131_7h/xcii703.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+ M tests/t11_118_18_entrypoint_reachability.rs
+ M tests/t11_118_19_production_convergence.rs
+ M tests/t11_120_8_pending_self_containment_repair.rs
+ M tests/t11_120_math_dependency_metrics.rs
+ M tests/t11_124_memory_aware_planner.rs
+ M tests/t11_124_memory_reduction_ledger.rs
+ M tests/t11_124_memory_regression_gate.rs
+ M tests/t11_131_2a_reference_api_core.rs
+ M tests/t11_131_6a_corpus_sealed_tools.rs
+ M tests/t11_131_6e_mutation_redteam_reserve.rs
+ M tests/t11_131_8a_batch/measurement_reports.rs
+ M tests/t11_131_8a_batch/sealed_evidence.rs
+ M tests/t11_131_8b_batch/rate_confidence_report.rs
+ M tests/t11_131_8b_batch/spent_eligibility.rs
+ M tests/t11_131_8c_batch/doctrine_progress.rs
+ M tests/t11_131_8c_batch/self_containment_status.rs
+ M tests/t11_131_8d_batch/coverage_frontier.rs
+ M tests/t11_131_8f_batch/pending_repair_ledger.rs
+ M tests/t11_131_8f_batch/reserve_populations.rs
+ M tests/t11_131_8f_batch/reserve_scope.rs
+ M tests/t11_131_8f_batch/sampled_mutation.rs
+ M tests/t11_131_8g_batch/research_dashboard.rs
+ M tests/t11_131_8g_batch/t11_118_5_void_attempt2.rs
+ M tests/t11_131_8g_batch/template_provenance.rs
+ M tests/t11_133_1_cli_discovery.rs
+ M tests/t11_133_9_evidence_intelligence.rs
+ M tests/t11_136_4_ots_snapshots.rs
+ M tests/t11_139_admission_lifecycle.rs
+ M tests/xcii218_sealed_targets.rs
+ M tests/xcii30_identity.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0046-refreeze-after-admission-to-286.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/answer_self_containment_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/answer_self_containment_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/api_coverage_summary.err
+?? research/receipts/t11_139_admission35_measurements/post_apply2/api_verification_diagnostics.err
+?? research/receipts/t11_139_admission35_measurements/post_apply2/build_bins.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/build_template_provenance.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/changed_files.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/clean_provenance_status_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_metamorphic_write3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_frontier_write3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/coverage_lattice.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/current_evidence_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/dependency_closure_audit.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/dependency_closure_self_test.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_laws_write_baseline.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/doctrine_progress_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit_after_pin_repair.err
+?? research/receipts/t11_139_admission35_measurements/post_apply2/evidence_dimensions_historical_audit_after_pin_repair.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/failure_memory_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/failure_memory_export.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_answer_self_containment.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_clean_provenance_status.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_coverage_frontier.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_coverage_frontier_metamorphic.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_current_evidence.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_doctrine_laws.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_doctrine_progress.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_failure_memory.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_fixture_refresh.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_lifecycle_perf_receipt.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_marginal_cost.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_math_dependency_metrics.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_ots_status.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_pending_repair_ledger.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_performance_ambitions_report.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_acceptance.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_inventory.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_port_parity.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_priority_order_ledger.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_rate_confidence_report.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_research_dashboard.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_repair.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_replay.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_self_containment_status.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/final_check_template_provenance.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_apply3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/fixture_refresh_check3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_8d.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_build.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_full_suite.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_full_suite_final.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_refresh_tool.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_tests.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/free_before_tests2.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast_final.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/full_cargo_test_no_fail_fast_final2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/lifecycle_perf_receipt_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/lifecycle_perf_receipt_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/marginal_cost_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/marginal_cost_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/math_dependency_metrics_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/memory_ledger_adjudicate.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/memory_ledger_build.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/ots_status_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/ots_status_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/pending_repair_ledger_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/pending_repair_ledger_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/performance_ambitions_report_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/performance_ambitions_report_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/port_acceptance_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/port_inventory_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/port_parity_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/priority_order_ledger_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/priority_order_ledger_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/rate_confidence_report_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/rate_confidence_report_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/refreeze_verify.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/refreeze_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/rehearsal_audit.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/rehearsal_p384.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/rehearsal_p521.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/research_dashboard_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/research_dashboard_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/research_scheduler_write_aggregates.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/reserve_rederive_v4_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/sampled_mutation_run_xcii772.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/sampled_mutation_sample_fixture.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/sealed_report.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_repair_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_repair_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_check.err
+?? research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/self_containment_replay_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/summary.txt
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check2.err
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_check_after_refreeze.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_refresh_evidence.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_write.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_write2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_provenance_write_after_refreeze.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/template_refresh_frozen.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_axis_a_ledger.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_blocked_targets.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_evidence_lifecycle.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_evidence_lifecycle_rerun.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_refreeze_and_readme_group.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_118_19_production_convergence.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_120_8_pending_self_containment_repair.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_120_math_dependency_metrics.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_121_122_semantics_targets_plan.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_aware_planner.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_reduction_ledger.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_124_memory_regression_gate.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2a_reference_api_core.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2a_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_evidence_dimensions.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_rerun.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_2b_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_measurement_tools.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_rerun.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_3_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6e_mutation_redteam_reserve.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6e_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6f_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_6f_template_provenance_sealed_reports.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_7d_cache_prediction_snapshot_report_tools.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_7d_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_python_test_batch.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8a_rerun3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_python_test_batch.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8b_rerun3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_python_test_batch.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8c_rerun3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8d_rerun3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8e_rerun1.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8e_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8f_python_test_batch.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8f_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8g_python_test_batch.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_131_8g_rerun2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_133_1_cli_discovery.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_136_7_fixture_refresh.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_t11_139_admission_lifecycle.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group1.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group2.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_targeted_group3.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2/test_xcii218_sealed_targets.out
+?? research/receipts/t11_139_admission35_measurements/post_apply2_regenerate/

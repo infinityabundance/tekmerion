@@ -1,0 +1,13 @@
+cap.sh: preflight memory available_gb=87 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+wrote research/axis-a/evidence-record-completeness.csv
+wrote research/axis-a/evidence-record-completeness.md
+wrote research/axis-a/evidence-record-completeness.json
+rows 286
+components 17
+evidence_record_complete 253/286
+gaps 246
+gap_rows 33
+class recoverable-from-stored-bytes 0
+class permanently-unrecorded 231
+class policy-superseded 15
+cap.sh: group=676513 rc=0 sampled_group_peak_rss_kb=8772 max_process_vmhwm_kb=8772 elapsed_s=0.189

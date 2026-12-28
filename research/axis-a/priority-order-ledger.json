@@ -34,7 +34,7 @@
       ]
     }
   ],
-  "ledger_digest_sha256": "cb4aa54eda288a6ae8b41b4a3e5ab2d4224efa26d5c1c58fed63f4fdf6e563f8",
+  "ledger_digest_sha256": "205d9cd5140a40458569af37d6d5d02557205c42c7df4cc801db36b3bff52d60",
   "principle": {
     "mathematical_verdict_first": "Get the mathematical verdict first and optimise memory afterwards; never confuse resource failure with mathematical failure.",
     "resource_failure_is_not_mathematical_failure": "A resource-limited run that reaches no verdict is no_verdict_resource, not a mathematical refutation or failure of the target."
@@ -112,7 +112,7 @@
       ]
     },
     {
-      "blocker": "Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 619 tasks remain unsupported.",
+      "blocker": "Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 612 tasks remain unsupported.",
       "direction": "Certified generalisation",
       "evidence": [
         "research/receipts/xcii729-width-generic-instantiation.md",

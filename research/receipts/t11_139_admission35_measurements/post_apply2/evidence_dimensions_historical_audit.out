@@ -1,0 +1,33 @@
+cap.sh: preflight memory available_gb=86 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+wrote /tmp/ev_hist_286.csv
+wrote /tmp/ev_keys_286.csv
+rows 286
+observation_denominator 253 admitted, 33 refused, of 286 (benchmark 253/286, extra 0/0)
+current_emission_rows 286
+policy_differences 241 rows 21 negative-preservation
+construction_records 11 invalid 3
+  refuse construction-record x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json: evidence[7]-sha256-mismatch:research/axis-a/sealed-reserve-spent.json:claimed=bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9:actual=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431
+  refuse construction-record x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json: evidence[7]-sha256-mismatch:research/axis-a/sealed-reserve-spent.json:claimed=bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9:actual=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431
+  refuse construction-record x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json: evidence[7]-sha256-mismatch:research/axis-a/sealed-reserve-spent.json:claimed=bedc2b8307700934f2b279461a45426e7f447333484672185916697af4ba7de9:actual=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431
+historically_accepted: yes=279 no=7 unknown=0
+valid_proof: yes=286 no=0 unknown=0
+currently_reproducible: yes=0 no=46 unknown=240
+dependency_closed: yes=286 no=0 unknown=0
+artifact_bound: yes=286 no=0 unknown=0
+independently_constructed: yes=0 no=55 unknown=231
+statement_bound: yes=286 no=0 unknown=0
+revoked: yes=0 no=286 unknown=0
+currently_admissible: yes=275 no=11 unknown=0
+evidence_key: available=0 unavailable=286
+proof_key: available=0 unavailable=286
+construction_key: available=0 unavailable=286
+observation_key: available=0 unavailable=286
+collection_key: unknown reason=unavailable-observation-key n=286 type=ordered-log
+evidence_key_admitted 0 refused 286
+inventory_policy undeclared
+statement_unknown 0: -
+certificate_unavailable 46 transplanted 44 sets_equal=False subset_of_transplanted=False
+bound_observations: used=0 unavailable=0 current_artifact_superseded=0
+freeze_authenticity: yes
+bindings: statement=286/286 executable=286/286 certificate=240/286 semantics=0/286 dependencies=286/286 target_manifest=286/286 kernel=0/286 engine=0/286 configuration=0/286 ledger=286/286 observation=286/286 transcript=7/286 verdict=286/286
+cap.sh: group=685768 rc=0 sampled_group_peak_rss_kb=21548 max_process_vmhwm_kb=21548 elapsed_s=1.503

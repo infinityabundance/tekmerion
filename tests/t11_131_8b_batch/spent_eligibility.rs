@@ -77,7 +77,11 @@ fn test_spent_live_ledger_excludes_target_and_retains_void_and_attempt_history()
     );
     assert_eq!(
         history_pairs(&analysis),
-        vec![(1, "voided".to_string()), (2, "spent".to_string())]
+        vec![
+            (1, "voided".to_string()),
+            (2, "spent".to_string()),
+            (1, "spent".to_string())
+        ]
     );
     let history = analysis.get_arr("attempt_history").unwrap();
     assert_eq!(
@@ -87,7 +91,7 @@ fn test_spent_live_ledger_excludes_target_and_retains_void_and_attempt_history()
     let active = read_json_pv(&root_path("research/axis-a/sealed-reserve.json")).unwrap();
     let active_tasks = strs(active.get("tasks"));
     assert!(!active_tasks.contains(&TASK.to_string()));
-    assert_eq!(active_tasks.len(), 32);
+    assert_eq!(active_tasks.len(), 31);
 }
 
 #[test]
@@ -182,16 +186,19 @@ fn test_spent_live_rederivation_excludes_spent_target_and_reports_states() {
     );
     assert_eq!(count(&report, "total"), 33);
     assert_eq!(count(&report, "v4_witness_eligible"), 5);
-    assert_eq!(count(&report, "v4_eligible"), 4);
-    assert_eq!(count(&report, "v4_ineligible"), 29);
-    assert_eq!(count(&report, "eligible_in_active_reserve"), 4);
-    assert_eq!(count(&report, "spent_excluded"), 1);
+    assert_eq!(count(&report, "v4_eligible"), 3);
+    assert_eq!(count(&report, "v4_ineligible"), 30);
+    assert_eq!(count(&report, "eligible_in_active_reserve"), 3);
+    assert_eq!(count(&report, "spent_excluded"), 2);
     assert_eq!(count(&report, "voided_but_restored"), 0);
-    assert_eq!(count(&report, "currently_spent_total"), 8);
+    assert_eq!(count(&report, "currently_spent_total"), 9);
     assert_eq!(count(&report, "reserve_spent_this_operation"), 0);
     assert_eq!(
         strs(report.get("spent_excluded_ids_sorted")),
-        vec![TASK.to_string()]
+        vec![
+            TASK.to_string(),
+            "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT".to_string()
+        ]
     );
     assert_eq!(
         strs(report.get("voided_but_restored_ids_sorted")),
@@ -222,21 +229,21 @@ fn test_spent_live_rederivation_excludes_spent_target_and_reports_states() {
             .get("sources")
             .and_then(|s| s.get("active_reserve"))
             .and_then(|a| a.get_i64("size")),
-        Some(32)
+        Some(31)
     );
     assert_eq!(
         report
             .get("sources")
             .and_then(|s| s.get("spent"))
             .and_then(|s| s.get_i64("current_spent_count")),
-        Some(8)
+        Some(9)
     );
     assert_eq!(
         report
             .get("sources")
             .and_then(|s| s.get("spent"))
             .and_then(|s| s.get_i64("attempt_count")),
-        Some(2)
+        Some(3)
     );
 }
 
@@ -248,7 +255,45 @@ fn test_spent_rederivation_is_deterministic_and_matches_committed_v2_report() {
     assert_eq!(first, second);
     let report_v2 = root_path("research/sealed/reserve-populations-v4-eligibility-v2.json");
     assert!(report_v2.is_file());
-    assert_eq!(fs::read_to_string(&report_v2).unwrap(), first);
+    // Historical/live separation: the committed v2 report records the
+    // pre-T11.139.40 reserve state; its byte-exact re-derivation is checked in
+    // a temporary root with the archived pre-spend active reserve and spent
+    // ledger, without rewriting the report under research/sealed/.
+    let hist = TempDir::new("spent-historical-v2");
+    let hist_root = hist.path();
+    for rel in [
+        "research/axis-a/reserve-target-contracts-v4.json",
+        "research/axis-a/reserve-shape-witnesses.json",
+        "research/axis-a/sealed-reserve-v3.json",
+        "research/experiments/xcii678/reserve-classification.json",
+        "research/sealed/reserve-populations-v3.json",
+        "research/sealed/reserve-populations-v4.json",
+        "research/receipts/xcii570-x86-montgomery.md",
+        "research/receipts/xcii668-p384-admission.md",
+        "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+        "research/receipts/xcii715-tomont-private-witness.md",
+        "research/receipts/xcii716-cmul-private-witness.md",
+        "research/receipts/xcii720-cmul-real-witnesses.md",
+        "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+    ] {
+        let dest = hist_root.join(rel);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(repo_root().join(rel), &dest).unwrap();
+    }
+    fs::copy(
+        root_path("research/axis-a/sealed-reserve-v6.json"),
+        hist_root.join("research/axis-a/sealed-reserve.json"),
+    )
+    .unwrap();
+    fs::copy(
+        root_path("research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json"),
+        hist_root.join("research/axis-a/sealed-reserve-spent.json"),
+    )
+    .unwrap();
+    let historical =
+        rp::canonical_text(&rp::rederive_v4_eligibility(hist_root, None, None, None).unwrap());
+    assert_eq!(fs::read_to_string(&report_v2).unwrap(), historical);
+    assert_ne!(first, historical);
     assert_eq!(
         sha256_file(&root_path(
             "research/sealed/reserve-populations-v4-eligibility.json"
@@ -332,7 +377,10 @@ fn test_spent_selection_never_selects_spent_id_from_historical_v3_registry() {
     assert!(!chosen.contains(&TASK.to_string()));
     assert_eq!(
         strs(selected.get("spent_excluded_ids_sorted")),
-        vec![TASK.to_string()]
+        vec![
+            TASK.to_string(),
+            "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT".to_string()
+        ]
     );
     assert_eq!(selected.get_bool("spent"), Some(false));
 }

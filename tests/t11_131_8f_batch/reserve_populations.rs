@@ -1337,13 +1337,13 @@ fn v4_fixture_missing_metadata_refused_and_matching_accepted() {
 }
 
 #[test]
-fn committed_registry_preserves_historical_33_and_post_spend_32() {
+fn committed_registry_preserves_historical_33_and_current_post_spend_31() {
     let root = repo_root();
     let reserve = parse_pv_file(&root.join("research/axis-a/sealed-reserve.json"));
     let archive = parse_pv_file(&root.join("research/axis-a/sealed-reserve-v3.json"));
     let registry_path = root.join("research/sealed/reserve-populations.json");
     let registry = parse_pv_file(&registry_path);
-    assert_eq!(pv_arr(&reserve, &["tasks"]).len(), 32);
+    assert_eq!(pv_arr(&reserve, &["tasks"]).len(), 31);
     assert_eq!(pv_arr(&archive, &["tasks"]).len(), 33);
     assert_eq!(registry.get_str("schema"), Some(rp::SCHEMA));
     assert_eq!(pv_i64(&registry, &["counts", "total"]), 33);
@@ -1437,10 +1437,13 @@ fn committed_v2_registry_makes_three_tomont_ids_a_eligible_no_spend() {
     let before = check_map_hashes(&watched_refs);
     let selected =
         rp::select_population("A", &root, Some(&v2_path), None, None).expect("select v2");
-    let spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
+    let spent_targets = [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    ];
     let expected_unspent: Vec<String> = expected_a
         .iter()
-        .filter(|t| t.as_str() != spent_target)
+        .filter(|t| !spent_targets.contains(&t.as_str()))
         .cloned()
         .collect();
     assert_eq!(
@@ -1463,9 +1466,10 @@ fn committed_v2_registry_makes_three_tomont_ids_a_eligible_no_spend() {
         .get("spent")
         .and_then(PValue::as_obj)
         .expect("spent map");
-    assert!(spent_map.iter().any(|(key, _)| key == spent_target));
     for task in &expected_a {
-        if task != spent_target {
+        if spent_targets.contains(&task.as_str()) {
+            assert!(spent_map.iter().any(|(key, _)| key == task));
+        } else {
             assert!(!spent_map.iter().any(|(key, _)| key == task));
         }
     }
@@ -1546,10 +1550,13 @@ fn committed_v3_registry_makes_five_ids_a_eligible_no_spend() {
     let before = check_map_hashes(&watched_refs);
     let selected =
         rp::select_population("A", &root, Some(&v3_path), None, None).expect("select v3");
-    let spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
+    let spent_targets = [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    ];
     let expected_unspent: Vec<String> = expected_a
         .iter()
-        .filter(|t| t.as_str() != spent_target)
+        .filter(|t| !spent_targets.contains(&t.as_str()))
         .cloned()
         .collect();
     assert_eq!(
@@ -1558,7 +1565,7 @@ fn committed_v3_registry_makes_five_ids_a_eligible_no_spend() {
     );
     assert_eq!(
         pv_strings(&selected, &["selected_task_ids"]),
-        expected_unspent[..4].to_vec()
+        expected_unspent.clone()
     );
     assert_eq!(pv_bool(&selected, &["spent"]), false);
     assert_eq!(check_map_hashes(&watched_refs), before);
@@ -1577,9 +1584,10 @@ fn committed_v3_registry_makes_five_ids_a_eligible_no_spend() {
         .get("spent")
         .and_then(PValue::as_obj)
         .expect("spent map");
-    assert!(spent_map.iter().any(|(key, _)| key == spent_target));
     for task in &expected_a {
-        if task != spent_target {
+        if spent_targets.contains(&task.as_str()) {
+            assert!(spent_map.iter().any(|(key, _)| key == task));
+        } else {
             assert!(!spent_map.iter().any(|(key, _)| key == task));
         }
     }
@@ -1651,15 +1659,15 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
     let counts = pv_path(&first, &["counts"]);
     assert_eq!(counts.get_i64("total"), Some(33));
     assert_eq!(counts.get_i64("v4_witness_eligible"), Some(5));
-    assert_eq!(counts.get_i64("v4_eligible"), Some(4));
-    assert_eq!(counts.get_i64("v4_ineligible"), Some(29));
-    assert_eq!(counts.get_i64("eligible_in_active_reserve"), Some(4));
-    assert_eq!(counts.get_i64("spent_excluded"), Some(1));
+    assert_eq!(counts.get_i64("v4_eligible"), Some(3));
+    assert_eq!(counts.get_i64("v4_ineligible"), Some(30));
+    assert_eq!(counts.get_i64("eligible_in_active_reserve"), Some(3));
+    assert_eq!(counts.get_i64("spent_excluded"), Some(2));
     assert_eq!(counts.get_i64("voided_but_restored"), Some(0));
     assert_eq!(counts.get_i64("previously_v3_eligible"), Some(5));
     assert_eq!(
         counts.get_i64("previously_v3_eligible_still_v4_eligible"),
-        Some(4)
+        Some(3)
     );
     assert_eq!(
         counts.get_i64("previously_v3_eligible_still_v4_witness_eligible"),
@@ -1667,14 +1675,18 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
     );
     assert_eq!(
         counts.get_i64("previously_v3_eligible_now_v4_ineligible"),
-        Some(1)
+        Some(2)
     );
     assert_eq!(
         counts.get_i64("previously_v3_eligible_spent_excluded"),
-        Some(1)
+        Some(2)
     );
     assert_eq!(counts.get_i64("reserve_spent_this_operation"), Some(0));
     let spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
+    let spent_targets = [
+        spent_target,
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    ];
     let expected_previous = sorted_tasks(&strings(&[
         spent_target,
         "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
@@ -1692,7 +1704,13 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
     );
     assert_eq!(
         pv_strings(&first, &["spent_excluded_ids_sorted"]),
-        vec![spent_target.to_string()]
+        sorted_tasks(
+            &expected_previous
+                .iter()
+                .filter(|t| spent_targets.contains(&t.as_str()))
+                .cloned()
+                .collect::<Vec<_>>()
+        )
     );
     assert!(pv_strings(&first, &["voided_but_restored_ids_sorted"]).is_empty());
     assert_eq!(
@@ -1710,11 +1728,15 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
         .collect();
     assert_eq!(
         attempts,
-        vec![(1, "voided".to_string()), (2, "spent".to_string())]
+        vec![
+            (1, "voided".to_string()),
+            (2, "spent".to_string()),
+            (1, "spent".to_string())
+        ]
     );
     let eligible_previous: Vec<String> = expected_previous
         .iter()
-        .filter(|t| t.as_str() != spent_target)
+        .filter(|t| !spent_targets.contains(&t.as_str()))
         .cloned()
         .collect();
     let sorted_eligible_previous = sorted_tasks(&eligible_previous);
@@ -1753,7 +1775,7 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
     for task in &expected_previous {
         let row = row_for(&first, task);
         assert_eq!(row.get_bool("v4_witness_eligible"), Some(true));
-        if task == spent_target {
+        if spent_targets.contains(&task.as_str()) {
             assert_eq!(row.get_bool("v4_eligible"), Some(false));
             assert_eq!(row.get_bool("in_active_reserve"), Some(false));
             assert_eq!(row.get_bool("currently_spent"), Some(true));
@@ -1779,11 +1801,21 @@ fn v4_rederivation_is_deterministic_and_rejects_previous_easy_witnesses() {
     }
     assert_eq!(
         pv_strings(&first, &["previously_v3_eligible_now_v4_ineligible_sorted"]),
-        vec![spent_target.to_string()]
+        sorted_tasks(
+            &spent_targets
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+        )
     );
     assert_eq!(
         pv_strings(&first, &["previously_v3_eligible_spent_excluded_sorted"]),
-        vec![spent_target.to_string()]
+        sorted_tasks(
+            &spent_targets
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+        )
     );
 }
 
@@ -1818,10 +1850,78 @@ fn committed_v4_registry_and_report_no_spend() {
     assert!(pv_strings(&selected, &["selected_task_ids"]).is_empty());
     assert_eq!(pv_bool(&selected, &["spend_permitted"]), false);
     assert_eq!(pv_bool(&selected, &["spent"]), false);
-    let expected_report = rp::canonical_text(
-        &rp::rederive_v4_eligibility(&root, None, None, None).expect("rederive"),
+    // Historical/live separation: the committed v2 report records the
+    // pre-T11.139.40 reserve state (8 spent ids, one spent excluded). Re-derive
+    // it byte-identically in a temporary root using the archived pre-spend
+    // active reserve and spent ledger; the long-lived report under
+    // research/sealed/ is not rewritten.
+    let locked_report = fs::read_to_string(&report_path).unwrap();
+    let hist = TempDir::new("rp-v4-historical");
+    let hist_root = hist.path();
+    for rel in [
+        "research/axis-a/reserve-target-contracts-v4.json",
+        "research/axis-a/reserve-shape-witnesses.json",
+        "research/axis-a/sealed-reserve-v3.json",
+        "research/experiments/xcii678/reserve-classification.json",
+        "research/sealed/reserve-populations-v3.json",
+        "research/sealed/reserve-populations-v4.json",
+        "research/receipts/xcii570-x86-montgomery.md",
+        "research/receipts/xcii668-p384-admission.md",
+        "research/receipts/xcii681-x86-deamont-dis-ch-tac.md",
+        "research/receipts/xcii715-tomont-private-witness.md",
+        "research/receipts/xcii716-cmul-private-witness.md",
+        "research/receipts/xcii720-cmul-real-witnesses.md",
+        "research/receipts/xcii727-sealed-clean-tomont-reclose.md",
+    ] {
+        let dest = hist_root.join(rel);
+        fs::create_dir_all(dest.parent().unwrap()).unwrap();
+        fs::copy(root.join(rel), &dest).unwrap();
+    }
+    fs::copy(
+        root.join("research/axis-a/sealed-reserve-v6.json"),
+        hist_root.join("research/axis-a/sealed-reserve.json"),
+    )
+    .unwrap();
+    fs::copy(
+        root.join("research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json"),
+        hist_root.join("research/axis-a/sealed-reserve-spent.json"),
+    )
+    .unwrap();
+    let historical =
+        rp::rederive_v4_eligibility(hist_root, None, None, None).expect("historical rederive");
+    assert_eq!(rp::canonical_text(&historical), locked_report);
+    let live = rp::rederive_v4_eligibility(&root, None, None, None).expect("live rederive");
+    let live_counts = pv_path(&live, &["counts"]);
+    assert_eq!(live_counts.get_i64("currently_spent_total"), Some(9));
+    assert_eq!(live_counts.get_i64("v4_eligible"), Some(3));
+    assert_eq!(live_counts.get_i64("v4_ineligible"), Some(30));
+    assert_eq!(live_counts.get_i64("eligible_in_active_reserve"), Some(3));
+    assert_eq!(live_counts.get_i64("spent_excluded"), Some(2));
+    assert_eq!(
+        live_counts.get_i64("previously_v3_eligible_still_v4_eligible"),
+        Some(3)
     );
-    assert_eq!(fs::read_to_string(&report_path).unwrap(), expected_report);
+    assert_eq!(
+        live_counts.get_i64("previously_v3_eligible_now_v4_ineligible"),
+        Some(2)
+    );
+    assert_eq!(
+        live_counts.get_i64("previously_v3_eligible_spent_excluded"),
+        Some(2)
+    );
+    let spent_targets = [
+        "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    ];
+    assert_eq!(
+        pv_strings(&live, &["spent_excluded_ids_sorted"]),
+        sorted_tasks(
+            &spent_targets
+                .iter()
+                .map(|s| s.to_string())
+                .collect::<Vec<_>>()
+        )
+    );
     let snapshot = root.join("research/sealed/reserve-populations-v4-witnesses.json");
     assert!(snapshot.is_file());
     let spent = parse_pv_file(&root.join("research/axis-a/sealed-reserve-spent.json"));
@@ -1829,11 +1929,10 @@ fn committed_v4_registry_and_report_no_spend() {
         .get("spent")
         .and_then(PValue::as_obj)
         .expect("spent map");
-    assert_eq!(spent_map.len(), 8);
-    let spent_target = "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT";
+    assert_eq!(spent_map.len(), 9);
     for row in rows_of(&registry) {
         let task = row.get_str("task").unwrap_or("");
-        if task == spent_target {
+        if spent_targets.contains(&task) {
             assert!(spent_map.iter().any(|(key, _)| key == task));
         } else {
             assert!(!spent_map.iter().any(|(key, _)| key == task));

@@ -614,8 +614,9 @@ pub fn derive_repair_plan(root: &Path) -> Result<J, String> {
                 .to_string(),
         );
     }
+    let official_accepted = j_i64(official_coverage.get("official_accepted_rows"));
     let headline_statement = format!(
-        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 283 without sanctioned evidence."
+        "Strict headline remains \"{status_headline}\": {repaired} sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward {official_accepted} without sanctioned evidence."
     );
     // The clean-provenance third headline is derived by its own native tool
     // from committed data and is reported separately: proving a row's lemma
@@ -1294,6 +1295,11 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
     let mut updated = report.clone();
     set_obj_field(&mut updated, "rows", J::arr(rows_new));
     let headline = j_str(updated.get("strict_headline"));
+    let official_accepted = j_i64(
+        updated
+            .get("official_coverage")
+            .and_then(|c| c.get("official_accepted_rows")),
+    );
     if let Some(members) = updated.as_obj_mut() {
         if let Some((_, J::Obj(summary_members))) = members.iter_mut().find(|(k, _)| k == "summary")
         {
@@ -1357,7 +1363,7 @@ fn probe_updated_report(report: &J, probes: &BTreeMap<String, J>) -> J {
             );
         }
         let statement = format!(
-            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward 283 without sanctioned evidence."
+            "Strict headline remains \"{headline}\": 0 sanctioned repairs applied, {pending_after} rows still pending, {blocked} need emitter change and refreeze, {repairable} repairable via current sanctioned generation. It is not raised toward {official_accepted} without sanctioned evidence."
         );
         if let Some((_, J::Obj(update_members))) =
             members.iter_mut().find(|(k, _)| k == "headline_update")

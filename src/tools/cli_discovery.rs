@@ -253,7 +253,7 @@ pub const COMMAND_HELP: &[CommandHelp] = &[
     },
     CommandHelp {
         name: "coverage",
-        summary: "Coverage dashboard over the real 283/898 Axis A ledger with filters, arithmetic-family/obstruction grouping, ranked opportunities and HTML export.",
+        summary: "Coverage dashboard over the real 286/898 Axis A ledger with filters, arithmetic-family/obstruction grouping, ranked opportunities and HTML export.",
         usage: "tekmerion coverage [filters] [--group-by obstruction|arithmetic-family] [--opportunities] [--format human|json|ndjson] [--watch] [--html <path>]",
         arguments: &[],
         options: &[

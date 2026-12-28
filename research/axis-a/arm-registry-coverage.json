@@ -4,9 +4,9 @@
   "generated_by": "tools/arm_registry_coverage.py",
   "sources": {
     "coverage_csv": "research/axis-a/coverage.csv",
-    "coverage_csv_sha256": "200b4406db2d49e3f2032bef86bada4a839452e113bdc538395b1e7bfcda8dd4",
+    "coverage_csv_sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
     "registry_source": "src/tools/emit.rs",
-    "registry_source_sha256": "e331b1d87d100b4c194ebe3bbfa248a6f06a49743f8168261a823d7f12a776a5",
+    "registry_source_sha256": "1b4f37939213a31a148c83d0d35d03ae1904934b2ae7154a26fadb22a569e354",
     "census": "research/sealed/population2/sealed-refusals-sealedguard2.json",
     "census_sha256": "4a58e3b70c99026215de797999ffb30a143b953fc55de46efadb76539ad1012d"
   },
@@ -2885,7 +2885,7 @@
       "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
       "op": "montsqr",
       "family": "p256_alt",
-      "status": "unsupported",
+      "status": "official_accepted",
       "registered": true,
       "registry_token": "montsqr",
       "registry_list": "bignum_ops",

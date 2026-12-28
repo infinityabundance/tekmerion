@@ -753,18 +753,17 @@ fn pv_list<'a>(value: &'a PValue, key: &str) -> &'a [PValue] {
 fn test_clean_provenance_exact_counts_and_third_headline() {
     let report = cps::derive_status(&repo_root()).unwrap();
     let c = report.get("counts").unwrap();
-    assert_eq!(c.get_i64("official_accepted_rows"), Some(283));
-    assert_eq!(c.get_i64("strict_self_contained_accepted"), Some(250));
+    assert_eq!(c.get_i64("official_accepted_rows"), Some(286));
+    assert_eq!(c.get_i64("strict_self_contained_accepted"), Some(253));
     assert_eq!(c.get_i64("strict_pending_repair"), Some(33));
-    // The committed template-provenance rows now resolve the T11.139.14
-    // construction-receipt commit for four additional post-lock rows, so the
-    // exact-boundary post-lock population is the committed rows' post-lock set
-    // (7 rows: 1 included clean row + 6 excluded rows).
-    assert_eq!(c.get_i64("post_lock_rows_exact_boundary"), Some(7));
+    // The committed template-provenance rows resolve the construction-receipt
+    // commit for the admitted post-lock rows (10 post-lock rows: 1 included
+    // clean row + 9 excluded rows).
+    assert_eq!(c.get_i64("post_lock_rows_exact_boundary"), Some(10));
     assert_eq!(c.get_i64("included_rows"), Some(1));
-    assert_eq!(c.get_i64("excluded_post_lock_rows"), Some(6));
+    assert_eq!(c.get_i64("excluded_post_lock_rows"), Some(9));
     assert_eq!(c.get_i64("unmatched_rows_classified"), Some(171));
-    assert_eq!(c.get_i64("unmatched_rows_unresolved"), Some(2));
+    assert_eq!(c.get_i64("unmatched_rows_unresolved"), Some(5));
     assert_eq!(report.get_str("schema"), Some(cps::SCHEMA));
     assert_eq!(
         report.get("rule").unwrap().get_str("id"),
@@ -840,10 +839,13 @@ fn test_clean_provenance_included_row_and_exclusions() {
         .collect();
     let expected: BTreeSet<&str> = [
         "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+        "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+        "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
         "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
         "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT",
         "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
         "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+        "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
         "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT",
     ]
     .into_iter()
@@ -962,17 +964,10 @@ fn test_clean_provenance_fail_closed_on_missing_or_malformed_inputs() {
         }
     });
     let report = cps::derive_status(root).unwrap();
-    assert_eq!(
-        report.get("counts").unwrap().get_i64("included_rows"),
-        Some(0)
-    );
-    assert_eq!(
-        report
-            .get("counts")
-            .unwrap()
-            .get_i64("excluded_post_lock_rows"),
-        Some(7)
-    );
+    let counts = report.get("counts").unwrap();
+    assert_eq!(counts.get_i64("included_rows"), Some(0));
+    assert_eq!(counts.get_i64("post_lock_rows_exact_boundary"), Some(10));
+    assert_eq!(counts.get_i64("excluded_post_lock_rows"), Some(10));
 }
 
 #[test]
@@ -1035,8 +1030,8 @@ fn test_clean_provenance_dashboard_claims_and_committed_reports() {
         .contains(headline));
     let claims = fs::read_to_string(root.join("research/CLAIMS.md")).unwrap();
     assert!(claims.contains(headline));
-    assert!(claims.contains("250 self-contained accepted + 33 pending repair"));
-    assert!(claims.contains("283 / 898"));
+    assert!(claims.contains("253 self-contained accepted + 33 pending repair"));
+    assert!(claims.contains("286 / 898"));
     let dash_check = run_bin("research_dashboard", &["--check".to_string()]);
     assert_eq!(dash_check.code, 0, "{}", dash_check.combined());
     let tool_check = cps_tool(&root, &["--check"]);

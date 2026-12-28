@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=83 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+self_containment_replay: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/self-containment-replay.json (679743 bytes), /mnt/1tb_kingston/Tekmerion/research/axis-a/self-containment-replay.md (100792 bytes); accepted=286 self_contained=253 unbound=33 replay_verified=11 evidence_derived=275 unrun=0
+cap.sh: group=807615 rc=0 sampled_group_peak_rss_kb=1541392 max_process_vmhwm_kb=1495524 elapsed_s=568.132

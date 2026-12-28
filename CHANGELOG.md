@@ -5,7 +5,27 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased] - 2026-12-27
+## [Unreleased] - 2026-12-28
+
+T11.139.35 sanctioned admission to 286/898 (2026-12-28; receipt
+`research/receipts/t11_139_admission35.md`): three kernel-closed candidates
+(`x86.bignum_tomont_p256_alt`, `x86.bignum_cmul_p256`, `x86.bignum_cmul_p256_alt`)
+passed the decision-0042/0043 lifecycle with fresh kernel `CheckedVerdict`s
+(`hyp=0 frees=0 mask=[1, 2, 3]`) and isolated official-evaluator `OK` receipts
+(`research/receipts/t11_139_official_eval/`). Native `admit_candidates --check`
+reported `all 3 candidates pass` and `--apply` reported `=== admitted 3`;
+coverage moved `0fa5aa53…` → `5c7edd29…` (`coverage.csv` SHA-256), official
+accepted **286/898** (31.85%), strict self-containment **253 self-contained
+accepted + 33 pending repair**, clean provenance unchanged; summary
+`6a63cc4d…`. The transaction fixed a replay-append uniqueness defect
+(`t11_139_extension_2`/`_3`) with a regression test. Because the admitted rows
+extend `expected-statements.csv` and `artifact-bindings.csv`, the freeze was
+regenerated target-identity-only (`research/sealed/frozen.json`
+`4d3458d8…` → `1a386754…`; closure `ff05e56c…`, release `emit` `d703b3b4…` and
+`emit_x86` `2a6a5706…` unchanged; decision 0046) and all live derived
+registries, fixtures and tests were refreshed natively while the historical
+279-row evidence and 283-era receipts remain untouched; the OTS snapshot
+manifest now records the live 31-task active reserve (`8f82dd71…`).
 
 T11.139.40 owner-authorised single sealed protected attempt on
 `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (2026-12-27; receipt

@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=86 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+research_dashboard: wrote research/DASHBOARD.md (30301 bytes), research/dashboard.json (55142 bytes), updated research/CLAIMS.md metrics block; accepted=286/898 unsupported=612
+cap.sh: group=682734 rc=0 sampled_group_peak_rss_kb=36660 max_process_vmhwm_kb=39372 elapsed_s=4.161

@@ -1,0 +1,4 @@
+cap.sh: preflight memory available_gb=87 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+self_containment_repair: OK plan drift=false
+cap.sh: group=674883 rc=0 sampled_group_peak_rss_kb=19368 max_process_vmhwm_kb=19368 elapsed_s=2.519

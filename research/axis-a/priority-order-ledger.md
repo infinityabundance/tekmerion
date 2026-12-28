@@ -26,7 +26,7 @@
 5. **Certified generalisation** (`certified-generalisation`) — status: `prototype`
    - tasks: `T11.113.4`, `T11.118.13`, `T11.121.4`
    - evidence: `research/receipts/xcii729-width-generic-instantiation.md`, `research/receipts/xcii712-amontsqr-production-generalisation.md`, `research/receipts/xcii544-exit-generalisation.md`
-   - blocker: Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 619 tasks remain unsupported.
+   - blocker: Width-generic and production-generalisation evidence exists for selected routes, but no 898-task certified generalisation is established; 612 tasks remain unsupported.
 6. **Integrated bound synthesis** (`integrated-bound-synthesis`) — status: `prototype`
    - tasks: `T11.123.10`, `T11.126`, `T11.121.4`
    - evidence: `src/tools/linear_bound_cert.rs`, `research/receipts/xcii756-linear-bound-cert.md`, `research/receipts/t11_123_memory_foundations.md`
@@ -55,4 +55,4 @@
    - evidence: `src/tools/evidence_adjudication.rs`, `research/decisions/0016-self-containment-admission-condition.md`, `research/axis-a/self-containment-admission-status.json`, `research/receipts/xcii93-adjudication.md`, `research/receipts/xcii762-engine-result-prediction-and-calibration.md`
    - blocker: Independent adjudication remains a non-negotiable gate for every verdict; efficiency or resource outcomes cannot replace it.
 
-- **Ledger digest (SHA-256):** `cb4aa54eda288a6ae8b41b4a3e5ab2d4224efa26d5c1c58fed63f4fdf6e563f8`
+- **Ledger digest (SHA-256):** `205d9cd5140a40458569af37d6d5d02557205c42c7df4cc801db36b3bff52d60`

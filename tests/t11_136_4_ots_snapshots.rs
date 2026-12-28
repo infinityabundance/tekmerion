@@ -82,7 +82,7 @@ fn committed_ots_snapshots_match_anchors_and_distinguish_changed_targets() {
     );
     assert_eq!(
         first.get_str("current_target_sha256"),
-        Some("8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba")
+        Some("8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3")
     );
     assert_eq!(first.get_bool("snapshot_matches_anchor"), Some(true));
     assert_eq!(first.get_bool("current_target_matches_anchor"), Some(false));
@@ -200,7 +200,7 @@ fn snapshot_verification_fails_closed_on_tampered_snapshot_or_manifest() {
     fs::write(&manifest, &original_manifest).unwrap();
 
     let tampered_current = original_manifest.replace(
-        "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+        "8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3",
         "00",
     );
     fs::write(&manifest, &tampered_current).unwrap();

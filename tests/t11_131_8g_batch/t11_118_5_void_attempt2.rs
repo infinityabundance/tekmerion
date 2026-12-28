@@ -29,6 +29,9 @@ const ACTIVE_REL: &str = "research/axis-a/sealed-reserve.json";
 const SPENT_REL: &str = "research/axis-a/sealed-reserve-spent.json";
 const ARCHIVE_V4_REL: &str = "research/axis-a/sealed-reserve-v4.json";
 const ARCHIVE_V5_REL: &str = "research/axis-a/sealed-reserve-v5.json";
+const ARCHIVE_V6_REL: &str = "research/axis-a/sealed-reserve-v6.json";
+const SPENT_PRE_T11_139_REL: &str =
+    "research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json";
 const SPENT_ATTEMPT1_REL: &str = "research/axis-a/sealed-reserve-spent-reserve3-attempt1.json";
 const SPENT_PRE_ATTEMPT2_REL: &str =
     "research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json";
@@ -39,7 +42,7 @@ const NEW_EMIT_X86: &str = "ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb83
 
 const VOID_SHA: &str = "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b";
 const VOID_OTS_SHA: &str = "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb";
-const ACTIVE_TASK_SHA: &str = "91e34895673f97f77cefa8e9514b9f955a95ba2961a47ba16fff32489993fc42";
+const ACTIVE_TASK_SHA: &str = "1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197";
 const V5_TASK_SHA: &str = "a75e896a59444f12fd27d9e76e78db370a78d8b9e8a44b8cb753b4276173a77a";
 const FROZEN_JSON_SHA: &str = "38d6a0087251e865fb71dedda4eba52dc6b776f82f4dbafc88d4c75b452ca4e6";
 
@@ -165,18 +168,18 @@ fn void_returned_target_and_versioned_snapshots_are_consistent() {
     let active = doc(ACTIVE_REL);
     let spent = doc(SPENT_REL);
     let void = doc(VOID_REL);
-    assert_eq!(pv_i64(&active, &["size"]), 32);
+    assert_eq!(pv_i64(&active, &["size"]), 31);
     let active_tasks = str_items(pv_path(&active, &["tasks"]));
-    assert_eq!(active_tasks.len(), 32);
+    assert_eq!(active_tasks.len(), 31);
     assert!(!active_tasks.contains(&TASK.to_string()));
     assert_eq!(pv_str(&active, &["sha256"]), ACTIVE_TASK_SHA);
     let spent_map = pv_path(&spent, &["spent"]);
-    assert_eq!(obj_len(spent_map), 8);
+    assert_eq!(obj_len(spent_map), 9);
     assert!(obj_contains(spent_map, TASK));
     for task in &active_tasks {
         assert!(!obj_contains(spent_map, task));
     }
-    assert_eq!(pv_i64(&spent, &["active_size"]), 32);
+    assert_eq!(pv_i64(&spent, &["active_size"]), 31);
     assert_eq!(pv_str(&spent, &["active_file_sha256"]), sha(ACTIVE_REL));
     assert_eq!(
         pv_str(&spent, &["active_task_list_sha256"]),
@@ -214,7 +217,11 @@ fn void_returned_target_and_versioned_snapshots_are_consistent() {
         .collect();
     assert_eq!(
         attempts,
-        vec![(1, "voided".to_string()), (2, "spent".to_string())]
+        vec![
+            (1, "voided".to_string()),
+            (2, "spent".to_string()),
+            (1, "spent".to_string())
+        ]
     );
     assert_eq!(sha(ARCHIVE_V4_REL), pv_str(&spent, &["archived_v4_sha256"]));
     assert_eq!(sha(ARCHIVE_V5_REL), pv_str(&spent, &["archived_v5_sha256"]));
@@ -458,11 +465,11 @@ fn attempt2_result_is_capped_honest_and_clean() {
     );
     assert_eq!(
         pv_str(&result, &["spent_ledger_effect", "active_file_sha256"]),
-        sha(ACTIVE_REL)
+        sha(ARCHIVE_V6_REL)
     );
     assert_eq!(
         pv_str(&result, &["spent_ledger_effect", "spent_record_sha256"]),
-        sha(SPENT_REL)
+        sha(SPENT_PRE_T11_139_REL)
     );
     assert_eq!(
         pv_str(&result, &["fingerprints", "engine_emit_sha256"]),
@@ -546,8 +553,10 @@ fn apply_spend_attempt2_gate_refusal_aborts_and_approval_matches_live_state() {
     assert_eq!(written.attempt, Some(2));
     let active_after = fs::read(axis.join("sealed-reserve.json")).unwrap();
     let spent_after = fs::read(axis.join("sealed-reserve-spent.json")).unwrap();
-    assert_eq!(active_after, fs::read(path(ACTIVE_REL)).unwrap());
-    assert_eq!(spent_after, fs::read(path(SPENT_REL)).unwrap());
+    // The attempt-2 transition is historical: its post-attempt-2 state is
+    // preserved as the pre-T11.139.40 archive and spent snapshot.
+    assert_eq!(active_after, fs::read(path(ARCHIVE_V6_REL)).unwrap());
+    assert_eq!(spent_after, fs::read(path(SPENT_PRE_T11_139_REL)).unwrap());
     assert!(snapshot.is_file());
     let active_doc_after = parse_pv_text(std::str::from_utf8(&active_after).unwrap());
     let spent_doc_after = parse_pv_text(std::str::from_utf8(&spent_after).unwrap());

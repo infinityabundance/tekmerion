@@ -319,7 +319,7 @@
       "target": {
         "path": "research/axis-a/sealed-reserve.json",
         "exists": true,
-        "sha256": "8341623d7775259a99ed3fffd15dac8536a1dd7e8af5926b7df7fbdeec4295ba",
+        "sha256": "8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3",
         "matches_anchored_digest": false,
         "matching_current_targets": [
           "research/axis-a/sealed-reserve-v1.json"

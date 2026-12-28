@@ -1,0 +1,5 @@
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence research/axis-a/sealed-reserve-spent.json sha256=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=3

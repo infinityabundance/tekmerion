@@ -10160,7 +10160,7 @@
         "research/receipts/t11_124_measurements/oracle_parity.txt",
         "research/receipts/t11_125_measurements/oracle_parity.txt"
       ],
-      "callers_total": 90,
+      "callers_total": 98,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10238,7 +10238,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_after.json",
         "research/receipts/t11_131_8g-measurements/inventory_before.json"
       ],
-      "callers_total": 50,
+      "callers_total": 51,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10341,6 +10341,7 @@
         "research/axis-a/sealed-reserve-v3.json",
         "research/axis-a/sealed-reserve-v4.json",
         "research/axis-a/sealed-reserve-v5.json",
+        "research/axis-a/sealed-reserve-v6.json",
         "research/axis-a/sealed-reserve.json",
         "research/dashboard.json",
         "research/decisions/0010-raised-memory-cap-16gb.md",
@@ -10352,10 +10353,9 @@
         "research/receipts/t11_125_measurements/oracle_parity.txt",
         "research/receipts/t11_127_measurements/oracle_parity.txt",
         "research/receipts/t11_127_measurements/part2/oracle_parity.txt",
-        "research/receipts/t11_128_measurements/part_a/oracle_parity.txt",
-        "research/receipts/t11_128_measurements/part_b/oracle_parity.txt"
+        "research/receipts/t11_128_measurements/part_a/oracle_parity.txt"
       ],
-      "callers_total": 68,
+      "callers_total": 70,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",
@@ -10479,7 +10479,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_before.json",
         "research/receipts/t11_131_8g-measurements/mapping_counts.txt"
       ],
-      "callers_total": 53,
+      "callers_total": 54,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

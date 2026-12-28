@@ -1,0 +1,5 @@
+cap.sh: preflight memory available_gb=80 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=286 unsupported=612 classified=612 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.738889 direct=607
+cap.sh: group=1136070 rc=0 sampled_group_peak_rss_kb=8368 max_process_vmhwm_kb=9860 elapsed_s=0.305

@@ -463,12 +463,12 @@ fn leverage_recomputes_from_formula_and_labels() {
 fn refusal_overlay_and_auxiliary_metadata() {
     let report = report();
     let c = obj_get(&report, "counts");
-    assert_eq!(pv_i64(c, &["refusal_overlay_rows"]), 56);
+    assert_eq!(pv_i64(c, &["refusal_overlay_rows"]), 55);
     let stages = obj_get(c, "refusal_overlay_by_stage");
     assert_eq!(stages.get_i64("close"), Some(35));
     assert_eq!(stages.get_i64("parse"), Some(2));
     assert_eq!(stages.get_i64("registry"), Some(12));
-    assert_eq!(stages.get_i64("structure"), Some(7));
+    assert_eq!(stages.get_i64("structure"), Some(6));
     let overlay: Vec<&PValue> = pv_arr(&report, &["obligations"])
         .iter()
         .filter(|o| {
@@ -477,7 +477,7 @@ fn refusal_overlay_and_auxiliary_metadata() {
                 .unwrap_or(false)
         })
         .collect();
-    assert_eq!(overlay.len(), 56);
+    assert_eq!(overlay.len(), 55);
     for item in &overlay {
         let overlay = item.get("refusal_overlay").unwrap();
         let stage = overlay.get_str("stage").unwrap();
@@ -713,13 +713,13 @@ fn level2_diagnostic_refinement_and_provenance() {
     let level2 = obj_get(&report, "level2_diagnostic_refinement");
     assert_eq!(
         level2.get_i64("obligations_with_diagnostic_evidence"),
-        Some(56)
+        Some(55)
     );
     let failure_sum: i64 = obj_members(obj_get(level2, "failure_kind_counts"))
         .iter()
         .map(|(_, v)| v.as_i64().unwrap())
         .sum();
-    assert_eq!(failure_sum, 56);
+    assert_eq!(failure_sum, 55);
     assert_eq!(
         pv_i64(level2, &["sources", "observation_refusal_sources", "count"]),
         34
@@ -741,7 +741,7 @@ fn level2_diagnostic_refinement_and_provenance() {
     );
     assert_eq!(
         pv_arr(level2, &["sources", "construction_record_sources"]).len(),
-        16
+        19
     );
     let has_rule = pv_arr(&report, &["obligations"]).iter().any(|o| {
         pv_arr(o, &["refinement_provenance"])
@@ -835,9 +835,9 @@ fn level2_diagnostic_refinement_and_provenance() {
 fn primitive_decomposition_invariants_and_rules() {
     let report = report();
     let prim = obj_get(&report, "primitive_decomposition");
-    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(610));
-    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(610));
-    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(610));
+    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(607));
+    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(607));
+    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(607));
     assert_eq!(
         pv_path(prim, &["rollup"])
             .get_bool("union_of_primitive_obligations_equals_refined_parent_obligations"),
@@ -1316,7 +1316,7 @@ fn level4_calibration_provenance_and_ambiguity() {
     assert_eq!(excluded, 0);
     assert_eq!(
         pv_i64(level4, &["sources", "construction_records", "records"]),
-        16
+        19
     );
     assert_eq!(
         pv_i64(level4, &["sources", "kernel_attempt_budget_table", "rows"]),

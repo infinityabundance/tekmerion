@@ -4,7 +4,7 @@
   "generated_by": "tools/arm_registry_coverage.py",
   "sources": {
     "coverage_csv": "research/axis-a/coverage.csv",
-    "coverage_csv_sha256": "0fa5aa538cd00569a013d9e9ae5227e9633257baba668e49d2c23c9130f783ea",
+    "coverage_csv_sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
     "registry_source": "src/tools/emit.rs",
     "registry_source_sha256": "1b4f37939213a31a148c83d0d35d03ae1904934b2ae7154a26fadb22a569e354",
     "census": "research/sealed/population2/sealed-refusals-sealedguard2.json",

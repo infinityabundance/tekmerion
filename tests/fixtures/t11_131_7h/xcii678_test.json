@@ -16,43 +16,43 @@
       "arch": "x86",
       "class": "forward_montgomery_conversion",
       "query": "bignum_from_memory (z,4) result = (2 EXP 256 * a) MOD p_256",
-      "reason": "forward Montgomery conversion shape (2 EXP N * a) MOD p; no frozen tomont constructor \u2014 out of scope"
+      "reason": "forward Montgomery conversion shape (2 EXP N * a) MOD p; no frozen tomont constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "constant_multiply_mod",
       "query": "bignum_from_memory (z,4) result = (val c * a) MOD p_256",
-      "reason": "constant multiply-mod shape (val c * a) MOD p; the cmul route is not a frozen fixed-width de-Montgomery constructor \u2014 out of scope"
+      "reason": "constant multiply-mod shape (val c * a) MOD p; the cmul route is not a frozen fixed-width de-Montgomery constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "variable_length_montgomery_reduction",
       "query": "bignum_from_memory (z,4) r = EMONTREDC ... 2 EXP (64 * val k) ... MOD p_256",
-      "reason": "variable-length Montgomery reduction shape (val k / 2 EXP (64 * val k)); no frozen variable-length constructor \u2014 out of scope"
+      "reason": "variable-length Montgomery reduction shape (val k / 2 EXP (64 * val k)); no frozen variable-length constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "modular_inverse",
       "query": "coprime(a,b) ==> a * z == 1 MOD b",
-      "reason": "modular inverse shape (coprime(a,b) and a*z == 1 mod b); no frozen modular-inverse constructor \u2014 out of scope"
+      "reason": "modular inverse shape (coprime(a,b) and a*z == 1 mod b); no frozen modular-inverse constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "curve_group_point_scalar",
       "query": "group_mul g h = affinepoint_p256 res",
-      "reason": "curve group/point/scalar operation shape (group_mul/group_pow/represents_pN); no frozen curve constructor \u2014 out of scope"
+      "reason": "curve group/point/scalar operation shape (group_mul/group_pow/represents_pN); no frozen curve constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "post_quantum_mldsa",
       "query": "mldsa ntt reduce",
-      "reason": "post-quantum ML-DSA shape (NTT/reduce/pointwise-accumulate); no frozen lattice constructor \u2014 out of scope"
+      "reason": "post-quantum ML-DSA shape (NTT/reduce/pointwise-accumulate); no frozen lattice constructor — out of scope"
     },
     {
       "arch": "x86",
       "class": "post_quantum_mlkem",
       "query": "mlkem ntt basemul",
-      "reason": "post-quantum ML-KEM shape (NTT/basemul/tobytes/unpack/wordlist); no frozen lattice constructor \u2014 out of scope"
+      "reason": "post-quantum ML-KEM shape (NTT/basemul/tobytes/unpack/wordlist); no frozen lattice constructor — out of scope"
     },
     {
       "arch": "x86",
@@ -95,7 +95,7 @@
     "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
     "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
   ],
-  "fresh_sha256": "a47153d61bb8292f17b058df82717b015e39b6648916e657e7a3e171f4e55c88",
+  "fresh_sha256": "abd074f470f69e8c2487ce3d3ffb5682fc259178ca78f763c76c7d7ab18baedd",
   "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
   "reserve_sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
 }
