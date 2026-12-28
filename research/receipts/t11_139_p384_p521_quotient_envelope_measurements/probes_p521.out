@@ -1,0 +1,31 @@
+PROBE | &(bitval carry_s63)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s63)=0 (252 assumptions)
+PROBE | &(bitval carry_s63)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s63)=1 (252 assumptions)
+PROBE | &(bitval carry_s30)=0 | OK
+PROBE | &(bitval carry_s30)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s30)=1 (252 assumptions)
+PROBE | &(bitval carry_s29)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s29)=0 (252 assumptions)
+PROBE | &(bitval carry_s29)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s29)=1 (252 assumptions)
+PROBE_SKIP | &(bitval carry_s51)=0 | no atom
+PROBE_SKIP | &(bitval carry_s51)=1 | no atom
+PROBE | &(bitval carry_s45)=0 | OK
+PROBE | &(bitval carry_s45)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s45)=1 (252 assumptions)
+PROBE_SKIP | c51+c45=1 | no atom
+PROBE | q_sum_s30_r_ge | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_sum_s30_r_ge (252 assumptions)
+PROBE | q_sum_s30_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_sum_s30_r_lt (252 assumptions)
+PROBE | q_mulhi_plus1_r_ge | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_mulhi_plus1_r_ge (252 assumptions)
+PROBE | q_mulhi_plus1_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_mulhi_plus1_r_lt (252 assumptions)
+PROBE | q_mulhi_r_ge | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_mulhi_r_ge (252 assumptions)
+PROBE | q_mulhi_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_mulhi_r_lt (252 assumptions)
+PROBE | u45=0 | OK
+PROBE | sum_s45<=511 | OK
+PROBE | mulhi_s42<=510 | OK
+PROBE | mulhi_s42<=511 | OK
+PROBE | c60=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_c60=0 (252 assumptions)
+PROBE | c60=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_c60=1 (252 assumptions)
+PROBE | c77=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_c77=0 (252 assumptions)
+PROBE | c77=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_c77=1 (252 assumptions)
+PROBE | u77=max | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_u77=max (252 assumptions)
+PROBE | u77=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_u77=0 (252 assumptions)
+PROBE | q_h_join_r_ge | OK
+PROBE | q_h_join_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_h_join_r_lt (252 assumptions)
+PROBE | q_h_join_plus1_r_ge | OK
+PROBE | q_h_join_plus1_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_h_join_plus1_r_lt (252 assumptions)

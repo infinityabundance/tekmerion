@@ -11183,7 +11183,7 @@
       },
       "research/axis-a/marginal-cost.json": {
         "bytes": 528972,
-        "sha256": "7fda0a6899672901dca131a9abd1654432fe247a6c4d8e31128743fb7c7645c8"
+        "sha256": "48d570431dcf6d01616d354978500f1fc5ce932f5f72a68be51985324e3b954d"
       },
       "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json": {
         "bytes": 390,
@@ -13124,7 +13124,7 @@
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",
-        "sha256": "7fda0a6899672901dca131a9abd1654432fe247a6c4d8e31128743fb7c7645c8"
+        "sha256": "48d570431dcf6d01616d354978500f1fc5ce932f5f72a68be51985324e3b954d"
       },
       "measured_receipt_paths_sha256_verified": true,
       "measured_receipts_verified": 62,

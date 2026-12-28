@@ -1,0 +1,23 @@
+DRYRUN_ADD_EQ | carry_s30=0
+DRYRUN_FAIL_EQ | carry_s63=0 | CMR_CERT_NOMATCH: no explicit linear certificate for dry_carry_s63=0 (218 assumptions)
+DRYRUN_ADD_SUM | c51+c45=1
+DRYRUN_FAIL_LE | sum_s45<=511 | CMR_CERT_NOMATCH: no explicit linear certificate for dry_sum_s45<=511 (219 assumptions)
+DBG_QERR_QUIET rows_in=44 | rows_out=45 | forced_out=5
+DBG_QERR_QUIET_FORCED | &(bitval carry_s10) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s15) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s20) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s24) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s30) | v=0
+DBG_QERR_EXTRA_CAND | &(val mulhi_s27) | sign=1 | form=(&(val mulhi_s27)) * 1 + const=1
+DBG_QERR_EXTRA_CAND | &(val mulhi_s27) | sign=0 | form=(&(val mulhi_s27)) * 1 + const=0
+DBG_QERR_CAND_COUNT | 4
+DBG_QERR_CAND | &(val sum_s30) | sign=1 | form=(&(val sum_s30)) * 1 + const=0
+DBG_QERR_CAND | &(val sum_s30) | sign=-1 | form=(&(val sum_s30)) * -1 + const=0
+DBG_QERR_CAND | &(val mulhi_s27) | sign=1 | form=(&(val mulhi_s27)) * 1 + const=1
+DBG_QERR_CAND | &(val mulhi_s27) | sign=0 | form=(&(val mulhi_s27)) * 1 + const=0
+DBG_QERR_FAIL | &(val sum_s30) | sign=1 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_final_neg (220 assumptions)
+DBG_QERR_FAIL | &(val sum_s30) | sign=-1 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_lt (219 assumptions)
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s29) | v=0
+DBG_QERR_FAIL | &(val mulhi_s27) | sign=1 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_final_neg (221 assumptions)
+DBG_QERR_FAIL | &(val mulhi_s27) | sign=0 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_lt (219 assumptions)
+DBG_QERR_NONE

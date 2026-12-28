@@ -1,0 +1,37 @@
+T11.139 Stage-A finalize — tracked working-tree modifications with final sha256 and size (branch staging, HEAD f05d433b66d0bc0a7ba943363f55ad9f1bce03ff)
+No commit, no push. No Python used. No protected/new-receipt/measurement content modified by this finalize run.
+11dfbcdc0f79ce3ef8ca174c2361d5ee9e4e9a926a512190d4537fbaebfa6cc2        7390  research/axis-a/coverage-frontier-metamorphic.json
+18c0911b9227a2d9b5aab6a2ed94dc138412c2509929d09f2b1e168e6d9a30f1     2651682  research/axis-a/coverage-frontier.json
+8b2964c63252f5e8dcf7b14a7a1373ec19d5dd04beb9fa8a1fe8cf094354d147       45428  research/axis-a/coverage-frontier.md
+8830cae9047249e2f92cdf925ab7ac24bcad80cd17ce18a4624130df25201cb5       83624  research/axis-a/lifecycle-perf-receipt.json
+01167f73e4166719e7fa4a7e71d8f76e53a053a1235f89707a1d19471c7f50a5       32794  research/axis-a/lifecycle-perf-receipt.md
+48d570431dcf6d01616d354978500f1fc5ce932f5f72a68be51985324e3b954d      528972  research/axis-a/marginal-cost.json
+ea0cf2bd7d8682cb6006e62392f061408a01c94bddde2c4e0f1155aa46f0778d       56369  research/axis-a/marginal-cost.md
+59c555a74ae732b2884ebc7084edf313a614f1ee752f11136ba3cc9080bd71c6       14033  research/axis-a/math-dependency-compression-metrics.json
+edb9fc61b9628006cdaa583d406bb600b9030df2d2c0d510d2a86e6aacc8f752     7932725  research/axis-a/mathematical-memory-ledger.json
+8e499c3146ac09f59de66106b5c5923b5edea3467c8f16b81a4cd62f9ff2c2d7       40643  research/axis-a/mathematical-memory-ledger.md
+cdd09558221efa692f201b06bb6295eee45b6732e237e29234db82b91cc51571       98738  research/axis-a/performance-ambitions.json
+fae811fa0b3ed4bd720c3a7feaada36723d18ac4de8d517e8f6df41c97a31b91       45402  research/axis-a/performance-ambitions.md
+0e16ae240df1ca66067cdb1a5a42f75003593b62d238689f965ed0ef0b79e8ee       10205  research/fixture-refresh-manifest.json
+8830cae9047249e2f92cdf925ab7ac24bcad80cd17ce18a4624130df25201cb5       83624  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+01167f73e4166719e7fa4a7e71d8f76e53a053a1235f89707a1d19471c7f50a5       32794  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ed7bfd51fe0bba89156f4fe7a4b9f78ea1429ab4c0089adf15118e004ebb1f74         120  tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+4372421d9a2b7b16ba7ec34f19c15ff376a68ff2d6b565d8360a2d761c6a9a02         129  tests/fixtures/t11_131_3/memory_ledger/build.stdout
+da0868bef38323286fb358504246f8d5302b50ce24f730a466b934177a9f3a37         108  tests/fixtures/t11_131_3/memory_ledger/check.stdout
+4810d39689a8d57ba2ed410e0ea998a4283a6095da802694014192aaed58d76c       58290  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+1b757ab447fbf4c2776dd8533efaaa33e1c5c4706b6a100ce5069ad40873933a       12388  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+cdd09558221efa692f201b06bb6295eee45b6732e237e29234db82b91cc51571       98738  tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fae811fa0b3ed4bd720c3a7feaada36723d18ac4de8d517e8f6df41c97a31b91       45402  tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ed7bfd51fe0bba89156f4fe7a4b9f78ea1429ab4c0089adf15118e004ebb1f74         120  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+4372421d9a2b7b16ba7ec34f19c15ff376a68ff2d6b565d8360a2d761c6a9a02         129  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+da0868bef38323286fb358504246f8d5302b50ce24f730a466b934177a9f3a37         108  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+4810d39689a8d57ba2ed410e0ea998a4283a6095da802694014192aaed58d76c       58290  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+1b757ab447fbf4c2776dd8533efaaa33e1c5c4706b6a100ce5069ad40873933a       12388  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+cdd09558221efa692f201b06bb6295eee45b6732e237e29234db82b91cc51571       98738  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+fae811fa0b3ed4bd720c3a7feaada36723d18ac4de8d517e8f6df41c97a31b91       45402  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+
+Key untracked (pre-existing, unmodified):
+f5afba1af06de40ac412cce2aa065ef873f226b6afa4a061d4533930513adbe7       54535  research/receipts/t11_139_p384_p521_quotient_envelope.md
+?? research/receipts/t11_139_p384_p521_quotient_envelope_measurements/ (pre-existing + this run's finalize/ outputs)
+?? Tekmerion 898 proof compiler roadmap.md (pre-existing, not read/modified)
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out (pre-existing, not read/modified)

@@ -1,0 +1,12 @@
+&(val mulhi_s8)	0	18446744073709551614
+&(bitval carry_s40)	0	1
+&(bitval carry_s33)	0	1
+&(bitval carry_s29)	0	1
+&(val mulhi_s27)	0	18446744069414584320
+&(bitval carry_s28)	0	1
+&(bitval carry_s23)	0	1
+&(bitval carry_s18)	0	1
+&(val mulhi_s16)	0	4294967295
+&(bitval carry_s17)	0	1
+&(bitval carry_s9)	0	1
+&(val (word_ushr sum_s29 32))	0	4294967295

@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_38/patched/cmul_p256_instrumented.tactic sha256=bc80fac12f3681e972aee02fecd1c91be218957024b834607ffd60f91f5d3b74 bytes=524631
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_38/p256/tactic.fed sha256=bc80fac12f3681e972aee02fecd1c91be218957024b834607ffd60f91f5d3b74
+=== capture exit rc=0 ===
+DBG_QERR_QUIET_FORCED | &(bitval carry_s10) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s18) | v=0
+DBG_QERR_CAND_COUNT | 4
+DBG_QERR_CAND | &(val sum_s18) | sign=1 | form=(&(val sum_s18)) * 1 + const=0
+DBG_QERR_CAND | &(val sum_s18) | sign=-1 | form=(&(val sum_s18)) * -1 + const=0
+DBG_QERR_CAND | &(val sum_s10) | sign=1 | form=(&(val sum_s10)) * 1 + const=0
+DBG_QERR_CAND | &(val sum_s10) | sign=-1 | form=(&(val sum_s10)) * -1 + const=0
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s23) | v=0
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s29) | v=1
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s28) | v=1
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s33) | v=1
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s40) | v=1
+DBG_BRANCH_FORCE | cmr_q_neg | &(val (word_and (word 4294967295) sum_s29)) | v=4294967295
+DBG_BRANCH_FORCE | cmr_q_neg | &(val (word_subword sum_s29 (0,32))) | v=4294967295
+DBG_BRANCH_FORCE | cmr_q_neg | &(val sum_s29) | v=18446744073709551615
+DBG_BRANCH_DONE | cmr_q_neg | forced=10 | rows=38
+DBG_BRANCH_FORCE | cmr_q_pos | &(bitval carry_s23) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(bitval carry_s29) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(bitval carry_s33) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(bitval carry_s40) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(val (word_and (word 4294967295) sum_s29)) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(val (word_subword sum_s29 (0,32))) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(val sum_s33) | v=0
+DBG_BRANCH_FORCE | cmr_q_pos | &(val sum_s29) | v=0
+DBG_BRANCH_DONE | cmr_q_pos | forced=10 | rows=38
+DBG_QERR_OK | &(val sum_s18) | sign=1
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1358 rc=0 sampled_group_peak_rss_kb=393328 max_process_vmhwm_kb=393328 elapsed_s=61.414
+cap.sh: group=29 rc=0 sampled_group_peak_rss_kb=479100 max_process_vmhwm_kb=455688 elapsed_s=77.431

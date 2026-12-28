@@ -1,0 +1,38 @@
+DRYRUN_ADD_EQ | carry_s30=0
+DRYRUN_FAIL_EQ | carry_s63=0 | CMR_CERT_NOMATCH: no explicit linear certificate for dry_carry_s63=0 (252 assumptions)
+DRYRUN_ADD_EQ | u45=0
+DRYRUN_ADD_LE | mulhi_s42<=510
+DRYRUN_ADD_LE | sum_s45<=511
+DRYRUN_FAIL_EQ | c60=0 | CMR_CERT_NOMATCH: no explicit linear certificate for dry_c60=0 (255 assumptions)
+DRYRUN_FAIL_EQ | c77=0 | CMR_CERT_NOMATCH: no explicit linear certificate for dry_c77=0 (255 assumptions)
+DBG_QERR_QUIET rows_in=45 | rows_out=45 | forced_out=8
+DBG_QERR_QUIET_FORCED | &(bitval carry_s10) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s15) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s20) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s25) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s30) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s35) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s41) | v=0
+DBG_QERR_QUIET_FORCED | &(bitval carry_s45) | v=0
+DBG_QERR_EXTRA_CAND | &(val mulhi_s27) | sign=1 | form=(&(val mulhi_s27)) * 1 + const=1
+DBG_QERR_EXTRA_CAND | &(val mulhi_s27) | sign=0 | form=(&(val mulhi_s27)) * 1 + const=0
+DBG_QERR_EXTRA_CAND | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=1 | form=(&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))) * 1 + const=1
+DBG_QERR_EXTRA_CAND | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=0 | form=(&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))) * 1 + const=0
+DBG_QERR_EXTRA_CAND | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_EXTRA_CAND | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_CAND_COUNT | 6
+DBG_QERR_CAND | &(val mulhi_s27) | sign=1 | form=(&(val mulhi_s27)) * 1 + const=1
+DBG_QERR_CAND | &(val mulhi_s27) | sign=0 | form=(&(val mulhi_s27)) * 1 + const=0
+DBG_QERR_CAND | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=1 | form=(&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))) * 1 + const=1
+DBG_QERR_CAND | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=0 | form=(&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))) * 1 + const=0
+DBG_QERR_CAND | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_CAND | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_FAIL | &(val mulhi_s27) | sign=1 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (255 assumptions)
+DBG_QERR_FAIL | &(val mulhi_s27) | sign=0 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (255 assumptions)
+DBG_BRANCH_FORCE | cmr_q_neg | &(bitval carry_s77) | v=0
+DBG_BRANCH_FORCE | cmr_q_neg | &(val (word_ushr sum_s77 9)) | v=36028797018963967
+DBG_QERR_FAIL | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=1 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_final_neg (258 assumptions)
+DBG_QERR_FAIL | &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) | sign=0 | exn=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_lt (255 assumptions)
+DBG_QERR_FAIL | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_FAIL | if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 <
+DBG_QERR_NONE

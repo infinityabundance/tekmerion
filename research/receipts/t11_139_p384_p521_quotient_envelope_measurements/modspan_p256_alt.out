@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p256_alt natoms=71 rows=35 base_rank=35 ===
+SPAN | base_all_rows | NO | rank=35 natoms=71 | nz=&(val sum_s52),&(val sum_s50),&(val sum_s48),&(val sum_s46),&(val mullo_s3),&(bitval carry_s14),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s20 (0,32))),&(val (word_ushr sum_s19 32)),&(val (word_subword sum_s19 (0,32))),&(val (word_ushr sum_s20 32))
+SPAN | quiet c28=0 | NO | rank=36 natoms=71 | nz=&(val sum_s52),&(val sum_s50),&(val sum_s48),&(val sum_s46),&(val mullo_s3),&(bitval carry_s14),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s20 (0,32))),&(val (word_ushr sum_s19 32)),&(val (word_subword sum_s19 (0,32))),&(val (word_ushr sum_s20 32))
+SPAN | pos_branch endpoints+c28=0 | YES | rank=43 natoms=71
+SPAN | neg_branch endpoints+c28=0 | YES | rank=43 natoms=71
+SPAN | pos_branch endpoints without c28 | YES | rank=42 natoms=71
+cap.sh: group=79 rc=0 sampled_group_peak_rss_kb=16652 max_process_vmhwm_kb=16868 elapsed_s=0.117

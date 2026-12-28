@@ -1,0 +1,61 @@
+=== p384_alt mod-span ===
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p384_alt natoms=81 rows=42 base_rank=40 ===
+SPAN | base_all_rows | NO | rank=40 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c63=0 | NO | rank=41 natoms=81 | nz=&(bitval carry_s51),&(bitval carry_s30),&(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,32)))
+SPAN | c30=0 | NO | rank=41 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c51+c45=1 | NO | rank=41 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c63=0+c30=0 | NO | rank=42 natoms=81 | nz=&(bitval carry_s51),&(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,32)))
+SPAN | c63=0+c30=0+c51+c45=1 | YES | rank=43 natoms=81
+SPAN | assign c63=0 c30=0 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=0 c51=0 c45=1 | YES | rank=44 natoms=81
+SPAN | assign c63=0 c30=0 c51=1 c45=0 | YES | rank=44 natoms=81
+SPAN | assign c63=0 c30=0 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | c63=0+c30=0+c45=1+mask endpoints | NO | rank=44 natoms=81 | nz=&(bitval carry_s51)
+SPAN | control c63=0+c30=0+c45=0+mask(ones) | NO | rank=43 natoms=81 | nz=&(bitval carry_s51),CONST
+cap.sh: group=29 rc=0 sampled_group_peak_rss_kb=16508 max_process_vmhwm_kb=16768 elapsed_s=0.416
+=== p521_alt mod-span ===
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p521_alt natoms=95 rows=43 base_rank=43 ===
+SPAN | base_all_rows | NO | rank=43 natoms=95 | nz=&(val sum_s75),&(val sum_s73),&(val sum_s71),&(val sum_s69),&(val sum_s67),&(val sum_s65),&(val sum_s63),&(val sum_s61),&(bitval carry_s56),&(val sum_s56),if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 < &18446744073709551616 then &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 else (&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1) - &18446744073709551616,&(bitval carry_s38),&(val mullo_s37),&(val mulhi_s32),&(val mullo_s32),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_ushr sum_s45 9)),&(val (word_subword sum_s45 (0,9))),&(val (word_ushr sum_s44 9)),&(val (word_subword sum_s44 (0,9))),&(val (word_and sum_s77 (word 511)))
+SPAN | u45=0 | NO | rank=44 natoms=95 | nz=&(val sum_s75),&(val sum_s73),&(val sum_s71),&(val sum_s69),&(val sum_s67),&(val sum_s65),&(val sum_s63),&(val sum_s61),&(bitval carry_s56),&(val sum_s56),if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 < &18446744073709551616 then &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 else (&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1) - &18446744073709551616,&(bitval carry_s38),&(val mullo_s37),&(val mulhi_s32),&(val mullo_s32),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s45 (0,9))),&(val (word_ushr sum_s44 9)),&(val (word_subword sum_s44 (0,9))),&(val (word_and sum_s77 (word 511)))
+SPAN | branch_hi c60=0 c77=0 u45=0 u77=2^55-1 | YES | rank=47 natoms=95
+SPAN | branch_lo c60=1 c77=1 u45=0 u77=0 | YES | rank=47 natoms=95
+SPAN | u45=0+both_carries0_no_u77 | NO | rank=46 natoms=95 | nz=&(val (word_ushr sum_s77 9)),CONST
+SPAN | u45=0+u77=2^55-1 | NO | rank=45 natoms=95 | nz=&(val sum_s75),&(val sum_s73),&(val sum_s71),&(val sum_s69),&(val sum_s67),&(val sum_s65),&(val sum_s63),&(val sum_s61),&(bitval carry_s56),&(val sum_s56),if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 < &18446744073709551616 then &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 else (&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1) - &18446744073709551616,&(bitval carry_s38),&(val mullo_s37),&(val mulhi_s32),&(val mullo_s32),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s45 (0,9))),&(val (word_ushr sum_s44 9)),&(val (word_subword sum_s44 (0,9))),&(val (word_and sum_s77 (word 511)))
+SPAN | c60=0+c77=0+u77=2^55-1 (no u45) | NO | rank=46 natoms=95 | nz=&(val (word_ushr sum_s45 9))
+SPAN | branch_hi+sum_s77=2^64-1 | YES | rank=48 natoms=95
+SPAN | branch_hi+split endpoints sub45=511 sub77=511 | YES | rank=49 natoms=95
+SPAN | branch_lo+split endpoints sub45=0 sub77=0 | YES | rank=49 natoms=95
+cap.sh: group=29 rc=0 sampled_group_peak_rss_kb=16656 max_process_vmhwm_kb=16872 elapsed_s=0.198
+=== p256 mod-span ===
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p256 natoms=63 rows=29 base_rank=29 ===
+SPAN | base_all_rows | NO | rank=29 natoms=63 | nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(bitval carry_s7),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4),&(val (word_subword sum_s10 (0,32))),&(val (word_ushr sum_s9 32)),&(val (word_subword sum_s9 (0,32))),&(val (word_ushr sum_s10 32))
+SPAN | quiet c18=0 | NO | rank=30 natoms=63 | nz=&(val sum_s40),&(val sum_s38),&(val sum_s36),&(val sum_s34),&(val mullo_s3),&(bitval carry_s7),&(val mulhi_s4),&(val mullo_s6),&(val mulhi_s3),&(val mullo_s4),&(val (word_subword sum_s10 (0,32))),&(val (word_ushr sum_s9 32)),&(val (word_subword sum_s9 (0,32))),&(val (word_ushr sum_s10 32))
+SPAN | pos_branch endpoints+c18=0 | YES | rank=36 natoms=63
+SPAN | neg_branch endpoints+c18=0 | YES | rank=36 natoms=63
+SPAN | pos_branch no_sub/s29/no_c18 | NO | rank=33 natoms=63 | nz=&(bitval carry_s23),&(val (word_ushr sum_s29 32))
+SPAN | pos_branch +c18+c23 no_sub/s29 | NO | rank=35 natoms=63 | nz=&(val (word_ushr sum_s29 32))
+cap.sh: group=29 rc=0 sampled_group_peak_rss_kb=16548 max_process_vmhwm_kb=16720 elapsed_s=0.115
+=== p256_alt mod-span ===
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p256_alt natoms=71 rows=35 base_rank=35 ===
+SPAN | base_all_rows | NO | rank=35 natoms=71 | nz=&(val sum_s52),&(val sum_s50),&(val sum_s48),&(val sum_s46),&(val mullo_s3),&(bitval carry_s14),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s20 (0,32))),&(val (word_ushr sum_s19 32)),&(val (word_subword sum_s19 (0,32))),&(val (word_ushr sum_s20 32))
+SPAN | quiet c28=0 | NO | rank=36 natoms=71 | nz=&(val sum_s52),&(val sum_s50),&(val sum_s48),&(val sum_s46),&(val mullo_s3),&(bitval carry_s14),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7),&(val (word_subword sum_s20 (0,32))),&(val (word_ushr sum_s19 32)),&(val (word_subword sum_s19 (0,32))),&(val (word_ushr sum_s20 32))
+SPAN | pos_branch endpoints+c28=0 | YES | rank=43 natoms=71
+SPAN | neg_branch endpoints+c28=0 | YES | rank=43 natoms=71
+SPAN | pos_branch endpoints without c28 | YES | rank=42 natoms=71
+cap.sh: group=79 rc=0 sampled_group_peak_rss_kb=16652 max_process_vmhwm_kb=16868 elapsed_s=0.117

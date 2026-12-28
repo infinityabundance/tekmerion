@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=63 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_38/patched/cmul_p384_alt_dry.tactic sha256=6a43c9e0b9833d5d727dda411e76faa8d6652b19d6fbfb0726ef27b499b44dcc bytes=529286
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_38/p384_alt_dry/tactic.fed sha256=6a43c9e0b9833d5d727dda411e76faa8d6652b19d6fbfb0726ef27b499b44dcc
+=== capture exit rc=0 ===
+DBG_RESIDUAL_BOUND | &(val mulhi_s27) | lo=0 | hi=18446744073709551614
+DBG_RESIDUAL_BOUND | &(bitval carry_s63) | lo=0 | hi=1
+DBG_RESIDUAL_BOUND | &(bitval carry_s51) | lo=0 | hi=1
+DBG_RESIDUAL_BOUND | &(bitval carry_s45) | lo=0 | hi=1
+DBG_RESIDUAL_BOUND | &(bitval carry_s30) | lo=0 | hi=1
+DBG_RESIDUAL_BOUND | &(bitval carry_s29) | lo=0 | hi=1
+ANSWER_EXCEPTION: Failure("CMR_REAL: cannot force residual quotient atoms count=4 bad=[&(bitval carry_s63) coeff=-39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(bitval carry_s51) coeff=18446744073709551616; &(bitval carry_s45) coeff=39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258956448605680682663935; &(bitval carry_s30) coeff=6277101736848182401166692341332123086322820870600132657152] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3), &(val a_4), &(val a_5)] rows=42")
+===TACTIC EXCEPTION===
+Failure("CMR_REAL: cannot force residual quotient atoms count=4 bad=[&(bitval carry_s63) coeff=-39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816; &(bitval carry_s51) coeff=18446744073709551616; &(bitval carry_s45) coeff=39402006196394479212279040100143613805079739270465446667948293404245721771496870329047266088258956448605680682663935; &(bitval carry_s30) coeff=6277101736848182401166692341332123086322820870600132657152] free=[&(val a_0), &(val a_1), &(val a_2), &(val a_3), &(val a_4), &(val a_5)] rows=42")
+===RESIDUAL===
+1 subgoal (1 total)
+
+`forall z c x a pc.
+     nonoverlapping (word pc,227) (z,8 * 6)
+     ==> ensures x86
+         (\s.
+              bytes_loaded s (word pc) (BUTLAST bignum_cmul_p384_alt_tmc) /\
+              read RIP s = word (pc + 2) /\
+              C_ARGUMENTS [z; c; x] s /\
+              bignum_from_memory (x,6) s = a)
+         (\s.
+              read RIP s = word (pc + 224) /\
+              (a < p_384
+               ==> bignum_from_memory (z,6) s = (val c * a) MOD p_384))
+         (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11; R12] ,,
+          MAYCHANGE [memory :> bytes (z,8 * 6)] ,,
+          MAYCHANGE SOME_FLAGS ,,
+          MAYCHANGE [events])`
+===END===
+cap.sh: group=1357 rc=0 sampled_group_peak_rss_kb=411836 max_process_vmhwm_kb=411836 elapsed_s=76.289
+cap.sh: group=32 rc=0 sampled_group_peak_rss_kb=509472 max_process_vmhwm_kb=473156 elapsed_s=92.464

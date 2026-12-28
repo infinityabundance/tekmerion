@@ -1,0 +1,33 @@
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/coverage-frontier.json
+ M research/axis-a/coverage-frontier.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/marginal-cost.json
+ M research/axis-a/marginal-cost.md
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/fixture-refresh-manifest.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_p384_p521_quotient_envelope.md
+?? research/receipts/t11_139_p384_p521_quotient_envelope_measurements/

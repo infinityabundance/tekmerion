@@ -1,0 +1,147 @@
+0	&(bitval carry_s77)	18446744073709551616
+0	&(val sum_s77)	1
+0	&(val (word_or sum_s44 (word 18446744073709551104)))	-1
+0	&(bitval carry_s75)	-1
+1	&(bitval carry_s75)	18446744073709551616
+1	&(val sum_s75)	1
+1	&(val sum_s38)	-1
+1	&(bitval carry_s73)	-1
+2	&(bitval carry_s73)	18446744073709551616
+2	&(val sum_s73)	1
+2	&(val sum_s34)	-1
+2	&(bitval carry_s71)	-1
+3	&(bitval carry_s71)	18446744073709551616
+3	&(val sum_s71)	1
+3	&(val sum_s29)	-1
+3	&(bitval carry_s69)	-1
+4	&(bitval carry_s69)	18446744073709551616
+4	&(val sum_s69)	1
+4	&(val sum_s24)	-1
+4	&(bitval carry_s67)	-1
+5	&(bitval carry_s67)	18446744073709551616
+5	&(val sum_s67)	1
+5	&(val sum_s19)	-1
+5	&(bitval carry_s65)	-1
+6	&(bitval carry_s65)	18446744073709551616
+6	&(val sum_s65)	1
+6	&(val sum_s14)	-1
+6	&(bitval carry_s63)	-1
+7	&(bitval carry_s63)	18446744073709551616
+7	&(val sum_s63)	1
+7	&(val sum_s9)	-1
+7	&(bitval carry_s61)	-1
+8	&(bitval carry_s61)	18446744073709551616
+8	&(val sum_s61)	1
+8	&(val mullo_s3)	-1
+8	&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))	-1
+8	&(bitval carry_s60)	-1
+9	&(bitval carry_s60)	18446744073709551616
+9	&(val sum_s60)	1
+9	&(val (word_or sum_s44 (word 18446744073709551104)))	-1
+9	&(bitval carry_s58)	-1
+10	&(bitval carry_s58)	18446744073709551616
+10	&(val sum_s58)	1
+10	&(val (word_and (word_and (word_and (word_and (word_and (word_and sum_s9 sum_s14) sum_s19) sum_s24) sum_s29) sum_s34) sum_s38))	-1
+10	&(bitval carry_s56)	-1
+11	&(bitval carry_s56)	18446744073709551616
+11	&(val sum_s56)	1
+11	if &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 < &18446744073709551616 then &(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1 else (&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) + &1) - &18446744073709551616	-1
+11	&(val mullo_s3)	-1
+12	&(bitval carry_s45)	18446744073709551616
+12	&(val sum_s45)	1
+12	&(val mulhi_s42)	-1
+12	&(bitval carry_s44)	-1
+13	&(bitval carry_s44)	18446744073709551616
+13	&(val sum_s44)	1
+13	&(val sum_s41)	-1
+13	&(val mullo_s42)	-1
+14	&(bitval carry_s41)	18446744073709551616
+14	&(val sum_s41)	1
+14	&(val mulhi_s37)	-1
+14	&(bitval carry_s38)	-1
+15	&(bitval carry_s38)	18446744073709551616
+15	&(val sum_s38)	1
+15	&(val sum_s35)	-1
+15	&(val mullo_s37)	-1
+16	&(bitval carry_s35)	18446744073709551616
+16	&(val sum_s35)	1
+16	&(val mulhi_s32)	-1
+16	&(bitval carry_s34)	-1
+17	&(bitval carry_s34)	18446744073709551616
+17	&(val sum_s34)	1
+17	&(val sum_s30)	-1
+17	&(val mullo_s32)	-1
+18	&(bitval carry_s30)	18446744073709551616
+18	&(val sum_s30)	1
+18	&(val mulhi_s27)	-1
+18	&(bitval carry_s29)	-1
+19	&(bitval carry_s29)	18446744073709551616
+19	&(val sum_s29)	1
+19	&(val sum_s25)	-1
+19	&(val mullo_s27)	-1
+20	&(bitval carry_s25)	18446744073709551616
+20	&(val sum_s25)	1
+20	&(val mulhi_s22)	-1
+20	&(bitval carry_s24)	-1
+21	&(bitval carry_s24)	18446744073709551616
+21	&(val sum_s24)	1
+21	&(val sum_s20)	-1
+21	&(val mullo_s22)	-1
+22	&(bitval carry_s20)	18446744073709551616
+22	&(val sum_s20)	1
+22	&(val mulhi_s17)	-1
+22	&(bitval carry_s19)	-1
+23	&(bitval carry_s19)	18446744073709551616
+23	&(val sum_s19)	1
+23	&(val sum_s15)	-1
+23	&(val mullo_s17)	-1
+24	&(bitval carry_s15)	18446744073709551616
+24	&(val sum_s15)	1
+24	&(val mulhi_s12)	-1
+24	&(bitval carry_s14)	-1
+25	&(bitval carry_s14)	18446744073709551616
+25	&(val sum_s14)	1
+25	&(val sum_s10)	-1
+25	&(val mullo_s12)	-1
+26	&(bitval carry_s10)	18446744073709551616
+26	&(val sum_s10)	1
+26	&(val mulhi_s7)	-1
+26	&(bitval carry_s9)	-1
+27	&(bitval carry_s9)	18446744073709551616
+27	&(val sum_s9)	1
+27	&(val mulhi_s3)	-1
+27	&(val mullo_s7)	-1
+28	&(val a_0)	1
+28	&(val a_1)	18446744073709551616
+28	&(val a_2)	340282366920938463463374607431768211456
+28	&(val a_3)	6277101735386680763835789423207666416102355444464034512896
+28	&(val a_4)	115792089237316195423570985008687907853269984665640564039457584007913129639936
+28	&(val a_5)	2135987035920910082395021706169552114602704522356652769947041607822219725780640550022962086936576
+28	&(val a_6)	39402006196394479212279040100143613805079739270465446667948293404245721771497210611414266254884915640806627990306816
+28	&(val a_7)	726838724295606890549323807888004534353641360687318060281490199180639288113397923326191050713763565560762521606266177933534601628614656
+28	&(val a_8)	13407807929942597099574024998205846127479365820592393377723561443721764030073546976801874298166903427690031858186486050853753882811946569946433649006084096
+28	&a	-1
+29	&(val sum_s45)	1
+29	&(val (word_ushr sum_s45 9))	-512
+29	&(val (word_subword sum_s45 (0,9)))	-1
+30	&(val (word_subword (word_join sum_s45 sum_s44) (9,64)))	1
+30	&(val (word_subword sum_s45 (0,9)))	-36028797018963968
+30	&(val (word_ushr sum_s44 9))	-1
+31	&(val sum_s44)	1
+31	&(val (word_ushr sum_s44 9))	-512
+31	&(val (word_subword sum_s44 (0,9)))	-1
+32	&(val (word_or sum_s44 (word 18446744073709551104)))	1
+32	&(val (word_subword sum_s44 (0,9)))	-1
+33	&(val sum_s77)	1
+33	&(val (word_ushr sum_s77 9))	-512
+33	&(val (word_subword sum_s77 (0,9)))	-1
+34	&(val (word_and sum_s77 (word 511)))	1
+34	&(val (word_subword sum_s77 (0,9)))	-1
+35	&(bitval carry_s10)	1
+36	&(bitval carry_s15)	1
+37	&(bitval carry_s20)	1
+38	&(bitval carry_s25)	1
+39	&(bitval carry_s30)	1
+40	&(bitval carry_s35)	1
+41	&(bitval carry_s41)	1
+42	&(bitval carry_s45)	1

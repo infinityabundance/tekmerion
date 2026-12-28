@@ -1,0 +1,27 @@
+PROBE | &(bitval carry_s63)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s63)=0 (217 assumptions)
+PROBE | &(bitval carry_s63)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s63)=1 (217 assumptions)
+PROBE | &(bitval carry_s30)=0 | OK
+PROBE | &(bitval carry_s30)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s30)=1 (217 assumptions)
+PROBE | &(bitval carry_s29)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s29)=0 (217 assumptions)
+PROBE | &(bitval carry_s29)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s29)=1 (217 assumptions)
+PROBE | &(bitval carry_s51)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s51)=0 (217 assumptions)
+PROBE | &(bitval carry_s51)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s51)=1 (217 assumptions)
+PROBE | &(bitval carry_s45)=0 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s45)=0 (217 assumptions)
+PROBE | &(bitval carry_s45)=1 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_&(bitval carry_s45)=1 (217 assumptions)
+PROBE | c51+c45=1 | OK
+PROBE | q_sum_s30_r_ge | OK
+PROBE | q_sum_s30_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_sum_s30_r_lt (217 assumptions)
+PROBE | q_mulhi_plus1_r_ge | OK
+PROBE | q_mulhi_plus1_r_lt | OK
+PROBE | q_mulhi_r_ge | OK
+PROBE | q_mulhi_r_lt | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_q_mulhi_r_lt (217 assumptions)
+PROBE_SKIP | u45=0 | no atom
+PROBE | sum_s45<=511 | FAIL | CMR_CERT_NOMATCH: no explicit linear certificate for probe_sum_s45<=511 (217 assumptions)
+PROBE_SKIP | mulhi_s42<=510 | no atom
+PROBE_SKIP | mulhi_s42<=511 | no atom
+PROBE_SKIP | c60=0 | no atom
+PROBE_SKIP | c60=1 | no atom
+PROBE_SKIP | c77=0 | no atom
+PROBE_SKIP | c77=1 | no atom
+PROBE_SKIP | u77=max | no atom
+PROBE_SKIP | u77=0 | no atom

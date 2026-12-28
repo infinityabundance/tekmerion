@@ -1,0 +1,3 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+PORT_ACCEPTANCE_WRITE_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+wrote ./research/rust-port-acceptance-matrix.json and ./research/rust-port-acceptance-matrix.md

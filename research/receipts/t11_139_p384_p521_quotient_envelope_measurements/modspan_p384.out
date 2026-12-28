@@ -1,0 +1,27 @@
+cap.sh: preflight memory available_gb=64 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== p384_alt natoms=81 rows=42 base_rank=40 ===
+SPAN | base_all_rows | NO | rank=40 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c63=0 | NO | rank=41 natoms=81 | nz=&(bitval carry_s51),&(bitval carry_s30),&(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,32)))
+SPAN | c30=0 | NO | rank=41 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c51+c45=1 | NO | rank=41 natoms=81 | nz=&(val sum_s63),&(val sum_s61),&(val sum_s59),&(val sum_s57),&(val sum_s55),&(val sum_s53),&(val mullo_s3),&(val mulhi_s27),&(val mullo_s27),&(val mulhi_s22),&(val mullo_s22),&(val mulhi_s17),&(val mullo_s17),&(val mulhi_s12),&(val mullo_s12),&(val mulhi_s7),&(val mulhi_s3),&(val mullo_s7)
+SPAN | c63=0+c30=0 | NO | rank=42 natoms=81 | nz=&(bitval carry_s51),&(val (word_subword (word_not (word_neg (word (bitval carry_s45)))) (0,32)))
+SPAN | c63=0+c30=0+c51+c45=1 | YES | rank=43 natoms=81
+SPAN | assign c63=0 c30=0 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=0 c51=0 c45=1 | YES | rank=44 natoms=81
+SPAN | assign c63=0 c30=0 c51=1 c45=0 | YES | rank=44 natoms=81
+SPAN | assign c63=0 c30=0 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=0 c30=1 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=0 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=0 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=0 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=1 c45=0 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | assign c63=1 c30=1 c51=1 c45=1 | NO | rank=44 natoms=81 | nz=CONST
+SPAN | c63=0+c30=0+c45=1+mask endpoints | NO | rank=44 natoms=81 | nz=&(bitval carry_s51)
+SPAN | control c63=0+c30=0+c45=0+mask(ones) | NO | rank=43 natoms=81 | nz=&(bitval carry_s51),CONST
+cap.sh: group=29 rc=0 sampled_group_peak_rss_kb=16508 max_process_vmhwm_kb=16768 elapsed_s=0.416

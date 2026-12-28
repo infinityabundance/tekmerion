@@ -239,7 +239,7 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/evidence-record-completeness.json` | `def142e2a4d6286a1309e2ad856014bbc8c28721883110367d7d45d36e167687` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
 | `research/axis-a/kernel-attempt-budget-table.json` | `939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916` | 34319 |
-| `research/axis-a/marginal-cost.json` | `7fda0a6899672901dca131a9abd1654432fe247a6c4d8e31128743fb7c7645c8` | 528972 |
+| `research/axis-a/marginal-cost.json` | `48d570431dcf6d01616d354978500f1fc5ce932f5f72a68be51985324e3b954d` | 528972 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |
