@@ -7,6 +7,26 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.38 general quotient-error envelope recovery (2026-12-28; receipts
+`research/receipts/t11_139_p384_p521_quotient_envelope.md`,
+`research/receipts/t11_139_quotient_envelope_implementation.md`, decision 0049):
+Stage-A exact residual dump and mod-`p` row-span analysis separated the P-384
+and P-521 obstructions (different residual constants, quotient shapes and
+missing facts); Stage B adds abstract zero-hypothesis kernel lemmas for
+conditional word-wrap bounds, word-and/word-or values, high-word product
+bounds, the quotient-residual decomposition and four general correction
+envelope classes, plus generic `word_and` linearisation, staged certificate
+saturation, structural quotient candidates and derived envelope classification
+in the shared CMUL close path (shape-only; no split/guard/cap increase, no
+parallel solver). Kernel selftests pass 170/0 (was 96, all preserved), 68/0 and
+445/0; new Rust fixture 4/0; all four primary captures reach `===CLOSED===`
+(`p256` 68.9 s, `p256_alt` 77.1 s, `p384_alt` 66.0 s, `p521_alt` 704.9 s,
+all under the unchanged 4 GiB cap); transfer attempts to protected or held-out
+objects are refused by governance and recorded. Native refreeze `frozen.json`
+`ae112db0…`→`28e4800c…`, closure `13b41021…`→`535c680d…`, bridge
+`57655a1d…`→`306d637d…`, release emitters unchanged; no coverage or admission
+change.
+
 T11.139.20 general SHLD and high-ones mask relationships (2026-12-28; receipt
 `research/receipts/t11_139_shld_sbb_mask.md`, decision 0048): the CMUL bridge
 adds zero-hypothesis abstract-width kernel lemmas for arbitrary-shift

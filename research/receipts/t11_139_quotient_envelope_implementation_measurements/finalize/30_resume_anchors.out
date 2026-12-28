@@ -1,0 +1,11 @@
+=== anchors
+28e4800c9d38e8e45afe683fd77ea46d7cf8ca8228314e1c33d59726d72b60c6  research/sealed/frozen.json
+306d637d2e0b3968a7877d242d9e898410d79820fe239c05645a0e0cf54014ea  tools/bridge_cmul.ml
+=== verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+=== HEAD
+1daa0c0b770de9158a5a6cc545430b9bc56aa51e
+=== free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          83           1           6          46          41
+Swap:            125          20         104

@@ -1,0 +1,4 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=49 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=14816 max_process_vmhwm_kb=14816 elapsed_s=0.940

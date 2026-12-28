@@ -8,8 +8,8 @@
     "classifications": "d42240515dd44b4660a9cb58acb81847290e4558c141d1fd8a3d1f1ddc151466",
     "counts": "0888806636dacd6134a0a966ec96328e12ba5405d75d5b426d5e52c921109fbe",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "1665ae2f7d76124df6de18483494015680aefbba25336f0689e9cb37584183eb",
-    "diagnostic_refinement": "ee37edf550a0c74f7b18d302007c4d20bbd6c7449bc5cb1c6f20d13e12cdbca5",
+    "development_projection": "207eb4d0185f3333dad4066a7b1d47bd681f7f1894dea8c54780515ee0a16150",
+    "diagnostic_refinement": "2aadcfc45d351ba9e10218c3437e9afc04ec8b54187dc181a33e49314dca1e98",
     "hypergraph_requirements": "918929acb7fffa0bbff661198af746b419798797d82bca84c41bbee91bb9d1d0",
     "level3_hypergraph_portfolio": "be6c31b780de4af2be07b772a009d3a9bea710856440c0433cbfc6d1ef9a7cde",
     "level4_calibrated_costs": "c4b805d82e8d52c206e773ad1510ce4ec7b032a2376c613050829a620efdbda1",
@@ -35,8 +35,8 @@
     "baseline": {
       "capability-dependency-graph.json": "dc513c5137ff078411c837ec9c6c75d5e2ec6a856c15f766457d7f22ba1251b7",
       "capability-portfolio.json": "4708185a43827fda053231ecc6dc655cf92f8b538e33834c372073b55120e31e",
-      "coverage-frontier.json": "18c0911b9227a2d9b5aab6a2ed94dc138412c2509929d09f2b1e168e6d9a30f1",
-      "coverage-frontier.md": "8b2964c63252f5e8dcf7b14a7a1373ec19d5dd04beb9fa8a1fe8cf094354d147"
+      "coverage-frontier.json": "41db38dfd425b49551fb685a992644f9913d367288e5b2a4622caa39ac5a96cf",
+      "coverage-frontier.md": "bfe1f1d9153abb2862a39973119558b9cda09ecdeb0b966c21f9aa6676aeca1a"
     },
     "baseline_graph_equals_mutated": true,
     "baseline_markdown_equals_mutated": false,
@@ -44,8 +44,8 @@
     "mutated": {
       "capability-dependency-graph.json": "dc513c5137ff078411c837ec9c6c75d5e2ec6a856c15f766457d7f22ba1251b7",
       "capability-portfolio.json": "4708185a43827fda053231ecc6dc655cf92f8b538e33834c372073b55120e31e",
-      "coverage-frontier.json": "8627e9dd2e0ae99878bf5da904ae1903d4808fea097893a0904bd450080b181a",
-      "coverage-frontier.md": "1f866c487ac69b56a1dcb8560c514082cce157c81af2d9906a9a07f5eb59363d"
+      "coverage-frontier.json": "f03ddbcd1dd40a315528b6ee8d8e1d71e9abf92ff7c2d52388e063fa8a20541c",
+      "coverage-frontier.md": "64650b764f1ef90db6a1fe3f6b093cf5a6ee3ff5af0a5952b59ac3ce94849788"
     }
   },
   "hypergraph_requirements_identical": true,
@@ -60,8 +60,8 @@
     "classifications": "d42240515dd44b4660a9cb58acb81847290e4558c141d1fd8a3d1f1ddc151466",
     "counts": "0888806636dacd6134a0a966ec96328e12ba5405d75d5b426d5e52c921109fbe",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "1665ae2f7d76124df6de18483494015680aefbba25336f0689e9cb37584183eb",
-    "diagnostic_refinement": "ee37edf550a0c74f7b18d302007c4d20bbd6c7449bc5cb1c6f20d13e12cdbca5",
+    "development_projection": "207eb4d0185f3333dad4066a7b1d47bd681f7f1894dea8c54780515ee0a16150",
+    "diagnostic_refinement": "2aadcfc45d351ba9e10218c3437e9afc04ec8b54187dc181a33e49314dca1e98",
     "hypergraph_requirements": "918929acb7fffa0bbff661198af746b419798797d82bca84c41bbee91bb9d1d0",
     "level3_hypergraph_portfolio": "be6c31b780de4af2be07b772a009d3a9bea710856440c0433cbfc6d1ef9a7cde",
     "level4_calibrated_costs": "c4b805d82e8d52c206e773ad1510ce4ec7b032a2376c613050829a620efdbda1",

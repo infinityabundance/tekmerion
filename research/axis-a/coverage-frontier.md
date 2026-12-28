@@ -218,20 +218,20 @@ The metamorphic noninterference proof for protected-population membership is gen
 | path | sha256 | bytes |
 |---|---|---:|
 | `research/axis-a/construction-exposure.json` | `5d26d2e006f540004b0390db682df8716f857ce5b697e3b4bdce6c98caf17221` | 62733 |
-| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `18b025a6cc538cbfe7656027d990a07f09429c1ec0fa2f183dfaf6ea0b569759` | 9188 |
+| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `ccaf9e024ade8d439c7a4ae01fe2ad558ddf92ed9dc94272cd9d270505d311ac` | 9188 |
 | `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | `46b007de5cb7705f0a3f0fe48c003f4276da0251371a793616999b63ab9a5ca4` | 38064 |
-| `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` | `aba9a1b4b480422bd2526ccd0c0dde9a0bbe9fcf379ae06fcddaebb9ec93a90a` | 6439 |
-| `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` | `bf6f6c5d2df1c9b1bc4810a5326bcc560473b9d5f4d24cbe616bdff4e674362b` | 6483 |
+| `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` | `1ea01f381a4ec022782282424ec14ed2d3e2afb0e547c73e613ccda8ca40601f` | 6439 |
+| `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` | `8e9231a311bbdb9070ed943557afa63d0a7b496f60b1c94524c78d17b925aa4a` | 6483 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | `7e0e75a375ebd3f51016e8513530c5f03cee22bee144e38d5feec2b33a69832d` | 21377 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | `18db5acf6489dd426d9b869d5e1a665ee6390aece75e62adb7498a56e7e40619` | 26438 |
 | `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | `92c9683b03bd27beec0b9019482c4f7dc042bbbf1410b32516acd532a4f9b110` | 26526 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | `c9cfe4916e0d91032c28e055e41cfb1956763b608dd448bb5260c5457bffd45b` | 21578 |
 | `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | `77e4c887107411cc2b57150afb3d8bc8419fda841caa47fab76b94e1e3c9f7e6` | 21666 |
 | `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | `2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8` | 49976 |
-| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `debbd4597c558e3b4f1cd9386ac00fe80b68d4d9378e7833d8c7970058e9655d` | 10611 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` | `8e761c1e62c05b6d24845b93b893e1cdf79810d7486af252caa59e61ed310b6e` | 6461 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` | `840262628837ad64c9e0b34c0fd885fc3ae784666ef95cf71d00466a0363319a` | 6505 |
-| `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `1b0a56c877efcab08dced3730ca0a6ccbdfa603f63f28de849e0a017ba6d1080` | 6505 |
+| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | `1de68c64be4cf3b2f173bafa84ef77d090c3d2415a45b4a1643411ae8c0cdd8d` | 10611 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` | `35d13232c12b584ce9a24650024255fd038e2ca92ba0af20011444bf168e5acb` | 6461 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` | `15e675966c4c306dcd4e4796410349dcfa64db0b4557aff9d62dc49b95822d29` | 6505 |
+| `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `7913b2b0843cc780197e080326d188e0d94f861088ce513ea770f7d3d4064979` | 6505 |
 | `research/axis-a/coverage-summary.json` | `6a63cc4d334cd06dab00fe7ab0c4933491b1a3649fb2257b7deab03d35538925` | 4198 |
 | `research/axis-a/coverage.csv` | `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c` | 110843 |
 | `research/axis-a/current-emission.csv` | `3d5f5a41b112ba41c25c8afb26b66d75255e81ee707e1eea8db37b8113e61d5e` | 214119 |

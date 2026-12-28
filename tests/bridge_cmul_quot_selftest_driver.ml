@@ -715,4 +715,217 @@ let () =
     (List.length facts_sym = 2);
 ;;
 
+(* --- 5. Quotient-envelope and correction kernel lemmas --------------- *)
+
+let int_add_lit a b = mk_binop bridge_int_add_tm a b;;
+let int_mul_lit a b = mk_binop bridge_int_mul_tm a b;;
+let int_sub_lit a b = mk_binop `(-):int->int->int` a b;;
+let int_neg_lit a = mk_comb(bridge_int_neg_tm,a);;
+let int_lt_lit a b = mk_binop `(<):int->int->bool` a b;;
+let int_le_lit a b = BRIDGE_INT_LE a b;;
+let int_eq_lit a b = mk_eq(a,b);;
+let conj_lit a b = mk_binop `(/\):bool->bool->bool` a b;;
+let lit_n n = lit (Num.num_of_int n);;
+let lit_pow2 n = lit (Num.power_num (Num.num_of_int 2) (Num.num_of_int n));;
+let concrete_prove tm = prove(tm, CONV_TAC INT_REDUCE_CONV);;
+let concrete_fails tm =
+  try ignore(concrete_prove tm); false with _ -> true;;
+let inst_check name lem args ant =
+  try
+    let ath = concrete_prove ant in
+    let th = MP (ISPECL args lem) ath in
+    let cok = try ignore(concrete_prove (concl th)); true with _ -> false in
+    ok name (lemma_ok th && cok)
+  with _ -> ok name false;;
+
+let conj_list xs = list_mk_conj xs;;
+
+let () =
+  let envelope_lemmas =
+    [CMQ_COND_WRAP_BOUND; CMQ_COND_WRAP_EQ; CMQ_COND_WRAP_GE;
+     CMQ_HIGH_WORD_LT_BASE; CMQ_HIGH_WORD_LT_DIVIDEND;
+     CMQ_QUOTIENT_RESIDUAL_DECOMP; CMQ_REM_ADD_ENVELOPE;
+     CMQ_REM_SUB_ENVELOPE; CMQ_REM_EITHER_ENVELOPE;
+     CMQ_INT_LT_OR_LE; CMQ_VAL_WORD_AND_LE; CMQ_VAL_WORD_ADD_AND_OR] in
+  ok "envelope: zero hypotheses and bounded stamps"
+    (List.for_all lemma_ok envelope_lemmas);
+  let lt_or_le_ok =
+    let th = SPECL [lit_n 5; lit_n 3] CMQ_INT_LT_OR_LE in
+    let c = concl th in
+    lemma_ok th &&
+    (match c with
+     | Comb(Comb(Const("\\/",_),_),_) ->
+         (try ignore(prove(c, CONV_TAC INT_REDUCE_CONV)); true with _ -> false)
+     | _ -> false) in
+  ok "envelope: int_lt_or_le concrete disjunction" lt_or_le_ok;
+
+  let zero = lit_n 0 and one = lit_n 1 in
+  List.iter (fun bits ->
+      let base = lit_pow2 bits in
+      let base_m1 = int_sub_lit base one in
+      let tmid = lit_n (bits - 3) in
+      inst_check (Printf.sprintf "envelope%d: cond wrap bound" bits)
+        CMQ_COND_WRAP_BOUND [tmid; base]
+        (conj_list [int_le_lit one base; int_le_lit zero tmid; int_le_lit tmid base]);
+      inst_check (Printf.sprintf "envelope%d: cond wrap bound at base" bits)
+        CMQ_COND_WRAP_BOUND [base; base]
+        (conj_list [int_le_lit one base; int_le_lit zero base; int_le_lit base base]);
+      ok (Printf.sprintf "envelope%d: cond wrap bound rejects t>base" bits)
+        (concrete_fails (conj_list
+          [int_le_lit one base; int_le_lit zero (int_add_lit base one);
+           int_le_lit (int_add_lit base one) base]));
+      inst_check (Printf.sprintf "envelope%d: cond wrap eq" bits)
+        CMQ_COND_WRAP_EQ [tmid; base]
+        (conj_list [int_le_lit one base; int_lt_lit tmid base]);
+      ok (Printf.sprintf "envelope%d: cond wrap eq rejects t=base" bits)
+        (concrete_fails (conj_list [int_le_lit one base; int_lt_lit base base]));
+      let tge = int_add_lit base (lit_n 5) in
+      inst_check (Printf.sprintf "envelope%d: cond wrap ge" bits)
+        CMQ_COND_WRAP_GE [tge; base]
+        (conj_list [int_le_lit one base; int_le_lit base tge]);
+      ok (Printf.sprintf "envelope%d: cond wrap ge rejects t<base" bits)
+        (concrete_fails (conj_list
+          [int_le_lit one base; int_le_lit base (int_sub_lit base one)]));
+      let pnum = Num.sub_num (Num.power_num (Num.num_of_int 2)
+          (Num.num_of_int bits)) (Num.num_of_int 5) in
+      let p = lit pnum and cmax = base_m1 in
+      let pm1 = int_sub_lit p one in
+      let a = pm1 and c = cmax in
+      let a_num = Num.sub_num pnum (Num.num_of_int 1) in
+      let cnum = Num.sub_num (Num.power_num (Num.num_of_int 2)
+          (Num.num_of_int bits)) (Num.num_of_int 1) in
+      let full = Num.mult_num cnum a_num in
+      let bnum = Num.power_num (Num.num_of_int 2) (Num.num_of_int bits) in
+      let hnum = Num.quo_num full bnum
+      and lnum = Num.mod_num full bnum in
+      let h = lit hnum and l = lit lnum in
+      inst_check (Printf.sprintf "envelope%d: high word lt base" bits)
+        CMQ_HIGH_WORD_LT_BASE [h; l; a; c; p; base; cmax]
+        (conj_list
+          [int_lt_lit zero p; int_lt_lit p base; int_le_lit zero a;
+           int_lt_lit a p; int_le_lit zero c; int_le_lit c cmax;
+           int_le_lit one cmax; int_le_lit zero l;
+           int_eq_lit (int_add_lit (int_mul_lit h base) l)
+             (int_mul_lit c a)]);
+      let cbad = int_add_lit cmax one in
+      ok (Printf.sprintf "envelope%d: high word bound rejects c>cmax" bits)
+        (concrete_fails (conj_list
+          [int_lt_lit zero p; int_lt_lit p base; int_le_lit zero a;
+           int_lt_lit a p; int_le_lit zero cbad; int_le_lit cbad cmax;
+           int_le_lit one cmax; int_le_lit zero zero;
+           int_eq_lit zero (int_mul_lit cbad a)]));
+      let hd0 = lit_n 5 and ld0 = lit_n 7
+      and dd0 = int_add_lit (int_mul_lit (lit_n 5) base) (lit_n 7)
+      and cd0 = lit_n 9 in
+      inst_check (Printf.sprintf "envelope%d: high word lt dividend" bits)
+        CMQ_HIGH_WORD_LT_DIVIDEND [hd0; ld0; dd0; base; cd0]
+        (conj_list
+          [int_lt_lit zero base; int_le_lit zero ld0;
+           int_eq_lit (int_add_lit (int_mul_lit hd0 base) ld0) dd0;
+           int_le_lit dd0 (int_mul_lit cd0 (int_sub_lit base (lit_n 2)));
+           int_le_lit one cd0]);
+      ok (Printf.sprintf "envelope%d: high word lt dividend rejects huge D" bits)
+        (concrete_fails (conj_list
+          [int_lt_lit zero base; int_le_lit zero ld0;
+           int_eq_lit (int_add_lit (int_mul_lit (int_add_lit cd0 one) base) ld0)
+             dd0;
+           int_le_lit dd0 (int_mul_lit cd0 (int_sub_lit base (lit_n 2)));
+           int_le_lit one cd0]));
+      let hd = lit_n 7 and ld = lit_n 11 and dd = lit_n 3
+      and kd = lit_n 2 in
+      let bd = int_add_lit p dd in
+      inst_check (Printf.sprintf "envelope%d: quotient residual decomp" bits)
+        CMQ_QUOTIENT_RESIDUAL_DECOMP [hd; ld; p; dd; bd; kd]
+        (mk_eq(bd, int_add_lit p dd));
+      let q = lit_n 7 in
+      let two_p = int_mul_lit (lit_n 2) p in
+      let check_add label r ant_ok =
+        let ant = conj_list
+          [int_lt_lit zero p; int_le_lit (int_neg_lit p) r;
+           int_lt_lit r p] in
+        if ant_ok then
+          inst_check (Printf.sprintf "envelope%d: rem add %s" bits label)
+            CMQ_REM_ADD_ENVELOPE [p; q; r] ant
+        else
+          ok (Printf.sprintf "envelope%d: rem add rejects %s" bits label)
+            (concrete_fails ant) in
+      let check_sub label r ant_ok =
+        let ant = conj_list
+          [int_lt_lit zero p; int_le_lit zero r; int_lt_lit r two_p] in
+        if ant_ok then
+          inst_check (Printf.sprintf "envelope%d: rem sub %s" bits label)
+            CMQ_REM_SUB_ENVELOPE [p; q; r] ant
+        else
+          ok (Printf.sprintf "envelope%d: rem sub rejects %s" bits label)
+            (concrete_fails ant) in
+      let check_either label r ant_ok =
+        let ant = conj_list
+          [int_lt_lit zero p; int_le_lit (int_neg_lit p) r;
+           int_lt_lit r two_p] in
+        if ant_ok then
+          inst_check (Printf.sprintf "envelope%d: rem either %s" bits label)
+            CMQ_REM_EITHER_ENVELOPE [p; q; r] ant
+        else
+          ok (Printf.sprintf "envelope%d: rem either rejects %s" bits label)
+            (concrete_fails ant) in
+      check_add "-p" (int_neg_lit p) true;
+      check_add "-1" (int_neg_lit one) true;
+      check_add "0" zero true;
+      check_add "p-1" pm1 true;
+      check_add "p" p false;
+      check_add "-p-1" (int_sub_lit (int_neg_lit p) one) false;
+      check_sub "0" zero true;
+      check_sub "p-1" pm1 true;
+      check_sub "p" p true;
+      check_sub "2p-1" (int_sub_lit two_p one) true;
+      check_sub "-1" (int_neg_lit one) false;
+      check_sub "2p" two_p false;
+      check_either "-p" (int_neg_lit p) true;
+      check_either "-1" (int_neg_lit one) true;
+      check_either "0" zero true;
+      check_either "p-1" pm1 true;
+      check_either "p" p true;
+      check_either "2p-1" (int_sub_lit two_p one) true;
+      check_either "-p-1" (int_sub_lit (int_neg_lit p) one) false;
+      check_either "2p" two_p false) [16; 64];;
+
+(* --- 6. Generic word-and linearisation helper ------------------------- *)
+
+let () =
+  List.iter (fun bits ->
+      let w = bridge_finty bits in
+      let x = mk_var("x", mk_type("word",[w]))
+      and y = mk_var("y", mk_type("word",[w])) in
+      let inst_all lem =
+        SPECL [x; y] (INST_TYPE [bridge_finty bits, `:N`] lem) in
+      let conj = inst_all CMQ_VAL_WORD_AND_LE in
+      let a1 = CONJUNCT1 conj and a2 = CONJUNCT2 conj in
+      ok (Printf.sprintf "word_and%d: upper bounds lemma stamps" bits)
+        (lemma_ok a1 && lemma_ok a2);
+      let idth = inst_all CMQ_VAL_WORD_ADD_AND_OR in
+      ok (Printf.sprintf "word_and%d: add_and_or identity stamp" bits)
+        (lemma_ok idth && is_eq (concl idth));
+      let atom = lhand (concl a1) in
+      let (rows, facts) = cmr_q_word_and_linearise [atom] in
+      ok (Printf.sprintf "word_and%d: one row and two leaf bounds" bits)
+        (List.length rows = 1 && List.length facts = 2 &&
+         List.for_all row_ok rows && List.for_all lemma_ok facts &&
+         List.for_all (fun th ->
+             match concl th with
+             | Comb(Comb(Const("int_le",_),l),r) ->
+                 bridge_lf_of_term l <> None &&
+                 bridge_lf_of_term r <> None && aconv l atom
+             | _ -> false) facts);
+      let word_term = word_of_val_atom atom in
+      let and_op = rator (rator word_term) in
+      let atom_c = rator atom and val_c = rator (rand atom) in
+      let theta = List.map (fun tv -> (bridge_finty bits, tv))
+          (tyvars (get_const_type "word")) in
+      let wconst = mk_comb(mk_const("word", theta), mk_numeral (Num.num_of_int 5)) in
+      let bad_word = mk_comb(mk_comb(and_op, x), wconst) in
+      let bad_atom = mk_comb(atom_c, mk_comb(val_c, bad_word)) in
+      let (bad_rows, bad_facts) = cmr_q_word_and_linearise [bad_atom] in
+      ok (Printf.sprintf "word_and%d: constant operand is left to mask rules" bits)
+        (bad_rows = [] && bad_facts = [])) [16; 64];;
+
 Printf.printf "BRIDGE_CMUL_QUOT_OK checks=%d failures=%d\n%!" !checks !failures;;

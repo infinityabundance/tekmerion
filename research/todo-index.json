@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 114,
-    "archive": 1620,
+    "active": 113,
+    "archive": 1621,
     "blocked": 100,
-    "done": 1620,
+    "done": 1621,
     "in_progress": 222,
-    "open": 2069,
+    "open": 2068,
     "open_backlog": 1955,
-    "todo": 1747,
+    "todo": 1746,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14275,17 +14275,22 @@
       "title": "(P0) Superseding immutable preregistration with corrected stopping rule.** Preserve `preregistration_t11_139_final_engine.json`; write superseding prereg pinned to freeze `4d345..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.38",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_p384_p521_quotient_envelope.md",
+        "research/receipts/t11_139_quotient_envelope_implementation.md",
+        "research/receipts/t11_139_quotient_envelope_implementation_measurements/",
+        "research/decisions/0049-general-quotient-envelope-and-refreeze.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1, post-evaluation) P384/P521 CMUL obstruction + general quotient-error envelope recovery.** Compare the 9-atom residual systems (36/39 rows) and do not infer equivalence from..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1, post-evaluation) P384/P521 CMUL obstruction + general quotient-error envelope recovery.** Stage A dumped both residual systems with the missing constant term, ran exact mod..."
     },
     {
       "acceptance_present": false,

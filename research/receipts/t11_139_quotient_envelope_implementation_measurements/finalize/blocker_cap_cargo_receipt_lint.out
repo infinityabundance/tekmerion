@@ -1,0 +1,4 @@
+cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+cap.sh: REFUSE: available=42G (44040192 kB) < 3x requested cap (16777216 kB; need 50331648 kB); stop and report instead of running (CAP_GUARD_OVERRIDE=1 is test-only)
+cap.sh: preflight memory available_gb=42 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=refuse override=0
+cap_cargo rc=3

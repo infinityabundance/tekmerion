@@ -1,0 +1,71 @@
+T11.139.38 Stage-B finalize — tracked working-tree modifications with final sha256 and size (branch staging, HEAD 1daa0c0b770de9158a5a6cc545430b9bc56aa51e)
+PARTIAL: regeneration chain + fixture refresh completed; targeted tests/full suite BLOCKED by host memory preflight (<48 GiB available).
+No commit, no push. No Python used. No forbidden file modified by this finalize run.
+da7188e31d36b7c40177b2618f7e4873272cd4bc46310d342926fd7670e4b47b      297662  CHANGELOG.md
+95c40f58d0edce03a9693b9250b18d1b37a8eb9f3ff4770079e556950cc3e55a      190576  README.md
+b030075ff620f57c743fddb1d1e54c45e33aecd6f74a26adb9f272aec14e66c8       96978  TODO.md
+d69fb377db7b1dcd8ef4273cc466838f66a797828d7629eb1fefb2473eed2fd8       30301  research/DASHBOARD.md
+7a060f1dec93eb39f88624e5561ad76ea073201f88d6e3c7e351c264889dad38       39170  research/axis-a/clean-provenance-status.json
+056e11df9b4290052fd417058100b9105addf666d006a68d71d03fe4d564e8cb       19888  research/axis-a/clean-provenance-status.md
+ccaf9e024ade8d439c7a4ae01fe2ad558ddf92ed9dc94272cd9d270505d311ac        9188  research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+315f466e544cf9b3ddd3064b73cc8a010cfb383d1ad4e72d0f4f12bbfb9a7ab2        2154  research/axis-a/construction-records/hand-choices.csv
+1ea01f381a4ec022782282424ec14ed2d3e2afb0e547c73e613ccda8ca40601f        6439  research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+8e9231a311bbdb9070ed943557afa63d0a7b496f60b1c94524c78d17b925aa4a        6483  research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+1de68c64be4cf3b2f173bafa84ef77d090c3d2415a45b4a1643411ae8c0cdd8d       10611  research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+35d13232c12b584ce9a24650024255fd038e2ca92ba0af20011444bf168e5acb        6461  research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+15e675966c4c306dcd4e4796410349dcfa64db0b4557aff9d62dc49b95822d29        6505  research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+7913b2b0843cc780197e080326d188e0d94f861088ce513ea770f7d3d4064979        6505  research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+6533e5de8524786e914f98c3907c40b828977d886fbb4fbc467ef7660b406739        7390  research/axis-a/coverage-frontier-metamorphic.json
+41db38dfd425b49551fb685a992644f9913d367288e5b2a4622caa39ac5a96cf     2651682  research/axis-a/coverage-frontier.json
+bfe1f1d9153abb2862a39973119558b9cda09ecdeb0b966c21f9aa6676aeca1a       45428  research/axis-a/coverage-frontier.md
+b0a212e5a6bd0dbc3cfde2ab9d12114691ed29b0a7943ce1ff64b01743095ad9       83624  research/axis-a/lifecycle-perf-receipt.json
+6f2e79b4f00aec898abd7d28468cf49f1ddb7566a762aa3f50946a1e96e56048       32794  research/axis-a/lifecycle-perf-receipt.md
+7bf2bc4a07f193c4b614694416af1c20753ac302da374086b80d525753ebb7b6       14033  research/axis-a/math-dependency-compression-metrics.json
+1ee93866e3bedc67ae470508d0f70ab4a5ea7e7a3d0535e9b604967d4c7751a1     7932725  research/axis-a/mathematical-memory-ledger.json
+f5f32244466f1ed7520863b16a4d46488755c66f92b47db7b60567a940afdae2       40643  research/axis-a/mathematical-memory-ledger.md
+01342629ddbd765159693a5b881b6760891681ee8d00e593d61a497934d71359       98738  research/axis-a/performance-ambitions.json
+cb10b9db54a2d0e1f4245c3152bb26847de0d0ee4201b82d885cb46d09ec28c8       45402  research/axis-a/performance-ambitions.md
+ab7d90a9637b80ef5d87b84580df5b36d036e920c2e4069e1497e76714dc6247       55142  research/dashboard.json
+682c9e7e6686af029b3af23fb4efcbfedf7c46d276a456fd135cfa8b8b8c9eae        1765  research/doctrine-laws-todo-baseline.json
+136af9cb633ffe523a8c681f6b669ac371925ffdcaadb00a1f2af8fdc29e524e       45720  research/doctrine-progress.json
+dbe36062c72411c659c2e3da9f529426ed0ace570e890df04ef0f4d1a5452a21       22247  research/doctrine-progress.md
+d27ba635131073579c545fb098638790ebfc0bbdfea520d22829f132037868b8       13601  research/fixture-refresh-manifest.json
+ee07e5e767c858ce9b7e5e7d5ad83857eb4973a8f095b928093264aa22cf149b        4259  research/receipts/t11_118_18-entrypoint-rehearsal.json
+15dba3a79e480242c926f5da25beb4fbc5080d26ccf9f60ef060b585be64afb8     1026034  research/receipts/t11_131_9-parity-matrix.json
+d170f6c343450b804190a66189f82b7dfc74a56ae550590a1829ff4f81c268f4     1162800  research/rust-port-acceptance-matrix.json
+28e4800c9d38e8e45afe683fd77ea46d7cf8ca8228314e1c33d59726d72b60c6       17985  research/sealed/frozen.json
+300c56fa60a6aa8e9bb7269e3c7a96836ade60314e1d806020449462e579b761       36605  research/todo-archive/T11.139.md
+fc040c211e1ad4d7c1dd1fa40633f6c8fa0aae308d4e84ab00cde930f3b59d56     2177540  research/todo-index.json
+f6483ab7942fd9090ed4db2772891391b74745fbc3cfc6e688d2fe31057af4b3     1308570  research/todo-index.md
+e4b0a1d7b5737c17d62d6bffc8985461b3c97be66a04268c8b1a896c44dd26ed        4669  tests/bridge_cmul_quot_selftest.sh
+d51281bd855b3339b4ceafbe081e0f22ba0d70d7d79a1960ffda35b938166a7e       41688  tests/bridge_cmul_quot_selftest_driver.ml
+7c2ba7a4a233e96a696dae9ec1ec308d71a8a8a9657df03562c95eb8f206b5a7      709204  tests/fixtures/t11_131_2b/generation_ed.csv
+b0a212e5a6bd0dbc3cfde2ab9d12114691ed29b0a7943ce1ff64b01743095ad9       83624  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+6f2e79b4f00aec898abd7d28468cf49f1ddb7566a762aa3f50946a1e96e56048       32794  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+37628598daae95408d7dc0c3f749de66d99896e03333a9cea2f7ba0330c9f30a         120  tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+721b22719020a2020701b62ace675790c25f30c88b571e16a41a36299e6d64a8         129  tests/fixtures/t11_131_3/memory_ledger/build.stdout
+da4ff300a197fb5aefc211f969e7bd3e1fa175099e716c7f2f90569fc3690a46         108  tests/fixtures/t11_131_3/memory_ledger/check.stdout
+6e88b44b0fd273fddc46fb711ae48437c208e95f89fc4dd352c2f11c675e3774       58290  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+0318d8d1f4cb53cb3527aa5515fca248699180085b5a111c383c476f6ee53850       12388  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+01342629ddbd765159693a5b881b6760891681ee8d00e593d61a497934d71359       98738  tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+cb10b9db54a2d0e1f4245c3152bb26847de0d0ee4201b82d885cb46d09ec28c8       45402  tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+3407d8c3cb80d58be0e34854bc8c45fb5e8d73a2e5809d179b809517b3e33f6d        2296  tests/fixtures/t11_131_7h/cli_refusals.json
+4f04a1e340fd7db312543e5526bb75084fcf073bf2dee5648fef6147f6adbf2c        5615  tests/fixtures/t11_131_7h/xcii703.json
+37628598daae95408d7dc0c3f749de66d99896e03333a9cea2f7ba0330c9f30a         120  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+721b22719020a2020701b62ace675790c25f30c88b571e16a41a36299e6d64a8         129  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+da4ff300a197fb5aefc211f969e7bd3e1fa175099e716c7f2f90569fc3690a46         108  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+6e88b44b0fd273fddc46fb711ae48437c208e95f89fc4dd352c2f11c675e3774       58290  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+0318d8d1f4cb53cb3527aa5515fca248699180085b5a111c383c476f6ee53850       12388  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+01342629ddbd765159693a5b881b6760891681ee8d00e593d61a497934d71359       98738  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+cb10b9db54a2d0e1f4245c3152bb26847de0d0ee4201b82d885cb46d09ec28c8       45402  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+7c2ba7a4a233e96a696dae9ec1ec308d71a8a8a9657df03562c95eb8f206b5a7      709204  tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+306d637d2e0b3968a7877d242d9e898410d79820fe239c05645a0e0cf54014ea      202367  tools/bridge_cmul.ml
+
+Untracked (pre-existing, unmodified except finalize/ subdir created by this run):
+2e93e185b64baa59da4aeb87c63d22abd9e75579a4f440ef60819c802d11a3fa       26663  research/receipts/t11_139_quotient_envelope_implementation.md
+f5afba1af06de40ac412cce2aa065ef873f226b6afa4a061d4533930513adbe7       54535  research/receipts/t11_139_p384_p521_quotient_envelope.md
+e073c721df74ba406dc457c58b81deabb28a37a2702dbc3400b4bdde08024aaf        8498  research/decisions/0049-general-quotient-envelope-and-refreeze.md
+cc938589ff1be4baee74b9054ffef84a86e6af7ed1e64b8bc2c139e11d8bec75        5148  tests/t11_139_quotient_envelope_fixtures.rs
+?? research/receipts/t11_139_quotient_envelope_implementation_measurements/ (pre-existing + this run's finalize/ outputs)
+?? Tekmerion 898 proof compiler roadmap.md (pre-existing, not read/modified)
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out (pre-existing, not read/modified)
