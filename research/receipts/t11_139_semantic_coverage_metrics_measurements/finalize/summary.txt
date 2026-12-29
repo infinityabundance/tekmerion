@@ -1,0 +1,163 @@
+T11.139.22 docs-pass finalize (semantic coverage metrics + documentation/TODO ripple)
+====================================================================================
+Repository: /mnt/1tb_kingston/Tekmerion  Branch: staging
+HEAD: 22ba9d8fc947eb1025d46b03a1cfb21079238da9
+Working tree only. NO commit, NO push. NO Python used.
+All outputs under:
+  research/receipts/t11_139_semantic_coverage_metrics_measurements/finalize/
+No forbidden file edited by this pass: TODO.md, README.md, CHANGELOG.md,
+research/decisions/**, receipt, tests/src/tools, ledgers, or the two pre-existing
+untracked files were not modified by this run (their orchestrator/implementation
+edits were pre-existing).
+
+Anchors / memory
+----------------
+- research/sealed/frozen.json sha256: 535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68
+- freeze_sealed_engine --verify: verify=ok
+- frozen_artifact verify --manifest research/sealed/frozen.json:
+  verify=ok artifacts=2 store=research/sealed/artifacts
+  (emit digest 8e1a911e..., bytes=9474824 stored=3053420;
+   emit_x86 digest bbc2eae1..., bytes=9615824 stored=3078540)
+- semantic_coverage_metrics --root . --check: OK accepted=286 strict_self_contained=253
+- free -g at start: total=125 used=41 free=65 shared=0 buff/cache=19 available=83 GiB
+- free_before_full_suite.txt: total=125 used=41 free=68 shared=0 buff/cache=16 available=84 GiB
+- final free -g: total=125 used=46 free=65 shared=0 buff/cache=15 available=79 GiB
+
+1. Native regeneration chain (completed; outputs 00..18d)
+---------------------------------------------------------
+- clean_provenance_status: official_accepted=286 strict_self_contained=253
+  included=1 post_lock_rows=10 excluded=9
+- math_dependency_metrics: L_math=3.530864
+- pending_repair_ledger: rows=33 distinct_unbound=12 occurrences=37 coverage=286/898
+- self_containment_repair: pending=33 needs_refreeze=33 repairable=0
+- research_dashboard: accepted=286/898 unsupported=612
+- doctrine_progress: accepted=286/898 unsupported=612 clean_provenance=1
+  best_completed_raw_ratio=1.211876x
+- coverage_frontier: total=898 accepted=286 unsupported=612 classified=612
+  capabilities=9 top_leverage=bound_derivation score=46.738889 direct=607
+- coverage_frontier_metamorphic --write: development_identical=True
+  protected_changed=True proof_checks_pass=True
+- rate_confidence_report: rates=28 not_converted=9
+- answer_self_containment: accepted=286 self_contained=253 unbound_rows=33
+  distinct_unbound=12
+- marginal_cost: accepted=286/898 windows=10 measured_receipts=63
+  measured_kernel_sessions=2795 measured_elapsed_s=106201.075
+  construction_linked_rows=5 unmeasured_rows=281 construction_records=14
+- lifecycle_perf_receipt: runs=3 stages=10
+- downstream re-runs (13a-13d) after movement: coverage_frontier,
+  coverage_frontier_metamorphic, math_dependency_metrics, performance_ambitions_report
+- t11_128 doctrine-laws: baseline item_count=111
+- todo_index: total=3689 open=2066 done=1623 active=111 open_backlog=1955 archive=1623
+- port_inventory/acceptance/parity --write: files=322 ported=29 retired=293
+  pending=0 byte_identical=58
+- research_scheduler: wrote coverage-by-op.csv / coverage-by-family.csv
+- arm_registry_coverage: recognised 307/463, census 18/18
+- main memory_ledger (5 measurements): build=ok workloads=5 inputs=5
+  bytes=7932725 sha256=2dd9f3cd8abd62e8b20e34933e5c31c558230f072914ee4875b8b92c30144b97;
+  validate/check/adjudicate ok.
+All final --check modes reported OK (clean_provenance_status,
+math_dependency_metrics, pending_repair_ledger, self_containment_repair,
+doctrine_progress, coverage_frontier, coverage_frontier_metamorphic,
+answer_self_containment, lifecycle_perf_receipt, performance_ambitions_report,
+marginal_cost, port_inventory/acceptance/parity, todo_index, research_dashboard,
+rate_confidence_report; memory_ledger check/adjudicate ok; semantic coverage OK).
+
+2. Fixture refresh (completed)
+------------------------------
+- evidence_dimensions --historical-audit generated CSV changed in 240 rows:
+  current emitter source identity moved from
+  035259ac4c928da0330d87b89ee8d819965ae0e3b453aa1dbc0e20a8619184b7 to
+  d8c37a9caa5c902d028839c38c4b7b7005615646ff126c6739939b26bca46ba3
+  (new src/tools/semantic_coverage_metrics.rs + mod.rs registration);
+  header, 287-line row set, generation_keys.csv and schema unchanged.
+  Refreshed tests/fixtures/t11_131_2b/generation_ed.csv and
+  tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+  (sha256 c402c7c5672b7ce93ea221efb4724e5049ea0934db44d360003e9180b3d0f389).
+- experiment_xcii708_report --check: report OK.
+- memory_ledger fixture rebuilt natively from measurement_a/b:
+  build=ok bytes=58290 sha256=4ace6ba730b53bf545bbdf0aac7e44427b6526f5c306c14c2db856e26c142601
+  ledger.expected.md sha256 fd624d54bdc87dd8ebb8aa3f11812532c27d37bfd230639cde69f96b4eb937ba;
+  validate/check/adjudicate ok. Updated tests/fixtures/t11_131_3/memory_ledger/
+  and mirrored the 5 manifest-referenced files to source dir.
+- performance_ambitions_report fixture regenerated/mirrored:
+  out.json sha256 8d9af7453418472452dc6bc60f0e2e5307332f71b4a2f473e076db3dd5300bfb,
+  out.md sha256 55fbaa2ee248e9a92cc4991cb7e8c9ca05ad7e6c6b47330c553d670512a940f9.
+- lifecycle_perf_receipt fixture out.json/out.md regenerated:
+  sha256 6ce68b98711efe89010cc8455bfff5172d2ab01ff5d7a06f45395ab19f058734
+  (83624 B), c6425716eb59f29b75034c7311bb2e950dfcbc6da84810458473f8c5db795ebe
+  (32794 B).
+- research/fixture-refresh-manifest.json final sha256
+  7cb18c6da808e6cdb7a5e03f92d64774ea447f5923d56c2c0da6831e218e2f05:
+  12 entries preserved; original-five citation
+  246e1c006ed785c844abd6b7935b4fbef1a7ac67 preserved; reasons for
+  generation_ed, the 5 memory-ledger entries and 2 performance-ambitions
+  entries updated to current hashes: TODO.md
+  bc3d747e5e0f97b7cd55ec8d70b7b04f0cbb4717ce579907bf8c1c833f5a4303 (96320 B),
+  README d187a796..., CHANGELOG f72af292..., decision 0051 2b6fb8ee...,
+  receipt 0ce38e9a..., refreeze 535daf1b..., lifecycle 6ce68b98...,
+  memory-ledger reference digest 4ace6ba7..., performance-ambitions
+  8d9af745.../55fbaa2e....
+- fixture_refresh --apply: applied entries=12 updated=0 unchanged=12
+- fixture_refresh --check: fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+
+3. Targeted tests (all rc=0; logs in finalize/targeted/)
+---------------------------------------------------------
+receipt_lint 11; t11_134_receipt_lint 2; t11_120_math_dependency_metrics 2;
+t11_128_doctrine_laws 4; t11_131_2b_evidence_dimensions 12;
+t11_131_3_measurement_tools 13; t11_131_5_governance_tools 10;
+t11_131_6f_template_provenance_sealed_reports 5; t11_131_7c 9;
+t11_131_7d 10; t11_131_7h 11; t11_131_8a 104; 8c 135; 8d 195; 8e 249;
+8f 236; 8g 133; t11_131_9_port_parity 2; t11_132_4_port_acceptance 2;
+t11_120_dev_row_freeze_census 3; t11_136_7_fixture_refresh 4;
+t11_139_25_freeze_completeness 9; t11_139_quotient_envelope_fixtures 4;
+t11_139_private_x86_fixtures 2; t11_139_shld_sbb_fixtures 2;
+t11_139_semantic_coverage_metrics 3; tools_freeze 18; xcii228_sealed_freeze 5;
+t11_131_6a_corpus_sealed_tools 20; t11_118_20_cross_family_transfer 5;
+xcii263_generic_strict 9; tools_emit 18; tools_receipt 10;
+tools_arith_derive 186; answer_elaboration 3; state_transition 6.
+All passed; 0 failed.
+
+4. Full no-fail-fast suite (PASSED)
+-----------------------------------
+Command:
+tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline --no-fail-fast > research/receipts/t11_139_semantic_coverage_metrics_measurements/finalize/full_cargo_test_no_fail_fast_final.out 2>&1
+- FULL_RC=0; output 562017 bytes (<8 MiB)
+- `test result:` lines = 575; passed=4740 failed=0 ignored=9 measured=0
+- failures blocks = 0; no FAILED lines
+- Verbatim cap lines:
+  cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+  cap.sh: preflight memory available_gb=84 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+  cap.sh: group=415183 rc=0 sampled_group_peak_rss_kb=1475588 max_process_vmhwm_kb=1392288 elapsed_s=1141.642
+
+5. Final checks / lints / digests / status
+------------------------------------------
+- research/sealed/frozen.json sha256 unchanged 535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68
+- freeze_sealed_engine --verify rc=0: verify=ok
+- frozen_artifact verify rc=0: verify=ok artifacts=2 store=research/sealed/artifacts
+- semantic_coverage_metrics --root . --check rc=0: OK accepted=286 strict_self_contained=253
+- fixture_refresh --check rc=0: fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+- receipt_lint research/receipts rc=0:
+  receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+- todo_lint --root . rc=0:
+  todo_lint: OK TODO.md=96320 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+- git status --short: 37 tracked modified (M), 10 untracked (??):
+  untracked = semantic-coverage-metrics.{json,md}, decision 0051, receipt,
+  measurements dir/finalize, src/bin/semantic_coverage_metrics.rs,
+  src/tools/semantic_coverage_metrics.rs, tests/t11_139_semantic_coverage_metrics.rs,
+  and two pre-existing forbidden untracked files.
+  Tracked list with sha256+size saved in finalize/changed_files_tracked_only.txt.
+- Oversize scan: no written/modified file > 8,388,608 bytes; only pre-existing
+  non-build untracked oversized files are the two forbidden files.
+- Final digests:
+  TODO.md bc3d747e5e0f97b7cd55ec8d70b7b04f0cbb4717ce579907bf8c1c833f5a4303 (96320 B)
+  marginal-cost.json 41d6baa7798f098d9ccdfc43924d89dfcb29cd005514c36113f9db3466a733e6 (528972 B)
+  lifecycle-perf-receipt.json 6ce68b98711efe89010cc8455bfff5172d2ab01ff5d7a06f45395ab19f058734 (83624 B)
+  performance-ambitions.json 8d9af7453418472452dc6bc60f0e2e5307332f71b4a2f473e076db3dd5300bfb (98738 B)
+  performance-ambitions.md 55fbaa2ee248e9a92cc4991cb7e8c9ca05ad7e6c6b47330c553d670512a940f9 (45402 B)
+  mathematical-memory-ledger.json 2dd9f3cd8abd62e8b20e34933e5c31c558230f072914ee4875b8b92c30144b97 (7932725 B)
+  fixture ledger.expected.json 4ace6ba730b53bf545bbdf0aac7e44427b6526f5c306c14c2db856e26c142601 (58290 B)
+  fixture ledger.expected.md fd624d54bdc87dd8ebb8aa3f11812532c27d37bfd230639cde69f96b4eb937ba (12388 B)
+  fixture-refresh-manifest.json 7cb18c6da808e6cdb7a5e03f92d64774ea447f5923d56c2c0da6831e218e2f05
+
+No blocker. The doc/TODO/decision/receipt edits and T11.139.22 implementation
+moved derived outputs and fixture snapshots; all checks and the full suite pass.

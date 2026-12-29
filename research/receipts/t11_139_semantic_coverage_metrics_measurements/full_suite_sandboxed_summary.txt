@@ -1,0 +1,9 @@
+3:cap.sh: preflight memory available_gb=88 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+7620:test dev_jail::test_dev_jail_check_reports_a_working_backend ... FAILED
+7686:thread 'dev_jail::test_dev_jail_check_reports_a_working_backend' (56858) panicked at tests/t11_131_8b_batch/dev_jail.rs:74:5:
+7694:test result: FAILED. 84 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 192.59s
+8579:test sealed_spend_gate::real_public_tomont_plan_only_gate_if_release_emitter_present ... FAILED
+8677:thread 'sealed_spend_gate::real_public_tomont_plan_only_gate_if_release_emitter_present' (101276) panicked at tests/t11_131_8g_batch/sealed_spend_gate.rs:376:5:
+8685:test result: FAILED. 132 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 131.36s
+10645:error: 2 targets failed:
+10648:cap.sh: group=29 rc=101 sampled_group_peak_rss_kb=3377056 max_process_vmhwm_kb=3380224 elapsed_s=1234.294

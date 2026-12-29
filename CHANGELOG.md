@@ -7,6 +7,20 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.22 semantic coverage and capability metrics (2026-12-28; receipt
+`research/receipts/t11_139_semantic_coverage_metrics.md`, decision 0051): new
+native read-only report tool `semantic_coverage_metrics` with provenance-hashed
+inputs and fail-closed checks writes `research/axis-a/semantic-coverage-metrics.{json,md}`
+(286 accepted / 612 unsupported, 253 strict + 33 pending repair, construction
+242 generated / 44 transplanted, solver-free 212 / solver-assisted 74, 14
+construction records, 253 bound observations all checked, bounded
+instructions→relationships 216/359 = 0.601671 over five saved emitter logs,
+residual atoms 6 tracked / 6 latest closed, expenditure 2,795 kernel sessions /
+106,201.075 s and 253 observation peaks; per-routine `FWD_MISSING_EQUATION`
+reported null because not measurable from committed evidence). New test
+`t11_139_semantic_coverage_metrics` 3/0; full suite 575 results, 4,740 passed,
+0 failed, 9 ignored; no coverage/admission/refreeze change.
+
 T11.139.29 domain-specific certificate substitution (2026-12-28; receipt
 `research/receipts/t11_139_certificate_substitution.md`, decision 0050): audit
 of 516 bridge callsites (382 fixed kernel lemmas, 134 bounded runtime proofs,

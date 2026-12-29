@@ -1,0 +1,25 @@
+     97 research/receipts/t11_139_semantic_coverage_metrics_measurements/freeze_verify.out
+    132 research/receipts/t11_139_semantic_coverage_metrics_measurements/todo_lint.out
+    155 research/receipts/t11_139_semantic_coverage_metrics_measurements/report_check.out
+    207 research/receipts/t11_139_semantic_coverage_metrics_measurements/free_before_full_suite_native.txt
+    207 research/receipts/t11_139_semantic_coverage_metrics_measurements/free_before_full_suite.txt
+    207 research/receipts/t11_139_semantic_coverage_metrics_measurements/free_before_targeted.txt
+    254 research/receipts/t11_139_semantic_coverage_metrics_measurements/report_write.out
+    292 src/bin/semantic_coverage_metrics.rs
+    504 research/receipts/t11_139_semantic_coverage_metrics_measurements/frozen_artifact_verify.out
+    735 research/receipts/t11_139_semantic_coverage_metrics_measurements/full_suite_summary.txt
+    859 research/receipts/t11_139_semantic_coverage_metrics_measurements/key_metrics.txt
+    972 research/receipts/t11_139_semantic_coverage_metrics_measurements/full_suite_sandboxed_summary.txt
+   1131 research/receipts/t11_139_semantic_coverage_metrics_measurements/anchors_after.txt
+   1131 research/receipts/t11_139_semantic_coverage_metrics_measurements/anchors_before.txt
+   2315 research/receipts/t11_139_semantic_coverage_metrics_measurements/receipt_lint.out
+   9563 src/tools/mod.rs
+  15760 tests/t11_139_semantic_coverage_metrics.rs
+  17454 research/receipts/t11_139_semantic_coverage_metrics.md
+  20328 research/axis-a/semantic-coverage-metrics.md
+  69799 research/receipts/t11_139_semantic_coverage_metrics_measurements/targeted_test.out
+ 102400 src/tools/semantic_coverage_metrics.rs
+ 260154 research/axis-a/semantic-coverage-metrics.json
+ 562015 research/receipts/t11_139_semantic_coverage_metrics_measurements/full_cargo_test.out
+ 564702 research/receipts/t11_139_semantic_coverage_metrics_measurements/full_cargo_test_sandboxed.out
+1631373 total

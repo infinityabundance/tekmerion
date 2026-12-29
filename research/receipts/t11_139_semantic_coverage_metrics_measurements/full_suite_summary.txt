@@ -1,0 +1,12 @@
+     Running tests/t11_139_semantic_coverage_metrics.rs (target/debug/deps/t11_139_semantic_coverage_metrics-d07c708ecbf05527)
+
+running 3 tests
+test derived_metrics_have_honest_provenance_and_committed_report_matches ... ok
+test missing_renamed_or_inconsistent_inputs_fail_closed ... ok
+test write_and_check_parity_and_tampered_report_refusal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+test_result_lines=575 passed=4740 failed=0
+cap.sh: preflight memory available_gb=88 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=33878 rc=0 sampled_group_peak_rss_kb=1468256 max_process_vmhwm_kb=1383792 elapsed_s=1139.546

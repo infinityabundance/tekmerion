@@ -6,7 +6,7 @@ Maps existing actual measurements (XCII.721 profiling, XCII.722-735 receipts/too
 
 ## Targets and provenance
 
-Targets parsed from `TODO.md` (sha256 `fa3fc5d0239117361f8751ea7231d6af4aeb68f47b5c2b01b7beba330dbbc929`).
+Targets parsed from `TODO.md` (sha256 `61126663c6a8babd91d0af7b48082ccbdfe45f1d413c421559915f82bde29267`).
 
 | metric | initial | stretch |
 |---|---:|---:|
@@ -381,7 +381,7 @@ Comparative references only: no external code is imported, inspected or benchmar
 
 | path | role | bytes | sha256 |
 |---|---|---:|---|
-| `TODO.md` | targets-and-task-definition | 96618 | `7a549dff32bd0743633de34c3ec41a6e17e8e24f1fc9a1494f03df057b3e3859` |
+| `TODO.md` | targets-and-task-definition | 96320 | `bc3d747e5e0f97b7cd55ec8d70b7b04f0cbb4717ce579907bf8c1c833f5a4303` |
 | `research/todo-archive/T11.116.md` | targets-and-task-definition-archive | 47675 | `505a65c67c8776e6c0eccb5636d78dea104f2c427f2557b008db79dea31d37d9` |
 | `research/receipts/xcii721-sealed-check-profile.json` | profile-json | 64380 | `b6e47abe4a6e5ef15eaf0a83e199ad254ad476ca5b0df640c8679bd4c3637070` |
 | `research/receipts/xcii721-sealed-check-profiling.md` | profile-receipt | 23454 | `1d0e35b110b4eff62c987ef683a0768dae040ff38930eb62d9e1f1a93064376b` |
@@ -398,7 +398,7 @@ Comparative references only: no external code is imported, inspected or benchmar
 | `research/receipts/xcii733-sparse-linear-benchmark.json` | sparse-linear-benchmark | 36379 | `9750115a3c04aada7d04cdfd17a51dc922fd9b05f4b05cdddf11efd8f06eaab1` |
 | `research/receipts/xcii734-incremental-dsfb-benchmark.json` | incremental-dsfb-benchmark | 15837 | `dc42dfd7a47f4dfb492865123f1e7363df1e7fa36a8154b00e5b1c591076d09c` |
 | `research/receipts/xcii735-sealed-performance-gate-report.json` | sealed-performance-gate-report | 104786 | `b69c02f73eef34150bd697614b5d511120e22a4e0656724dcfe54fba2f6ef616` |
-| `research/axis-a/lifecycle-perf-receipt.json` | lifecycle-perf-receipt | 83624 | `96beff4440feaef3f6e96574903b7b898d158c39aba7b5a1c37ed1896d54bbe3` |
+| `research/axis-a/lifecycle-perf-receipt.json` | lifecycle-perf-receipt | 83624 | `6ce68b98711efe89010cc8455bfff5172d2ab01ff5d7a06f45395ab19f058734` |
 | `research/axis-a/proof-consultations.jsonl` | proof-exposure-log | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
 
 ## Limits

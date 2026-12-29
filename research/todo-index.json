@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 112,
-    "archive": 1622,
+    "active": 111,
+    "archive": 1623,
     "blocked": 100,
-    "done": 1622,
+    "done": 1623,
     "in_progress": 222,
-    "open": 2067,
+    "open": 2066,
     "open_backlog": 1955,
-    "todo": 1745,
+    "todo": 1744,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14019,17 +14019,21 @@
       "title": "(P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves eve..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.22",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_semantic_coverage_metrics.md",
+        "research/receipts/t11_139_semantic_coverage_metrics_measurements/",
+        "research/decisions/0051-semantic-coverage-and-capability-metrics.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Semantic coverage and capability metrics.** Report autonomous construction, checked outcomes, semantic coverage (instructions\u2192relationships, `FWD_MISSING_EQUATION`), residu..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Semantic coverage and capability metrics.** Native read-only report tool `semantic_coverage_metrics` (`src/tools/semantic_coverage_metrics.rs` + bin, schema `tekmerion.sema..."
     },
     {
       "acceptance_present": false,

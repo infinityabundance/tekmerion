@@ -1,0 +1,43 @@
+=== HEAD
+22ba9d8fc947eb1025d46b03a1cfb21079238da9
+=== anchors
+535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68  research/sealed/frozen.json
+=== freeze verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+=== frozen_artifact verify
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+=== free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          41          65           0          19          83
+Swap:            125          23         101
+=== semantic coverage check
+semantic_coverage_metrics: OK accepted=286 strict_self_contained=253
+=== status
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/todo-archive/T11.139.md
+ M src/tools/mod.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/axis-a/semantic-coverage-metrics.json
+?? research/axis-a/semantic-coverage-metrics.md
+?? research/decisions/0051-semantic-coverage-and-capability-metrics.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_semantic_coverage_metrics.md
+?? research/receipts/t11_139_semantic_coverage_metrics_measurements/
+?? src/bin/semantic_coverage_metrics.rs
+?? src/tools/semantic_coverage_metrics.rs
+?? tests/t11_139_semantic_coverage_metrics.rs
+=== doc hashes
+bc3d747e5e0f97b7cd55ec8d70b7b04f0cbb4717ce579907bf8c1c833f5a4303  TODO.md
+d187a79622e7214b1b5e6cd8483c8c55632917929bca70dfdfe19123925b4c30  README.md
+f72af29232e571f36c1b532159e7bd82b82ca3b5a26191b295081cfdb3b08528  CHANGELOG.md
+2b6fb8ee11a3c22adddd9bda2389ca5b2831bc82505f53ad408a167d2ac4e1fd  research/decisions/0051-semantic-coverage-and-capability-metrics.md
+0ce38e9af6531ff8b655f279e2bfc6b47ceb75f255c25d38c4942171f70c5c53  research/receipts/t11_139_semantic_coverage_metrics.md
+96320 TODO.md
+194552 README.md
+299750 CHANGELOG.md
+5502 research/decisions/0051-semantic-coverage-and-capability-metrics.md
+17454 research/receipts/t11_139_semantic_coverage_metrics.md

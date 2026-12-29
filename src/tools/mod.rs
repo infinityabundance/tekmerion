@@ -290,6 +290,7 @@ pub mod select_sealed_targets;
 pub mod self_containment_repair;
 pub mod self_containment_replay;
 pub mod self_containment_status;
+pub mod semantic_coverage_metrics;
 pub mod session_budget;
 pub mod sha256;
 pub mod shift_ir;

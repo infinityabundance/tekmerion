@@ -1045,7 +1045,7 @@ Owner 2026-12-25: withdraw earlier prereg unspent; leave `x86.bignum_tomont_p384
 - [ ] **T11.139.19 (P1) Counterexample-directed conjecture refinement.** Refine failed conjectures into weaker provable relations (mod 2^64, carry-difference, conditional) via DSFB/quotient/lattice machinery; deterministic bounded candidates; simulation outside trust. *Acceptance:* implementation/tests + receipt.
 
 - [ ] **T11.139.21 (P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves everything the previous engine did plus something new. *Acceptance:* measurements + receipt.
-- [ ] **T11.139.22 (P1) Semantic coverage and capability metrics.** Report autonomous construction, checked outcomes, semantic coverage (instructions→relationships, `FWD_MISSING_EQUATION`), residual independent atoms and computational expenditure per routine. *Acceptance:* tool/report + receipt.
+
 
 
 
