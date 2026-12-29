@@ -1,0 +1,14 @@
+TRACKED_MODIFIED=42
+UNTRACKED=12
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/axis-a/isa-semantics-model-allowlist.json
+?? research/receipts/t11_137_6_8_dump_case_condition.md
+?? research/receipts/t11_137_6_8_dump_case_condition_measurements/
+?? research/receipts/t11_137_7_byte_order_admission_base_ml_and_census.md
+?? research/receipts/t11_137_7_measurements/
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? src/tools/semantics_model_allowlist.rs
+?? tests/fixtures/t11_137_1/
+?? tests/t11_137_1_seven_atom_cancellation.rs
+?? tests/t11_137_7_semantics_model_allowlist.rs
+?? tests/t11_137_dump_case_condition.rs

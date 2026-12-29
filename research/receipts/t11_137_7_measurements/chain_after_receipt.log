@@ -1,0 +1,147 @@
+===== 11:44:09 =====
+$ target/debug/clean_provenance_status --root . --write
+clean_provenance_status: wrote research/axis-a/clean-provenance-status.json (39170 bytes), research/axis-a/clean-provenance-status.md (19888 bytes); official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0
+===== 11:44:09 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+RC=0
+===== 11:44:09 =====
+$ target/debug/pending_repair_ledger --root . --write
+pending_repair_ledger: wrote research/axis-a/self-containment-pending-repair.json (248930 bytes), research/axis-a/self-containment-pending-repair.md (52135 bytes); pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=286/898
+RC=0
+===== 11:44:10 =====
+$ target/debug/self_containment_repair --root . --write
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (114041 bytes), research/axis-a/self-containment-pending-repair-plan.md (14561 bytes)
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+RC=0
+===== 11:44:10 =====
+$ target/debug/research_dashboard --root .
+research_dashboard: wrote research/DASHBOARD.md (30105 bytes), research/dashboard.json (54068 bytes), updated research/CLAIMS.md metrics block; accepted=286/898 unsupported=612
+RC=0
+===== 11:44:11 =====
+$ target/debug/doctrine_progress --root .
+doctrine_progress: wrote research/doctrine-progress.json (45720 bytes), research/doctrine-progress.md (22247 bytes); accepted=286/898 unsupported=612 strict_self_contained=253 pending_repair=33 clean_provenance=1 best_completed_raw_ratio=1.211876x ladder_any_met=False
+RC=0
+===== 11:44:11 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=286 unsupported=612 classified=612 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.738889 direct=607
+RC=0
+===== 11:44:12 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 11:44:12 =====
+$ target/debug/rate_confidence_report --write
+rate_confidence_report: wrote rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md
+RC=0
+===== 11:44:12 =====
+$ target/debug/answer_self_containment --root . --write
+answer_self_containment: wrote research/axis-a/answer-self-containment.json (197409 bytes), research/axis-a/answer-self-containment.md (43892 bytes); accepted=286 self_contained=253 unbound_rows=33 distinct_unbound=12
+RC=0
+===== 11:44:14 =====
+$ target/debug/marginal_cost --root .
+marginal_cost: accepted=286/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=281 construction_records=14
+marginal_cost: wrote research/axis-a/marginal-cost.json bytes=528972
+marginal_cost: wrote research/axis-a/marginal-cost.md bytes=56369
+RC=0
+===== 11:44:28 =====
+$ target/debug/lifecycle_perf_receipt --root .
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10
+RC=0
+===== 11:44:28 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=286 unsupported=612 classified=612 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.738889 direct=607
+RC=0
+===== 11:44:29 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 11:44:29 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+RC=0
+===== 11:44:29 =====
+$ target/debug/performance_ambitions_report --root .
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes)
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.md (45402 bytes)
+RC=0
+===== 11:44:29 =====
+$ target/debug/t11_128 doctrine-laws --root . --write-baseline research/doctrine-laws-todo-baseline.json
+doctrine_laws: wrote baseline research/doctrine-laws-todo-baseline.json (item_count=93)
+RC=0
+===== 11:44:29 =====
+$ target/debug/todo_index --root .
+todo_index: wrote research/todo-index.json (2181968 B) and research/todo-index.md (1315722 B); total=3689 open=2048 done=1641 active=93 open_backlog=1955 archive=1641
+RC=0
+===== 11:44:29 =====
+$ target/debug/port_inventory --root . --write
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=621498 markdown_bytes=51582
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+RC=0
+===== 11:44:30 =====
+$ target/debug/port_acceptance --root . --write
+PORT_ACCEPTANCE_WRITE_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+wrote ./research/rust-port-acceptance-matrix.json and ./research/rust-port-acceptance-matrix.md
+RC=0
+===== 11:44:31 =====
+$ target/debug/port_parity --root . --write
+PORT_PARITY_WRITE_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+wrote ./research/receipts/t11_131_9-parity-matrix.json and ./research/receipts/t11_131_9-parity-matrix.md
+RC=0
+===== 11:44:32 =====
+$ target/debug/research_scheduler --write-derived-aggregates
+schedule: wrote derived aggregates research/axis-a/coverage-by-op.csv and research/axis-a/coverage-by-family.csv from research/axis-a/coverage.csv
+RC=0
+===== 11:44:32 =====
+$ target/debug/arm_registry_coverage
+arm_registry_recognised 307/463
+arm_missing_op_tokens: ["aes_xts_decrypt", "aes_xts_encrypt", "amontifier", "amontmul", "amontredc", "cdiv", "cmadd", "cmnegadd", "cmod", "coprime", "curve25519_ladderstep", "curve25519_ladderstep_alt", "curve25519_pxscalarmul", "curve25519_pxscalarmul_alt", "curve25519_x25519", "curve25519_x25519_alt", "curve25519_x25519_byte", "curve25519_x25519_byte_alt", "curve25519_x25519base", "curve25519_x25519base_alt", "curve25519_x25519base_byte", "curve25519_x25519base_byte_alt", "deamont", "divmod10", "emontredc", "invsqrt", "kmul", "ksqr", "mldsa_intt", "mldsa_ntt", "mldsa_pointwise", "mldsa_pointwise_acc_l4", "mldsa_pointwise_acc_l5", "mldsa_pointwise_acc_l7", "mldsa_poly_use_hint_32", "mldsa_poly_use_hint_88", "mldsa_rej_uniform_VARIABLE_TIME", "mldsa_rej_uniform_eta2_VARIABLE_TIME", "mldsa_rej_uniform_eta4_VARIABLE_TIME", "mlkem_basemul_k2", "mlkem_basemul_k3", "mlkem_basemul_k4", "mlkem_intt", "mlkem_mulcache_compute", "mlkem_ntt", "mlkem_reduce", "mlkem_rej_uniform_VARIABLE_TIME", "mlkem_tobytes", "mlkem_tomont", "modexp", "modinv", "montifier", "montredc", "muladd10", "negmodinv", "p256_montjadd", "p256_montjadd_alt", "p256_montjdouble", "p256_montjdouble_alt", "p256_montjmixadd", "p256_montjmixadd_alt", "p256_montjscalarmul", "p256_montjscalarmul_alt", "p256_scalarmul", "p256_scalarmul_alt", "p256_scalarmulbase", "p256_scalarmulbase_alt", "p384_montjadd", "p384_montjadd_alt", "p384_montjdouble", "p384_montjdouble_alt", "p384_montjmixadd", "p384_montjmixadd_alt", "p384_montjscalarmul", "p384_montjscalarmul_alt", "p521_jadd", "p521_jadd_alt", "p521_jdouble", "p521_jdouble_alt", "p521_jmixadd", "p521_jmixadd_alt", "p521_jscalarmul", "p521_jscalarmul_alt", "secp256k1_jadd", "secp256k1_jadd_alt", "secp256k1_jdouble", "secp256k1_jdouble_alt", "secp256k1_jmixadd", "secp256k1_jmixadd_alt", "sha3_keccak2_f1600", "sha3_keccak2_f1600_alt", "sha3_keccak4_f1600", "sha3_keccak4_f1600_alt", "sha3_keccak4_f1600_alt2", "sha3_keccak_f1600", "sha3_keccak_f1600_alt", "sm2_montjadd", "sm2_montjadd_alt", "sm2_montjdouble", "sm2_montjdouble_alt", "sm2_montjmixadd", "sm2_montjmixadd_alt", "sm2_montjscalarmul", "sm2_montjscalarmul_alt"]
+census_registry_recognised 18/18
+census_missing_op_tokens: []
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/arm-registry-coverage.json
+wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/arm-registry-coverage.md
+RC=0
+===== 11:44:32 =====
+$ target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md
+memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c
+RC=0
+===== 11:44:32 =====
+$ target/debug/memory_ledger validate --ledger research/axis-a/mathematical-memory-ledger.json
+memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=5
+RC=0
+===== 11:44:32 =====
+$ target/debug/memory_ledger check --ledger research/axis-a/mathematical-memory-ledger.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json
+memory_ledger: check=ok sha256=174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c bytes=7932725
+RC=0
+===== 11:44:33 =====
+$ target/debug/memory_ledger adjudicate --ledger research/axis-a/mathematical-memory-ledger.json
+memory_ledger: adjudicate=ok ledger_sha256=174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c workloads=5
+RC=0
+===== 11:44:33 =====
+$ target/debug/experiment_xcii708_report
+report: wrote /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+RC=0
+===== 11:44:33 =====
+$ target/debug/experiment_xcii713_report
+experiment_xcii713_report: wrote research/experiments/xcii713/report.json bytes=2953 research/experiments/xcii713/report.md bytes=5379
+RC=0
+===== 11:44:33 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=286 unsupported=612 classified=612 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.738889 direct=607
+RC=0
+===== 11:44:34 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 11:44:34 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+RC=0
+CHAIN_DONE

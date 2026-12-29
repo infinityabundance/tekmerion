@@ -221,21 +221,18 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
          records, the three deamont reserve2 records, the T11.139.14 admitted \
          rows and the T11.139.35 admitted rows) must select no; output:\n{generation_report}"
     );
-    // T11.131.8 suite fix / T11.139.14: the committed census records emitter
-    // source identities 877fc9b8... (the 279 historical rows) and 4d2c222e...
-    // (the four admitted rows), while the current identity over Cargo.toml,
-    // Cargo.lock and src/**/*.rs differs again after the admission module and
-    // tooling edits. The emission policy is fail-closed: a recorded row whose
-    // source identity differs from the current tree is `unknown`
-    // (`stale-emitter-source`), not `yes`, until re-emission refreshes the
-    // census. The honest current census is therefore yes=0 no=46 unknown=240;
-    // the 46 `no` are recorded SHA mismatches, and the 256th row stays a known
-    // negative. Do not rewrite the recorded census to claim reproducibility
-    // without re-emission.
+    // T11.131.8 suite fix / T11.139.14 / T11.137.7: before the authorised
+    // census refresh the committed rows recorded older emitter source
+    // identities, so every row was `unknown` (`stale-emitter-source`). The
+    // T11.137.7 refresh re-emitted all 286 accepted rows with the current
+    // debug emitters, so the honest current census is yes=146 no=140
+    // unknown=0; the 140 `no` are recorded SHA mismatches against the
+    // accepted answers, and the 256th row stays a known negative. Do not
+    // rewrite the recorded census to claim reproducibility without
+    // re-emission.
     assert!(
-        generation_report.contains("currently_reproducible: yes=0 no=46 unknown=240"),
-        "the reproducibility census must stay fail-closed while the recorded \
-         emitter source identity differs from the current tree; output:\n{generation_report}"
+        generation_report.contains("currently_reproducible: yes=146 no=140 unknown=0"),
+        "the reproducibility census must match the refreshed census; output:\n{generation_report}"
     );
     assert_eq!(
         read_cell(&out, TASK_256, "currently_reproducible"),

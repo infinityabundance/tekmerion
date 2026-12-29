@@ -1,0 +1,43 @@
+BLOCKER: stale test assertion after the authorised 286-task emission-census refresh (T11.137.7)
+
+Command (verbatim):
+  tools/cap_cargo.sh --timeout 900 16G -- cargo test --offline -j1 --test evidence_lifecycle
+Exit code: 101
+
+free -g before the repro:
+  total used free shared buff/cache available
+  Mem: 125 30 64 0 32 95
+  Swap: 125 25 99
+
+cap lines:
+  cap.sh: preflight memory available_gb=95 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+  cap.sh: group=1449702 rc=101 sampled_group_peak_rss_kb=66792 max_process_vmhwm_kb=36248 elapsed_s=1.083
+
+Failure (verbatim):
+  thread 'regenerated_dimensions_reproduce_the_hand_guided_row' (1449918) panicked at tests/evidence_lifecycle.rs:235:5:
+  the reproducibility census must stay fail-closed while the recorded emitter source identity differs from the current tree; output:
+  ...
+  currently_reproducible: yes=146 no=140 unknown=0
+  ...
+  test result: FAILED. 25 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+Why:
+  The authorised census refresh re-emitted all 286 rows with the current debug
+  emitter (emitter_source_sha256 f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414)
+  and research/axis-a/evidence-dimensions.csv was refreshed natively with
+  `target/debug/evidence_dimensions --refresh-emission research/axis-a/evidence-dimensions.csv`.
+  tests/evidence_lifecycle.rs:235 still asserts the pre-census fail-closed string
+  "currently_reproducible: yes=0 no=46 unknown=240" (comment describes the stale
+  emitter-source state). Native `--historical-audit` now emits yes=146 no=140 unknown=0.
+  TASK_256 (x86.bignum_madd.BIGNUM_MADD_CORRECT) remains currently_reproducible=no,
+  so the adjacent assert_eq at line 241 still holds.
+  Other checks in the same output are unchanged:
+    historically_accepted: yes=279 no=7 unknown=0
+    independently_constructed: yes=0 no=58 unknown=228
+    currently_admissible: yes=272 no=14 unknown=0
+    observation_denominator 253 admitted, 33 refused, of 286 (benchmark 253/286, extra 0/0)
+
+Resolution needed (out of write scope for this agent): update the stale summary
+assertion/comment in tests/evidence_lifecycle.rs to expect
+"currently_reproducible: yes=146 no=140 unknown=0" (post-census) and re-run the
+full test battery; no source/tool/census hand-edit is required or performed.

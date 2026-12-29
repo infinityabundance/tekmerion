@@ -885,10 +885,16 @@ pub fn existing_admission_requirements(
         .join(arch)
         .join("proofs/base.ml");
     if fs::metadata(&semantics).is_err() {
-        problems.push(format!(
-            "existing-admission:isa-semantics-model-unavailable:{} (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
-            relative_to(root, &semantics)
-        ));
+        match crate::tools::semantics_model_allowlist::locked_allowance(root, arch) {
+            Ok(Some(_entry)) => {}
+            Ok(None) => problems.push(format!(
+                "existing-admission:isa-semantics-model-unavailable:{} (proof tree locked under decision 0002; the sanctioned bound-observation builder must hash this model)",
+                relative_to(root, &semantics)
+            )),
+            Err(error) => problems.push(format!(
+                "existing-admission:isa-semantics-model-allowlist:{error}"
+            )),
+        }
     }
 
     let provenance_audit = root.join("research/receipts/xcii22-provenance-audit.json");

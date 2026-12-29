@@ -486,51 +486,35 @@
   },
   "emission": {
     "compiler_revision": {
-      "512360a7ff7c0784a79d13298bda58e4da9491bb": 4,
-      "64efba99753f6549b5fddd6a1fdec0a7e8f21f4f": 3,
-      "9b50f004514dfa77dbac75b1b03d96938fce85d3": 279
+      "ff065f88fafa0df4525535e44a15418679c4f013": 286
     },
     "emission_path": {
       "standard": 286
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "mixed",
-        "emitters": {
-          "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
-          "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
-        },
+        "emitter_sha256": "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359",
         "rows": 129
       },
       "x86": {
-        "emitter_sha256": "mixed",
-        "emitters": {
-          "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 6,
-          "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151
-        },
+        "emitter_sha256": "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50",
         "rows": 157
       }
     },
     "emitter_bytes_sha256": {
-      "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 6,
-      "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151,
-      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
-      "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
+      "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50": 157,
+      "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359": 129
     },
     "emitter_sha256": {
-      "2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163": 6,
-      "3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1": 151,
-      "b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246": 128,
-      "d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f": 1
+      "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50": 157,
+      "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359": 129
     },
     "emitter_source_sha256": {
-      "0e49161bc0a272f76c2a343c86492e6b5d785d554c7d863e62fe56e494165734": 3,
-      "4d2c222ec15978a3853ec5ca5024bbcd18b08039174b6e293364444629ac68e1": 4,
-      "877fc9b869d2150c9ac3c7345fe33a4891e90617997dfff2bf52003e052a7dde": 279
+      "f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414": 286
     },
     "matches": {
-      "no": 46,
-      "yes": 240
+      "no": 140,
+      "yes": 146
     },
     "rows": 286,
     "source": "research/axis-a/current-emission.csv"
@@ -544,8 +528,8 @@
         "yes": 286
       },
       "currently_reproducible": {
-        "no": 46,
-        "yes": 240
+        "no": 140,
+        "yes": 146
       },
       "dependency_closed": {
         "yes": 286

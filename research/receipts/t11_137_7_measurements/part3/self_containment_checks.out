@@ -1,0 +1,14 @@
+$ target/debug/self_containment_status --check
+self_containment_status: OK official_accepted=286 self_contained_accepted=253 pending_repair_unbound=33 strict_headline='253 self-contained accepted + 33 pending repair'
+RC=0
+$ target/debug/clean_provenance_status --check
+clean_provenance_status: OK official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0
+$ target/debug/self_containment_repair --root . --write
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (114041 bytes), research/axis-a/self-containment-pending-repair-plan.md (14561 bytes)
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+RC=0
+$ target/debug/self_containment_repair --root . --check
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+self_containment_repair: OK plan drift=false
+RC=0

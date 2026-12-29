@@ -1,0 +1,11 @@
+=== before edit/refreeze ===
+research/sealed/frozen.json 535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68
+tools/bridge_fwd_mont.ml 57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2
+tools/bridge.ml d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e
+tools/bridge_cmul.ml c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27
+target/release/emit 8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75
+target/release/emit_x86 bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f
+freeze_sealed_engine --verify: verify=ok
+frozen_artifact verify: verify=ok artifacts=2
+construction_source_closure_sha256: 7c03dd793a6c853fab8092302debd79b83ad9c456fadfc8ec8d72b9bd01a8989
+free -g at start: available 101 GiB

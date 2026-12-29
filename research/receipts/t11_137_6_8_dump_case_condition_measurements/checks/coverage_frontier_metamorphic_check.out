@@ -1,0 +1,3 @@
+$ target/debug/coverage_frontier_metamorphic --root . --check
+coverage_frontier_metamorphic: OK development_identical=True protected_changed=True privacy=True
+RC=0

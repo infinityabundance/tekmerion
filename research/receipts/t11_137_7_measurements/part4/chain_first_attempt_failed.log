@@ -1,0 +1,22 @@
+===== 11:31:55 =====
+$ target/debug/clean_provenance_status --root . --write
+clean_provenance_status: wrote research/axis-a/clean-provenance-status.json (39170 bytes), research/axis-a/clean-provenance-status.md (19888 bytes); official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0
+===== 11:31:55 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+RC=0
+===== 11:31:55 =====
+$ target/debug/pending_repair_ledger --root . --write
+pending_repair_ledger: wrote research/axis-a/self-containment-pending-repair.json (248930 bytes), research/axis-a/self-containment-pending-repair.md (52135 bytes); pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=286/898
+RC=0
+===== 11:31:55 =====
+$ target/debug/self_containment_repair --root . --write
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (114041 bytes), research/axis-a/self-containment-pending-repair-plan.md (14561 bytes)
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+RC=0
+===== 11:31:56 =====
+$ target/debug/research_dashboard --root .
+research_dashboard: ERROR: current-emission.csv matches disagree with evidence-dimensions currently_reproducible
+RC=2
+CHAIN_FAIL: target/debug/research_dashboard --root .

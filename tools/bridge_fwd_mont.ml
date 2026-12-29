@@ -3319,6 +3319,27 @@ let fwd_dump_num n =
   if Num.eq_num b fwd_one then sa
   else sa ^ "/" ^ Num.string_of_num b;;
 
+(* T11.137.6/.8: bounded branch case assumptions active at the current
+   solver depth, recorded as (atom, numeric value) pairs.  Rendered into a
+   dump as deterministic `case <id> <value>` lines plus header tokens
+   `case=root|branch` and `case_conditions=<n>`.  Diagnostic only. *)
+let fwd_dump_max_case_atoms = 64;;
+let fwd_dump_case_atoms : (term * string) list ref = ref [];;
+
+let fwd_dump_case_atoms_of_extra extra =
+  let rec go acc n = function
+    | [] -> List.rev acc
+    | (_, th) :: rest ->
+        if n >= fwd_dump_max_case_atoms then List.rev acc
+        else
+          (try
+             let (a, rhs) = dest_eq (concl th) in
+             match fwd_cert_int_lit_value rhs with
+             | Some v -> go ((a, fwd_dump_num v) :: acc) (n + 1) rest
+             | None -> go acc n rest
+           with _ -> go acc n rest) in
+  go [] 0 extra;;
+
 (* ------------------------------------------------------------------------- *)
 (* T11.135.1 bounded, env-gated refusal-state dump (diagnostic only).         *)
 (*                                                                           *)
@@ -3433,6 +3454,7 @@ let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
       if List.length xs <= fwd_dump_max_terms then
         List.iter (fun (a, _) -> add_candidate a) xs) rows;
   List.iter (fun (a, _, _) -> add_candidate a) bounds;
+  List.iter (fun (a, _) -> add_candidate a) !fwd_dump_case_atoms;
   let candidates = List.rev !candidates_rev in
   let id_of = Hashtbl.create 512 in
   let emitted_atoms_rev = ref [] in
@@ -3514,6 +3536,16 @@ let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
     !n in
   let n_bad = emit_atom_ids "bad" bad in
   let n_split = emit_atom_ids "split" split in
+  let n_case = ref 0 in
+  let case_stopped = ref false in
+  List.iter (fun (a, v) ->
+      if not !case_stopped && !n_case < fwd_dump_max_case_atoms then
+        match id_lookup a with
+        | None -> ()
+        | Some id ->
+            let line = Printf.sprintf "case %d %s" id v in
+            if push line then incr n_case else case_stopped := true)
+    !fwd_dump_case_atoms;
   let n_forced = ref 0 in
   let forced_stopped = ref false in
   List.iter (fun (a, v) ->
@@ -3530,9 +3562,12 @@ let fwd_dump_render ~atoms ~rows ~bounds ~bad ~split ~forced ~residual ~tag =
            (fwd_dump_num (snd residual))
            (if pieces = [] then "" else " " ^ String.concat " " pieces) in
        ignore (push line));
+  let case_mode =
+    if !fwd_dump_case_atoms = [] then "root" else "branch" in
   let header = Printf.sprintf
-      "n_atoms=%d n_rows=%d n_bounds=%d bad=%d split=%d forced=%d tag=%s"
-      !n_atoms !n_rows !n_bounds n_bad n_split !n_forced tag in
+      "n_atoms=%d n_rows=%d n_bounds=%d bad=%d split=%d forced=%d tag=%s case=%s case_conditions=%d"
+      !n_atoms !n_rows !n_bounds n_bad n_split !n_forced tag
+      case_mode !n_case in
   let body = String.concat "\n" (List.rev !lines_rev) in
   let cap_line = !fwd_wc_cap_line () in
   let tail = if cap_line = "" then "" else cap_line ^ "\n" in
@@ -9781,6 +9816,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
     split_req := None;
     fwd_contra_ref := None;
     fwd_timeout_reset ();
+    fwd_dump_case_atoms := fwd_dump_case_atoms_of_extra extra;
     let final_th =
       try
         let asl_cur = asl_lin @ extra in
@@ -10566,6 +10602,7 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
   fwd_cond_b_atoms := [];
   fwd_cond_b_map := [];
   fwd_branch_condition_atoms := [];
+  fwd_dump_case_atoms := [];
   fwd_cond_request := None;
   fwd_stat_branch_begin asl w;
   match fwd_close_branch_tac_body (asl,w) with
@@ -10574,12 +10611,14 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       fwd_wc_hint_reset ();
       fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_branch_condition_atoms := [];
+      fwd_dump_case_atoms := [];
       fwd_timeout_clear (); fwd_stat_emit "branch_ok"; result
   | exception exn ->
       fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
       fwd_wc_hint_reset ();
       fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_branch_condition_atoms := [];
+      fwd_dump_case_atoms := [];
       fwd_timeout_clear (); fwd_stat_emit "branch_exn"; raise exn;;
 
 let rec fwd_cond_split_then_close_tac (asl,w) =

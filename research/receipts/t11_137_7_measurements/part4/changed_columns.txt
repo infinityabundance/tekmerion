@@ -1,0 +1,10 @@
+task 219
+emission_path 0
+emitted_sha256 244
+audit_sha256 219
+matches 120
+command 219
+compiler_revision 286
+emitter_sha256 286
+emitter_bytes_sha256 286
+emitter_source_sha256 286

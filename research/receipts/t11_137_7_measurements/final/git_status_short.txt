@@ -1,0 +1,54 @@
+ M research/CLAIMS.md
+ M research/DASHBOARD.md
+ M research/axis-a/clean-provenance-status.json
+ M research/axis-a/clean-provenance-status.md
+ M research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/hand-choices.csv
+ M research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+ M research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+ M research/axis-a/coverage-frontier-metamorphic.json
+ M research/axis-a/coverage-frontier.json
+ M research/axis-a/coverage-frontier.md
+ M research/axis-a/current-emission.csv
+ M research/axis-a/evidence-dimensions.csv
+ M research/axis-a/math-dependency-compression-metrics.json
+ M research/axis-a/semantic-coverage-metrics.json
+ M research/axis-a/semantic-coverage-metrics.md
+ M research/dashboard.json
+ M research/doctrine-progress.json
+ M research/doctrine-progress.md
+ M research/fixture-refresh-manifest.json
+ M research/receipts/t11_118_18-entrypoint-rehearsal.json
+ M research/sealed/frozen.json
+ M src/tools/admission_lifecycle.rs
+ M src/tools/admit_candidates.rs
+ M src/tools/mod.rs
+ M tests/bridge_fwd_cert_selftest_driver.ml
+ M tests/evidence_lifecycle.rs
+ M tests/fixtures/t11_131_2b/cli/check_emission.out
+ M tests/fixtures/t11_131_2b/cli/verify_auth_csv.out
+ M tests/fixtures/t11_131_2b/generation_ed.csv
+ M tests/fixtures/t11_131_2b/generation_keys.csv
+ M tests/fixtures/t11_131_2b/generation_stdout.txt
+ M tests/fixtures/t11_131_2b/neg/dims_mutated.csv
+ M tests/fixtures/t11_131_7h/cli_refusals.json
+ M tests/fixtures/t11_131_7h/xcii703.json
+ M tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+ M tests/t11_139_admission_lifecycle.rs
+ M tools/bridge_fwd_mont.ml
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/axis-a/isa-semantics-model-allowlist.json
+?? research/receipts/t11_137_6_8_dump_case_condition.md
+?? research/receipts/t11_137_6_8_dump_case_condition_measurements/
+?? research/receipts/t11_137_7_byte_order_admission_base_ml_and_census.md
+?? research/receipts/t11_137_7_measurements/
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? src/tools/semantics_model_allowlist.rs
+?? tests/fixtures/t11_137_1/
+?? tests/t11_137_1_seven_atom_cancellation.rs
+?? tests/t11_137_7_semantics_model_allowlist.rs
+?? tests/t11_137_dump_case_condition.rs

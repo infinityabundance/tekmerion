@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "7c03dd793a6c853fab8092302debd79b83ad9c456fadfc8ec8d72b9bd01a8989",
+  "construction_source_closure_sha256": "92822331a4af27ae3d7a1ab5af98d74e1cc6d2dce829943e2c9f5f3a96d135eb",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27"
     },
     {
-      "bytes": 471918,
+      "bytes": 473511,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2"
+      "sha256": "c3cbbd0936d9ec19185e66d5d600b0f32b9921435d80b6ff823bab49e46a3f83"
     },
     {
       "bytes": 8362,
@@ -303,6 +303,7 @@
       "fwd_cross_pair_max_derived": 64,
       "fwd_cross_pair_max_pairs": 64,
       "fwd_dump_max_atoms": 4096,
+      "fwd_dump_max_case_atoms": 64,
       "fwd_dump_max_expr": 4096,
       "fwd_dump_max_rows": 4096,
       "fwd_dump_max_terms": 1024,

@@ -64,6 +64,10 @@ fn arm_semantics_fixture(root: &Path) -> PathBuf {
         &root.join("research/axis-a/coverage.csv"),
         b"task,arch,status\narm.demo.THM,arm,official_accepted\n",
     );
+    write(
+        &root.join("research/axis-a/isa-semantics-model-allowlist.json"),
+        br#"{"schema":"tekmerion.isa-semantics-model-allowlist/v1","task":"T11.137.7","description":"fixture","entries":[{"arch":"arm","path":"arm/proofs/base.ml","sha256":"4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0","bytes":3174,"classification":"shared_machine_semantics_loader_no_proofs","hash_match_source":".bench/dropin/arm/proofs/base.ml","recorded_observation_source":"research/axis-a/observations/arm__demo__THM/observation.json","recorded_observation_sha256":"62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc"}]}"#,
+    );
     let obs = root.join("research/axis-a/observations/arm__demo__THM/observation.json");
     write(
         &obs,

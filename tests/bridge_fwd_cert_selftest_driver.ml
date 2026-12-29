@@ -1258,6 +1258,64 @@ let () =
     (not (fwd_dump_write_to "research/sealed/root_state.txt" ~atoms:[x]
        ~rows_acc:[] ~tbl:[] ~forced:[] ~bad:[x] ~split:[x]
        ~residual:([(x, one)], zero) ~tag:"root_state"));
+  (* T11.137.6/.8: branch case assumptions render deterministic case lines
+     with explicit case=root|branch and case_conditions=<n> header tokens. *)
+  let tmp_case = Filename.temp_file "fwd_case_selftest" ".txt" in
+  (try Sys.remove tmp_case with _ -> ());
+  fwd_dump_case_atoms := [(x, "1"); (y, "-3")];
+  let case_wrote =
+    fwd_dump_write_to tmp_case ~atoms:[x; y] ~rows_acc:[o1]
+      ~tbl:[] ~forced:[] ~bad:[] ~split:[]
+      ~residual:([(x, one)], zero) ~tag:"selftest_branch" in
+  let case_ok =
+    case_wrote && Sys.file_exists tmp_case &&
+    (let ic = open_in_bin tmp_case in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     starts_with "n_atoms=" s &&
+     contains "case=branch" s && contains "case_conditions=2" s &&
+     contains "case 0 1" s && contains "case 1 -3" s) in
+  check "dump: branch case assumptions emit case lines and header" case_ok;
+  (try Sys.remove tmp_case with _ -> ());
+  fwd_dump_case_atoms := [];
+  let tmp_case_root = Filename.temp_file "fwd_case_root_selftest" ".txt" in
+  (try Sys.remove tmp_case_root with _ -> ());
+  let root_case_ok =
+    fwd_dump_write_to tmp_case_root ~atoms:[x; y] ~rows_acc:[o1]
+      ~tbl:[] ~forced:[] ~bad:[] ~split:[]
+      ~residual:([(x, one)], zero) ~tag:"selftest_root" &&
+    Sys.file_exists tmp_case_root &&
+    (let ic = open_in_bin tmp_case_root in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     starts_with "n_atoms=" s &&
+     contains "case=root" s && contains "case_conditions=0" s &&
+     not (contains "case 0" s)) in
+  check "dump: root case marker is explicit with zero conditions" root_case_ok;
+  (try Sys.remove tmp_case_root with _ -> ());
+  fwd_dump_case_atoms :=
+    List.init (fwd_dump_max_case_atoms + 7) (fun _ -> (x, "1"));
+  let tmp_case_cap = Filename.temp_file "fwd_case_cap_selftest" ".txt" in
+  (try Sys.remove tmp_case_cap with _ -> ());
+  let cap_ok =
+    fwd_dump_write_to tmp_case_cap ~atoms:[x; y] ~rows_acc:[o1]
+      ~tbl:[] ~forced:[] ~bad:[] ~split:[]
+      ~residual:([(x, one)], zero) ~tag:"selftest_cap" &&
+    Sys.file_exists tmp_case_cap &&
+    (let ic = open_in_bin tmp_case_cap in
+     let n = in_channel_length ic in
+     let s = really_input_string ic n in
+     close_in ic;
+     contains
+       (Printf.sprintf "case_conditions=%d" fwd_dump_max_case_atoms) s &&
+     not (contains
+       (Printf.sprintf "case_conditions=%d"
+          (fwd_dump_max_case_atoms + 1)) s)) in
+  check "dump: case condition count is bounded" cap_ok;
+  fwd_dump_case_atoms := [];
+  (try Sys.remove tmp_case_cap with _ -> ());
   let restore_cwd = Sys.getcwd () in
   let tmp_dir = Filename.temp_file "fwd_default_dir" "" in
   (try Sys.remove tmp_dir with _ -> ());

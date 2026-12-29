@@ -1,0 +1,28 @@
+path | original | upgraded | final_blocks | pending | target_match
+research/axis-a/reserve-target-contracts-v4.json.ots | calendar_only_pending | bitcoin_block | 980689,980690,980710,980715 | 4 | yes
+research/axis-a/sealed-reserve-v1.json.ots | calendar_only_pending | bitcoin_block | 980131,980132,980137,980149 | 4 | yes
+research/axis-a/sealed-reserve-v2.json.ots | calendar_only_pending | bitcoin_block | 980398,980400 | 4 | yes
+research/axis-a/sealed-reserve-v3.json.ots | calendar_only_pending | bitcoin_block | 980689,980690,980710,980715 | 4 | yes
+research/axis-a/sealed-reserve-v4.json.ots | calendar_only_pending | none | - | 4 | yes
+research/axis-a/sealed-reserve-v5.json.ots | calendar_only_pending | none | - | 4 | yes
+research/axis-a/sealed-reserve.json.ots | calendar_only_pending | bitcoin_block | 980131,980132,980137,980149 | 4 | NO
+research/evidence/crates/tekmerion-0.5.0.sha256.ots | calendar_only_pending | bitcoin_block | 979608,979626,979643 | 4 | yes
+research/evidence/crates/tekmerion-0.5.1.sha256.ots | calendar_only_pending | bitcoin_block | 979608,979626,979643 | 4 | yes
+research/hf-mirror-map.json.ots | calendar_only_pending | bitcoin_block | 980455,980459,980467,980494 | 4 | yes
+research/sealed/reserve-populations-v4-eligibility.json.ots | calendar_only_pending | bitcoin_block | 980689,980690,980710,980715 | 4 | NO
+research/sealed/reserve-populations-v4.json.ots | calendar_only_pending | bitcoin_block | 980689,980690,980710,980715 | 4 | yes
+research/sealed/reserve2/preregistration.json.ots | calendar_only_pending | bitcoin_block | 980398,980400 | 4 | yes
+research/sealed/reserve3/attempt2/preregistration.json.ots | calendar_only_pending | none | - | 4 | yes
+research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots | calendar_only_pending | none | - | 4 | yes
+research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots | calendar_only_pending | none | - | 4 | yes
+research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots | calendar_only_pending | none | - | 4 | yes
+research/sealed/reserve3/preregistration.json.ots | calendar_only_pending | bitcoin_block | 980689,980690,980710,980715 | 4 | yes
+research/sealed/reserve3/void-attempt1.json.ots | calendar_only_pending | none | - | 4 | yes
+research/specs/go-addmulvvw-statement-r2.txt.ots | bitcoin_block | none | 979360 | 4 | yes
+research/specs/go-addmulvvw-statement-r3.txt.ots | calendar_only_pending | bitcoin_block | 979483,979502,979503 | 4 | yes
+research/specs/go-holdouts-declaration-r2.md.ots | bitcoin_block | none | 979490 | 4 | yes
+research/specs/go-holdouts-declaration.md.ots | calendar_only_pending | bitcoin_block | 979390,979394,979441 | 4 | yes
+SUMMARY: anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14
+PENDING: research/axis-a/sealed-reserve-v4.json.ots, research/axis-a/sealed-reserve-v5.json.ots, research/sealed/reserve3/attempt2/preregistration.json.ots, research/sealed/reserve3/attempt2/reexecution/continuation/preregistration.json.ots, research/sealed/reserve3/attempt2/reexecution/final/preregistration.json.ots, research/sealed/reserve3/attempt2/reexecution/preregistration.json.ots, research/sealed/reserve3/void-attempt1.json.ots
+TARGET_MISMATCH: research/axis-a/sealed-reserve.json.ots, research/sealed/reserve-populations-v4-eligibility.json.ots
+ots_status: OK anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14

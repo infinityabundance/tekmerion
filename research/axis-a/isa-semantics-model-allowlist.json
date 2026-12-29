@@ -1,0 +1,27 @@
+{
+  "schema": "tekmerion.isa-semantics-model-allowlist/v1",
+  "task": "T11.137.7",
+  "description": "Hash-only allowlist for locked s2n-bignum base.ml shared machine-semantics loaders. Entries record the digest and byte length of the readable digest-matching copies and the recorded accepted-observation source/digest; no raw proof or loader content is stored.",
+  "entries": [
+    {
+      "arch": "arm",
+      "path": "arm/proofs/base.ml",
+      "sha256": "4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0",
+      "bytes": 3174,
+      "classification": "shared_machine_semantics_loader_no_proofs",
+      "hash_match_source": ".bench/dropin/arm/proofs/base.ml",
+      "recorded_observation_source": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+      "recorded_observation_sha256": "62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc"
+    },
+    {
+      "arch": "x86",
+      "path": "x86/proofs/base.ml",
+      "sha256": "0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527",
+      "bytes": 2515,
+      "classification": "shared_machine_semantics_loader_no_proofs",
+      "hash_match_source": ".bench/dropin/x86/proofs/base.ml",
+      "recorded_observation_source": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+      "recorded_observation_sha256": "52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb"
+    }
+  ]
+}

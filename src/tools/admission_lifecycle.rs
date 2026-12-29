@@ -398,6 +398,37 @@ pub fn derive_semantics_model(root: &Path, arch: &str) -> Result<SemanticsDeriva
         material.push_str(&format!("{path}:{d}:{b}\n"));
     }
     let consensus = sha256_text(&material);
+    let allowlist = match crate::tools::semantics_model_allowlist::load_optional(root) {
+        Ok(Some(allowlist)) => allowlist,
+        Ok(None) => {
+            return Err(format!(
+                "semantics-model-allowlist-mismatch:allowlist-missing:{}",
+                crate::tools::semantics_model_allowlist::REL
+            ))
+        }
+        Err(error) => return Err(format!("semantics-model-allowlist-mismatch:{error}")),
+    };
+    let allowlist_path = root.join(crate::tools::semantics_model_allowlist::REL);
+    let allowlist_file_sha = file_sha256(&allowlist_path).map_err(|error| {
+        format!("semantics-model-allowlist-mismatch:allowlist-unreadable:{error}")
+    })?;
+    let allowlist_entry = allowlist
+        .entry_for(arch)
+        .cloned()
+        .ok_or_else(|| format!("semantics-model-allowlist-mismatch:no-entry:arch={arch}"))?;
+    let allowlist_expected_rel = format!(".bench/s2n-bignum/{}", allowlist_entry.path);
+    if allowlist_expected_rel != semantics_path_rel {
+        return Err(format!(
+            "semantics-model-allowlist-mismatch:path:arch={arch}:allowlist={}:expected={}:actual={}",
+            allowlist_entry.path, allowlist_expected_rel, semantics_path_rel
+        ));
+    }
+    if allowlist_entry.sha256 != digest || allowlist_entry.bytes != recorded_bytes {
+        return Err(format!(
+            "semantics-model-allowlist-mismatch:digest-or-bytes:arch={arch}:allowlist_sha256={}:recorded_sha256={digest}:allowlist_bytes={}:recorded_bytes={recorded_bytes}",
+            allowlist_entry.sha256, allowlist_entry.bytes
+        ));
+    }
     let derivation = Json::object([
         ("method", Json::Str("recorded-accepted-observations-under-pinned-commit".into())),
         ("tree_lock", lock),
@@ -413,6 +444,14 @@ pub fn derive_semantics_model(root: &Path, arch: &str) -> Result<SemanticsDeriva
         ("recorded_semantics_sha256", Json::Str(digest.clone())),
         ("recorded_semantics_bytes", Json::Int(recorded_bytes)),
         ("consensus_sha256", Json::Str(consensus)),
+        ("allowlist_path", Json::Str(crate::tools::semantics_model_allowlist::REL.into())),
+        ("allowlist_file_sha256", Json::Str(allowlist_file_sha)),
+        ("allowlist_entry_path", Json::Str(allowlist_entry.path.clone())),
+        ("allowlist_entry_sha256", Json::Str(allowlist_entry.sha256.clone())),
+        ("allowlist_classification", Json::Str(allowlist_entry.classification.clone())),
+        ("allowlist_hash_match_source", Json::Str(allowlist_entry.hash_match_source.clone())),
+        ("allowlist_recorded_observation_source", Json::Str(allowlist_entry.recorded_observation_source.clone())),
+        ("allowlist_recorded_observation_sha256", Json::Str(allowlist_entry.recorded_observation_sha256.clone())),
         ("no_proof_read", Json::Bool(true)),
         (
             "note",

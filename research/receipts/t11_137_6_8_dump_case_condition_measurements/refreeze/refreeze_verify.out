@@ -1,0 +1,6 @@
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 120 2G -- target/debug/freeze_sealed_engine --out research/sealed/frozen.json
+freeze_sealed_engine: wrote research/sealed/frozen.json (engine=emit@release, emit_x86@release, dependencies=11, ocaml=5.4.0)
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+$ target/debug/frozen_artifact verify --manifest research/sealed/frozen.json
+verify=ok artifacts=2 store=research/sealed/artifacts

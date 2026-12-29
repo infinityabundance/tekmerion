@@ -29,9 +29,9 @@ Every value below is derived from committed repository files by the generator; n
 | Metric | Value | Measurement rule | Source |
 | --- | --- | --- | --- |
 | Emission census rows | 286 | one row per accepted task in `current-emission.csv` | `research/axis-a/current-emission.csv` |
-| Current-emission reproduction | matches yes 240 / no 46 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
-| Emitter identity by architecture | arm mixed emitters [`b43a7cfef94881874e8fc4609ea2e0097595fa472a41a7c31a6df0bb12165246` (128), `d703b3b43be7867b0bd1e29142354496d8ecbce5ed5b37042aaadf18a59a7f3f` (1)] (129 rows); x86 mixed emitters [`2a6a57068e91bbedd647838c1d417c6cff1282b78ccd01701c5bf973d8b35163` (6), `3407bade22a96ddaf2e32b177d4279f842db2fc1103dab43a98e06996f0a4ce1` (151)] (157 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
-| Emission source identity | compiler_revision `none`; emitter_source_sha256 `none` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
+| Current-emission reproduction | matches yes 146 / no 140 | `matches` column; same count as `currently_reproducible` in evidence dimensions | `research/axis-a/current-emission.csv`; `research/axis-a/evidence-dimensions.csv` |
+| Emitter identity by architecture | arm `853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359` (129 rows); x86 `81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50` (157 rows) | `emitter_sha256` grouped by task arch prefix | `research/axis-a/current-emission.csv` |
+| Emission source identity | compiler_revision `ff065f88fafa0df4525535e44a15418679c4f013`; emitter_source_sha256 `f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414` | `compiler_revision` and `emitter_source_sha256` columns (single value over all rows) | `research/axis-a/current-emission.csv` |
 
 ### Evidence dimensions and completeness
 
@@ -39,7 +39,7 @@ Every value below is derived from committed repository files by the generator; n
 | --- | --- | --- | --- |
 | Evidence-dimension records | 286 | row count of `evidence-dimensions.csv` | `research/axis-a/evidence-dimensions.csv` |
 | Evidence admission / closure flags | historically_accepted yes 286; valid_proof yes 286; dependency_closed yes 286; artifact_bound yes 286; statement_bound yes 286; revoked no 286; currently_admissible yes 286 | per-column value counts over all evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
-| Currently reproducible | yes 240 / no 46 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
+| Currently reproducible | yes 146 / no 140 / unknown 0 | `currently_reproducible` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
 | Independently constructed | yes 0 / no 58 / unknown 228 | `independently_constructed` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
 | Engine freeze match | yes 10 / no 243 / unknown 33 | `engine_freeze_match` column over evidence-dimension rows | `research/axis-a/evidence-dimensions.csv` |
 | Evidence-record completeness | 253 / 286 fully complete rows; 33 gap rows; 246 gaps across 17 components | `summary.fully_complete_rows`, `gap_rows`, `gaps`, `components` | `research/axis-a/evidence-record-completeness.json` |

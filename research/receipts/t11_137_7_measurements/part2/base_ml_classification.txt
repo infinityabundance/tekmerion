@@ -1,0 +1,47 @@
+== readable copies
+4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0  .bench/dropin/arm/proofs/base.ml
+0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527  .bench/dropin/x86/proofs/base.ml
+  85 3174 .bench/dropin/arm/proofs/base.ml
+  67 2515 .bench/dropin/x86/proofs/base.ml
+ 152 5689 total
+== recorded observation sources
+62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc  research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json
+52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb  research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json
+== arm/proofs/base.ml token scan
+  prove 0
+  new_axiom 0
+  new_definition 0
+  theorem 0
+  LEMMA 0
+  _TAC 0
+  ASSUME 0
+  DISCH 0
+  let 0
+  load_path 0
+  loads 1
+  needs 7
+  loadt 18
+  prioritize_num 2
+  prioritize_int 1
+  prioritize_real 1
+  extra_word_CONV 4
+  update_database 1
+== x86/proofs/base.ml token scan
+  prove 0
+  new_axiom 0
+  new_definition 0
+  theorem 0
+  LEMMA 0
+  _TAC 0
+  ASSUME 0
+  DISCH 0
+  let 0
+  load_path 0
+  loads 1
+  needs 7
+  loadt 16
+  prioritize_num 2
+  prioritize_int 1
+  prioritize_real 1
+  extra_word_CONV 3
+  update_database 1

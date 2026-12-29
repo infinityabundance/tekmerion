@@ -291,6 +291,7 @@ pub mod self_containment_repair;
 pub mod self_containment_replay;
 pub mod self_containment_status;
 pub mod semantic_coverage_metrics;
+pub mod semantics_model_allowlist;
 pub mod session_budget;
 pub mod sha256;
 pub mod shift_ir;

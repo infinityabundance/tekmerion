@@ -1,0 +1,96 @@
+T11.137.7 finalize summary (verbatim results; receipt: research/receipts/t11_137_7_byte_order_admission_base_ml_and_census.md)
+
+ANCHORS (unchanged before/after)
+840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107  research/sealed/frozen.json
+c3cbbd0936d9ec19185e66d5d600b0f32b9921435d80b6ff823bab49e46a3f83  tools/bridge_fwd_mont.ml
+d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e  tools/bridge.ml
+c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27  tools/bridge_cmul.ml
+8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75  target/release/emit
+bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f  target/release/emit_x86
+freeze_sealed_engine --verify -> verify=ok
+frozen_artifact verify --manifest research/sealed/frozen.json -> verify=ok artifacts=2
+
+PART 1 (T11.137.1 regression)
+fixture tests/fixtures/t11_137_1/baseline_7_atom_dump.txt sha256 9182a9daca3a10ca83482ec36fdb3ddcce779673193b89fe2e4216083a03fee1 bytes=41940
+t11_137_1_seven_atom_cancellation -> 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.34s
+
+PART 2 (base.ml classification + allowlist)
+bench/dropin arm base.ml 4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0 bytes=3174 lines=85
+bench/dropin x86 base.ml 0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527 bytes=2515 lines=67
+proving constructs (prove/new_axiom/new_definition/theorem/LEMMA/_TAC/ASSUME/DISCH/let/load_path) = 0 in both; only loader/background directives
+allowlist research/axis-a/isa-semantics-model-allowlist.json sha256 f5c26e4476d6e57be979a0d0b1b9cd25f91312a17e5069ba33b2cf38153ffcd9 bytes=1449
+semantics_model_allowlist.rs sha256 c54f4abf64b745ea13c721e299ce235c03337770d58b3a7f696d38fa88ab3742 bytes=15663
+lib semantics_model_allowlist -> 4 passed; 0 failed; 0 ignored; 0 measured; 1390 filtered out; finished in 0.01s
+t11_137_7_semantics_model_allowlist -> 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+t11_139_admission_lifecycle -> 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+PART 3 (drift tests + strict counts)
+t11_131_7h_experiments_batch3 -> 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+t11_131_2b_evidence_dimensions -> 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+evidence_lifecycle -> 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+self_containment_status --check: official_accepted=286 self_contained_accepted=253 pending_repair_unbound=33 strict_headline='253 self-contained accepted + 33 pending repair' RC=0
+clean_provenance_status --check: official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 RC=0
+self_containment_repair --root . --write / --check: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 headline_updated=false; check OK plan drift=false
+probe: self_containment_repair: probe self_contained=16 unbound=17; PROBE_RC=0; no repair evidence applied; strict headline unchanged (253 + 33, 286 official accepted)
+
+PART 4 (emission census)
+before sha256 3d5f5a41b112ba41c25c8afb26b66d75255e81ee707e1eea8db37b8113e61d5e lines=287 matches_yes=240 matches_no=46
+after  sha256 b1bfce00274e4c2d65b8e92b3622e25f00e22ba0b06a2a3bb5260145e799d99b lines=287 matches_yes=146 matches_no=140
+census rc=0, wrote research/axis-a/current-emission.csv rows=286
+compiler_revision ff065f88fafa0df4525535e44a15418679c4f013
+emitter_source_sha256 f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414
+cap.sh: group=1417502 rc=0 sampled_group_peak_rss_kb=369564 max_process_vmhwm_kb=192020 elapsed_s=326.462
+keyed transitions: no->no 46, yes->no 94, yes->yes 146; command changed 7 rows; task set unchanged (286)
+chain (32 commands) all RC=0: chain.log and chain_after_receipt.log (CHAIN_DONE)
+
+FIXTURES REFRESHED (native)
+tests/fixtures/t11_131_2b/generation_ed.csv 4d756fcd58ece5b7969d736c73843107dd1c82be42189df1987facc8864744b6
+tests/fixtures/t11_131_2b/generation_keys.csv 10d3b9938b55da908be4db42b5eb078f5745e840d92569e217fc0f157da9046c
+tests/fixtures/t11_131_2b/generation_stdout.txt 4e5ab219ed0807a415ec027f979ca7d9959dde18c3f3db39546302c42eac73aa
+tests/fixtures/t11_131_2b/cli/check_emission.out 2f0d46f4c1a7b966d191b32699af43cdf38be4c15cbed289be2f0e15846d8219
+tests/fixtures/t11_131_2b/cli/verify_auth_csv.out b976b2ed4c2d37453b618f8a0eabaf841d8add8a65a3634e74e041bc097b5e95
+tests/fixtures/t11_131_2b/neg/dims_mutated.csv 031e0956e7fe115d36ccdbb6a1ae2683a81dcf6155210ff67df4efd29c5672c0
+tests/fixtures/t11_131_2b/neg_expected/policy_mutated.out 516ac04c066df921c34ab1cb2487576d36c84c7039240f7c13cad4d5f808cf04
+research/CLAIMS.md 3323dc81b25b5c3fc918d47dad2545393c730e0e4893cf36c0aa25bc12c34a8e (prose reproducibility row updated to 146/140/0)
+fixture_refresh --check -> OK entries=12 manifest=./research/fixture-refresh-manifest.json
+research/fixture-refresh-manifest.json 7e2d6457129b3451458d6c1e09dc72e7a2b054a6eb23d7f6cc3dd56d4843b107 (12 entries, citation 246e1c006ed785c844abd6b7935b4fbef1a7ac67 preserved)
+
+TESTS (all 0 failed; full log tests/summary_final_after_receipt.log)
+t11_131_5_governance_tools 10/0; t11_131_6a_corpus_sealed_tools 22/0; t11_131_3_measurement_tools 13/0; t11_131_7c 9/0; t11_131_7d 10/0; t11_120_dev_row_freeze_census 5/0; t11_136_7_fixture_refresh 4/0; t11_128_doctrine_laws 4/0; t11_139_semantic_coverage_metrics 3/0; t11_134_receipt_lint 2/0; tools_emit 18/0; t11_134_14_branch_elim 6/0; t11_137_2_carry_s36_contradiction 3/0; t11_137_2_carry_s36_simulation 1/0; t11_137_2_modular_closure_solve 5/0; t11_137_2_plan_only_output_write_gate 10/0; t11_137_2_synthetic_bounds 4/0; t11_138_conflict_generalisation 5/0
+
+CHECKS (all RC=0)
+receipt_lint . : 0 offender(s), 2 corrected receipt(s)
+receipt_lint research/receipts : 0 offender(s), 49 corrected receipt(s)
+todo_lint --root . : OK TODO.md=87746 bytes limit=100000 ...
+todo_index --root . --check : OK
+schema_conformance --root . --json : breaking_changes 0, errors []
+fixture_refresh --root . --check : OK entries=12
+semantic_coverage_metrics --root . --check : OK accepted=286 strict_self_contained=253
+coverage_frontier_metamorphic --root . --check : OK development_identical=True protected_changed=True privacy=True
+research_dashboard --root . --check : OK (accepted=286/898, unsupported=612)
+freeze_sealed_engine --verify : verify=ok
+frozen_artifact verify --manifest research/sealed/frozen.json : verify=ok artifacts=2
+math_dependency_metrics --root . --check : OK L_math=3.530864
+port_inventory --root . --check : PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794
+port_acceptance --root . --check : PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0
+port_parity --root . --check : PORT_PARITY_CHECK_OK rows=322 byte_identical=58
+experiment_xcii708_report --check : report: OK
+experiment_xcii713_report --check : check=ok demo_sha256=736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44
+t11_127 construction-boundary --root . --check : OK primitives=11 frozen=11 recorded_violations=2
+decision_0036_audit --root . --check --git-check : OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15
+t11_128 doctrine-laws --root . --check : OK laws=6 capabilities=7 checklist_entries=19 todo_items=93 grandfathered=93 new_declared=0 problems=0
+ots_status --root . --check : listed (calendar_only_pending blocks; RC=0)
+oracle_parity --verify-freeze --root . : ORACLE_FREEZE_OK ...; RC=0
+
+FINAL DERIVED DIGESTS
+41d6baa7798f098d9ccdfc43924d89dfcb29cd005514c36113f9db3466a733e6  research/axis-a/marginal-cost.json
+f042b9506613e44d24d1cbae9a1e8926fc6578515f77783e87a3f786faaefa09  research/axis-a/lifecycle-perf-receipt.json
+fa270a01c7560583d47b199158641664e30fdb3b14a0251141695bfba7bcf27d  research/axis-a/performance-ambitions.json
+174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c  research/axis-a/mathematical-memory-ledger.json
+7e2d6457129b3451458d6c1e09dc72e7a2b054a6eb23d7f6cc3dd56d4843b107  research/fixture-refresh-manifest.json
+3323dc81b25b5c3fc918d47dad2545393c730e0e4893cf36c0aa25bc12c34a8e  research/CLAIMS.md
+698a22ae91c4e16bf2b96198b1371a02626c0c8d8d8c7c89c46bb296ad2c6ce2  TODO.md (87746 bytes)
+
+TREE
+42 tracked modified; 12 untracked paths (see final/git_status_short.txt)
+No written/modified file > 8,388,608 bytes (OVER_8M_COUNT=0)

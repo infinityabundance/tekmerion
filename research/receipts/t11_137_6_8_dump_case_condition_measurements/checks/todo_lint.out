@@ -1,0 +1,3 @@
+$ target/debug/todo_lint --root .
+todo_lint: OK TODO.md=87746 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+RC=0

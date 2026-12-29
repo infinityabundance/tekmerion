@@ -46,7 +46,7 @@
     },
     "frozen": {
       "path": "research/sealed/frozen.json",
-      "sha256": "535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68"
+      "sha256": "840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107"
     },
     "mode": "frozen",
     "x86": {
@@ -126,7 +126,7 @@
     },
     {
       "path": "research/sealed/frozen.json",
-      "sha256": "535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68"
+      "sha256": "840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107"
     }
   ],
   "rows": [

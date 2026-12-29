@@ -1,0 +1,4 @@
+94cb657fd1bb19625a83df4531918d195865221b22efa3505b3475dac9c4bc36  research/axis-a/template-provenance.json
+fdab4e5c28b771a0facc96832558c1828ed4aa87f6199104aabb21a8261a6dd2  research/axis-a/template-provenance.md
+2263813c23cb3da4a093550446c2dc61e046d7c80fd6f2117cddd6d504ed2740  research/axis-a/template-provenance-rows.json
+a5e25d1288a334387ff0104f359e0fa0215ab1260176e343ecd3b3911f70257f  research/axis-a/template-provenance-rows.md
