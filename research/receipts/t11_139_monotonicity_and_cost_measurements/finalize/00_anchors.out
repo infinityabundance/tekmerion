@@ -1,0 +1,37 @@
+=== HEAD
+0fe6e9444a0f267f517f0288f3c217cb6ac5913d
+=== anchors
+535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68  research/sealed/frozen.json
+=== freeze verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+=== frozen_artifact verify
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+=== free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          61          45           0          19          63
+Swap:            125          27          98
+=== semantic check
+semantic_coverage_metrics: OK accepted=286 strict_self_contained=253
+=== status
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/todo-archive/T11.139.md
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0052-monotonicity-and-cost-accounting.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_monotonicity_and_cost.md
+?? research/receipts/t11_139_monotonicity_and_cost_measurements/
+=== docs
+22835482fb3258ac0a897a19a3f7f87176c3aa892224eba72cda2444a7b3e0ae  TODO.md
+77f92cd0cfaddc9175ed7f64bbf8699d098181bb8de3cdc06bdcb862fc2f9ed9  README.md
+5d3dcb0ebedad4e13eecae0e2abfc35252a931506a7c1ae975e7aefb39fdcda0  CHANGELOG.md
+3185d4706e235410306c017784c532cb276163859ea4d0ddbf090a4944706efb  research/decisions/0052-monotonicity-and-cost-accounting.md
+82d3925f6730aa316f67ef67f58f47976494d3d5800f503bc14a5a9f5d6ca58b  research/receipts/t11_139_monotonicity_and_cost.md
+96035 TODO.md
+196063 README.md
+300712 CHANGELOG.md
+4910 research/decisions/0052-monotonicity-and-cost-accounting.md
+30535 research/receipts/t11_139_monotonicity_and_cost.md

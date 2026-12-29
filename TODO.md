@@ -1044,7 +1044,7 @@ Owner 2026-12-25: withdraw earlier prereg unspent; leave `x86.bignum_tomont_p384
 - [ ] **T11.139.18 (P1) Compositional semantic lifting and shared certified arithmetic normal forms.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product lattice/certificates; no parallel subsystem. Recover shared normal forms across CMUL, Montgomery arithmetic and modular reduction (quotient approximation, residual bounds, modular congruence, conditional correction); one mathematical intelligence, multiple arithmetic front ends; preserve family-specific semantic extraction without duplicate solvers or monolithic Montgomery dependency. *Acceptance:* wired code/tests + transfer + receipt.
 - [ ] **T11.139.19 (P1) Counterexample-directed conjecture refinement.** Refine failed conjectures into weaker provable relations (mod 2^64, carry-difference, conditional) via DSFB/quotient/lattice machinery; deterministic bounded candidates; simulation outside trust. *Acceptance:* implementation/tests + receipt.
 
-- [ ] **T11.139.21 (P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves everything the previous engine did plus something new. *Acceptance:* measurements + receipt.
+
 
 
 

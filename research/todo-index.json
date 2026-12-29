@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 111,
-    "archive": 1623,
+    "active": 110,
+    "archive": 1624,
     "blocked": 100,
-    "done": 1623,
+    "done": 1624,
     "in_progress": 222,
-    "open": 2066,
+    "open": 2065,
     "open_backlog": 1955,
-    "todo": 1744,
+    "todo": 1743,
     "total": 3689
   },
   "duplicate_ids": [
@@ -14006,17 +14006,21 @@
       "title": "(P1) General SHLD and SBB-mask semantic relationships.** Generic exact kernel lemmas for arbitrary-shift join-subword splitting (`CMQ_VAL_SUBWORD_JOIN_SPLIT_GEN`, half-width lem..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.21",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_monotonicity_and_cost.md",
+        "research/receipts/t11_139_monotonicity_and_cost_measurements/",
+        "research/decisions/0052-monotonicity-and-cost-accounting.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Capability monotonicity and cost accounting.** Account for `tomont_p256` runtime under comparable conditions; measure inference cost/benefit; every frozen engine proves eve..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Capability monotonicity and cost accounting.** Measurement receipt `t11_139_monotonicity_and_cost.md` on current freeze `535daf1b\u2026` (anchors unchanged; no production change..."
     },
     {
       "acceptance_present": false,

@@ -1,0 +1,6 @@
+inner_s 67.430 74.882 delta +7.452 (+11.05%)
+inner_peak_kb 421948 422320 delta +372 (+0.09%)
+outer_s 90.392 98.808 delta +8.416 (+9.31%)
+outer_peak_kb 824948 888780 delta +63832 (+7.74%)
+max_vmhwm_kb 775680 872524 delta +96844 (+12.49%)
+bytes 821641 856378 delta +34737 (+4.23%)

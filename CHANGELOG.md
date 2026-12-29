@@ -7,6 +7,20 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.21 capability monotonicity and cost accounting (2026-12-28; receipt
+`research/receipts/t11_139_monotonicity_and_cost.md`, decision 0052): fresh
+`x86.bignum_tomont_p256` emission (856,378 B `542fff15…`) and kernel capture
+`===CLOSED===` / `EMITTED_SUBGOALS=0` (problem `0624b4a7…`, inner 74.882 s /
+422,320 KB, outer 98.808 s / 888,780 KB) on freeze `535daf1b…`; honest
++11.05% inner / +9.31% outer / +4.23% bytes vs the comparable T11.139.27
+baseline, same outcome. T11.139.29 inference audit (516 callsites; 382 A,
+134 B, 0 C, 12 replaced/guarded), historical pre-substitution inference
+counts and four CMUL before/after timings tabulated (all still `===CLOSED===`,
+no speedup claimed). Monotonicity table across `ce512129…`→`4d3458d8…`→
+`1a386754…`→`09eed656…`→`ae112db0…`→`28e4800c…`→`535daf1b…` records retained
+capabilities plus the new `cmul_p384_alt`/`cmul_p521_alt` closures; no
+coverage/admission/freeze change.
+
 T11.139.22 semantic coverage and capability metrics (2026-12-28; receipt
 `research/receipts/t11_139_semantic_coverage_metrics.md`, decision 0051): new
 native read-only report tool `semantic_coverage_metrics` with provenance-hashed
