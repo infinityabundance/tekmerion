@@ -1,0 +1,2 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10

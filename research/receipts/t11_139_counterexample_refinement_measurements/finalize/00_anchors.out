@@ -1,0 +1,47 @@
+=== HEAD
+002e5f72d8e7a5c864ce2b73e15f812d1413d99b
+=== anchors
+535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68  research/sealed/frozen.json
+=== freeze verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+=== frozen_artifact verify
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+=== free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125         102           3           0          20          23
+Swap:            125          34          90
+=== semantic check
+semantic_coverage_metrics: OK accepted=286 strict_self_contained=253
+=== xcii708 check
+report: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+=== status
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/experiments/xcii708/report.json
+ M research/experiments/xcii708/report.md
+ M research/fixture-refresh-manifest.json
+ M research/todo-archive/T11.139.md
+ M src/tools/arith_derive/mod.rs
+ M tests/fixtures/t11_131_7h/xcii708_report.json
+ M tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0053-counterexample-directed-conjecture-refinement.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_counterexample_refinement.md
+?? research/receipts/t11_139_counterexample_refinement_measurements/
+?? src/tools/arith_derive/conjecture_refinement.rs
+?? tests/t11_139_counterexample_refinement.rs
+=== docs
+398ca41a9fb014c38a92879f90e6f076f8d18ff0dd449f68f40d723519c0a32a  TODO.md
+7595c302ec3ed1157eeeb9d4b78b4d22cc76a05b5761d7dd47d62b1b7d4f09f1  README.md
+1e996ecc4bfda3418285149f4ddc8cb4db8d92dd403f4bc5bdac31242236d6c7  CHANGELOG.md
+b6f3cb76e8b7c955525995a066bc829809d0af1fcd7be66767ce96c5da8b9e48  research/decisions/0053-counterexample-directed-conjecture-refinement.md
+14708bfe656dbc429fc1575b7ebd92f8bf932279cbb4ad455141eebb43295a29  research/receipts/t11_139_counterexample_refinement.md
+95721 TODO.md
+197816 README.md
+301677 CHANGELOG.md
+5906 research/decisions/0053-counterexample-directed-conjecture-refinement.md
+23958 research/receipts/t11_139_counterexample_refinement.md

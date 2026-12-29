@@ -1,0 +1,3 @@
+test_result_lines=576 passed=4750 failed=2 ignored=9
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p1507490-i9858635.scope rss_cap_bytes=17179869184 rss_cap=16G rc=101 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=1546784768 memory.peak_kb=1510532 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=none rss_samples=0 rss_sampler_rc=na decision=none rlimit_as=unlimited
+cap.sh: group=1507465 rc=101 sampled_group_peak_rss_kb=1519056 max_process_vmhwm_kb=1427236 elapsed_s=1106.045 rlimit_as=disabled

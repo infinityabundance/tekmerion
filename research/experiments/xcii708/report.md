@@ -95,7 +95,7 @@ Check: `ok`; refusals: `0`.
 | `src/tools/arith_derive/linear_certificate.rs` | 2945 | 111619 | 0 | 0 | 0 | 0 | 0 |
 | `src/tools/arith_derive/check.rs` | 448 | 18107 | 0 | 0 | 0 | 0 | 0 |
 
-All `arith_derive` files: `63` files, `86893` lines, `3428782` bytes, proof-string blocks `8`.
+All `arith_derive` files: `64` files, `88336` lines, `3482973` bytes, proof-string blocks `8`.
 
 ## Sources and digests
 

@@ -58,6 +58,7 @@ mod cmadd_primitives;
 mod coarsen;
 mod compact_certificate;
 mod configs;
+mod conjecture_refinement;
 mod construct;
 mod defect;
 mod destination;
@@ -137,6 +138,11 @@ pub use compact_certificate::{
     SparseCheckFootprint, CERTIFICATE_SCHEMA, LIMB_BASE, LIMB_BITS, LOCAL_CARRY_BOUND_LIMIT,
 };
 pub use configs::*;
+pub use conjecture_refinement::{
+    refine_failed_candidate, refine_refused_decision, AcceptedRefinement, ConditionalGuard,
+    CounterexampleWitness, RefinementAttempt, RefinementAttemptOutcome, RefinementAxis,
+    RefinementBudget, RefinementCandidate, RefinementRecord, RefinementRefusal, RefinementTrigger,
+};
 pub use construct::*;
 pub use defect::*;
 pub use destination::*;

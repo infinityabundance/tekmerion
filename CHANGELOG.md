@@ -7,6 +7,18 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.19 counterexample-directed conjecture refinement (2026-12-28; receipt
+`research/receipts/t11_139_counterexample_refinement.md`, decision 0053): new
+production module `arith_derive::conjecture_refinement` with deterministic
+bounded refinement of failed conjectures along word-congruence, carry-difference
+and conditional axes; production adapters through `MachineSemantics`,
+`CandidateDecisionRecord` and `DiscoveredRelationships`; simulation witness
+used only for ordering/pruning/refutation while every acceptance carries exact
+`VerificationEvidence`. New `t11_139_counterexample_refinement` tests 12/0;
+`xcii708` report/fixtures refreshed natively; full no-fail-fast suite green:
+576 results, 4,752 passed, 0 failed, 9 ignored; no refreeze or
+coverage/admission change.
+
 T11.139.21 capability monotonicity and cost accounting (2026-12-28; receipt
 `research/receipts/t11_139_monotonicity_and_cost.md`, decision 0052): fresh
 `x86.bignum_tomont_p256` emission (856,378 B `542fff15…`) and kernel capture

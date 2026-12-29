@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 110,
-    "archive": 1624,
+    "active": 109,
+    "archive": 1625,
     "blocked": 100,
-    "done": 1624,
+    "done": 1625,
     "in_progress": 222,
-    "open": 2065,
+    "open": 2064,
     "open_backlog": 1955,
-    "todo": 1743,
+    "todo": 1742,
     "total": 3689
   },
   "duplicate_ids": [
@@ -13960,17 +13960,21 @@
       "title": "(P1) Compositional semantic lifting and shared certified arithmetic normal forms.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing a..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.19",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_counterexample_refinement.md",
+        "research/receipts/t11_139_counterexample_refinement_measurements/",
+        "research/decisions/0053-counterexample-directed-conjecture-refinement.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Counterexample-directed conjecture refinement.** Refine failed conjectures into weaker provable relations (mod 2^64, carry-difference, conditional) via DSFB/quotient/lattic..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Counterexample-directed conjecture refinement.** New production module `src/tools/arith_derive/conjecture_refinement.rs` (registered/re-exported in `arith_derive`) extendin..."
     },
     {
       "acceptance_present": false,

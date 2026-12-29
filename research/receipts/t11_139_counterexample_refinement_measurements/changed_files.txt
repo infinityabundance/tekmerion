@@ -1,0 +1,20 @@
+$ git --no-pager status --short
+ M research/experiments/xcii708/report.json
+ M research/experiments/xcii708/report.md
+ M research/fixture-refresh-manifest.json
+ M src/tools/arith_derive/mod.rs
+ M tests/fixtures/t11_131_7h/xcii708_report.json
+ M tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_counterexample_refinement_measurements/
+?? src/tools/arith_derive/conjecture_refinement.rs
+?? tests/t11_139_counterexample_refinement.rs
+$ git --no-pager diff --stat
+ research/experiments/xcii708/report.json                     |  6 +++---
+ research/experiments/xcii708/report.md                       |  2 +-
+ research/fixture-refresh-manifest.json                       |  2 +-
+ src/tools/arith_derive/mod.rs                                |  6 ++++++
+ tests/fixtures/t11_131_7h/xcii708_report.json                | 10 +++++-----
+ tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json | 10 +++++-----
+ 6 files changed, 21 insertions(+), 15 deletions(-)
