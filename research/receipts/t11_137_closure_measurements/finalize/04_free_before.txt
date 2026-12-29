@@ -1,0 +1,5 @@
+=== free -g before full suite ===
+2026-12-29T12:15:58Z
+               total        used        free      shared  buff/cache   available
+Mem:             125          36          54           0          35          88
+Swap:            125          25          99

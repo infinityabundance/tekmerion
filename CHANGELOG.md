@@ -7,6 +7,24 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-29
 
+T11.137 closed (2026-12-29; receipts `research/receipts/t11_137_closure.md`,
+`t11_137_6_8_dump_case_condition.md`,
+`t11_137_7_byte_order_admission_base_ml_and_census.md`, decision 0056): live
+forward-Montgomery dumps now record the branch case condition (`case=root|branch`,
+`case_conditions=<n>`, bounded `case <id> <value>` lines) with bridge selftest
+448/0 and native refreeze (`frozen.json` `535daf1b…`→`840f5b0f…`,
+`bridge_fwd_mont.ml` `57bbddf2…`→`c3cbbd09…`); locked `base.ml` classified
+from digest-matching readable copies as loader-only with zero proving
+constructs and admitted by a committed hash-only allowlist wired into the
+admission path; owner-authorised 286-task emission-census refresh
+(`3d5f5a41…`→`b1bfce00…`, matches yes/no 240/46→146/140) with native chain
+and fixture refresh; seven-atom offline conflict cancellation test 3/0;
+five drift tests pass (`t11_131_7h` 11/0, `t11_131_2b` 12/0,
+`evidence_lifecycle` 26/0); honest strict count 253 self-contained accepted +
+33 pending repair at 286/898; montmul widths 4..9 exact blocker and
+hand-guided `never_emitted` labels preserved. No coverage, admission,
+release-emitter or protected-boundary change.
+
 T11.136 final review intake closed (2026-12-29; receipts
 `research/receipts/t11_136_closure.md`, `t11_136_completion_audit.md`,
 `t11_136_12_theory_exploration_real_rows.md`, decision 0055): dev-row census

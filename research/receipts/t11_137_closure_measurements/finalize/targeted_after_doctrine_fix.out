@@ -1,0 +1,4 @@
+TEST_RC=0
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+doctrine_laws_check RC=0
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=19 todo_items=85 grandfathered=85 new_declared=0 problems=0

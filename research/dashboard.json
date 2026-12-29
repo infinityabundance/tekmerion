@@ -893,15 +893,6 @@
     "intake_summaries": [
       {
         "blocked": 0,
-        "heading": "T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-        "in_progress": 0,
-        "open": 8,
-        "p0": 8,
-        "p1": 0,
-        "todo": 8
-      },
-      {
-        "blocked": 0,
         "heading": "T11.138 — Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks)",
         "in_progress": 0,
         "open": 12,
@@ -1027,7 +1018,7 @@
         "todo": 2
       }
     ],
-    "open_items_in_review_intakes": 203,
+    "open_items_in_review_intakes": 195,
     "priority_ordering": {
       "items": [
         {
@@ -1132,6 +1123,6 @@
     },
     "source": "TODO.md + research/todo-open + research/todo-archive",
     "total_items": 3689,
-    "total_open_items": 2048
+    "total_open_items": 2040
   }
 }

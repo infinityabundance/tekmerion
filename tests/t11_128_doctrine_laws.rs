@@ -135,7 +135,10 @@ fn committed_laws_checklist_and_checker_pass() {
     );
     assert_eq!(check.get_u64("new_declared_count"), Some(0));
     assert_eq!(check.get_u64("checklist_entry_count"), Some(19));
-    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 90);
+    // Active TODO items shrink as completed milestones are archived (T11.136
+    // and T11.137 closed; 85 active items remain); the guard only requires a
+    // non-trivial live TODO population.
+    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 80);
     let artifacts = report.get("artifacts").expect("artifacts");
     for name in ["decision", "doctrine", "checklist", "baseline", "todo"] {
         assert_eq!(

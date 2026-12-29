@@ -1,0 +1,1 @@
+RESOLVED: orchestrator updated tests/t11_128_doctrine_laws.rs floor to >= 80 (85 active TODO items, grandfathered==todo_item_count). Retest 4/0; full suite green.

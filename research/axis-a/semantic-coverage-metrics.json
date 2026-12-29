@@ -5436,10 +5436,10 @@
       "sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c"
     },
     {
-      "bytes": 528972,
+      "bytes": 528879,
       "path": "research/axis-a/marginal-cost.json",
       "role": "marginal-cost",
-      "sha256": "41d6baa7798f098d9ccdfc43924d89dfcb29cd005514c36113f9db3466a733e6"
+      "sha256": "de3a3330cea987619c093288f567c3b3da9f232c0540ec15d2d618189898a79f"
     },
     {
       "bytes": 3385345,

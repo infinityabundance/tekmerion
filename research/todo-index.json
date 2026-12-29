@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 93,
-    "archive": 1641,
+    "active": 85,
+    "archive": 1649,
     "blocked": 100,
-    "done": 1641,
+    "done": 1649,
     "in_progress": 222,
-    "open": 2048,
+    "open": 2040,
     "open_backlog": 1955,
-    "todo": 1726,
+    "todo": 1718,
     "total": 3689
   },
   "duplicate_ids": [
@@ -13604,112 +13604,139 @@
       "title": "(P0) Cgroup per-child worker memory limits, not RLIMIT_AS.** New `src/tools/worker_cgroup.rs` (pure host cgroup delegation planner) and `tools/sealed_clean_fork_server.ml` repla..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.1",
-      "kind": "active",
-      "original_id_present": true,
-      "receipts": [],
-      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** Landed: two-value offset rewrite; `dev_real_p384` (~338 MiB, <3 min), `carry_s48` removed; stops at 4-level split li..."
-    },
-    {
-      "acceptance_present": true,
-      "group": "TODO.md",
-      "id": "T11.137.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
+        "research/receipts/t11_137_7_byte_order_admission_base_ml_and_census.md",
+        "research/receipts/t11_138_pairs_off_validation_and_p384alt.md",
+        "research/receipts/t11_139_final_spend.md"
+      ],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Two-value rewrite, witness and remaining 7 bad atoms.** The generic two-value offset rewrite and quotient/remainder columns are in `tools/bridge_fwd_mont.ml`; the seven res..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.137",
+      "id": "T11.137.2",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_137_2_modular_closure_solve.md",
+        "research/receipts/t11_137_2_root_and_rows.md",
+        "research/receipts/t11_137_2_carry_s36_contradiction.md",
+        "research/receipts/t11_137_2_sum_s37_and_output_write_check.md",
         "research/receipts/t11_137_2_measurements/"
       ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Modular-closure linear solve mod p before splits (pulled forward; blocker for T11.135.1/T11.118.13/T11.124/T11.127).** Run exact modular closure mod p on the saved dump (41..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Modular-closure linear solve mod p before splits.** The saved 41,940-byte dump (`9182a9da\u2026`) is a PASS: exact integer multipliers verified independently (multipliers intege..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.3",
-      "kind": "active",
-      "original_id_present": true,
-      "receipts": [],
-      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Investigate montmul dev-width regression n4..n9.** All six `montmul` widths n4..n9 are refused (n4/n6 `montgomery-word-no-nprime-multiply`; n5/n7/n8/n9 `montgomery-word-lim..."
-    },
-    {
-      "acceptance_present": true,
-      "group": "TODO.md",
-      "id": "T11.137.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_137_intake_and_montmul_width_regression.md"
+        "research/receipts/t11_137_intake_and_montmul_width_regression.md",
+        "research/receipts/t11_136_5_harness_gap_census.md",
+        "research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md"
       ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) No-Python exception for frozen gate oracles.** The no-Python rule must make an exception for committed frozen gate oracles (read-only, only while still runnable), while kee..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Investigate montmul dev-width regression n4..n9.** Root cause and exact blocker recorded: `classify_mont_word` (`src/tools/shape.rs`) refuses synthetic limb counts other th..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
+      "id": "T11.137.4",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_137_intake_and_montmul_width_regression.md",
+        "research/receipts/t11_138_pairs_off_validation_and_p384alt.md"
+      ],
+      "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) No-Python exception for frozen gate oracles.** `AGENTS.md` \u00a711 was amended unambiguously: never use Python for work; never edit `.py`; a version/path probe is not needed (l..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_closure.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Maintain priority order.** Keep the priority order T11.118, T11.120, T11.122, T11.123, T11.124, T11.125, T11.127, T11.128. *Acceptance:* queue/TODO order and progress repor..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Maintain priority order.** The queue and progress reports keep the required relative priority order: `TODO.md` sections for T11.118, T11.120, T11.122, T11.123, T11.124, T11..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_6_8_dump_case_condition.md",
+        "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md",
+        "research/receipts/t11_137_6_8_dump_case_condition_measurements/"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Root-thesis correction: case condition, re-solve without `carry_s48=0`, other top-level cases.** Review correction: the saved \"root\" dump is inside one case (`a < p` with t..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Root-thesis correction: case condition, re-solve without `carry_s48=0`, other top-level cases.** (1) The `--no-joint-pin-forcing` root re-solve and the later conflict/paire..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_137_7_byte_order_admission_base_ml_and_census.md",
+        "research/receipts/t11_137_7_measurements/",
+        "research/decisions/0056-t11-137-closure-and-semantics-allowlist.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Byte-order 16-row admission path and five failing tests.** Owner authorises census refresh when reaching this item. Admission needs `arm/proofs/base.ml` (locked with human..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Byte-order 16-row admission path and five failing tests.** Owner-authorised 286-task emission-census refresh completed (`3d5f5a41\u2026`\u2192`b1bfce00\u2026`, `rows=286`, matches yes/no..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.137",
       "id": "T11.137.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_138_governance_and_baseline_vs_new_experiment.md",
+        "research/receipts/t11_137_6_8_dump_case_condition.md",
+        "research/receipts/t11_137_2_carry_s36_contradiction.md"
+      ],
       "section": "T11.137 \u2014 Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) `carry_s48` review follow-ups: no-pin facts, leftovers and offline case tests.** No-pin test removed two facts: keep the finding that `rem_32(sum_s37)=0` is equivalent to `..."
+      "source": "research/todo-archive/T11.137.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) `carry_s48` review follow-ups: no-pin facts, leftovers and offline case tests.** (a) Keeping `rem_32(sum_s37)=0` with `carry_s48=1` is infeasible with an exact verified cer..."
     },
     {
       "acceptance_present": true,

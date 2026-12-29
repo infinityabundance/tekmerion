@@ -1,0 +1,8 @@
+TRACKED_MODIFIED=42
+UNTRACKED=6
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0056-t11-137-closure-and-semantics-allowlist.md
+?? research/receipts/t11_137_closure.md
+?? research/receipts/t11_137_closure_measurements/
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/todo-archive/T11.137.md

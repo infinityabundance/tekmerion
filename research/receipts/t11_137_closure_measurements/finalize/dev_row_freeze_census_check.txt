@@ -1,0 +1,1 @@
+dev_row_freeze_census: OK report=research/receipts/t11_120-measurements/dev_row_freeze_census.json rows=55 reemitted=48 drifted=0 never_emitted=7 input_drift=0 errors=0 all_rows_reemitted=false

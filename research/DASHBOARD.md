@@ -64,13 +64,12 @@ Every value below is derived from committed repository files by the generator; n
 
 Derived from open `TODO.md` items (`- [ ]`, `- [~]`, `- [!]`) in the last four review-intake sections: T11.131 — Rust port of all Python tooling (review intake 2026-12-20); T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21); T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21); T11.135 — Root elimination, parity fixes and review intake 2026-12-22. Completed (`- [x]`) items are excluded; historical TODO lines are summarised by intake rather than reproduced.
 
-**TODO open summary:** 2048 open items in `TODO.md` (203 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
+**TODO open summary:** 2040 open items in `TODO.md` (195 in review-intake sections; 4 current P0/P1 blockers in the last four intakes).
 
 ### Open items by review intake
 
 | Intake | Open | P0 | P1 | In progress | Blocked | Todo |
 | --- | --- | --- | --- | --- | --- | --- |
-| T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles) | 8 | 8 | 0 | 0 | 0 | 8 |
 | T11.138 — Review intake 2026-12-23 (mission governance, controlled baseline-vs-new experiment, carry_s48 offline asks) | 12 | 12 | 0 | 0 | 0 | 12 |
 | T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks) | 14 | 8 | 6 | 0 | 0 | 14 |
 | T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19) | 7 | 6 | 1 | 0 | 0 | 7 |
