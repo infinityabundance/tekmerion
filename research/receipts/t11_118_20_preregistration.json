@@ -31,7 +31,7 @@
       },
       {
         "path": "src/tools/progress_search.rs",
-        "sha256": "a7128b56eb173ac951cfcba7b51231f9e149dcc7593fe10e4130ac5d1acf7c13"
+        "sha256": "c0c1bcbbff5fccd4b96adffe0dd1f1c90ec4106af75adb38ea4924f31d95272f"
       },
       {
         "path": "src/tools/construction_context.rs",

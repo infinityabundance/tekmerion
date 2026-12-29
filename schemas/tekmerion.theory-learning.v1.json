@@ -2,7 +2,7 @@
   "$id": "tekmerion.theory-learning/1",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Tekmerion theory exploration and library learning report (v1)",
-  "description": "Deterministic native anti-unification, generic induction conjecture check, discovery-logged lemma library and measured lemma reuse for T11.127.4. Not on the verdict path.",
+  "description": "Deterministic native anti-unification, generic induction conjecture check, discovery-logged lemma library and measured lemma reuse for T11.127.4, relabelled and extended for T11.136.12: weighted_carry_telescope is generalised from constructed fixture examples (origin_kind=generalised_from_constructed_examples), real branch dumps/rows_raw combinations are parsed into a separate real-row corpus and anti-unified, an emergent power-of-2^64 weighting pattern is logged as discovered with file+sha256 provenance, and HOL replay of the induction schema is recorded as the open blocker for kernel-theorem status. Not on the verdict path.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,8 +21,33 @@
     "schema": { "const": "tekmerion.theory-learning/1" },
     "task": { "const": "T11.127.4" },
     "authority": { "type": "string", "minLength": 1 },
+    "origin_labelling": {
+      "type": "object",
+      "description": "Honest origin labels for weighted_carry_telescope (generalised_from_constructed_examples, not discovered) versus real-row discoveries."
+    },
     "collection": { "type": "object" },
     "anti_unification": { "type": "object" },
+    "real_row_corpus": {
+      "type": "object",
+      "description": "Committed real branch dump rows and rows_raw elimination combinations with computed sha256 provenance; distinct from constructed fixtures."
+    },
+    "real_row_anti_unification": {
+      "type": "object",
+      "description": "Least general generalisation of real carry-row and elimination-combination shapes with exact integer coefficient classification."
+    },
+    "power_of_two_64_finding": {
+      "type": "object",
+      "description": "Whether exact power-of-2^64 weighting emerges from the committed real rows; logged as discovered only when the exact structural checks hold."
+    },
+    "discovery_logs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
+    },
+    "hol_replay_blocker": {
+      "type": "object",
+      "description": "Structured record that the native generic induction check is not a HOL Light kernel theorem and that HOL replay of the induction schema is the open blocker for kernel-theorem status."
+    },
     "conjecture": { "type": "object" },
     "library": { "type": "object" },
     "literature_comparison": { "type": "object" },

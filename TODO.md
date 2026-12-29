@@ -11,39 +11,6 @@ looks finished. This file contains only active open work (T11.118–T11.138).
   `research/todo-index.md` / `research/todo-index.json`
 - Size lint: `target/debug/todo_lint --root .` (fails above 100 KB)
 
-## T11.136 — Final review intake 2026-12-23 (all outstanding review asks)
-
-Priority order: hold new feature work until `tomont_p384` has a verdict or exact reproduced blocker; complete existing TODO and review asks sequentially. Each item is done only with a receipt and command output.
-
-- [ ] **T11.136.1 (P0) Two-value offset rewrite before elimination and quotient/remainder columns.** Rewrite integer atoms whose certified range spans `[a,a+1]` as `lo + b` before elimination (quotient-calculus certificate where applicable) so `b` enters general elimination and branches are not spent first; split only if `b` cancels. Include quotient/remainder columns (`rem_32`, `quo_32`) in root/per-split elimination; test offline on branch-33 dump (`rem_32(sum_s157)`/`quo_32(sum_s157)` left) before a live run. *Acceptance:* generic implementation/tests + offline dump result + receipt.
-  *Progress:* landed; details in `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`; box open.
-- [ ] **T11.136.2 (P0) Default refusal dumps, fresh private witness, and live development target.** Make every bridge refusal write a bounded refusal dump by default (safe path guard, no protected paths). Run `dev_real_p384` then development `tomont_p384` (timeout well above 2800 s, `tools/cap.sh`); record actual kernel verdict or exact blocker. Correct partial-run tree reporting: 33 vs 59 are branches reached by incomplete runs, not totals; per-branch ~48 s -> 74 s, no collapse. *Acceptance:* implementation/tests + actual run outputs + receipt; no partial-total comparison.
-  *Progress:* landed; details in `t11_136_1_2_offset_rewrite_quotient_elimination_runs.md`; box open.
-- [ ] **T11.136.3 (P0) Port-closure small fixes and explanations.** Fix the two `DSFB` receipt-lint offenders (`CHANGELOG.md`, `SOUNDNESS.md`) so `receipt_lint .` is clean; record full-suite total after repairs; explain `protected_changed=True` in coverage-frontier-metamorphic receipt (test mutation vs protected-path edit). *Acceptance:* lint 0, full-suite total, receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.4 (P0) OTS target mismatches and stamped snapshots.** Identify the two mismatches (`research/axis-a/sealed-reserve.json.ots`, `research/sealed/reserve-populations-v4-eligibility.json.ots`), recover exact stamped versions from git history as read-only snapshots, verify anchors, require later changes in newly stamped files, explain preregistration impact. *Acceptance:* snapshots/check/tests/receipt.
-  *Progress:* landed; details in `t11_136_4_6_10_ots_prereg_reachability.md`; box open.
-- [ ] **T11.136.5 (P0) Repair the 11 drifted dev rows before citing scaling.** Regenerate/settle `montmul` n4..n9, `cmul` n6/n9 (arm+x86), and `madd` n4 via sanctioned tooling so the census reaches 55/55 reemitted (or name exact blockers); do not cite stale montmul scaling until repaired. Label widths 4..9 "hand-guided" (committed OCaml helpers, not Rust emitter); census reads "never emitted", not "drifted"; do not port hand-written OCaml strategies (decision 0038); use the mod-p solve (T11.137.2) path. *Acceptance:* census check, regenerated rows, tests/receipt.
-  *Progress:* 48/55 reemitted; blockers in `t11_136_5_9_dev_rows_and_cgroup_workers.md` and T11.137.3; box open.
-- [ ] **T11.136.6 (P0) Freeze attempt-2 preregistration history and reproducibility.** The attempt-2 builder/fixture must use digests recorded at the time; restore historical expected hashes so future source edits cannot move the past preregistration. The hash differs because the document hashes git-ignored `.bench/` files and local binaries: use recorded digests (as for attempt 2), commit small inputs, audit other `.bench/` dependencies. *Acceptance:* builder/fixture/tests/receipt + audit.
-  *Progress:* landed partially; details in `t11_136_4_6_10_ots_prereg_reachability.md`; `.bench/` audit open; box open.
-- [ ] **T11.136.7 (P0) Fixture refresh requires a written reason per file.** Add a native refresh command/tool requiring a non-empty written reason per refreshed fixture, use it for the five refreshed fixtures, fail closed without reasons. *Acceptance:* tool/tests/process docs/receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.8 (P0) Trust-guard change audit and refusal rerun.** Explain why the preregistration hash moved (`sealed_clean_capture.rs`/`library_trust_guard.rs`): record the change or confirm no trust-guard edit, line for any `library_trust_guard` change, rerun tests proving sealed trust refusal holds. *Acceptance:* audit/diff/tests/receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.9 (P0) Cgroup per-child worker memory limits, not RLIMIT_AS.** Replace the 1 GiB per-worker `RLIMIT_AS` isolation with validated cgroup v2 per-child `memory.max`/`memory.swap.max=0` enforcement (or exact validated mechanism), allow heavy jobs to request higher caps under the aggregate budget, and keep fail-closed isolation. *Acceptance:* implementation/tests/measured peak/receipt.
-  *Progress:* landed; details in `t11_136_5_9_dev_rows_and_cgroup_workers.md`; box open.
-- [ ] **T11.136.10 (P0) Reachability excludes spent ids; rehearse untouched p521.** Exclude spent/development-exposed targets (`arm.bignum_tomont_p384`) from reserve entrypoint eligibility; add a private same-shape rehearsal record for untouched `arm.bignum_tomont_p521` without protected probing; update tests/receipt. *Acceptance:* audit/tests/rehearsal/receipt.
-  *Progress:* landed; details in `t11_136_4_6_10_ots_prereg_reachability.md`; box open.
-- [ ] **T11.136.11 (P0) Rename unfamiliar-implementation success to private-corpus success.** Update metric/report/schema/tests/docs so `private_corpus_success` is used and outside sealed success remains 0; remove any implied external generalisation claim. *Acceptance:* report/tests/receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.12 (P0) Theory-exploration discovery labelling and real branch combinations.** Relabel `weighted_carry_telescope` as "generalised from constructed examples", not discovered; anti-unify real elimination row combinations from branch 53 and other branches instead of fixtures; if power-of-2^64 weighting emerges, log it as discovered; grow the corpus well past 5 programs before making transfer claims; record HOL replay as the blocker for using the native induction check as a kernel theorem. *Acceptance:* report/log/corpus/tests/receipt.
-- [ ] **T11.136.13 (P0) Remove stale construction-boundary entries.** `FWD_WC_TEL_2`/`FWD_WC_TEL_3` are already removed from the bridge; update `research/construction-boundary.json`, checker/tests and receipt so stale violations are resolved, not pending. *Acceptance:* boundary check/tests/receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.14 (P0) Decision 0036 compliance audit for recent modules.** Audit T11.118–T11.128 standalone modules against the no-new-prototype rule; record for each either production wiring evidence or exact blocker/integration plan in a checked ledger/decision update. *Acceptance:* ledger/check/tests/receipt.
-  *Progress:* landed; details in `t11_136_3_7_8_11_13_14_governance_fixes.md`; box open.
-- [ ] **T11.136.15 (P0) Full-suite confirmation and receipt totals.** After all repairs, run the full capped offline Rust suite once and record exact total passed/failed/ignored plus any remaining limitation; update the closure receipt. Record `free -g` before every heavy run and apply rule 7a memory preflight. *Acceptance:* actual full-suite output/receipt; preflight recorded.
-
 ## T11.137 — Review intake 2026-12-23 (modular closure, montmul widths, no-Python frozen oracles)
 
 Every ask in the 2026-12-23 review is captured here; each closes only with a receipt and actual command output.
@@ -881,7 +848,7 @@ and proving capabilities are discovered rather than human-supplied.
   prototype/library/schema/tests + measured lemma reuse or exact blocker;
   pushed/mirrored.
   Progress: `src/tools/theory_exploration.rs` anti-unifies 16 self-generated width-2..9 certificates, checks the width-generic telescope conjecture by symbolic base/step induction, files a discovery-logged lemma and measures reuse (steps and certificate bytes reduced); arXiv sources recorded. Box open.
-  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* current 16 source certificates come from constructed fixture instances, not the system's real elimination row combinations; relabel as generalised from constructed examples, anti-unify real branch-53/other elimination rows (T11.136.12), grow corpus past 5 programs, and HOL replay of the induction check remains open. Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* current 16 source certificates come from constructed fixture instances, not the system's real elimination row combinations; relabel as generalised from constructed examples, anti-unify real branch-53/other elimination rows (T11.136.12), grow corpus past 5 programs, and HOL replay of the induction check remains open. T11.136.12 (closed; `research/receipts/t11_136_12_theory_exploration_real_rows.md`) implemented the relabel, the real-row corpus (17 documented programs/branch states, 5,162 dump rows, 5,276 real instances), real-row anti-unification, and the discovered power-of-2^64 log; HOL replay of the generic induction schema remains the open blocker. Box open.
 
 - [ ] **T11.127.6 (P0) Measurable-progress proof search.** Treat construction
   as search over primitives (simulate, linearise, eliminate, round, split,
@@ -892,7 +859,7 @@ and proving capabilities are discovered rather than human-supplied.
   and transfer to sealed closures on unseen families. *Acceptance:* search
   prototype/metrics/tests + measured results or exact blocker; pushed/mirrored.
   Progress: `src/tools/progress_search.rs` implements all seven primitives with guidance metrics, obstruction-to-subgoal handling, discovered fraction, library growth/reuse and synthetic `sub_borrow_conservation` transfer; sealed-closure transfer is an exact blocker (protected targets unprobed). Box open.
-  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* measured transfer is synthetic only (`sub_borrow_conservation` fixtures); sealed-closure transfer was not probed; discovered-fraction counts a lemma generalised from constructed examples; real-row discovery/relabel tracked by T11.136.12. Box open.
+  *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* measured transfer is synthetic only (`sub_borrow_conservation` fixtures); sealed-closure transfer was not probed; discovered-fraction counts a lemma generalised from constructed examples (relabelled by T11.136.12, `research/receipts/t11_136_12_theory_exploration_real_rows.md`; real-row discovery/relabel closed there); sealed-closure transfer remains an exact blocker (protected targets unprobed). Box open.
 
 - [ ] **T11.127.12 (P1) Memory-complexity research programme.** Build
   controlled admissible populations independently varying arithmetic width,

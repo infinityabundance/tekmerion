@@ -16,7 +16,9 @@
 //!   matching checklist entry, or the check fails closed;
 //! * unknown objectives, multiple objectives, non-unchanged TBC impact without
 //!   an approved decision, unknown checklist references and malformed documents
-//!   are refused.
+//!   are refused; a checklist `todo_id` is known when it is active in
+//!   `TODO.md` or archived under `research/todo-archive/` (a completed item
+//!   keeps its historical declaration).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -512,6 +514,14 @@ fn section_present(root: &Path, relative: &str, required: &[(&str, &str)]) -> Ve
     problems
 }
 
+fn archived_todo_ids(root: &Path) -> BTreeSet<String> {
+    todo_index::collect_entries(root)
+        .into_iter()
+        .filter(|entry| entry.kind == "archive" && entry.original_id_present)
+        .map(|entry| entry.id)
+        .collect()
+}
+
 pub fn check(root: &Path) -> CheckSummary {
     let mut problems = Vec::new();
     let todo = match todo_entries(root) {
@@ -530,8 +540,10 @@ pub fn check(root: &Path) -> CheckSummary {
         }
     };
     let todo_ids: BTreeSet<String> = todo.iter().filter_map(|entry| entry.id.clone()).collect();
+    let archived_ids = archived_todo_ids(root);
+    let known_ids: BTreeSet<String> = todo_ids.union(&archived_ids).cloned().collect();
     let checklist = match read_json(root, CHECKLIST_REL) {
-        Ok(doc) => match validate_checklist_document(root, &doc, Some(&todo_ids)) {
+        Ok(doc) => match validate_checklist_document(root, &doc, Some(&known_ids)) {
             Ok(entries) => entries,
             Err(errors) => {
                 problems.extend(errors);

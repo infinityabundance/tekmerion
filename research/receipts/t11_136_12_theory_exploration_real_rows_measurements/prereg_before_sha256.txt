@@ -1,0 +1,2 @@
+2f9b55c7ebafd48202b713bbc7ece87fc9d4a698f91725072eca6771de3e335c  research/receipts/t11_118_20_preregistration.json
+3c26ce76c0ca73f6709176dfe929fb1dad46b095d8189891f12915ca0fbb6ffb  research/receipts/t11_118_20_measurements/measurement.json

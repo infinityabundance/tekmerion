@@ -1,0 +1,67 @@
+{
+  "schema": "tekmerion.dev-row-hand-guided/1",
+  "note": "Committed classification metadata for development-corpus rows whose kernel-checked answers were constructed by hand-guided committed OCaml helpers rather than emitted by the Rust emitter. The census reads this file, verifies the recorded emitter refusal signature, reports these rows as never_emitted (not drifted), and still fails closed on input drift, missing inputs, or any mismatch between the recorded and actual refusal. These rows are development-corpus only; nothing here is benchmark coverage or synthesis.",
+  "sources": [
+    "research/receipts/t11_137_intake_and_montmul_width_regression.md (review correction 2026-12-23: label widths 4..9 hand-guided; census reads never emitted, not drifted; do not port OCaml strategies)",
+    "research/dev-corpus/mont/README.md (committed OCaml helper construction for montmul widths 4..9)",
+    "research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md (section 3 exact blockers)"
+  ],
+  "rows": [
+    {
+      "task": "arm.bignum_madd_dev_n4.BIGNUM_MADD_DEV_N4_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided width-4 fixed-width madd answer built via committed OCaml helpers; the Rust emitter has no fixed-width madd close and refuses this postcondition equality shape",
+      "expected_emitter_refusal": "unrecognised postcondition equality shape",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md section 3"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n4.BIGNUM_MONTMUL_DEV_N4_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no sound structural close for this synthetic Montgomery shape",
+      "expected_emitter_refusal": "reason=montgomery-word-no-nprime-multiply",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n5.BIGNUM_MONTMUL_DEV_N5_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no structural close for this synthetic limb count",
+      "expected_emitter_refusal": "reason=montgomery-word-limb-count",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n6.BIGNUM_MONTMUL_DEV_N6_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no sound structural close for this synthetic Montgomery shape",
+      "expected_emitter_refusal": "reason=montgomery-word-no-nprime-multiply",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n7.BIGNUM_MONTMUL_DEV_N7_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no structural close for this synthetic limb count",
+      "expected_emitter_refusal": "reason=montgomery-word-limb-count",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n8.BIGNUM_MONTMUL_DEV_N8_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no structural close for this synthetic limb count",
+      "expected_emitter_refusal": "reason=montgomery-word-limb-count",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    },
+    {
+      "task": "arm.bignum_montmul_dev_n9.BIGNUM_MONTMUL_DEV_N9_CORRECT",
+      "classification": "hand-guided",
+      "emitter_status": "never_emitted",
+      "reason": "hand-guided synthetic-width montmul answer built via committed OCaml helpers (mont_help_widths.ml/mont_telescopes.ml); the Rust emitter has no structural close for this synthetic limb count",
+      "expected_emitter_refusal": "reason=montgomery-word-limb-count",
+      "source": "research/receipts/t11_137_intake_and_montmul_width_regression.md; research/dev-corpus/mont/README.md"
+    }
+  ]
+}

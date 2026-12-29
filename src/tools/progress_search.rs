@@ -10,17 +10,21 @@
 //! The prototype runs on synthetic weighted-carry telescope tasks built from
 //! the repository's generic fixture constructor. It measures:
 //!
-//! * the discovered step fraction (steps from a discovery-logged library lemma
-//!   versus declared primitives);
+//! * the generalised-lemma step fraction (steps from the library lemma that is
+//!   generalised from constructed fixture examples versus declared primitives);
 //! * library growth and reuse counts;
 //! * transfer to a synthetic unseen family fixture (`sub_borrow_conservation`
-//!   width 7, base 16), which was not used to discover the library lemma.
+//!   width 7, base 16), which was not used to generalise the library lemma.
 //!
-//! It does **not** claim transfer to sealed closures or integration into the
-//! OCaml/HOL Light verdict path; that blocker is recorded in the report.
+//! The library lemma is honestly labelled `generalised_from_constructed_examples`
+//! (not discovered from real branch rows); the separate real-row
+//! power-of-2^64 discovery log lives in `theory_exploration`. It does **not**
+//! claim transfer to sealed closures or integration into the OCaml/HOL Light
+//! verdict path; those blockers are recorded in the report.
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::path::Path;
 
 use crate::tools::arith_derive::{
     find_certificate, find_obstruction, Certificate, Fraction, LinearForm, Obstruction,
@@ -33,7 +37,8 @@ use crate::tools::certificate_families::{
 use crate::tools::certificate_generalisation::TelescopingLinearCertificate;
 use crate::tools::json::{self, Json};
 use crate::tools::theory_exploration::{
-    self, check_generic_induction_conjecture, LemmaLibrary, TELESCOPE_LEMMA_ID,
+    self, check_generic_induction_conjecture, LemmaLibrary,
+    ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES, TELESCOPE_LEMMA_ID,
 };
 
 pub const SCHEMA: &str = "tekmerion.progress-search/1";
@@ -217,10 +222,10 @@ pub struct SearchOutcome {
     pub closed: bool,
     pub steps: Vec<SearchStep>,
     pub subgoals: Vec<Subgoal>,
-    pub discovered_steps: usize,
+    pub generalised_lemma_steps: usize,
     pub declared_steps: usize,
     pub total_steps: usize,
-    pub discovered_fraction_percent_x100: i64,
+    pub generalised_lemma_fraction_percent_x100: i64,
     pub certificate_bytes: usize,
     pub library_reuses: usize,
     pub memory_peak_bytes: usize,
@@ -252,10 +257,13 @@ impl SearchOutcome {
             ),
             ("total_steps", Json::UInt(self.total_steps as u64)),
             ("declared_steps", Json::UInt(self.declared_steps as u64)),
-            ("discovered_steps", Json::UInt(self.discovered_steps as u64)),
             (
-                "discovered_fraction_percent_x100",
-                Json::Int(self.discovered_fraction_percent_x100),
+                "generalised_lemma_steps",
+                Json::UInt(self.generalised_lemma_steps as u64),
+            ),
+            (
+                "generalised_lemma_fraction_percent_x100",
+                Json::Int(self.generalised_lemma_fraction_percent_x100),
             ),
             (
                 "certificate_bytes",
@@ -586,7 +594,8 @@ fn apply_library_lemma_primitive(
     let lemma = library
         .get(TELESCOPE_LEMMA_ID)
         .ok_or_else(|| SearchError::LibraryInvalid {
-            detail: "discovered telescope lemma is not in the library".to_string(),
+            detail: "generalised-from-constructed-examples telescope lemma is not in the library"
+                .to_string(),
         })?;
     lemma
         .validate()
@@ -649,14 +658,14 @@ fn finish_outcome(
     note: String,
 ) -> SearchOutcome {
     let total_steps = recorder.steps.len();
-    let discovered_steps = recorder
+    let generalised_lemma_steps = recorder
         .steps
         .iter()
-        .filter(|step| step.origin == "discovered")
+        .filter(|step| step.origin == ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES)
         .count();
-    let declared_steps = total_steps.saturating_sub(discovered_steps);
-    let discovered_fraction_percent_x100 = if total_steps > 0 {
-        (discovered_steps as i64 * 10_000) / total_steps as i64
+    let declared_steps = total_steps.saturating_sub(generalised_lemma_steps);
+    let generalised_lemma_fraction_percent_x100 = if total_steps > 0 {
+        (generalised_lemma_steps as i64 * 10_000) / total_steps as i64
     } else {
         0
     };
@@ -672,10 +681,10 @@ fn finish_outcome(
         closed,
         steps: recorder.steps,
         subgoals,
-        discovered_steps,
+        generalised_lemma_steps,
         declared_steps,
         total_steps,
-        discovered_fraction_percent_x100,
+        generalised_lemma_fraction_percent_x100,
         certificate_bytes,
         library_reuses,
         memory_peak_bytes: recorder.memory_peak_bytes,
@@ -846,9 +855,9 @@ pub fn run_search(
                 state.obstruction = None;
                 recorder.record(
                     "apply_library_lemma",
-                    "discovered",
+                    ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES,
                     format!(
-                        "applied discovery-logged lemma {TELESCOPE_LEMMA_ID}; compact certificate {compact_bytes} bytes"
+                        "applied generalised-from-constructed-examples lemma {TELESCOPE_LEMMA_ID}; compact certificate {compact_bytes} bytes"
                     ),
                     before,
                     &mut state,
@@ -862,7 +871,7 @@ pub fn run_search(
                     compact_bytes,
                     reuses,
                     0,
-                    "telescope relation closed in one discovered library step".to_string(),
+                    "telescope relation closed in one generalised-from-constructed-examples library step".to_string(),
                 ))
             } else {
                 let before = state.guidance();
@@ -1193,13 +1202,13 @@ pub fn unseen_tasks() -> Vec<TaskSpec> {
 
 fn outcome_totals(outcomes: &[SearchOutcome]) -> Json {
     let total_steps: usize = outcomes.iter().map(|o| o.total_steps).sum();
-    let discovered_steps: usize = outcomes.iter().map(|o| o.discovered_steps).sum();
+    let generalised_lemma_steps: usize = outcomes.iter().map(|o| o.generalised_lemma_steps).sum();
     let declared_steps: usize = outcomes.iter().map(|o| o.declared_steps).sum();
     let total_bytes: usize = outcomes.iter().map(|o| o.certificate_bytes).sum();
     let reuses: usize = outcomes.iter().map(|o| o.library_reuses).sum();
     let closed = outcomes.iter().filter(|o| o.closed).count();
     let fraction = if total_steps > 0 {
-        (discovered_steps as i64 * 10_000) / total_steps as i64
+        (generalised_lemma_steps as i64 * 10_000) / total_steps as i64
     } else {
         0
     };
@@ -1208,8 +1217,14 @@ fn outcome_totals(outcomes: &[SearchOutcome]) -> Json {
         ("closed", Json::UInt(closed as u64)),
         ("total_steps", Json::UInt(total_steps as u64)),
         ("declared_steps", Json::UInt(declared_steps as u64)),
-        ("discovered_steps", Json::UInt(discovered_steps as u64)),
-        ("discovered_fraction_percent_x100", Json::Int(fraction)),
+        (
+            "generalised_lemma_steps",
+            Json::UInt(generalised_lemma_steps as u64),
+        ),
+        (
+            "generalised_lemma_fraction_percent_x100",
+            Json::Int(fraction),
+        ),
         ("certificate_bytes", Json::UInt(total_bytes as u64)),
         ("library_reuses", Json::UInt(reuses as u64)),
         (
@@ -1270,6 +1285,12 @@ pub fn build_report() -> Result<Json, SearchError> {
     let library_ids = library.ids();
     let library_growth_before = 0usize;
     let library_growth_after = library.len();
+    let real_corpus =
+        theory_exploration::collect_real_row_corpus(Path::new(env!("CARGO_MANIFEST_DIR")))
+            .map_err(|error| SearchError::PrimitiveFailed {
+                primitive: "real_row_corpus".to_string(),
+                detail: error.to_string(),
+            })?;
 
     let train_tasks = training_tasks();
     let unseen_tasks = unseen_tasks();
@@ -1357,6 +1378,14 @@ pub fn build_report() -> Result<Json, SearchError> {
                     "lemma_ids",
                     Json::array(library_ids.iter().cloned().map(Json::Str)),
                 ),
+                (
+                    "lemma_origin_kind",
+                    Json::Str(ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES.to_string()),
+                ),
+                (
+                    "lemma_origin_label",
+                    Json::Str("generalised from constructed examples".to_string()),
+                ),
                 ("reuses_in_search", Json::UInt(enabled_reuses as u64)),
                 (
                     "reuse_measured",
@@ -1418,6 +1447,21 @@ pub fn build_report() -> Result<Json, SearchError> {
                             .to_string(),
                     ),
                 ),
+                (
+                    "real_row_corpus_programs",
+                    Json::UInt(real_corpus.programs.len() as u64),
+                ),
+                (
+                    "real_row_corpus_instances",
+                    Json::UInt(real_corpus.total_real_instances as u64),
+                ),
+                (
+                    "real_row_corpus_note",
+                    Json::Str(
+                        "the library lemma applied here is generalised from constructed fixture examples; the separate real-row power-of-2^64 finding is empirical over the committed real-row corpus and is not claimed as search transfer"
+                            .to_string(),
+                    ),
+                ),
             ]),
         ),
         ("scenarios", Json::array(scenarios_json)),
@@ -1432,17 +1476,21 @@ pub fn build_report() -> Result<Json, SearchError> {
                     "the search prototype operates on synthetic weighted-carry linear tasks and is not wired into the OCaml/HOL Light verdict path or the active T11.135.1 bridge WIP"
                         .to_string(),
                 ),
+                Json::Str(
+                    "the library lemma applied in telescope scenarios is generalised_from_constructed_examples (constructed fixtures), not discovered from real branch rows; its step fraction is not a real-row discovery fraction"
+                        .to_string(),
+                ),
             ]),
         ),
         (
             "limitations",
             Json::array([
                 Json::Str(
-                    "linear algebra and certificate replay are exact; the search driver is a bounded prototype with one discovered lemma, not a general theorem prover"
+                    "linear algebra and certificate replay are exact; the search driver is a bounded prototype with one lemma generalised from constructed examples, not a general theorem prover"
                         .to_string(),
                 ),
                 Json::Str(
-                    "the discovered fraction counts a library-lemma application as a discovered step and all other primitive invocations as declared steps; it is not a measure of mathematical originality"
+                    "the generalised_lemma fraction counts a library-lemma application of a lemma generalised from constructed examples as one step and all other primitive invocations as declared steps; it is not a measure of mathematical originality or real-row discovery"
                         .to_string(),
                 ),
                 Json::Str(

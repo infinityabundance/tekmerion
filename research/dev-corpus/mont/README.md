@@ -13,9 +13,9 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/build_mont_help.sh` | compiles committed `dev_moduli.ml` and `mont_help.ml` (concatenation of the three sources above) via `tools/cap.sh`; optional `--load-test` compiles/links/runs `mont_help_load_test.ml`.  This is the kernel-replay library path and carries no preloaded-image marker. |
 | `research/dev-corpus/mont/mont_help_load_test.ml` | focused load/typecheck test: links `Mont_help` (kernel-evaluating all proofs) and typechecks the named lemma bindings. |
 | `research/dev-corpus/mont/dev_moduli.ml` | generated modulus constants plus the double-sum product lemmas (native `dev_corpus_mont` (`src/tools/dev_corpus_generators.rs`)). |
-| `research/dev-corpus/mont/montmul_n4_base.tactic` | committed kernel-checked width-4 montmul answer template (`sha256 47158978…`, 54,416 B). |
+| `research/dev-corpus/mont/montmul_n4_base.tactic` | committed kernel-checked width-4 montmul answer template (`sha256 47158978…`, 54,416 B); **hand-guided** construction by the committed OCaml helpers, not emitted by the Rust emitter. |
 | `src/tools/dev_corpus_generators.rs` (native layout helper; retired `gen_layout.py`) | deterministic instruction layout helper derived from committed native `dev_corpus_mont` (`src/tools/dev_corpus_generators.rs`) (no scratch imports). |
-| `dev_corpus_mont_gen_tactics` (native; retired `gen_tactics.py`) | deterministic width-general montmul tactic constructor for widths 4..9; width 4 is the committed base template and widths 5..9 reproduce the kernel-checked answers (`sha256 29f9cefe…` .. `801fb26c…`).  Variants: `--variant base` (default, kernel-checked answers), `--variant profile` (RSS/heap probes), `--variant opt` (phase-local proof-state pruning; kernel-checked at widths 4–6 in XCII.695), `--variant opt_profile`. |
+| `dev_corpus_mont_gen_tactics` (native; retired `gen_tactics.py`) | deterministic width-general montmul tactic constructor for widths 4..9; width 4 is the committed base template and widths 5..9 reproduce the **hand-guided** kernel-checked answers (`sha256 29f9cefe…` .. `801fb26c…`).  Variants: `--variant base` (default, kernel-checked answers), `--variant profile` (RSS/heap probes), `--variant opt` (phase-local proof-state pruning; kernel-checked at widths 4–6 in XCII.695), `--variant opt_profile`. |
 | `tests/dev_corpus_mont_test_constructor.rs` (native; retired `test_constructor.py`) | deterministic constructor tests: base/template bytes, widths 4..9 answer sha256s, repeatability, variants, CLI and no-scratch/no-proof guard. |
 | `dev_corpus_mont_gen_mont_help_image` (native; retired `gen_mont_help_image.py`) | deterministic emitter for the preloaded-image generator, loader module and semantic checker (reads committed helper sources + `tools/w1_hol_capture.ml` helpers only). |
 | `research/dev-corpus/mont/build_mont_help_image.sh` | builds the preloaded helper library from committed sources (full real-kernel image build) or from the committed image with `--use-image`; verifies semantic equivalence, digest pin and load test; every OCaml step capped via `tools/cap.sh`. |
@@ -23,6 +23,7 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 | `research/dev-corpus/mont/mont_help_image.semantics.txt` | canonical semantic table for all 118 theorems (conclusion/hypotheses SHA-256, axiom mask) compared against the loaded image table; `sha256 5fe7db983ddf325beb4d333775091f7b945edba7cc4dd9751887fdaa48e31a67`. |
 | `research/dev-corpus/mont/mont_help_image.digest` | pinned image/semantics digests and committed input hashes (trusted-base pin; see decision 0005, fenced by decision 0009). |
 | `research/dev-corpus/mont/sealed-manifest.json` | committed development-corpus manifest for the six ARM montmul widths 4..9 (synthetic; object/query paths under `research/dev-corpus/mont/`), required for the narrow dev opt-in. |
+| `research/dev-corpus/mont/hand-guided-rows.json` | committed classification metadata marking the seven hand-guided dev rows (`arm.bignum_madd_dev_n4`, `arm.bignum_montmul_dev_n4..n9`) as **hand-guided** and **never emitted** by the Rust emitter, with source citations and the recorded emitter refusal signature. The dev-row census reads this file and reports `never_emitted`, not `drifted`; unmarked or input-drifted rows still fail closed. |
 | `research/dev-corpus/mont/check_mont_help_image_replay.sh` | full-replay firing control (T11.114.3): rebuilds from committed proof sources with the real kernel (no `--use-image`), compares image and real semantic table byte-for-byte against the committed pins; `--compare-only` for unit tests. |
 | `tests/t11_131_8f_batch/mont_help_preloaded_image.rs` (native) | deterministic unit tests for emitter repeatability, committed image/semantics pins, 118 bindings, axiom-mask/no-new-axiom, loader marker, default-deny guard, dev opt-in refusals and replay-control mismatch behavior. |
 | `research/dev-corpus/mont/generic_inst_check.ml` / `run_generic_inst_check.sh` | kernel-checked instantiation equality and invalid-instantiation refusal harness for the width-generic selection/correction lemmas (T11.116.7; run under `tools/cap.sh`). |
@@ -30,6 +31,14 @@ multiplication development corpus helpers.  Nothing here depends on git-ignored
 
 The generated `.S`, `.o`, query and manifest corpus files are produced by
 native `dev_corpus_mont` (`src/tools/dev_corpus_generators.rs`) and were not modified by the helper promotion.
+
+**Hand-guided labels.** The widths 4..9 montmul answers and the width-4 madd
+answer were constructed by the committed **hand-guided** OCaml helper sources
+in this directory, not emitted by the Rust emitter. `hand-guided-rows.json`
+records that classification; `dev_row_freeze_census` reports those rows as
+`never_emitted` (with the exact refusal signature), not `drifted`. They remain
+development-corpus only, not benchmark coverage or synthesis. Do not port the
+hand-written OCaml strategies into the Rust emitter.
 
 ## Reproduce
 

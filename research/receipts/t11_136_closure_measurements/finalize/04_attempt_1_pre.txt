@@ -1,0 +1,7 @@
+=== attempt=1 08:54:56 free -g ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          20          80           0          26         105
+Swap:            125          12         113
+=== psi ===
+some avg10=0.08 avg60=0.05 avg300=0.01 total=271850293
+full avg10=0.08 avg60=0.05 avg300=0.01 total=269937889

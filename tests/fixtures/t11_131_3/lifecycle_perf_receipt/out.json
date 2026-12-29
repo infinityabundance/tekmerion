@@ -45,10 +45,10 @@
   ],
   "provenance": [
     {
-      "bytes": 95048,
+      "bytes": 87746,
       "path": "TODO.md",
       "role": "task-queue",
-      "sha256": "3f5363e1f72c456f6827f7ab74db5794c6034ebdd65f7bcf0565f2fc5ccd8d4f"
+      "sha256": "698a22ae91c4e16bf2b96198b1371a02626c0c8d8d8c7c89c46bb296ad2c6ce2"
     },
     {
       "bytes": 10018,

@@ -50,6 +50,18 @@ fn committed_declaration_matches_default_and_validates() {
     assert_eq!(summary.discovered_capability_count, 1);
     assert_eq!(summary.recorded_violation_count, 2);
     assert!(cb::summary_line(&summary).starts_with("construction_boundary: OK"));
+    let log = doc.get_array("capabilities").unwrap()[0]
+        .get("discovery_log")
+        .unwrap();
+    assert_eq!(
+        log.get_str("origin_kind"),
+        Some("generalised_from_constructed_examples")
+    );
+    assert!(log.get_str("origin").unwrap_or("").contains("constructed"));
+    assert!(log
+        .get_str("kernel_theorem_status")
+        .unwrap_or("")
+        .contains("HOL replay"));
 
     let committed_path = repo_root().join("research/construction-boundary.json");
     let committed_text = fs::read_to_string(&committed_path).expect("committed declaration");
@@ -263,6 +275,21 @@ fn refuses_bad_discovery_logs_and_cycles() {
         error,
         cb::BoundaryError::DiscoveryLogInvalid { .. }
     ));
+
+    // missing origin_kind in the discovery log.
+    let mut doc = default_doc();
+    {
+        let capabilities = array_mut(&mut doc, "capabilities");
+        let log = capabilities[0]
+            .as_obj_mut()
+            .unwrap()
+            .get_mut("discovery_log")
+            .unwrap()
+            .as_obj_mut()
+            .unwrap();
+        log.remove("origin_kind");
+    }
+    assert!(cb::validate_declaration(&doc).is_err());
 
     // Evidence receipt outside research/receipts.
     let mut doc = default_doc();

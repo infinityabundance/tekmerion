@@ -1,0 +1,3 @@
+$ target/debug/todo_index --root . --check
+todo_index: OK
+RC=0

@@ -496,7 +496,7 @@
   },
   "generated_from": {
     "acceptance_matrix_path": "research/rust-port-acceptance-matrix.json",
-    "acceptance_matrix_sha256": "ea048b6f40b74edb67b7a8d0285cef6bc7eb2fd91a69cedc821cea779be57e69",
+    "acceptance_matrix_sha256": "b7be4626d1a1d66bda06087f1699fb7d5e81ec3c32d035e6f9925a9016913197",
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "benchmark_report_sha256": "9403120239850eda1da522560d719c988cfcda5a636dff58f1769bd1a94a8339",
@@ -504,7 +504,7 @@
     "deletions_present": true,
     "deletions_sha256": "7127445061e1ec10d7868a470e68d7748a8d25ce0e602b9d178428b37a9e70dc",
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "51cd5b4f192a0c54766c4a0b80b4f77da1eb4432723abbe5528f5d893012d24c",
+    "inventory_sha256": "128c1e217cb2263cd5abe74023770ba56cfd8ac81add154ef57f8e1b73f58c6d",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe",
     "oracle_replay_report_path": "research/receipts/t11_131_9-measurements/oracle_parity_replay.json",

@@ -1,0 +1,395 @@
+{
+  "schema": "tekmerion.attempt2-prereg-pinned-inputs/v1",
+  "task": "T11.136.6",
+  "note": "Committed pinned-input audit manifest for the reserve3 attempt-2 preregistration builder (src/tools/sealed_prereg.rs attempt2_build_preregistration_doc). It records the sha256 of every fixture input read by the builder, with provenance, and separates: (1) live local/git-ignored inputs (.bench/problems.json and target/release/{emit,emit_x86,guard,adjudicate}) whose canned fixture copies reproduce the historical document, (2) committed fixture-input JSON/OTS/text files, (3) source inputs read from the committed historical source-digest manifest rather than hashed live, and (4) .bench path strings that appear only in generated command/documentation fields and are NOT hashed inputs. The historical expected.json bytes and the anchored research/sealed/reserve3/attempt2/preregistration.json and .ots are not modified by this manifest.",
+  "builder": {
+    "function": "attempt2_build_preregistration_doc",
+    "source": "src/tools/sealed_prereg.rs",
+    "source_digest_manifest": "research/sealed/reserve3/attempt2/preregistration-source-digests.json",
+    "fixture_source_digest_manifest": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/research/sealed/reserve3/attempt2/preregistration-source-digests.json"
+  },
+  "provenance": {
+    "fixture_root": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root",
+    "expected_document": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json",
+    "expected_sha256": "cfe29b83cf92f8cc66682e39d978e20d59fce207b39d6e5d11f51395964f3094",
+    "recorded_from": "Python prototype commit 42220b7b9806597fc27875ae0fb2f175167d83eb",
+    "anchored_document": "research/sealed/reserve3/attempt2/preregistration.json",
+    "anchored_sha256": "f9855d0b367f7f93d1178197f3e376a31961a14ad8c5d85482ddbb79ddbce42a",
+    "anchored_ots": "research/sealed/reserve3/attempt2/preregistration.json.ots",
+    "anchored_ots_sha256": "de115b0798c89725f99f99234e41fa0ee0c1731a6fa08d8c8abd69f1cf2fbfc8"
+  },
+  "hashed_live_inputs": [
+    {
+      "name": "problems",
+      "path": ".bench/problems.json",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/.bench/problems.json",
+      "sha256": "477742ede79a6c40ad4b4395c3b541626a43c67bc3e87fe41e31f8ec626fff82",
+      "class": "git-ignored-local-input",
+      "builder_hash": "sha256_str(root/.bench/problems.json)",
+      "document_fields": [
+        "digests.problems_sha256"
+      ],
+      "anchored_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+      "provenance": "Git-ignored local .bench/problems.json; the fixture commits a canned two-line JSON stand-in recorded from the Python prototype at commit 42220b7b9806597fc27875ae0fb2f175167d83eb. The anchored preregistration records the then-live problems_sha256 above."
+    },
+    {
+      "name": "emit",
+      "path": "target/release/emit",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/target/release/emit",
+      "sha256": "46124f277eed0fe0386b4e05177d78f6d8f2237225ae0af8b902c10da534ff62",
+      "class": "local-release-binary",
+      "builder_hash": "live target/release/emit is checked against research/sealed/frozen.json engine_binaries.emit.sha256 before the document is built; the recorded frozen digest is the live-prereq digest",
+      "document_fields": [
+        "frozen_engine.engine_binaries.emit.sha256"
+      ],
+      "anchored_sha256": "3c644e6b5f40afc3dfd06f9e0d722de81569f5a013f32dc52a09d3088292e6d9",
+      "provenance": "Local release emitter; the fixture commits a small canned text file (bytes 'fake-emit\\n') standing in for target/release/emit so the historical document is reproducible without rebuilding release binaries. The anchored preregistration records the real release-emitter digest in the same document field."
+    },
+    {
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/target/release/emit_x86",
+      "sha256": "caf3d10a5c6686d4ad4c1b3298644f536e153da95ac6de155639ee7b8e35787c",
+      "class": "local-release-binary",
+      "builder_hash": "live target/release/emit_x86 is checked against research/sealed/frozen.json engine_binaries.emit_x86.sha256 before the document is built; the recorded frozen digest is the live-prereq digest",
+      "document_fields": [
+        "frozen_engine.engine_binaries.emit_x86.sha256"
+      ],
+      "anchored_sha256": "ab32d706686c5b8bdc25f706f6a4deb4c53e8de71a19ada3eb8394f7d904b5c1",
+      "provenance": "Local release x86 emitter; the fixture commits a small canned text file (bytes 'fake-emit-x86\\n') standing in for target/release/emit_x86. The anchored preregistration records the real release-emitter digest in the same document field."
+    },
+    {
+      "name": "guard",
+      "path": "target/release/guard",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/target/release/guard",
+      "sha256": "f3773345628fa91d8a580fa916287d6226d99fce6475d378d15e81c4589a17cc",
+      "class": "local-release-binary",
+      "builder_hash": "sha256_str(root/target/release/guard)",
+      "document_fields": [
+        "frozen_engine.guard_binary.sha256"
+      ],
+      "anchored_sha256": "2e92bbfcb1c15af43b8acbd1124eb98bbb3880d6936594eadebf181e81739484",
+      "provenance": "Local release guard binary; the fixture commits a small canned text file (bytes 'fake-guard\\n') standing in for target/release/guard. The anchored preregistration records the real guard binary digest in the same document field."
+    },
+    {
+      "name": "adjudicate",
+      "path": "target/release/adjudicate",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/target/release/adjudicate",
+      "sha256": "b7ee7a15894afb3f68d40d5b4f581caa6289d0858d6a6f79ae69626430f03e23",
+      "class": "local-release-binary",
+      "builder_hash": "sha256_str(root/target/release/adjudicate)",
+      "document_fields": [
+        "frozen_engine.adjudicator_binary.sha256"
+      ],
+      "anchored_sha256": "ffe7906cc194338caedba0d8280d4311296a374f1a8911ca8cca9236593ec77f",
+      "provenance": "Local release adjudicator binary; the fixture commits a small canned text file (bytes 'fake-adjudicate\\n') standing in for target/release/adjudicate. The anchored preregistration records the real adjudicator binary digest in the same document field."
+    }
+  ],
+  "hashed_committed_inputs": [
+    {
+      "path": "research/axis-a/reserve-shape-witnesses.json",
+      "sha256": "c36143af32a6d68981954e7260d5c0c7e8c7d84de8752f9efdcb86d2e463ebfe",
+      "document_fields": [
+        "digests.witness_table_sha256"
+      ]
+    },
+    {
+      "path": "research/axis-a/reserve-target-contracts-v4.json",
+      "sha256": "567259e3eeb1e6af86b3c180f239826bb8ecbc2cd609bdd568d768d6f2348a47",
+      "document_fields": [
+        "digests.v4_target_contracts_sha256"
+      ]
+    },
+    {
+      "path": "research/axis-a/sealed-reserve.json",
+      "sha256": "22c81e2e7553d14c56543162ee830eeccbc6b10a7e2d92162aa2010f3e190e29",
+      "document_fields": [
+        "digests.active_reserve_file_sha256_at_preregistration",
+        "reserve.active_file_sha256",
+        "reserve_spend.archive_sha256"
+      ]
+    },
+    {
+      "path": "research/axis-a/sealed-reserve-spent.json",
+      "sha256": "b7b00bb0d98639f63c9e438f71a54dbc38dabd36e4dc6704ea517d8ecdd2e747",
+      "document_fields": [
+        "digests.spent_record_sha256_at_preregistration"
+      ]
+    },
+    {
+      "path": "research/sealed/frozen.json",
+      "sha256": "e648153f057ee08584469c7a0e539459983af58c3eb2dee008086c1dd3539833",
+      "document_fields": [
+        "digests.frozen_json_sha256",
+        "frozen_engine.frozen_json_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve-populations-v4-eligibility.json",
+      "sha256": "e57c3c556cfc55846ff01d0f353abe0498b5f3211f746bdcb871fc15aefa19ed",
+      "document_fields": [
+        "digests.v4_eligibility_sha256",
+        "v4_artifacts.eligibility.sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve-populations-v4.json",
+      "sha256": "33846d4c70ca4b5cb7bb479729e6c135041edf2db772596a4a2f91aa8bff8164",
+      "document_fields": [
+        "digests.v4_registry_sha256",
+        "v4_artifacts.registry.sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve-populations-v4-witnesses.json",
+      "sha256": "49312af13c84ae8eba4200ad3b4950ff2104b15ce69027a37414d07fb491d119",
+      "document_fields": [
+        "digests.v4_witness_snapshot_sha256",
+        "v4_artifacts.witness_snapshot.sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/freeze-attestation.json",
+      "sha256": "cbf2b031a9a5f1a82d894311b835ebfbdedfef77cd29b286fd40348d1fa83dd6",
+      "document_fields": [
+        "digests.freeze_attestation_sha256",
+        "freeze_identity.attestation.sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/guard-manifest.json",
+      "sha256": "dd4ce052481dd91a68c0f46c20ff71c0a0857c6b856a30f023cc335f38175b03",
+      "document_fields": [
+        "digests.guard_manifest_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/harness-manifest-jail.json",
+      "sha256": "16963cafe2363c5e61884b46b81474f2e931937eb599a878c1e911cc9fe0a328",
+      "document_fields": [
+        "digests.harness_manifest_jail_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/harness-manifest.json",
+      "sha256": "6a8f0cf3ffaefdc2a4a9ff8166e38d0aa4e1871d742137072ea45633f4bf2cb4",
+      "document_fields": [
+        "digests.harness_manifest_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/preregistration-source-digests.json",
+      "sha256": "7a80fb93c6ec4417db4a8c4e27e9ef75e2edc5506f850608910c0ba2649a2029",
+      "document_fields": [],
+      "role": "loaded historical source-digest manifest; later live source edits cannot move the document; it is not itself emitted as a document digest"
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/queries/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.txt",
+      "sha256": "d3fe55e02cca77f2883440c6a8f77714061df4e24f65896b3817bcd68d1f73d5",
+      "document_fields": [
+        "digests.query_file_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/attempt2/targets.json",
+      "sha256": "6f1e6f6e4d022ed444eb22887af92b151d43fdf578aca0ea1dbcd6b63faccba9",
+      "document_fields": [
+        "digests.targets_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/frozen.json",
+      "sha256": "4b97825bcb2a2e80db1e93c7382527a4494a43bfc735d9ffb7b0cfe0694ab678",
+      "document_fields": [],
+      "role": "old attempt-1 freeze; read and compared only to refuse if frozen.json is still the old attempt-1 freeze"
+    },
+    {
+      "path": "research/sealed/reserve3/preregistration.json",
+      "sha256": "6f68fa637f9878bbbbcb61b0cb02196a29ec930c6b324f03685d36c6cbf464f8",
+      "document_fields": [
+        "digests.attempt1_preregistration_sha256",
+        "record_rule.attempt1_preregistration_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/preregistration.json.ots",
+      "sha256": "b4acde9d8273deb092fb54c510d86abe16df2f06d3334fa8f2aebcf7201cf036",
+      "document_fields": [
+        "digests.attempt1_preregistration_ots_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/queries.json",
+      "sha256": "8b7e1dda7c8eb86fe699fed84c975651976f37afee172d43452bd30c9a2b1f2d",
+      "document_fields": [
+        "digests.queries_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/run-result.json",
+      "sha256": "31299e0af2f92deea71c2e2b8bd2565ca68ad6a8002c3df421886a805d1c861d",
+      "document_fields": [
+        "digests.attempt1_run_result_sha256",
+        "record_rule.attempt1_run_result_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/void-attempt1.json",
+      "sha256": "abcf4c94a3c28f4de6fa45b6063a5041cb6f4be524950a1cc954e331ae84ec1b",
+      "document_fields": [
+        "digests.void_record_sha256",
+        "void_record.sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/reserve3/void-attempt1.json.ots",
+      "sha256": "469ec344478173f0ecd9e26b0fa48f320832e9125086fb329eca55ca896410eb",
+      "document_fields": [
+        "digests.void_record_ots_sha256",
+        "void_record.ots_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/sealed-clean/allowlist.json",
+      "sha256": "8109a809b0cb18c00da267084f47fdf025ee99242f055e264df91819145de4ab",
+      "document_fields": [
+        "sealed_clean_image.allowlist_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/sealed-clean/manifest.arm.json",
+      "sha256": "6a11b3ea68b2367914fa0ec31d31fb40474dfd0392ddde38fceed1d0701cc56e",
+      "document_fields": [
+        "sealed_clean_image.manifest_sha256"
+      ]
+    },
+    {
+      "path": "research/sealed/sealed-clean/meta.arm.ml",
+      "sha256": "93357596d377e8bd7eadef12fe7a0135aa92b94d456a634d7f554642fc4152d7",
+      "document_fields": [
+        "sealed_clean_image.meta_sha256"
+      ]
+    }
+  ],
+  "recorded_source_inputs": [
+    {
+      "manifest_key": "cold_loader_source",
+      "path": "tools/sealed_clean_cold_main.ml",
+      "sha256": "447969e2a0ad870c678729194f858ccbd3652b181f544fa7685c8c702d20d2dc",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/tools/sealed_clean_cold_main.ml",
+      "document_field": "sealed_clean_image.cold_loader_source",
+      "hashed_live": false
+    },
+    {
+      "manifest_key": "capture_driver",
+      "path": "tools/sealed_clean_capture.py",
+      "sha256": "f93726291691021d0522f647291bf832f6d7f37c9c4241fae6575fe443939aff",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/tool_payloads/sealed_clean_capture.py.dat",
+      "document_field": "sealed_clean_image.capture_driver",
+      "hashed_live": false
+    },
+    {
+      "manifest_key": "verdict_producer",
+      "path": "tools/w1_hol_capture.ml",
+      "sha256": "0844cba27688038947dcf78bc6bd148b2641220f3e95a97865c51d20fe0bd6f1",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/tools/w1_hol_capture.ml",
+      "document_field": "sealed_clean_image.verdict_producer",
+      "hashed_live": false
+    },
+    {
+      "manifest_key": "library_trust_guard",
+      "path": "tools/library_trust_guard.py",
+      "sha256": "8bd6e8c990236b9efb099ecec703dfe793959c4a4df0e4d9dc6d5dfa79545230",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/tool_payloads/library_trust_guard.py.dat",
+      "document_field": "sealed_clean_image.library_trust_guard",
+      "hashed_live": false
+    },
+    {
+      "manifest_key": "jail_wrapper",
+      "path": "tools/sealed_jail.sh",
+      "sha256": "0aba10c58954b19b0f340245c7242ac460c9399e595c84a82f5411be73b022d5",
+      "fixture_path": "tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root/tools/sealed_jail.sh",
+      "document_field": "sealed_clean_image.jail_wrapper",
+      "hashed_live": false
+    }
+  ],
+  "unhashed_bench_references": {
+    "note": "These .bench path strings appear only in generated documentation/command fields of the preregistration document. They are not opened, hashed, or read by the builder. The only .bench path the builder hashes is .bench/problems.json, recorded under hashed_live_inputs and emitted as digests.problems_sha256. The target object path is a statement/command string from targets.json; the builder records targets.json's object_sha256 field and does not hash the live object.",
+    "total_occurrences_in_expected_document": 13,
+    "references": [
+      {
+        "location": "exact_commands.preflight",
+        "fragment": ".bench/t1111185/sessions.jsonl",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.emission",
+        "fragment": ".bench/t1111185/sessions.jsonl",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.emission",
+        "fragment": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.emission",
+        "fragment": ".bench/t1111185/emission/answer.txt",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.emission",
+        "fragment": ".bench/t1111185/emission",
+        "count": 2,
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.cold_capture",
+        "fragment": ".bench/t1111185/sessions.jsonl",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.cold_capture",
+        "fragment": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.cold_capture",
+        "fragment": ".bench/t1111185/emission/answer.txt",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.cold_capture",
+        "fragment": ".bench/sealed-clean/arm/image",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "exact_commands.cold_capture",
+        "fragment": ".bench/t1111185/cold",
+        "kind": "command-string",
+        "hashed": false
+      },
+      {
+        "location": "sealed_clean_image.image_dir",
+        "fragment": ".bench/sealed-clean/arm/image",
+        "kind": "documentation-path",
+        "hashed": false
+      },
+      {
+        "location": "targets[0].object",
+        "fragment": ".bench/s2n-bignum/arm/p384/bignum_tomont_p384.o",
+        "kind": "statement-target-path",
+        "hashed": false
+      }
+    ]
+  }
+}

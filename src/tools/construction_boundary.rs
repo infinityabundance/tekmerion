@@ -599,6 +599,7 @@ pub fn validate_declaration(doc: &Json) -> Result<BoundarySummary, BoundaryError
         let log = require_object(log_value, &log_pointer)?;
         let log_id = require_nonempty_string(log, &log_pointer, "log_id")?;
         let origin = require_nonempty_string(log, &log_pointer, "origin")?;
+        let origin_kind = require_nonempty_string(log, &log_pointer, "origin_kind")?;
         let conjecture = require_nonempty_string(log, &log_pointer, "conjecture")?;
         let induction_base = require_nonempty_string(log, &log_pointer, "induction_base")?;
         let induction_step = require_nonempty_string(log, &log_pointer, "induction_step")?;
@@ -608,6 +609,7 @@ pub fn validate_declaration(doc: &Json) -> Result<BoundarySummary, BoundaryError
         let _ = (
             log_id,
             origin,
+            origin_kind,
             induction_base,
             induction_step,
             conjecture,
@@ -1028,7 +1030,11 @@ pub fn default_declaration() -> Json {
                 ("log_id", str_json("discovery-0001-weighted-carry-telescope")),
                 (
                     "origin",
-                    str_json("anti-unification of committed width-2..9 weighted-carry certificates followed by generic induction"),
+                    str_json("generalised from constructed width-2..9 weighted-carry fixture certificates (base 10, coefficients 1 and 3) followed by generic induction; constructed examples, not discovered real branch rows"),
+                ),
+                (
+                    "origin_kind",
+                    str_json("generalised_from_constructed_examples"),
                 ),
                 (
                     "source_certificates",
@@ -1069,15 +1075,19 @@ pub fn default_declaration() -> Json {
                 (
                     "evidence_receipt",
                     str_json(
-                        "research/receipts/t11_127_proof_tree_boundary_exploration_corpus_search.md",
+                        "research/receipts/t11_136_12_theory_exploration_real_rows.md",
                     ),
                 ),
                 ("human_proof_leakage", Json::Bool(false)),
                 (
+                    "kernel_theorem_status",
+                    str_json("not a HOL Light kernel theorem; HOL replay of the induction schema is the open blocker for kernel-theorem status"),
+                ),
+                (
                     "construction_steps",
                     Json::array([
                         Json::object([
-                            ("step", str_json("anti-unify the committed concrete certificates into a shared row and target shape")),
+                            ("step", str_json("anti-unify the 16 constructed fixture certificate shapes into a shared row and target shape")),
                             ("primitive", str_json("anti_unification")),
                         ]),
                         Json::object([
@@ -1089,7 +1099,7 @@ pub fn default_declaration() -> Json {
                             ("primitive", str_json("induction_schema")),
                         ]),
                         Json::object([
-                            ("step", str_json("re-check every concrete width-2..9 instantiation with exact arithmetic")),
+                            ("step", str_json("re-check every concrete width-2..9 constructed instantiation with exact arithmetic")),
                             ("primitive", str_json("exact_arithmetic")),
                         ]),
                     ]),
@@ -1134,7 +1144,7 @@ pub fn default_declaration() -> Json {
             "forward_montgomery_telescoping_advice",
             "hand_written_telescoping_advice",
             "telescoping advice that encoded a particular carry-chain proof was disallowed human-supplied knowledge, not a written-once general algorithm; the chain-specific advice is no longer present in the bridge",
-            "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope discovery log discovery-0001-weighted-carry-telescope; this boundary task did not edit the bridge",
+            "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope construction log discovery-0001-weighted-carry-telescope (generalised from constructed examples); this boundary task did not edit the bridge",
             "resolved: the current tools/bridge_fwd_mont.ml source no longer contains the chain-specific telescoping tokens",
         ),
     ];

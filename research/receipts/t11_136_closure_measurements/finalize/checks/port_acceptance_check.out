@@ -1,0 +1,3 @@
+$ target/debug/port_acceptance --root . --check
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+RC=0

@@ -1,0 +1,3 @@
+$ target/debug/port_parity --root . --check
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+RC=0

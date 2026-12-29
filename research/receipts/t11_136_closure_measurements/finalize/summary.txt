@@ -1,0 +1,161 @@
+# T11.136 closure finalize — summary
+
+Repository: /mnt/1tb_kingston/Tekmerion
+Branch: staging (working tree only; NO commit/push)
+HEAD: ebd3a22360f5d8694f31e3bae83ffee69bd02ecb
+
+## Anchors (01_anchors.txt, anchors_after.txt)
+frozen.json 535daf1bf1ef065d1386225064e8be4362a97637a425f7fc5b00140abc165d68 (unchanged)
+bridge.ml d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e
+bridge_cmul.ml c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27
+bridge_fwd_mont.ml 57bbddf2214d4e4ce66269ed7546ad66f18a2d6cd6cab46c77e757c47287d1e2
+target/release/emit 8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75
+target/release/emit_x86 bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f
+freeze_sealed_engine --verify: verify=ok
+frozen_artifact verify: verify=ok artifacts=2 store=research/sealed/artifacts
+
+## Binary rebuild (04a_build_bins.out)
+cargo build --offline -j1 --bins under tools/cap_rss.sh --timeout 1800 --policy reserve 16G
+free -g before (04_free_before_build.txt): available 35 GiB
+BUILD_RC=0
+mem_policy: policy=reserve ... available_gib=35.272 ... verdict=allow reason=ok blockers=none
+cap_rss.sh: ... rss_cap=16G rc=0 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=10262568960 ...
+cap.sh: group=4038867 rc=0 sampled_group_peak_rss_kb=8869772 max_process_vmhwm_kb=9112812 elapsed_s=137.662 rlimit_as=disabled
+
+## Native chain (02_chain.log; markers for initial run, RERUN AFTER ORCHESTRATOR LINT FIX, RERUN AFTER ARCHIVE-AWARE DOCTRINE LAWS FIX)
+All 32 commands per run RC=0.
+Final state digests:
+- marginal-cost.json 41d6baa7798f098d9ccdfc43924d89dfcb29cd005514c36113f9db3466a733e6 (528972 B)
+- lifecycle-perf-receipt.json f042b9506613e44d24d1cbae9a1e8926fc6578515f77783e87a3f786faaefa09 (83624 B)
+- performance-ambitions.json fa270a01c7560583d47b199158641664e30fdb3b14a0251141695bfba7bcf27d (98738 B)
+- mathematical-memory-ledger.json 174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c (7932725 B)
+- doctrine-laws-todo-baseline.json 77d7abafb64a19fdcb3bde57210002c64acadfbcbe49c640686361d0116b3c53 (1513 B)
+- ports: files=322 ported=29 byte_identical=58; todo_index total=3689 open=2048 active=93; coverage 898/286/612; L_math=3.530864
+- xcii708/713 reports regenerated; final coverage_frontier/metamorphic/math passes RC=0.
+
+## Fixture refresh (native; fixture_refresh --check OK entries=12)
+Refreshed after T11.136 source/doc changes:
+- tests/fixtures/t11_131_2b/generation_ed.csv and tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+  sha256 5938349f8055f1c20acfa2d258393e306af54d834f94f988be86726fdd3d7c4a (709204 B),
+  current emitter source identity af8536377f96f32e8e6cef5c45aa2b5d92983e71504c8aaaf5bb70dae079f6f0 (480 rows)
+- tests/fixtures/t11_131_3/memory_ledger/{ledger.expected.json afab9433..., ledger.expected.md cf39d66f...,
+  build.stdout ee9f527b..., validate.stdout 642f4742..., check.stdout fa493020..., adjudicate.stdout 75a8344a...}
+  mirrored 5 manifest files to tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/
+- tests/fixtures/t11_131_3/performance_ambitions_report/{out.json fa270a01..., out.md eaf8cfa1...}
+  mirrored to refresh sources
+- tests/fixtures/t11_131_3/lifecycle_perf_receipt/{out.json f042b950..., out.md 08454588...}
+- research/fixture-refresh-manifest.json 8e49d8d702f10b02d6af43616fef5c9abb39ee41ea854f6356c9cd26aee883bb
+  (20397 B; 12 entries; citation 246e1c006ed785c844abd6b7935b4fbef1a7ac67 preserved)
+- fixture_refresh --root . --apply: applied entries=12 updated=0 unchanged=12
+- fixture_refresh --root . --check: fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+
+## Targeted tests (03_targeted.out + 03_targeted_cont.out; all RC=0, 0 failed)
+receipt_lint bin (., research/receipts) RC=0; cargo targets:
+receipt_lint 11/0; t11_134_receipt_lint 2/0; t11_120_math_dependency_metrics 2/0; t11_128_doctrine_laws 4/0;
+t11_131_2b_evidence_dimensions 12/0; t11_131_3_measurement_tools 13/0; t11_131_5_governance_tools 10/0;
+t11_131_6f_template_provenance_sealed_reports 5/0; t11_131_7c 9/0; t11_131_7d 10/0; t11_131_7h 11/0;
+t11_131_8a 104/0; t11_131_8c 135/0; t11_131_8d 195/0; t11_131_8e 249/0; t11_131_8f 236/0; t11_131_8g 133/0;
+t11_131_9_port_parity 2/0; t11_132_4_port_acceptance 2/0; t11_120_dev_row_freeze_census 5/0;
+t11_121_122_semantics_targets_plan 5/0; t11_136_4_ots_snapshots 2/0; t11_136_7_fixture_refresh 4/0;
+t11_136_14_decision_0036_audit 3/0; t11_131_6a_corpus_sealed_tools 22/0; t11_127_theory_exploration 6/0;
+t11_127_progress_search 3/0; t11_127_construction_boundary 5/0; tools_freeze 18/0; xcii228_sealed_freeze 5/0;
+tools_emit 18/0 (first attempt refused by PSI gate rc=3, retried and passed); tools_receipt 10/0;
+tools_arith_derive 186/0; answer_elaboration 3/0; state_transition 6/0; t11_118_20_cross_family_transfer 5/0;
+t11_118_18_entrypoint_reachability 4/0; xcii263_generic_strict 9/0.
+t11_128 doctrine-laws --root . --check: OK laws=6 capabilities=7 checklist_entries=19 todo_items=93 grandfathered=93 new_declared=0 problems=0 (RC=0).
+
+## Full suite (04_full_suite.out; 566561 B)
+Command: tools/cap_rss.sh --timeout 3600 --policy reserve 16G -- env -u TEKMERION_CAP_CGROUP_ONLY -u TEKMERION_CAP_CGROUP_REPO -u TEKMERION_CAP_CGROUP_OWNER_PID CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1 cargo test --offline -j1 --no-fail-fast
+free -g before (04_free_before.txt): available 46 GiB; at launch (04_full_suite.out header): available 105 GiB
+targets_with_summary=577 passed=4775 failed=0 ignored=9; failures blocks=0; FULL_RC=0
+mem_policy: policy=reserve ... available_gib=105.442 ... psi_state=ok ... verdict=allow reason=ok blockers=none
+cap_rss.sh: cgroup=/user.slice/user-1000.slice/user@1000.service/app.slice/run-p165469-i12725818.scope rss_cap_bytes=17179869184 rss_cap=16G rc=0 memory.max=17179869184 memory.swap.max=0 memory.peak_bytes=1522397184 memory.peak_kb=1486716 memory.events.max=0 memory.events.oom=0 memory.events.oom_kill=0 memory.events.oom_group_kill=0 rss_log=none rss_samples=0 rss_sampler_rc=na decision=none rlimit_as=unlimited
+cap.sh: group=165444 rc=0 sampled_group_peak_rss_kb=1425412 max_process_vmhwm_kb=1445708 elapsed_s=1141.952 rlimit_as=disabled
+
+## Final checks (checks/*.out; all RC=0)
+receipt_lint .: 0 offender(s), 2 corrected receipt(s)
+receipt_lint research/receipts: 0 offender(s), 49 corrected receipt(s)
+todo_lint: OK TODO.md=87746 bytes limit=100000 ...
+todo_index --check: OK
+schema_conformance --json: RC=0, errors=[] (additive_changes=7, breaking_changes=0)
+fixture_refresh --check: OK entries=12
+math_dependency_metrics --check: OK L_math=3.530864
+coverage_frontier_metamorphic --check: OK development_identical=True protected_changed=True privacy=True
+t11_127 construction-boundary --check: OK primitives=11 frozen=11 discovered_capabilities=1 recorded_violations=2
+decision_0036_audit --check --git-check: OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15
+t11_128 doctrine-laws --check: OK laws=6 capabilities=7 checklist_entries=19 todo_items=93 grandfathered=93 new_declared=0 problems=0
+ots_status --check: OK anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14
+oracle_parity --verify-freeze --root .: ORACLE_PARITY_FREEZE_OK manifest_sha256=791e53d6... oracles=29 bytes=1687612
+port_inventory --check: PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794
+port_acceptance --check: PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0
+port_parity --check: PORT_PARITY_CHECK_OK rows=322 byte_identical=58
+research_dashboard --check: OK accepted=286/898 unsupported=612
+semantic_coverage_metrics --check: OK accepted=286 strict_self_contained=253
+experiment_xcii708_report --check: report: OK
+experiment_xcii713_report --check: check=ok demo_sha256=736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44
+
+## git status --short summary (68 entries: 54 tracked modified, 14 untracked)
+Tracked modified includes chain outputs (axis-a reports, DASHBOARD/dashboard, doctrine-laws baseline,
+experiments, parity/port matrices, todo-index), fixture refreshes (generation_ed, memory_ledger,
+performance_ambitions_report, lifecycle_perf_receipt, refresh_sources mirrors), manifest, and
+pre-existing T11.136 source/test/doc edits (src/tools/{construction_boundary,dev_row_freeze_census,
+progress_search,theory_exploration,doctrine_laws}.rs, tests/*, schemas/*, TODO/README/CHANGELOG).
+Untracked: the two pre-existing untracked files (not read/modified), decision 0055, closure receipt and
+its measurements/finalize dir, T11.136 receipts/measurements, todo-archive/T11.136.md,
+research/dev-corpus/mont/hand-guided-rows.json, pinned-inputs.json.
+Full tracked list with sha256+size: changed_files_sha256.txt (54).
+
+## Size scan
+Only pre-existing untracked oversized files and historical evidence blobs exceed 8,388,608 B:
+  212184400 Tekmerion 898 proof compiler roadmap.md (pre-existing; exempt)
+  136705944 research/evidence/x86.bignum_madd/historical/adjudicate-54a47815 (historical)
+  23464815  research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out (pre-existing; exempt)
+  14837688  research/evidence/x86.bignum_madd/historical/adjudicate-54a47815.xz (historical)
+No file written/modified in this finalize exceeds 8,388,608 B.
+Largest finalize file: 04_full_suite.out (566561 B).
+
+## Notes / limits
+- All heavy commands used the sanctioned reserve policy because available memory was below the 48 GiB
+  legacy preflight at those times (16G cap, cgroup v2 memory.max, swap.max=0, PSI gate, reserve 8G).
+  No CAP_GUARD_OVERRIDE and no reduced cap.
+- One tools_emit targeted run was refused by the PSI gate (rc=3, reason=psi_full_high) and was retried
+  after pressure subsided; it then passed 18/0.
+- experiment_xcii708_report/experiment_xcii713_report do not accept --root; invoked with --check only.
+- No commit or push performed.
+
+## FINAL RECONCILE AFTER CLOSURE RECEIPT UPDATE (latest, supersedes prior full-suite/check captures)
+Trigger: orchestrator updated research/receipts/t11_136_closure.md only
+(now sha256 be5d6ce5c899f0721a9f7807f39386fdf1bd0090a6220691aa4580e95f8d3bd2, 16972 bytes).
+
+- Native chain rerun (02_chain.log, marker FINAL RECONCILE AFTER CLOSURE RECEIPT UPDATE): all 32 commands RC=0;
+  marginal_cost, coverage_frontier*, lifecycle_perf_receipt, memory_ledger build/validate/check/adjudicate
+  (sha256=174237f85d5e99c52a8a27929be087ee7c6e88a68e77888dad1e70f1f3230e2c), ports, xcii708/713 all regenerated.
+- All 12 manifest fixture targets rechecked against native output: none stale; `fixture_refresh --apply`
+  applied entries=12 updated=0 unchanged=12; `--check` OK entries=12.
+  Manifest reason hash references refreshed to current doc/receipt hashes (README 7e2ab8ae..., CHANGELOG f9e6bbea...,
+  decision 0055 e80a479c..., closure receipt be5d6ce5...); manifest sha256
+  6de176be8feab99a242b18ae9d06353654d8faadfca92bb2d29abb000f736d03 (20397 B, 12 entries, citation intact).
+- Targeted tests (03_targeted_final.out): receipt_lint binaries RC=0; all 38 cargo targets RC=0, 0 failed,
+  including t11_128_doctrine_laws 4/0, t11_131_6a_corpus_sealed_tools 22/0, tools_emit 18/0.
+- Full no-fail-fast suite (05_full_suite_final.out, 565342 B) via
+  tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline -j1 --no-fail-fast:
+  free -g before (05_free_before.txt): available 100 GiB; preflight line:
+  cap.sh: preflight memory available_gb=100 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+  targets_with_summary=577 passed=4775 failed=0 ignored=9; failures blocks=0; FULL_RC=0
+  cap.sh: group=467596 rc=0 sampled_group_peak_rss_kb=1447944 max_process_vmhwm_kb=1464472 elapsed_s=1142.061
+- Final checks (checks/*.out overwritten, all RC=0):
+  receipt_lint . (0 offenders), receipt_lint research/receipts (0 offenders), todo_lint OK (TODO.md=87746 bytes),
+  todo_index --check OK, schema_conformance errors=[], fixture_refresh --check OK entries=12,
+  math_dependency_metrics --check OK L_math=3.530864, coverage_frontier_metamorphic --check OK,
+  construction_boundary --check OK primitives=11 frozen=11 discovered_capabilities=1 recorded_violations=2,
+  decision_0036_audit --check --git-check OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15,
+  doctrine_laws --check OK laws=6 capabilities=7 checklist_entries=19 todo_items=93 grandfathered=93 new_declared=0 problems=0,
+  ots_status --check OK anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14,
+  oracle_parity --verify-freeze ORACLE_PARITY_FREEZE_OK manifest_sha256=791e53d6... oracles=29,
+  port_inventory/acceptance/parity OK (322 files, ported=29, byte_identical=58),
+  research_dashboard --check OK accepted=286/898 unsupported=612,
+  semantic_coverage_metrics --check OK accepted=286 strict_self_contained=253,
+  experiment_xcii708_report --check report: OK, experiment_xcii713_report --check check=ok demo_sha256=736d355a...
+- Anchors after (anchors_after.txt) unchanged: frozen.json 535daf1b..., verify=ok, artifacts=2.
+- git status --short: 68 entries (54 tracked modified, 14 untracked); size scan unchanged
+  (only pre-existing untracked/historical oversized files; no written/modified file > 8388608 B).

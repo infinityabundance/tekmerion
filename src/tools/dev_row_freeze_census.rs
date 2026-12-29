@@ -49,6 +49,15 @@ fn rel(root: &Path, path: &Path) -> String {
 }
 
 #[derive(Debug, Clone)]
+pub struct HandGuidedMark {
+    pub task: String,
+    pub reason: String,
+    pub source: String,
+    pub expected_emitter_refusal: String,
+    pub metadata_rel: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct Row {
     pub task: String,
     pub corpus: String,
@@ -71,7 +80,11 @@ pub struct Row {
     pub construction_record_rel: Option<String>,
     pub construction_record_sha256: Option<String>,
     pub construction_record: Option<PValue>,
+    pub hand_guided: Option<HandGuidedMark>,
 }
+
+pub const HAND_GUIDED_METADATA_FILE: &str = "hand-guided-rows.json";
+pub const HAND_GUIDED_SCHEMA: &str = "tekmerion.dev-row-hand-guided/1";
 
 #[derive(Debug, Clone)]
 pub struct InputDigest {
@@ -252,6 +265,7 @@ fn walk_rows(
                     construction_record_rel: None,
                     construction_record_sha256: None,
                     construction_record: None,
+                    hand_guided: None,
                 });
             } else {
                 for (key, child) in members {
@@ -285,7 +299,79 @@ pub fn collect_rows(root: &Path) -> Result<(Vec<Row>, Vec<InputDigest>), String>
         let doc = json::parse_exact(&bytes)
             .map_err(|error| format!("{manifest_rel}: invalid JSON: {error}"))?;
         let pv = PValue::from_json(&doc);
+        let rows_before = rows.len();
         walk_rows(&pv, corpus, &manifest_rel, "", None, &mut rows)?;
+        let metadata_rel = format!("research/dev-corpus/{corpus}/{HAND_GUIDED_METADATA_FILE}");
+        let metadata_path = root.join(&metadata_rel);
+        if metadata_path.exists() {
+            let bytes = fs::read(&metadata_path)
+                .map_err(|error| format!("missing-input: {metadata_rel}: {error}"))?;
+            inputs.push(InputDigest {
+                path: metadata_rel.clone(),
+                sha256: sha256::hex(&bytes),
+            });
+            let doc = json::parse_exact(&bytes)
+                .map_err(|error| format!("{metadata_rel}: invalid JSON: {error}"))?;
+            let pv = PValue::from_json(&doc);
+            let schema = pv
+                .get_str("schema")
+                .ok_or_else(|| format!("{metadata_rel}: schema is missing"))?;
+            if schema != HAND_GUIDED_SCHEMA {
+                return Err(format!(
+                    "{metadata_rel}: unsupported schema {schema:?} expected {HAND_GUIDED_SCHEMA:?}"
+                ));
+            }
+            let marks = pv
+                .get("rows")
+                .and_then(PValue::as_arr)
+                .ok_or_else(|| format!("{metadata_rel}: rows is not an array"))?;
+            for (index, mark) in marks.iter().enumerate() {
+                let required = |key: &str| -> Result<String, String> {
+                    mark.get_str(key)
+                        .map(str::to_string)
+                        .filter(|s| !s.trim().is_empty())
+                        .ok_or_else(|| {
+                            format!("{metadata_rel}: rows[{index}].{key} is missing or empty")
+                        })
+                };
+                let task = required("task")?;
+                let classification = required("classification")?;
+                let emitter_status = required("emitter_status")?;
+                let reason = required("reason")?;
+                let source = required("source")?;
+                let expected_emitter_refusal = required("expected_emitter_refusal")?;
+                if classification != "hand-guided" {
+                    return Err(format!(
+                        "{metadata_rel}: rows[{index}].classification={classification:?} is unsupported"
+                    ));
+                }
+                if emitter_status != "never_emitted" {
+                    return Err(format!(
+                        "{metadata_rel}: rows[{index}].emitter_status={emitter_status:?} is unsupported"
+                    ));
+                }
+                let Some(row) = rows[rows_before..]
+                    .iter_mut()
+                    .find(|row| row.corpus == corpus && row.task == task)
+                else {
+                    return Err(format!(
+                        "{metadata_rel}: rows[{index}].task {task} is not a committed dev row in {manifest_rel}"
+                    ));
+                };
+                if row.hand_guided.is_some() {
+                    return Err(format!(
+                        "{metadata_rel}: duplicate hand-guided classification for {task}"
+                    ));
+                }
+                row.hand_guided = Some(HandGuidedMark {
+                    task,
+                    reason,
+                    source,
+                    expected_emitter_refusal,
+                    metadata_rel: metadata_rel.clone(),
+                });
+            }
+        }
     }
     for corpus in SEALED_MANIFEST_CORPORA {
         let rel_path = format!("research/dev-corpus/{corpus}/sealed-manifest.json");
@@ -588,10 +674,31 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
                         status = "drifted".to_string();
                         reason = "plan-only-timeout".to_string();
                     } else if output.exit_code != Some(0) {
-                        status = "drifted".to_string();
-                        reason = last_nonempty_line(&stderr);
-                        if reason.is_empty() {
-                            reason = format!("rc={:?}", output.exit_code);
+                        let emitter_reason = last_nonempty_line(&stderr);
+                        let emitter_reason = if emitter_reason.is_empty() {
+                            format!("rc={:?}", output.exit_code)
+                        } else {
+                            emitter_reason
+                        };
+                        if let Some(mark) = &row.hand_guided {
+                            if !mark.expected_emitter_refusal.is_empty()
+                                && emitter_reason.contains(&mark.expected_emitter_refusal)
+                            {
+                                status = "never_emitted".to_string();
+                                reason = format!(
+                                    "hand-guided-never-emitted-by-rust-emitter: {}; emitter-refusal: {}",
+                                    mark.reason, emitter_reason
+                                );
+                            } else {
+                                status = "drifted".to_string();
+                                reason = format!(
+                                    "hand-guided-refusal-signature-mismatch: expected contains={:?} actual={emitter_reason} source={} ({})",
+                                    mark.expected_emitter_refusal, mark.source, mark.metadata_rel
+                                );
+                            }
+                        } else {
+                            status = "drifted".to_string();
+                            reason = emitter_reason;
                         }
                     } else if let Some(fields) = parse_plan_only_fields(&stdout) {
                         let out_value = field(&fields, "out").unwrap_or("");
@@ -802,6 +909,11 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
     } else if status == "drifted" {
         compatible_reasons.push(format!("frozen-emitter-plan-only-drifted: {reason}"));
         "no".to_string()
+    } else if status == "never_emitted" {
+        compatible_reasons.push(format!(
+            "hand-guided-never-emitted-by-rust-emitter: {reason}"
+        ));
+        "no".to_string()
     } else if status == "error" {
         compatible_reasons.push(format!("frozen-emitter-launch-error: {reason}"));
         "no".to_string()
@@ -931,6 +1043,35 @@ fn census_row(root: &Path, row: &Row, emitters: &EmitterInfo, timeout_secs: u64)
             "query_sha256_actual",
             query_actual.map(PValue::Str).unwrap_or(PValue::Null),
         ),
+        ("hand_guided", PValue::Bool(row.hand_guided.is_some())),
+        (
+            "hand_guided_metadata",
+            match &row.hand_guided {
+                Some(mark) => PValue::str(mark.metadata_rel.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "hand_guided_source",
+            match &row.hand_guided {
+                Some(mark) => PValue::str(mark.source.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "hand_guided_reason",
+            match &row.hand_guided {
+                Some(mark) => PValue::str(mark.reason.clone()),
+                None => PValue::Null,
+            },
+        ),
+        (
+            "hand_guided_expected_emitter_refusal",
+            match &row.hand_guided {
+                Some(mark) => PValue::str(mark.expected_emitter_refusal.clone()),
+                None => PValue::Null,
+            },
+        ),
         ("status", PValue::str(status)),
         ("reason", PValue::str(reason)),
         (
@@ -998,9 +1139,11 @@ pub fn build_report(
     let total = row_values.len() as i64;
     let reemitted = count_status("reemitted");
     let drifted = count_status("drifted");
+    let never_emitted = count_status("never_emitted");
     let input_drift = count_status("input-drift");
     let errors = count_status("error");
     let all_reemitted = total > 0 && reemitted == total;
+    let zero_genuine_drift = total > 0 && drifted == 0 && input_drift == 0 && errors == 0;
     let compat_count = |field: &str, wanted: &str| -> i64 {
         row_values
             .iter()
@@ -1044,9 +1187,11 @@ pub fn build_report(
                 ("rows_total", PValue::int(total)),
                 ("reemitted", PValue::int(reemitted)),
                 ("drifted", PValue::int(drifted)),
+                ("never_emitted", PValue::int(never_emitted)),
                 ("input_drift", PValue::int(input_drift)),
                 ("errors", PValue::int(errors)),
                 ("all_rows_reemitted", PValue::Bool(all_reemitted)),
+                ("zero_genuine_drift", PValue::Bool(zero_genuine_drift)),
             ]),
         ),
         (
@@ -1096,6 +1241,7 @@ pub fn build_report(
             ]),
         ),
         ("all_rows_reemitted", PValue::Bool(all_reemitted)),
+        ("zero_genuine_drift", PValue::Bool(zero_genuine_drift)),
         (
             "all_rows_eligible_for_evidence_reuse",
             PValue::Bool(all_eligible),
@@ -1192,8 +1338,9 @@ pub fn run_cli(argv: &[String]) -> i32 {
     let json_text = render_json(&report);
     let counts = report.get("counts").cloned().unwrap_or(PValue::Null);
     let all_reemitted = report.get_bool("all_rows_reemitted") == Some(true);
+    let zero_genuine_drift = report.get_bool("zero_genuine_drift") == Some(true);
     let summary = format!(
-        "rows={} reemitted={} drifted={} input_drift={} errors={} all_rows_reemitted={}",
+        "rows={} reemitted={} drifted={} never_emitted={} input_drift={} errors={} all_rows_reemitted={}",
         counts
             .get("rows_total")
             .map(|v| v.as_i64().unwrap_or(0))
@@ -1204,6 +1351,10 @@ pub fn run_cli(argv: &[String]) -> i32 {
             .unwrap_or(0),
         counts
             .get("drifted")
+            .map(|v| v.as_i64().unwrap_or(0))
+            .unwrap_or(0),
+        counts
+            .get("never_emitted")
             .map(|v| v.as_i64().unwrap_or(0))
             .unwrap_or(0),
         counts
@@ -1218,7 +1369,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
     );
     if as_json {
         print!("{json_text}");
-        return if all_reemitted { 0 } else { 1 };
+        return if zero_genuine_drift { 0 } else { 1 };
     }
     if write {
         let path = if out.is_absolute() {
@@ -1266,7 +1417,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
             );
             return 1;
         }
-        if !all_reemitted {
+        if !zero_genuine_drift {
             println!("dev_row_freeze_census: check=FAILED drift {}", summary);
             return 1;
         }
@@ -1278,7 +1429,7 @@ pub fn run_cli(argv: &[String]) -> i32 {
         return 0;
     }
     println!("dev_row_freeze_census: {}", summary);
-    if all_reemitted {
+    if zero_genuine_drift {
         0
     } else {
         1

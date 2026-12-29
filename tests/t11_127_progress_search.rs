@@ -45,7 +45,7 @@ fn primitives_close_synthetic_tasks_with_guidance_traces() {
     let outcome = ps::run_search(&induction_task, &library, false).expect("induct search");
     assert!(outcome.closed);
     assert!(outcome.steps.iter().any(|step| step.primitive == "induct"));
-    assert_eq!(outcome.discovered_steps, 0);
+    assert_eq!(outcome.generalised_lemma_steps, 0);
 
     let scaled_task = ps::TaskSpec {
         id: "test-scaled".to_string(),
@@ -100,7 +100,7 @@ fn primitives_close_synthetic_tasks_with_guidance_traces() {
     };
     let declared = ps::run_search(&telescope_task, &library, false).expect("declared");
     assert!(declared.closed);
-    assert_eq!(declared.discovered_steps, 0);
+    assert_eq!(declared.generalised_lemma_steps, 0);
     assert_eq!(declared.library_reuses, 0);
     assert!(declared
         .steps
@@ -113,22 +113,26 @@ fn primitives_close_synthetic_tasks_with_guidance_traces() {
 
     let discovered = ps::run_search(&telescope_task, &library, true).expect("discovered");
     assert!(discovered.closed);
-    assert_eq!(discovered.discovered_steps, 1);
+    assert_eq!(discovered.generalised_lemma_steps, 1);
     assert_eq!(discovered.library_reuses, 1);
+    assert!(discovered.steps.iter().any(|step| {
+        step.primitive == "apply_library_lemma"
+            && step.origin == te::ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES
+    }));
     assert!(discovered
         .steps
         .iter()
-        .any(|step| step.primitive == "apply_library_lemma" && step.origin == "discovered"));
-    assert!(discovered.discovered_fraction_percent_x100 > 0);
+        .all(|step| step.origin != "discovered"));
+    assert!(discovered.generalised_lemma_fraction_percent_x100 > 0);
     assert_eq!(
-        discovered.discovered_fraction_percent_x100,
-        (discovered.discovered_steps as i64 * 10_000) / discovered.total_steps as i64
+        discovered.generalised_lemma_fraction_percent_x100,
+        (discovered.generalised_lemma_steps as i64 * 10_000) / discovered.total_steps as i64
     );
     assert!(discovered.certificate_bytes > 0);
 }
 
 #[test]
-fn report_measures_discovered_fraction_reuse_and_unseen_transfer() {
+fn report_measures_generalised_lemma_fraction_reuse_and_unseen_transfer() {
     let report = ps::build_report().expect("report");
     validate_report(&report);
     let second = ps::build_report().expect("report again");
@@ -146,17 +150,30 @@ fn report_measures_discovered_fraction_reuse_and_unseen_transfer() {
     assert_eq!(library.get_u64("lemmas_before_exploration"), Some(0));
     assert_eq!(library.get_u64("lemmas_after_exploration"), Some(1));
     assert_eq!(library.get_u64("growth"), Some(1));
+    assert_eq!(
+        library.get_str("lemma_origin_kind"),
+        Some(te::ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES)
+    );
+    assert_eq!(
+        library.get_str("lemma_origin_label"),
+        Some("generalised from constructed examples")
+    );
     assert_eq!(library.get_bool("reuse_measured"), Some(true));
     assert!(library.get_u64("reuses_in_search").unwrap_or(0) > 0);
 
     let totals = report.get("totals").expect("totals");
     let train_disabled = totals.get("training_library_disabled").unwrap();
     let train_enabled = totals.get("training_library_enabled").unwrap();
-    assert_eq!(train_disabled.get_u64("discovered_steps"), Some(0));
-    assert!(train_enabled.get_u64("discovered_steps").unwrap_or(0) > 0);
+    assert_eq!(train_disabled.get_u64("generalised_lemma_steps"), Some(0));
     assert!(
         train_enabled
-            .get_i64("discovered_fraction_percent_x100")
+            .get_u64("generalised_lemma_steps")
+            .unwrap_or(0)
+            > 0
+    );
+    assert!(
+        train_enabled
+            .get_i64("generalised_lemma_fraction_percent_x100")
             .unwrap_or(0)
             > 0
     );
@@ -186,11 +203,26 @@ fn report_measures_discovered_fraction_reuse_and_unseen_transfer() {
         .get_str("scope")
         .unwrap_or("")
         .contains("sealed closures were not probed"));
+    assert_eq!(transfer.get_u64("real_row_corpus_programs"), Some(17));
+    assert_eq!(transfer.get_u64("real_row_corpus_instances"), Some(5276));
+    assert!(transfer
+        .get_str("real_row_corpus_note")
+        .unwrap_or("")
+        .contains("generalised from constructed"));
 
     let blockers = report.get_array("blockers").expect("blockers");
     assert!(blockers
         .iter()
         .any(|value| value.as_str().unwrap_or("").contains("sealed closures")));
+    assert!(blockers.iter().any(|value| value
+        .as_str()
+        .unwrap_or("")
+        .contains("generalised_from_constructed_examples")));
+    let limitations = report.get_array("limitations").expect("limitations");
+    assert!(limitations.iter().any(|value| value
+        .as_str()
+        .unwrap_or("")
+        .contains("constructed examples")));
 
     let scenarios = report.get_array("scenarios").expect("scenarios");
     assert!(!scenarios.is_empty());
@@ -212,11 +244,15 @@ fn report_measures_discovered_fraction_reuse_and_unseen_transfer() {
                 assert_eq!(primitive, "apply_library_lemma");
                 assert!(library_enabled);
             }
+            if origin == te::ORIGIN_GENERALISED_FROM_CONSTRUCTED_EXAMPLES {
+                assert_eq!(primitive, "apply_library_lemma");
+                assert!(library_enabled);
+            }
             assert!(step.get("guidance_before").is_some());
             assert!(step.get("guidance_after").is_some());
         }
         if !library_enabled {
-            assert_eq!(scenario.get_u64("discovered_steps"), Some(0));
+            assert_eq!(scenario.get_u64("generalised_lemma_steps"), Some(0));
             assert_eq!(scenario.get_u64("library_reuses"), Some(0));
         }
         for subgoal in scenario.get_array("subgoals").unwrap_or(&[]) {

@@ -1,0 +1,3 @@
+$ target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=286/898, unsupported=612; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+RC=0

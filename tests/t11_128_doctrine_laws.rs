@@ -53,6 +53,19 @@ impl TempRoot {
             fs::copy(&source, &destination)
                 .unwrap_or_else(|error| panic!("copy {}: {error}", source.display()));
         }
+        // Archived completed items remain valid checklist references.
+        let archive = root.join("research/todo-archive");
+        let archive_dest = path.join("research/todo-archive");
+        fs::create_dir_all(&archive_dest).expect("archive dir");
+        for entry in fs::read_dir(&archive).expect("read archive") {
+            let entry = entry.expect("archive entry");
+            let src = entry.path();
+            if src.extension().and_then(|ext| ext.to_str()) == Some("md") {
+                let name = entry.file_name();
+                fs::copy(&src, archive_dest.join(name))
+                    .unwrap_or_else(|error| panic!("copy {}: {error}", src.display()));
+            }
+        }
         TempRoot { path }
     }
 
@@ -333,6 +346,55 @@ fn checklist_and_baseline_fail_closed_on_missing_or_undeclared_entries() {
     assert!(!summary.ok);
     assert!(
         has_problem(&summary, "not present in TODO.md"),
+        "{:?}",
+        summary.problems
+    );
+
+    // A checklist todo_id archived after completion stays valid, while an
+    // archived entry with an undeclared objective is still refused.
+    let root = TempRoot::new("entry-archived-todo");
+    root.write(
+        "research/todo-archive/T11.900.md",
+        "# TODO archive — T11.900\n\n- [x] **T11.900.1 (P0) Completed item.** Done.\n  - **Archive-record:** status=done; source-section=T11.900; receipt/evidence=none\n",
+    );
+    mutate_checklist(&root.path, |doc| {
+        if let Some(entries) = doc
+            .as_obj_mut()
+            .and_then(|obj| obj.get_mut("entries"))
+            .and_then(Json::as_array_mut)
+        {
+            let entry = Json::object([
+                ("id", Json::Str("entry-t11-900-1".to_string())),
+                ("todo_id", Json::Str("T11.900.1".to_string())),
+                ("objective", Json::Str("soundness".to_string())),
+                ("tbc_impact", Json::Str("unchanged".to_string())),
+                (
+                    "rationale",
+                    Json::Str("archived declaration control".to_string()),
+                ),
+            ]);
+            entries.push(entry);
+        }
+    });
+    let summary = laws::check(&root.path);
+    assert!(summary.ok, "{:?}", summary.problems);
+    mutate_checklist(&root.path, |doc| {
+        if let Some(entries) = doc
+            .as_obj_mut()
+            .and_then(|obj| obj.get_mut("entries"))
+            .and_then(Json::as_array_mut)
+        {
+            if let Some(last) = entries.last_mut() {
+                if let Some(obj) = last.as_obj_mut() {
+                    obj.remove("objective");
+                }
+            }
+        }
+    });
+    let summary = laws::check(&root.path);
+    assert!(!summary.ok);
+    assert!(
+        has_problem(&summary, "undeclared objective"),
         "{:?}",
         summary.problems
     );

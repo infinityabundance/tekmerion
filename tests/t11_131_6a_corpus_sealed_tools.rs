@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use tekmerion::tools::json;
+use tekmerion::tools::measurement_util::PValue;
 use tekmerion::tools::sha256;
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
@@ -86,6 +88,152 @@ fn fixture_text(rel: &str) -> String {
 fn fixture_bytes(rel: &str) -> Vec<u8> {
     let path = fixtures().join(rel);
     fs::read(&path).unwrap_or_else(|e| panic!("fixture {}: {e}", path.display()))
+}
+
+fn fixture_pv(rel: &str) -> PValue {
+    let bytes = fixture_bytes(rel);
+    let doc = json::parse_exact(&bytes).unwrap_or_else(|e| panic!("fixture JSON {rel}: {e}"));
+    PValue::from_json(&doc)
+}
+
+fn pv_at<'a>(value: &'a PValue, dotted: &str) -> Option<&'a PValue> {
+    let mut current = value;
+    for part in dotted.split('.') {
+        current = current.get(part)?;
+    }
+    Some(current)
+}
+
+fn collect_rel_files(dir: &Path, base: &Path, out: &mut Vec<String>) {
+    for entry in fs::read_dir(dir).unwrap_or_else(|e| panic!("read {}: {e}", dir.display())) {
+        let entry = entry.unwrap();
+        let path = entry.path();
+        if path.is_dir() {
+            collect_rel_files(&path, base, out);
+        } else {
+            let rel = path.strip_prefix(base).unwrap();
+            out.push(rel.to_string_lossy().replace('\\', "/"));
+        }
+    }
+}
+
+fn attempt2_fixture_path(fixture_dir: &Path, fixture_path: &str) -> PathBuf {
+    let (_, suffix) = fixture_path
+        .split_once("attempt2_prereg/")
+        .unwrap_or_else(|| panic!("fixture_path is not under attempt2_prereg: {fixture_path}"));
+    fixture_dir.join(suffix)
+}
+
+fn validate_attempt2_pinned_inputs(
+    fixture_dir: &Path,
+    manifest: &PValue,
+) -> Result<Vec<String>, String> {
+    let mut root_files: Vec<String> = Vec::new();
+    let live = manifest
+        .get("hashed_live_inputs")
+        .and_then(PValue::as_arr)
+        .ok_or_else(|| "manifest lacks hashed_live_inputs".to_string())?;
+    for entry in live {
+        let path = entry.get_str("path").unwrap_or("");
+        let expected = entry.get_str("sha256").unwrap_or("");
+        let fixture_path = entry.get_str("fixture_path").unwrap_or("");
+        if path.is_empty() || expected.len() != 64 || fixture_path.is_empty() {
+            return Err(format!("malformed hashed_live_inputs entry for {path:?}"));
+        }
+        let actual_path = attempt2_fixture_path(fixture_dir, fixture_path);
+        let bytes = fs::read(&actual_path)
+            .map_err(|e| format!("pinned live input {}: {e}", actual_path.display()))?;
+        let actual = sha256::hex(&bytes);
+        if actual != expected {
+            return Err(format!(
+                "pinned live input drift {path}: expected={expected} actual={actual}"
+            ));
+        }
+        root_files.push(path.to_string());
+    }
+    let committed = manifest
+        .get("hashed_committed_inputs")
+        .and_then(PValue::as_arr)
+        .ok_or_else(|| "manifest lacks hashed_committed_inputs".to_string())?;
+    for entry in committed {
+        let path = entry.get_str("path").unwrap_or("");
+        let expected = entry.get_str("sha256").unwrap_or("");
+        if path.is_empty() || expected.len() != 64 {
+            return Err(format!(
+                "malformed hashed_committed_inputs entry for {path:?}"
+            ));
+        }
+        let actual_path = fixture_dir.join("root").join(path);
+        let bytes = fs::read(&actual_path)
+            .map_err(|e| format!("pinned committed input {}: {e}", actual_path.display()))?;
+        let actual = sha256::hex(&bytes);
+        if actual != expected {
+            return Err(format!(
+                "pinned committed input drift {path}: expected={expected} actual={actual}"
+            ));
+        }
+        root_files.push(path.to_string());
+    }
+    let sources = manifest
+        .get("recorded_source_inputs")
+        .and_then(PValue::as_arr)
+        .ok_or_else(|| "manifest lacks recorded_source_inputs".to_string())?;
+    for entry in sources {
+        let path = entry.get_str("path").unwrap_or("");
+        let expected = entry.get_str("sha256").unwrap_or("");
+        let fixture_path = entry.get_str("fixture_path").unwrap_or("");
+        if path.is_empty() || expected.len() != 64 || fixture_path.is_empty() {
+            return Err(format!(
+                "malformed recorded_source_inputs entry for {path:?}"
+            ));
+        }
+        let actual_path = attempt2_fixture_path(fixture_dir, fixture_path);
+        let bytes = fs::read(&actual_path)
+            .map_err(|e| format!("pinned source input {}: {e}", actual_path.display()))?;
+        let actual = sha256::hex(&bytes);
+        if actual != expected {
+            return Err(format!(
+                "pinned source input drift {path}: expected={expected} actual={actual}"
+            ));
+        }
+        if let Some((_, suffix)) = fixture_path.split_once("attempt2_prereg/root/") {
+            root_files.push(suffix.to_string());
+        }
+    }
+    root_files.sort();
+    let mut actual_files = Vec::new();
+    collect_rel_files(
+        &fixture_dir.join("root"),
+        &fixture_dir.join("root"),
+        &mut actual_files,
+    );
+    actual_files.sort();
+    if root_files != actual_files {
+        return Err(format!(
+            "pinned manifest root file set differs from fixture: manifest={root_files:?} fixture={actual_files:?}"
+        ));
+    }
+    Ok(root_files)
+}
+
+fn attempt2_expected_text(fixture_root: &Path) -> String {
+    let raw_expected = fixture_text("sealed/attempt2_prereg/expected.json");
+    let root_marker = "\"harness_repo_root\": \"";
+    let recorded_root_start = raw_expected
+        .find(root_marker)
+        .map(|i| i + root_marker.len())
+        .expect("expected.json has harness_repo_root");
+    let recorded_root_end = recorded_root_start
+        + raw_expected[recorded_root_start..]
+            .find('"')
+            .expect("harness_repo_root value is closed");
+    let recorded_root = &raw_expected[recorded_root_start..recorded_root_end];
+    let recorded_workspace = recorded_root
+        .strip_suffix("/tests/fixtures/t11_131_6a/sealed/attempt2_prereg/root")
+        .expect("recorded harness_repo_root points at the fixture root");
+    raw_expected
+        .replace(recorded_root, &fixture_root.to_string_lossy())
+        .replace(recorded_workspace, &fixture_root.to_string_lossy())
 }
 
 fn assert_bytes_eq(actual: &Path, expected: &Path) {
@@ -844,6 +992,294 @@ fn attempt2_build_preregistration_fixture_parity_and_real_refusal() {
         "{}",
         stderr(&missing_manifest)
     );
+    let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn attempt2_pinned_inputs_manifest_matches_fixture_and_historical_document() {
+    let manifest = fixture_pv("sealed/attempt2_prereg/pinned-inputs.json");
+    assert_eq!(
+        manifest.get_str("schema"),
+        Some("tekmerion.attempt2-prereg-pinned-inputs/v1")
+    );
+    assert_eq!(manifest.get_str("task"), Some("T11.136.6"));
+    assert_eq!(
+        manifest.get("builder").and_then(|b| b.get_str("source")),
+        Some("src/tools/sealed_prereg.rs")
+    );
+    let provenance = manifest.get("provenance").expect("provenance");
+    let expected_bytes = fixture_bytes("sealed/attempt2_prereg/expected.json");
+    assert_eq!(
+        provenance.get_str("expected_sha256"),
+        Some(sha256::hex(&expected_bytes).as_str())
+    );
+    let anchored_path = repo_root().join("research/sealed/reserve3/attempt2/preregistration.json");
+    let anchored_bytes = fs::read(&anchored_path).unwrap();
+    assert_eq!(
+        provenance.get_str("anchored_sha256"),
+        Some(sha256::hex(&anchored_bytes).as_str())
+    );
+    let anchored_ots_path =
+        repo_root().join("research/sealed/reserve3/attempt2/preregistration.json.ots");
+    let anchored_ots_bytes = fs::read(&anchored_ots_path).unwrap();
+    assert_eq!(
+        provenance.get_str("anchored_ots_sha256"),
+        Some(sha256::hex(&anchored_ots_bytes).as_str())
+    );
+    let fixture_dir = fixtures().join("sealed/attempt2_prereg");
+    let files = validate_attempt2_pinned_inputs(&fixture_dir, &manifest)
+        .unwrap_or_else(|e| panic!("pinned inputs manifest mismatch: {e}"));
+    assert_eq!(
+        files.len(),
+        33,
+        "every committed fixture root file is pinned"
+    );
+
+    let expected = fixture_pv("sealed/attempt2_prereg/expected.json");
+    let anchored_doc = PValue::from_json(
+        &json::parse_exact(&anchored_bytes).expect("anchored preregistration JSON"),
+    );
+    let live = manifest
+        .get("hashed_live_inputs")
+        .and_then(PValue::as_arr)
+        .unwrap();
+    for entry in live {
+        let sha = entry.get_str("sha256").unwrap();
+        let fields = entry
+            .get("document_fields")
+            .and_then(PValue::as_arr)
+            .unwrap();
+        for field in fields {
+            let field = field.as_str().unwrap();
+            assert_eq!(
+                pv_at(&expected, field).and_then(PValue::as_str),
+                Some(sha),
+                "expected document field {field} must equal pinned sha of {}",
+                entry.get_str("name").unwrap_or("")
+            );
+        }
+        if let Some(anchored_sha) = entry.get_str("anchored_sha256") {
+            for field in fields {
+                let field = field.as_str().unwrap();
+                assert_eq!(
+                    pv_at(&anchored_doc, field).and_then(PValue::as_str),
+                    Some(anchored_sha),
+                    "anchored document field {field} must equal anchored_sha256"
+                );
+            }
+        }
+    }
+    let committed = manifest
+        .get("hashed_committed_inputs")
+        .and_then(PValue::as_arr)
+        .unwrap();
+    for entry in committed {
+        let sha = entry.get_str("sha256").unwrap();
+        let fields = entry
+            .get("document_fields")
+            .and_then(PValue::as_arr)
+            .unwrap();
+        for field in fields {
+            let field = field.as_str().unwrap();
+            assert_eq!(
+                pv_at(&expected, field).and_then(PValue::as_str),
+                Some(sha),
+                "expected document field {field} must equal pinned sha of {}",
+                entry.get_str("path").unwrap_or("")
+            );
+        }
+    }
+    let source_manifest = fixture_pv(
+        "sealed/attempt2_prereg/root/research/sealed/reserve3/attempt2/preregistration-source-digests.json",
+    );
+    let recorded = manifest
+        .get("recorded_source_inputs")
+        .and_then(PValue::as_arr)
+        .unwrap();
+    for entry in recorded {
+        let key = entry.get_str("manifest_key").unwrap();
+        let sha = entry.get_str("sha256").unwrap();
+        let field = entry.get_str("document_field").unwrap();
+        assert_eq!(
+            source_manifest
+                .get("files")
+                .and_then(|f| f.get(key))
+                .and_then(|v| v.get_str("sha256")),
+            Some(sha),
+            "source digest manifest key {key}"
+        );
+        assert_eq!(
+            pv_at(&expected, &format!("{field}.sha256")).and_then(PValue::as_str),
+            Some(sha),
+            "historical expected document field {field}"
+        );
+    }
+
+    // Explicit .bench audit: only .bench/problems.json is hashed; the other
+    // .bench strings are documentation/command fields in the generated document.
+    let expected_text = String::from_utf8(expected_bytes.clone()).unwrap();
+    let bench_refs = manifest
+        .get("unhashed_bench_references")
+        .expect("unhashed_bench_references");
+    assert_eq!(
+        bench_refs.get_i64("total_occurrences_in_expected_document"),
+        Some(expected_text.matches(".bench").count() as i64)
+    );
+    assert_eq!(expected_text.matches(".bench").count(), 13);
+    let refs = bench_refs
+        .get("references")
+        .and_then(PValue::as_arr)
+        .unwrap();
+    for reference in refs {
+        let location = reference.get_str("location").unwrap();
+        let fragment = reference.get_str("fragment").unwrap();
+        assert_eq!(reference.get_bool("hashed"), Some(false));
+        let found = if location.starts_with("exact_commands.") {
+            pv_at(&expected, location)
+                .and_then(PValue::as_str)
+                .map(|s| s.contains(fragment))
+                .unwrap_or(false)
+        } else if location == "targets[0].object" {
+            expected
+                .get("targets")
+                .and_then(PValue::as_arr)
+                .and_then(|rows| rows.first())
+                .and_then(|row| row.get_str("object"))
+                == Some(fragment)
+        } else {
+            pv_at(&expected, location).and_then(PValue::as_str) == Some(fragment)
+        };
+        assert!(
+            found,
+            "unhashed .bench reference {location} must contain {fragment}"
+        );
+    }
+    let problems_sha = manifest
+        .get("hashed_live_inputs")
+        .and_then(PValue::as_arr)
+        .and_then(|rows| rows.iter().find(|r| r.get_str("name") == Some("problems")))
+        .and_then(|r| r.get_str("sha256"))
+        .unwrap();
+    let recorded_problems = pv_at(&expected, "digests.problems_sha256")
+        .and_then(PValue::as_str)
+        .unwrap();
+    assert_eq!(recorded_problems, problems_sha);
+    assert_ne!(recorded_problems, ".bench/problems.json");
+
+    // The committed fixture still generates the historical expected document
+    // byte-for-byte (after re-rooting the recorded absolute workspace path).
+    let tmp = temp_dir("attempt2-pinned");
+    let fixture_root = tmp.join("root");
+    copy_dir(&fixture_dir.join("root"), &fixture_root);
+    let output = run_bin(
+        env!("CARGO_BIN_EXE_sealed_reserve3_attempt2_build_preregistration"),
+        &["--write"],
+        Some(&fixture_root),
+    );
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let generated = fs::read_to_string(
+        fixture_root.join("research/sealed/reserve3/attempt2/preregistration.json"),
+    )
+    .unwrap();
+    assert_eq!(generated, attempt2_expected_text(&fixture_root));
+    let _ = fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn attempt2_pinned_input_tamper_detected_and_source_edits_do_not_move_expected() {
+    let manifest = fixture_pv("sealed/attempt2_prereg/pinned-inputs.json");
+    let fixture_dir = fixtures().join("sealed/attempt2_prereg");
+    let builder = env!("CARGO_BIN_EXE_sealed_reserve3_attempt2_build_preregistration");
+
+    let cases: [(&str, &str, bool); 6] = [
+        (".bench/problems.json", "tampered problems\n", false),
+        ("target/release/emit", "tampered emit\n", true),
+        ("target/release/emit_x86", "tampered emit_x86\n", true),
+        ("target/release/guard", "tampered guard\n", false),
+        ("target/release/adjudicate", "tampered adjudicate\n", false),
+        (
+            "research/sealed/sealed-clean/meta.arm.ml",
+            "tampered meta\n",
+            false,
+        ),
+    ];
+    for (rel, new_text, expect_refusal) in cases {
+        let tmp = temp_dir("attempt2-tamper");
+        let temp_fixture = tmp.join("attempt2_prereg");
+        copy_dir(&fixture_dir, &temp_fixture);
+        let target = temp_fixture.join("root").join(rel);
+        fs::write(&target, new_text.as_bytes()).unwrap();
+        let drift = validate_attempt2_pinned_inputs(&temp_fixture, &manifest).expect_err(&format!(
+            "tampering {rel} must be detected as pinned-input drift"
+        ));
+        assert!(drift.contains("drift"), "{rel}: {drift}");
+        let root = temp_fixture.join("root");
+        let output = run_bin(builder, &["--write"], Some(&root));
+        if expect_refusal {
+            assert_eq!(output.status.code(), Some(1), "{rel}: {}", stderr(&output));
+            assert!(
+                stderr(&output).contains("disagrees with frozen.json"),
+                "{}",
+                stderr(&output)
+            );
+        } else {
+            assert_eq!(output.status.code(), Some(0), "{rel}: {}", stderr(&output));
+            let generated = fs::read_to_string(
+                root.join("research/sealed/reserve3/attempt2/preregistration.json"),
+            )
+            .unwrap();
+            let expected = attempt2_expected_text(&root);
+            assert_ne!(
+                generated, expected,
+                "tampering {rel} must change the document"
+            );
+            let new_sha = sha256::hex(new_text.as_bytes());
+            assert!(
+                generated.contains(&new_sha),
+                "tampering {rel} must expose new sha {new_sha}"
+            );
+        }
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    // Later edits to source files (both fixture root tools sources and arbitrary
+    // live src/tools paths) must not move the historical expected document; the
+    // builder reads only the recorded historical source-digest manifest.
+    let tmp = temp_dir("attempt2-source");
+    let temp_fixture = tmp.join("attempt2_prereg");
+    copy_dir(&fixture_dir, &temp_fixture);
+    let root = temp_fixture.join("root");
+    for rel in [
+        "tools/sealed_clean_cold_main.ml",
+        "tools/sealed_jail.sh",
+        "tools/w1_hol_capture.ml",
+    ] {
+        fs::write(
+            root.join(rel),
+            b"// later edit must not move the historical preregistration\n",
+        )
+        .unwrap();
+    }
+    fs::create_dir_all(root.join("src/tools")).unwrap();
+    for rel in [
+        "src/tools/library_trust_guard.rs",
+        "src/tools/sealed_clean_capture.rs",
+    ] {
+        fs::write(
+            root.join(rel),
+            b"// later edit must not move the historical preregistration\n",
+        )
+        .unwrap();
+    }
+    let drift = validate_attempt2_pinned_inputs(&temp_fixture, &manifest)
+        .expect_err("source edits must be detected as pinned-source drift");
+    assert!(drift.contains("pinned source input drift"), "{drift}");
+    let output = run_bin(builder, &["--write"], Some(&root));
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let generated =
+        fs::read_to_string(root.join("research/sealed/reserve3/attempt2/preregistration.json"))
+            .unwrap();
+    assert_eq!(generated, attempt2_expected_text(&root));
     let _ = fs::remove_dir_all(&tmp);
 }
 

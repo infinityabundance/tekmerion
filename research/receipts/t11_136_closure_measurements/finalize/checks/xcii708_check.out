@@ -1,0 +1,3 @@
+$ target/debug/experiment_xcii708_report --check
+report: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+RC=0

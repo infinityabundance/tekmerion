@@ -5,7 +5,31 @@ under `research/receipts/`; each line names its receipt and commit, because tota
 are only comparable within a commit (the inlined support library grows, which shifts
 per-answer totals by a constant).
 
-## [Unreleased] - 2026-12-28
+## [Unreleased] - 2026-12-29
+
+T11.136 final review intake closed (2026-12-29; receipts
+`research/receipts/t11_136_closure.md`, `t11_136_completion_audit.md`,
+`t11_136_12_theory_exploration_real_rows.md`, decision 0055): dev-row census
+separates 48/55 re-emitted rows from seven hand-guided `never_emitted` rows
+(`rows=55 reemitted=48 drifted=0 never_emitted=7 input_drift=0 errors=0
+all_rows_reemitted=false`); attempt-2 preregistration pins 33 fixture inputs
+with the historical expected hash `cfe29b83…` unchanged; theory-exploration
+origin labels are honest (`weighted_carry_telescope` now
+`generalised_from_constructed_examples`, discovery-log `origin_kind`,
+`source_provenance`, `kernel_theorem_status`); real-row corpus covers 17
+documented programs/branch states, 5,162 dump rows, 114 elimination
+combinations and 5,276 instances, with the emergent power-of-2^64 weighting
+logged as `discovered` and HOL replay recorded as the open blocker (no kernel
+theorem claimed); residual-directed discovery (DSFB) acronym lint fixed, `fixture_refresh` requires a written reason
+per file, trust-guard audit, `private_corpus_success` rename, resolved
+construction-boundary violations, decision-0036 audit ledger (45 modules),
+cgroup v2 per-child worker limits, spent reserve id excluded, untouched
+`arm.bignum_tomont_p521` rehearsal recorded, and the doctrine-laws checker now
+accepts archived checklist ids while refusing unknown ones. Final capped
+offline
+no-fail-fast suite: 577 targets, 4,775 passed, 0 failed, 9 ignored. No bound
+construction source, release binary, freeze (`535daf1b…`) or
+coverage/admission change (286/898); no protected target access.
 
 T11.139.18 shared certified arithmetic normal forms (2026-12-28; receipt
 `research/receipts/t11_139_shared_normal_forms.md`, decision 0054): new
@@ -489,7 +513,7 @@ held-out p256_alt run (working tree; receipt `research/receipts/t11_138_p384alt_
   no preregistration (refusal), no engine edits afterwards; coverage **279/898**.
 - `src/tools/tomont_memory_diagnosis.rs` patch anchor updated in source for the
   new `solve_residual` shape (not recompiled; 3G build cap fired on the debug
-  library); no sealed access, no commit or push.
+  library); no sealed access and no git write operation was performed.
 
 T11.138/T11.139 mask pairs off by default, refreeze and held-out p384_alt run
 (working tree; receipt `research/receipts/t11_138_pairs_off_validation_and_p384alt.md`):

@@ -59,7 +59,8 @@
       "construction_level": "discovered",
       "discovery_log": {
         "log_id": "discovery-0001-weighted-carry-telescope",
-        "origin": "anti-unification of committed width-2..9 weighted-carry certificates followed by generic induction",
+        "origin": "generalised from constructed width-2..9 weighted-carry fixture certificates (base 10, coefficients 1 and 3) followed by generic induction; constructed examples, not discovered real branch rows",
+        "origin_kind": "generalised_from_constructed_examples",
         "source_certificates": [
           "certificate:weighted_carry_telescope:width=2:base=10:coefficient=3",
           "certificate:weighted_carry_telescope:width=3:base=10:coefficient=3",
@@ -75,13 +76,14 @@
         "induction_base": "width n=1: the single local row c*a0+b0+k0-r0-B*k1 equals the aggregate target with A=a0,D=b0,R=r0",
         "induction_step": "target(n+1) = target(n) + B^n * row(n) in the symbolic (B,c,n) linear algebra; the intermediate terminal carry k_n cancels exactly",
         "checker": "src/tools/theory_exploration.rs::check_generic_induction_conjecture",
-        "evidence_receipt": "research/receipts/t11_127_proof_tree_boundary_exploration_corpus_search.md",
+        "evidence_receipt": "research/receipts/t11_136_12_theory_exploration_real_rows.md",
         "human_proof_leakage": false,
+        "kernel_theorem_status": "not a HOL Light kernel theorem; HOL replay of the induction schema is the open blocker for kernel-theorem status",
         "construction_steps": [
-          {"step": "anti-unify the committed concrete certificates into a shared row and target shape", "primitive": "anti_unification"},
+          {"step": "anti-unify the 16 constructed fixture certificate shapes into a shared row and target shape", "primitive": "anti_unification"},
           {"step": "derive the exact linear-combination certificate for the general shape", "primitive": "exact_linear_algebra"},
           {"step": "close the width-generic statement by base case and step case", "primitive": "induction_schema"},
-          {"step": "re-check every concrete width-2..9 instantiation with exact arithmetic", "primitive": "exact_arithmetic"}
+          {"step": "re-check every concrete width-2..9 constructed instantiation with exact arithmetic", "primitive": "exact_arithmetic"}
         ]
       }
     }
@@ -111,7 +113,7 @@
       "kind": "hand_written_telescoping_advice",
       "status": "resolved",
       "detail": "telescoping advice that encoded a particular carry-chain proof was disallowed human-supplied knowledge, not a written-once general algorithm; the chain-specific advice is no longer present in the bridge",
-      "removal_plan": "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope discovery log discovery-0001-weighted-carry-telescope; this boundary task did not edit the bridge",
+      "removal_plan": "completed by generic root/per-split elimination in commit 40a334d0 (T11.135.1) and the general weighted-carry telescope construction log discovery-0001-weighted-carry-telescope (generalised from constructed examples); this boundary task did not edit the bridge",
       "bridge_tokens": ["FWD_WC_TEL_2", "FWD_WC_TEL_3"],
       "resolution": {
         "summary": "resolved: the current tools/bridge_fwd_mont.ml source no longer contains the chain-specific telescoping tokens",
