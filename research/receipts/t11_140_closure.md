@@ -46,9 +46,12 @@ The refreeze and verification outputs are in
 | T11.140.7 | **Done.** All 41 open T11.121–T11.126 items classified: 15 `superseded_archive` (archived in `research/todo-archive/T11.121.md`–`T11.125.md`), 5 permanent resource-safety invariants retained, 9 scalability items retained with T11.124.13 prioritised first, 12 remaining open with named blockers. | `research/receipts/t11_140_memory_priority_consolidation.md`; decision 0057 |
 
 Open after this closure: **T11.140.4** (P521/P384 CMUL phase-cost instrumentation
-and cause analysis), **T11.140.6** (compositional lifting/refinement/semantic
-coverage integration evidence beyond the signed-product wiring) and
-**T11.140.8** (final publication verification after the closure push).
+and cause analysis) and **T11.140.6** (compositional lifting/refinement/semantic
+coverage integration evidence beyond the signed-product wiring).
+**T11.140.8** published main refs verified after the closure commit: Gitea and
+Bitbucket `efda1cd5165cf6dc052eda9ac79664022c6125cc`, GitHub mirror
+`321f23962247438289a21995efd1ba2d459b7566` and Hugging Face
+`cdf89fcce6091436da3a362983406667cedd3c78`.
 
 ## Refreeze, reconciliation and derived artifacts
 

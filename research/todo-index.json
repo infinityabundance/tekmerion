@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 73,
-    "archive": 1669,
+    "active": 72,
+    "archive": 1670,
     "blocked": 100,
-    "done": 1669,
+    "done": 1670,
     "in_progress": 222,
-    "open": 2028,
+    "open": 2027,
     "open_backlog": 1955,
-    "todo": 1706,
+    "todo": 1705,
     "total": 3697
   },
   "duplicate_ids": [
@@ -14687,17 +14687,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.140",
       "id": "T11.140.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_140_signed_product_recovery.md"
+        "research/receipts/t11_140_closure.md"
       ],
       "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Literature, documentation and publication discipline.** Deeply research the relevant literature (signed/Karatsuba multiplication and GNU MP Toom-Cook precedence; verifiable..."
     },
     {
