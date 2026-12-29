@@ -1,0 +1,62 @@
+T11.140.4 derived phase summary (from stats_<target>.txt; CPU seconds, exclusive unless marked inclusive)
+
+Target totals inside BRIDGE_CMUL_TAC (summary total_seconds):
+p256=11.467 p256_alt=20.791 p384_alt=9.247 p521_alt=679.296
+
+Exclusive phase seconds (rounded from CMR_STATS lines; totals within 0.003 s rounding):
+                            p256    p256_alt  p384_alt  p521_alt
+semantic_lifting            0.047   0.053     0.061     0.099
+certificate_saturation      0.013   0.019     0.014     0.032
+quotient_candidate_other    0.001   0.001     0.001     0.007
+quotient_candidate_quiet    0.003   0.004     0.002     0.008
+branch_local_other          0.159   0.262     0.025     0.232
+endpoint_forcing            0.001   0.002     0.001     0.003
+certificate_replay          0.115   0.190     0.079     0.626
+linear_cert_solve          11.056  20.171     8.987   678.148
+linear_cert_other           0.024   0.037     0.013     0.055
+kernel_reconstruct          0.010   0.009     0.014     0.024
+other_pipeline_close        0.041   0.045     0.051     0.059
+
+Key calls and linear-certificate average cost:
+                            p256    p256_alt  p384_alt  p521_alt
+linear_cert_solve calls     318     394       114       372
+  explicit cert path calls  161     218        77       263
+  <=8-assumption path calls 157     176        37       109
+certificate_replay calls    161     218        77       262
+endpoint_forcing calls      106     149        39       135
+branch_local_branch_for      2       2         2         2
+branch_local_force           4       4         4         4
+kernel_finish_branch         6       6         6         6
+linear seconds/call       0.0348  0.0512    0.0788    1.8230
+linear seconds/cert-call  0.0687  0.0925    0.1167    2.5785
+linear share of total     96.42%  97.02%    97.19%    99.83%
+
+Ratios:
+p521/p384 tactic total = 73.46; call ratio = 3.26; per-call cost ratio = 23.12.
+p521/p256 tactic total = 59.24; call ratio = 1.17; per-call cost ratio = 52.44.
+p521/p256_alt tactic total = 32.67; call ratio = 0.94; per-call cost ratio = 35.61.
+
+Inclusive nesting (seconds):
+                            p256    p256_alt  p384_alt  p521_alt
+pipeline (1 call)          11.467  20.791     9.247   679.295
+close_branch (1 call)      11.433  20.754     9.204   679.246
+quotient_candidate_try     11.354  20.664     9.114   679.084
+quotient_candidate_quiet    1.301   1.530     4.413    14.095
+branch_local_branch_for     9.954  18.995     4.466   659.780
+branch_local_force          8.192  17.112     2.355   641.587
+endpoint_forcing            9.266  18.290     6.720   655.244
+certificate_replay         11.116  20.299     9.049   678.702
+kernel_finish_branch        1.696   1.796     1.904    17.534
+
+Derived nested linear_cert_solve time inside certificate_replay:
+p256: 11.116-0.115=11.001 (99.50% of 11.056)
+p256_alt: 20.299-0.190=20.109 (99.69% of 20.171)
+p384_alt: 9.049-0.079=8.970 (99.81% of 8.987)
+p521_alt: 678.702-0.626=678.076 (99.99% of 678.148)
+
+Capture elapsed and outside-tactic residual (new runs):
+                            p256    p256_alt  p384_alt  p521_alt
+inner cap elapsed_s        68.682  78.390    67.255   757.496
+outer cap elapsed_s        87.892  97.760    86.482   776.593
+inner - tactic total_s     57.215  57.599    58.008    78.200
+outer - inner (compile)    19.210  19.370    19.227    19.097

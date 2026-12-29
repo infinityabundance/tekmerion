@@ -45,9 +45,19 @@ The refreeze and verification outputs are in
 | T11.140.5 | **Done.** Per-item audit confirms T11.139.29 is closed on the current tree (decision 0050 accepted; bridge digests retained); all 40 T11.139 items are archived and none is open. Boundaries retained explicitly: Montgomery width recognition 4..9 not restored; 140 `matches=no` census rows are neither failures nor fresh verification successes. | `research/receipts/t11_140_candidate_and_population_audit.md` §2 |
 | T11.140.7 | **Done.** All 41 open T11.121–T11.126 items classified: 15 `superseded_archive` (archived in `research/todo-archive/T11.121.md`–`T11.125.md`), 5 permanent resource-safety invariants retained, 9 scalability items retained with T11.124.13 prioritised first, 12 remaining open with named blockers. | `research/receipts/t11_140_memory_priority_consolidation.md`; decision 0057 |
 
-Open after this closure: **T11.140.4** (P521/P384 CMUL phase-cost instrumentation
-and cause analysis) and **T11.140.6** (compositional lifting/refinement/semantic
-coverage integration evidence beyond the signed-product wiring).
+Post-closure update: **T11.140.4** is closed by
+`research/receipts/t11_140_4_cmul_phase_costs.md` (measurement-only diagnostic
+on restored bound source; dominant cause is per-call exact linear certificate
+solving inside certificate replay: 678.148 s of 679.296 s tactic CPU for
+p521_alt over 372 calls, per-call 23.12× p384_alt with only a 3.26× call-count
+ratio; semantic lifting, saturation, branch count and kernel reconstruction
+are negligible). **T11.140.6** is closed by
+`research/receipts/t11_140_6_compositional_integration.md` (shared
+representations through existing `arith_derive`/`normal_forms`/
+`relationship_discovery`, typed refinement refusal distinction, prioritised
+capability census from `coverage_frontier`/`semantic_coverage_metrics`/
+`math_dependency_metrics`, targeted tests 34/0 and full suite 581/4,801/0/9).
+All eight T11.140 items are now archived in `research/todo-archive/T11.140.md`.
 **T11.140.8** published main refs verified after the closure commit: Gitea and
 Bitbucket `efda1cd5165cf6dc052eda9ac79664022c6125cc`, GitHub mirror
 `321f23962247438289a21995efd1ba2d459b7566` and Hugging Face

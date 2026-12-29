@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 72,
-    "archive": 1670,
+    "active": 70,
+    "archive": 1672,
     "blocked": 100,
-    "done": 1670,
+    "done": 1672,
     "in_progress": 222,
-    "open": 2027,
+    "open": 2025,
     "open_backlog": 1955,
-    "todo": 1705,
+    "todo": 1703,
     "total": 3697
   },
   "duplicate_ids": [
@@ -14627,17 +14627,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.140",
       "id": "T11.140.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_140_candidate_and_population_audit.md"
+        "research/receipts/t11_140_4_cmul_phase_costs.md"
       ],
       "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Explain the P521/P384 CMUL cost disparity with measured mathematical phases.** Instrument/diagnose `x86.bignum_cmul_p521_alt` (704.9 s) vs `x86.bignum_cmul_p384_alt` (66.0..."
     },
     {
@@ -14657,17 +14657,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.140",
       "id": "T11.140.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
       "receipts": [
-        "research/receipts/t11_140_signed_product_recovery.md"
+        "research/receipts/t11_140_6_compositional_integration.md"
       ],
       "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Consolidate compositional lifting, refinement, monotonicity and semantic coverage for compounding capability.** Connect recovered machine semantics, quotient-error envelope..."
     },
     {

@@ -1,0 +1,29 @@
+T11.140.4 source restoration proof (verbatim command outputs)
+
+$ sha256sum tools/bridge_cmul.ml .bench/t11_140_4/bridge_cmul.orig.ml
+c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27  tools/bridge_cmul.ml
+c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27  .bench/t11_140_4/bridge_cmul.orig.ml
+RC=0
+
+$ git diff --exit-code tools/bridge_cmul.ml
+RC=0
+
+$ git diff --exit-code research/sealed/frozen.json
+RC=0
+
+$ sha256sum research/sealed/frozen.json tools/bridge_cmul.ml target/release/emit_x86
+3be2d50367f5fd26ff5207bd4663db863c91232fe06aeb69d6b42d1ab4866a78  research/sealed/frozen.json
+c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27  tools/bridge_cmul.ml
+bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f  target/release/emit_x86
+
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+RC=0
+
+$ git rev-parse HEAD
+c3b77e7510367dced24e574d628005953c127838
+
+Note: the temporary instrumented copy was archived only as a measurement text file
+instrumented_bridge_cmul.ml.txt (207574 bytes, sha256
+e736df5720a0128a776ba59c0af2724f2b23ee8056bf131151a2432c2a250b31); the tracked
+engine source was restored to the original bytes before any capture ran.

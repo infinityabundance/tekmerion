@@ -152,8 +152,10 @@ with the T11.140 receipts (`t11_140_candidate_and_population_audit.md`,
 `t11_140_closure.md`). T11.140.1, T11.140.2 (audit/stop clause), T11.140.3
 (implementation plus exact blocker), T11.140.5, T11.140.7 and T11.140.8 (publication
 verified: Gitea/Bitbucket `efda1cd5…`, GitHub mirror `321f2396…`, Hugging Face
-`cdf89fcc…`) are archived in `research/todo-archive/T11.140.md`; T11.140.4 (cost phases)
-and T11.140.6 (compositional integration evidence) remain active with recorded status. The live ledger and derived reports were reconciled to 287/898, the
+`cdf89fcc…`) and T11.140.4 (phase-cost measurements and cause analysis, receipt
+`t11_140_4_cmul_phase_costs.md`) and T11.140.6 (compositional integration evidence,
+receipt `t11_140_6_compositional_integration.md`) are archived in
+`research/todo-archive/T11.140.md`; all eight T11.140 items are closed. The live ledger and derived reports were reconciled to 287/898, the
 committed tests and fixtures were reconciled to live values (`287` accepted, `611`
 unsupported, `254` self-contained, `33` pending repair, `L_math=3.543210`), the 254-row
 `xcii772` sampled-mutation evidence was regenerated natively, and live-count constants,

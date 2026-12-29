@@ -1,0 +1,38 @@
+Historical baseline evidence (committed T11.139.38 Stage B capture_primary, earlier freeze/source than current tree; labelled historical).
+
+Source directory:
+research/receipts/t11_139_quotient_envelope_implementation_measurements/capture_primary/
+
+CLOSED counts from the four committed console logs:
+capture_p256_console.out     CLOSED=1 bytes=788689
+capture_p256_alt_console.out CLOSED=1 bytes=789198
+capture_p384_alt_console.out CLOSED=1 bytes=789746
+capture_p521_alt_console.out CLOSED=1 bytes=790493
+
+Verbatim cap lines from capture_primary/*_outer.out:
+p256:
+cap.sh: group=1504 rc=0 sampled_group_peak_rss_kb=406916 max_process_vmhwm_kb=406916 elapsed_s=68.946
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=672424 max_process_vmhwm_kb=649092 elapsed_s=87.314
+p256_alt:
+cap.sh: group=1494 rc=0 sampled_group_peak_rss_kb=413960 max_process_vmhwm_kb=413960 elapsed_s=77.139
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=689808 max_process_vmhwm_kb=649576 elapsed_s=95.397
+p384_alt:
+cap.sh: group=1454 rc=0 sampled_group_peak_rss_kb=417024 max_process_vmhwm_kb=417024 elapsed_s=65.971
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=683476 max_process_vmhwm_kb=648388 elapsed_s=83.726
+p521_alt:
+cap.sh: group=1452 rc=0 sampled_group_peak_rss_kb=532584 max_process_vmhwm_kb=532584 elapsed_s=704.907
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=670532 max_process_vmhwm_kb=647168 elapsed_s=722.674
+
+Historical tactic hashes from the same T11.139.38 receipt:
+p256     sha256=5faf3936f9916ab46b0cba32d1750dccf5d20f4b6b57dfc71b961207d9d40e32 bytes=551758
+p256_alt sha256=678e5c3f421117b26c94b26ce0779a9ec909530186864adf581847429d371816 bytes=551778
+p384_alt sha256=7506bcc72a9f9ef36355772db7ee433571100e4ce43adfd7a25af5a295c2b5c8 bytes=551796
+p521_alt sha256=d60ede06f6228bbb6604920b395532cf23d6a6df0f6e0e64b26c7f08cf31b27b bytes=551802
+
+Separate committed fresh check on the current tree (T11.140.1, quoted in
+research/receipts/t11_140_memory_priority_consolidation.md line 78):
+x86.bignum_cmul_p384_alt re-closed at 67.692 s / 398,128 KB;
+x86.bignum_cmul_p521_alt re-closed at 757.697 s / 531,416 KB.
+These match the new inner cap elapsed values in this receipt (67.255 s and
+757.496 s) within 0.4 s, indicating the diagnostic instrumentation did not
+materially change runtime.

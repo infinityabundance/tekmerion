@@ -1,0 +1,37 @@
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=55 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_140_4/cmul_p256_alt.tactic sha256=980c8b9e15e12cedef7c32fa3c2b7f5d0eedfd915f7f996b403635c4a9d4acf6 bytes=591723
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_140_4/work_p256_alt/tactic.fed sha256=980c8b9e15e12cedef7c32fa3c2b7f5d0eedfd915f7f996b403635c4a9d4acf6
+=== capture exit rc=0 ===
+CMR_STATS event=phase phase=branch_local_branch_for calls=2 seconds=0.001 inclusive_seconds=18.995
+CMR_STATS event=phase phase=branch_local_force calls=4 seconds=0.261 inclusive_seconds=17.112
+CMR_STATS event=phase phase=certificate_replay calls=218 seconds=0.190 inclusive_seconds=20.299
+CMR_STATS event=phase phase=certificate_saturation_forced_eqs calls=1 seconds=0.000 inclusive_seconds=0.004
+CMR_STATS event=phase phase=certificate_saturation_propagate calls=5 seconds=0.018 inclusive_seconds=0.031
+CMR_STATS event=phase phase=certificate_saturation_shift_facts calls=1 seconds=0.001 inclusive_seconds=0.009
+CMR_STATS event=phase phase=close_branch calls=1 seconds=0.008 inclusive_seconds=20.754
+CMR_STATS event=phase phase=endpoint_forcing calls=149 seconds=0.002 inclusive_seconds=18.290
+CMR_STATS event=phase phase=kernel_reconstruct_finish_branch calls=6 seconds=0.009 inclusive_seconds=1.796
+CMR_STATS event=phase phase=linear_cert_solve calls=394 seconds=20.171 inclusive_seconds=20.171
+CMR_STATS event=phase phase=linear_cert_solve_cert_calls calls=218 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=linear_cert_solve_direct calls=3 seconds=0.004 inclusive_seconds=0.004
+CMR_STATS event=phase phase=linear_cert_solve_eliminate calls=85 seconds=0.033 inclusive_seconds=0.033
+CMR_STATS event=phase phase=linear_cert_solve_int_arith_calls calls=176 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=pipeline calls=1 seconds=0.037 inclusive_seconds=20.791
+CMR_STATS event=phase phase=quotient_candidate_enumerate calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=quotient_candidate_quiet_pass calls=1 seconds=0.004 inclusive_seconds=1.530
+CMR_STATS event=phase phase=quotient_candidate_try calls=1 seconds=0.001 inclusive_seconds=20.664
+CMR_STATS event=phase phase=semantic_lifting_atoms calls=4 seconds=0.001 inclusive_seconds=0.001
+CMR_STATS event=phase phase=semantic_lifting_expand_goal calls=2 seconds=0.003 inclusive_seconds=0.003
+CMR_STATS event=phase phase=semantic_lifting_initial_rows calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=semantic_lifting_product_bounds calls=1 seconds=0.011 inclusive_seconds=0.011
+CMR_STATS event=phase phase=semantic_lifting_tbl_setup calls=4 seconds=0.031 inclusive_seconds=0.033
+CMR_STATS event=phase phase=semantic_lifting_word_and_linearise calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=semantic_lifting_word_linearise calls=1 seconds=0.007 inclusive_seconds=0.007
+CMR_STATS event=summary total_seconds=20.791 phase_exclusive_seconds=20.791
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1572 rc=0 sampled_group_peak_rss_kb=422240 max_process_vmhwm_kb=422412 elapsed_s=78.390
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=690260 max_process_vmhwm_kb=674208 elapsed_s=97.760

@@ -1,0 +1,24 @@
+{
+  "accepted": 287,
+  "by_arch": {
+    "arm": 129,
+    "x86": 158
+  },
+  "by_construction": {
+    "generated": 243,
+    "transplanted": 44
+  },
+  "by_provenance": {
+    "mixed": 72,
+    "ported": 78,
+    "structural": 137
+  },
+  "by_solver": {
+    "solver-assisted": 75,
+    "solver-free": 212
+  },
+  "construction_records": 15,
+  "strict_self_contained": 254,
+  "strict_pending": 33,
+  "unsupported": 611
+}

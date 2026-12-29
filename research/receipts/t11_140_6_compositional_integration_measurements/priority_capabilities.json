@@ -1,0 +1,52 @@
+[
+  {
+    "rank": 1,
+    "capability": "bound_derivation",
+    "leverage_score": 46.655556,
+    "direct_blocked_obligations": 606,
+    "transitive_shared_obligations": 608,
+    "distinct_families": 114,
+    "distinct_ops": 49,
+    "estimated_cost": 3
+  },
+  {
+    "rank": 2,
+    "capability": "relationship_discovery",
+    "leverage_score": 29.95,
+    "direct_blocked_obligations": 527,
+    "transitive_shared_obligations": 606,
+    "distinct_families": 80,
+    "distinct_ops": 41,
+    "estimated_cost": 4
+  },
+  {
+    "rank": 3,
+    "capability": "modular_reduction",
+    "leverage_score": 26.504167,
+    "direct_blocked_obligations": 492,
+    "transitive_shared_obligations": 505,
+    "distinct_families": 97,
+    "distinct_ops": 31,
+    "estimated_cost": 4
+  },
+  {
+    "rank": 4,
+    "capability": "arithmetic_recognition",
+    "leverage_score": 21.293333,
+    "direct_blocked_obligations": 470,
+    "transitive_shared_obligations": 608,
+    "distinct_families": 94,
+    "distinct_ops": 35,
+    "estimated_cost": 5
+  },
+  {
+    "rank": 5,
+    "capability": "certificate_construction",
+    "leverage_score": 14.216667,
+    "direct_blocked_obligations": 263,
+    "transitive_shared_obligations": 263,
+    "distinct_families": 51,
+    "distinct_ops": 29,
+    "estimated_cost": 4
+  }
+]

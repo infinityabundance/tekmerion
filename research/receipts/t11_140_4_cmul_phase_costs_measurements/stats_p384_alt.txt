@@ -1,0 +1,26 @@
+CMR_STATS event=phase phase=branch_local_branch_for calls=2 seconds=0.001 inclusive_seconds=4.466
+CMR_STATS event=phase phase=branch_local_force calls=4 seconds=0.024 inclusive_seconds=2.355
+CMR_STATS event=phase phase=certificate_replay calls=77 seconds=0.079 inclusive_seconds=9.049
+CMR_STATS event=phase phase=certificate_saturation_forced_eqs calls=1 seconds=0.000 inclusive_seconds=0.005
+CMR_STATS event=phase phase=certificate_saturation_propagate calls=3 seconds=0.014 inclusive_seconds=0.021
+CMR_STATS event=phase phase=certificate_saturation_shift_facts calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=close_branch calls=1 seconds=0.008 inclusive_seconds=9.204
+CMR_STATS event=phase phase=endpoint_forcing calls=39 seconds=0.001 inclusive_seconds=6.720
+CMR_STATS event=phase phase=kernel_reconstruct_finish_branch calls=6 seconds=0.014 inclusive_seconds=1.904
+CMR_STATS event=phase phase=linear_cert_solve calls=114 seconds=8.987 inclusive_seconds=8.987
+CMR_STATS event=phase phase=linear_cert_solve_cert_calls calls=77 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=linear_cert_solve_direct calls=4 seconds=0.005 inclusive_seconds=0.005
+CMR_STATS event=phase phase=linear_cert_solve_eliminate calls=20 seconds=0.008 inclusive_seconds=0.008
+CMR_STATS event=phase phase=linear_cert_solve_int_arith_calls calls=37 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=pipeline calls=1 seconds=0.043 inclusive_seconds=9.247
+CMR_STATS event=phase phase=quotient_candidate_enumerate calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=quotient_candidate_quiet_pass calls=1 seconds=0.002 inclusive_seconds=4.413
+CMR_STATS event=phase phase=quotient_candidate_try calls=1 seconds=0.001 inclusive_seconds=9.114
+CMR_STATS event=phase phase=semantic_lifting_atoms calls=4 seconds=0.001 inclusive_seconds=0.001
+CMR_STATS event=phase phase=semantic_lifting_expand_goal calls=2 seconds=0.004 inclusive_seconds=0.004
+CMR_STATS event=phase phase=semantic_lifting_initial_rows calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=semantic_lifting_product_bounds calls=1 seconds=0.016 inclusive_seconds=0.016
+CMR_STATS event=phase phase=semantic_lifting_tbl_setup calls=4 seconds=0.032 inclusive_seconds=0.035
+CMR_STATS event=phase phase=semantic_lifting_word_and_linearise calls=1 seconds=0.000 inclusive_seconds=0.000
+CMR_STATS event=phase phase=semantic_lifting_word_linearise calls=1 seconds=0.008 inclusive_seconds=0.008
+CMR_STATS event=summary total_seconds=9.247 phase_exclusive_seconds=9.247

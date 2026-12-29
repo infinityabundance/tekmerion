@@ -1,0 +1,6 @@
+T11.140.4 diagnostic emitted tactic hashes (measurement copies, scratch)
+
+4f072db78b20b70aa8f11ed0a8982abd0ff12f094dd74ee58f0d62d875c001fb  .bench/t11_140_4/cmul_p256.tactic (591703 bytes)
+980c8b9e15e12cedef7c32fa3c2b7f5d0eedfd915f7f996b403635c4a9d4acf6  .bench/t11_140_4/cmul_p256_alt.tactic (591723 bytes)
+bc42527297657e8b04c2788b9f2751e37681a71dac969aab4e7ab89deab94a3f  .bench/t11_140_4/cmul_p384_alt.tactic (591741 bytes)
+dcb0c47c20f0e5afe00b57905de870ffd26e827552256b0815db3789c3f1dd10  .bench/t11_140_4/cmul_p521_alt.tactic (591747 bytes)
