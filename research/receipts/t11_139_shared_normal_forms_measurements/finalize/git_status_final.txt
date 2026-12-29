@@ -1,0 +1,54 @@
+ M CHANGELOG.md
+ M README.md
+ M TODO.md
+ M research/DASHBOARD.md
+ M research/axis-a/lifecycle-perf-receipt.json
+ M research/axis-a/lifecycle-perf-receipt.md
+ M research/axis-a/mathematical-memory-ledger.json
+ M research/axis-a/mathematical-memory-ledger.md
+ M research/axis-a/performance-ambitions.json
+ M research/axis-a/performance-ambitions.md
+ M research/dashboard.json
+ M research/doctrine-laws-todo-baseline.json
+ M research/experiments/xcii708/report.json
+ M research/experiments/xcii708/report.md
+ M research/experiments/xcii713/report.json
+ M research/experiments/xcii713/report.md
+ M research/fixture-refresh-manifest.json
+ M research/receipts/t11_131_9-parity-matrix.json
+ M research/rust-port-acceptance-matrix.json
+ M research/todo-archive/T11.139.md
+ M research/todo-index.json
+ M research/todo-index.md
+ M src/tools/arith_derive/mod.rs
+ M src/tools/arith_derive/relationship_discovery.rs
+ M tests/fixtures/t11_131_2b/generation_ed.csv
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+ M tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+ M tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_131_7h/xcii708_report.json
+ M tests/fixtures/t11_131_7h/xcii713.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+ M tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+ M tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+ M tests/fixtures/t11_136_7_refresh_sources/xcii708_report.json
+ M tests/obstruction_relationships.rs
+ M tests/xcii713_carry_bound_canonical.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/decisions/0054-shared-certified-arithmetic-normal-forms.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_139_shared_normal_forms.md
+?? research/receipts/t11_139_shared_normal_forms_measurements/
+?? src/tools/arith_derive/normal_forms.rs
+?? tests/t11_139_shared_normal_forms.rs

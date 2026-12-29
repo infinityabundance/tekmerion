@@ -1,0 +1,85 @@
+=== receipt_lint avail=41721MiB 04:05:58 ===
+receipt_lint RC=0 | test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+=== t11_134_receipt_lint avail=41888MiB 04:06:00 ===
+t11_134_receipt_lint RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+=== t11_120_math_dependency_metrics avail=41901MiB 04:06:01 ===
+t11_120_math_dependency_metrics RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+=== t11_128_doctrine_laws avail=41899MiB 04:06:01 ===
+t11_128_doctrine_laws RC=0 | test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+=== t11_131_2b_evidence_dimensions avail=41907MiB 04:06:02 ===
+t11_131_2b_evidence_dimensions RC=0 | test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.24s
+=== t11_131_3_measurement_tools avail=41889MiB 04:06:04 ===
+t11_131_3_measurement_tools RC=0 | test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.19s
+=== t11_131_5_governance_tools avail=41960MiB 04:06:36 ===
+t11_131_5_governance_tools RC=0 | test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+=== t11_131_6f_template_provenance_sealed_reports avail=41914MiB 04:06:38 ===
+t11_131_6f_template_provenance_sealed_reports RC=0 | test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.52s
+=== t11_131_7c_arithmetic_lattice_policy_tools avail=41789MiB 04:07:10 ===
+t11_131_7c_arithmetic_lattice_policy_tools RC=0 | test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+=== t11_131_7d_cache_prediction_snapshot_report_tools avail=41831MiB 04:07:11 ===
+t11_131_7d_cache_prediction_snapshot_report_tools RC=0 | test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+=== t11_131_7h_experiments_batch3 avail=41915MiB 04:07:13 ===
+t11_131_7h_experiments_batch3 RC=0 | test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+=== t11_131_7i_specs_receipts_discovery_tools avail=41955MiB 04:07:14 ===
+t11_131_7i_specs_receipts_discovery_tools RC=0 | test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.61s
+=== t11_131_8a_python_test_batch avail=42106MiB 04:07:20 ===
+t11_131_8a_python_test_batch RC=0 | test result: ok. 104 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.01s
+=== t11_131_8c_python_test_batch avail=42104MiB 04:07:27 ===
+t11_131_8c_python_test_batch RC=0 | test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.51s
+=== t11_131_8d_python_test_batch avail=42405MiB 04:07:37 ===
+t11_131_8d_python_test_batch RC=0 | test result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.04s
+=== t11_131_8e_python_test_batch avail=42359MiB 04:08:01 ===
+t11_131_8e_python_test_batch RC=0 | test result: ok. 249 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.68s
+=== t11_131_8f_python_test_batch avail=42584MiB 04:08:53 ===
+t11_131_8f_python_test_batch RC=0 | test result: ok. 236 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.57s
+=== t11_131_8g_python_test_batch avail=42337MiB 04:09:10 ===
+t11_131_8g_python_test_batch RC=0 | test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.11s
+=== t11_131_9_port_parity avail=41144MiB 04:11:24 ===
+t11_131_9_port_parity RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.80s
+=== t11_132_4_port_acceptance avail=41184MiB 04:11:28 ===
+t11_132_4_port_acceptance RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+=== t11_120_dev_row_freeze_census avail=40880MiB 04:11:31 ===
+t11_120_dev_row_freeze_census RC=0 | test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+=== t11_136_7_fixture_refresh avail=41186MiB 04:11:31 ===
+t11_136_7_fixture_refresh RC=0 | test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== t11_139_25_freeze_completeness avail=41181MiB 04:11:32 ===
+t11_139_25_freeze_completeness RC=0 | test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+=== t11_139_quotient_envelope_fixtures avail=41159MiB 04:11:32 ===
+t11_139_quotient_envelope_fixtures RC=0 | test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== t11_139_private_x86_fixtures avail=41177MiB 04:11:33 ===
+t11_139_private_x86_fixtures RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== t11_139_shld_sbb_fixtures avail=41169MiB 04:11:33 ===
+t11_139_shld_sbb_fixtures RC=0 | test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== t11_139_semantic_coverage_metrics avail=41184MiB 04:11:33 ===
+t11_139_semantic_coverage_metrics RC=0 | test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+=== t11_139_counterexample_refinement avail=41024MiB 04:11:34 ===
+t11_139_counterexample_refinement RC=0 | test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+=== t11_139_shared_normal_forms avail=40974MiB 04:11:34 ===
+t11_139_shared_normal_forms RC=0 | test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+=== tools_freeze avail=40906MiB 04:11:34 ===
+tools_freeze RC=0 | test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s
+=== xcii228_sealed_freeze avail=41167MiB 04:11:37 ===
+xcii228_sealed_freeze RC=0 | test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.74s
+=== t11_131_6a_corpus_sealed_tools avail=40933MiB 04:11:40 ===
+t11_131_6a_corpus_sealed_tools RC=0 | test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+=== t11_118_20_cross_family_transfer avail=40995MiB 04:11:41 ===
+t11_118_20_cross_family_transfer RC=0 | test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+=== xcii263_generic_strict avail=40957MiB 04:11:42 ===
+xcii263_generic_strict RC=0 | test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+=== tools_emit avail=40623MiB 04:11:43 ===
+tools_emit RC=0 | test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+=== tools_receipt avail=40403MiB 04:11:43 ===
+tools_receipt RC=0 | test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+=== tools_arith_derive avail=40511MiB 04:11:44 ===
+tools_arith_derive RC=0 | test result: ok. 186 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.24s
+=== answer_elaboration avail=39973MiB 04:11:47 ===
+answer_elaboration RC=0 | test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+=== state_transition avail=39993MiB 04:11:47 ===
+state_transition RC=0 | test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== obstruction_relationships avail=40000MiB 04:11:47 ===
+obstruction_relationships RC=0 | test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+=== t11_118_19_production_convergence avail=39993MiB 04:11:47 ===
+t11_118_19_production_convergence RC=0 | test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+=== xcii713_carry_bound_canonical avail=39982MiB 04:11:47 ===
+xcii713_carry_bound_canonical RC=0 | test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+ALL_TARGETED_OK

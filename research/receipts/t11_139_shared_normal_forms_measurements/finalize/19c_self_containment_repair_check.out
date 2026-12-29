@@ -1,0 +1,5 @@
+$ tools/python_free_launch.sh -- target/debug/self_containment_repair --root . --check
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="253 self-contained accepted + 33 pending repair" headline_updated=false
+self_containment_repair: OK plan drift=false
+RC=0

@@ -1,0 +1,4 @@
+$ tools/python_free_launch.sh -- target/debug/clean_provenance_status --root . --check
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+clean_provenance_status: OK official_accepted=286 strict_self_contained=253 included=1 post_lock_rows=10 excluded=9 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0

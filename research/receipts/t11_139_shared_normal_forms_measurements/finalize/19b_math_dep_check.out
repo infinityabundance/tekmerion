@@ -1,0 +1,4 @@
+$ tools/python_free_launch.sh -- target/debug/math_dependency_metrics --root . --check
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+math_dependency_metrics: OK json=research/axis-a/math-dependency-compression-metrics.json md=research/axis-a/math-dependency-compression-metrics.md L_math=3.530864
+RC=0

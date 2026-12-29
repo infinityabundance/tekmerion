@@ -719,6 +719,11 @@ fn render_verification(verification: &VerificationEvidence) -> String {
         VerificationEvidence::SuppliedExactWitness { detail } => {
             format!("SuppliedExactWitness({detail})")
         }
+        VerificationEvidence::CertifiedMaskMeaning(certificate) => format!(
+            "CertifiedMaskMeaning({}; rows={})",
+            certificate.meaning.render(),
+            certificate.and_rows.len()
+        ),
         VerificationEvidence::CertifiedCarryBound(certificate) => format!(
             "CertifiedCarryBound(atom={},upper={},residue={},witness={}@{},semantics_facts={},rank={}/{},lambda=[{}],D={},mu=[{}])",
             certificate.atom,

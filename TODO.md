@@ -1041,7 +1041,7 @@ implementation first.
 
 Owner 2026-12-25: withdraw earlier prereg unspent; leave `x86.bignum_tomont_p384_alt` held-out. Preserve 279-row gate and proof-access; Python refused by committed PATH shim. Later owner directive conditionally authorised ONE sealed attempt under superseding prereg `42a436f2`, freeze `4d3458d8`, closure `ff05e56c`; executed as T11.139.40 (CheckedVerdict `hyp=0 frees=0 mask=[1,2,3]`, receipt `t11_139_final_spend.md`).
 
-- [ ] **T11.139.18 (P1) Compositional semantic lifting and shared certified arithmetic normal forms.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing arithmetic structure compiler/product lattice/certificates; no parallel subsystem. Recover shared normal forms across CMUL, Montgomery arithmetic and modular reduction (quotient approximation, residual bounds, modular congruence, conditional correction); one mathematical intelligence, multiple arithmetic front ends; preserve family-specific semantic extraction without duplicate solvers or monolithic Montgomery dependency. *Acceptance:* wired code/tests + transfer + receipt.
+
 
 
 

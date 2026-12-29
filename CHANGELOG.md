@@ -7,6 +7,22 @@ per-answer totals by a constant).
 
 ## [Unreleased] - 2026-12-28
 
+T11.139.18 shared certified arithmetic normal forms (2026-12-28; receipt
+`research/receipts/t11_139_shared_normal_forms.md`, decision 0054): new
+`arith_derive::normal_forms` with first-class certified mask meaning
+(`w=(2^width-1)c`, complement/neg, `word_and(K,w)=Kc`) wired into the
+relationship layer (`MaskMeaning`, `CertifiedMaskMeaning`), shared normal
+forms (`QuotientApproximation` with optional `RadixPseudoMersenne`,
+`ResidualBound` + `CorrectionClass`, `ModularCongruenceForm`,
+`ConditionalCorrectionForm`) unified as `ArithmeticNormalForm`/
+`CertifiedNormalForm` certified by one core verifier reusing existing exact
+linear certificates/congruence verification, and family front ends for
+Montgomery/CMUL/modular reduction with cross-family transfer. Tests:
+`t11_139_shared_normal_forms` 13/0 + 4 unit and affected targets 0 failures;
+XCII.708/713 reports/fixtures refreshed natively; full no-fail-fast suite
+green: 577 results, 4,769 passed, 0 failed, 9 ignored; no refreeze or
+coverage/admission change.
+
 T11.139.19 counterexample-directed conjecture refinement (2026-12-28; receipt
 `research/receipts/t11_139_counterexample_refinement.md`, decision 0053): new
 production module `arith_derive::conjecture_refinement` with deterministic

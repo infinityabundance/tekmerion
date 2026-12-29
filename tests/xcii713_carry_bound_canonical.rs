@@ -113,6 +113,11 @@ fn render_verification(verification: &VerificationEvidence) -> String {
         VerificationEvidence::SuppliedExactWitness { detail } => {
             format!("SuppliedExactWitness({detail})")
         }
+        VerificationEvidence::CertifiedMaskMeaning(certificate) => format!(
+            "CertifiedMaskMeaning({}; rows={})",
+            certificate.meaning.render(),
+            certificate.and_rows.len()
+        ),
     }
 }
 

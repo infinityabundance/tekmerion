@@ -1,0 +1,4 @@
+$ tools/python_free_launch.sh -- target/debug/port_acceptance --root . --check
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+RC=0

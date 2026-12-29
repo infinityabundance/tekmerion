@@ -1,0 +1,6 @@
+$ tools/python_free_launch.sh -- target/debug/marginal_cost --root .
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+marginal_cost: accepted=286/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=281 construction_records=14
+marginal_cost: wrote research/axis-a/marginal-cost.json bytes=528972
+marginal_cost: wrote research/axis-a/marginal-cost.md bytes=56369
+RC=0

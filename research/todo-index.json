@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 109,
-    "archive": 1625,
+    "active": 108,
+    "archive": 1626,
     "blocked": 100,
-    "done": 1625,
+    "done": 1626,
     "in_progress": 222,
-    "open": 2064,
+    "open": 2063,
     "open_backlog": 1955,
-    "todo": 1742,
+    "todo": 1741,
     "total": 3689
   },
   "duplicate_ids": [
@@ -13947,17 +13947,21 @@
       "title": "(P1) CMUL p256 allocation-amplification diagnosis.** Instrument stage allocation/live heap/unique vs expanded expression nodes/theorem retention; identify earliest responsible o..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.139",
       "id": "T11.139.18",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_shared_normal_forms.md",
+        "research/receipts/t11_139_shared_normal_forms_measurements/",
+        "research/decisions/0054-shared-certified-arithmetic-normal-forms.md"
+      ],
       "section": "T11.139 \u2014 Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P1) Compositional semantic lifting and shared certified arithmetic normal forms.** Reuse certified mask meaning (`w=(2^64-1)c`, `word_and(K,w)=Kc`, neg mask) through existing a..."
+      "source": "research/todo-archive/T11.139.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P1) Compositional semantic lifting and shared certified arithmetic normal forms.** New `src/tools/arith_derive/normal_forms.rs` (registered/re-exported via `arith_derive`) give..."
     },
     {
       "acceptance_present": false,

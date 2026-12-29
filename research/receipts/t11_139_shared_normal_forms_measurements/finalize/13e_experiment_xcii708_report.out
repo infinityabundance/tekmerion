@@ -1,0 +1,4 @@
+$ tools/python_free_launch.sh -- target/debug/experiment_xcii708_report
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+report: wrote /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+RC=0

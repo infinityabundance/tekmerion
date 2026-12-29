@@ -85,6 +85,7 @@ mod mont_unguarded_primitives;
 mod montgomery;
 mod multiflag;
 mod multiscale;
+mod normal_forms;
 mod partition;
 mod pass_close;
 mod pass_close_primitives;
@@ -192,6 +193,7 @@ pub use montgomery::{
 };
 pub use multiflag::*;
 pub use multiscale::*;
+pub use normal_forms::*;
 pub use partition::{is_deleted_sum, is_weighted_atom, MemoryPartition};
 pub use pass_close::{append_to_assembled_answer, PASS_CLOSE_TACTIC};
 pub use pass_close_primitives::{render_bindings, PassClosePrimitive};

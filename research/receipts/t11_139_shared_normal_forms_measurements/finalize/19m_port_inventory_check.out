@@ -1,0 +1,4 @@
+$ tools/python_free_launch.sh -- target/debug/port_inventory --root . --check
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=621497 markdown_bytes=51581
+RC=0

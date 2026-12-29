@@ -53,6 +53,9 @@ use super::linear_certificate::{
     find_certificate_with_budgets, find_obstruction_with_budgets, Budgets, Fraction, LinearForm,
     Obstruction, ObstructionContext, ObstructionRefusal, ObstructionWitness,
 };
+use super::normal_forms::{
+    verify_mask_meaning_candidate, CertifiedMaskMeaning, MaskAndRow, MaskMeaning, MaskPolarity,
+};
 
 /// The typed class of a relationship candidate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -74,6 +77,11 @@ pub enum RelationshipClass {
     /// Certified two-sided carry/borrow bound `0 <= atom <= upper` with an
     /// explicit nonnegative residue witness `residue = upper - atom`.
     CarryBound,
+    /// Certified first-class mask meaning (T11.139.18): the word row
+    /// `w = (2^width - 1)*c` (direct) or `w = (2^width - 1)*(1 - c)`
+    /// (complement), together with every `word_and(K, w) = K*c` (or
+    /// `K*(1-c)`) row, each certified as an exact linear consequence.
+    MaskMeaning,
 }
 
 impl RelationshipClass {
@@ -88,6 +96,7 @@ impl RelationshipClass {
             RelationshipClass::ProductDecomposition => "product_decomposition",
             RelationshipClass::InductiveRecurrence => "inductive_recurrence",
             RelationshipClass::CarryBound => "carry_bound",
+            RelationshipClass::MaskMeaning => "mask_meaning",
         }
     }
 }
@@ -218,6 +227,23 @@ pub enum RelationshipCandidate {
         /// Explicit nonnegative complement atom `residue_atom = upper - atom`.
         residue_atom: String,
     },
+    /// Certified meaning-based mask inference (T11.139.18).
+    ///
+    /// A mask meaning is a conjunct of exact linear relations (the word row and
+    /// every `word_and` row); it is certified as a composite first-class
+    /// relationship, never linearised into a single form or guessed from names.
+    MaskMeaning {
+        /// Mask word width in bits.
+        width_bits: u32,
+        /// The mask word atom `w`.
+        word_atom: String,
+        /// The carry/boolean atom `c`.
+        carry_atom: String,
+        /// Direct `(2^width - 1)*c` or complement `(2^width - 1)*(1-c)`.
+        polarity: MaskPolarity,
+        /// Every `word_and(K, w)` row (constant `K`, AND atom).
+        and_rows: Vec<MaskAndRow>,
+    },
 }
 
 impl RelationshipCandidate {
@@ -238,6 +264,7 @@ impl RelationshipCandidate {
                 RelationshipClass::InductiveRecurrence
             }
             RelationshipCandidate::CarryBound { .. } => RelationshipClass::CarryBound,
+            RelationshipCandidate::MaskMeaning { .. } => RelationshipClass::MaskMeaning,
         }
     }
 
@@ -310,6 +337,20 @@ impl RelationshipCandidate {
                 "0 <= {atom} <= {} [residue {residue_atom}, {residue_atom} >= 0]",
                 render_fraction(upper)
             ),
+            RelationshipCandidate::MaskMeaning {
+                width_bits,
+                word_atom,
+                carry_atom,
+                polarity,
+                and_rows,
+            } => MaskMeaning::new(
+                *width_bits,
+                word_atom.clone(),
+                carry_atom.clone(),
+                *polarity,
+                and_rows.clone(),
+            )
+            .render(),
         }
     }
 
@@ -457,6 +498,18 @@ impl RelationshipCandidate {
                     upper.neg(),
                 ))
             }
+            RelationshipCandidate::MaskMeaning {
+                width_bits,
+                and_rows,
+                ..
+            } => Err(RelationshipRefusal::CompositeCandidate {
+                class: RelationshipClass::MaskMeaning,
+                relations: 1 + and_rows.len(),
+                detail: format!(
+                    "mask meaning of width {width_bits} is a conjunct of {} exact linear relation(s) certified by the composite mask verifier",
+                    1 + and_rows.len()
+                ),
+            }),
         }
     }
 }
@@ -531,6 +584,16 @@ pub enum RelationshipRefusal {
         /// Stable diagnostic detail.
         detail: String,
     },
+    /// A relationship class denotes several exact linear relations at once and
+    /// is certified by its composite verifier rather than one `LinearForm`.
+    CompositeCandidate {
+        /// Candidate class.
+        class: RelationshipClass,
+        /// Number of exact relations in the composite.
+        relations: usize,
+        /// Stable diagnostic detail.
+        detail: String,
+    },
 }
 
 impl fmt::Display for RelationshipRefusal {
@@ -585,6 +648,14 @@ impl fmt::Display for RelationshipRefusal {
             RelationshipRefusal::InvalidCandidate { detail } => {
                 write!(f, "invalid relationship candidate: {detail}")
             }
+            RelationshipRefusal::CompositeCandidate {
+                class,
+                relations,
+                detail,
+            } => write!(
+                f,
+                "candidate class {class} is a composite of {relations} exact relations: {detail}"
+            ),
         }
     }
 }
@@ -624,6 +695,9 @@ pub enum VerificationEvidence {
     /// span certificate; the inequality part is the explicit supplied witness,
     /// never inferred.
     CertifiedCarryBound(Box<CarryBoundCertificate>),
+    /// A mask meaning certified by exact linear span for its word row and every
+    /// `word_and` row (or its complement polarity).
+    CertifiedMaskMeaning(Box<CertifiedMaskMeaning>),
 }
 
 /// The typed certificate produced for an adopted [`RelationshipCandidate::CarryBound`].
@@ -809,6 +883,29 @@ impl RelationshipVerifier for MachineSemantics {
         candidate: &RelationshipCandidate,
         budgets: &Budgets,
     ) -> Result<VerificationOutcome, ObstructionRefusal> {
+        if let RelationshipCandidate::MaskMeaning {
+            width_bits,
+            word_atom,
+            carry_atom,
+            polarity,
+            and_rows,
+        } = candidate
+        {
+            let meaning = MaskMeaning::new(
+                *width_bits,
+                word_atom.clone(),
+                carry_atom.clone(),
+                *polarity,
+                and_rows.clone(),
+            );
+            return match verify_mask_meaning_candidate(&meaning, self, budgets)? {
+                Ok(certified) => Ok(VerificationOutcome::Certified {
+                    relation: certified.value_relation.clone(),
+                    verification: VerificationEvidence::CertifiedMaskMeaning(Box::new(certified)),
+                }),
+                Err(refusal) => Ok(VerificationOutcome::Refused(refusal)),
+            };
+        }
         let relation = match candidate.linear_relation() {
             Ok(relation) => relation,
             Err(refusal) => return Ok(VerificationOutcome::Refused(refusal)),
