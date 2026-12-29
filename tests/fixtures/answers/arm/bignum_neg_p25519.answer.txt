@@ -2863,23 +2863,32 @@ let blc_cert_lp_feasible matrix rhs ncols =
         let l = !leave in
         let piv = tab.(l).(e) in
         for q = 0 to total do
-          tab.(l).(q) <- Num.div_num tab.(l).(q) piv
+          if not (Num.eq_num tab.(l).(q) num_0) then
+            tab.(l).(q) <- Num.div_num tab.(l).(q) piv
         done;
+        let nz_all = ref [] and nz_obj = ref [] in
+        for q = total downto 0 do
+          if not (Num.eq_num tab.(l).(q) num_0) then begin
+            nz_all := q :: !nz_all;
+            if q < total then nz_obj := q :: !nz_obj
+          end
+        done;
+        let nz_all = !nz_all and nz_obj = !nz_obj in
         for i = 0 to m - 1 do
           if i <> l then begin
             let fac = tab.(i).(e) in
             if not (Num.eq_num fac num_0) then
-              for q = 0 to total do
-                tab.(i).(q) <-
-                  Num.sub_num tab.(i).(q) (Num.mult_num fac tab.(l).(q))
-              done
+              List.iter (fun q ->
+                  tab.(i).(q) <-
+                    Num.sub_num tab.(i).(q) (Num.mult_num fac tab.(l).(q)))
+                nz_all
           end
         done;
         let fac = obj.(e) in
         if not (Num.eq_num fac num_0) then
-          for q = 0 to total - 1 do
-            obj.(q) <- Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q))
-          done;
+          List.iter (fun q ->
+              obj.(q) <- Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q)))
+            nz_obj;
         basis.(l) <- e;
         loop ()
       end in

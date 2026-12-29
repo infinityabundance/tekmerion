@@ -1,0 +1,6 @@
+free -g before full suite (after fixes):
+               total        used        free      shared  buff/cache   available
+Mem:             125          58          23           0          43          66
+Swap:            125          48          77
+cmd: tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline -j1 --no-fail-fast > research/receipts/t11_141_2_retime_refreeze_measurements/full_suite.out 2>&1
+2026-12-29T23:22:57Z

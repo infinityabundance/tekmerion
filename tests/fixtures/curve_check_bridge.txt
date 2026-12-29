@@ -80,162 +80,162 @@ line 1831: CLEAN
   !x y:int. x < y + &1 ==> x <= y
 line 1856: CLEAN
   :int
-line 2295: CLEAN
+line 2304: CLEAN
   (<):int->int->bool
-line 2309: CLEAN
+line 2318: CLEAN
   (<):int->int->bool
-line 2312: CLEAN
+line 2321: CLEAN
   (<):int->int->bool
-line 2316: CLEAN
+line 2325: CLEAN
   (<):int->int->bool
-line 2330: CLEAN
+line 2339: CLEAN
   (-):int->int->int
-line 2562: CLEAN
+line 2571: CLEAN
   :int
-line 2601: CLEAN
+line 2610: CLEAN
   :int
-line 2712: CLEAN
+line 2721: CLEAN
   !x:M word y:N word.
-line 2749: CLEAN
+line 2758: CLEAN
   !x:N word y:N word.
-line 2766: CLEAN
+line 2775: CLEAN
   !x:N word y:N word.
-line 3071: CLEAN
+line 3080: CLEAN
   :int
-line 3074: CLEAN
+line 3083: CLEAN
   :int
-line 3678: CLEAN
+line 3687: CLEAN
   :int
-line 3685: CLEAN
+line 3694: CLEAN
   :int
-line 3847: CLEAN
-  :int
-line 3858: CLEAN
+line 3856: CLEAN
   :int
 line 3867: CLEAN
   :int
-line 4077: CLEAN
+line 3876: CLEAN
+  :int
+line 4086: CLEAN
   (-):int->int->int
-line 4980: CLEAN
+line 4989: CLEAN
   (<):num->num->bool
-line 4983: CLEAN
+line 4992: CLEAN
   (<):num->num->bool
-line 5167: CLEAN
+line 5176: CLEAN
   (MOD):num->num->num
-line 5168: CLEAN
+line 5177: CLEAN
   (MOD):num->num->num
-line 5198: CLEAN
+line 5207: CLEAN
   (rem):int->int->int
-line 5199: CLEAN
+line 5208: CLEAN
   (rem):int->int->int
-line 5271: CLEAN
+line 5280: CLEAN
   !a p:num. (a + p) MOD p = a MOD p
-line 5276: CLEAN
+line 5285: CLEAN
   !m n p:num. n <= p ==> (m + p) - n = m + (p - n)
-line 5281: CLEAN
-  !a b p:num. b <= a /\ a < p ==> a - b = (a + p - b) MOD p
 line 5290: CLEAN
+  !a b p:num. b <= a /\ a < p ==> a - b = (a + p - b) MOD p
+line 5299: CLEAN
   !a b p t s:num.
-line 5303: CLEAN
+line 5312: CLEAN
   !(pw:W word) (x:W word) (y:W word).
-line 5327: CLEAN
+line 5336: CLEAN
   !p (x:W word) (y:W word).
-line 5345: CLEAN
+line 5354: CLEAN
   !(pw:W word) (x:W word).
-line 5360: CLEAN
+line 5369: CLEAN
   !p (x:W word).
-line 5374: CLEAN
+line 5383: CLEAN
   !p m n:num. 0 < p /\ m < p /\ n < p
-line 5416: CLEAN
+line 5425: CLEAN
   (<):num->num->bool
-line 5430: CLEAN
+line 5439: CLEAN
   (rem):int->int->int
-line 5431: CLEAN
+line 5440: CLEAN
   (rem):int->int->int
-line 5453: CLEAN
+line 5462: CLEAN
   :W
-line 5525: CLEAN
+line 5534: CLEAN
   !n:num. 2 EXP (64 * SUC n) = 2 EXP 64 * 2 EXP (64 * n)
-line 5531: CLEAN
+line 5540: CLEAN
   !(b:bool) (c:bool) (cf:bool) (x:int64) (y:int64) (s:int64)
-line 5544: CLEAN
+line 5553: CLEAN
   !(c:bool) (cf:bool).
-line 5556: CLEAN
+line 5565: CLEAN
   !(b:bool) (c:bool) (cf:bool) (x:int64) (y:int64) (s:int64)
-line 5569: CLEAN
+line 5578: CLEAN
   !(c:bool) (cf:bool).
-line 5581: CLEAN
+line 5590: CLEAN
   !A B S E:num (cf:bool).
-line 5588: CLEAN
+line 5597: CLEAN
   !(xs:int64 list) (ys:int64 list) (ss:int64 list) (cf:bool).
-line 5602: CLEAN
+line 5611: CLEAN
   !l:int64 list k. LENGTH l = k ==> bignum_of_wordlist l < 2 EXP (64 * k)
-line 5609: CLEAN
+line 5618: CLEAN
   !b:bool A B:num. (~b <=> A < B) ==> (b <=> B <= A)
-line 5614: CLEAN
-  !(x:int64) (y:int64) (z:int64) (c:bool).
 line 5623: CLEAN
-  !(x:int64) (y:int64) (z:int64) (b:bool) (c:bool).
-line 5633: CLEAN
   !(x:int64) (y:int64) (z:int64) (c:bool).
-line 5643: CLEAN
+line 5632: CLEAN
   !(x:int64) (y:int64) (z:int64) (b:bool) (c:bool).
-line 5653: CLEAN
+line 5642: CLEAN
+  !(x:int64) (y:int64) (z:int64) (c:bool).
+line 5652: CLEAN
+  !(x:int64) (y:int64) (z:int64) (b:bool) (c:bool).
+line 5662: CLEAN
   !(x:int64) (z:int64) (b:bool) (c:bool).
-line 5663: CLEAN
+line 5672: CLEAN
   !b:bool. &(bitval(~b)):real = &1 - &(bitval b)
-line 5668: CLEAN
+line 5677: CLEAN
   &(2 EXP 64 - 1):real = &2 pow 64 - &1
-line 5674: CLEAN
+line 5683: CLEAN
   val(word (2 EXP 64 - 1):int64) = 2 EXP 64 - 1
-line 5681: CLEAN
+line 5690: CLEAN
   !(x:int64) (z:int64) (b:bool) (c:bool).
-line 5694: CLEAN
+line 5703: CLEAN
   !a b:bool.
-line 5705: CLEAN
+line 5714: CLEAN
   !a b:bool. bitval a + bitval b = 0 <=> ~a /\ ~b
-line 5712: CLEAN
+line 5721: CLEAN
   !p:bool. (if p then (word 0:int64) else word (2 EXP 64 - 1)) =
-line 5885: CLEAN
+line 5894: CLEAN
   bignum_of_wordlist
-line 5888: CLEAN
+line 5897: CLEAN
   ll:int64 list
-line 5962: CLEAN
+line 5971: CLEAN
   :num
-line 6049: CLEAN
+line 6058: CLEAN
   ll:int64 list
-line 6099: CLEAN
+line 6108: CLEAN
   (MOD):num->num->num
-line 6449: CLEAN
+line 6458: CLEAN
   !k:num. k < 2 EXP 64 ==> val(word k:int64) = k
-line 6455: CLEAN
+line 6464: CLEAN
   !(x:int64) (z:int64) (k:num) (b:bool) (c:bool).
-line 6468: CLEAN
+line 6477: CLEAN
   !(x:int64) (z:int64) (k:num) (c:bool).
-line 6482: CLEAN
+line 6491: CLEAN
   !(x:int64) (z:int64) (b:bool) (c:bool).
-line 6493: CLEAN
+line 6502: CLEAN
   !A S E:num (c:bool).
-line 6501: CLEAN
+line 6510: CLEAN
   !p K M N S Z E:num (c8:bool) (c13:bool).
-line 6583: CLEAN
+line 6592: CLEAN
   (<):num->num->bool
-line 6591: CLEAN
+line 6600: CLEAN
   (<):num->num->bool
-line 6706: CLEAN
+line 6715: CLEAN
   (-):num->num->num
-line 6707: CLEAN
-  (-):num->num->num
-line 6708: CLEAN
-  (-):num->num->num
-line 6711: CLEAN
+line 6716: CLEAN
   (-):num->num->num
 line 6717: CLEAN
+  (-):num->num->num
+line 6720: CLEAN
+  (-):num->num->num
+line 6726: CLEAN
   ll:int64 list
-line 6724: CLEAN
+line 6733: CLEAN
   ll:int64 list
-line 6738: CLEAN
+line 6747: CLEAN
   c13:bool
-line 6743: CLEAN
+line 6752: CLEAN
   (+):num->num->num
 statements=120 hits=0

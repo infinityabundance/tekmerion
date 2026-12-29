@@ -1,0 +1,4 @@
+ tools/bridge.ml          | 25 +++++++++++++++++--------
+ tools/bridge_cmul.ml     | 25 +++++++++++++++++--------
+ tools/bridge_fwd_mont.ml | 25 +++++++++++++++++--------
+ 3 files changed, 51 insertions(+), 24 deletions(-)

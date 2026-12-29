@@ -1,0 +1,49 @@
+OK closed: result
+OK closed: no fallback
+OK closed: counter zero
+OK closed: no note
+OK mathematical: fallback ran
+OK mathematical: result is the fallback's
+OK mathematical: counter one
+OK mathematical: note
+OK mathematical-slice: fallback ran
+OK mathematical-slice: result is the fallback's
+OK mathematical-slice: counter one
+OK mathematical-slice: note
+OK internal-generic: re-raised
+OK internal-generic: no fallback
+OK internal-generic: counter zero
+OK internal-generic: note
+OK unsupported: re-raised
+OK unsupported: no fallback
+OK unsupported: counter zero
+OK unsupported: note
+OK resource-memory: re-raised
+OK resource-memory: no fallback
+OK resource-memory: counter zero
+OK resource-memory: note
+OK resource-stack: re-raised
+OK resource-stack: no fallback
+OK resource-stack: counter zero
+OK resource-stack: note
+OK classify timeout flag
+OK classify exit 124
+OK classify signal 137
+OK resource-signal: re-raised
+OK resource-signal: no fallback
+OK resource-signal: counter zero
+OK resource-signal: note
+OK classify generic Failure is internal
+OK classify allow-listed exit 10 is mathematical
+OK classify SATISFIABLE is mathematical
+OK classify slice-too-strong is mathematical
+OK internal: re-raised
+OK internal: no fallback
+OK internal: counter zero
+OK internal: note
+OK internal-unknown: re-raised
+OK internal-unknown: no fallback
+OK internal-unknown: counter zero
+OK internal-unknown: note
+OK bridge_failure_taxonomy
+OK: bridge_failure_selftest

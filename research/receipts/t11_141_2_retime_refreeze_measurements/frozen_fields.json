@@ -1,0 +1,25 @@
+{
+  "schema": "sealed-engine-freeze/v2",
+  "generated_by": "tools/freeze_sealed_engine.py",
+  "engine_profile": "release",
+  "engine_binaries": [
+    {
+      "name": "emit",
+      "sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75",
+      "bytes": 9474824
+    },
+    {
+      "name": "emit_x86",
+      "sha256": "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f",
+      "bytes": 9615824
+    }
+  ],
+  "construction_source_count": 19,
+  "construction_source_closure_sha256": "eab1e2a658749c3a6f780a0d137a8ce8328f909191ead5cd351f5109e1f18c52",
+  "dependency_count": 11,
+  "toolchain": {
+    "ocaml": "5.4.0",
+    "ocaml_source": ".bench/hol-light-stamp3/_opam/bin/ocamlc",
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
+  }
+}

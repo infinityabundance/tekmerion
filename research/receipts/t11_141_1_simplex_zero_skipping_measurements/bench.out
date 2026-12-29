@@ -1,0 +1,80 @@
+cap.sh: preflight memory available_gb=59 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=dense rep=1 cpu_s=0.000803000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=235808
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=skip rep=1 cpu_s=0.000416000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=76024
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=dense rep=2 cpu_s=0.000790000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=235808
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=skip rep=2 cpu_s=0.000527000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=76024
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=dense rep=3 cpu_s=0.000761000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=235808
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=skip rep=3 cpu_s=0.000390000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=76024
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=dense rep=50 cpu_s=0.000738000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=235808
+BENCH_REP case=p384_alt_dim_16x28_feasible impl=skip rep=50 cpu_s=0.000403000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=76024
+OK p384_alt_dim_16x28_feasible: shipped zero-skip matches dense outcome
+OK p384_alt_dim_16x28_feasible: dense/skip instrumented outcomes identical
+OK p384_alt_dim_16x28_feasible: dense/skip instrumented trace/state identical
+OK p384_alt_dim_16x28_feasible: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=p384_alt_dim_16x28_feasible kind=feasible rows=16 cols=28 total=44 outcome=feasible iterations=19 pivots=19 dense_cpu_min_s=0.000723000 dense_cpu_avg_s=0.000746740 skip_cpu_min_s=0.000389000 skip_cpu_avg_s=0.000402780 speedup=1.8540 dense_alloc_bytes=235808 skip_alloc_bytes=76024 alloc_ratio=3.1018 dense_minor_words=0 skip_minor_words=0 dense_major_words=0 skip_major_words=0 dense_promoted_words=0 skip_promoted_words=0 dense_update_slots=3446 skip_update_slots=567 zero_update_skips=2879 dense_norm_divs=855 skip_norm_divs=154 norm_zero_skips=701 dense_nonzero_mults=567 skip_nonzero_mults=567
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=dense rep=1 cpu_s=0.001042000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=307088
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=skip rep=1 cpu_s=0.000549000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=111648
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=dense rep=2 cpu_s=0.001082000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=307088
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=skip rep=2 cpu_s=0.000541000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=111648
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=dense rep=3 cpu_s=0.001066000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=307088
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=skip rep=3 cpu_s=0.000540000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=111648
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=dense rep=50 cpu_s=0.001017000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=307088
+BENCH_REP case=p521_alt_dim_18x20_feasible impl=skip rep=50 cpu_s=0.000530000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=111648
+OK p521_alt_dim_18x20_feasible: shipped zero-skip matches dense outcome
+OK p521_alt_dim_18x20_feasible: dense/skip instrumented outcomes identical
+OK p521_alt_dim_18x20_feasible: dense/skip instrumented trace/state identical
+OK p521_alt_dim_18x20_feasible: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=p521_alt_dim_18x20_feasible kind=feasible rows=18 cols=20 total=38 outcome=feasible iterations=17 pivots=17 dense_cpu_min_s=0.000961000 dense_cpu_avg_s=0.001029040 skip_cpu_min_s=0.000522000 skip_cpu_avg_s=0.000539940 speedup=1.9058 dense_alloc_bytes=307088 skip_alloc_bytes=111648 alloc_ratio=2.7505 dense_minor_words=0 skip_minor_words=0 dense_major_words=0 skip_major_words=0 dense_promoted_words=0 skip_promoted_words=0 dense_update_slots=5209 skip_update_slots=1332 zero_update_skips=3877 dense_norm_divs=663 skip_norm_divs=152 norm_zero_skips=511 dense_nonzero_mults=1332 skip_nonzero_mults=1332
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=dense rep=1 cpu_s=0.099905000 minor_words=3670002 major_words=373518 promoted_words=373518 allocated_bytes=31422848
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=skip rep=1 cpu_s=0.028041000 minor_words=524286 major_words=48854 promoted_words=48854 allocated_bytes=5521320
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=dense rep=2 cpu_s=0.100261000 minor_words=3670002 major_words=373518 promoted_words=373518 allocated_bytes=31422848
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=skip rep=2 cpu_s=0.028135000 minor_words=524286 major_words=48854 promoted_words=48854 allocated_bytes=5521320
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=dense rep=3 cpu_s=0.103232000 minor_words=3670002 major_words=373518 promoted_words=373518 allocated_bytes=31422848
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=skip rep=3 cpu_s=0.028907000 minor_words=524286 major_words=48854 promoted_words=48854 allocated_bytes=5521320
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=dense rep=10 cpu_s=0.101096000 minor_words=3670002 major_words=373518 promoted_words=373518 allocated_bytes=31422848
+BENCH_REP case=p384_full_dim_65x168_cert_sparse impl=skip rep=10 cpu_s=0.028000000 minor_words=524286 major_words=48854 promoted_words=48854 allocated_bytes=5521320
+OK p384_full_dim_65x168_cert_sparse: shipped zero-skip matches dense outcome
+OK p384_full_dim_65x168_cert_sparse: dense/skip instrumented outcomes identical
+OK p384_full_dim_65x168_cert_sparse: dense/skip instrumented trace/state identical
+OK p384_full_dim_65x168_cert_sparse: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=p384_full_dim_65x168_cert_sparse kind=feasible rows=65 cols=168 total=233 outcome=feasible iterations=137 pivots=137 dense_cpu_min_s=0.096659000 dense_cpu_avg_s=0.099482900 skip_cpu_min_s=0.027231000 skip_cpu_avg_s=0.027976400 speedup=3.5560 dense_alloc_bytes=31422848 skip_alloc_bytes=5521320 alloc_ratio=5.6912 dense_minor_words=3670002 skip_minor_words=524286 dense_major_words=373518 skip_major_words=48854 dense_promoted_words=373518 skip_promoted_words=48854 dense_update_slots=595627 skip_update_slots=77393 zero_update_skips=518234 dense_norm_divs=32058 skip_norm_divs=3809 norm_zero_skips=28249 dense_nonzero_mults=77393 skip_nonzero_mults=77393
+BENCH_REP case=p384_full_dim_65x168_feasible_sparse impl=dense rep=1 cpu_s=0.190296000 minor_words=16908185 major_words=1282979 promoted_words=1320355 allocated_bytes=135275344
+BENCH_REP case=p384_full_dim_65x168_feasible_sparse impl=skip rep=1 cpu_s=0.134976000 minor_words=14548875 major_words=769354 promoted_words=769354 allocated_bytes=117809376
+BENCH_REP case=p384_full_dim_65x168_feasible_sparse impl=dense rep=2 cpu_s=0.187040000 minor_words=16908185 major_words=1282992 promoted_words=1320368 allocated_bytes=135275344
+BENCH_REP case=p384_full_dim_65x168_feasible_sparse impl=skip rep=2 cpu_s=0.133253000 minor_words=14548883 major_words=769325 promoted_words=769325 allocated_bytes=117809376
+OK p384_full_dim_65x168_feasible_sparse: shipped zero-skip matches dense outcome
+OK p384_full_dim_65x168_feasible_sparse: dense/skip instrumented outcomes identical
+OK p384_full_dim_65x168_feasible_sparse: dense/skip instrumented trace/state identical
+OK p384_full_dim_65x168_feasible_sparse: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=p384_full_dim_65x168_feasible_sparse kind=feasible rows=65 cols=168 total=233 outcome=feasible iterations=93 pivots=93 dense_cpu_min_s=0.187040000 dense_cpu_avg_s=0.188668000 skip_cpu_min_s=0.133253000 skip_cpu_avg_s=0.134114500 speedup=1.4068 dense_alloc_bytes=135275344 skip_alloc_bytes=117809376 alloc_ratio=1.1483 dense_minor_words=16908185 skip_minor_words=14548883 dense_major_words=1282992 skip_major_words=769325 dense_promoted_words=1320368 skip_promoted_words=769325 dense_update_slots=666105 skip_update_slots=304000 zero_update_skips=362105 dense_norm_divs=21762 skip_norm_divs=8324 norm_zero_skips=13438 dense_nonzero_mults=304000 skip_nonzero_mults=304000
+BENCH_REP case=negative_control_dense_2x50 impl=dense rep=1 cpu_s=0.000098000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=22360
+BENCH_REP case=negative_control_dense_2x50 impl=skip rep=1 cpu_s=0.000103000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=26688
+BENCH_REP case=negative_control_dense_2x50 impl=dense rep=2 cpu_s=0.000095000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=22360
+BENCH_REP case=negative_control_dense_2x50 impl=skip rep=2 cpu_s=0.000101000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=26688
+BENCH_REP case=negative_control_dense_2x50 impl=dense rep=3 cpu_s=0.000091000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=22360
+BENCH_REP case=negative_control_dense_2x50 impl=skip rep=3 cpu_s=0.000096000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=26688
+BENCH_REP case=negative_control_dense_2x50 impl=dense rep=2000 cpu_s=0.000087000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=22360
+BENCH_REP case=negative_control_dense_2x50 impl=skip rep=2000 cpu_s=0.000096000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=26688
+OK negative_control_dense_2x50: shipped zero-skip matches dense outcome
+OK negative_control_dense_2x50: dense/skip instrumented outcomes identical
+OK negative_control_dense_2x50: dense/skip instrumented trace/state identical
+OK negative_control_dense_2x50: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=negative_control_dense_2x50 kind=dense-negative-control rows=2 cols=50 total=52 outcome=feasible iterations=2 pivots=2 dense_cpu_min_s=0.000084000 dense_cpu_avg_s=0.000089647 skip_cpu_min_s=0.000090000 skip_cpu_avg_s=0.000095872 speedup=0.9351 dense_alloc_bytes=22360 skip_alloc_bytes=26688 alloc_ratio=0.8378 dense_minor_words=0 skip_minor_words=0 dense_major_words=0 skip_major_words=0 dense_promoted_words=0 skip_promoted_words=0 dense_update_slots=210 skip_update_slots=200 zero_update_skips=10 dense_norm_divs=106 skip_norm_divs=101 norm_zero_skips=5 dense_nonzero_mults=200 skip_nonzero_mults=200
+BENCH_REP case=negative_control_full_1x200 impl=dense rep=1 cpu_s=0.000128000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=37704
+BENCH_REP case=negative_control_full_1x200 impl=skip rep=1 cpu_s=0.000132000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=47424
+BENCH_REP case=negative_control_full_1x200 impl=dense rep=2 cpu_s=0.000123000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=37704
+BENCH_REP case=negative_control_full_1x200 impl=skip rep=2 cpu_s=0.000136000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=47424
+BENCH_REP case=negative_control_full_1x200 impl=dense rep=3 cpu_s=0.000123000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=37704
+BENCH_REP case=negative_control_full_1x200 impl=skip rep=3 cpu_s=0.000135000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=47424
+BENCH_REP case=negative_control_full_1x200 impl=dense rep=5000 cpu_s=0.000116000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=37704
+BENCH_REP case=negative_control_full_1x200 impl=skip rep=5000 cpu_s=0.000128000 minor_words=0 major_words=0 promoted_words=0 allocated_bytes=47424
+OK negative_control_full_1x200: shipped zero-skip matches dense outcome
+OK negative_control_full_1x200: dense/skip instrumented outcomes identical
+OK negative_control_full_1x200: dense/skip instrumented trace/state identical
+OK negative_control_full_1x200: instrumented skip matches shipped cmr
+BENCH_SUMMARY case=negative_control_full_1x200 kind=dense-negative-control rows=1 cols=200 total=201 outcome=feasible iterations=1 pivots=1 dense_cpu_min_s=0.000113000 dense_cpu_avg_s=0.000130249 skip_cpu_min_s=0.000124000 skip_cpu_avg_s=0.000142416 speedup=0.9146 dense_alloc_bytes=37704 skip_alloc_bytes=47424 alloc_ratio=0.7950 dense_minor_words=0 skip_minor_words=0 dense_major_words=0 skip_major_words=0 dense_promoted_words=0 skip_promoted_words=0 dense_update_slots=201 skip_update_slots=201 zero_update_skips=0 dense_norm_divs=202 skip_norm_divs=202 norm_zero_skips=0 dense_nonzero_mults=201 skip_nonzero_mults=201
+OK iteration_limited: both refused with identical message and trace
+BENCH_SUMMARY case=iteration_limited_10x25 kind=iteration-limited rows=10 cols=25 total=35 outcome=failure:FWD_CERT: simplex iteration budget exceeded iterations=3 pivots=2 dense_cpu_min_s=0.000126000 dense_cpu_avg_s=0.000126000 skip_cpu_min_s=0.000064000 skip_cpu_avg_s=0.000064000 speedup=1.9687 dense_alloc_bytes=26664 skip_alloc_bytes=15992 alloc_ratio=1.6673 dense_minor_words=0 skip_minor_words=0 dense_major_words=0 skip_major_words=0 dense_promoted_words=0 skip_promoted_words=0 dense_update_slots=214 skip_update_slots=42 zero_update_skips=172 dense_norm_divs=72 skip_norm_divs=14 norm_zero_skips=58 dense_nonzero_mults=42 skip_nonzero_mults=42
+#   SIMPLEX_ZERO_SKIP_BENCH_OK cases=6 checks=25 failures=0
+cap.sh: group=37 rc=0 sampled_group_peak_rss_kb=36264 max_process_vmhwm_kb=36264 elapsed_s=136.774
+OK: simplex_zero_skip_bench (#   SIMPLEX_ZERO_SKIP_BENCH_OK cases=6 checks=25 failures=0)

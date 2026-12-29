@@ -1,0 +1,4 @@
+2026-12-29T21:42:37Z
+               total        used        free      shared  buff/cache   available
+Mem:             125          64          23           0          37          61
+Swap:            125          31          93

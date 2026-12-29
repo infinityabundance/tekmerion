@@ -1,0 +1,21 @@
+tools/bridge_cmul.ml:495:    failwith "CMR_CERT: simplex matrix/rhs row mismatch";
+tools/bridge_cmul.ml:516:    let max_iterations = 20000 in
+tools/bridge_cmul.ml:519:      if !iterations < 2000 then begin
+tools/bridge_cmul.ml:538:          failwith "CMR_CERT: simplex iteration budget exceeded";
+tools/bridge_cmul.ml:552:          failwith "CMR_CERT: simplex ratio-test failure";
+tools/bridge_cmul.ml:598:          failwith "CMR_CERT: negative solution entry"
+tools/bridge_cmul.ml:608:          failwith "CMR_CERT: simplex primal replay mismatch"
+tools/bridge_fwd_mont.ml:546:    failwith "FWD_CERT: simplex matrix/rhs row mismatch";
+tools/bridge_fwd_mont.ml:567:    let max_iterations = 20000 in
+tools/bridge_fwd_mont.ml:570:      if !iterations < 2000 then begin
+tools/bridge_fwd_mont.ml:589:          failwith "FWD_CERT: simplex iteration budget exceeded";
+tools/bridge_fwd_mont.ml:603:          failwith "FWD_CERT: simplex ratio-test failure";
+tools/bridge_fwd_mont.ml:654:          failwith "FWD_CERT: negative solution entry"
+tools/bridge_fwd_mont.ml:664:          failwith "FWD_CERT: simplex primal replay mismatch"
+tools/bridge.ml:1992:    failwith "BLC_CERT: simplex matrix/rhs row mismatch";
+tools/bridge.ml:2013:    let max_iterations = 20000 in
+tools/bridge.ml:2016:      if !iterations < 2000 then begin
+tools/bridge.ml:2035:          failwith "BLC_CERT: simplex iteration budget exceeded";
+tools/bridge.ml:2049:          failwith "BLC_CERT: simplex ratio-test failure";
+tools/bridge.ml:2095:          failwith "BLC_CERT: negative solution entry"
+tools/bridge.ml:2105:          failwith "BLC_CERT: simplex primal replay mismatch"

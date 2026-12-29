@@ -1,0 +1,34 @@
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/.bench/t11_141_2/cmul_p521_alt.tactic sha256=e130318ad14c7c3adfc2e6ad75593d6ec76f85d2ad82baf86aca472495931953 bytes=587269
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_141_2/work_p521_alt/tactic.fed sha256=e130318ad14c7c3adfc2e6ad75593d6ec76f85d2ad82baf86aca472495931953
+=== capture exit rc=0 ===
+Stepping to state s67
+CPU time (user): 0.031047
+Stepping to state s68
+CPU time (user): 0.024163
+Stepping to state s69
+CPU time (user): 0.034513
+Stepping to state s70
+CPU time (user): 0.024748
+Stepping to state s71
+CPU time (user): 0.034848
+Stepping to state s72
+CPU time (user): 0.027405
+Stepping to state s73
+CPU time (user): 0.036921
+Stepping to state s74
+CPU time (user): 0.028467
+Stepping to state s75
+CPU time (user): 0.04008
+Stepping to state s76
+CPU time (user): 0.028542
+Stepping to state s77
+CPU time (user): 0.041555
+Stepping to state s78
+CPU time (user): 0.042553
+Stepping to state s79
+CPU time (user): 0.027647
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1752 rc=0 sampled_group_peak_rss_kb=533808 max_process_vmhwm_kb=533808 elapsed_s=507.222

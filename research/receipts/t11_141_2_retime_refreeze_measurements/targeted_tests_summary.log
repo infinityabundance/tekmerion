@@ -1,0 +1,54 @@
+===== tools_freeze 21:58:56 =====
+RC=0
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.51s
+cap.sh: group=403661 rc=0 sampled_group_peak_rss_kb=97816 max_process_vmhwm_kb=35980 elapsed_s=2.568
+===== xcii228_sealed_freeze 21:58:58 =====
+RC=0
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.58s
+cap.sh: group=408339 rc=0 sampled_group_peak_rss_kb=83264 max_process_vmhwm_kb=36140 elapsed_s=3.619
+===== t11_136_7_fixture_refresh 21:59:02 =====
+RC=0
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+cap.sh: group=408885 rc=0 sampled_group_peak_rss_kb=35728 max_process_vmhwm_kb=35964 elapsed_s=0.046
+===== t11_131_6f_template_provenance_sealed_reports 21:59:02 =====
+RC=0
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.25s
+cap.sh: group=408970 rc=0 sampled_group_peak_rss_kb=191040 max_process_vmhwm_kb=133000 elapsed_s=32.296
+===== t11_131_6e_mutation_redteam_reserve 21:59:34 =====
+RC=0
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+cap.sh: group=412609 rc=0 sampled_group_peak_rss_kb=49284 max_process_vmhwm_kb=36304 elapsed_s=1.340
+===== t11_139_25_freeze_completeness 21:59:36 =====
+RC=0
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+cap.sh: group=413208 rc=0 sampled_group_peak_rss_kb=42604 max_process_vmhwm_kb=48608 elapsed_s=0.954
+===== t11_131_7h_experiments_batch3 21:59:37 =====
+RC=0
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+cap.sh: group=414249 rc=0 sampled_group_peak_rss_kb=98664 max_process_vmhwm_kb=62564 elapsed_s=1.145
+===== t11_131_2b_evidence_dimensions 21:59:38 =====
+RC=0
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+cap.sh: group=414743 rc=0 sampled_group_peak_rss_kb=54392 max_process_vmhwm_kb=36148 elapsed_s=2.125
+===== t11_118_18_entrypoint_reachability 21:59:40 =====
+RC=101
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+error: test failed, to rerun pass `--test t11_118_18_entrypoint_reachability`
+cap.sh: group=415831 rc=101 sampled_group_peak_rss_kb=36084 max_process_vmhwm_kb=36320 elapsed_s=0.058
+===== evidence_lifecycle 21:59:40 =====
+RC=0
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+cap.sh: group=415975 rc=0 sampled_group_peak_rss_kb=66804 max_process_vmhwm_kb=36056 elapsed_s=1.114
+===== t11_131_5_governance_tools 21:59:41 =====
+RC=0
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+cap.sh: group=416502 rc=0 sampled_group_peak_rss_kb=46208 max_process_vmhwm_kb=36000 elapsed_s=1.976
+===== t11_131_6b_mutation_sealed_tools 21:59:43 =====
+RC=0
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+cap.sh: group=417225 rc=0 sampled_group_peak_rss_kb=35652 max_process_vmhwm_kb=35848 elapsed_s=0.270
+===== t11_131_8g_python_test_batch 21:59:43 =====
+RC=0
+test result: ok. 133 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 153.99s
+cap.sh: group=417546 rc=0 sampled_group_peak_rss_kb=417664 max_process_vmhwm_kb=387856 elapsed_s=154.037
+TESTS_DONE

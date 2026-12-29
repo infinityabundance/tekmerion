@@ -1,0 +1,5 @@
+free -g before:
+               total        used        free      shared  buff/cache   available
+Mem:             125          55          23           0          46          69
+Swap:            125          63          62
+cmd: tools/cap_cargo.sh --timeout 1800 16G -- cargo test --offline -j1 --no-fail-fast --test tools_receipt

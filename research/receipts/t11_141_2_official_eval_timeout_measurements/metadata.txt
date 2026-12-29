@@ -1,0 +1,20 @@
+captured_utc=2026-12-29T23:00:23Z
+eval_dir=.bench/s2n-bignum-bench/eval-20261229_223850
+eval_workdir=.bench/t11_141_2_official_eval/x86__bignum_cmul_p521_alt__BIGNUM_CMUL_P521_ALT_CORRECT
+answer_path=.bench/t11_141_2_official_eval/x86__bignum_cmul_p521_alt__BIGNUM_CMUL_P521_ALT_CORRECT/work/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT/answer.txt
+answer_sha256=e130318ad14c7c3adfc2e6ad75593d6ec76f85d2ad82baf86aca472495931953
+answer_bytes=587269
+preserved_copy=research/receipts/t11_141_2_retime_refreeze_measurements/cmul_p521_alt_emitted.tactic
+judge_content=TIMEOUT
+judge_sha256=ab5b50c3846ccfef52997e6e153b187022cde34b543019aa4feaf1f732feff50
+run_rc=0
+cap_line_run=cap.sh: group=606838 rc=0 sampled_group_peak_rss_kb=1206400 max_process_vmhwm_kb=1063640 elapsed_s=226.791
+cap_preflight_run=cap.sh: preflight memory available_gb=56 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap_line_combine=cap.sh: group=606213 rc=0 sampled_group_peak_rss_kb=320612 max_process_vmhwm_kb=180888 elapsed_s=4.111
+profile_line=PROFILE x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT 150.026 TIMEOUT
+answer_exception=ANSWER_EXCEPTION: Ml_files_x86_bignum_cmul_p521_alt.S2n_bignum_bench_timeout
+timestamps_eval_dir:
+2026-12-29 22:42:48.106307681 +0000 .bench/s2n-bignum-bench/eval-20261229_223850/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.judge.txt
+2026-12-29 22:38:54.441975888 +0000 .bench/s2n-bignum-bench/log-eval-20261229_223850.txt
+2026-12-29 22:42:48.149307437 +0000 .bench/t11_141_2_official_eval/x86__bignum_cmul_p521_alt__BIGNUM_CMUL_P521_ALT_CORRECT/run_bwrap.stderr
+official_eval_py_note=orchestrator-only decision-0043 evaluator; not rerun by this subagent

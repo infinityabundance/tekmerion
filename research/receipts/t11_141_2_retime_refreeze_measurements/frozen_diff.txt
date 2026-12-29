@@ -1,0 +1,42 @@
+diff --git a/research/sealed/frozen.json b/research/sealed/frozen.json
+index f1d9543e..91286f4b 100644
+--- a/research/sealed/frozen.json
++++ b/research/sealed/frozen.json
+@@ -5,7 +5,7 @@
+     "present": true,
+     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
+   },
+-  "construction_source_closure_sha256": "c673388eb3dedee1f7c52d3f5206c8964ae530b1fcc684a4ce3729a5da6bd03b",
++  "construction_source_closure_sha256": "eab1e2a658749c3a6f780a0d137a8ce8328f909191ead5cd351f5109e1f18c52",
+   "construction_source_count": 19,
+   "construction_sources": [
+     {
+@@ -27,22 +27,22 @@
+       "sha256": "3a34bfe69968dcdec7b6523ed1fb70b8d6806b1f24b9cc25b161b7f737086d1a"
+     },
+     {
+-      "bytes": 349071,
++      "bytes": 349448,
+       "path": "tools/bridge.ml",
+       "present": true,
+-      "sha256": "d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e"
++      "sha256": "b3f01a773279bac5aec44a0010ba148f853f95d37221b13984de201bd2de4e3d"
+     },
+     {
+-      "bytes": 202337,
++      "bytes": 202720,
+       "path": "tools/bridge_cmul.ml",
+       "present": true,
+-      "sha256": "c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27"
++      "sha256": "3bbc71e9b0d43b30b3289a8ae24096414f162ef8ac4491aaefb56df2da7b729a"
+     },
+     {
+-      "bytes": 473511,
++      "bytes": 473894,
+       "path": "tools/bridge_fwd_mont.ml",
+       "present": true,
+-      "sha256": "c3cbbd0936d9ec19185e66d5d600b0f32b9921435d80b6ff823bab49e46a3f83"
++      "sha256": "e7bd1a5f10ab52eaede8f4ad19724904618e3814604c60b89a607be1ebb55176"
+     },
+     {
+       "bytes": 8362,

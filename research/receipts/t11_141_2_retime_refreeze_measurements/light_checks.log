@@ -1,0 +1,99 @@
+===== 22:19:40 =====
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+RC=0
+===== 22:19:40 =====
+$ target/debug/frozen_artifact verify --manifest research/sealed/frozen.json
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+RC=0
+===== 22:19:44 =====
+$ target/debug/fixture_refresh --root . --check
+fixture_refresh: OK target=tests/fixtures/t11_131_2a/failure_store_verify.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_2b/generation_ed.csv
+fixture_refresh: OK target=tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii708_report.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+RC=0
+===== 22:19:44 =====
+$ target/debug/todo_lint --root .
+todo_lint: OK TODO.md=76056 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+RC=0
+===== 22:19:44 =====
+$ target/debug/todo_index --root . --check
+todo_index: OK
+RC=0
+===== 22:19:44 =====
+$ target/debug/clean_provenance_status --root . --check
+clean_provenance_status: OK official_accepted=287 strict_self_contained=254 included=1 post_lock_rows=11 excluded=10 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0
+===== 22:19:44 =====
+$ target/debug/math_dependency_metrics --root . --check
+math_dependency_metrics: OK json=research/axis-a/math-dependency-compression-metrics.json md=research/axis-a/math-dependency-compression-metrics.md L_math=3.543210
+RC=0
+===== 22:19:44 =====
+$ target/debug/self_containment_status --root . --check
+self_containment_status: OK official_accepted=287 self_contained_accepted=254 pending_repair_unbound=33 strict_headline='254 self-contained accepted + 33 pending repair'
+RC=0
+===== 22:19:44 =====
+$ target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=287/898, unsupported=611; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+RC=0
+===== 22:19:45 =====
+$ target/debug/semantic_coverage_metrics --root . --check
+semantic_coverage_metrics: OK accepted=287 strict_self_contained=254
+RC=0
+===== 22:19:45 =====
+$ target/debug/coverage_frontier_metamorphic --root . --check
+coverage_frontier_metamorphic: OK development_identical=True protected_changed=True privacy=True
+RC=0
+===== 22:19:46 =====
+$ target/debug/port_acceptance --root . --check
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+RC=0
+===== 22:19:47 =====
+$ target/debug/port_parity --root . --check
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+RC=0
+===== 22:19:48 =====
+$ target/debug/port_inventory --root . --check
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=621498 markdown_bytes=51582
+RC=0
+===== 22:19:48 =====
+$ target/debug/experiment_xcii708_report --check
+report: OK /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+RC=0
+===== 22:19:48 =====
+$ target/debug/experiment_xcii713_report --check
+experiment_xcii713_report: check=ok demo_sha256=736d355a351c7548bef4771a132b37b098e95fb218c4b6d3b13d96265f4eca44
+RC=0
+===== 22:19:48 =====
+$ target/debug/t11_128 doctrine-laws --root . --check
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=19 todo_items=79 grandfathered=70 new_declared=9 problems=0
+RC=0
+===== 22:19:48 =====
+$ target/debug/schema_conformance --root .
+schema_conformance: ok (109 schema(s), breaking=0, additive=7)
+RC=0
+===== 22:19:48 =====
+$ target/debug/memory_ledger validate --ledger research/axis-a/mathematical-memory-ledger.json
+memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=5
+RC=0
+===== 22:19:48 =====
+$ target/debug/memory_ledger check --ledger research/axis-a/mathematical-memory-ledger.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json
+memory_ledger: check=ok sha256=8e1854b5b99957070b51935cc05665722715f94dcba70775a2b829a7bb093445 bytes=7932725
+RC=0
+===== 22:19:49 =====
+$ target/debug/template_provenance --root . --check
+template_provenance: CENSUS ERROR current-emission.csv emitter_source_sha256 is stale: recorded=['f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414'] current=fa7e1ba53cd623f0b90227f94ff5d4229d4bd7dfcc1b33496ec0d9a10f385497
+RC=1
+CHECKS_DONE

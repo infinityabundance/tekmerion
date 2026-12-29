@@ -32,9 +32,12 @@ use tekmerion::tools::{emit, guard};
 // Re-recorded at T11.131.9 after the intentional T11.126.14 bounded-cache
 // comment/code change in tools/bridge.ml (sha256 a24ac4c6...), and re-recorded
 // again after the T11.139.29 certificate-substitution change to tools/bridge.ml
-// (sha256 d361e6a4...) and tools/bridge_cmul.ml.
-const ARM_ADD_ANCHOR_SHA: &str = "402759c58ca932e574808b7590244cc26a4249bdf5880edcb3f3a4e5046a4b68";
-const ARM_ADD_ANCHOR_BYTES: usize = 412597;
+// (sha256 d361e6a4...) and tools/bridge_cmul.ml.  Re-recorded again after the
+// T11.141.1 mathematically equivalent zero-skipping change to tools/bridge.ml
+// (sha256 b3f01a77...): no top-level phrase or `prove` was added, so the
+// emitted tactic is unchanged and only the inlined bridge library text moved.
+const ARM_ADD_ANCHOR_SHA: &str = "6122cd2d44184cd5835e5d0b87f368e550fd960d20dd30addd22882933106855";
+const ARM_ADD_ANCHOR_BYTES: usize = 412974;
 
 /// Serialise every read or write of the process environment in this binary.
 static ENV_LOCK: Mutex<()> = Mutex::new(());

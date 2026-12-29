@@ -142,7 +142,16 @@ use tekmerion::tools::{curve_check, dropin};
 /// assumptions and fails closed above that.  The new standalone block adds
 /// two fixed kernel lemmas and thirty-one top-level phrases; the library text
 /// and every inlined answer text moved.
-const BRIDGE_DIGEST: &str = "d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e";
+/// `b3f01a77…` (after T11.141.1's mathematically equivalent zero-skipping in the
+/// three exact simplex bridges: in `tools/bridge.ml` the dense row update inside
+/// `blc_cert_lp_feasible` leaves an exact-zero pivot-row entry unchanged and
+/// iterates only the nonzero columns collected from the normalised pivot row;
+/// pivot selection, tie-breaking, the Bland transition, iteration limit,
+/// objective construction and every failure message are unchanged.  No
+/// top-level phrase and no `prove` call was added, so the curve_check statement
+/// count stays 120 with 0 hits and the instrumented phrase count stays 384; the
+/// library text and line numbers moved, and every inlined answer text moved.
+const BRIDGE_DIGEST: &str = "b3f01a773279bac5aec44a0010ba148f853f95d37221b13984de201bd2de4e3d";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -277,7 +286,9 @@ fn curve_check_reproduces_the_recorded_report() {
     // so 102 -> 118; hits remain 0 (no curve name and no 5+ digit numeral).
     // T11.139.29's certificate substitution adds two fixed kernel lemma
     // `prove`s (`BLC_NOT_NEG_GE`, `BLC_INT_LT_SUC_LE`), so 118 -> 120; hits
-    // remain 0.
+    // remain 0.  T11.141.1's zero-skipping rewrites the dense row update inside
+    // `blc_cert_lp_feasible` without adding a `prove`, so the count stays 120
+    // and hits remain 0; only the reported line numbers moved.
     assert_eq!(statements, 120);
     assert_eq!(hits, 0);
     let expected =
@@ -387,10 +398,13 @@ fn instrument_reproduces_the_recorded_output() {
     // T11.139.29's exact linear-certificate block adds thirty-three top-level
     // phrases (the certificate calculus, the parser, the LP/CG engine and the
     // guarded `blc_prove_imps`), so 351 -> 384 and the digest moved.
+    // T11.141.1's zero-skipping is a body rewrite inside `blc_cert_lp_feasible`
+    // (no new top-level phrase), so the phrase count stays 384 and only the
+    // instrumented-output digest moved.
     assert_eq!(phrases, 384);
     assert_eq!(
         sha256(out.as_bytes()),
-        "1baf60afe8589e17fa48a219f794116a7c5383af3506d58aa8087ed560a9a968"
+        "d6d8f80496c218e28c4685adadba7f86087c108ec37e13aedab5e2fca3fdce13"
     );
 }
 
@@ -472,6 +486,9 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // certificate block adds thirty-three top-level phrases to bridge.ml, so
     // the inlined part count is 395 -> 428 and every inlined answer digest
     // moved; the emitted tactics changed only at the replaced closures.
+    // T11.141.1's zero-skipping adds no top-level phrase to bridge.ml (it is a
+    // body rewrite inside `blc_cert_lp_feasible`), so the part count stays 428
+    // and every inlined answer digest moved because the library text moved.
     assert_eq!(parts.len(), 428);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
@@ -619,19 +636,19 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     for (mode, digest) in [
         (
             "add-ref",
-            "3296f5f8a826ded8a13890ffa82d821b377ce7b15a81aee9c9522617d541256d",
+            "3a61659cda69e3b06f1405a44d8433c249ec80b72f0f802099ac41713024e8c8",
         ),
         (
             "sub",
-            "61993e00a718dbbf74c99110eaa957a448842d10faad063491e2b279542e33bb",
+            "ff57f314f698bbc1ac152c14aad9ab1573e2535f623effa63702a1db1618b296",
         ),
         (
             "neg",
-            "5aa1ad1dda4cc25dd2d1e611fc80e99263600ccbf08943af150eb9f0536b4dd7",
+            "fc82bbf4f1a3fd575a2b70f1addef9e4bee28786d0b47b1d3ffde54e4f9df700",
         ),
         (
             "add-p384",
-            "5fb3bbeae7db07489ad17a0f37e6a5724051a0cdfb4b9130802bacf19023af72",
+            "fabec0e93b3b978d80ba5ba405e490d1d7e97bf182f368ee267b8f5f219f72f2",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();
