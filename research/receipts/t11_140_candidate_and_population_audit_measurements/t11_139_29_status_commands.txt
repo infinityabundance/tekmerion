@@ -1,0 +1,41 @@
+$ sha256sum research/sealed/frozen.json tools/bridge.ml tools/bridge_cmul.ml tools/bridge_fwd_mont.ml target/release/emit target/release/emit_x86 src/tools/emit.rs
+840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107  research/sealed/frozen.json
+d361e6a415dc766f9bac08ab6e6963f03c6969946b63fbc9205ce1c5e484997e  tools/bridge.ml
+c5eb5b67d93da45c68736227d673ed1d52d2a043477495930d6db6485be93b27  tools/bridge_cmul.ml
+c3cbbd0936d9ec19185e66d5d600b0f32b9921435d80b6ff823bab49e46a3f83  tools/bridge_fwd_mont.ml
+8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75  target/release/emit
+bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f  target/release/emit_x86
+83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa  src/tools/emit.rs
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+$ target/debug/frozen_artifact verify --manifest research/sealed/frozen.json
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+$ jq -r ".construction_source_closure_sha256" research/sealed/frozen.json
+92822331a4af27ae3d7a1ab5af98d74e1cc6d2dce829943e2c9f5f3a96d135eb
+$ git --no-pager diff --stat 22ba9d8f..HEAD -- tools/bridge.ml tools/bridge_cmul.ml tools/bridge_fwd_mont.ml research/sealed/frozen.json
+ research/sealed/frozen.json |  7 ++++---
+ tools/bridge_fwd_mont.ml    | 43 +++++++++++++++++++++++++++++++++++++++++--
+ 2 files changed, 45 insertions(+), 5 deletions(-)
+$ git --no-pager log --oneline 22ba9d8f..HEAD -- tools/bridge_fwd_mont.ml
+e0a036e5 T11.137: record branch case conditions, base.ml allowlist and census refresh
+$ rg -n "montgomery-word-limb-count|fn classify_mont_word" src/tools/shape.rs
+4319:fn classify_mont_word(
+4327:        return Err("montgomery-word-limb-count");
+$ sed -n "4319,4330p" src/tools/shape.rs
+fn classify_mont_word(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+    almost: bool,
+) -> Result<MontPlan, &'static str> {
+    if !matches!(limbs, 4 | 6) {
+        return Err("montgomery-word-limb-count");
+    }
+    let (shift, _mul) = find_word_rotation(steps).ok_or("montgomery-word-no-nprime-multiply")?;
+    let (corr_first, _sel_first, sel_last, selects, _last) =
+$ awk -F, "NR>1{print \$5}" research/axis-a/current-emission.csv | sort | uniq -c
+    140 no
+    146 yes

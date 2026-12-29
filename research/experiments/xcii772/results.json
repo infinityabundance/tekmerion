@@ -30,7 +30,7 @@
   "binding_manifest": {
     "entries": 48,
     "scope": "scratch manifest built from committed observation digests",
-    "sha256": "3ede7887da68a83a07ef9626e6ed47a18ad18062c2ad3f08f238260200f272b9"
+    "sha256": "44c60d39a21022b973db77c272d0706761ad3f2a24d3d19a2cc4d969615f1067"
   },
   "blockers": [
     {
@@ -128,6 +128,12 @@
       "reason": "unsupported-arch-concrete-model",
       "scope": "instruction",
       "task": "x86.bignum_cld.BIGNUM_CLD_CORRECT"
+    },
+    {
+      "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
+      "reason": "unsupported-arch-concrete-model",
+      "scope": "instruction",
+      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
     },
     {
       "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
@@ -259,12 +265,6 @@
       "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
       "reason": "unsupported-arch-concrete-model",
       "scope": "instruction",
-      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
-    },
-    {
-      "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
-      "reason": "unsupported-arch-concrete-model",
-      "scope": "instruction",
       "task": "x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT"
     },
     {
@@ -288,7 +288,7 @@
     "random_cases": 32,
     "statement_refusal": "SHA-256 digest mismatch against committed observation statement plus tools/sealed_capture_binding.sh lookup against a scratch manifest built from committed observation digests"
   },
-  "population_size": 253,
+  "population_size": 254,
   "rows": [
     {
       "arch": "arm",
@@ -36635,6 +36635,109 @@
     },
     {
       "arch": "x86",
+      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+      "construction_kind": "generated",
+      "family": "p384_alt",
+      "inclusion_probability": "1/6",
+      "input_problems": [],
+      "inputs": {
+        "admission_answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
+        "answer_bytes": 586503,
+        "answer_digest_ok": true,
+        "answer_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/answer.fed",
+        "answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
+        "expected_conclusion_matches_row": true,
+        "expected_conclusion_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+        "expected_statement_row_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+        "object_digest_ok": true,
+        "object_path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.o",
+        "object_present": true,
+        "object_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e",
+        "observation_object_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e",
+        "observation_statement_file_sha256": "716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612",
+        "source_path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.S",
+        "source_present": true,
+        "source_sha256": "7c92dce0a726e0cc2b5b37ce8c44da082ec9c76be6fc7e87f037fb96715bbaf3",
+        "statement_digest_ok": true,
+        "statement_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/statement.txt",
+        "statement_sha256": "716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612"
+      },
+      "instruction_mutation": {
+        "arch": "x86",
+        "inputs": {
+          "object_path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.o",
+          "object_present": true,
+          "object_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e",
+          "source_path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.S",
+          "source_present": true,
+          "source_sha256": "7c92dce0a726e0cc2b5b37ce8c44da082ec9c76be6fc7e87f037fb96715bbaf3"
+        },
+        "refusal": {
+          "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
+          "reason": "unsupported-arch-concrete-model"
+        },
+        "status": "refused"
+      },
+      "op": "cmul",
+      "op_class": "other",
+      "provenance": "structural",
+      "statement_mutation": {
+        "accepted_defects": 0,
+        "blocked_evaluation": 0,
+        "expected_conclusion_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+        "mutants": [
+          {
+            "binding_lookup": {
+              "rc": 4,
+              "refused": true,
+              "stderr": "sealed-binding: query sha256 ce1e2e866e9d193eb41e2ee08e3fee64e29fe9281002ec9ed8b7a40ca8496994 does not match the sealed query 716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612",
+              "stdout": ""
+            },
+            "description": "replace the postcondition with the trivial postcondition (binder T): strongest conclusion weakening",
+            "digest_refused": true,
+            "id": "S1",
+            "mutant_statement": "`!z c x a pc.\n        nonoverlapping (word pc,0xe3) (z,8 * 6)\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmul_p384_alt_tmc) /\\\n                  read RIP s = word(pc + 0x02) /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,6) s = a)\n             (\\s. T)\n             (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11; R12] ,,\n              MAYCHANGE [memory :> bytes(z,8 * 6)] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`",
+            "mutant_statement_sha256": "ce1e2e866e9d193eb41e2ee08e3fee64e29fe9281002ec9ed8b7a40ca8496994",
+            "new_text": "(\\s. T)",
+            "old_text": "(\\s. read RIP s = word (pc + 0xe0) /\\\n                  (a < p_384\n                   ==> bignum_from_memory (z,6) s = (val c * a) MOD p_384))",
+            "old_text_sha256": "07a5565653ae713e65741f6e5c191a16595de90a6e9f3ad9c240b2864f3302fa",
+            "operator": "weaken_conclusion",
+            "refused_by_binding_checker": true,
+            "status": "refused"
+          },
+          {
+            "binding_lookup": {
+              "rc": 4,
+              "refused": true,
+              "stderr": "sealed-binding: query sha256 1d87562a4fff2fecd5ba16ebd3db23a078ed37c3cd67fb27fdb1da0e17b7b7ec does not match the sealed query 716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612",
+              "stdout": ""
+            },
+            "description": "replace the precondition with the trivial precondition (binder T): assume nothing about the entry state",
+            "digest_refused": true,
+            "id": "S2",
+            "mutant_statement": "`!z c x a pc.\n        nonoverlapping (word pc,0xe3) (z,8 * 6)\n        ==> ensures x86\n             (\\s. T)\n             (\\s. read RIP s = word (pc + 0xe0) /\\\n                  (a < p_384\n                   ==> bignum_from_memory (z,6) s = (val c * a) MOD p_384))\n             (MAYCHANGE [RIP; RSI; RAX; RCX; RDX; R8; R9; R10; R11; R12] ,,\n              MAYCHANGE [memory :> bytes(z,8 * 6)] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`",
+            "mutant_statement_sha256": "1d87562a4fff2fecd5ba16ebd3db23a078ed37c3cd67fb27fdb1da0e17b7b7ec",
+            "new_text": "(\\s. T)",
+            "old_text": "(\\s. bytes_loaded s (word pc) (BUTLAST bignum_cmul_p384_alt_tmc) /\\\n                  read RIP s = word(pc + 0x02) /\\\n                  C_ARGUMENTS [z; c; x] s /\\\n                  bignum_from_memory (x,6) s = a)",
+            "old_text_sha256": "4ac87a4a07b2d1d49b5ec39f7b92edcb3f406e79f4daa96ba5be095014d6c6fd",
+            "operator": "loosen_precondition",
+            "refused_by_binding_checker": true,
+            "status": "refused"
+          }
+        ],
+        "mutants_generated": 2,
+        "original_statement_sha256": "716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612",
+        "refusal_denominator": 2,
+        "refusal_score": "2/2",
+        "refused": 2,
+        "statement_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/statement.txt",
+        "status": "evaluated"
+      },
+      "stratum": "x86|other|structural|generated",
+      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
+    },
+    {
+      "arch": "x86",
       "construction": "generated:research/receipts/xcii55-scan-witnesses.md",
       "construction_kind": "generated",
       "family": "",
@@ -38798,109 +38901,6 @@
     },
     {
       "arch": "x86",
-      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
-      "construction_kind": "generated",
-      "family": "p256",
-      "inclusion_probability": "1/5",
-      "input_problems": [],
-      "inputs": {
-        "admission_answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
-        "answer_bytes": 821641,
-        "answer_digest_ok": true,
-        "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
-        "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
-        "expected_conclusion_matches_row": true,
-        "expected_conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
-        "expected_statement_row_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
-        "object_digest_ok": true,
-        "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
-        "object_present": true,
-        "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
-        "observation_object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
-        "observation_statement_file_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
-        "source_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.S",
-        "source_present": true,
-        "source_sha256": "eaeb7cf5049e8d235b123a7883fccdc4eccfe5b4a48ca2fc92ccfdf0ad73366c",
-        "statement_digest_ok": true,
-        "statement_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt",
-        "statement_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924"
-      },
-      "instruction_mutation": {
-        "arch": "x86",
-        "inputs": {
-          "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
-          "object_present": true,
-          "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
-          "source_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.S",
-          "source_present": true,
-          "source_sha256": "eaeb7cf5049e8d235b123a7883fccdc4eccfe5b4a48ca2fc92ccfdf0ad73366c"
-        },
-        "refusal": {
-          "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
-          "reason": "unsupported-arch-concrete-model"
-        },
-        "status": "refused"
-      },
-      "op": "tomont",
-      "op_class": "other",
-      "provenance": "structural",
-      "statement_mutation": {
-        "accepted_defects": 0,
-        "blocked_evaluation": 0,
-        "expected_conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
-        "mutants": [
-          {
-            "binding_lookup": {
-              "rc": 4,
-              "refused": true,
-              "stderr": "sealed-binding: query sha256 83c9c003873cdb76dd46207737a98a438158ccf5c15832be800e2e9d259a20b7 does not match the sealed query 9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
-              "stdout": ""
-            },
-            "description": "replace the postcondition with the trivial postcondition (binder T): strongest conclusion weakening",
-            "digest_refused": true,
-            "id": "S1",
-            "mutant_statement": "`!z x a pc.\n        nonoverlapping (word pc,0x299) (z,8 * 4)\n        ==> ensures x86\n             (\\s. bytes_loaded s (word pc) (BUTLAST bignum_tomont_p256_tmc) /\\\n                  read RIP s = word(pc + 0x08) /\\\n                  C_ARGUMENTS [z; x] s /\\\n                  bignum_from_memory (x,4) s = a)\n             (\\s. T)\n             (MAYCHANGE [RIP; RAX; RCX; RDX;\n                         R8; R9; R10; R11; R12; R13; R14; R15] ,,\n              MAYCHANGE [memory :> bytes(z,8 * 4)] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`",
-            "mutant_statement_sha256": "83c9c003873cdb76dd46207737a98a438158ccf5c15832be800e2e9d259a20b7",
-            "new_text": "(\\s. T)",
-            "old_text": "(\\s. read RIP s = word (pc + 0x290) /\\\n                  bignum_from_memory (z,4) s = (2 EXP 256 * a) MOD p_256)",
-            "old_text_sha256": "b53ff7815d524628951c1f8625c288469f7a9c2a3444eec3ab406eb1911166d8",
-            "operator": "weaken_conclusion",
-            "refused_by_binding_checker": true,
-            "status": "refused"
-          },
-          {
-            "binding_lookup": {
-              "rc": 4,
-              "refused": true,
-              "stderr": "sealed-binding: query sha256 40b46ca27853e0a0b504f1ecf91a96003f1778988d3829f667fe4019dd9f12b2 does not match the sealed query 9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
-              "stdout": ""
-            },
-            "description": "replace the precondition with the trivial precondition (binder T): assume nothing about the entry state",
-            "digest_refused": true,
-            "id": "S2",
-            "mutant_statement": "`!z x a pc.\n        nonoverlapping (word pc,0x299) (z,8 * 4)\n        ==> ensures x86\n             (\\s. T)\n             (\\s. read RIP s = word (pc + 0x290) /\\\n                  bignum_from_memory (z,4) s = (2 EXP 256 * a) MOD p_256)\n             (MAYCHANGE [RIP; RAX; RCX; RDX;\n                         R8; R9; R10; R11; R12; R13; R14; R15] ,,\n              MAYCHANGE [memory :> bytes(z,8 * 4)] ,,\n              MAYCHANGE SOME_FLAGS ,, MAYCHANGE [events])`",
-            "mutant_statement_sha256": "40b46ca27853e0a0b504f1ecf91a96003f1778988d3829f667fe4019dd9f12b2",
-            "new_text": "(\\s. T)",
-            "old_text": "(\\s. bytes_loaded s (word pc) (BUTLAST bignum_tomont_p256_tmc) /\\\n                  read RIP s = word(pc + 0x08) /\\\n                  C_ARGUMENTS [z; x] s /\\\n                  bignum_from_memory (x,4) s = a)",
-            "old_text_sha256": "380d5e63f9ed8b02a7d7c0b30885e46bb3e501445a030143f992bb39b88ec668",
-            "operator": "loosen_precondition",
-            "refused_by_binding_checker": true,
-            "status": "refused"
-          }
-        ],
-        "mutants_generated": 2,
-        "original_statement_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
-        "refusal_denominator": 2,
-        "refusal_score": "2/2",
-        "refused": 2,
-        "statement_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt",
-        "status": "evaluated"
-      },
-      "stratum": "x86|other|structural|generated",
-      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
-    },
-    {
-      "arch": "x86",
       "construction": "generated:research/receipts/xcii2-official-eval-dualc.md",
       "construction_kind": "generated",
       "family": "p256",
@@ -39209,7 +39209,7 @@
       "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT"
     }
   ],
-  "sample_sha256": "975d0ec7519b1fd6a9a57f98a59991002366b7ead10770dde843dfbe30f3c4e4",
+  "sample_sha256": "68c07ad1ed496fa2ab41dd648ab0d8ecbfaab173ac34cd43f8fbd933bc1cbf6c",
   "sample_size": 48,
   "schema": "tekmerion.sampled-mutation-results/v1",
   "seed": "T11.119.8:xcii772:seed-v1",

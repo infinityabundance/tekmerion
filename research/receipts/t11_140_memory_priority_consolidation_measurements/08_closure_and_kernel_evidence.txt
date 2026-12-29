@@ -1,0 +1,90 @@
+=== T11.139.29 section on class (c) and bridge audit ===
+when the library is loaded, not runtime-variable obligations.
+
+### 2.1 Runtime callsites and guards (class b)
+
+Exact-enough table for every non-lemma runtime occurrence (the complete rows
+with snippets are in `audit/callsites_classified.tsv`):
+
+- `blc_guarded_int_arith` (`tools/bridge.ml:1932`): assumption guard
+  `blc_int_arith_guard_limit = 8`; exact certificate is attempted first by
+  `blc_prove_imps`, and this guarded `INT_ARITH_TAC` is used only at `n <= 8`.
+  Above 8 it refuses with `BLC_ARITH_GUARD` / `BLC_CERT_NOMATCH`.
+- `cmr_guarded_int_arith` (`tools/bridge_cmul.ml:435`): limit 8;
+  `cmr_prove_imps` uses the exact certificate above the guard and refuses
+  closed on no certificate.
+- `fwd_guarded_int_arith` (`tools/bridge_fwd_mont.ml:485`): limit 8;
+  `fwd_prove_imps` uses the exact certificate above the guard and refuses
+  closed on no certificate.
+- `bridge_split_close` (`tools/bridge.ml:2718-2738`): now rejects `> 8`
+  assumptions before its case-split `INT_ARITH_TAC`; no callers exist in the
+  tree (dead helper; `grep` shows the definition only).
+- `BRIDGE_ORACLE_TAC` ground Farkas step (`tools/bridge.ml:5414`): fixed ground
+  constant comparison `lit < &0`; fixed statement shape, no hypothesis bundle.
+- `bridge_sub_residue_plan` (`tools/bridge.ml:6879`): fixed two hypotheses
+  (`concl hm`, `concl hn`) after rewriting; fixed residue identity shape.
+- All remaining runtime `prove(...)` callsites are class (b): exact
+  `INT_RING`/`INT_REDUCE_CONV`/`NUM_REDUCE_CONV`/`NUM_LT_CONV` conversions or
+  ground/numeral side conditions, `prove(List.nth ants k, ...)` fixed numeral
+  side conditions (`bridge.ml`, `bridge_half_ref.ml`, `bridge_triple_ref.ml`,
+  `bridge_seeded.ml`, `bridge_cmul.ml`, `bridge_fwd_mont.ml`), fixed branch
+  guard implications, or fixed finite word/bitval identities (`MESON_TAC` at
+  `bridge.ml:6593`; `REAL_ARITH_TAC` at `bridge.ml:6886`). None receives a
+  variable/large linear-arithmetic hypothesis bundle.
+- `BRIDGE_CSAT_TAC` (`tools/bridge.ml:963`) is the existing proof-producing
+  SAT (Cadical/LRAT) path on the sliced component with `bridge_slice_retry`
+  failure taxonomy; it is not a linear-arithmetic search and a
+=== T11.139 seven construction verification arm tomont verdict ===
+===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da
+===CLOSED===
+cap.sh: group=2456214 rc=0 sampled_group_peak_rss_kb=569660 max_process_vmhwm_kb=569660 elapsed_s=2026.612
+===EXEC CTOR=== ctor=ARM_MK_EXEC_RULE retried=0 attempts=1 manual_switch=0 hand_choice_count=0
+CheckedVerdict theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c answer_sha256=b6e8e8e0e10f898df8f7cc39b380a057be16dc569491162c78c08b967d5093a9 object_sha256=ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da hyp=0 frees=0 mask=[1, 2, 3] source=arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+sealed: CHECKED: kernel rc=0, adjudicator rc=0
+cap.sh: preflight memory available_gb=74 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=2454293 rc=0 sampled_group_peak_rss_kb=814560 max_process_vmhwm_kb=791060 elapsed_s=2050.352
+```
+
+The expected statement digest was derived in capture from the sealed manifest
+(`expected_statement_sha256=41ad628a…`); the answer was freshly emitted from
+the frozen release `emit`. **Outcome: `CheckedVerdict`, `hyp=0`, `frees=0`,
+`mask=[1,2,3]`; no regression** (the prior T11.138 run was 1978.2 s / 645,460
+KB; this run completed in 2026.6 s inner / 2050.4 s outer with peaks 569,660
+KB inner / 814,560 KB outer; timing and peaks are condition-scoped).
+=== T11.139 final spend peak and verdict ===
+timeout, inner kernel 900 s. Its complete outcome:
+
+```text
+===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838
+===COLD_DONE===
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=249161 rc=0 sampled_group_peak_rss_kb=569468 max_process_vmhwm_kb=569468 elapsed_s=104.791
+CheckedVerdict theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef answer_sha256=310629a33a740f7bde51bb938430712f5a917746d8a285f5576ec6f64d86fe03 object_sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+===KERNEL ATTEMPT=== attempts=2 final=2 outcome=checked hand_choice_count=0
+===KERNEL ATTEMPT=== attempt 1 constructor=X86_MK_EXEC_RULE rc=0 adjudicator_rc=None status=failed reason=bytes_loaded-constructor-mismatch switch_kind=default automatic_retry=False manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/cold/run/verdict.attempt1.transcript sha256=1e31bf292cc3ea1d3f216170097dccb886e845dd4b9994933e3d647452fa907f failure_class=structural_signature message_bytes=324 message_lines=3
+===KERNEL ATTEMPT=== attempt 2 constructor=X86_MK_CORE_EXEC_RULE rc=0 adjudicator_rc=0 status=passing reason=adjudicated-checked switch_kind=automatic_retry automatic_retry=True manual_switch=False hand_choice=False transcript=/mnt/1tb_kingston/Tekmerion/.bench/t11_139_final_spend/cold/run/verdict.attempt2.transcript sha256=b92d68362dc7a0008a329e3b6354b81887c8ec5de5e69aa1b860595a972eecb7 failure_class=- message_bytes=- message_lines=-
+sealed_clean_capture: CHECKED: kernel rc=0, adjudicator rc=0
+cap.sh: group=234830 rc=0 sampled_group_peak_rss_kb=941408 max_process_vmhwm_kb=857916 elapsed_s=208.000
+=== T11.139 quotient envelope p384/p521 outcome ===
+108:   the `===CLOSED===` marker under the unchanged acceptance queries, and
+110:   `===CLOSED===` under 4 GiB caps with timeout 900. The p521_alt capture was
+111:   the slowest (inner elapsed 704.907 s); p384_alt was 65.971 s.
+112:5. The kernel quotient selftest reports `checks=170 failures=0`; the
+267:OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=170 failures=0)
+302:  ===CLOSED===
+309:  ===CLOSED===
+316:  ===CLOSED===
+317:  cap.sh: group=1454 rc=0 sampled_group_peak_rss_kb=417024 max_process_vmhwm_kb=417024 elapsed_s=65.971
+323:  ===CLOSED===
+324:  cap.sh: group=1452 rc=0 sampled_group_peak_rss_kb=532584 max_process_vmhwm_kb=532584 elapsed_s=704.907
+=== T11.140.3 kernel lemma check ===
+159:`tools/bridge_signed_check.ml` prints the four new `hyps=0` lines. The checker ran under a 4 GiB cgroup cap using the readable benchmark-tree `arm/proofs/base.ml` copy under `.bench/s2n-bignum-bench/s2n-bignum` (identical SHA-256 `4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0` to the other readable copies; the locked `.bench/s2n-bignum/*/proofs` tree was not read). Verbatim key output (`bridge_signed_check.out`):
+164:RUN rc=0
+165:BRIDGE_UMULL32_LIFT hyps=0
+166:BRIDGE_SHL33_MOD hyps=0
+167:BRIDGE_WORD_SPLIT32 hyps=0
+168:BRIDGE_SQR2_DIAGONAL hyps=0
+169:BRIDGE_SQR2_SPLIT hyps=0
+170:BRIDGE_BORROW_TELESCOPE hyps=0

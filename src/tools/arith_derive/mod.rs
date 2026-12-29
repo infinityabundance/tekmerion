@@ -104,6 +104,7 @@ mod scalar_calculus;
 mod schedule;
 mod sequential;
 mod signature;
+mod signed_product;
 mod solve;
 mod state_transition;
 mod structured_answer;
@@ -242,6 +243,7 @@ pub use scalar_calculus::*;
 pub use schedule::*;
 pub use sequential::*;
 pub use signature::*;
+pub use signed_product::*;
 pub use solve::*;
 pub use state_transition::{
     compose_transitions, decode_double_shift_step, decode_general_register_operand,

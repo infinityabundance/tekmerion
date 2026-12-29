@@ -136,9 +136,11 @@ fn committed_laws_checklist_and_checker_pass() {
     assert_eq!(check.get_u64("new_declared_count"), Some(0));
     assert_eq!(check.get_u64("checklist_entry_count"), Some(19));
     // Active TODO items shrink as completed milestones are archived (T11.136
-    // and T11.137 closed; 85 active items remain); the guard only requires a
-    // non-trivial live TODO population.
-    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 80);
+    // and T11.137 closed; T11.140.7 archived 15 superseded historical memory
+    // items from T11.121–T11.126). The exact live committed count observed on
+    // this tree is 78; the floor is the current live count so any missing item
+    // fails rather than being masked.
+    assert!(check.get_u64("todo_item_count").unwrap_or(0) >= 78);
     let artifacts = report.get("artifacts").expect("artifacts");
     for name in ["decision", "doctrine", "checklist", "baseline", "todo"] {
         assert_eq!(

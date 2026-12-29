@@ -3,14 +3,14 @@
  "allowlist_sha256": "fe7a25195d2c5cc79acec911d837c9b069b7c2f3d4ec5ef3e552fe27a127bbd5",
  "coverage_mutated": false,
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "6ddacf77bd775820ad2f33b1bf7b47455916b9aaa656d9d8214ca217b22c5c54",
+ "coverage_sha256": "3199a9159634ea5b95bf12a6000510bf535f7e519904a4f47546cf46b200d24c",
  "dimension": "strict_self_containment_admission",
  "expected_classes": {
-  "official_accepted_rows": 286,
+  "official_accepted_rows": 287,
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 253
+  "self_contained_accepted": 254
  },
- "note": "Separate strict admission dimension. The official coverage ledger remains 286/287 and no coverage cell is modified by this report.",
+ "note": "Separate strict admission dimension. The official coverage ledger remains 287/288 and no coverage cell is modified by this report.",
  "rows": [
   {
    "answer_path": "answers/arm.t000.T000_CORRECT.answer",
@@ -3509,19 +3509,31 @@
    "task": "arm.t285.T285_CORRECT",
    "unbound_count": 0,
    "unbound_identifiers": []
+  },
+  {
+   "answer_path": "answers/arm.t286.T286_CORRECT.answer",
+   "answer_sha256": "1098603f204c42c12e4ae19186ae7d8ff23fdd06cfa38816da103b0cfc8e4c99",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "queries/arm.t286.T286_CORRECT.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.t286.T286_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
   }
  ],
  "scanner_report_path": "research/axis-a/answer-self-containment.json",
- "scanner_report_sha256": "4a0127b1be8d6f5cc9be0a90dd421a016fdca66da706f6f074628b314097511e",
+ "scanner_report_sha256": "8fd0dfbc7203b7aaf9c4f4860e6f9eedb9d7e3558dca5ee68d971b509816a0a2",
  "schema": "tekmerion.self-containment-admission-status.v1",
  "separate_from_official_coverage": true,
  "summary": {
   "distinct_unbound_identifiers": 5,
-  "official_accepted_rows": 286,
+  "official_accepted_rows": 287,
   "official_coverage": {
-   "headline": "286/287",
-   "official_accepted_rows": 286,
-   "total_rows": 287
+   "headline": "287/288",
+   "official_accepted_rows": 287,
+   "total_rows": 288
   },
   "pending_repair_tasks": [
    "arm.t246.T246_CORRECT",
@@ -3559,10 +3571,10 @@
    "arm.t278.T278_CORRECT"
   ],
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 253,
-  "strict_admission_eligible_rows": 253,
+  "self_contained_accepted": 254,
+  "strict_admission_eligible_rows": 254,
   "strict_admission_ineligible_rows": 33,
-  "strict_headline": "253 self-contained accepted + 33 pending repair",
+  "strict_headline": "254 self-contained accepted + 33 pending repair",
   "unbound_identifier_occurrences": 96,
   "unbound_names": {
    "unbound_1": {

@@ -9,7 +9,7 @@ read-only source scan of `src/tools/emit.rs` and `src/tools/shift_ir.rs`.
 No `answer.fed` file and no coverage cell is edited.
 
 - schema: `tekmerion.self-containment-pending-repair.v1`
-- official coverage: **286/898** (`research/axis-a/coverage.csv`, `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c`)
+- official coverage: **287/898** (`research/axis-a/coverage.csv`, `0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797`)
 - pending-repair rows: **33**
 - distinct unbound identifiers: **12**
 - unbound identifier occurrences: **37**
@@ -21,10 +21,10 @@ No `answer.fed` file and no coverage cell is edited.
 
 | source | sha256 |
 |---|---|
-| `research/axis-a/answer-self-containment.json` | `cb4c6850c37c26d2cf0ca3461e14cdc23cb12e5ff2459c06fbf9f6c4812e4c3a` |
-| `research/axis-a/coverage.csv` | `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c` |
+| `research/axis-a/answer-self-containment.json` | `781d10bdd6211afb6dbb0237752abdf54556921a74b9823010830c6a9d77408a` |
+| `research/axis-a/coverage.csv` | `0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797` |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` |
-| `research/axis-a/self-containment-admission-status.json` | `aec502bd94811482706f0d29078a02b754e04ace528844fe3716eac593695b16` |
+| `research/axis-a/self-containment-admission-status.json` | `c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861` |
 | `src/tools/emit.rs` | `83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa` |
 | `src/tools/shift_ir.rs` | `ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0` |
 | `tools/answer_self_containment_allowlist.json` | `567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2` |
@@ -290,7 +290,7 @@ Shared name groups (explicit):
 - `consulted-proof-derived-templates`: The unbound names originate in emitter/template sources ported from earlier consulted-proof work (evidence-refusals.csv classifies every helper as forbidden/target-local; receipt XCII.364 §10 and decision 0015). A repair must derive replacements from allowed library primitives without reading or copying proof text.
 - `src-change-requires-identity-refreeze`: Changing the repair sites in src/tools/emit.rs or src/tools/shift_ir.rs is a src/** change requiring the repository identity/refreeze protocol and a fresh sanctioned emission; this task is pure Python and does not touch src/**.
 - `emission-evaluator-sealed-replay-not-run`: Regenerating the 33 answers requires running the emitter, the official evaluator, dependency-closed/sealed replay and sanctioned admission on new bytes (cargo/HOL/kernel work outside this task). No answer.fed is rewritten here.
-- `historical-answer-bytes-and-ledger-immutable`: The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (286/898) until a sanctioned repair admission updates them through the proper tooling.
+- `historical-answer-bytes-and-ledger-immutable`: The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (287/898) until a sanctioned repair admission updates them through the proper tooling.
 
 ### Raw-mutation refusal and dry-run checker
 
@@ -302,7 +302,7 @@ Shared name groups (explicit):
 ## Limits
 
 - The 33 rows remain `official_accepted` in `research/axis-a/coverage.csv`;
-  official coverage remains **286/898** and no coverage cell is edited.
+  official coverage remains **287/898** and no coverage cell is edited.
   They are tracked here as `pending_repair_unbound` with
   `strict_admission_eligible = false`.
 - No raw answer or ledger edit was performed; no repair is faked. Actual

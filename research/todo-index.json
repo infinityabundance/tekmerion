@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 85,
-    "archive": 1649,
+    "active": 73,
+    "archive": 1669,
     "blocked": 100,
-    "done": 1649,
+    "done": 1669,
     "in_progress": 222,
-    "open": 2040,
+    "open": 2028,
     "open_backlog": 1955,
-    "todo": 1718,
-    "total": 3689
+    "todo": 1706,
+    "total": 3697
   },
   "duplicate_ids": [
     "A1",
@@ -11029,15 +11029,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.121",
       "id": "T11.121.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_121_122_semantics_targets_plan.md",
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.121 \u2014 Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.121.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Updated priority order and continuous foundations.** Track the revised order explicitly: 1 production snapshots, 2 certified canonicalisation, 3 bounded-live-state construc..."
     },
     {
@@ -11114,15 +11117,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.122",
       "id": "T11.122.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.122 \u2014 Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.122.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Remove hardware procurement as an execution blocker.** Reopen T11.121.1 from hardware-blocked to the existing-host exclusive mode above; keep the OTS-anchored plan but do n..."
     },
     {
@@ -11155,15 +11160,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.10",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Space certificates for every emitted proof (frontier).** Carry a certified upper bound on memory needed to check each emitted proof, derived from liveness analysis, term-si..."
     },
     {
@@ -11220,15 +11227,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.15",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Permanent memory-scaling benchmark and publication axis.** Admissible development populations spanning limb widths, instruction counts, relationship counts, expression dept..."
     },
     {
@@ -11246,15 +11255,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.17",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_123_17-literature-ledger.md",
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Research depth, discipline and order.** Deeply research hash-consing/maximal sharing, persistent functional data structures, term graph rewriting, proof compression, certif..."
     },
     {
@@ -11274,67 +11286,77 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Persistent canonical immutable mathematical DAG.** Investigate/implement where justified: hash-consing, structural interning, certified canonicalisation, compact typed node..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Mathematical liveness analysis and bounded-live-state construction.** Compiler liveness, register allocation and graph pebbling for mathematical objects: `last(v) = max_{u:..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Compact exact arithmetic.** Measured combination of: sparse exact matrices, adaptive sparse/dense representations, checked native integer arithmetic with promotion, compact..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Eliminate symbolic expression explosion.** Factored and sparse representations; lazy and explicit substitutions; shared symbolic environments; certified rewriting; memoised..."
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.123",
       "id": "T11.123.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.123 \u2014 Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.123.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Redesign proof construction and certificate replay.** Proof segmentation, explicit mathematical interface theorems, streaming certificate replay, dependency-aware certifica..."
     },
     {
@@ -11365,15 +11387,18 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_124_1-fwd-rounding-decide.md",
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Integer rounding and decide outside; close development `tomont_p384`.** Find each residual quotient's exact integer range by exact interval reasoning over decoded bounds ou..."
     },
     {
@@ -11404,15 +11429,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.12",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P1) Mathematical information density and predictive memory-aware discovery.** Track bytes per unique node, allocated bytes per retained node, memory per established relationshi..."
     },
     {
@@ -11486,15 +11513,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Verify bounded-path measurements and full run.** Independently verify the 43\u00d7 memory reduction (24,696,061,952 B \u2192 570,793,984 B cgroup peak; live heap 21,548,603,688 B \u2192 4..."
     },
     {
@@ -11512,15 +11541,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.124",
       "id": "T11.124.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.124 \u2014 Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.124.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Generalise bounded certificates across arithmetic families.** Make the bounded linear certificate a shared primitive for ADD/SUB carry/borrow conservation, CMUL weighted sc..."
     },
     {
@@ -11584,15 +11615,17 @@
     },
     {
       "acceptance_present": true,
-      "group": "TODO.md",
+      "group": "T11.125",
       "id": "T11.125.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
       "section": "T11.125 \u2014 Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.125.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Completed bounded-certificate execution verdict and measured memory.** Close the remaining quotient-integer-rounding/decide- outside gap and obtain a completed authoritativ..."
     },
     {
@@ -14546,6 +14579,126 @@
       "status": "todo",
       "status_char": " ",
       "title": "Report, per cycle, which anchor families were re-verified and whether any specialized renderer was deleted or shortened. ### T11.15 Refinements to T11 (review of 5 December, 01:56)"
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.140",
+      "id": "T11.140.1",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_candidate_and_population_audit.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Complete sanctioned admission of the identified closed candidates (target 290/898 if every requirement passes).** Audit exactly which rows are closed by current receipted e..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.140",
+      "id": "T11.140.2",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_candidate_and_population_audit.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Establish systematic generalisation from the sealed success.** Audit the proposed 18-target evaluation population against the authoritative held-out, sealed-reserve, constr..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.140",
+      "id": "T11.140.3",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_signed_product_recovery.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) General certified signed-product recovery, with Karatsuba as the first application.** Using the permitted unoptimised `montmul_p256` development implementation, investigate..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.140.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_candidate_and_population_audit.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Explain the P521/P384 CMUL cost disparity with measured mathematical phases.** Instrument/diagnose `x86.bignum_cmul_p521_alt` (704.9 s) vs `x86.bignum_cmul_p384_alt` (66.0..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.140",
+      "id": "T11.140.5",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_candidate_and_population_audit.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Confirm T11.139 acceptance status against the latest published tree.** Verify the individual T11.139.29 acceptance record (the earlier unmerged/memory blocker and later pub..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.140.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_signed_product_recovery.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Consolidate compositional lifting, refinement, monotonicity and semantic coverage for compounding capability.** Connect recovered machine semantics, quotient-error envelope..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "T11.140",
+      "id": "T11.140.7",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_memory_priority_consolidation.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "research/todo-archive/T11.140.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Research-priority consolidation of historical memory obligations.** Reassess T11.121\u2013T11.126 historical memory optimisation obligations against current measured evidence; a..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.140.8",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_140_signed_product_recovery.md"
+      ],
+      "section": "T11.140 \u2014 Mentorship 2026-12-29 (sealed generalisation, certified signed-product recovery, priority consolidation)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Literature, documentation and publication discipline.** Deeply research the relevant literature (signed/Karatsuba multiplication and GNU MP Toom-Cook precedence; verifiable..."
     },
     {
       "acceptance_present": false,

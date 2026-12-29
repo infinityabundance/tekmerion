@@ -81,7 +81,7 @@ fn bool_field(value: &Json, key: &str) -> Option<bool> {
 }
 
 /// Live bound-derivation blocked-obligation count from the committed frontier
-/// report (286/612 ledger derived; not a duplicated literal).
+/// report (287/611 ledger derived; not a duplicated literal).
 fn frontier_blocked() -> u64 {
     let frontier = json::parse(
         &fs::read(repo_root().join("research/axis-a/coverage-frontier.json"))

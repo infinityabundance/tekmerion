@@ -1,0 +1,59 @@
+=== T11.136.4 OTS status ===
+266:SUMMARY: anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14
+268:ots_status: OK anchors=23 original_bitcoin=2 upgraded_bitcoin=14 pending=7 upgraded_files=14
+=== T11.136.5 dev row census ===
+226:all_rows_reemitted=false
+262:dev_row_freeze_census: wrote research/receipts/t11_120-measurements/dev_row_freeze_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+263:dev_row_freeze_census: wrote research/receipts/t11_121_122-measurements/dev_row_compatibility_census.json bytes=187597 rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+270:dev_row_freeze_census: check=FAILED drift rows=55 reemitted=48 drifted=7 input_drift=0 errors=0 all_rows_reemitted=false
+=== T11.137 closure dev_row census and suite ===
+26:dev_row_freeze_census --root . --write + --check: OK rows=55 reemitted=48 drifted=0 never_emitted=7 input_drift=0 errors=0
+51:targets_with_summary=580 passed=4789 failed=0 ignored=9 failed_lines=0
+=== T11.121_122 concrete model counts ===
+16:- `src/tools/concrete_model_coverage.rs` + `src/bin/concrete_model_coverage.rs` (new) — before/after supported-set and bounded mutation score report over the committed 48-row XCII.772 sample without opening answer text or protected paths.
+70:### T11.121.7 — expanded concrete semantic model and coverage score table
+83:| compile-supported rows | 6 | 16 |
+85:| evaluated rows | 6 | 13 |
+86:| refused rows | 42 | 35 |
+87:| mutants generated | 309 | 1681 |
+90:| bounded mutation score | 293/309 | 1602/1681 |
+96:(`word_ctz`, compile-supported). Newly evaluated rows:
+106:concrete_model_coverage: rows=48 evaluated=13 refused=35 score=1602/1681
+=== T11.121_122 compatibility counts ===
+47:| constructible under original specification | 55 | 0 | 0 |
+48:| reproducible under original engine | 5 | 0 | 50 |
+49:| compatible with current engine | 44 | 11 | 0 |
+50:| independently checkable | 5 | 0 | 50 |
+51:| eligible for evidence reuse | 5 | 11 | 39 |
+=== T11.121_122 priority ledger ===
+126:priority_order_ledger: OK json=./research/axis-a/priority-order-ledger.json md=./research/axis-a/priority-order-ledger.md directions=9 continuous=2
+=== T11.122.6 existing-host blocker ===
+175:reserve=8GiB max_safe_cap_kB=99032968 max_safe_cap_GiB=94.445 floor_GiB=94
+178:Native policy audit recorded `max_safe_cap_bytes=101414977536 max_safe_cap_gb=94`
+179:and exclusive-host `verdict=refuse reason=swap_on blockers=swap_on,lock_not_held,heavy_competitors`
+258:  refused by the native audit (`swap_on`, `lock_not_held`,
+=== T11.123.10/11/16 memory efficiency excerpts ===
+research/receipts/t11_123_memory_foundations.md:64:| Workload | nodes | edges | peak_live_bytes | naive_retained_bytes | peak_reduction_ppm | frontier_min_bytes | scheduler |
+research/receipts/t11_123_memory_foundations.md:70:| unbalanced_branches | 7 | 6 | 2,048 | 4,288 | 522,388 | 1,024 | exact |
+research/receipts/t11_123_memory_foundations.md:76:- `derive_space_certificate`: validates declared bounds cover observed peak-live count, max node size, and node/operation count (fail-closed `constructor-bound-exceeded`); models `certified_bound = peak_live_bytes + one_max_node_descriptor`, admission requires `measured_peak <= certified_bound`; reports tightness ppm and `within_2x`.
+research/receipts/t11_123_memory_foundations.md:77:- `derive_declared_space_certificate`: conservative `peak_live_nodes * declared_node_term_size_bound + one workspace`; used to report tightness loss honestly.
+research/receipts/t11_123_memory_foundations.md:82:| Workload | measured_peak_bytes | certified_bound_bytes | tightness | within_2x | admissible / admission |
+research/receipts/t11_123_memory_foundations.md:84:| chain_64_size512 | 1,024 | 1,536 | 0.666666 | true | true / ok |
+research/receipts/t11_123_memory_foundations.md:90:Honest note: the loose case is intentionally reported as failing the 2× tightness target while still admissible (`measured <= certified`). This is a modeled certificate for the exact-accounting model, not a process-RSS or HOL checker bound; it is not yet attached to emitted proofs.
+research/receipts/t11_123_memory_foundations.md:97:**Measured:** `unbalanced_branches` declaration peak 2,112 B → exact scheduled 2,048 B (reduction 30,303 ppm). Canonical DAG `unbalanced_canonical_dag`: declaration order `[0,1,2,3,4,5,6,7]` peak 1,493 B → planned order `[2,3,4,5,6,0,1,7]` peak 1,334 B (reduction 106,496 ppm, method `exact`). Chain/tree/diamond fixtures show 0 reduction (already good), as expected.
+research/receipts/t11_123_memory_foundations.md:208:test t11_123_10_space_certificate_admission_and_tightness ... ok
+research/receipts/t11_123_17-literature-ledger.md:51:| 8 | **T11.123.10** Space certificates for emitted proofs | **implemented-native-prototype (not emitted-proof wired)** | `derive_space_certificate`, `derive_declared_space_certificate`, `admit_space_certificate`: modeled upper bound from liveness + node-size bound + one-descriptor overhead; admission requires `measured <= certified`. Standard native workloads are within 2×; a deliberately loose declared-bound workload is reported at <0.5 tightness. Explicitly **not** a process-RSS bound and **not** wired into emitted HOL proofs. |
+research/receipts/t11_123_17-literature-ledger.md:52:| 9 | **T11.123.11** Pebbling-optimal proof scheduling | **implemented in Rust DAG planning; emitted OCaml order blocked** | `sethi_ullman_order`, `greedy_ready_order`, exact branch-and-bound for small DAGs, `schedule_order`, and `plan_dag_evaluation` integrated into the Rust DAG replay/planning path. Matched reduction measured on the unbalanced fixture (2112 → 2048 bytes, exact method). Emitting the planned order in OCaml scripts is blocked by T11.123.9 WIP and refreeze authorization; no emitted-order claim is made. |
+=== T11.124 certificates/gates/planner extracts ===
+6:- **Limitations first:** T11.124.8 certifies exact supplied limb equations and concrete weighted-carry instances with `ExactInt`/`BigInt` arithmetic; it is not a universally quantified HOL kernel theorem and not a production emitter integration. The non-linear product identities, inequality/rounding conditions and machine-correspondence conditions are identified per family but are not implemented by this module. T11.124.4 is a syntactic variable-sharing relevance closure over linear forms and committed linear-bound system text; it does not decide or prove obligations and is not wired into the OCaml bridge. T11.124.11 reads committed metadata and measurement summaries; it does not measure process RSS, and no per-row peak exists for any of the 246 accepted self-contained rows (reported honestly as 0 measured and 246 unavailable with blockers). T11.124.12 ratios are exact integer ppm/exact counts derived from committed ledger fields or the committed certificate-IR measurement; unavailable certificate term counts stay null and predicted inputs are labelled `predicted`. T11.124.13 maps prototypes to tasks/evidence/blockers; no production integration or kernel-verified reduction is newly claimed, and 898/898 remains unmet at 279 accepted and 246 strict self-contained. Checkboxes in `TODO.md` stay open.
+22:- `src/tools/memory_reduction_ledger.rs` — T11.124.13 multiplier integration ledger, completed-run anchored ladder and 898/898 tracking.
+38:{"families":10,"transferred_families":3,"transfer_instances":24,"facts_checked_sum":132,"eliminations_sum":1188,"fill_in_sum":108,"certificate_canonical_bytes_sum":2010,"negative_checks":4,"negative_checks_refused":true}
+54:{"cases_measured":11,"cases_without_system_skipped":0,"assumptions_initial_sum":41,"assumptions_retained_sum":41,"assumptions_eliminated_sum":0,"assumption_reduction_ppm":0}
+75:| tomont_p384_trace_23g | arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT | 21548603688 | 21355860 | 24696061952 |
+82:{"coverage_total_rows":898,"accepted_rows_reported":279,"self_contained_rows_reported":246,"unbound_rows_reported":33,"self_contained_total":246,"measured_distinct_tasks":2,"self_contained_with_measurement_count":0,"self_contained_unavailable_count":246,"self_contained_coverage_ppm":0}
+85:Both measured tasks are outside the 246 accepted self-contained rows: `arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` has committed coverage status `unsupported`, and `arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT` is not in `coverage.csv`. All 246 unavailable self-contained rows and their blocker are listed in the measurement JSON. Blockers also record that the 33 unbound accepted rows need sanctioned evidence repair and that per-row census peaks require the authorized full census run (T11.124.7); no HOL build was run here.
+111:Adjudicated coverage from committed facts: total 898, accepted 279, self-contained 246, unbound 33, distinct unbound identifiers 12, strict coverage `273942` ppm.
+116:[{"rank":1,"id":"measured:0:dev_real_p384","score":"105542966"},{"rank":2,"id":"measured:1:dev_real_p384_memprof","score":"474862070"}]
+121:## 6. T11.124.13 — multiplier integration ledger, anchored ladder and 898/898 tracking
+125:The anchored ladder uses only completed measured runs with `checked=true`, verdict `status=checked` and positive recorded `rss_summary.max_peak_bytes`. Nine completed runs parsed (peaks in bytes: 397303808, 454541312, 466337792, 404275200, 458412032, 349376512, 269930496, 354222080, 341618688). The primary anchored bar is the documented ~0.39 GB private witness run `research/receipts/t11_123_1-measurements/dev_real_p384.json` (SHA-256 `2d2c3ae3fdf9062ce741215907524c19733f5a96091a276e56d27dfcd06e336d`) with `baseline_bytes=397303808`:
+136:Current committed 898/898 tracking (`coverage-summary.json` + `answer-self-containment.json`): total 898, accepted 279 (`310690` ppm), strict self-contained 246 (`273942` ppm), unsupported 619, official failures 0, superseded 0, unbound 33, distinct unbound identifiers 12, remaining unaccepted 619, remaining to strict self-contained 652, `objective_898_of_898_met=false`. The report states explicitly that production verified reductions outrank standalone prototypes and that one completed 10x reduction beats ten prototypes.

@@ -724,6 +724,11 @@ fn render_verification(verification: &VerificationEvidence) -> String {
             certificate.meaning.render(),
             certificate.and_rows.len()
         ),
+        VerificationEvidence::CertifiedSignedProduct(certificate) => format!(
+            "CertifiedSignedProduct({}; relations={})",
+            certificate.form.render(),
+            certificate.relations.len()
+        ),
         VerificationEvidence::CertifiedCarryBound(certificate) => format!(
             "CertifiedCarryBound(atom={},upper={},residue={},witness={}@{},semantics_facts={},rank={}/{},lambda=[{}],D={},mu=[{}])",
             certificate.atom,

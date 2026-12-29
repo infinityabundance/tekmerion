@@ -296,9 +296,9 @@ fn asc_library_symbols() -> BTreeSet<String> {
 fn test_answer_self_containment_repository_scan_counts_and_unbound_names() {
     let report = asc::scan_repository(&repo_root()).unwrap();
     let s = report.get("summary").unwrap();
-    assert_eq!(s.get_i64("accepted_rows"), Some(286));
-    assert_eq!(s.get_i64("scanned_rows"), Some(286));
-    assert_eq!(s.get_i64("self_contained_rows"), Some(253));
+    assert_eq!(s.get_i64("accepted_rows"), Some(287));
+    assert_eq!(s.get_i64("scanned_rows"), Some(287));
+    assert_eq!(s.get_i64("self_contained_rows"), Some(254));
     assert_eq!(s.get_i64("unbound_rows"), Some(33));
     assert_eq!(s.get_i64("distinct_unbound_identifiers"), Some(12));
     assert_eq!(s.get_i64("unbound_identifier_occurrences"), Some(37));

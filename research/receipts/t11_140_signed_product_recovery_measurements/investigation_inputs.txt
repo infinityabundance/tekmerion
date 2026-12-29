@@ -1,0 +1,30 @@
+$ free -g
+               total        used        free      shared  buff/cache   available
+Mem:             125          85          15           0          26          40
+Swap:            125          38          86
+
+$ grep -l "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT" research/axis-a/sealed-reserve*.json research/axis-a/sealed-reserve*.json.ots 2>/dev/null
+(no match)
+
+$ grep -c "arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT" research/axis-a/sealed-reserve*.json
+research/axis-a/sealed-reserve.json:0
+research/axis-a/sealed-reserve-spent.json:0
+research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json:0
+research/axis-a/sealed-reserve-spent-pre-reserve3.json:0
+research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json:0
+research/axis-a/sealed-reserve-spent-reserve3-attempt1.json:0
+research/axis-a/sealed-reserve-v1.json:0
+research/axis-a/sealed-reserve-v2.json:0
+research/axis-a/sealed-reserve-v3.json:0
+research/axis-a/sealed-reserve-v4.json:0
+research/axis-a/sealed-reserve-v5.json:0
+research/axis-a/sealed-reserve-v6.json:0
+
+$ sha256sum .bench/xcii712/classification/queries/arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT.txt .bench/s2n-bignum/arm/p256/unopt/bignum_montmul_p256_base.o .bench/s2n-bignum/arm/p256/unopt/bignum_montmul_p256_base.S .bench/problems.json
+09e150562961955d41864412391192e127455536e636a7d786890bb3b5a13248  .bench/xcii712/classification/queries/arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT.txt
+b6e1538e092564ae7ef9d5b8d1746d0885610bacfedafde543d80e978f7c52d0  .bench/s2n-bignum/arm/p256/unopt/bignum_montmul_p256_base.o
+d429d466901e1249100a028bccb6a61ee5e618fa388ef73ab7577865211b6451  .bench/s2n-bignum/arm/p256/unopt/bignum_montmul_p256_base.S
+74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4  .bench/problems.json
+
+$ grep -inE "25519|secp256k1|p256k1|sm2" .bench/xcii712/classification/queries/arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_UNOPT_CORRECT.txt || echo "(no default held-out marker in public query)"
+(no default held-out marker in public query)

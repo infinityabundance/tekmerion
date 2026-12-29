@@ -47,9 +47,7 @@ fn pv_strings(value: &PValue, path: &[&str]) -> Vec<String> {
 }
 
 fn coverage_csv(rows: &[(&str, &str, &str, &str, &str, &str, &str, &str)]) -> String {
-    let mut out = String::from(
-        "task,arch,op,family,status,solver,provenance,construction\n",
-    );
+    let mut out = String::from("task,arch,op,family,status,solver,provenance,construction\n");
     for row in rows {
         out.push_str(&row.0);
         out.push(',');
@@ -85,7 +83,11 @@ fn minimal_snapshot_files(
     coverage_rows: &[(&str, &str, &str, &str, &str, &str, &str, &str)],
     receipts: &[(&str, &str)],
 ) {
-    write_text(root, "research/axis-a/coverage.csv", &coverage_csv(coverage_rows));
+    write_text(
+        root,
+        "research/axis-a/coverage.csv",
+        &coverage_csv(coverage_rows),
+    );
     let first_task = coverage_rows[0].0;
     write_text(
         root,
@@ -290,10 +292,7 @@ fn numeric_and_labeled_lines_are_summed() {
                 kernel_sessions=2 elapsed_s=1.500 max_session_s=1.000 nonzero_rc=0\n\
                 verify_ledger kernel_sessions=3 elapsed_s=2.250 max_session_s=2.000 nonzero_rc=1\n\
                 <!-- END TEKMERION_HARNESS_SESSIONS -->\n";
-    let tmp = receipt_repo(
-        "mc-numeric",
-        &[("research/receipts/fixture.md", text)],
-    );
+    let tmp = receipt_repo("mc-numeric", &[("research/receipts/fixture.md", text)]);
     let (doc, _md) = build_metric_parsed(tmp.path());
     let entries = pv_arr(&doc, &["receipts", "measured"]);
     assert_eq!(entries.len(), 1);
@@ -305,7 +304,10 @@ fn numeric_and_labeled_lines_are_summed() {
     assert_eq!(pv_i64(item, &["nonzero_rc"]), 1);
     let components = pv_arr(item, &["components"]);
     assert_eq!(components.len(), 2);
-    assert!(components[0].get("label").map(PValue::is_null).unwrap_or(false));
+    assert!(components[0]
+        .get("label")
+        .map(PValue::is_null)
+        .unwrap_or(false));
     assert_eq!(pv_str(&components[1], &["label"]), "verify_ledger");
     assert!(pv_arr(&doc, &["receipts", "skipped_blocks"]).is_empty());
 }
@@ -352,7 +354,9 @@ fn template_and_demo_blocks_are_explicitly_skipped() {
         })
         .collect();
     assert_eq!(
-        reasons.get("research/receipts/template.md").map(String::as_str),
+        reasons
+            .get("research/receipts/template.md")
+            .map(String::as_str),
         Some("non-numeric-template")
     );
     assert_eq!(
@@ -398,7 +402,10 @@ fn committed_erratum_correction_is_parsed_not_hardcoded() {
     let corrections = pv_arr(&doc, &["receipts", "corrections"]);
     assert_eq!(corrections.len(), 1);
     let item = &corrections[0];
-    assert_eq!(pv_str(item, &["target_receipt"]), "research/receipts/target.md");
+    assert_eq!(
+        pv_str(item, &["target_receipt"]),
+        "research/receipts/target.md"
+    );
     assert_eq!(
         pv_str(item, &["correction_receipt"]),
         "research/receipts/erratum.md"
@@ -443,46 +450,84 @@ fn fixture_metric_is_derived_not_hand_entered() {
     assert_eq!(pv_obj_map(summary, &["accepted_by_arch"]).len(), 2);
     assert_eq!(pv_i64(summary, &["accepted_by_arch", "arm"]), 1);
     assert_eq!(pv_i64(summary, &["accepted_by_arch", "x86"]), 1);
-    assert_eq!(pv_i64(summary, &["accepted_by_construction_kind", "generated"]), 2);
     assert_eq!(
-        pv_i64(summary, &["accepted_rows_with_measured_construction_receipt"]),
+        pv_i64(summary, &["accepted_by_construction_kind", "generated"]),
+        2
+    );
+    assert_eq!(
+        pv_i64(
+            summary,
+            &["accepted_rows_with_measured_construction_receipt"]
+        ),
         1
     );
     assert_eq!(
-        pv_i64(summary, &["accepted_rows_without_measured_construction_receipt"]),
+        pv_i64(
+            summary,
+            &["accepted_rows_without_measured_construction_receipt"]
+        ),
         1
     );
-    assert_eq!(pv_i64(summary, &["accepted_rows_with_construction_record"]), 1);
+    assert_eq!(
+        pv_i64(summary, &["accepted_rows_with_construction_record"]),
+        1
+    );
     assert_eq!(
         pv_i64(summary, &["accepted_rows_without_construction_record"]),
         1
     );
     assert_eq!(pv_i64(summary, &["receipts_with_measured_footer"]), 1);
-    assert_eq!(pv_i64(summary, &["measured_sessions_total", "kernel_sessions"]), 6);
-    assert_eq!(pv_str(summary, &["measured_sessions_total", "elapsed_s"]), "20.000");
-    assert!(pv_bool(&doc, &["current_emission", "tasks_equal_accepted_set"]));
+    assert_eq!(
+        pv_i64(summary, &["measured_sessions_total", "kernel_sessions"]),
+        6
+    );
+    assert_eq!(
+        pv_str(summary, &["measured_sessions_total", "elapsed_s"]),
+        "20.000"
+    );
+    assert!(pv_bool(
+        &doc,
+        &["current_emission", "tasks_equal_accepted_set"]
+    ));
     assert_eq!(pv_i64(&doc, &["current_emission", "matches", "no"]), 1);
     assert_eq!(pv_i64(&doc, &["current_emission", "matches", "yes"]), 1);
 
-    assert_eq!(pv_i64(&doc, &["construction_records", "summary", "record_count"]), 1);
+    assert_eq!(
+        pv_i64(&doc, &["construction_records", "summary", "record_count"]),
+        1
+    );
     assert_eq!(
         pv_i64(
             &doc,
-            &["construction_records", "summary", "routine_specific_hand_authored_texts"]
+            &[
+                "construction_records",
+                "summary",
+                "routine_specific_hand_authored_texts"
+            ]
         ),
         1
     );
     assert_eq!(
         pv_i64(
             &doc,
-            &["construction_records", "summary", "routine_specific_hand_authored_decisions"]
+            &[
+                "construction_records",
+                "summary",
+                "routine_specific_hand_authored_decisions"
+            ]
         ),
         1
     );
     assert_eq!(
         pv_str(
             &doc,
-            &["construction_records", "summary", "hand_choices_ledger", "ledger_reconciliation", "status"]
+            &[
+                "construction_records",
+                "summary",
+                "hand_choices_ledger",
+                "ledger_reconciliation",
+                "status"
+            ]
         ),
         "ok"
     );
@@ -491,22 +536,41 @@ fn fixture_metric_is_derived_not_hand_entered() {
     let window = &windows[0];
     assert_eq!(pv_str(window, &["id"]), "v0.1.0..v0.1.1");
     assert_eq!(pv_i64(window, &["accepted_delta"]), 1);
-    assert_eq!(pv_strings(window, &["accepted_added"]), vec![task_b.to_string()]);
+    assert_eq!(
+        pv_strings(window, &["accepted_added"]),
+        vec![task_b.to_string()]
+    );
     assert_eq!(pv_i64(window, &["added_by_arch", "x86"]), 1);
     assert_eq!(pv_i64(window, &["added_by_op", "sub"]), 1);
     assert_eq!(pv_i64(window, &["added_by_family", "f2"]), 1);
-    assert_eq!(pv_i64(window, &["new_mathematical_primitives", "total_delta"]), 2);
+    assert_eq!(
+        pv_i64(window, &["new_mathematical_primitives", "total_delta"]),
+        2
+    );
     assert_eq!(pv_i64(window, &["shared_library_files", "delta"]), 1);
     assert_eq!(
-        pv_i64(window, &["construction_records", "deltas", "routine_specific_hand_authored_texts"]),
+        pv_i64(
+            window,
+            &[
+                "construction_records",
+                "deltas",
+                "routine_specific_hand_authored_texts"
+            ]
+        ),
         1
     );
     assert_eq!(
-        pv_i64(window, &["construction_records", "deltas", "hand_authored_decisions"]),
+        pv_i64(
+            window,
+            &["construction_records", "deltas", "hand_authored_decisions"]
+        ),
         1
     );
     let linked = pv(window, &["construction_linked"]);
-    assert_eq!(pv_str(linked, &["status"]), "measured-linked-construction-receipts");
+    assert_eq!(
+        pv_str(linked, &["status"]),
+        "measured-linked-construction-receipts"
+    );
     assert_eq!(pv_i64(linked, &["linked_rows"]), 1);
     assert_eq!(
         pv_strings(linked, &["measured_receipts"]),
@@ -516,19 +580,28 @@ fn fixture_metric_is_derived_not_hand_entered() {
     assert_eq!(
         pv_str(
             linked,
-            &["marginal_kernel_sessions_per_additional_accepted_theorem", "value"]
+            &[
+                "marginal_kernel_sessions_per_additional_accepted_theorem",
+                "value"
+            ]
         ),
         "6.000000"
     );
     assert_eq!(
         pv_str(
             linked,
-            &["marginal_elapsed_s_per_additional_accepted_theorem", "value"]
+            &[
+                "marginal_elapsed_s_per_additional_accepted_theorem",
+                "value"
+            ]
         ),
         "20.000000"
     );
     assert_eq!(
-        pv_i64(window, &["all_measured_receipts_in_window", "kernel_sessions"]),
+        pv_i64(
+            window,
+            &["all_measured_receipts_in_window", "kernel_sessions"]
+        ),
         6
     );
     let head_window = &windows[1];
@@ -552,8 +625,20 @@ fn fixture_metric_is_derived_not_hand_entered() {
         "not-recorded"
     );
     let missing = pv(&doc, &["missing_data"]);
-    assert_eq!(pv_i64(missing, &["accepted_rows_with_measured_construction_receipt"]), 1);
-    assert_eq!(pv_i64(missing, &["accepted_rows_without_measured_construction_receipt"]), 1);
+    assert_eq!(
+        pv_i64(
+            missing,
+            &["accepted_rows_with_measured_construction_receipt"]
+        ),
+        1
+    );
+    assert_eq!(
+        pv_i64(
+            missing,
+            &["accepted_rows_without_measured_construction_receipt"]
+        ),
+        1
+    );
     assert_eq!(pv_i64(missing, &["windows_total"]), 2);
     assert_eq!(
         pv_strings(missing, &["windows_with_measured_receipts"]),
@@ -598,13 +683,20 @@ fn bad_hand_choices_digest_fails_closed() {
         "research/axis-a/current-emission.csv",
         &format!("task,matches\n{task},yes\n"),
     );
-    write_text(repo, "research/axis-a/kernel-lemmas.json", "{\"lemmas\": []}\n");
+    write_text(
+        repo,
+        "research/axis-a/kernel-lemmas.json",
+        "{\"lemmas\": []}\n",
+    );
     write_text(
         repo,
         "research/axis-a/conservation-lemmas.json",
         "{\"lemmas\": []}\n",
     );
     write_text(repo, "research/receipts/r.md", "# R\n");
+    // The tool now snapshots the shared dev-corpus library from the current
+    // working tree (not only from HEAD), so the bounded fixture provides it.
+    write_text(repo, "research/dev-corpus/shared/a.ml", "let a = 1\n");
     let record_text = format!(
         "{{\"task\": \"{task}\", \"method\": \"emitter\", \
          \"hand_choices\": {{\"count\": 0, \"still_hand_supplied\": 0, \
@@ -634,18 +726,18 @@ fn bad_hand_choices_digest_fails_closed() {
         repo.join("out.md").to_string_lossy().into_owned(),
     ]);
     assert_eq!(run.code, 2);
-    assert!(
-        run.stderr.contains("record-sha-mismatch"),
-        "{}",
-        run.stderr
-    );
+    assert!(run.stderr.contains("record-sha-mismatch"), "{}", run.stderr);
 }
 
 #[test]
 fn committed_artifacts_are_fresh_and_deterministic() {
     let root = repo_root();
     let root_arg = root.to_string_lossy().into_owned();
-    let checked = run_tool(&["--root".into(), root.to_string_lossy().into_owned(), "--check".into()]);
+    let checked = run_tool(&[
+        "--root".into(),
+        root.to_string_lossy().into_owned(),
+        "--check".into(),
+    ]);
     assert_eq!(checked.code, 0, "{}", checked.stderr);
     assert!(checked.stdout.contains("marginal_cost: check=ok"));
     let committed_json = root.join("research/axis-a/marginal-cost.json");
@@ -679,16 +771,17 @@ fn committed_artifacts_are_fresh_and_deterministic() {
 fn committed_metric_reconciles_with_coverage_and_ledgers() {
     let root = repo_root();
     let doc = read_json_py(&root.join("research/axis-a/marginal-cost.json")).unwrap();
-    let coverage_text =
-        fs::read_to_string(root.join("research/axis-a/coverage.csv")).unwrap();
-    let coverage_rows =
-        tekmerion::tools::csv::parse_dicts(&coverage_text).expect("coverage csv");
+    let coverage_text = fs::read_to_string(root.join("research/axis-a/coverage.csv")).unwrap();
+    let coverage_rows = tekmerion::tools::csv::parse_dicts(&coverage_text).expect("coverage csv");
     let accepted: Vec<_> = coverage_rows
         .iter()
         .filter(|row| row.get("status").map(String::as_str) == Some("official_accepted"))
         .collect();
     let summary = pv(&doc, &["current_summary"]);
-    assert_eq!(pv_i64(summary, &["coverage_rows"]), coverage_rows.len() as i64);
+    assert_eq!(
+        pv_i64(summary, &["coverage_rows"]),
+        coverage_rows.len() as i64
+    );
     assert_eq!(pv_i64(summary, &["accepted"]), accepted.len() as i64);
     assert_eq!(
         pv_i64(summary, &["unsupported"]),
@@ -708,17 +801,16 @@ fn committed_metric_reconciles_with_coverage_and_ledgers() {
         sum_map(&["accepted_by_construction_kind"]),
         accepted.len() as i64
     );
-    assert_eq!(
-        sum_map(&["accepted_by_provenance"]),
-        accepted.len() as i64
-    );
+    assert_eq!(sum_map(&["accepted_by_provenance"]), accepted.len() as i64);
     assert_eq!(sum_map(&["accepted_by_solver"]), accepted.len() as i64);
     assert_eq!(
-        pv_i64(summary, &["accepted_rows_with_measured_construction_receipt"])
-            + pv_i64(
-                summary,
-                &["accepted_rows_without_measured_construction_receipt"]
-            ),
+        pv_i64(
+            summary,
+            &["accepted_rows_with_measured_construction_receipt"]
+        ) + pv_i64(
+            summary,
+            &["accepted_rows_without_measured_construction_receipt"]
+        ),
         accepted.len() as i64
     );
     assert_eq!(
@@ -746,8 +838,7 @@ fn committed_metric_reconciles_with_coverage_and_ledgers() {
             pv_i64(window, &["accepted_delta"])
         );
         assert_eq!(
-            pv_i64(window, &["accepted_added_count"])
-                - pv_i64(window, &["accepted_removed_count"]),
+            pv_i64(window, &["accepted_added_count"]) - pv_i64(window, &["accepted_removed_count"]),
             pv_i64(window, &["accepted_delta"])
         );
     }

@@ -1,0 +1,11 @@
+template_provenance: updated construction record arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json
+template_provenance: updated construction record x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=9
+template_provenance: wrote research/axis-a/template-provenance.json (204868 bytes), research/axis-a/template-provenance.md (114064 bytes), research/axis-a/template-provenance-rows.json (886781 bytes), research/axis-a/template-provenance-rows.md (166838 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=287 rows_matched=110 rows_classified=171 rows_unresolved=6

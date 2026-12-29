@@ -1,8 +1,8 @@
 # Coverage lattice (T11.23.8)
 
 Generated from `research/axis-a/coverage.csv` by `tools/coverage_lattice.py`.
-Source SHA-256: `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c`.
-Rows: **612** unsupported targets (one row each).
+Source SHA-256: `0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797`.
+Rows: **611** unsupported targets (one row each).
 
 ## Method
 
@@ -44,8 +44,8 @@ Rows: **612** unsupported targets (one row each).
 | `p384` | 20 |
 | `mul` | 19 |
 | `sqr` | 19 |
-| `cmul` | 18 |
 | `montinv` | 18 |
+| `cmul` | 17 |
 | `sm2` | 16 |
 | `aes` | 13 |
 | `invsqrt` | 12 |
@@ -88,39 +88,39 @@ Rows: **612** unsupported targets (one row each).
 
 | capability | targets | rarest rows | frontier rows | effort |
 |---|---:|---:|---:|---:|
-| `range` | 607 | 0 | 12 | 3 |
-| `carry-conservation` | 528 | 0 | 10 | 3 |
+| `range` | 606 | 0 | 12 | 3 |
+| `carry-conservation` | 527 | 0 | 10 | 3 |
 | `modular-reduction` | 492 | 0 | 101 | 5 |
-| `product-channel` | 443 | 1 | 57 | 4 |
-| `positional-weight` | 398 | 73 | 0 | 3 |
+| `product-channel` | 442 | 1 | 56 | 4 |
+| `positional-weight` | 397 | 73 | 0 | 3 |
 | `nested-induction` | 254 | 22 | 254 | 6 |
 | `quotient-witness` | 244 | 187 | 244 | 6 |
 | `padding` | 233 | 190 | 0 | 2 |
 | `lane-semantics` | 67 | 29 | 0 | 5 |
 | `abi-region` | 58 | 34 | 3 | 2 |
-| `relational` | 52 | 50 | 3 | 2 |
+| `relational` | 51 | 49 | 3 | 2 |
 | `operand-exhaustion` | 26 | 26 | 0 | 5 |
 
 ## Priority: targets / estimated effort
 
 | rank | capability | targets | rarest | frontier | effort | ratio |
 |---:|---|---:|---:|---:|---:|---:|
-| 1 | `range` | 607 | 0 | 12 | 3 | 202.33 |
-| 2 | `carry-conservation` | 528 | 0 | 10 | 3 | 176.00 |
-| 3 | `positional-weight` | 398 | 73 | 0 | 3 | 132.67 |
+| 1 | `range` | 606 | 0 | 12 | 3 | 202.00 |
+| 2 | `carry-conservation` | 527 | 0 | 10 | 3 | 175.67 |
+| 3 | `positional-weight` | 397 | 73 | 0 | 3 | 132.33 |
 | 4 | `padding` | 233 | 190 | 0 | 2 | 116.50 |
-| 5 | `product-channel` | 443 | 1 | 57 | 4 | 110.75 |
+| 5 | `product-channel` | 442 | 1 | 56 | 4 | 110.50 |
 | 6 | `modular-reduction` | 492 | 0 | 101 | 5 | 98.40 |
 | 7 | `nested-induction` | 254 | 22 | 254 | 6 | 42.33 |
 | 8 | `quotient-witness` | 244 | 187 | 244 | 6 | 40.67 |
 | 9 | `abi-region` | 58 | 34 | 3 | 2 | 29.00 |
-| 10 | `relational` | 52 | 50 | 3 | 2 | 26.00 |
+| 10 | `relational` | 51 | 49 | 3 | 2 | 25.50 |
 | 11 | `lane-semantics` | 67 | 29 | 0 | 5 | 13.40 |
 | 12 | `operand-exhaustion` | 26 | 26 | 0 | 5 | 5.20 |
 
 The ratio is the requested ordering device. `targets` is an upper bound on unlocked targets (a shared capability is listed by many rows); `rarest` and `frontier` are sharper lower bounds. `rarest` is 0 for a capability that is never the sole bottleneck; `frontier` counts rows where it is the hardest required capability. `padding` (effort 2) ranks above `product-channel` (effort 4) precisely because it is cheap and shared, not because it is more fundamental.
 
-Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `nested-induction` (254), `quotient-witness` (244), `modular-reduction` (101), `product-channel` (57), `range` (12), `carry-conservation` (10), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
+Read as *where the hard work is* (rows in which the capability is the highest-effort requirement), the order is: `nested-induction` (254), `quotient-witness` (244), `modular-reduction` (101), `product-channel` (56), `range` (12), `carry-conservation` (10), `abi-region` (3), `relational` (3). This is the actionable companion to the ratio list: the ratio list says where a unit of effort has the widest reach, while the frontier list says which capability actually has to be built to close the largest number of hard targets.
 
 ## Estimated difficulty distribution
 
@@ -133,7 +133,7 @@ Read as *where the hard work is* (rows in which the capability is the highest-ef
 | 10 | 2 |
 | 13 | 20 |
 | 14 | 8 |
-| 15 | 32 |
+| 15 | 31 |
 | 16 | 10 |
 | 17 | 58 |
 | 18 | 68 |

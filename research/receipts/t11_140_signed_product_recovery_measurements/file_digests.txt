@@ -1,0 +1,38 @@
+## measurement files
+       698 research/receipts/t11_140_signed_product_recovery_measurements/anchors_after.txt
+       698 research/receipts/t11_140_signed_product_recovery_measurements/anchors_before.txt
+    784608 research/receipts/t11_140_signed_product_recovery_measurements/bridge_signed_check.out
+      2642 research/receipts/t11_140_signed_product_recovery_measurements/emitter_montmul_p256_alt_fixture_plan_only.out
+      1849 research/receipts/t11_140_signed_product_recovery_measurements/emitter_unopt_p256_montsqr_plan_only.out
+      1849 research/receipts/t11_140_signed_product_recovery_measurements/emitter_unopt_p256_plan_only.out
+       647 research/receipts/t11_140_signed_product_recovery_measurements/file_digests.txt
+       312 research/receipts/t11_140_signed_product_recovery_measurements/free_after.txt
+       207 research/receipts/t11_140_signed_product_recovery_measurements/free_before_bridge.txt
+       207 research/receipts/t11_140_signed_product_recovery_measurements/free_before_targeted_nff.txt
+       207 research/receipts/t11_140_signed_product_recovery_measurements/free_before_targeted.txt
+       312 research/receipts/t11_140_signed_product_recovery_measurements/free_before.txt
+      2079 research/receipts/t11_140_signed_product_recovery_measurements/investigation_inputs.txt
+      1246 research/receipts/t11_140_signed_product_recovery_measurements/investigation_montsqr_inputs.txt
+     72243 research/receipts/t11_140_signed_product_recovery_measurements/new_test_first.out
+     71330 research/receipts/t11_140_signed_product_recovery_measurements/new_test.out
+      3300 research/receipts/t11_140_signed_product_recovery_measurements/out_of_scope_coverage_mismatch.txt
+      2315 research/receipts/t11_140_signed_product_recovery_measurements/receipt_lint_research_receipts.out
+       245 research/receipts/t11_140_signed_product_recovery_measurements/receipt_lint_root.out
+      1873 research/receipts/t11_140_signed_product_recovery_measurements/run_bridge_check.sh
+     89174 research/receipts/t11_140_signed_product_recovery_measurements/targeted_tests_nff.out
+     73304 research/receipts/t11_140_signed_product_recovery_measurements/targeted_tests.out
+     71179 research/receipts/t11_140_signed_product_recovery_measurements/unit_tests.out
+
+## receipt digest
+ce85bc65a7dac29852b63b8ab7909498101014207227fe2c6851b724bd7337fe  research/receipts/t11_140_signed_product_recovery.md
+
+## changed/new source file digests
+f2149998908bca1b7f7f36f085bef88096e1566c1c682cfde329bce67527201f  src/tools/arith_derive/signed_product.rs
+01eb91e32e677c38eae8c1d05f75016b448f4cadaee1ce8f31dc619f605e8fe7  src/tools/arith_derive/normal_forms.rs
+570408b9f1a46ead81e79424bf84a522adc0b8bffa2ff8293560431a959b2cf2  src/tools/arith_derive/relationship_discovery.rs
+8a60b5c3ad651b54d8ac0c7460a9bb5b9a998a9948df473bc998d82460b03460  src/tools/arith_derive/mod.rs
+76beb9073d3924320ea0928b86d15fbc127ea49f41700e3aef90ce2b09f3377e  tests/t11_140_signed_product_recovery.rs
+c02a26b8f2dcf24e3a987a9887f35fefce31110696c58d8042903f06177368d5  tests/obstruction_relationships.rs
+6efb57a824e9787960caaf44c86c9ce5f5f16a0b40e70a569249c8d436e2f411  tests/xcii713_carry_bound_canonical.rs
+9a8eeec8a3f0994b8488cfe7a011961b3bf5d9b3e028b9b2ed102f764314a959  tools/bridge_signed.ml
+dc5747d28dc85a5494f9d2a31f5e4f5636e2b7a6441d040675a562f31aa9385e  tools/bridge_signed_check.ml

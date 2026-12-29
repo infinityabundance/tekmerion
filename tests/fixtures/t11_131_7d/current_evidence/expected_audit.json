@@ -3,10 +3,10 @@
  "engine_sha256": "80751751a6591671ad9c3c37df27fe3d1bc57aac343f27944254765dcb6e087e",
  "generated_by": "tools/current_evidence.py",
  "kernel_environment_sha256": "1e9f1b3901ced3a0c23b869542e4023ff4d0fa77c2a49d706ec320ca268506d4",
- "ledger_sha256": "6d84ad4211658df9a113fa2a30da449369d634bcc81e2259539f7253510a66d0",
+ "ledger_sha256": "531d4a390a04995b1904cd2e24ead09f1ed3ade3a54e2d1446c6cc1a5961fea3",
  "missing": [],
  "note": "answer_sha256 is the accepted/current identity after folding the validated identity-rebinding extensions over the base replay rows; it is not a fresh emission. Where a committed sealed evidence bundle exists, certificate_answer_sha256 names that bundle's answer digest (certificate_source) alongside answer_sha256, never substituted for it; certificate_matches_answer_sha256 records whether they agree",
- "replay_sha256": "6d84ad4211658df9a113fa2a30da449369d634bcc81e2259539f7253510a66d0",
+ "replay_sha256": "531d4a390a04995b1904cd2e24ead09f1ed3ade3a54e2d1446c6cc1a5961fea3",
  "schema": "tekmerion.current-identity-audit.v1",
  "source": "research/receipts/xcii25-dependency-closed-replay.json",
  "target_manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
@@ -904,6 +904,12 @@
    "arch": "x86",
    "source": "research/receipts/xcii25-dependency-closed-replay.json",
    "task": "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT"
+  },
+  {
+   "answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
+   "arch": "x86",
+   "source": "research/receipts/xcii25-dependency-closed-replay.json",
+   "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
   },
   {
    "answer_sha256": "1230615fb6636c78af0ccb3a274cd8d893fdd9bf19e636c6a5a0bd90f46ee285",

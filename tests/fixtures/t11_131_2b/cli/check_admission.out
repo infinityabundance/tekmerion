@@ -1,6 +1,6 @@
 admission_mode consistency (partial/historical schemas allowed; not a strict proof identity)
-observations 286
-admitted 253
+observations 287
+admitted 254
   admit arm.bignum_add.BIGNUM_ADD_CORRECT
   admit arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT
   admit arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT
@@ -127,6 +127,7 @@ admitted 253
   admit x86.bignum_cmadd.BIGNUM_CMADD_CORRECT
   admit x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT
   admit x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT
+  admit x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
   admit x86.bignum_copy.BIGNUM_COPY_CORRECT
   admit x86.bignum_ctd.BIGNUM_CTD_CORRECT
   admit x86.bignum_ctz.BIGNUM_CTZ_CORRECT

@@ -1,0 +1,28 @@
+=== coverage-summary.json ===
+b64381b294fba030fc130d0cb59be59fbe3a3f9153ffa1f5fd005b5199cf3199  research/axis-a/coverage-summary.json
+      "official_failure": 0,
+      "superseded": 0,
+      "unsupported": 334
+      "official_failure": 0,
+      "superseded": 0,
+      "unsupported": 277
+  "official_accepted": 287,
+  "official_failure": 0,
+    "unsupported",
+    "official_failure",
+    "official_accepted",
+    "superseded",
+  "superseded": 0,
+  "total": 898,
+  "unsupported": 611,
+=== coverage.csv ===
+0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797  research/axis-a/coverage.csv
+official_accepted 287
+unsupported 611
+rows 898
+=== selected coverage rows ===
+"x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT","x86","cmul","p256","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT","x86","cmul","p256_alt","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT","x86","cmul","p384_alt","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+"x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT","x86","cmul","p521_alt","unsupported","","",""
+"x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT","x86","tomont","p384","unsupported","","",""

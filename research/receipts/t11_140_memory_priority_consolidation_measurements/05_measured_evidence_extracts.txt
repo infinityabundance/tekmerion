@@ -1,0 +1,59 @@
+=== Stage 0 / T11.123.9 key measured lines ===
+214:| max marker `gc_live_bytes` | 21,548,603,688 (21.1 GB) | 488,969,632 (~456 MiB) |
+218:| cgroup `memory.peak_bytes` | 24,696,061,952 (cap) | 570,793,984 |
+239:| `peak_live_bytes` | 21,548,603,688 | 488,969,632 | pass |
+242:| `peak_cgroup_bytes` | 24,696,061,952 | 570,793,984 | pass |
+341:    longer OOMs (peak cgroup 570,793,984 B vs 24,696,061,952 B cap; max live
+342:    488,969,632 B vs 21,548,603,688 B; first 46-hyp call alloc delta
+=== T11.124.1 rounding/refusal lines ===
+76:    `FWD_UNCERTIFIABLE_ATOM` prefix.
+79:  `FWD_UNCERTIFIABLE_ATOM: <k> of <n> residual quotient atoms not decidable to 0/1; ...`
+87:ANSWER_EXCEPTION: Failure("FWD_UNCERTIFIABLE_ATOM: 75 of 75 residual quotient atoms not decidable to 0/1; first: FWD_UNCERTIFIABLE_ATOM: target range 0..1 is binary but not a singleton 0/1")
+162:| outcome | rc 5, `FWD_REAL: cannot force residual quotient atoms` | rc 5, `FWD_UNCERTIFIABLE_ATOM: 75 of 75 ...` |
+168:| max marker `gc_live_bytes` | 488,969,632 | 443,809,128 |
+172:| cgroup `memory.peak_bytes` | 570,793,984 | 556,765,184 |
+179:metrics `peak_live_bytes` 488,969,632 -> 443,809,128,
+182:556,765,184, `peak_sharing_ratio` 3.666692 -> 3.666692.
+218:that `FWD_UNCERTIFIABLE_ATOM` refusal is present, that trace anchors still
+257:  with explicit `FWD_UNCERTIFIABLE_ATOM` refusal; tests
+262:  probes vs 150; cgroup peak 556,765,184 B vs 570,793,984 B; gate pass) and
+=== T11.139.23 CMUL closure correction measured lines ===
+research/receipts/t11_139_cmul_closure_correction.md:361:cap.sh: group=3456829 rc=0 sampled_group_peak_rss_kb=430500 max_process_vmhwm_kb=395464 elapsed_s=69.395
+research/receipts/t11_139_cmul_closure_correction.md:382:  `ths_81`/`atoms_33`; the earlier `ths_57`/`atoms_23` and `ths_66`/`atoms_25`
+research/receipts/t11_139_cmul_closure_correction.md:383:  closures now fail in milliseconds with no allocation surge (e.g.,
+research/receipts/t11_139_cmul_closure_correction.md:384:  `seq=804` and `seq=806` are the `ths_81`/`atoms_33` entry markers;
+research/receipts/t11_139_cmul_closure_correction.md:391:  `cmr:force_atom_once:prove_failed:ths_81:atoms_33:v_1:n_1 wall_s=2.899`
+research/receipts/t11_139_cmul_allocation_diagnosis.md:8:  tactic allocation surge, native instrumentation in
+research/receipts/t11_139_cmul_allocation_diagnosis.md:171:Fatal error: allocation failure during minor GC
+research/receipts/t11_139_cmul_allocation_diagnosis.md:185:allocation surge was observed after the helper started until the final
+research/receipts/t11_139_cmul_allocation_diagnosis.md:211:Fatal error: allocation failure during minor GC
+research/receipts/t11_139_cmul_allocation_diagnosis.md:291:net cumulative allocation **1,088,429,128 bytes** (136,053,641 words) in 0.481 s.
+=== T11.139 final spend measured lines ===
+139:===VERDICT=== status=checked theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef hyp=0 frees=0 axiom_mask=1,2,3 object_sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838
+144:cap.sh: group=249161 rc=0 sampled_group_peak_rss_kb=569468 max_process_vmhwm_kb=569468 elapsed_s=104.791
+145:CheckedVerdict theorem=BIGNUM_TOMONT_P384_CORRECT conclusion_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef answer_sha256=310629a33a740f7bde51bb938430712f5a917746d8a285f5576ec6f64d86fe03 object_sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838 hyp=0 frees=0 mask=[1, 2, 3] source=x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+=== T11.139.29 callsite audit counts ===
+44:521 rows including header) and the classified version is
+54:| (a) | 382 | constant/fixed-statement kernel lemma proof at library load (381 top-level lemma occurrences plus one constant fixed `ARITH_RULE` tiny formula in `BRIDGE_AND_MASK_FACTS_TAC`) |
+55:| (b) | 134 | bounded runtime proof (exact conversion/ring/rewrite, ground/numeral side condition, fixed small guard implication, or guarded `INT_ARITH_TAC` with limit 8) |
+56:| (c) | 0 remaining | variable/large-hypothesis general arithmetic-search callsite |
+=== T11.139 monotonicity capability rows ===
+40:problem identity. `x86.bignum_tomont_p384` and all held-out-marker tasks were
+226:class (b) bounded runtime proofs, 0 remaining class (c) variable-hypothesis
+263:| `x86.bignum_cmul_p384_alt` | 65.971 / 417,024 | 66.825 / 417,364 | +0.854 / +340 | 83.726 / 683,476 | 85.533 / 743,608 | +1.807 | `===CLOSED===` both |
+264:| `x86.bignum_cmul_p521_alt` | 704.907 / 532,584 | 731.177 / 538,796 | +26.270 / +6,212 | 722.674 / 670,532 | 749.810 / 660,884 | +27.136 | `===CLOSED===` both |
+268:memory in these captures. `x86.bignum_cmul_p521_alt` was the largest
+304:| `ce512129…` | T11.139.25/27 freeze candidate (`seven_construction_verification.md`; release `emit` `d703b3b4…`, `emit_x86` `2a6a5706…`, closure `b2e7da41…`) | Seven constructions verified on this engine: `arm.bignum_tomont_p384` (CheckedVerdict), `x86.bignum_tomont_p384_alt`, `x86.bignum_tomont_p256_alt`, `x86.bignum_tomont_p256`, `dev_real_p384`, `x86.bignum_tomont_real_x86_p384`, `arm.bignum_tomont_real_p521`; 283-row emission gate (`RC0=283 EMITTED=283 MATCHES_FROZEN=279 FAILED=0`) | Baseline generation in this table | Fresh kernel/emission evidence on `ce512129…` (T11.139.27) |
+305:| `4d3458d8…` | T11.139.28 generic quotient-error certificates, only `bridge_cmul.ml` `083e0bab→28d63a88` (decision 0045; `cmul_quotient_invariant.md`) | `x86.bignum_cmul_p256` `===CLOSED===` 61.3 s / 371,712 KiB inner; `x86.bignum_cmul_p256_alt` transfer `===CLOSED===` 71.7 s / 410,496 KiB inner | Seven T11.139.27 outputs re-emitted byte-identical on `4d3458d8…` (`final_engine_regression_evidence.md` §5, all seven digests match); fresh `CheckedVerdict` on `4d3458d8…` for `x86.bignum_tomont_p384_alt` (T11.139.32 realcap, inner 118.929 s / 675,484 KiB, outer 222.346 s / 939,232 KiB, conclusion `4f9c63a0…`, answer `86bafd9c…`) and the owner-authorised `x86.bignum_tomont_p384` attempt (T11.139.40, `final_spend.md`: `CheckedVerdict`, `hyp=0 frees=0 mask=[1,2,3]`, inner 104.791 s / 569,468 KiB, outer 208.000 s). T11.139.34 bounded refusals for `cmul_p384_alt`/`cmul_p521_alt` on `4d3458d8…` | Fresh captures/CheckedVerdict on `4d3458d8…`; seven-row retention is byte-identity re-emission, not a fresh kernel replay |
+307:| `09eed656…` | T11.139.39 exact SBB/NOT mask composition; only `bridge_cmul.ml` `28d63a88→355788bd` (decision 0047; `sbb_not_mask.md`) | Generic SBB/NOT complement-mask lifting; `x86.bignum_cmul_p384_alt` residual reduced 9 atoms / 36 rows → 4 atoms / 42 rows; `p521_alt` unchanged 9/39; no new closure | `x86.bignum_cmul_p256` and `_alt` still `===CLOSED===` in the same receipt; engine change is confined to `bridge_cmul.ml` | Fresh captures for the four CMUL rows on `09eed656…`; tomont rows not replayed (historical) |
+308:| `ae112db0…` | T11.139.20 general SHLD/join-subword and high-ones masks; only `bridge_cmul.ml` `355788bd→57655a1d` (decision 0048; `shld_sbb_mask.md`) | Generic SHLD split and high-ones mask lemmas/recognition; `x86.bignum_cmul_p521_alt` residual reduced 9 atoms / 39 rows → 4 atoms / 43 rows; `p384_alt` unchanged 4/42; no new closure | `p256`/`p256_alt` still `===CLOSED===`; `p384_alt` byte-identical refusal control | Fresh captures for the CMUL rows on `ae112db0…`; tomont rows not replayed (historical) |
+309:| `28e4800c…` | T11.139.38 Stage B general quotient-error envelope; `bridge_cmul.ml` `57655a1d→306d637d` (decision 0049; `quotient_envelope_implementation.md`) | **New closures:** `x86.bignum_cmul_p384_alt` `===CLOSED===` (inner 65.971 s / 417,024 KiB) and `x86.bignum_cmul_p521_alt` `===CLOSED===` (inner 704.907 s / 532,584 KiB); all four primary CMUL captures closed | `p256` and `p256_alt` still `===CLOSED===` in the same four-capture set (inner 68.946 s / 406,916 KiB and 77.139 s / 413,960 KiB) | Fresh captures on `28e4800c…` for all four CMUL rows; tomont rows not replayed (historical) |
+310:| `535daf1b…` (current) | T11.139.29 certificate substitution; `bridge.ml` `d361e6a4` (349,071 B), `bridge_cmul.ml` `c5eb5b67` (202,337 B), release `emit` `8e1a911e…`, `emit_x86` `bbc2eae1…` (decision 0050; `certificate_substitution.md`) | Class-(c) callsites removed (0 remaining); exact bounded certificate path; fresh `x86.bignum_tomont_p256` kernel close in this receipt (`===CLOSED===`, 0 subgoals, inner 74.882 s / 422,320 KiB, outer 98.808 s / 888,780 KiB, 856,378 B `542fff15…`); 286-row emission gate `RC0=286 EMITTED=286 FAILED=0` | Four CMUL captures on the same source/binary: `p256` 69.911 s / 405,072 KiB, `p256_alt` 79.648 s / 415,484 KiB, `p384_alt` 66.825 s / 417,364 KiB, `p521_alt` 731.177 s / 538,796 KiB, all `===CLOSED===` | Fresh tomont_p256 capture on `535daf1b…` in this receipt; CMUL four captures fresh on the same source/binary in T11.139.29; other tomont rows and the seven-construction set are historical (not fresh on `535daf1b…`) |
+=== T11.140 candidate audit capture peaks ===
+24:Committed `research/axis-a/coverage.csv` SHA-256 `5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c` has 898 rows: 286 `official_accepted` and 612 `unsupported` (286 + 612 = 898). Both requested candidate rows are `unsupported`:
+31:These two rows are the only unsupported rows that are closed by receipted evidence and are ordinary development candidates. Every other target with a `===CLOSED===` or `CheckedVerdict` closure in the T11.139 receipts is already `official_accepted`, except two sealed-reserve spent targets:
+97:| kernel capture elapsed (capped) | 67.692 s, peak 398,128 KB | 757.697 s, peak 531,416 KB |
+98:| emitter derivation / overall per-candidate stage timings | 56.374 s derive; 67.692 s capture; 161.059 s full stage | 56.811 s derive; 757.697 s capture; 851.502 s full stage |
+106:cap.sh: group=2083930 rc=0 sampled_group_peak_rss_kb=398128 max_process_vmhwm_kb=398128 elapsed_s=67.692
+112:cap.sh: group=2128907 rc=0 sampled_group_peak_rss_kb=531416 max_process_vmhwm_kb=531416 elapsed_s=757.697
+141:| Kernel selftests and four CMUL captures | decision 0050 §4 records cache-retention 69/0, CMUL certificate 79/0, CMUL quotient 170/0, forward 445/0 and four `===CLOSED===` captures; current fresh admission check re-closed `p384_alt` in 67.692 s and `p521_alt` in 757.697 s under freeze `840f5b0f…` (see §1.2) | closed for receipted selftests; two of four captures reconfirmed fresh here |

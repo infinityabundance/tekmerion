@@ -3,7 +3,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Parse the public statement / machine semantics and identify the operation, memory/ABI shape and postcondition structure.",
-      "direct_blocked_obligations": 97,
+      "direct_blocked_obligations": 96,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "semantic_decoding",
@@ -14,7 +14,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Recover the arithmetic structure (product lattice, Montgomery/curve/NTT recurrence, lane layout) from decoded semantics.",
-      "direct_blocked_obligations": 471,
+      "direct_blocked_obligations": 470,
       "heuristic_cost": 5,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "arithmetic_recognition",
@@ -27,7 +27,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive missing algebraic/arithmetic relationships (carry/borrow conservation, zero-carry, cancellation, quotient/correction relations) from machine semantics.",
-      "direct_blocked_obligations": 528,
+      "direct_blocked_obligations": 527,
       "heuristic_cost": 4,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "relationship_discovery",
@@ -40,7 +40,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive limb, range, overflow, canonicality, padding and guard bounds.",
-      "direct_blocked_obligations": 607,
+      "direct_blocked_obligations": 606,
       "heuristic_cost": 3,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "bound_derivation",
@@ -402,7 +402,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -941,7 +940,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -2528,7 +2526,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -2826,7 +2823,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -2863,11 +2859,11 @@
   "counts": {
     "capability_dependency_edges": 11,
     "capability_nodes": 9,
-    "capability_obligation_edges": 2723,
-    "obligation_nodes": 612,
+    "capability_obligation_edges": 2719,
+    "obligation_nodes": 611,
     "primitive_decomposition_edges": 8,
     "primitive_nodes": 8,
-    "primitive_obligation_edges": 2976
+    "primitive_obligation_edges": 2972
   },
   "edges": [
     {
@@ -3022,7 +3018,7 @@
     },
     {
       "description": "Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths.",
-      "direct_blocked_obligations": 599,
+      "direct_blocked_obligations": 598,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "weighted_limb_bounds",
@@ -3032,7 +3028,7 @@
     },
     {
       "description": "Bound nonlinear product/square/accumulator envelopes before reduction or combination.",
-      "direct_blocked_obligations": 573,
+      "direct_blocked_obligations": 572,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "nonlinear_product_envelopes",
@@ -3042,7 +3038,7 @@
     },
     {
       "description": "Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains.",
-      "direct_blocked_obligations": 582,
+      "direct_blocked_obligations": 581,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "carry_chain_invariants",
@@ -3052,7 +3048,7 @@
     },
     {
       "description": "Bound quotient/remainder, inverse, square-root or reduction error terms.",
-      "direct_blocked_obligations": 520,
+      "direct_blocked_obligations": 519,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "quotient_error_bounds",
@@ -3507,7 +3503,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -4490,7 +4485,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -5248,7 +5242,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
@@ -5827,7 +5820,6 @@
       "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT",
       "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
-      "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
       "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",

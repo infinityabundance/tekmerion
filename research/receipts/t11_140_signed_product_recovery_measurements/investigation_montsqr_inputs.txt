@@ -1,0 +1,18 @@
+$ grep -c "arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORRECT" research/axis-a/sealed-reserve*.json
+research/axis-a/sealed-reserve.json:0
+research/axis-a/sealed-reserve-spent.json:0
+research/axis-a/sealed-reserve-spent-pre-reserve3-attempt2.json:0
+research/axis-a/sealed-reserve-spent-pre-reserve3.json:0
+research/axis-a/sealed-reserve-spent-pre-t11-139-final-spend.json:0
+research/axis-a/sealed-reserve-spent-reserve3-attempt1.json:0
+research/axis-a/sealed-reserve-v1.json:0
+research/axis-a/sealed-reserve-v2.json:0
+research/axis-a/sealed-reserve-v3.json:0
+research/axis-a/sealed-reserve-v4.json:0
+research/axis-a/sealed-reserve-v5.json:0
+research/axis-a/sealed-reserve-v6.json:0
+$ grep -inE "25519|secp256k1|p256k1|sm2" .bench/xcii712/classification/queries/arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORRECT.txt || echo "(no default held-out marker in public query)"
+(no default held-out marker in public query)
+$ sha256sum query object
+0c3ae8842553daac21d3d7e9f6dbea28c4fe333018c338f4218402a335983976  .bench/xcii712/classification/queries/arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORRECT.txt
+3c3017ce426d1b49eda03888b932530b2475912d0ecf95d06f0eb30dbef1820a  .bench/s2n-bignum/arm/p256/unopt/bignum_montsqr_p256_base.o

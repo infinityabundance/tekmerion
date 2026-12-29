@@ -1,0 +1,65 @@
+=== receipt and measurement sizes (bytes) ===
+54729 research/receipts/t11_140_memory_priority_consolidation.md
+  882 research/receipts/t11_140_memory_priority_consolidation_measurements/01_todo_counts.txt
+ 1442 research/receipts/t11_140_memory_priority_consolidation_measurements/02_coverage_counts.txt
+ 5105 research/receipts/t11_140_memory_priority_consolidation_measurements/03_evidence_digests.txt
+ 1720 research/receipts/t11_140_memory_priority_consolidation_measurements/04_suite_and_anchors.txt
+10507 research/receipts/t11_140_memory_priority_consolidation_measurements/05_measured_evidence_extracts.txt
+10221 research/receipts/t11_140_memory_priority_consolidation_measurements/06_status_evidence_extracts.txt
+15231 research/receipts/t11_140_memory_priority_consolidation_measurements/07_module_and_prototype_status.txt
+ 7359 research/receipts/t11_140_memory_priority_consolidation_measurements/08_closure_and_kernel_evidence.txt
+ 7978 research/receipts/t11_140_memory_priority_consolidation_measurements/09_blockers_and_archives.txt
+    0 research/receipts/t11_140_memory_priority_consolidation_measurements/10_receipt_lint_research_receipts.out
+  245 research/receipts/t11_140_memory_priority_consolidation_measurements/11_receipt_lint_root.out
+60690 total
+=== over 8388608 bytes (expect none) ===
+=== receipt sha256 ===
+15d86d4bdb189271e571930557a5c3534ac2a762c40a58f8cf6ed48002df6a4c  research/receipts/t11_140_memory_priority_consolidation.md
+=== measurement sha256 (01-11) ===
+a7edfe7aae6d9b8f6f6079a3510d103f74984285b3d16586f6f91917b4757a33  research/receipts/t11_140_memory_priority_consolidation_measurements/01_todo_counts.txt
+a76c182c1b268084961af9764efea5d9ba6652e81599d3e225207e09a7a2d0d2  research/receipts/t11_140_memory_priority_consolidation_measurements/02_coverage_counts.txt
+8ffd918f4fdd85a487ebb5e90684d7ee786a438490eb3dc1fab75b45d8a6510d  research/receipts/t11_140_memory_priority_consolidation_measurements/03_evidence_digests.txt
+47b7903741bb5ada4dcb2d57559dbf75744fcf97f30b371295c6e0da797d1c04  research/receipts/t11_140_memory_priority_consolidation_measurements/04_suite_and_anchors.txt
+e5f40d23048bad8af33eaa91823c60319c7968dcf5610a9ea96281a0da1a0daa  research/receipts/t11_140_memory_priority_consolidation_measurements/05_measured_evidence_extracts.txt
+ed3b1d09b5ccf334ea11e79a554ef0732e9b75c7aba25c86d54955e9750a743b  research/receipts/t11_140_memory_priority_consolidation_measurements/06_status_evidence_extracts.txt
+b538fe6ea86ed36ee59aebe224306e5f83bf41cd7f833d5a3c5fc186a6228c72  research/receipts/t11_140_memory_priority_consolidation_measurements/07_module_and_prototype_status.txt
+a482ba2770e4cd7b900549e29201a3d13afa2982a21035b14e9064012cbfb1ce  research/receipts/t11_140_memory_priority_consolidation_measurements/08_closure_and_kernel_evidence.txt
+be0127397b87c5a2f55a126f52810a7946b5ee70d210d18330c12f464768ceb0  research/receipts/t11_140_memory_priority_consolidation_measurements/09_blockers_and_archives.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/receipts/t11_140_memory_priority_consolidation_measurements/10_receipt_lint_research_receipts.out
+7768d79aa150d354e7165b5d0be5d588eb4f29ace1b27e751ab0d0effd300fd2  research/receipts/t11_140_memory_priority_consolidation_measurements/11_receipt_lint_root.out
+=== git status summary (porcelain) ===
+STATUS  M TODO.md
+STATUS  M research/axis-a/artifact-bindings.csv
+STATUS  M research/axis-a/coverage-summary.json
+STATUS  M research/axis-a/coverage.csv
+STATUS  M research/axis-a/current-emission.csv
+STATUS  M research/axis-a/evidence-dimensions.csv
+STATUS  M research/axis-a/evidence-keys.csv
+STATUS  M research/axis-a/expected-statements.csv
+STATUS  M research/receipts/t11_138_admission_transaction.json
+STATUS  M research/receipts/t11_138_admission_verdicts.csv
+STATUS  M research/receipts/xcii25-dependency-closed-replay.json
+STATUS  M research/receipts/xcii329-accepted-identity-audit.json
+STATUS  M src/tools/arith_derive/mod.rs
+STATUS  M src/tools/arith_derive/normal_forms.rs
+STATUS  M src/tools/arith_derive/relationship_discovery.rs
+STATUS  M tests/obstruction_relationships.rs
+STATUS  M tests/xcii713_carry_bound_canonical.rs
+STATUS  M tools/bridge_signed.ml
+STATUS  M tools/bridge_signed_check.ml
+STATUS ?? "Tekmerion 898 proof compiler roadmap.md"
+STATUS ?? research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json
+STATUS ?? research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/
+STATUS ?? research/axis-a/text-provenance/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT.json
+STATUS ?? research/receipts/t11_138_admission_records/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT.json
+STATUS ?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+STATUS ?? research/receipts/t11_139_official_eval/evidence/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/
+STATUS ?? research/receipts/t11_139_official_eval/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT.json
+STATUS ?? research/receipts/t11_140_candidate_and_population_audit.md
+STATUS ?? research/receipts/t11_140_candidate_and_population_audit_measurements/
+STATUS ?? research/receipts/t11_140_memory_priority_consolidation.md
+STATUS ?? research/receipts/t11_140_memory_priority_consolidation_measurements/
+STATUS ?? research/receipts/t11_140_signed_product_recovery.md
+STATUS ?? research/receipts/t11_140_signed_product_recovery_measurements/
+STATUS ?? src/tools/arith_derive/signed_product.rs
+STATUS ?? tests/t11_140_signed_product_recovery.rs

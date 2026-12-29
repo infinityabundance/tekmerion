@@ -1,0 +1,10 @@
+$ git --no-pager rev-parse HEAD
+1d047a7da92e012dd72ec894a718745e87b470cc
+$ git --no-pager branch --show-current
+staging
+$ sha256sum research/sealed/frozen.json tools/bridge_signed.ml tools/bridge_signed_check.ml target/debug/emit target/release/emit
+840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107  research/sealed/frozen.json
+b4e66259a693acd3e04a4a666310a3cd85aec6aac453a8b1539991b827629897  tools/bridge_signed.ml
+f53b94e41ccd21a680445c0978a601ec25fee0c11102264011f002d8a9ebde4a  tools/bridge_signed_check.ml
+7e2dc04ea5634b1df14282cbf2bc4eaebfcc627f8a81b83b44220c5013dc8195  target/debug/emit
+8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75  target/release/emit

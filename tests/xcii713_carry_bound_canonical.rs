@@ -118,6 +118,11 @@ fn render_verification(verification: &VerificationEvidence) -> String {
             certificate.meaning.render(),
             certificate.and_rows.len()
         ),
+        VerificationEvidence::CertifiedSignedProduct(certificate) => format!(
+            "CertifiedSignedProduct({}; relations={})",
+            certificate.form.render(),
+            certificate.relations.len()
+        ),
     }
 }
 

@@ -39,16 +39,16 @@
     ]
   },
   "population": {
-    "coverage_sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
+    "coverage_sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
     "coverage_source": "research/axis-a/coverage.csv",
-    "eligible_self_contained_accepted": 253,
+    "eligible_self_contained_accepted": 254,
     "excluded_pending_repair_unbound": 33,
     "excluded_reason": "strict_admission_eligible is false; pending_repair_unbound rows are never sampled",
-    "expected_statements_sha256": "14cea99b3c549219d8583266ded325d00c599d69ff71ef64bed7a23da0bd0db3",
+    "expected_statements_sha256": "2603b27ec76cf0b24e1c14511eeea4412ffe61d66944e2b229f6d91a31b05d05",
     "expected_statements_source": "research/axis-a/expected-statements.csv",
     "source": "research/axis-a/self-containment-admission-status.json",
-    "source_sha256": "aec502bd94811482706f0d29078a02b754e04ace528844fe3716eac593695b16",
-    "total_admission_rows": 286
+    "source_sha256": "c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861",
+    "total_admission_rows": 287
   },
   "sample_size": 48,
   "schema": "tekmerion.sampled-mutation-sample/v1",
@@ -630,6 +630,31 @@
       "unbound_count": 0
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/answer.fed",
+      "answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
+      "arch": "x86",
+      "artifact_bytes": 1320,
+      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+      "construction_kind": "generated",
+      "expected_conclusion_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+      "expected_statement_row_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+      "family": "p384_alt",
+      "inclusion_probability": "1/6",
+      "object_path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.o",
+      "object_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e",
+      "observation_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/observation.json",
+      "observation_sha256": "d93f739faf2ed6e5b62b10e4af15434fc8f2c6e5d00bce49bce353691fb94a25",
+      "op": "cmul",
+      "op_class": "other",
+      "provenance": "structural",
+      "query_path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/statement.txt",
+      "query_sha256": "716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612",
+      "selection_key_sha256": "7f96e383125a0c252dfc6af28a5a63cc3e41f29a21177c97cefb93c294f583ab",
+      "stratum": "x86|other|structural|generated",
+      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
+      "unbound_count": 0
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_ctd__BIGNUM_CTD_CORRECT/answer.fed",
       "answer_sha256": "239a24d2b8ffe3135e334cde57fb92a4d60c9db156f0515925d6cbddb7a4dc1a",
       "arch": "x86",
@@ -1152,31 +1177,6 @@
       "selection_key_sha256": "1346feb9e706e258ccf4ae400f7c32ac5ff93f49367dfd1f2f15ea780594efc4",
       "stratum": "x86|addsub|mixed|generated",
       "task": "x86.bignum_sub.BIGNUM_SUB_CORRECT",
-      "unbound_count": 0
-    },
-    {
-      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
-      "answer_sha256": "194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb",
-      "arch": "x86",
-      "artifact_bytes": 1784,
-      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
-      "construction_kind": "generated",
-      "expected_conclusion_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
-      "expected_statement_row_sha256": "54b70f25a80661144a49e83d80ea9f17f77ed86332a3042acb75254fc3b7f1da",
-      "family": "p256",
-      "inclusion_probability": "1/5",
-      "object_path": ".bench/s2n-bignum/x86/p256/bignum_tomont_p256.o",
-      "object_sha256": "6aa843ceedbfed8f580e3f0e4ee0de5bc681953e691f70ff4a734e7647dc3908",
-      "observation_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/observation.json",
-      "observation_sha256": "9f0175808ee703689d9ddfd73e3a69637387567c43a5c943360c35b25e665da3",
-      "op": "tomont",
-      "op_class": "other",
-      "provenance": "structural",
-      "query_path": "research/axis-a/observations/x86__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/statement.txt",
-      "query_sha256": "9e8889c02d9f739ef0bc229631be89bad8810365a5b5f8a08cc1afe7bcc04924",
-      "selection_key_sha256": "8f6c9280e946b94c05d7bf353a6e4171d88b560005c13216b84d1c723318f688",
-      "stratum": "x86|other|structural|generated",
-      "task": "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "unbound_count": 0
     },
     {
@@ -1793,14 +1793,14 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "inclusion_probability": "1/5",
-      "inclusion_probability_float": 0.2,
+      "inclusion_probability": "1/6",
+      "inclusion_probability_float": 0.166667,
       "op_class": "other",
-      "population": 5,
+      "population": 6,
       "provenance": "structural",
       "sample": 1,
       "selected": [
-        "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
+        "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
       ],
       "stratum": "x86|other|structural|generated"
     },

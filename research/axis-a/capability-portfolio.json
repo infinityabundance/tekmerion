@@ -90,13 +90,13 @@
   "hypergraph": {
     "counts": {
       "and_routes": 51,
-      "obligations": 612,
+      "obligations": 611,
       "or_alternative_groups": 0,
       "requirement_groups": 51,
       "selectable_items": 14
     },
     "label": "declared_and_or_requirement_hypergraph_from_public_metadata",
-    "obligation_nodes": 612,
+    "obligation_nodes": 611,
     "or_alternative_group_count": 0,
     "requirement_group_count": 51,
     "requirement_groups": [
@@ -1394,10 +1394,10 @@
       {
         "by_arch": {
           "arm": 5,
-          "x86": 7
+          "x86": 6
         },
         "model": "and_only",
-        "obligation_count": 12,
+        "obligation_count": 11,
         "requirement_signature": [
           "semantic_decoding",
           "arithmetic_recognition",
@@ -1661,7 +1661,7 @@
       "budget": 4.0,
       "budget_exact": "4",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 16.712049,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 16.569192,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "semantic_decoding"
@@ -1683,14 +1683,14 @@
           "obligations": 1
         }
       ],
-      "unlocked_fraction": 0.004902,
+      "unlocked_fraction": 0.00491,
       "unlocked_obligations": 3
     },
     {
       "budget": 8.0,
       "budget_exact": "8",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 175.749242,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 175.320671,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "semantic_decoding",
@@ -1716,14 +1716,14 @@
           "obligations": 1
         }
       ],
-      "unlocked_fraction": 0.00817,
+      "unlocked_fraction": 0.008183,
       "unlocked_obligations": 5
     },
     {
       "budget": 12.0,
       "budget_exact": "12",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 166.117893,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 165.689322,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "semantic_decoding",
@@ -1753,14 +1753,14 @@
           "obligations": 1
         }
       ],
-      "unlocked_fraction": 0.014706,
+      "unlocked_fraction": 0.01473,
       "unlocked_obligations": 9
     },
     {
       "budget": 16.0,
       "budget_exact": "16",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 359.399062,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 358.684776,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "arithmetic_recognition",
@@ -1811,14 +1811,14 @@
           "obligations": 2
         }
       ],
-      "unlocked_fraction": 0.063725,
+      "unlocked_fraction": 0.06383,
       "unlocked_obligations": 39
     },
     {
       "budget": 20.0,
       "budget_exact": "20",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 434.584307,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 433.870022,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "relationship_discovery",
@@ -1911,14 +1911,14 @@
           "obligations": 1
         }
       ],
-      "unlocked_fraction": 0.073529,
+      "unlocked_fraction": 0.07365,
       "unlocked_obligations": 45
     },
     {
       "budget": 24.0,
       "budget_exact": "24",
       "credit_label": "heuristic_equal_share_credit_not_measured",
-      "equal_share_single_item_credit_sum_if_ranked_independently": 482.901912,
+      "equal_share_single_item_credit_sum_if_ranked_independently": 482.044769,
       "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
       "selected_items": [
         "arithmetic_recognition",
@@ -1983,7 +1983,7 @@
           "obligations": 2
         }
       ],
-      "unlocked_fraction": 0.197712,
+      "unlocked_fraction": 0.198036,
       "unlocked_obligations": 121
     }
   ],
@@ -1998,7 +1998,7 @@
       "heuristic_cost": 2,
       "id": "semantic_decoding",
       "kind": "capability",
-      "obligations_requiring": 97,
+      "obligations_requiring": 96,
       "order": 1,
       "parent": null
     },
@@ -2010,7 +2010,7 @@
       "heuristic_cost": 5,
       "id": "arithmetic_recognition",
       "kind": "capability",
-      "obligations_requiring": 476,
+      "obligations_requiring": 475,
       "order": 2,
       "parent": null
     },
@@ -2022,7 +2022,7 @@
       "heuristic_cost": 4,
       "id": "relationship_discovery",
       "kind": "capability",
-      "obligations_requiring": 530,
+      "obligations_requiring": 529,
       "order": 3,
       "parent": null
     },
@@ -2082,7 +2082,7 @@
       "heuristic_cost": 1,
       "id": "weighted_limb_bounds",
       "kind": "primitive",
-      "obligations_requiring": 599,
+      "obligations_requiring": 598,
       "order": 2,
       "parent": "bound_derivation"
     },
@@ -2094,7 +2094,7 @@
       "heuristic_cost": 2,
       "id": "nonlinear_product_envelopes",
       "kind": "primitive",
-      "obligations_requiring": 573,
+      "obligations_requiring": 572,
       "order": 3,
       "parent": "bound_derivation"
     },
@@ -2106,7 +2106,7 @@
       "heuristic_cost": 1,
       "id": "carry_chain_invariants",
       "kind": "primitive",
-      "obligations_requiring": 582,
+      "obligations_requiring": 581,
       "order": 4,
       "parent": "bound_derivation"
     },
@@ -2118,7 +2118,7 @@
       "heuristic_cost": 2,
       "id": "quotient_error_bounds",
       "kind": "primitive",
-      "obligations_requiring": 520,
+      "obligations_requiring": 519,
       "order": 5,
       "parent": "bound_derivation"
     },

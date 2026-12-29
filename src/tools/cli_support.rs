@@ -93,7 +93,7 @@ pub const COMMANDS: &[(&str, &str, &[&str])] = &[
     ),
     (
         "coverage",
-        "Coverage dashboard over the real 286/898 Axis A ledger with filters, grouping (--group-by obstruction|arithmetic-family), ranked opportunities and HTML export.",
+        "Coverage dashboard over the real 287/898 Axis A ledger with filters, grouping (--group-by obstruction|arithmetic-family), ranked opportunities and HTML export.",
         &[
             "--arch", "--family", "--op", "--status", "--solver", "--provenance", "--construction",
             "--search", "--rows", "--leverage", "--no-leverage", "--deps <capability>",

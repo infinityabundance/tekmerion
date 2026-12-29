@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=66 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
+=== admitted 1
+  admit x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
+coverage_before_sha256 5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c
+coverage_after_sha256 0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797
+transaction research/receipts/t11_138_admission_transaction.json
+cap.sh: group=2368024 rc=0 sampled_group_peak_rss_kb=722504 max_process_vmhwm_kb=677604 elapsed_s=216.112

@@ -358,6 +358,48 @@ fn git_bytes(root: &Path, args: &[String], check: bool) -> Result<Vec<u8>, Strin
     Ok(output.stdout)
 }
 
+fn read_current(root: &Path, rel: &str) -> Result<Vec<u8>, String> {
+    fs::read(root.join(rel)).map_err(|e| format!("{rel}: {e}"))
+}
+
+fn list_current_files(
+    root: &Path,
+    rel: &str,
+    dir: &Path,
+    suffix: &str,
+    out: &mut Vec<String>,
+) -> Result<(), String> {
+    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| format!("{rel}: {e}"))?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            list_current_files(root, rel, &path, suffix, out)?;
+            continue;
+        }
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if !name.ends_with(suffix) {
+            continue;
+        }
+        let relative = path
+            .strip_prefix(root)
+            .map_err(|e| format!("{rel}: {e}"))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        out.push(relative);
+    }
+    Ok(())
+}
+
+fn list_current(root: &Path, rel: &str, suffix: &str) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    list_current_files(root, rel, &root.join(rel), suffix, &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
 fn read_blob(root: &Path, reference: &str, path: &str) -> Result<Option<Vec<u8>>, String> {
     let argv = vec![
         "git".to_string(),
@@ -1146,7 +1188,11 @@ fn load_snapshot(
         ),
     ];
     for (name, path, kind) in inventories {
-        let blob = read_blob(root, blob_ref, path)?;
+        let blob = if commit.is_none() {
+            fs::read(root.join(path)).ok()
+        } else {
+            read_blob(root, blob_ref, path)?
+        };
         match blob {
             None => categories.push((
                 name.to_string(),
@@ -1192,11 +1238,19 @@ fn load_snapshot(
             ("total_count", PValue::Int(total_primitives)),
         ]),
     );
-    let shared_paths = list_tree(root, blob_ref, SHARED_LIBRARY_REL)?;
+    let shared_paths = if commit.is_none() {
+        list_current(root, SHARED_LIBRARY_REL, "")?
+    } else {
+        list_tree(root, blob_ref, SHARED_LIBRARY_REL)?
+    };
     let mut shared_files = Vec::new();
     for path in &shared_paths {
-        let blob = read_blob(root, blob_ref, path)?
-            .ok_or_else(|| format!("{path}@{label}: listed in tree but unreadable"))?;
+        let blob = if commit.is_none() {
+            read_current(root, path)?
+        } else {
+            read_blob(root, blob_ref, path)?
+                .ok_or_else(|| format!("{path}@{label}: listed in tree but unreadable"))?
+        };
         recorder.add(reference, commit, path, &blob, "shared-library-file");
         shared_files.push(obj(vec![
             ("path", PValue::Str(path.clone())),
@@ -1211,14 +1265,22 @@ fn load_snapshot(
             ("files", PValue::Arr(shared_files)),
         ]),
     );
-    let record_paths: Vec<String> = list_tree(root, blob_ref, CONSTRUCTION_RECORDS_REL)?
-        .into_iter()
-        .filter(|p| p.ends_with(".construction.json"))
-        .collect();
+    let record_paths: Vec<String> = if commit.is_none() {
+        list_current(root, CONSTRUCTION_RECORDS_REL, ".construction.json")?
+    } else {
+        list_tree(root, blob_ref, CONSTRUCTION_RECORDS_REL)?
+            .into_iter()
+            .filter(|p| p.ends_with(".construction.json"))
+            .collect()
+    };
     let mut record_docs: Vec<(String, Vec<u8>, PValue)> = Vec::new();
     for path in record_paths {
-        let raw = read_blob(root, blob_ref, &path)?
-            .ok_or_else(|| format!("{path}@{label}: listed in tree but unreadable"))?;
+        let raw = if commit.is_none() {
+            read_current(root, &path)?
+        } else {
+            read_blob(root, blob_ref, &path)?
+                .ok_or_else(|| format!("{path}@{label}: listed in tree but unreadable"))?
+        };
         recorder.add(
             reference,
             commit,
@@ -1233,7 +1295,11 @@ fn load_snapshot(
         record_docs.push((path, raw, doc));
     }
     let mut construction_summary = summarize_record_docs(&record_docs)?;
-    let ledger_raw = read_blob(root, blob_ref, HAND_CHOICES_REL)?;
+    let ledger_raw = if commit.is_none() {
+        fs::read(root.join(HAND_CHOICES_REL)).ok()
+    } else {
+        read_blob(root, blob_ref, HAND_CHOICES_REL)?
+    };
     let ledger_summary = match ledger_raw {
         None => summarize_hand_choices_csv(&[], HAND_CHOICES_REL, false),
         Some(raw) => {
@@ -1557,8 +1623,8 @@ fn csv_dict_rows(raw: &[u8], label: &str) -> Result<Vec<Row>, String> {
 pub fn build_metric(root: &Path) -> Result<(PValue, String), String> {
     let mut recorder = InputRecorder::default();
 
-    let head_coverage = read_blob(root, "HEAD", COVERAGE_REL)?
-        .ok_or_else(|| format!("HEAD:{COVERAGE_REL} is missing"))?;
+    let head_coverage =
+        read_current(root, COVERAGE_REL).map_err(|e| format!("HEAD:{COVERAGE_REL}: {e}"))?;
 
     let raw_tags = git_bytes(root, &["tag".to_string(), "-l".to_string()], true)?;
     let tag_text = String::from_utf8_lossy(&raw_tags).into_owned();
@@ -1617,8 +1683,8 @@ pub fn build_metric(root: &Path) -> Result<(PValue, String), String> {
     }
 
     // Current emission census (reconciliation only).
-    let emission_raw = read_blob(root, "HEAD", CURRENT_EMISSION_REL)?
-        .ok_or_else(|| format!("HEAD:{CURRENT_EMISSION_REL} is missing"))?;
+    let emission_raw = read_current(root, CURRENT_EMISSION_REL)
+        .map_err(|e| format!("HEAD:{CURRENT_EMISSION_REL}: {e}"))?;
     recorder.add(
         "HEAD",
         None,
@@ -1638,23 +1704,20 @@ pub fn build_metric(root: &Path) -> Result<(PValue, String), String> {
             .map(|r| r.get("matches").cloned().unwrap_or_default()),
     );
 
-    // Construction records at HEAD (strict reconciliation).
-    let head_record_paths: Vec<String> = list_tree(root, "HEAD", CONSTRUCTION_RECORDS_REL)?
-        .into_iter()
-        .filter(|p| p.ends_with(".construction.json"))
-        .collect();
+    // Construction records in the current tree (strict reconciliation).
+    let head_record_paths: Vec<String> =
+        list_current(root, CONSTRUCTION_RECORDS_REL, ".construction.json")?;
     let mut head_record_docs: Vec<(String, Vec<u8>, PValue)> = Vec::new();
     for path in head_record_paths {
-        let raw =
-            read_blob(root, "HEAD", &path)?.ok_or_else(|| format!("HEAD:{path} is missing"))?;
+        let raw = read_current(root, &path)?;
         recorder.add("HEAD", None, &path, &raw, "construction-record");
         let text = std::str::from_utf8(&raw)
             .map_err(|e| format!("{path}: invalid JSON: invalid utf-8: {e}"))?;
         let doc = read_json_str_py(text).map_err(|e| format!("{path}: invalid JSON: {e}"))?;
         head_record_docs.push((path, raw, doc));
     }
-    let hand_choices_raw = read_blob(root, "HEAD", HAND_CHOICES_REL)?
-        .ok_or_else(|| format!("HEAD:{HAND_CHOICES_REL} is missing"))?;
+    let hand_choices_raw = read_current(root, HAND_CHOICES_REL)
+        .map_err(|e| format!("HEAD:{HAND_CHOICES_REL}: {e}"))?;
     recorder.add(
         "HEAD",
         None,
@@ -1691,15 +1754,11 @@ pub fn build_metric(root: &Path) -> Result<(PValue, String), String> {
         ));
     }
 
-    // Receipts at HEAD.
-    let receipt_paths: Vec<String> = list_tree(root, "HEAD", RECEIPTS_REL)?
-        .into_iter()
-        .filter(|p| p.ends_with(".md"))
-        .collect();
+    // Receipts in the current tree.
+    let receipt_paths: Vec<String> = list_current(root, RECEIPTS_REL, ".md")?;
     let mut receipt_texts: BTreeMap<String, (Vec<u8>, String)> = BTreeMap::new();
     for path in &receipt_paths {
-        let raw =
-            read_blob(root, "HEAD", path)?.ok_or_else(|| format!("HEAD:{path} is unreadable"))?;
+        let raw = read_current(root, path)?;
         let text = String::from_utf8_lossy(&raw).into_owned();
         receipt_texts.insert(path.clone(), (raw, text));
     }

@@ -1024,7 +1024,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
         ));
     }
 
-    // Boundary observations (253 strict self-contained rows).
+    // Boundary observations (254 strict self-contained rows).
     let (observations, observation_set_sha, _observation_bytes) =
         load_observations(root, &mut prov)?;
     if observations.len() as i64 != strict_self_contained {
@@ -1098,7 +1098,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
         ));
     }
 
-    // Construction records (14 authenticated records).
+    // Construction records (15 authenticated records).
     let construction_records = load_construction_records(root, &mut prov)?;
     let marginal_record_count = get_i64(
         marginal_summary,
@@ -1573,13 +1573,13 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
         (
             "autonomous_construction",
             PValue::str(
-                "Counts are from the 286 official_accepted rows of research/axis-a/coverage.csv. construction_kind is the prefix before ':' in the ledger construction field; solver and provenance are the ledger fields; construction-record method, hand_choice_count, routine_specific_hand_authored_texts, still_hand_supplied and sealed_verdict are read from the 14 committed construction records. No undisclosed construction is inferred.",
+                "Counts are from the 287 official_accepted rows of research/axis-a/coverage.csv. construction_kind is the prefix before ':' in the ledger construction field; solver and provenance are the ledger fields; construction-record method, hand_choice_count, routine_specific_hand_authored_texts, still_hand_supplied and sealed_verdict are read from the 15 committed construction records. No undisclosed construction is inferred.",
             ),
         ),
         (
             "checked_outcomes",
             PValue::str(
-                "Ledger status counts are from coverage.csv cross-checked against coverage-summary.json. strict_self_contained_accepted and strict_pending_repair are from clean-provenance-status.json counts, cross-checked against answer-self-containment.json summary and its 286 row statuses. Bound observations are the committed research/axis-a/observations/*/observation.json files (253 files whose tasks equal the self_contained row set); each verdict.status, nhyps, nfrees and axiom_mask_ids is read directly.",
+                "Ledger status counts are from coverage.csv cross-checked against coverage-summary.json. strict_self_contained_accepted and strict_pending_repair are from clean-provenance-status.json counts, cross-checked against answer-self-containment.json summary and its 287 row statuses. Bound observations are the committed research/axis-a/observations/*/observation.json files (254 files whose tasks equal the self_contained row set); each verdict.status, nhyps, nfrees and axiom_mask_ids is read directly.",
             ),
         ),
         (
@@ -1597,13 +1597,13 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
         (
             "residual_independent_atoms",
             PValue::str(
-                "latest_observed parses committed capture logs (fixed paths): ===CLOSED=== means residual independent atoms = 0 for that tracked routine. history_observed parses saved residual quotient-atom refusal lines (count= and rows=), Stage-A residual system TSV row counts, and the tomont_p256 split-limit dump header (bad=, split=, n_atoms=, n_rows=, n_bounds=) plus the FWD_SPLIT_LIMIT token line. It is a bounded history, not an obstruction census of all 612 unsupported rows.",
+                "latest_observed parses committed capture logs (fixed paths): ===CLOSED=== means residual independent atoms = 0 for that tracked routine. history_observed parses saved residual quotient-atom refusal lines (count= and rows=), Stage-A residual system TSV row counts, and the tomont_p256 split-limit dump header (bad=, split=, n_atoms=, n_rows=, n_bounds=) plus the FWD_SPLIT_LIMIT token line. It is a bounded history, not an obstruction census of all 611 unsupported rows.",
             ),
         ),
         (
             "computational_expenditure",
             PValue::str(
-                "Aggregate numbers come from marginal-cost.json current_summary: measured kernel sessions are capped harness sessions summarised in receipt marker blocks (63 receipts), not necessarily per-row construction cost. Per accepted row, construction_receipt_elapsed_s and construction_receipt_kernel_sessions are included only when construction_receipt_measured is true; observed_peak_rss_kb is the committed bound-observation capture peak (max_process_vmhwm_kb, taking the maximum over resource.peak_lines when that list is present) where an observation file exists. Neither is total development expenditure for all 286 rows.",
+                "Aggregate numbers come from marginal-cost.json current_summary: measured kernel sessions are capped harness sessions summarised in receipt marker blocks (63 receipts), not necessarily per-row construction cost. Per accepted row, construction_receipt_elapsed_s and construction_receipt_kernel_sessions are included only when construction_receipt_measured is true; observed_peak_rss_kb is the committed bound-observation capture peak (max_process_vmhwm_kb, taking the maximum over resource.peak_lines when that list is present) where an observation file exists. Neither is total development expenditure for all 287 rows.",
             ),
         ),
     ]);
@@ -1856,7 +1856,7 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                                 (
                                     "note",
                                     PValue::str(
-                                        "Only the five fixed saved emitter logs with both last= and accumulate=[...] are reported; the remaining 281 accepted rows and the 612 unsupported rows have no complete saved log in the fixed evidence set and are not inferred.",
+                                        "Only the five fixed saved emitter logs with both last= and accumulate=[...] are reported; the remaining 282 accepted rows and the 611 unsupported rows have no complete saved log in the fixed evidence set and are not inferred.",
                                     ),
                                 ),
                             ]),
@@ -2029,19 +2029,19 @@ pub fn build_report(root: &Path) -> Result<PValue, String> {
                     "Per-routine FWD_MISSING_EQUATION counts are not available from the fixed committed evidence: zero of 14 scanned transcripts contain the token, and the token appears only in the T11.138 documentation receipt. No code-path count is substituted.",
                 ),
                 PValue::str(
-                    "Instructions-to-relationships coverage is measured on 5 routines with saved complete emitter logs (last= and accumulate=[...]); the remaining 281 accepted rows and 612 unsupported rows have no complete saved log in the fixed evidence set.",
+                    "Instructions-to-relationships coverage is measured on 5 routines with saved complete emitter logs (last= and accumulate=[...]); the remaining 282 accepted rows and 611 unsupported rows have no complete saved log in the fixed evidence set.",
                 ),
                 PValue::str(
-                    "Computational expenditure is sparse per routine: 5/286 accepted rows have measured construction-receipt elapsed/kernel sessions; 253/286 have bound-observation peak RSS; 33 pending-repair rows have neither measured construction receipt nor observation peak.",
+                    "Computational expenditure is sparse per routine: 5/287 accepted rows have measured construction-receipt elapsed/kernel sessions; 254/287 have bound-observation peak RSS; 33 pending-repair rows have neither measured construction receipt nor observation peak.",
                 ),
                 PValue::str(
                     "Observed peak RSS is the single bound-observation kernel capture peak (max_process_vmhwm_kb), not total development cost; aggregate measured session elapsed/sessions are historical receipt footer totals across development history, not per-row attributable.",
                 ),
                 PValue::str(
-                    "Residual independent atom counts come from saved CMUL/tomont refusal dumps and Stage-A residual systems; they are not a census of all 612 unsupported rows.",
+                    "Residual independent atom counts come from saved CMUL/tomont refusal dumps and Stage-A residual systems; they are not a census of all 611 unsupported rows.",
                 ),
                 PValue::str(
-                    "research/axis-a/observations/index.json is a historical partial index (256 entries: 223 admitted, 33 refused) and is not used as the denominator; the report reads the 253 committed */observation.json files directly.",
+                    "research/axis-a/observations/index.json is a historical partial index (256 entries: 223 admitted, 33 refused) and is not used as the denominator; the report reads the 254 committed */observation.json files directly.",
                 ),
                 PValue::str(
                     "This report makes no coverage, admission, soundness or capability-claim change; it is a derived measurement summary and is not on the verdict path.",

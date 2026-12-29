@@ -21,4 +21,8 @@ Printf.printf "BRIDGE_SIGN_MAGNITUDE_DIFF hyps=%d\n%!" (List.length (hyp BRIDGE_
 Printf.printf "BRIDGE_SIGN_REGISTER hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_REGISTER));;
 Printf.printf "BRIDGE_SIGN_MAGNITUDE_PRODUCT hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_MAGNITUDE_PRODUCT));;
 Printf.printf "BRIDGE_KARATSUBA_PRODUCT hyps=%d\n%!" (List.length (hyp BRIDGE_KARATSUBA_PRODUCT));;
+Printf.printf "BRIDGE_SIGNED_PRODUCT_EXPANSION hyps=%d\n%!" (List.length (hyp BRIDGE_SIGNED_PRODUCT_EXPANSION));;
+Printf.printf "BRIDGE_SIGN_FACTOR_LINEAR hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_FACTOR_LINEAR));;
+Printf.printf "BRIDGE_SIGN_XOR_FACTOR hyps=%d\n%!" (List.length (hyp BRIDGE_SIGN_XOR_FACTOR));;
+Printf.printf "BRIDGE_KARATSUBA_RECONSTRUCTION hyps=%d\n%!" (List.length (hyp BRIDGE_KARATSUBA_RECONSTRUCTION));;
 Printf.printf "BRIDGE_SIGNED_CHECKS_DONE\n%!";;

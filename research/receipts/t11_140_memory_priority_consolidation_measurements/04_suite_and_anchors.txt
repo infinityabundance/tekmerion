@@ -1,0 +1,21 @@
+=== full no-fail-fast suite in T11.137 closure summary ===
+48:FULL NO-FAIL-FAST SUITE (single run on final tree)
+51:targets_with_summary=580 passed=4789 failed=0 ignored=9 failed_lines=0
+=== T11.139 repair summary ===
+targets_with_test_result=567 passed=4707 failed=0 ignored=9 measured=0 filtered=0
+---cap line---
+cap.sh: group=2158572 rc=0 sampled_group_peak_rss_kb=9448004 max_process_vmhwm_kb=9332080 elapsed_s=1348.426
+---selftest cap line---
+cap.sh: group=1748790 rc=0 sampled_group_peak_rss_kb=11068680 max_process_vmhwm_kb=11191092 elapsed_s=3607.669
+=== T11.140.3 out-of-scope 286 vs 287 test failure ===
+249:`tests/t11_118_19_production_convergence.rs` has one pre-existing out-of-scope failure in the working tree, caused by the orchestrator's uncommitted `research/axis-a/coverage-summary.json` change from `official_accepted = 286` to `287`; the test hard-codes `286` at `tests/t11_118_19_production_convergence.rs:964`. This task did not edit `coverage-summary.json`, any admission/coverage ledger, or that test. Verbatim failure (`targeted_tests_nff.out`, also `out_of_scope_coverage_mismatch.txt`):
+252:     Running tests/t11_118_19_production_convergence.rs (target/debug/deps/t11_118_19_production_convergence-49e15cb9b35a6336)
+255:thread 'protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged' (2599194) panicked at tests/t11_118_19_production_convergence.rs:964:5:
+257:  left: 287
+258: right: 286
+=== memory ledger source note ===
+3:- schema: `tekmerion.mathematical-memory-ledger/v1`
+4:- generated_by: `tools/memory_ledger.py`
+5:- task: `T11.123.2`
+=== current sealed freeze ===
+840f5b0fee9d968a816db60f445cc436ba2117288165bd18ce7444c9acd86107  research/sealed/frozen.json

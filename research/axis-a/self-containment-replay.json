@@ -1,22 +1,22 @@
 {
  "allowlist_sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2",
- "coverage_sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c",
+ "coverage_sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
  "environment": {
-  "available_g_after": 83,
+  "available_g_after": 81,
   "available_g_before": 83,
-  "cap": "3G",
+  "cap": "16G",
   "exposure_lines_after": 0,
   "exposure_lines_before": 0,
   "exposure_log_unchanged": true,
   "free_g_after": [
    "total        used        free      shared  buff/cache   available",
-   "Mem:             125          41           8           3          77          83",
-   "Swap:            125           0         125"
+   "Mem:             125          43          60           0          21          81",
+   "Swap:            125          17         107"
   ],
   "free_g_before": [
    "total        used        free      shared  buff/cache   available",
-   "Mem:             125          41           9           3          76          83",
-   "Swap:            125           0         125"
+   "Mem:             125          42          54           0          28          83",
+   "Swap:            125          17         107"
   ],
   "human_proof_files_read": false,
   "no_prefix": true,
@@ -31,7 +31,7 @@
    "locked": true,
    "rc": 0
   },
-  "timeout_s": 300
+  "timeout_s": 1800
  },
  "environment_ok": true,
  "replay_verified_rows": [
@@ -90,17 +90,17 @@
     "sha256": "96992821f3b15a8578cacf2aaefeab5ebb3083d191f998a08f6d0a3003fa339a"
    },
    "replay": {
-    "available_g_after": 83,
+    "available_g_after": 82,
     "available_g_before": 83,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 33.403,
-      "group": "808706",
-      "max_process_vmhwm_kb": 199568,
+      "elapsed_s": 33.461,
+      "group": "3037236",
+      "max_process_vmhwm_kb": 198048,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 199568
+      "sampled_group_peak_rss_kb": 198048
      }
     ],
     "command": [
@@ -116,13 +116,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_add__BIGNUM_ADD_CORRECT"
     ],
-    "elapsed_s": 36.296,
+    "elapsed_s": 36.596,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -131,20 +131,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          54           0          28          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          54           0          28          83",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51208,
-     "bytes_uncompressed": 795117,
+     "bytes_compressed": 51229,
+     "bytes_uncompressed": 795107,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_add__BIGNUM_ADD_CORRECT.log.gz",
-     "sha256_compressed": "6244fc40ded4a7fae5cea1e78cafaf5a86e7ba950e38ff0d6a6b30b9f736ab38",
-     "sha256_uncompressed": "72133c6c521ffe62f85eeabee934552e5e17a563ea43a946876da5332fd60764"
+     "sha256_compressed": "b655451e5ee005dcecaacb6a3762063eadcfb0e1af7d6d0fdab95dec95d9a3c2",
+     "sha256_uncompressed": "8137622f2c962e810acf524afb8578309ceab66577c50a757f3ead5bb5ed215f"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -172,17 +172,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_add.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 33.403,
-     "group": "808706",
-     "max_process_vmhwm_kb": 199568,
+     "elapsed_s": 33.461,
+     "group": "3037236",
+     "max_process_vmhwm_kb": 198048,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 199568
+     "sampled_group_peak_rss_kb": 198048
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -461,17 +461,17 @@
     "sha256": "1efc604fe3222f261fae99c3e634abe2d2ed77f99405d5798e9f9a5443a3ef78"
    },
    "replay": {
-    "available_g_after": 84,
-    "available_g_before": 83,
+    "available_g_after": 83,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 109.614,
-      "group": "812199",
-      "max_process_vmhwm_kb": 1495524,
+      "elapsed_s": 111.248,
+      "group": "3040630",
+      "max_process_vmhwm_kb": 1501324,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 1495524
+      "sampled_group_peak_rss_kb": 1501324
      }
     ],
     "command": [
@@ -487,13 +487,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT"
     ],
-    "elapsed_s": 116.634,
+    "elapsed_s": 118.418,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -502,20 +502,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41          10           3          76          84",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          28          83",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          54           0          28          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51028,
-     "bytes_uncompressed": 791292,
+     "bytes_compressed": 51015,
+     "bytes_uncompressed": 791321,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_add_p521__BIGNUM_ADD_P521_CORRECT.log.gz",
-     "sha256_compressed": "8700251caea97503f3e0225ce10da4c9025c2f4ab5a995bd9047a43d30aeb0ab",
-     "sha256_uncompressed": "b61d2bd49b43d4793b4fba01b331deab16c488b5536856d3f2cd11f649bdabe7"
+     "sha256_compressed": "e0b9596e104806d53458a1c7cd10f5d7351d5cd55505e945729c5f50bfdecf6f",
+     "sha256_uncompressed": "00036f7eb0ef6db7b7e24cbd1ff8e7384c520d37d5c26ed01c0b5f648a3206b1"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -543,17 +543,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_add_p521.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 109.614,
-     "group": "812199",
-     "max_process_vmhwm_kb": 1495524,
+     "elapsed_s": 111.248,
+     "group": "3040630",
+     "max_process_vmhwm_kb": 1501324,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 1495524
+     "sampled_group_peak_rss_kb": 1501324
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -664,17 +664,17 @@
     "sha256": "fe1eb00094a530236ce81df28303d322934e9430437a8807933439be4fe894df"
    },
    "replay": {
-    "available_g_after": 84,
-    "available_g_before": 84,
+    "available_g_after": 83,
+    "available_g_before": 83,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 0.216,
-      "group": "821017",
-      "max_process_vmhwm_kb": 13320,
+      "elapsed_s": 0.22,
+      "group": "3052343",
+      "max_process_vmhwm_kb": 13224,
       "rc": 2,
-      "sampled_group_peak_rss_kb": 28100
+      "sampled_group_peak_rss_kb": 17384
      }
     ],
     "command": [
@@ -690,35 +690,35 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT"
     ],
-    "elapsed_s": 0.372,
+    "elapsed_s": 0.412,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
     "extra_module": null,
     "failure_class": "unbound-proof-local",
-    "failure_detail": "cap.sh: preflight memory available_gb=84 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0\n    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 290, characters 71-99:\n290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN\n                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nError: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT\ncap.sh: group=821017 rc=2 sampled_group_peak_rss_kb=28100 max_process_vmhwm_kb=13320 elapsed_s=0.216",
+    "failure_detail": "cap.sh: preflight memory available_gb=83 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0\n    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 290, characters 71-99:\n290 | MP_TAC(ISPECL [`z:int64`; `x:int64`; `bytelist_of_num 32 n`; `pc:num`] BIGNUM_FROMBEBYTES_4_CORRECT) THEN\n                                                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nError: Unbound value BIGNUM_FROMBEBYTES_4_CORRECT\ncap.sh: group=3052343 rc=2 sampled_group_peak_rss_kb=17384 max_process_vmhwm_kb=13224 elapsed_s=0.220",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41          10           3          76          84",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          28          83",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41          10           3          76          84",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          28          83",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 504,
-     "bytes_uncompressed": 824,
+     "bytes_compressed": 505,
+     "bytes_uncompressed": 827,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT.log.gz",
-     "sha256_compressed": "bf3974172562cc6f97b97ca970a43e22ecebaf601de1599bf096df2aae06abe9",
-     "sha256_uncompressed": "35be7995fa726e9d505bf705d64a8cbf7bbadb53054a66037ff29b0965102284"
+     "sha256_compressed": "cb0928be0d88bb0c4b43e135af934a59b70857f900bcb24264ab2d94928ac4e9",
+     "sha256_uncompressed": "6fcc96626bbe768e28053d194d8c65f2ce35f15d482baed13f8ff2621979b205"
     },
     "manifest_problems": [
      "replay-not-sealed-mode",
@@ -748,17 +748,17 @@
      "upstream_proof": null
     },
     "peak": {
-     "elapsed_s": 0.216,
-     "group": "821017",
-     "max_process_vmhwm_kb": 13320,
+     "elapsed_s": 0.22,
+     "group": "3052343",
+     "max_process_vmhwm_kb": 13224,
      "rc": 2,
-     "sampled_group_peak_rss_kb": 28100
+     "sampled_group_peak_rss_kb": 17384
     },
     "result": "unbound",
     "returncode": 1,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": [
      "BIGNUM_FROMBEBYTES_4_CORRECT"
     ]
@@ -3184,16 +3184,16 @@
    },
    "replay": {
     "available_g_after": 83,
-    "available_g_before": 84,
+    "available_g_before": 83,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 35.405,
-      "group": "821686",
-      "max_process_vmhwm_kb": 207744,
+      "elapsed_s": 35.532,
+      "group": "3053034",
+      "max_process_vmhwm_kb": 207796,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 207744
+      "sampled_group_peak_rss_kb": 207796
      }
     ],
     "command": [
@@ -3209,13 +3209,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_madd__BIGNUM_MADD_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_madd__BIGNUM_MADD_CORRECT"
     ],
-    "elapsed_s": 40.147,
+    "elapsed_s": 40.357,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -3224,20 +3224,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          56           0          27          83",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41          10           3          76          84",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          28          83",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 50943,
-     "bytes_uncompressed": 791236,
+     "bytes_compressed": 50933,
+     "bytes_uncompressed": 791248,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_madd__BIGNUM_MADD_CORRECT.log.gz",
-     "sha256_compressed": "e82baf6829a1cdfa339078d9f81e989520590b99e76df888cd165912375340ef",
-     "sha256_uncompressed": "d71dc5ddac08592e4a4c0715027dbd28bb56a5015c3ba0b8772454d6ba0389f5"
+     "sha256_compressed": "c78898f1020c4af29899af1ef09da1cef17ef3e8f82b98aa1d1d9808a294ff74",
+     "sha256_uncompressed": "8c2e41285e15709600e09038b11dce0763eff24b23293b9b41f3818f78bff7b9"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -3265,17 +3265,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_madd.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 35.405,
-     "group": "821686",
-     "max_process_vmhwm_kb": 207744,
+     "elapsed_s": 35.532,
+     "group": "3053034",
+     "max_process_vmhwm_kb": 207796,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 207744
+     "sampled_group_peak_rss_kb": 207796
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -3386,17 +3386,17 @@
     "sha256": "b299f1dcb4347b80393d4bae912535d45bb73a6ac8c07600b5103a1a630fa922"
    },
    "replay": {
-    "available_g_after": 83,
+    "available_g_after": 82,
     "available_g_before": 83,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 31.234,
-      "group": "824763",
-      "max_process_vmhwm_kb": 176000,
+      "elapsed_s": 31.58,
+      "group": "3057489",
+      "max_process_vmhwm_kb": 165044,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 176000
+      "sampled_group_peak_rss_kb": 163860
      }
     ],
     "command": [
@@ -3412,15 +3412,15 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT",
      "--extra-module",
      "x25_bignum_defs"
     ],
-    "elapsed_s": 32.384,
+    "elapsed_s": 32.769,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -3429,20 +3429,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          27          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          56           0          27          83",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51012,
-     "bytes_uncompressed": 791129,
+     "bytes_compressed": 51021,
+     "bytes_uncompressed": 791128,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT.log.gz",
-     "sha256_compressed": "aa55cc9b2ceef87eda7e71a98e1561ac5a98c90b0baf8bd01352e7f48e77fbe3",
-     "sha256_uncompressed": "68bd61fa20c05aacbf7d7c748cfd0c234e56c51e40c04f20a88b11d12913cb73"
+     "sha256_compressed": "ab739b4af842a90b9e9431797e1ed8e9f57670789b1c6ba77c2687484a4128cf",
+     "sha256_uncompressed": "41d151b6c52ec117b034e213a58a2c2487315bc6f5468699f3205a79692da1ef"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -3470,17 +3470,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_mod_n256_4.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 31.234,
-     "group": "824763",
-     "max_process_vmhwm_kb": 176000,
+     "elapsed_s": 31.58,
+     "group": "3057489",
+     "max_process_vmhwm_kb": 165044,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 176000
+     "sampled_group_peak_rss_kb": 163860
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -4209,17 +4209,17 @@
     "sha256": "b806334b08bbb44383e1d6015d1e2f6befa79fdc563015ce47bc5dc69ef60b38"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 82,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 0.234,
-      "group": "834514",
-      "max_process_vmhwm_kb": 13252,
+      "elapsed_s": 0.23,
+      "group": "3060099",
+      "max_process_vmhwm_kb": 13272,
       "rc": 2,
-      "sampled_group_peak_rss_kb": 19132
+      "sampled_group_peak_rss_kb": 25136
      }
     ],
     "command": [
@@ -4235,35 +4235,35 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT"
     ],
-    "elapsed_s": 0.392,
+    "elapsed_s": 0.423,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
     "extra_module": null,
     "failure_class": "unbound-proof-local",
-    "failure_detail": "cap.sh: preflight memory available_gb=83 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0\n    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 312, characters 40-47:\n312 |   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN\n                                              ^^^^^^^\nError: Unbound value mmlemma\ncap.sh: group=834514 rc=2 sampled_group_peak_rss_kb=19132 max_process_vmhwm_kb=13252 elapsed_s=0.234",
+    "failure_detail": "cap.sh: preflight memory available_gb=82 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0\n    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 312, characters 40-47:\n312 |   RULE_ASSUM_TAC(fun th -> try MATCH_MP mmlemma th with Failure _ -> th) THEN\n                                              ^^^^^^^\nError: Unbound value mmlemma\ncap.sh: group=3060099 rc=2 sampled_group_peak_rss_kb=25136 max_process_vmhwm_kb=13272 elapsed_s=0.230",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          27          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          27          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 490,
-     "bytes_uncompressed": 733,
+     "bytes_compressed": 495,
+     "bytes_uncompressed": 736,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_montmul_p384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT.log.gz",
-     "sha256_compressed": "272b126cc8e630df623db02f822c9ae807b3d1c7025b58f14cefd4f229747b13",
-     "sha256_uncompressed": "674043ef986a5ba02b4b44e906d45867c53c561bf2df765450ecf7caf482a422"
+     "sha256_compressed": "26ac8f0da4350f8be44d0bc90d07a13e4bfa3ba87cbc3f0709105193ff0adc59",
+     "sha256_uncompressed": "ed513cb7668b46b51e2e2ffcb20d8485cac9a8f7f83cc47858a0641b46b7aa43"
     },
     "manifest_problems": [
      "replay-not-sealed-mode",
@@ -4293,17 +4293,17 @@
      "upstream_proof": null
     },
     "peak": {
-     "elapsed_s": 0.234,
-     "group": "834514",
-     "max_process_vmhwm_kb": 13252,
+     "elapsed_s": 0.23,
+     "group": "3060099",
+     "max_process_vmhwm_kb": 13272,
      "rc": 2,
-     "sampled_group_peak_rss_kb": 19132
+     "sampled_group_peak_rss_kb": 25136
     },
     "result": "unbound",
     "returncode": 1,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": [
      "mmlemma"
     ]
@@ -4704,17 +4704,17 @@
     "sha256": "bd7556d345afa615c5088c269e91cac35011685bed25be20c646b0d8618684f8"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 82,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 33.507,
-      "group": "835467",
-      "max_process_vmhwm_kb": 208228,
+      "elapsed_s": 33.676,
+      "group": "3060493",
+      "max_process_vmhwm_kb": 207916,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 208228
+      "sampled_group_peak_rss_kb": 207916
      }
     ],
     "command": [
@@ -4730,13 +4730,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT"
     ],
-    "elapsed_s": 34.558,
+    "elapsed_s": 34.778,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -4745,20 +4745,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          56           0          26          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          55           0          27          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51233,
-     "bytes_uncompressed": 793074,
+     "bytes_compressed": 51230,
+     "bytes_uncompressed": 793110,
      "path": "research/axis-a/self-containment-replay-logs/arm__bignum_mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT.log.gz",
-     "sha256_compressed": "a9c2626a74e2baa9f139674c85bb763b91949975ce08b91b503dbf2f1de91333",
-     "sha256_uncompressed": "ab7565594b7f07a8bf80e26ad105b4baa24a43fe3d139f9500043907940c1619"
+     "sha256_compressed": "973b9c55c100308db9eaa3244d68c15e4011e4bedc8f4ed5c13b97542f82078c",
+     "sha256_uncompressed": "c6614d35d87bb85452a4f7a8a943f5e1c8f7c6495802cb6e28003bcf60fa77d2"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -4786,17 +4786,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_mul_4_8_alt.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 33.507,
-     "group": "835467",
-     "max_process_vmhwm_kb": 208228,
+     "elapsed_s": 33.676,
+     "group": "3060493",
+     "max_process_vmhwm_kb": 207916,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 208228
+     "sampled_group_peak_rss_kb": 207916
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -8000,17 +8000,17 @@
     "sha256": "62a5550b0ed0116e252b3bb57eb5e7c889acb5b26483bc8a1aef14ccf1a53351"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 82,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 57.538,
-      "group": "844607",
-      "max_process_vmhwm_kb": 311948,
+      "elapsed_s": 58.789,
+      "group": "3063749",
+      "max_process_vmhwm_kb": 311728,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 311948
+      "sampled_group_peak_rss_kb": 311728
      }
     ],
     "command": [
@@ -8026,13 +8026,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/x86__bignum_add__BIGNUM_ADD_CORRECT"
     ],
-    "elapsed_s": 60.056,
+    "elapsed_s": 61.4,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -8041,20 +8041,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          43          56           0          25          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          56           0          26          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51555,
-     "bytes_uncompressed": 797479,
+     "bytes_compressed": 51556,
+     "bytes_uncompressed": 797500,
      "path": "research/axis-a/self-containment-replay-logs/x86__bignum_add__BIGNUM_ADD_CORRECT.log.gz",
-     "sha256_compressed": "b53a10a3f5f488da44ef73ed9f4d37ca8f51ff2560756334c5e643c163736e54",
-     "sha256_uncompressed": "6d8c8b0e19637c6424a9de780ee3de603604d3996e20bedad7ddb867412659c5"
+     "sha256_compressed": "21e40307b2b67f3f75a2b936947908f7851a2ec498bc04beb502876de8e3c322",
+     "sha256_uncompressed": "e6483262f805586dc647f256ab70854c52aa0d3658811e8595d6003fc22e0005"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -8082,17 +8082,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_add.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 57.538,
-     "group": "844607",
-     "max_process_vmhwm_kb": 311948,
+     "elapsed_s": 58.789,
+     "group": "3063749",
+     "max_process_vmhwm_kb": 311728,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 311948
+     "sampled_group_peak_rss_kb": 311728
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -9176,6 +9176,62 @@
    },
    "task": "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
    "theorem": "BIGNUM_CMUL_P256_ALT_CORRECT"
+  },
+  {
+   "answer": {
+    "bytes": 586503,
+    "path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/answer.fed",
+    "sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88"
+   },
+   "arch": "x86",
+   "evidence": {
+    "archive": {
+     "capture_log": {
+      "encoding": "gzip",
+      "path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/capture.log.gz",
+      "sha256": "70bdad337a3bbf68efc43ce84798e37f784a873197d2acdd20c34cf4b9262412"
+     },
+     "transcript": {
+      "encoding": "gzip",
+      "path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/capture.log.gz",
+      "sha256": "70bdad337a3bbf68efc43ce84798e37f784a873197d2acdd20c34cf4b9262412"
+     }
+    },
+    "exposure": "unknown",
+    "identity": "sealed-capture-adjudication/unknown",
+    "problems": [],
+    "source": "observation",
+    "stale_refusal_present": false,
+    "status": "pass",
+    "transcript_sha256": "70bdad337a3bbf68efc43ce84798e37f784a873197d2acdd20c34cf4b9262412"
+   },
+   "expected_statement_sha256": "781ae7919019bed973e1b2806b1f38920465f62eb57963f85495c2e89ef15cc1",
+   "object": {
+    "actual_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e",
+    "matches": true,
+    "path": ".bench/s2n-bignum/x86/p384/bignum_cmul_p384_alt.o",
+    "present": true,
+    "recorded_sha256": "8f1d9588dcec57d4fdffb628ad33ac0aa9058401fdd4e0eb69f8ef0797226b7e"
+   },
+   "query": {
+    "bytes": 656,
+    "path": "research/axis-a/observations/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/statement.txt",
+    "sha256": "716fa55b0116354f7c9ed8b4c84e5ec270fd311a1feac78a0ba6fa5966fe5612"
+   },
+   "replay": {
+    "blocker": "",
+    "result": "pass",
+    "status": "evidence-derived"
+   },
+   "static_scan": {
+    "matches_committed_report": true,
+    "status": "self_contained",
+    "unbound_count": 0,
+    "unbound_identifiers": [],
+    "used_identifier_count": 2791
+   },
+   "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
+   "theorem": "BIGNUM_CMUL_P384_ALT_CORRECT"
   },
   {
    "answer": {
@@ -11579,17 +11635,17 @@
     "sha256": "2d220a2899fe0f81c47215bcb2f5110e3de270370dee45fcaafa54c7fb4fbe18"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 82,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 121.978,
-      "group": "849959",
-      "max_process_vmhwm_kb": 481868,
+      "elapsed_s": 124.18,
+      "group": "3083240",
+      "max_process_vmhwm_kb": 567280,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 481868
+      "sampled_group_peak_rss_kb": 567184
      }
     ],
     "command": [
@@ -11605,13 +11661,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_madd__BIGNUM_MADD_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/x86__bignum_madd__BIGNUM_MADD_CORRECT"
     ],
-    "elapsed_s": 127.825,
+    "elapsed_s": 130.336,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -11620,20 +11676,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           8           3          77          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          57           0          25          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           9           3          76          83",
-     "Swap:            125           0         125"
+     "Mem:             125          43          56           0          25          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 51595,
-     "bytes_uncompressed": 795416,
+     "bytes_compressed": 51604,
+     "bytes_uncompressed": 795395,
      "path": "research/axis-a/self-containment-replay-logs/x86__bignum_madd__BIGNUM_MADD_CORRECT.log.gz",
-     "sha256_compressed": "ecf393f0751f6c156027c5aec9d0d74df3a731c88af60ff4ae4526ac0062d2ef",
-     "sha256_uncompressed": "a81dc5add8f6de5864179f6e3ff751b0d029ecca258fbe6238527bd3c9f5cf0c"
+     "sha256_compressed": "51884b56d638aec48144f55881d34fb42508c3243ca622a676cf1052c8f827e7",
+     "sha256_uncompressed": "c494634911a4b15f8e834c1ede9729941068200751f96bf3d10c8f77dd4f04d2"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -11661,17 +11717,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_madd.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 121.978,
-     "group": "849959",
-     "max_process_vmhwm_kb": 481868,
+     "elapsed_s": 124.18,
+     "group": "3083240",
+     "max_process_vmhwm_kb": 567280,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 481868
+     "sampled_group_peak_rss_kb": 567184
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -12566,17 +12622,17 @@
     "sha256": "e8eb8b50ca0d4e664145596060775e641b7673db31e2acb317be1a895c57c220"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 82,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
       "elapsed_s": 0.242,
-      "group": "864256",
-      "max_process_vmhwm_kb": 13244,
+      "group": "3094969",
+      "max_process_vmhwm_kb": 13272,
       "rc": 2,
-      "sampled_group_peak_rss_kb": 13244
+      "sampled_group_peak_rss_kb": 17380
      }
     ],
     "command": [
@@ -12592,35 +12648,35 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT"
     ],
-    "elapsed_s": 0.402,
+    "elapsed_s": 0.433,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
     "extra_module": null,
     "failure_class": "unbound-proof-local",
-    "failure_detail": "    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 322, characters 32-39:\n322 |     RULE_ASSUM_TAC(REWRITE_RULE[swlemma]) THEN\n                                      ^^^^^^^\nError: Unbound value swlemma\nHint:   Did you mean mmlemma?\ncap.sh: group=864256 rc=2 sampled_group_peak_rss_kb=13244 max_process_vmhwm_kb=13244 elapsed_s=0.242",
+    "failure_detail": "    * HOL-Light syntax in effect *\n\nFile \"sealed.ml\", line 322, characters 32-39:\n322 |     RULE_ASSUM_TAC(REWRITE_RULE[swlemma]) THEN\n                                      ^^^^^^^\nError: Unbound value swlemma\nHint:   Did you mean mmlemma?\ncap.sh: group=3094969 rc=2 sampled_group_peak_rss_kb=17380 max_process_vmhwm_kb=13272 elapsed_s=0.242",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           8           3          77          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          57           0          25          82",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           8           3          77          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          57           0          25          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 488,
-     "bytes_uncompressed": 716,
+     "bytes_compressed": 492,
+     "bytes_uncompressed": 719,
      "path": "research/axis-a/self-containment-replay-logs/x86__bignum_montmul_p384__BIGNUM_MONTMUL_P384_CORRECT.log.gz",
-     "sha256_compressed": "b87de363defd248c2a3b8ed61f3cf4507c7cd871cc15a1a80c3ba1b4899f4fd6",
-     "sha256_uncompressed": "5ea474a6388d1a98440a0729a6dd68cb6efda6f181d0aadb134c8eea7cf5d350"
+     "sha256_compressed": "d6e2b1f5285df3ceabb149cbea144da7ee610bcaa67b836651abc18643207a94",
+     "sha256_uncompressed": "c6f735b8870aac20e84b3c92035f7cdbfbdb707234f632d69b7e3982b1ab7ebe"
     },
     "manifest_problems": [
      "replay-not-sealed-mode",
@@ -12651,16 +12707,16 @@
     },
     "peak": {
      "elapsed_s": 0.242,
-     "group": "864256",
-     "max_process_vmhwm_kb": 13244,
+     "group": "3094969",
+     "max_process_vmhwm_kb": 13272,
      "rc": 2,
-     "sampled_group_peak_rss_kb": 13244
+     "sampled_group_peak_rss_kb": 17380
     },
     "result": "unbound",
     "returncode": 1,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": [
      "swlemma"
     ]
@@ -13343,24 +13399,24 @@
     "sha256": "d1ce1e79d1f6f6a94ed7cab3486afccf4d6c79e5cc90d6bd0c6809a20673e68c"
    },
    "replay": {
-    "available_g_after": 83,
-    "available_g_before": 83,
+    "available_g_after": 81,
+    "available_g_before": 82,
     "blocker": "",
-    "cap": "3G",
+    "cap": "16G",
     "cap_runs": [
      {
-      "elapsed_s": 55.087,
-      "group": "864655",
-      "max_process_vmhwm_kb": 304992,
+      "elapsed_s": 55.839,
+      "group": "3095347",
+      "max_process_vmhwm_kb": 307580,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 304992
+      "sampled_group_peak_rss_kb": 307580
      },
      {
-      "elapsed_s": 57.682,
-      "group": "872019",
-      "max_process_vmhwm_kb": 309648,
+      "elapsed_s": 61.034,
+      "group": "3099998",
+      "max_process_vmhwm_kb": 312908,
       "rc": 0,
-      "sampled_group_peak_rss_kb": 309648
+      "sampled_group_peak_rss_kb": 312908
      }
     ],
     "command": [
@@ -13376,13 +13432,13 @@
      "--answer",
      "/mnt/1tb_kingston/Tekmerion/research/axis-a/observations/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT/answer.fed",
      "--cap",
-     "3G",
+     "16G",
      "--timeout",
-     "300",
+     "1800",
      "--workdir",
      "/mnt/1tb_kingston/Tekmerion/.bench/t11182/replay/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT"
     ],
-    "elapsed_s": 114.312,
+    "elapsed_s": 118.42,
     "exposure_lines_after": 0,
     "exposure_lines_before": 0,
     "exposure_log_unchanged": true,
@@ -13391,20 +13447,20 @@
     "failure_detail": "",
     "free_g_after": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           8           3          77          83",
-     "Swap:            125           0         125"
+     "Mem:             125          43          60           0          21          81",
+     "Swap:            125          17         107"
     ],
     "free_g_before": [
      "total        used        free      shared  buff/cache   available",
-     "Mem:             125          41           8           3          77          83",
-     "Swap:            125           0         125"
+     "Mem:             125          42          57           0          25          82",
+     "Swap:            125          17         107"
     ],
     "log": {
-     "bytes_compressed": 101724,
-     "bytes_uncompressed": 1586214,
+     "bytes_compressed": 101725,
+     "bytes_uncompressed": 1586097,
      "path": "research/axis-a/self-containment-replay-logs/x86__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT.log.gz",
-     "sha256_compressed": "4f38cb94545a0bfa959c4970e8e878acc55a064ca5535813f10254a7009e27f3",
-     "sha256_uncompressed": "382c7564a3f2cd5b8b86954bd483256a2e0c7094d05b6f6efb2952a85e7ad1c2"
+     "sha256_compressed": "dce852ce6c4c97e1099c3720590350ffa65603051541086d347297f69d05bf84",
+     "sha256_uncompressed": "e790b64a4d7ed10659aadb65875239ada3d0b1231dcf7cf13ba972038a3decf2"
     },
     "manifest_problems": [],
     "manifest_verification": {
@@ -13432,17 +13488,17 @@
      "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_mul_4_8.ml reachable=no read=no"
     },
     "peak": {
-     "elapsed_s": 57.682,
-     "group": "872019",
-     "max_process_vmhwm_kb": 309648,
+     "elapsed_s": 61.034,
+     "group": "3099998",
+     "max_process_vmhwm_kb": 312908,
      "rc": 0,
-     "sampled_group_peak_rss_kb": 309648
+     "sampled_group_peak_rss_kb": 312908
     },
     "result": "pass",
     "returncode": 0,
     "status": "replay-verified",
     "timed_out": false,
-    "timeout_s": 300,
+    "timeout_s": 1800,
     "unbound_names": []
    },
    "static_scan": {
@@ -17156,21 +17212,21 @@
  ],
  "schema": "tekmerion.self-containment-replay.v1",
  "summary": {
-  "accepted_rows": 286,
-  "evidence_derived_rows": 275,
+  "accepted_rows": 287,
+  "evidence_derived_rows": 276,
   "evidence_invalid_rows": 0,
   "evidence_none_rows": 0,
-  "evidence_observation_pass_rows": 253,
+  "evidence_observation_pass_rows": 254,
   "evidence_refusal_fail_rows": 33,
   "overall_fail_rows": 33,
-  "overall_pass_rows": 253,
+  "overall_pass_rows": 254,
   "replay_verified_blocked_rows": 0,
   "replay_verified_fail_rows": 3,
   "replay_verified_pass_rows": 8,
   "replay_verified_rows": 11,
-  "static_committed_report_matches": 286,
-  "static_scanned_rows": 286,
-  "static_self_contained_rows": 253,
+  "static_committed_report_matches": 287,
+  "static_scanned_rows": 287,
+  "static_self_contained_rows": 254,
   "static_unbound_rows": 33,
   "unrun_rows": 0
  },

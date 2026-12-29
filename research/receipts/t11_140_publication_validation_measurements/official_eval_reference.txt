@@ -1,0 +1,3 @@
+p384_alt receipt: research/receipts/t11_139_official_eval/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT.json
+p384_alt judge: research/receipts/t11_139_official_eval/evidence/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT/judge.txt (content OK)
+p521_alt judge source: .bench/s2n-bignum-bench/eval-20261229_160231/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.judge.txt (content TIMEOUT)

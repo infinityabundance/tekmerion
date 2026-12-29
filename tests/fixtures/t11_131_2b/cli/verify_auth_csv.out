@@ -378,8 +378,9 @@
   x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT certificate: no digest-mismatch:recorded=86e2e86b7750214fa0108e3285fd52d8f43943965d691cea4b56397690d3c06b:actual=681ae1ccd6495ff9609b5155492e51e4f341aff88098064f138df96197e42b81
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT statement: unknown path-unrecorded
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT certificate: no digest-mismatch:recorded=145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55:actual=68cb20aff8d62da878424217f319922e3b264783a963084ee8777861b508b791
-rows 286
-authenticity_artifact: yes=286 no=0 unknown=0
-authenticity_statement: yes=0 no=0 unknown=286
-authenticity_certificate: yes=192 no=94 unknown=0
-authenticity: yes=0 no=94 unknown=192
+  x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT statement: unknown path-unrecorded
+rows 287
+authenticity_artifact: yes=287 no=0 unknown=0
+authenticity_statement: yes=0 no=0 unknown=287
+authenticity_certificate: yes=193 no=94 unknown=0
+authenticity: yes=0 no=94 unknown=193

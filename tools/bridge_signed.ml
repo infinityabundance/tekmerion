@@ -215,3 +215,34 @@ let BRIDGE_KARATSUBA_PRODUCT = prove
   REPEAT GEN_TAC THEN
   MAP_EVERY ASM_CASES_TAC [`y1:real <= y0`; `x1:real < x0`] THEN
   ASM_REWRITE_TAC[BITVAL_CLAUSES] THEN ASM_REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* (5) The generic signed-product and Karatsuba reconstruction identities.   *)
+(*                                                                           *)
+(* These are the zero-hypothesis kernel facts behind the shared certified    *)
+(* signed-product forms.  The expansion is the exact D identity used by the  *)
+(* rational/integer linear certificates; the sign-factor and XOR-factor      *)
+(* lemmas state the 0/1 sign algebra without a global case split; the        *)
+(* reconstruction is the Karatsuba identity with general base B and signed D.*)
+(* ------------------------------------------------------------------------- *)
+
+let BRIDGE_SIGNED_PRODUCT_EXPANSION = REAL_RING
+ (`!(a0:real) (a1:real) (b0:real) (b1:real).
+     (a1 - a0) * (b0 - b1) = a1 * b0 + a0 * b1 - a1 * b1 - a0 * b0`);;
+
+let BRIDGE_SIGN_FACTOR_LINEAR = prove
+ (`!s m:real.
+     (s = &0 \/ s = &1)
+     ==> ((if s = &0 then m else --m) = (&1 - &2 * s) * m)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC);;
+
+let BRIDGE_SIGN_XOR_FACTOR = REAL_RING
+ (`!(s_a:real) (s_b:real).
+     (&1 - &2 * (s_a + s_b - &2 * s_a * s_b)) =
+     (&1 - &2 * s_a) * (&1 - &2 * s_b)`);;
+
+let BRIDGE_KARATSUBA_RECONSTRUCTION = REAL_RING
+ (`!(B:real) (a0:real) (a1:real) (b0:real) (b1:real).
+     (a0 + B * a1) * (b0 + B * b1) =
+     a0 * b0 + B * (a0 * b0 + a1 * b1 + (a1 - a0) * (b0 - b1)) +
+     B pow 2 * (a1 * b1)`);;

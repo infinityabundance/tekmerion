@@ -56,6 +56,9 @@ use super::linear_certificate::{
 use super::normal_forms::{
     verify_mask_meaning_candidate, CertifiedMaskMeaning, MaskAndRow, MaskMeaning, MaskPolarity,
 };
+use super::signed_product::{
+    verify_signed_product_candidate, CertifiedSignedProduct, SignedProductForm,
+};
 
 /// The typed class of a relationship candidate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -82,6 +85,11 @@ pub enum RelationshipClass {
     /// (complement), together with every `word_and(K, w) = K*c` (or
     /// `K*(1-c)`) row, each certified as an exact linear consequence.
     MaskMeaning,
+    /// Certified first-class signed product (T11.140.3): the signed product
+    /// `D = (a1-a0)(b0-b1)` with its exact expansion, sign bits, sign mask,
+    /// magnitude product and signed-magnitude sign relation, each certified by
+    /// the shared exact verifier.
+    SignedProduct,
 }
 
 impl RelationshipClass {
@@ -97,6 +105,7 @@ impl RelationshipClass {
             RelationshipClass::InductiveRecurrence => "inductive_recurrence",
             RelationshipClass::CarryBound => "carry_bound",
             RelationshipClass::MaskMeaning => "mask_meaning",
+            RelationshipClass::SignedProduct => "signed_product",
         }
     }
 }
@@ -244,6 +253,17 @@ pub enum RelationshipCandidate {
         /// Every `word_and(K, w)` row (constant `K`, AND atom).
         and_rows: Vec<MaskAndRow>,
     },
+    /// Certified signed-product relationship (T11.140.3).
+    ///
+    /// A signed product is a composite of exact linear relations (the two
+    /// signed differences, their sign masks/value relations, the four-term
+    /// expansion, the sign combination and the signed-magnitude product
+    /// relation); it is certified as one first-class relationship through the
+    /// shared signed-product verifier, never linearised into a single form.
+    SignedProduct {
+        /// The shared signed-product form to certify.
+        form: SignedProductForm,
+    },
 }
 
 impl RelationshipCandidate {
@@ -265,6 +285,7 @@ impl RelationshipCandidate {
             }
             RelationshipCandidate::CarryBound { .. } => RelationshipClass::CarryBound,
             RelationshipCandidate::MaskMeaning { .. } => RelationshipClass::MaskMeaning,
+            RelationshipCandidate::SignedProduct { .. } => RelationshipClass::SignedProduct,
         }
     }
 
@@ -351,6 +372,7 @@ impl RelationshipCandidate {
                 and_rows.clone(),
             )
             .render(),
+            RelationshipCandidate::SignedProduct { form } => form.render(),
         }
     }
 
@@ -510,6 +532,21 @@ impl RelationshipCandidate {
                     1 + and_rows.len()
                 ),
             }),
+            RelationshipCandidate::SignedProduct { form } => {
+                let relations = form.relations().map_err(|refusal| {
+                    RelationshipRefusal::InvalidCandidate {
+                        detail: format!("signed product form is invalid: {refusal}"),
+                    }
+                })?;
+                Err(RelationshipRefusal::CompositeCandidate {
+                    class: RelationshipClass::SignedProduct,
+                    relations: relations.len(),
+                    detail: format!(
+                        "signed product form is a conjunct of {} exact linear relation(s) certified by the composite signed-product verifier",
+                        relations.len()
+                    ),
+                })
+            }
         }
     }
 }
@@ -698,6 +735,10 @@ pub enum VerificationEvidence {
     /// A mask meaning certified by exact linear span for its word row and every
     /// `word_and` row (or its complement polarity).
     CertifiedMaskMeaning(Box<CertifiedMaskMeaning>),
+    /// A signed product certified by exact linear span for every exact relation
+    /// of its signed differences, expansion, sign combination and sign/magnitude
+    /// product relation, with supplied nonnegativity witnesses.
+    CertifiedSignedProduct(Box<CertifiedSignedProduct>),
 }
 
 /// The typed certificate produced for an adopted [`RelationshipCandidate::CarryBound`].
@@ -902,6 +943,15 @@ impl RelationshipVerifier for MachineSemantics {
                 Ok(certified) => Ok(VerificationOutcome::Certified {
                     relation: certified.value_relation.clone(),
                     verification: VerificationEvidence::CertifiedMaskMeaning(Box::new(certified)),
+                }),
+                Err(refusal) => Ok(VerificationOutcome::Refused(refusal)),
+            };
+        }
+        if let RelationshipCandidate::SignedProduct { form } = candidate {
+            return match verify_signed_product_candidate(form, self, budgets)? {
+                Ok(certified) => Ok(VerificationOutcome::Certified {
+                    relation: certified.expansion_relation.clone(),
+                    verification: VerificationEvidence::CertifiedSignedProduct(Box::new(certified)),
                 }),
                 Err(refusal) => Ok(VerificationOutcome::Refused(refusal)),
             };

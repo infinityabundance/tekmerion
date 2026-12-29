@@ -17,11 +17,11 @@
     {
       "capability": "",
       "declared_transition": "checked",
-      "detail": "recorded ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f but the file is 2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8",
+      "detail": "recorded ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f but the file is 6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f",
       "expected_sha256": "ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f",
       "extra": {},
       "kind": "construction_record",
-      "observed_sha256": "2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8",
+      "observed_sha256": "6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f",
       "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
       "refutes": false,
       "role": "construction_record",
@@ -54,7 +54,7 @@
     {
       "capability": "",
       "class": "MissingEvidence",
-      "detail": "recorded ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f but the file is 2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8",
+      "detail": "recorded ea8c849a7ec78408ae9dcddfc494c029f1107a883369763a43f0d9dd170a531f but the file is 6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f",
       "kind": "construction_record",
       "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
       "reason": "digest_mismatch",

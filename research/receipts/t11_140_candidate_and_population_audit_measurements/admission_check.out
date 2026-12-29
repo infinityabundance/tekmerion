@@ -1,0 +1,8 @@
+cap.sh: preflight memory available_gb=65 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+admit_candidates: checking x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
+admit_candidates: checking x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT
+admit_candidates: REFUSED 2 of 2 candidates
+  refuse x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/x86__bignum_cmul_p384_alt__BIGNUM_CMUL_P384_ALT_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+  refuse x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT: existing-admission:official-evaluator-ok-verdict-missing (decision 0043 receipt required at research/receipts/t11_139_official_eval/x86__bignum_cmul_p521_alt__BIGNUM_CMUL_P521_ALT_CORRECT.json; the isolated frozen official evaluator is an external judge run by the orchestrator, not by this tool)
+cap.sh: group=2036297 rc=1 sampled_group_peak_rss_kb=745632 max_process_vmhwm_kb=678740 elapsed_s=1128.954
+rc=1

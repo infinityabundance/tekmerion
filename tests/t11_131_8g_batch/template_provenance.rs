@@ -249,7 +249,7 @@ fn committed_row_view_counts_and_separation() {
         counts,
         &["rows_by_template_origin_exposure_summary"],
     ));
-    assert_eq!(summary_counts.get("unknown-needs-review"), Some(&5));
+    assert_eq!(summary_counts.get("unknown-needs-review"), Some(&6));
     let by_template = pv_path(&doc, &["accepted_rows_by_template"])
         .as_obj()
         .unwrap();
@@ -441,6 +441,7 @@ fn unmatched_route_classification_spot_checks() {
         vec![
             "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT".to_string(),
             "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT".to_string(),
+            "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT".to_string(),
             "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT".to_string(),
             "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT".to_string(),
             "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT".to_string(),

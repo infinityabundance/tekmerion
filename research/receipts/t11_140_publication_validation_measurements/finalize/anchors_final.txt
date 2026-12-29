@@ -1,0 +1,9 @@
+captured_utc=2026-12-29T20:34:35Z
+HEAD=1d047a7da92e012dd72ec894a718745e87b470cc
+sha256_frozen_json=3be2d50367f5fd26ff5207bd4663db863c91232fe06aeb69d6b42d1ab4866a78  research/sealed/frozen.json
+sha256_bridge_signed_ml=9a8eeec8a3f0994b8488cfe7a011961b3bf5d9b3e028b9b2ed102f764314a959  tools/bridge_signed.ml
+status_short_count=242
+--- free -g after ---
+               total        used        free      shared  buff/cache   available
+Mem:             125          63          28           2          29          62
+Swap:            125          32          93

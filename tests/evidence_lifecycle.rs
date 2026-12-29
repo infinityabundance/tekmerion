@@ -212,26 +212,29 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     );
     let generation_report = text(&generation);
     assert!(
-        generation_report.contains("construction_records 14 invalid 0"),
+        generation_report.contains("construction_records 15 invalid 0"),
         "the committed construction records must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=58 unknown=228"),
-        "the fourteen construction records (madd, cmadd, the two p384 demont \
+        generation_report.contains("independently_constructed: yes=0 no=59 unknown=228"),
+        "the fifteen construction records (madd, cmadd, the two p384 demont \
          records, the three deamont reserve2 records, the T11.139.14 admitted \
-         rows and the T11.139.35 admitted rows) must select no; output:\n{generation_report}"
+         rows, the T11.139.35 admitted rows and the T11.140.1 admitted row) \
+         must select no; output:\n{generation_report}"
     );
     // T11.131.8 suite fix / T11.139.14 / T11.137.7: before the authorised
     // census refresh the committed rows recorded older emitter source
     // identities, so every row was `unknown` (`stale-emitter-source`). The
-    // T11.137.7 refresh re-emitted all 286 accepted rows with the current
-    // debug emitters, so the honest current census is yes=146 no=140
-    // unknown=0; the 140 `no` are recorded SHA mismatches against the
-    // accepted answers, and the 256th row stays a known negative. Do not
-    // rewrite the recorded census to claim reproducibility without
-    // re-emission.
+    // T11.137.7 refresh re-emitted the 286 accepted rows with the current
+    // debug emitters at the time. On this working tree the T11.140.3 source
+    // changes moved the current emitter source identity again, so the honest
+    // live historical-audit census over the 287 accepted rows is yes=0
+    // no=140 unknown=147: 140 recorded SHA mismatches remain `no`, and 147
+    // rows are `unknown` because their recorded emitter source identity
+    // predates the current source. Do not rewrite the recorded census to
+    // claim reproducibility without re-emission.
     assert!(
-        generation_report.contains("currently_reproducible: yes=146 no=140 unknown=0"),
+        generation_report.contains("currently_reproducible: yes=0 no=140 unknown=147"),
         "the reproducibility census must match the refreshed census; output:\n{generation_report}"
     );
     assert_eq!(
@@ -240,14 +243,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=272 no=14 unknown=0"),
-        "in historical mode without --bound-observations the fourteen construction \
+        generation_report.contains("currently_admissible: yes=272 no=15 unknown=0"),
+        "in historical mode without --bound-observations the fifteen construction \
          records are unbound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 253 admitted, 33 refused, of 286 \
-             (benchmark 253/286, extra 0/0)"
+            "observation_denominator 254 admitted, 33 refused, of 287 \
+             (benchmark 254/287, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \

@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "92822331a4af27ae3d7a1ab5af98d74e1cc6d2dce829943e2c9f5f3a96d135eb",
+  "construction_source_closure_sha256": "c673388eb3dedee1f7c52d3f5206c8964ae530b1fcc684a4ce3729a5da6bd03b",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -69,10 +69,10 @@
       "sha256": "742b129d4ed2a306db3c378e99c95530d055733f02725eed859882f8ff4b3ff3"
     },
     {
-      "bytes": 11842,
+      "bytes": 13336,
       "path": "tools/bridge_signed.ml",
       "present": true,
-      "sha256": "b4e66259a693acd3e04a4a666310a3cd85aec6aac453a8b1539991b827629897"
+      "sha256": "9a8eeec8a3f0994b8488cfe7a011961b3bf5d9b3e028b9b2ed102f764314a959"
     },
     {
       "bytes": 22946,
@@ -510,16 +510,16 @@
   "schema": "sealed-engine-freeze/v2",
   "target_identity": {
     "artifact_bindings": {
-      "bytes": 62543,
+      "bytes": 62773,
       "path": "research/axis-a/artifact-bindings.csv",
       "present": true,
-      "sha256": "e5b028a1fa21e188d61eb1f97b1b46cc9384b370ae9c3adf7317a6fe937437c7"
+      "sha256": "5fa78ada19673ded2038b1820b5e7d82c2b8c0efc4d804aa47336596c57c8065"
     },
     "expected_statements": {
-      "bytes": 174575,
+      "bytes": 175204,
       "path": "research/axis-a/expected-statements.csv",
       "present": true,
-      "sha256": "14cea99b3c549219d8583266ded325d00c599d69ff71ef64bed7a23da0bd0db3"
+      "sha256": "2603b27ec76cf0b24e1c14511eeea4412ffe61d66944e2b229f6d91a31b05d05"
     },
     "problems_corpus": {
       "bytes": 43805343,

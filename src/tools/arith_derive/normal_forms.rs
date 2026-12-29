@@ -62,6 +62,11 @@ use super::relationship_discovery::{
     MachineSemantics, RelationshipCandidate, RelationshipClass, RelationshipRefusal,
     SuppliedNonnegativityWitness, VerificationEvidence, VerificationOutcome,
 };
+use super::signed_product::{
+    CertifiedConditionalNegation, CertifiedKaratsubaReconstruction, CertifiedSignedDifference,
+    CertifiedSignedProduct, ConditionalNegationForm, KaratsubaReconstructionForm,
+    SignedDifferenceForm, SignedProductForm,
+};
 
 pub const TASK: &str = "T11.139.18";
 pub const NORMAL_FORM_SCHEMA: &str = "tekmerion.shared-arithmetic-normal-forms/1";
@@ -174,6 +179,30 @@ pub enum NormalFormRefusal {
         source: &'static str,
         detail: String,
     },
+    /// A supplied nonnegativity witness has a negative lower endpoint.
+    NegativeNonnegativityWitness {
+        atom: String,
+        role: &'static str,
+        lower: ExactInt,
+    },
+    /// Composed signed subforms disagree on their arithmetic width.
+    SignedFormWidthMismatch {
+        role: &'static str,
+        expected: u32,
+        actual: u32,
+    },
+    /// A signed-form constant is not the exact value derived from the form.
+    MalformedSignedConstant {
+        role: &'static str,
+        expected: ExactInt,
+        actual: ExactInt,
+    },
+    /// A declared signed monomial role does not match its operand pair.
+    MonomialMismatch { role: &'static str, detail: String },
+    /// Exact monomial normalization exceeded its deterministic term ceiling.
+    MonomialBudgetExceeded { terms: usize, limit: usize },
+    /// Composed signed-product roles disagree structurally.
+    SignedFormMismatch { detail: String },
 }
 
 impl fmt::Display for NormalFormRefusal {
@@ -248,6 +277,36 @@ impl fmt::Display for NormalFormRefusal {
             } => write!(f, "family `{family}` has no {kind} normal form: {detail}"),
             NormalFormRefusal::SourceCertificateRefused { source, detail } => {
                 write!(f, "source certificate `{source}` refused: {detail}")
+            }
+            NormalFormRefusal::NegativeNonnegativityWitness { atom, role, lower } => write!(
+                f,
+                "role `{role}` has a negative nonnegativity witness for `{atom}`: lower={lower}"
+            ),
+            NormalFormRefusal::SignedFormWidthMismatch {
+                role,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "signed form `{role}` width {actual} disagrees with expected width {expected}"
+            ),
+            NormalFormRefusal::MalformedSignedConstant {
+                role,
+                expected,
+                actual,
+            } => write!(
+                f,
+                "signed form constant `{role}` is malformed: expected {expected}, got {actual}"
+            ),
+            NormalFormRefusal::MonomialMismatch { role, detail } => {
+                write!(f, "signed monomial `{role}` mismatch: {detail}")
+            }
+            NormalFormRefusal::MonomialBudgetExceeded { terms, limit } => write!(
+                f,
+                "signed monomial normalization has {terms} terms, exceeding {limit}"
+            ),
+            NormalFormRefusal::SignedFormMismatch { detail } => {
+                write!(f, "signed form mismatch: {detail}")
             }
         }
     }
@@ -417,7 +476,10 @@ fn check_relation_budget(
     }
 }
 
-fn validate_width(width: u32, budget: &NormalFormBudget) -> Result<(), NormalFormRefusal> {
+fn validate_width(
+    width: u32,
+    budget: &NormalFormBudget,
+) -> Result<(), NormalFormRefusal> {
     if width == 0 || width > budget.max_width_bits {
         Err(NormalFormRefusal::WidthOutOfRange {
             width,
@@ -1984,6 +2046,10 @@ pub enum ArithmeticNormalForm {
     ResidualBound(ResidualBound),
     ModularCongruence(ModularCongruenceForm),
     ConditionalCorrection(ConditionalCorrectionForm),
+    SignedDifference(SignedDifferenceForm),
+    ConditionalNegation(ConditionalNegationForm),
+    SignedProduct(SignedProductForm),
+    KaratsubaReconstruction(KaratsubaReconstructionForm),
 }
 
 /// A certified shared normal form.
@@ -1993,6 +2059,10 @@ pub enum CertifiedNormalForm {
     ResidualBound(CertifiedResidualBound),
     ModularCongruence(CertifiedModularCongruence),
     ConditionalCorrection(CertifiedConditionalCorrection),
+    SignedDifference(CertifiedSignedDifference),
+    ConditionalNegation(CertifiedConditionalNegation),
+    SignedProduct(CertifiedSignedProduct),
+    KaratsubaReconstruction(CertifiedKaratsubaReconstruction),
 }
 
 impl ArithmeticNormalForm {
@@ -2003,6 +2073,10 @@ impl ArithmeticNormalForm {
             ArithmeticNormalForm::ResidualBound(_) => "residual_bound",
             ArithmeticNormalForm::ModularCongruence(_) => "modular_congruence",
             ArithmeticNormalForm::ConditionalCorrection(_) => "conditional_correction",
+            ArithmeticNormalForm::SignedDifference(_) => "signed_difference",
+            ArithmeticNormalForm::ConditionalNegation(_) => "conditional_negation",
+            ArithmeticNormalForm::SignedProduct(_) => "signed_product",
+            ArithmeticNormalForm::KaratsubaReconstruction(_) => "karatsuba_reconstruction",
         }
     }
 
@@ -2013,6 +2087,10 @@ impl ArithmeticNormalForm {
             ArithmeticNormalForm::ResidualBound(form) => form.render(),
             ArithmeticNormalForm::ModularCongruence(form) => form.render(),
             ArithmeticNormalForm::ConditionalCorrection(form) => form.render(),
+            ArithmeticNormalForm::SignedDifference(form) => form.render(),
+            ArithmeticNormalForm::ConditionalNegation(form) => form.render(),
+            ArithmeticNormalForm::SignedProduct(form) => form.render(),
+            ArithmeticNormalForm::KaratsubaReconstruction(form) => form.render(),
         }
     }
 
@@ -2076,6 +2154,10 @@ impl ArithmeticNormalForm {
                 }
                 Ok(out)
             }
+            ArithmeticNormalForm::SignedDifference(form) => form.relations(),
+            ArithmeticNormalForm::ConditionalNegation(form) => form.relations(),
+            ArithmeticNormalForm::SignedProduct(form) => form.relations(),
+            ArithmeticNormalForm::KaratsubaReconstruction(form) => form.relations(),
         }
     }
 }
@@ -2087,6 +2169,10 @@ impl CertifiedNormalForm {
             CertifiedNormalForm::ResidualBound(_) => "residual_bound",
             CertifiedNormalForm::ModularCongruence(_) => "modular_congruence",
             CertifiedNormalForm::ConditionalCorrection(_) => "conditional_correction",
+            CertifiedNormalForm::SignedDifference(_) => "signed_difference",
+            CertifiedNormalForm::ConditionalNegation(_) => "conditional_negation",
+            CertifiedNormalForm::SignedProduct(_) => "signed_product",
+            CertifiedNormalForm::KaratsubaReconstruction(_) => "karatsuba_reconstruction",
         }
     }
 
@@ -2103,6 +2189,18 @@ impl CertifiedNormalForm {
             }
             CertifiedNormalForm::ConditionalCorrection(cert) => {
                 ArithmeticNormalForm::ConditionalCorrection(cert.form.clone())
+            }
+            CertifiedNormalForm::SignedDifference(cert) => {
+                ArithmeticNormalForm::SignedDifference(cert.form.clone())
+            }
+            CertifiedNormalForm::ConditionalNegation(cert) => {
+                ArithmeticNormalForm::ConditionalNegation(cert.form.clone())
+            }
+            CertifiedNormalForm::SignedProduct(cert) => {
+                ArithmeticNormalForm::SignedProduct(cert.form.clone())
+            }
+            CertifiedNormalForm::KaratsubaReconstruction(cert) => {
+                ArithmeticNormalForm::KaratsubaReconstruction(cert.form.clone())
             }
         }
     }
@@ -2134,6 +2232,22 @@ pub fn certify_normal_form(
         ArithmeticNormalForm::ConditionalCorrection(form) => {
             Ok(CertifiedNormalForm::ConditionalCorrection(
                 certify_conditional_correction(form, semantics, budget)?,
+            ))
+        }
+        ArithmeticNormalForm::SignedDifference(form) => Ok(CertifiedNormalForm::SignedDifference(
+            super::signed_product::certify_signed_difference(form, semantics, budget)?,
+        )),
+        ArithmeticNormalForm::ConditionalNegation(form) => {
+            Ok(CertifiedNormalForm::ConditionalNegation(
+                super::signed_product::certify_conditional_negation(form, semantics, budget)?,
+            ))
+        }
+        ArithmeticNormalForm::SignedProduct(form) => Ok(CertifiedNormalForm::SignedProduct(
+            super::signed_product::certify_signed_product(form, semantics, budget)?,
+        )),
+        ArithmeticNormalForm::KaratsubaReconstruction(form) => {
+            Ok(CertifiedNormalForm::KaratsubaReconstruction(
+                super::signed_product::certify_karatsuba_reconstruction(form, semantics, budget)?,
             ))
         }
     }

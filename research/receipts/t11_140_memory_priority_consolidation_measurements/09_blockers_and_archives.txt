@@ -1,0 +1,40 @@
+=== T11.135.1 root elimination and branch33 outcomes ===
+59:Success criterion used here: **zero bad binary atoms and residual constant
+61:(or unsplit). This is an offline diagnostic criterion, not a claim that the
+68:| `run11_dump.txt` (branch 53) | 64 | 18 / 24 | 2 | 26 | 0 | 2 synthetic (`rem_32(sum_s157)`, `quo_32(sum_s157)`) | false | true | pair 275 (value 0/1), pair 277 (0/1): all met; pair 276 inactive | closed=false (`not_in_row_span_mod_candidate_modulus`, basis 258, remainder 1) |
+69:| `branch19_dump.txt` | 64 | 18 / 24 | 2 | 32 (31 + 1, then `bounded_row_cap`) | 0 | 4 synthetic (`rem/quo_32(sum_s127)`, `rem/quo_32(sum_s37)`) | false | true | pair 244 (0/1), pair 245 (0/1): all met; pairs 246, 247 inactive | closed=false (basis 237, remainder 2) |
+70:| `tests/fixtures/t11_131_7i/run7_dump.txt` | 64 | 18 / 24 | 2 | 25 | 0 | 4 synthetic (`rem/quo_32(sum_s157)`, `rem/quo_32(sum_s37)`) | false | true | pair 277 (0/1): all met; pairs 278, 279 inactive | closed=false (basis 253, remainder 2) |
+74:**run11 / branch 53** (`run11_joint.json`, `run11_joint.human.txt`):
+86:  `constant_bad=false`, criterion met; pair 276 (`carry_s108`/`carry_s97`)
+88:  `&(bitval carry_s48)`, values 0 and 1, both criterion met.
+90:- `modular_closure_direct`: available, basis dimension 258, closed=false,
+91:  remainder nonzero count 1, status `not_in_row_span_mod_candidate_modulus`.
+111:- `modular_closure_direct`: basis 237, closed=false, remainder nonzero count 2.
+122:- `modular_closure_direct`: basis 253, closed=false, remainder nonzero count 2.
+124:### Control: no low-half word rows on run11
+126:`run11_joint_no_word_rows.json` (`--mode joint --no-joint-word-rows`):
+127:status `bounded_row_cap`, 3 rounds, 32 rows added, `criterion_met=false`,
+147:How the old stage-B live run (`run13`) passed branch 53 despite the offline
+=== T11.136.2 split limit blocker / recorded refusals ===
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:285:Exact blocker (capture log lines 154859–154861; also in
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:289:ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split levels")
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:291:Failure("FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split levels")
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:305:split_nodes=46`, rc=5, and the same depth-limit blocker; it predated the
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:307:3351.137 s, same counters and blocker, also before default-dump path creation
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:367:## 7. Limitations and blockers (explicit)
+research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md:371:  `FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split
+research/receipts/t11_136_completion_audit.md:31:| T11.136.2 | Default bounded refusal dumps, fresh private witness `dev_real_p384`, development `tomont_p384` run with actual verdict or exact blocker; correct partial-run totals; receipt. | `research/receipts/t11_136_1_2_offset_rewrite_quotient_elimination_runs.md` §4–5 and §7; `t11_136_dev_real_p384_run4*.out/json`, `t11_136_tomont_p384_run3*.out/json`, `t11_136_tomont_p384_run3_default_refusal_dump.txt`. | Receipt records checked private witness `P_TOMONT_REAL_P384_CORRECT` and the exact development blocker `FWD_SPLIT_LIMIT: refusing to split atom &(bitval carry_s48) beyond 4 split levels` (partial traversal; no partial-total comparison). The development `tomont_p384` blocker class recorded in T11.136.2 is superseded by later sealed evidence: `research/receipts/t11_139_final_spend.md` records a sealed `CheckedVerdict` for `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` (`conclusion_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef`, `hyp=0 frees=0 mask=[1,2,3]`), and `research/receipts/t11_139_sealed_pipeline_rehearsal_realcap.md` records the real-cap `CheckedVerdict` rehearsal on `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT`. The specific `arm.bignum_tomont_p384` development row in T11.136.2 is not replayed by those receipts and is not claimed here. |
+research/receipts/t11_136_completion_audit.md:34:| T11.136.5 | Regenerate or settle drifted dev rows via sanctioned tooling, or name exact blockers; label widths 4..9 hand-guided; census reads `never emitted` not `drifted`; do not port OCaml strategies; census check, regenerated rows, tests/receipt. | `research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md` §3; `research/receipts/t11_136_5_harness_gap_census.md`; `research/receipts/t11_136_completion_audit_measurements/`. | `dev_row_freeze_census --check` passes both reports with `rows=55 reemitted=48 drifted=0 never_emitted=7 input_drift=0 errors=0 all_rows_reemitted=false` (`dev_row_freeze_census_check.txt`, `dev_row_compatibility_census_check.txt`); census tests passed 5/0; unmarked drift, wrong refusal signature, input drift, and real emission controls pass. No emitter or OCaml strategy change. |
+research/receipts/t11_136_completion_audit.md:38:| T11.136.9 | Replace per-worker RLIMIT_AS isolation with validated cgroup v2 per-child memory limits, allow higher caps under aggregate budget, keep fail-closed isolation; implementation/tests/measured peak/receipt. | `research/receipts/t11_136_5_9_dev_rows_and_cgroup_workers.md` §1–2, §4; `research/receipts/t11_136_5_9_measurements/`. | `cargo test --offline --lib worker_cgroup::tests` passed 6/0 (`tests_worker_cgroup.txt`); `t11_131_8b_python_test_batch sealed_clean` passed 6/0 (`tests_sealed_clean.txt`); cgroup source and receipt record host cgroup v2 enforcement, bounded parallel selftest and fail-closed blockers. The heavy parallel selftest was not rerun here; receipt evidence is preserved. |
+research/receipts/t11_136_completion_audit.md:42:| T11.136.14 | Audit T11.118–T11.128 standalone modules against the no-new-prototype rule; record production wiring or exact blocker/integration plan in a checked ledger/decision update; ledger/check/tests/receipt. | `research/receipts/t11_136_3_7_8_11_13_14_governance_fixes.md` §6; `research/decision-0036-module-audit.{json,md}`; decision 0036 appendix. | `decision_0036_audit --root . --check --git-check` reports `OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15` (`check_decision_0036_audit.txt`); `t11_136_14_decision_0036_audit` passed 3/0. The count difference from the original receipt reflects later wiring of `conditional_select` and `constraint_propagation`; statuses remain honest. |
+research/receipts/t11_136_completion_audit.md:172:  split-depth blocker; later sealed evidence closes `x86.bignum_tomont_p384`
+=== T11.125 completion audit exact blockers ===
+75:- **Exact blockers recorded** without fake closure: T11.125.4 (no completed
+77:  dev `tomont_p384` stopped at `FWD_SPLIT_LIMIT` depth 4), T11.125.5 (HOL
+78:  compact-checker specification/soundness proof open), T11.125.6 (production
+100:| T11.125.4 | **remaining/blocked** | no completed authoritative kernel verdict with measured peak memory; exact blocker above | — |
+101:| T11.125.5 | **remaining/blocked** | streaming replay prototype/measurements exist in `certificate_ir.rs`; exact blocker: HOL compact-checker spec/soundness proof not mechanised | shared `10 passed; 0 failed` in `t11_125_certificate_ir.rs` |
+102:| T11.125.6 | **remaining/blocked** | IR/generalisation hooks are standalone modules/CLIs, not wired into snapshots/canonicalisation/generalisation/liveness/DSFB/dependency invalidation/memory-aware planning | — |
+266:  HOL/Lean proofs (T11.125.5, T11.128.1/.5/.8), completed kernel verdict/memory
+267:  (T11.125.4), production integration (T11.125.6), real-row theory exploration
+=== T11.136.14 decision-0036 audit summary ===

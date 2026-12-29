@@ -48,7 +48,10 @@ use tekmerion::tools::sha256;
 const AUDIT: &str = "research/receipts/xcii22-provenance-audit.json";
 const REPLAY: &str = "research/receipts/xcii25-dependency-closed-replay.json";
 const ADMISSION_TRANSACTION: &str = "research/receipts/t11_138_admission_transaction.json";
-const PRIOR_ADMISSION_RESULT: &str = "research/receipts/t11_139_official_eval/apply_result.json";
+const PRIOR_ADMISSION_RESULTS: [&str; 2] = [
+    "research/receipts/t11_139_official_eval/apply_result.json",
+    "research/receipts/t11_139_admission35_measurements/apply_result.json",
+];
 const OFFICIAL_EVAL_DIR: &str = "research/receipts/t11_139_official_eval";
 const HISTORICAL_AUDIT_ACCEPTED: usize = 279;
 
@@ -165,22 +168,26 @@ fn replay_evidence_names_the_current_audit_identities() {
                 .to_string()
         })
         .collect();
-    // The current transaction file records the latest admission; earlier
-    // sanctioned admissions remain recorded in the prior apply result. Replay
-    // rows outside the historical audit must equal their union.
-    let prior = read_doc(PRIOR_ADMISSION_RESULT);
-    for entry in prior
-        .get("tasks")
-        .and_then(Json::as_array)
-        .unwrap_or_else(|| panic!("{PRIOR_ADMISSION_RESULT}: missing tasks array"))
-    {
-        transaction_tasks.insert(
-            entry
-                .get("task")
-                .and_then(Json::as_str)
-                .unwrap_or_else(|| panic!("{PRIOR_ADMISSION_RESULT}: task entry without task id"))
-                .to_string(),
-        );
+    // The current transaction file records the latest admission (the T11.140.1
+    // x86.bignum_cmul_p384_alt row); earlier sanctioned admissions remain
+    // recorded in the T11.139 official-eval (4 rows) and T11.139 admission35
+    // (3 rows) apply results. Replay rows outside the historical audit must
+    // equal their union (8 rows).
+    for prior_rel in PRIOR_ADMISSION_RESULTS {
+        let prior = read_doc(prior_rel);
+        for entry in prior
+            .get("tasks")
+            .and_then(Json::as_array)
+            .unwrap_or_else(|| panic!("{prior_rel}: missing tasks array"))
+        {
+            transaction_tasks.insert(
+                entry
+                    .get("task")
+                    .and_then(Json::as_str)
+                    .unwrap_or_else(|| panic!("{prior_rel}: task entry without task id"))
+                    .to_string(),
+            );
+        }
     }
     assert_eq!(
         extra_tasks, transaction_tasks,

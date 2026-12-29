@@ -118,27 +118,27 @@ fn anchored_ladder_uses_only_completed_measured_runs_and_898_tracking_is_exact()
     let tracking = report.get("coverage_898_tracking").unwrap();
     let current = tracking.get("current").unwrap();
     assert_eq!(current.get_u64("total"), Some(898));
-    assert_eq!(current.get_u64("accepted"), Some(286));
-    assert_eq!(current.get_u64("unsupported"), Some(612));
+    assert_eq!(current.get_u64("accepted"), Some(287));
+    assert_eq!(current.get_u64("unsupported"), Some(611));
     assert_eq!(current.get_u64("official_failure"), Some(0));
     assert_eq!(current.get_u64("superseded"), Some(0));
-    assert_eq!(current.get_u64("scanned_rows"), Some(286));
-    assert_eq!(current.get_u64("self_contained_rows"), Some(253));
+    assert_eq!(current.get_u64("scanned_rows"), Some(287));
+    assert_eq!(current.get_u64("self_contained_rows"), Some(254));
     assert_eq!(current.get_u64("unbound_rows"), Some(33));
     assert_eq!(current.get_u64("distinct_unbound_identifiers"), Some(12));
     assert_eq!(
         current.get_u64("accepted_coverage_ppm"),
-        Some(286u64 * 1_000_000 / 898)
+        Some(287u64 * 1_000_000 / 898)
     );
     assert_eq!(
         current.get_u64("strict_self_contained_coverage_ppm"),
-        Some(253u64 * 1_000_000 / 898)
+        Some(254u64 * 1_000_000 / 898)
     );
     assert_eq!(current.get_bool("objective_898_of_898_met"), Some(false));
-    assert_eq!(current.get_u64("remaining_unaccepted"), Some(612));
+    assert_eq!(current.get_u64("remaining_unaccepted"), Some(611));
     assert_eq!(
         current.get_u64("remaining_to_strict_self_contained_898"),
-        Some(645)
+        Some(644)
     );
 
     let first = json::encode(&report);

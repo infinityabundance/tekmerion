@@ -3,14 +3,14 @@
     "calendar_day_excluded_rows": 4,
     "calendar_day_included_rows": 1,
     "calendar_day_post_lock_rows": 5,
-    "excluded_post_lock_rows": 9,
+    "excluded_post_lock_rows": 10,
     "included_rows": 1,
-    "official_accepted_rows": 286,
-    "post_lock_rows_exact_boundary": 10,
+    "official_accepted_rows": 287,
+    "post_lock_rows_exact_boundary": 11,
     "strict_pending_repair": 33,
-    "strict_self_contained_accepted": 253,
+    "strict_self_contained_accepted": 254,
     "unmatched_rows_classified": 171,
-    "unmatched_rows_unresolved": 5
+    "unmatched_rows_unresolved": 6
   },
   "coverage_mutated": false,
   "excluded_post_lock_rows": [
@@ -103,6 +103,35 @@
       "self_contained_status": "self_contained",
       "strict_admission_eligible": true,
       "task": "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
+      "template_ids": []
+    },
+    {
+      "answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
+      "arch": "x86",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json",
+      "construction_record_exposure_class": null,
+      "construction_record_human_proof_consulted": null,
+      "exclusion_reasons": [
+        "origin exposure summary is 'unknown-needs-review', not 'post-lock-no-human-proof-recorded'",
+        "origin exposure classes are [], not exclusively 'post-lock-no-human-proof-recorded'",
+        "origin legacy exposure is 'unknown', not 'candidate-clean'",
+        "row construction exposure is 'unknown' (not clean)",
+        "construction record human_proof_consulted is '', not 'no...'",
+        "origin classification status is 'unresolved'",
+        "origin_classification exposure is 'unknown-needs-review'",
+        "origin_classification human_proof_consulted is 'unknown', not 'no...'"
+      ],
+      "origin_exposure_classes": [],
+      "origin_exposure_summary": "unknown-needs-review",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
       "template_ids": []
     },
     {
@@ -537,29 +566,29 @@
     "required_strict_admission_eligible": true
   },
   "schema": "tekmerion.clean-provenance-status.v1",
-  "scope": "Separate third headline over the 286 official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the 286/898 historical accepted ledger, the 253 strict self-contained accepted (+33 pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified.",
+  "scope": "Separate third headline over the 287 official_accepted rows. It counts only rows built after the decision-0002 lock with clean post-lock provenance and a strictly self-contained answer. It is separate from the 287/898 historical accepted ledger, the 254 strict self-contained accepted (+33 pending repair) status, and any independent-construction claim (none is made). No coverage/admission/answer ledger is modified.",
   "separate_from_official_coverage": true,
   "separate_from_strict_self_containment": true,
   "sources": [
     {
       "path": "research/axis-a/coverage.csv",
-      "sha256": "5c7edd2900286ce4287fbd3f80b7cc20b85389c9a7937183c5e42db38a99d30c"
+      "sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797"
     },
     {
       "path": "research/axis-a/template-provenance-rows.json",
-      "sha256": "2263813c23cb3da4a093550446c2dc61e046d7c80fd6f2117cddd6d504ed2740"
+      "sha256": "58d2be15387236dbb348655247e09b5d996c5112db85e7d42832510ffd5ff356"
     },
     {
       "path": "research/axis-a/template-provenance.json",
-      "sha256": "94cb657fd1bb19625a83df4531918d195865221b22efa3505b3475dac9c4bc36"
+      "sha256": "dd0c4c4d9719d5b27ecabc81592e5f48cf494a4d5fcc3405a682011a4f1c470d"
     },
     {
       "path": "research/axis-a/answer-self-containment.json",
-      "sha256": "cb4c6850c37c26d2cf0ca3461e14cdc23cb12e5ff2459c06fbf9f6c4812e4c3a"
+      "sha256": "781d10bdd6211afb6dbb0237752abdf54556921a74b9823010830c6a9d77408a"
     },
     {
       "path": "research/axis-a/self-containment-admission-status.json",
-      "sha256": "aec502bd94811482706f0d29078a02b754e04ace528844fe3716eac593695b16"
+      "sha256": "c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861"
     },
     {
       "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
@@ -567,59 +596,63 @@
     },
     {
       "path": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-      "sha256": "18dbb0e96ad82685cd195bb81f6cb880e0d63e25ad963f93a79d28eafd9e18b3"
+      "sha256": "0e19e72ce8ab117d11c887bcdd37eb3777a2fd9f3eed5a7096a17bc7172ff275"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
-      "sha256": "46b007de5cb7705f0a3f0fe48c003f4276da0251371a793616999b63ab9a5ca4"
+      "sha256": "76f2afeb167b1bee467ffc32aebc8ceec3493de9b494adde795bf22c7ebad4b6"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
-      "sha256": "0b432d3b51a40e00ec6bde77fb57f5738ae8465c6fb65ed26992d9494dc0d231"
+      "sha256": "7c3b93f13f5c850701f63d7182d6cba8858c83b08dcbbed1537e9d67da2bd276"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json",
-      "sha256": "7cee4021925721c903c17674424917faf702cbd8c3b5f201021a7f43f32e3678"
+      "sha256": "c98155b0639489e2ae879973a355fdcf94c276dba15488eebc7bbff0b9bbc7eb"
+    },
+    {
+      "path": "research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json",
+      "sha256": "b613784735749cd61b97cf42aa1517017bf055413b7b49bb63bb8c66e842aea2"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json",
-      "sha256": "8f665e806099d97798e085a312031de3765fef9a2c02dad86aa371fd76dc36e5"
+      "sha256": "5fdee849725d36e5c142817096f969ddc181762e7aa4f09be5d09ff804c35a0e"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json",
-      "sha256": "f97ed8be1c2330e99a762f068e4e4c6b21ea2ef5a5042b2241719fc3a2a232c6"
+      "sha256": "47b6c5ac627e2982c7db1ed4328edcca7e567e9b9ba45f7733f2f8472322f467"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json",
-      "sha256": "e96d46fe45c0fac3bb26fe2e46cbcb3e6fca00bc38b0f46e305ee83b31bf07e1"
+      "sha256": "e1cd96120799665a56ce32d3778a8d465b882de9b0999ee5c43f7ed91b956a08"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json",
-      "sha256": "843664f628e267857a9073f00589befdd75a2ce748660625eb68a5daf485ee3b"
+      "sha256": "e4390985edca7931d8620c58ba9f44c96c14cb89741dd3a3ba955ee6a44942d3"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json",
-      "sha256": "f77ffd774b2a0a5d281c224e5f3dbf381773baac07f0f741d57b167b79cb937a"
+      "sha256": "014b79943d791e7116baa3f6114195dfe9e5b6174644ed545f0e173b503b85d1"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
-      "sha256": "2f5108245457442e3d3fc43ef1811246d57f5b3f7a7d8e3b2264375352abc6d8"
+      "sha256": "6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-      "sha256": "0b11695247bc511cf2f3bdf6232b1a05344245a9f69fc4e7bc0109440d929634"
+      "sha256": "824cf83c13ab0794e9c3dbd80721f967fb55def602c3d0ad7b3b8307097dbeb8"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
-      "sha256": "755e8ba806328522cb23a3af8f0e37e23ef8b0caa6d6a70fabbe030e1a22ad73"
+      "sha256": "b6c8306a8d12ababf14f0352c001ef5023f9dcb00aecb645abc641abff331bfc"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json",
-      "sha256": "f7441332f9eff6dee6f685e9173552208f93a605f5a9551ee264be77a020857b"
+      "sha256": "aab0e30f3fdc81b08acb8e50fdb302f0cfab6386e6deae23bd5b3bc80969499d"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
-      "sha256": "049f0a625e08b104741e01d8179f6a1ea6cd5a7264e971aaa8ed4e2788f99626"
+      "sha256": "d1aa5a2bbb9d418ca3e88d6710f38ece26a9b6cf47b7af21e8c1aeedf8c1d7fc"
     }
   ],
   "third_headline": {
@@ -627,9 +660,9 @@
     "goal_metric_to_grow": true,
     "name": "Post-lock clean-provenance self-contained accepted",
     "separate_from": {
-      "historical_accepted": "286/898 accepted",
+      "historical_accepted": "287/898 accepted",
       "independent_construction": "yes 0 (not claimed)",
-      "strict_self_containment": "253 self-contained accepted + 33 pending repair"
+      "strict_self_containment": "254 self-contained accepted + 33 pending repair"
     },
     "tasks": [
       "x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT"

@@ -1,0 +1,75 @@
+$ git --no-pager diff -- research/axis-a/coverage-summary.json | head -30
+diff --git a/research/axis-a/coverage-summary.json b/research/axis-a/coverage-summary.json
+index 1ba7d076..e69e0138 100644
+--- a/research/axis-a/coverage-summary.json
++++ b/research/axis-a/coverage-summary.json
+@@ -8,23 +8,23 @@
+       "unsupported": 334
+     },
+     "x86": {
+-      "accepted": 157,
++      "accepted": 158,
+       "official_failure": 0,
+       "superseded": 0,
+-      "unsupported": 278
++      "unsupported": 277
+     }
+   },
+   "construction": {
+-    "generated": 242,
++    "generated": 243,
+     "transplanted": 44
+   },
+   "corpus": "s2n-bignum-bench v1.1 functional_correctness",
+-  "official_accepted": 286,
++  "official_accepted": 287,
+   "official_failure": 0,
+   "provenance": {
+     "mixed": 72,
+     "ported": 78,
+-    "structural": 136
++    "structural": 137
+
+$ grep -n "protected_evaluation_is_blocked" -A 12 tests/t11_118_19_production_convergence.rs
+943:fn protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged() {
+944-    // Protected evaluation was not performed and no protected target was
+945-    // probed.  The committed rehearsal record only validates one private
+946-    // same-shape witness through the frozen plan-only entry point.
+947-    let rehearsal = read_committed_json("research/receipts/t11_118_18-entrypoint-rehearsal.json");
+948-    let records = rehearsal
+949-        .get_array("records")
+950-        .expect("rehearsal records array");
+951-    assert!(!records.is_empty(), "missing rehearsal record");
+952-    for record in records {
+953-        assert_eq!(record.get_bool("protected_target_probed"), Some(false));
+954-        assert_eq!(record.get_bool("answer_written"), Some(false));
+955-        assert_eq!(record.get_bool("reserve_spend_applied"), Some(false));
+
+$ failure lines from targeted_tests_nff.out
+2040:test protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged ... FAILED
+2041-test sealed_acceleration_firing_control_checks_policy_and_cold_warm_equivalence ... ok
+2042-test t11_127_9_propagation_runs_on_decoded_madd_and_records_in_construction_context ... ok
+2043-
+2044-failures:
+2045-
+2046:---- protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged stdout ----
+2047-
+2048:thread 'protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged' (2599194) panicked at tests/t11_118_19_production_convergence.rs:964:5:
+2049-assertion `left == right` failed
+2050-  left: 287
+2051- right: 286
+2052-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+2053-
+2054-
+2055-failures:
+2056:    protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchanged
+2057-
+2058-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2059-
+2060-error: test failed, to rerun pass `--test t11_118_19_production_convergence`
+2061-     Running tests/t11_139_counterexample_refinement.rs (target/debug/deps/t11_139_counterexample_refinement-03354f9ef76ffe3c)
+2062-
+2063-running 12 tests
+2064-test candidate_budget_is_bounded_and_fail_closed ... ok
+2065-test carry_difference_refinement_is_certified_with_bounded_carry ... ok
+2066-test conditional_refinement_is_certified_under_a_semantics_guard ... ok

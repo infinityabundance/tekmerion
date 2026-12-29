@@ -1,7 +1,7 @@
 # Sampled mutation report — T11.119.8 (XCII.772)
 
 - Seed: `T11.119.8:xcii772:seed-v1`
-- Population: 253 self-contained accepted rows (excluded pending-repair/unbound: 33)
+- Population: 254 self-contained accepted rows (excluded pending-repair/unbound: 33)
 - Sample size: 48 across 36 strata
 - Instruction mutants: killed 481, survived 19, blocked evaluations 0, denominator 500, score 481/500
 - Statement mutants: refused 96, accepted defects 0, blocked evaluations 0, denominator 96, refusal score 96/96
@@ -43,7 +43,7 @@
 | `x86|mulmont|structural|generated` | 21 | 3 | 3/21 |
 | `x86|mux|mixed|generated` | 2 | 1 | 1/2 |
 | `x86|mux|structural|generated` | 1 | 1 | 1/1 |
-| `x86|other|structural|generated` | 5 | 1 | 1/5 |
+| `x86|other|structural|generated` | 6 | 1 | 1/6 |
 | `x86|word|mixed|generated` | 7 | 1 | 1/7 |
 | `x86|word|ported|generated` | 10 | 1 | 1/10 |
 | `x86|word|structural|generated` | 6 | 1 | 1/6 |
@@ -75,6 +75,7 @@
 | `arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT` | arm | refused | 0/0/0 | blocked | 2/2 | 2/2 | concrete-model-unsupported: unsupported-instruction: line 13: mnemonic 'csetm' not mo... |
 | `arm.word_ctz.WORD_CTZ_CORRECT` | arm | refused | 0/0/0 | blocked | 2/2 | 2/2 | concrete-model-unsupported: unsupported-instruction: line 1: mnemonic 'mvn' not modelled |
 | `x86.bignum_cld.BIGNUM_CLD_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
+| `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_ctd.BIGNUM_CTD_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_demont_p256_alt.BIGNUM_DEMONT_P256_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
@@ -96,7 +97,6 @@
 | `x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_sub.BIGNUM_SUB_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
-| `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
 | `x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT` | x86 | refused | 0/0/0 | blocked | 2/2 | 2/2 | unsupported-arch-concrete-model: concrete_counterexample models arm only; x86 row is refus... |
