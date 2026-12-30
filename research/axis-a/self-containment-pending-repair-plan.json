@@ -6,7 +6,7 @@
   "separate_from_strict_self_containment": true,
   "source": "research/axis-a/clean-provenance-status.json",
   "strict_pending_repair": 33,
-  "strict_self_contained_accepted": 256
+  "strict_self_contained_accepted": 257
  },
  "dimension": "self_containment_pending_repair_plan",
  "expected": {
@@ -20,17 +20,17 @@
  },
  "headline_update": {
   "changed": false,
-  "current": "256 self-contained accepted + 33 pending repair",
+  "current": "257 self-contained accepted + 33 pending repair",
   "honest": true,
-  "previous": "256 self-contained accepted + 33 pending repair",
+  "previous": "257 self-contained accepted + 33 pending repair",
   "reason": "No row has complete sanctioned repair evidence; raw answer/ledger edits are refused, so the strict headline is reported unchanged rather than inflated.",
-  "statement": "Strict headline remains \"256 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 need emitter change and refreeze, 0 repairable via current sanctioned generation. It is not raised toward 289 without sanctioned evidence."
+  "statement": "Strict headline remains \"257 self-contained accepted + 33 pending repair\": 0 sanctioned repairs applied, 33 rows still pending, 33 need emitter change and refreeze, 0 repairable via current sanctioned generation. It is not raised toward 290 without sanctioned evidence."
  },
  "headline_updated": false,
  "note": "Deterministic per-row repair plan for the pending self-containment rows. It reads committed data only, starts no proof/kernel work, and never edits raw answers or ledger records.",
  "official_coverage": {
-  "headline": "289/898",
-  "official_accepted_rows": 289,
+  "headline": "290/898",
+  "official_accepted_rows": 290,
   "total_rows": 898
  },
  "rows": [
@@ -2554,10 +2554,10 @@
  },
  "schema": "tekmerion.self-containment-pending-repair-plan.v1",
  "source_hashes": {
-  "research/axis-a/answer-self-containment.json": "f1d5522d7f5b5e61e47a7da7c2d4827d8363b8581f43472b49e8776533ffdc20",
-  "research/axis-a/coverage.csv": "b4e1a66175bd42841dd4c20420a89a161cd49106e1ea906e1f03ad4f152a1d77",
+  "research/axis-a/answer-self-containment.json": "e1d419d1a3d09af6f2961a410667c764232565626f8b2eb43b2744b629c8dcfd",
+  "research/axis-a/coverage.csv": "4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
-  "research/axis-a/self-containment-admission-status.json": "7660027f4cd0623bb108e7dbbb696ffa9138c15d865bb330c355324c8b96e7cb",
+  "research/axis-a/self-containment-admission-status.json": "ab6e082e5372f47e5a0776eb47884ad3761fd7435ab28946804ff1d9e2949436",
   "src/tools/emit.rs": "e44f267011f8775e9765e67dc149130b0592022379443107f8acd7eb6ccb5983",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
@@ -2568,12 +2568,12 @@
   "pending_repair_unbound": 33,
   "repairable_via_existing_generation": 0,
   "repaired_by_sanctioned_tooling": 0,
-  "self_contained_accepted": 256,
+  "self_contained_accepted": 257,
   "status_report_unchanged": true,
-  "strict_admission_eligible_rows": 256,
+  "strict_admission_eligible_rows": 257,
   "strict_admission_ineligible_rows": 33
  },
- "strict_headline": "256 self-contained accepted + 33 pending repair",
+ "strict_headline": "257 self-contained accepted + 33 pending repair",
  "strict_headline_honest": true,
  "summary": {
   "blocker_counts": {

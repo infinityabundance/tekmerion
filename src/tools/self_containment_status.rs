@@ -22,8 +22,8 @@ pub const STATUS_SCHEMA: &str = "tekmerion.self-containment-admission-status.v1"
 pub const SCANNER_SCHEMA: &str = "tekmerion.answer-self-containment.v1";
 pub const CLASS_SELF_CONTAINED: &str = "self_contained_accepted";
 pub const CLASS_PENDING_REPAIR: &str = "pending_repair_unbound";
-pub const EXPECTED_ACCEPTED_ROWS: i64 = 289;
-pub const EXPECTED_SELF_CONTAINED: i64 = 256;
+pub const EXPECTED_ACCEPTED_ROWS: i64 = 290;
+pub const EXPECTED_SELF_CONTAINED: i64 = 257;
 pub const EXPECTED_PENDING_REPAIR: i64 = 33;
 
 fn load_status_report(root: &Path) -> Result<Json, String> {

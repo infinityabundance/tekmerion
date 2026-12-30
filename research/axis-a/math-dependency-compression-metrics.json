@@ -4,20 +4,20 @@
     "general_certified_primitives": "The three committed inventories in marginal-cost.json: pub const NAME: &str declarations in src/tools/arith_derive/pass_close_primitives.rs plus lemmas[].id in research/axis-a/kernel-lemmas.json plus lemmas[].name in research/axis-a/conservation-lemmas.json. mul_library lemmas are reported separately and not in this denominator.",
     "obligations_per_primitive": "N_supported_obligations / N_general_certified_primitives.",
     "private_corpus_success": "Committed private dev-corpus construction records with emitter_reproduces == true divided by all committed dev-corpus construction records. The denominator is the 5 private-corpus records only; success outside the sealed/private corpus remains 0 and no broader unfamiliar-population or external-generalisation claim is made.",
-    "routine_specific_proof_text": "Sum of hand_choices.routine_specific_hand_authored_texts in the committed construction records, reported separately for the 17 official accepted records and the 5 dev-corpus records.",
+    "routine_specific_proof_text": "Sum of hand_choices.routine_specific_hand_authored_texts in the committed construction records, reported separately for the 18 official accepted records and the 5 dev-corpus records.",
     "specialised_construction_rules": "Count of templates_total in research/axis-a/template-provenance.json (const + dynamic named emitter templates). templates_with_accepted_rows is reported as a sensitivity denominator.",
     "strictly_admissible_coverage": "answer-self-containment.json self_contained_rows divided by coverage.csv total rows (primary) and by official_accepted rows (secondary). clean-provenance-status included_rows is reported separately.",
     "supported_obligations": "Count of research/axis-a/coverage.csv rows with status == official_accepted."
   },
   "desired_trajectories": {
     "L_math": {
-      "current": "3.567901",
+      "current": "3.580247",
       "direction": "increase",
       "mechanical_projection_at_898_holding_81_rules": "11.086420",
       "note": "Projection is arithmetic only, not a forecast; the denominator must grow sublinearly with accepted obligations."
     },
     "construction_effort_per_obligation": {
-      "current_aggregate_elapsed_s_per_obligation": "367.477768",
+      "current_aggregate_elapsed_s_per_obligation": "366.210603",
       "current_construction_linked_elapsed_s_per_obligation": "199.479000",
       "direction": "decrease"
     },
@@ -26,7 +26,7 @@
       "direction": "increase by certified reusable lemmas/constructions"
     },
     "obligations_per_primitive": {
-      "current": "11.115385",
+      "current": "11.153846",
       "direction": "increase",
       "mechanical_projection_at_898_holding_26_primitives": "34.538462"
     },
@@ -38,43 +38,47 @@
     "routine_specific_proof_text": {
       "current_official_records": 3,
       "direction": "decrease to zero for new constructions",
-      "note": "Only 17 of 289 accepted rows have a committed construction record, so this is not a full-corpus count."
+      "note": "Only 18 of 290 accepted rows have a committed construction record, so this is not a full-corpus count."
     },
     "specialised_mathematical_rules": {
       "current": 81,
       "direction": "sublinear growth relative to accepted obligations"
     },
     "strictly_admissible_coverage": {
-      "current_fraction": "0.285078",
-      "current_percent": "28.507795%",
+      "current_fraction": "0.286192",
+      "current_percent": "28.619154%",
       "direction": "increase toward 898/898 strict self-contained"
     },
-    "target_coverage": "898/898 official_accepted tasks (current 289/898)"
+    "target_coverage": "898/898 official_accepted tasks (current 290/898)"
   },
   "inputs": [
     {
       "path": "research/axis-a/answer-self-containment.json",
-      "sha256": "f1d5522d7f5b5e61e47a7da7c2d4827d8363b8581f43472b49e8776533ffdc20"
+      "sha256": "e1d419d1a3d09af6f2961a410667c764232565626f8b2eb43b2744b629c8dcfd"
     },
     {
       "path": "research/axis-a/clean-provenance-status.json",
-      "sha256": "353d0e1a50856e30a4086e1e43c9e3b33eec85416d3aa677df0c62a5866bf52e"
+      "sha256": "3fc6211f50f12d85829e215717eead57c3e09bb32abdbc74fd2095d91997cd96"
     },
     {
       "path": "research/axis-a/conservation-lemmas.json",
       "sha256": "da409901ba5b0c119247790874ff9d26394128dfed08cb124744727cc440d42b"
     },
     {
+      "path": "research/axis-a/construction-records/arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json",
+      "sha256": "8b43b43e6f303715966569c773fceb9f8a65bd1bb610f23db7a54661cae8a3d3"
+    },
+    {
       "path": "research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json",
-      "sha256": "a2ec47e9ccb46ac809e76fd52978b10d2cbd42cd078312032e76a0873b234753"
+      "sha256": "2a23f6542e91822a19ad97dcca09ba9321d8167c34802242c0a232ef8367f818"
     },
     {
       "path": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-      "sha256": "1b30c3b1630014a23c70c7d7f0d3b2e92ea1124e65746b3e93125b5e92a441ff"
+      "sha256": "2b7ac1565abba68e71a70436f4c106eaac5338019d550a8996eb46990ae9b605"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
-      "sha256": "b8267f38e6635e3a6aba0923042961744a02f2228b987eb0889dd7730a36709a"
+      "sha256": "175a11a5e681805e8693b0212d13cc461c3748ef9260de92af39b766ff886ba1"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
@@ -90,31 +94,31 @@
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json",
-      "sha256": "6a835abcc33a099b871175e72c2f2b71507b8a4063399ae0f59f878385d54108"
+      "sha256": "2bf5799c37ba124634795713a28c4a2e50455eb7326a663e3e0b714f94964af9"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json",
-      "sha256": "b0126f713e0163823897c5fb102bf3efd94f1bf30f76f1eb3689bc77935d5faf"
+      "sha256": "2fc902dd416af4a3d0ef8f278e14946ffbeee8d416a189a50ba666fe0cf76583"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json",
-      "sha256": "a2e242d26d8447f428c2f3f2c2d412c8e778c4ebefd00256135e307a8883fcf1"
+      "sha256": "f8b7040b5dce80f975f57b0074f6258d50253675cec194c730a9a651bd9ebcbe"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json",
-      "sha256": "5980c9f51c547b83f2b8010093133cc8b1651b02a8c5d6d4aef03810e3582913"
+      "sha256": "54f882117470154dcb164132161ac5fd003965e44b944e20881b4331e1518892"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json",
-      "sha256": "51330db5ffb1c2bf5dedd2a36b7fc504171921103ba5645c6f76eed28fb01a9f"
+      "sha256": "f72c876255aaff2f1e83e1764436367323157a6b4dd122bee61dde3ab66867e5"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
-      "sha256": "4e915eea5d8f531d1f5d0d6c3f64bfe465e9302f428b1a3548c8f15d4aacc533"
+      "sha256": "3df23f0a954ab4f7bb414fe43c4c70df998cad5aab876f58478628533e29398f"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-      "sha256": "f3f6db9a151a1c8eac4e611d778ba32c093a0b534d1bc0eedfd8a9d5a44c4c72"
+      "sha256": "47ef36077cde8e63b3bb35bcd40efd5eb3d0cb1b6605203c5f90df7ec75d2f6a"
     },
     {
       "path": "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
@@ -134,11 +138,11 @@
     },
     {
       "path": "research/axis-a/coverage-summary.json",
-      "sha256": "1b3810ea7969ecd7dba4bbbdb6743aad7be0333616f3d64266550bb78c336a9b"
+      "sha256": "8c68ecbab77eae8cc6e888395479b9b7c68a3821f11a793b021ac6e0269bbe4e"
     },
     {
       "path": "research/axis-a/coverage.csv",
-      "sha256": "b4e1a66175bd42841dd4c20420a89a161cd49106e1ea906e1f03ad4f152a1d77"
+      "sha256": "4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee"
     },
     {
       "path": "research/axis-a/kernel-lemmas.json",
@@ -146,15 +150,15 @@
     },
     {
       "path": "research/axis-a/marginal-cost.json",
-      "sha256": "ff40affa3e9881a4d90b01fd34073ecd95447e73181361dc2fdecabc64b0b8e2"
+      "sha256": "9d74aefa5dc9126ff7bde6428ddd71dd1a66148fa7bd39bf79abc62b07c42d24"
     },
     {
       "path": "research/axis-a/template-provenance-rows.json",
-      "sha256": "bb5e83c96ca05887b5189134253ce0fec5d4a70403049a906aaeb8c7e43fed5f"
+      "sha256": "4006f83eb286364e19bade67992fe018e3af28a38365d09d356911498ce1e48a"
     },
     {
       "path": "research/axis-a/template-provenance.json",
-      "sha256": "151f2ccf462f5bf9996083a52cc9873a3b96f1ffaf86f41a704581c33c67b457"
+      "sha256": "30e30e2c15449016c3759ff8628947daa25b618eb375fc8c1729bc57acbdbd2b"
     },
     {
       "path": "research/dev-corpus/cmul-real/construction-records/x86.bignum_cmul_real_x86_p384.P_CMUL_REAL_X86_P384_CORRECT.construction.json",
@@ -182,33 +186,33 @@
     }
   ],
   "limitations": [
-    "Supported obligations are the 289 official_accepted rows; the 898 target is the full benchmark denominator.",
+    "Supported obligations are the 290 official_accepted rows; the 898 target is the full benchmark denominator.",
     "Specialised construction rules are the 81 named templates in template-provenance.json, not every hand-authored line or proof step.",
-    "Routine-specific proof text is inventoried only for the 17 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record.",
+    "Routine-specific proof text is inventoried only for the 18 official accepted construction records and 5 dev-corpus records; the remaining accepted rows have no committed construction record.",
     "General certified primitives use the narrow three-inventory denominator (26); additional kernel mul_library lemmas (30) are reported separately and not counted.",
     "Construction effort aggregates measured sessions across development history and is not per-row attributable; the construction-linked window sample covers only 5 accepted rows.",
     "Private-corpus success is 5/5 over committed dev-corpus construction records only; success outside the sealed/private corpus remains 0 and no independent unfamiliar-population or external-generalisation claim is made.",
-    "Strictly admissible coverage is the committed self-containment status (256/898) and is separate from the 289/898 historical accepted ledger."
+    "Strictly admissible coverage is the committed self-containment status (257/898) and is separate from the 290/898 historical accepted ledger."
   ],
   "metrics": {
-    "L_math": "3.567901",
+    "L_math": "3.580247",
     "L_math_inputs": {
-      "L_math_with_used_rules_denominator": "4.070423",
+      "L_math_with_used_rules_denominator": "4.084507",
       "N_specialised_construction_rules": 81,
       "N_specialised_construction_rules_used": 71,
-      "N_supported_obligations": 289
+      "N_supported_obligations": 290
     },
     "construction_effort_per_obligation": {
       "aggregate": {
         "elapsed_s": {
-          "denominator": 289,
+          "denominator": 290,
           "numerator": "106201.075",
-          "value": "367.477768"
+          "value": "366.210603"
         },
         "kernel_sessions": {
-          "denominator": 289,
+          "denominator": 290,
           "numerator": 2795,
-          "value": "9.671280"
+          "value": "9.637931"
         }
       },
       "construction_linked_sample": {
@@ -230,12 +234,12 @@
       "pass_close_const_str": 14,
       "total_count": 26
     },
-    "obligations_per_primitive": "11.115385",
+    "obligations_per_primitive": "11.153846",
     "private_corpus_success": {
       "den": 5,
       "num": 5,
-      "official_construction_records_den": 17,
-      "official_construction_records_num": 17,
+      "official_construction_records_den": 18,
+      "official_construction_records_num": 18,
       "outside_private_corpus_note": "No success outside the sealed/private corpus is measured or claimed; external unfamiliar-implementation success remains 0.",
       "outside_private_corpus_success": 0,
       "value": "1.000000"
@@ -250,12 +254,12 @@
       "official_records": {
         "hand_choice_count_sum": 3,
         "methods": {
-          "emitter": 15,
+          "emitter": 16,
           "hand-guided": 1,
           "templated": 1
         },
-        "records_total": 17,
-        "records_with_hand_choices": 17,
+        "records_total": 18,
+        "records_with_hand_choices": 18,
         "routine_specific_hand_authored_texts_sum": 3,
         "still_hand_supplied_sum": 0
       }
@@ -269,15 +273,15 @@
     },
     "strictly_admissible_coverage": {
       "clean_provenance_included_rows": 1,
-      "clean_provenance_value_over_accepted": "0.003460",
+      "clean_provenance_value_over_accepted": "0.003448",
       "clean_provenance_value_over_total": "0.001114",
       "coverage_total": 898,
-      "official_accepted": 289,
-      "percent_over_total": "28.507795%",
-      "strict_self_contained_accepted": 256,
+      "official_accepted": 290,
+      "percent_over_total": "28.619154%",
+      "strict_self_contained_accepted": 257,
       "unbound_accepted": 33,
-      "value_over_accepted": "0.885813",
-      "value_over_total": "0.285078"
+      "value_over_accepted": "0.886207",
+      "value_over_total": "0.286192"
     }
   },
   "schema": "tekmerion.math-dependency-compression-metrics/1",

@@ -19,26 +19,27 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | path | ref | commit | role | sha256 |
 |---|---|---|---|---|
 | `research/axis-a/conservation-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `da409901ba5b0c119247790874ff9d26394128dfed08cb124744727cc440d42b` |
-| `research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a2ec47e9ccb46ac809e76fd52978b10d2cbd42cd078312032e76a0873b234753` |
-| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `1b30c3b1630014a23c70c7d7f0d3b2e92ea1124e65746b3e93125b5e92a441ff` |
-| `research/axis-a/construction-records/hand-choices.csv` | HEAD | HEAD (unpinned commit) | hand-choices-ledger,hand-choices-ledger-snapshot | `15b856a27e3f7234394922c1696477874799ddb560b95a7f317480c87a0e0174` |
-| `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `b8267f38e6635e3a6aba0923042961744a02f2228b987eb0889dd7730a36709a` |
+| `research/axis-a/construction-records/arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `8b43b43e6f303715966569c773fceb9f8a65bd1bb610f23db7a54661cae8a3d3` |
+| `research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `2a23f6542e91822a19ad97dcca09ba9321d8167c34802242c0a232ef8367f818` |
+| `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `2b7ac1565abba68e71a70436f4c106eaac5338019d550a8996eb46990ae9b605` |
+| `research/axis-a/construction-records/hand-choices.csv` | HEAD | HEAD (unpinned commit) | hand-choices-ledger,hand-choices-ledger-snapshot | `d40e7de37c9b0fae6d28b9f6f6e31b9bd8f0537d89acc0c435e472d91652c9a4` |
+| `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `175a11a5e681805e8693b0212d13cc461c3748ef9260de92af39b766ff886ba1` |
 | `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `35fa6752b9c28de9ae62bded30bac5746948d0c8b258e6848c0c9f3ee3341fe7` |
 | `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `2e64c6c73ff09ff131aef50d69a403c99edcd6f219dbcd4da97d6edd5a39d4bc` |
 | `research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `b0e30895f363780ed655b0d852ce9652ff331525629703755d41a77901992122` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `6a835abcc33a099b871175e72c2f2b71507b8a4063399ae0f59f878385d54108` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `b0126f713e0163823897c5fb102bf3efd94f1bf30f76f1eb3689bc77935d5faf` |
-| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `a2e242d26d8447f428c2f3f2c2d412c8e778c4ebefd00256135e307a8883fcf1` |
-| `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `5980c9f51c547b83f2b8010093133cc8b1651b02a8c5d6d4aef03810e3582913` |
-| `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `51330db5ffb1c2bf5dedd2a36b7fc504171921103ba5645c6f76eed28fb01a9f` |
-| `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `4e915eea5d8f531d1f5d0d6c3f64bfe465e9302f428b1a3548c8f15d4aacc533` |
-| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `f3f6db9a151a1c8eac4e611d778ba32c093a0b534d1bc0eedfd8a9d5a44c4c72` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `2bf5799c37ba124634795713a28c4a2e50455eb7326a663e3e0b714f94964af9` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `2fc902dd416af4a3d0ef8f278e14946ffbeee8d416a189a50ba666fe0cf76583` |
+| `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `f8b7040b5dce80f975f57b0074f6258d50253675cec194c730a9a651bd9ebcbe` |
+| `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `54f882117470154dcb164132161ac5fd003965e44b944e20881b4331e1518892` |
+| `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `f72c876255aaff2f1e83e1764436367323157a6b4dd122bee61dde3ab66867e5` |
+| `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `3df23f0a954ab4f7bb414fe43c4c70df998cad5aab876f58478628533e29398f` |
+| `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `47ef36077cde8e63b3bb35bcd40efd5eb3d0cb1b6605203c5f90df7ec75d2f6a` |
 | `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `bdc4246329b79eda341d06dc7845b9b815f7bb6343029d1da5bba8eb0d3d5176` |
 | `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `cc88604f98ade045535b42b205bae7b8c6ca1daad3301151080cbc80dbb14ffa` |
 | `research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `5b895736314966e1ac1cbc9316d7561e9e361cb25ea4f5e29eef48bb854e3831` |
 | `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `f2eaeb8949e635137c54c65cf595ce77fdd6ddd59db5830b2bde839654c9e68a` |
-| `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `b4e1a66175bd42841dd4c20420a89a161cd49106e1ea906e1f03ad4f152a1d77` |
-| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `84596aafb52f5b501ad570dbf1800f0af07ef8c99d02d66690fa9d1fa8621ccd` |
+| `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee` |
+| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `c4cf79459f7ecc63d062b2298a71b7d38899d2a78e78cd11ea894dc23876aaf5` |
 | `research/axis-a/kernel-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
 | `research/dev-corpus/shared/mont_telescopes.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/mont_width_lemmas.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `faccadf07330af1ff0ca891a8e16ab2f88b4e53876a145bccad765e65a9e79ff` |
@@ -186,16 +187,16 @@ Derived metric over committed repository files only. It makes no coverage, synth
 
 ## Current snapshot
 
-- Coverage rows: **898**; accepted: **289**; unsupported: **609**; statuses: {"official_accepted": 289, "unsupported": 609}
-- Accepted by arch: {"arm": 130, "x86": 159}
-- Accepted by construction kind: {"generated": 245, "transplanted": 44}
-- Accepted by provenance: {"mixed": 72, "ported": 78, "structural": 139}
-- Accepted by solver: {"solver-assisted": 77, "solver-free": 212}
+- Coverage rows: **898**; accepted: **290**; unsupported: **608**; statuses: {"official_accepted": 290, "unsupported": 608}
+- Accepted by arch: {"arm": 131, "x86": 159}
+- Accepted by construction kind: {"generated": 246, "transplanted": 44}
+- Accepted by provenance: {"mixed": 72, "ported": 78, "structural": 140}
+- Accepted by solver: {"solver-assisted": 78, "solver-free": 212}
 - Construction receipts referenced: **51** (measured footer: **2**, without: **49**)
-- Accepted rows with measured construction receipt: **5**; without: **284**
-- Accepted rows with construction record: **17**; without: **272**
+- Accepted rows with measured construction receipt: **5**; without: **285**
+- Accepted rows with construction record: **18**; without: **272**
 - Measured receipt footers: **63**; skipped marker blocks: **2**; kernel sessions: **2795**; elapsed_s: **106201.075**; max_session_s: **901.026**; nonzero_rc: **513**
-- Current emission rows: **289**; matches: {"no": 140, "yes": 149}; tasks equal accepted set: **true**
+- Current emission rows: **290**; matches: {"no": 140, "yes": 150}; tasks equal accepted set: **true**
 
 ## Release snapshots
 
@@ -211,7 +212,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.5 | a7088dd3ac05bae40f6b8e06f364211a722dab45 | 276 | 2 | {'arm': 128, 'x86': 148} | 26 | 2 | 4 | 5 | 9 |
 | v0.5.6 | 39b19efd575d3767826b97c580d1e91e6c87b813 | 279 | 3 | {'arm': 128, 'x86': 151} | 26 | 2 | 7 | 5 | 9 |
 | v0.5.7 | 59784ba8e7e601164845decd8aeb565e1e8c2d84 | 279 | 0 | {'arm': 128, 'x86': 151} | 26 | 2 | 7 | 3 | 9 |
-| HEAD | HEAD | 289 | 10 | {'arm': 130, 'x86': 159} | 26 | 3 | 17 | 3 | 9 |
+| HEAD | HEAD | 290 | 11 | {'arm': 131, 'x86': 159} | 26 | 3 | 18 | 3 | 9 |
 
 ## Per-window deltas and marginal cost
 
@@ -226,7 +227,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | v0.5.4..v0.5.5 | 2 | 2 | 0 | {'x86': 2} | {'demont': 2} | 0 | 0 | 0 | 12 | 1177 | 61837.547 | 588.500000 | 2 | 26 | 424.961 | 13.000000 |
 | v0.5.5..v0.5.6 | 3 | 3 | 0 | {'x86': 3} | {'deamont': 3} | 0 | 0 | 0 | 6 | 394 | 10140.236 | 131.333333 | 3 | 32 | 572.434 | 10.666667 |
 | v0.5.6..v0.5.7 | 0 | 0 | 0 | {} | {} | 0 | -2 | 0 | 44 | 1151 | 30159.708 | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
-| v0.5.7..HEAD | 10 | 10 | 0 | {'arm': 2, 'x86': 8} | {'cmul': 4, 'montsqr': 2, 'tomont': 4} | 0 | 0 | 0 | 0 | not-recorded | not-recorded | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
+| v0.5.7..HEAD | 11 | 11 | 0 | {'arm': 3, 'x86': 8} | {'cmul': 5, 'montsqr': 2, 'tomont': 4} | 0 | 0 | 0 | 0 | not-recorded | not-recorded | not-recorded | 0 | not-recorded | not-recorded | not-recorded |
 
 `not-recorded` means the window has no measured data; `null` in JSON carries the same meaning with a reason. Zero-session windows with no receipts are not recorded, not zero. Ratios divide by the window `accepted_delta` and are omitted when it is not positive.
 
@@ -241,12 +242,13 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - `v0.5.4..v0.5.5`: added `x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT`, `x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT`; removed none
 - `v0.5.5..v0.5.6`: added `x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT`, `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT`, `x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT`; removed none
 - `v0.5.6..v0.5.7`: added none; removed none
-- `v0.5.7..HEAD`: added `arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`, `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT`, `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT`, `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT`, `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT`, `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT`, `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`, `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT`; removed none
+- `v0.5.7..HEAD`: added `arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT`, `arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT`, `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT`, `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT`, `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT`, `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT`, `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT`, `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT`, `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT`, `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT`; removed none
 
 ## Construction records (current)
 
 | task | method | hand choice count | routine-specific texts | decisions | counted text source lines | exposure class | independently constructed | emitter reproduces |
 |---|---|---|---|---|---|---|---|---|
+| `arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` | emitter | 0 | 0 | 0 | 0 | not-recorded | false | true |
 | `arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT` | emitter | 0 | 0 | 0 | 0 | not-recorded | false | true |
 | `arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` | emitter | 0 | 0 | 0 | 0 | not-recorded | false | true |
 | `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT` | templated | 2 | 2 | 4 | 4106 | development-exposed | false | true |
@@ -265,8 +267,8 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` | emitter | 0 | 0 | 0 | 0 | not-recorded | false | true |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | emitter | 0 | 0 | 0 | 0 | not-recorded | false | true |
 
-- Totals: records **17**, hand choices **3**, routine-specific hand-authored texts **3**, routine-specific decisions **9**, still hand supplied **0**.
-- `hand-choices.csv` reconciliation: **ok** (17 record sha256 checked; ledger rows 17, sum count 3).
+- Totals: records **18**, hand choices **3**, routine-specific hand-authored texts **3**, routine-specific decisions **9**, still hand supplied **0**.
+- `hand-choices.csv` reconciliation: **ok** (18 record sha256 checked; ledger rows 18, sum count 3).
 
 ## Measured receipt footers
 
@@ -349,15 +351,15 @@ Applied footer corrections:
 
 | field | value |
 |---|---|
-| `accepted_rows_total` | 289 |
-| `accepted_rows_with_construction_record` | 17 |
+| `accepted_rows_total` | 290 |
+| `accepted_rows_with_construction_record` | 18 |
 | `accepted_rows_with_measured_construction_receipt` | 5 |
 | `accepted_rows_without_construction_record` | 272 |
-| `accepted_rows_without_measured_construction_receipt` | 284 |
+| `accepted_rows_without_measured_construction_receipt` | 285 |
 | `construction_receipt_paths_referenced` | 51 |
 | `construction_receipt_paths_with_measured_footer` | 2 |
 | `construction_receipt_paths_without_measured_footer` | 49 |
-| `construction_records_missing_exposure_class` | 11 |
+| `construction_records_missing_exposure_class` | 12 |
 | `historical_session_time_note` | tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b). |
 | `new_mathematical_primitives_note` | Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists. |
 | `receipts_with_measured_footer` | 63 |

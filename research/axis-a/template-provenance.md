@@ -19,7 +19,7 @@ claim: `independently_built` is `false` for every template and every row.
 - constants: **77**; dynamic template functions: **4**
 - related lemma/template source groups: **8**
 - unknown-needs-review templates: **0**; pre-lock-unknown templates: **31**
-- row origin resolution: `classified-from-construction-receipt`=171, `matched-template`=111, `unresolved`=7
+- row origin resolution: `classified-from-construction-receipt`=171, `matched-template`=112, `unresolved`=7
 - exposure classes: `consulted-proof-derived`=44, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=3, `pre-lock-unknown`=31
 - legacy exposure classes: `candidate-clean`=3, `development-exposed`=44, `unknown`=34
 - template rows with proof-local helper names: 21
@@ -141,10 +141,10 @@ claim: `independently_built` is `false` for every template and every row.
 | `emit.rs::NEG_CF_REWRITE` | 17 | x86.bignum_add_p384.BIGNUM_ADD_P384_CORRECT, x86.bignum_double_p384.BIGNUM_DOUBLE_P384_CORRECT, x86.bignum_half_p256.BIGNUM_HALF_P256_CORRECT, x86.bignum_half_p384.BIGNUM_HALF_P384_CORRECT … |
 | `emit.rs::PHASE_PREFIX` | 0 | — |
 | `emit.rs::INIT_MARK` | 0 | — |
-| `emit.rs::TEKMERION_ARM_SIMULATION` | 49 | arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT, arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT, arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT, arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT … |
+| `emit.rs::TEKMERION_ARM_SIMULATION` | 50 | arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT, arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT, arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT, arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT … |
 | `emit.rs::MEASURE_PREAMBLE_PORTABLE` | 0 | — |
 | `emit.rs::MEASURE_PREAMBLE_INSTRUMENTED` | 0 | — |
-| `emit.rs::TEKMERION_ARM_TACTIC` | 49 | arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT, arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT, arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT, arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT … |
+| `emit.rs::TEKMERION_ARM_TACTIC` | 50 | arm.bignum_add_p25519.BIGNUM_ADD_P25519_CORRECT, arm.bignum_add_p256.BIGNUM_ADD_P256_CORRECT, arm.bignum_add_p256k1.BIGNUM_ADD_P256K1_CORRECT, arm.bignum_add_p384.BIGNUM_ADD_P384_CORRECT … |
 | `emit.rs::WORD_BYTE_REVERSE_ARM_CLOSE` | 1 | arm.word_bytereverse.WORD_BYTEREVERSE_CORRECT |
 | `emit.rs::WORD_BYTE_REVERSE_X86_CLOSE` | 1 | x86.word_bytereverse.WORD_BYTEREVERSE_CORRECT |
 | `emit.rs::MULADD_FOLD_N_HELPER` | 1 | x86.bignum_muladd10.BIGNUM_MULADD10_CORRECT |

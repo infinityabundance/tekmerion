@@ -7,16 +7,16 @@ claimed independently constructed (`independently_constructed_claim=false`).
 
 ## Counts
 
-- accepted rows: **289**
-- rows with a scanned-template match: **111**
+- accepted rows: **290**
+- rows with a scanned-template match: **112**
 - rows without a scanned-template match: **178**
-- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=111, `unresolved`=7
-- rows by construction-receipt lock relation: `post-lock`=13, `pre-lock`=276
+- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=112, `unresolved`=7
+- rows by construction-receipt lock relation: `post-lock`=14, `pre-lock`=276
 - unmatched rows by origin exposure: `consulted-proof-derived`=24, `pre-lock-unknown`=147, `unknown-needs-review`=7
-- rows by template-origin exposure summary: `consulted-proof-derived`=109, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=7
-- rows by template-origin exposure class: `consulted-proof-derived`=114, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=2, `pre-lock-unknown`=169
-- rows by row construction exposure class: `development-exposed`=121, `unknown`=168
-- rows by self-containment status: `self_contained`=256, `unbound`=33
+- rows by template-origin exposure summary: `consulted-proof-derived`=110, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=7
+- rows by template-origin exposure class: `consulted-proof-derived`=115, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=2, `pre-lock-unknown`=169
+- rows by row construction exposure class: `development-exposed`=122, `unknown`=168
+- rows by self-containment status: `self_contained`=257, `unbound`=33
 
 ## Post-lock rule boundary
 
@@ -43,6 +43,7 @@ claimed independently constructed (`independently_constructed_claim=false`).
 | `arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
 | `arm.bignum_cld.BIGNUM_CLD_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
 | `arm.bignum_clz.BIGNUM_CLZ_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
+| `arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT` | `consulted-proof-derived` | `consulted-proof-derived` | `development-exposed` | `self_contained` | `matched-template` | `emit.rs::TEKMERION_ARM_SIMULATION`, `emit.rs::TEKMERION_ARM_TACTIC` | — | `2026-12-26` | `post-lock` |
 | `arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT` | `consulted-proof-derived` | `consulted-proof-derived` | `development-exposed` | `self_contained` | `matched-template` | `emit.rs::TEKMERION_ARM_SIMULATION`, `emit.rs::TEKMERION_ARM_TACTIC` | — | `2026-12-26` | `post-lock` |
 | `arm.bignum_copy.BIGNUM_COPY_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::copy_tactic` | `c1e02cbf20497f75c99faf9f6a781904878686e5` | `2026-12-04` | `pre-lock` |
 | `arm.bignum_ctd.BIGNUM_CTD_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
