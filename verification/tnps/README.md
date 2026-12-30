@@ -1,14 +1,35 @@
 # TNPS abstract logical core — Lean 4 development (trusted-base gap G4)
 
 A machine-checked formalisation of the mathematics in
-`research/08-TNPS-SEMANTICS.md` §2–§10.  One file, Lean 4.29.1 **core only**
+`research/08-TNPS-SEMANTICS.md` §2–§10.  Lean 4.29.1 **core only**
 (no mathlib, no lake, no network).
 
 ```
-verification/tnps/Tnps.lean     the development (949 lines)
-verification/tnps/compile.log   verbatim compiler output, exit status, #print axioms
-verification/tnps/README.md     this file
+verification/tnps/*.lean         14 modules, 20,496 lines total
+  Tnps.lean                      1,219 lines (abstract logical core)
+  G1.lean, ProdEnc.lean, ProdBridge.lean, Ale01.lean, Ale01b.lean, Ale02.lean,
+  Ale04.lean, Contracts.lean, Replay.lean, EvalRefinement.lean, G2.lean,
+  G2More.lean, Sha256.lean
+verification/tnps/compile.log    historical two-step compiler output, exit status, #print axioms
+verification/tnps/README.md      this file
 ```
+
+**Status correction (2026-12-30, receipt `research/receipts/t11_141_6_formal_soundness_reflection_status.md`).**
+The earlier revision of this README described a single 949-line file and said G2
+and G3 were "not addressed at all". That is no longer true of the tree: the
+dependency-order build of all 14 modules succeeds core-only (26.5 s, peak
+740,072 KiB, no `sorry`/`admit`/`axiom`/`unsafe`/`native_decide` declarations).
+G1 is modelled including the production encoder (`ProdEnc`/`ProdBridge`), G2 has
+parser models with their properties in `G2.lean`/`G2More.lean`/`Sha256.lean`,
+and G3 has the executable string-level model `Ale04.checkStr` with
+`checkStr_sound`. **Neither G2 nor G3 is a proved refinement of the Rust code:**
+no theorem yet connects `src/native/*` to the Lean models, and
+`checker_refinement` still reports 29 obligations, `formal_refinement_status =
+"open"`, `tcb_expanded=false`. Runtime byte agreement on the two committed
+certificate fixtures is `#eval` evidence, not a refinement proof. The next
+pure-Lean milestone is `prodEnc_blast_valid_iff` and a `checkStr` to
+`Tnps.Cert.Checked` translation; the next empirical build command is the
+14-module dependency order recorded in that receipt.
 
 ---
 
@@ -39,10 +60,20 @@ specification itself* are proved:
   Not proved: byte-level identity between `G1.blast` and `src/native/bitblast.rs`
   (clause order, auxiliary numbering, constant handling), and the converse
   `Valid → Unsat` (not needed by Theorem 1, and not true of this encoding).
-* **G2 (parser refinement, §1.7).** Not addressed at all.
-* **G3 (executable refinement).** Not addressed at all. **Nothing in this file
-  says that the Rust checker in `src/` is verified.** The development talks
-  only about the Lean definitions in `Tnps.lean`.
+* **G2 (parser refinement, §1.7) — model-level progress, refinement open.**
+  `G2.lean`, `G2More.lean` and `Sha256.lean` prove parser/rendering properties
+  and a real SHA-256 for the canonical grammars and certificate format. No
+  theorem connects Rust `src/native/{cert,lrat,logic}.rs` parsing to
+  `G2More.parseCert`/`renderCert`; the known Rust/Lean repeated-literal
+  asymmetry is recorded in `research/receipts/xcii651-rust-checker-alignment.md`.
+* **G3 (executable refinement) — model-level progress, refinement open.**
+  `Ale04.checkStr` is a computable string-level checker with
+  `checkStr_sound` and `checkStr_bound`; `EvalRefinement.lean` relates a
+  Rust-shaped evaluator model to `Tnps.eval` under the explicit
+  `RustEvalRefinesModel` assumption. **Nothing in this file says that the Rust
+  checker in `src/` is verified.** The executable obligation harness
+  (`src/tools/checker_refinement.rs`) reports `tcb_expanded=false` and
+  `formal_refinement_status="open"`.
 * The §1.5 canonical rendering and §1.6 digest/blob conditions, §8 id
   uniqueness and Kahn ordering, and the §7 resource caps are not modelled.
 
@@ -68,7 +99,9 @@ $ /home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean Tnps.lean
 exit status: 0
 ```
 
-No warnings. `wc -l Tnps.lean` → `949 Tnps.lean`.
+No warnings. `wc -l Tnps.lean` → `949 Tnps.lean` (historical two-step build; the
+current tree has 14 modules and 20,496 lines, with `Tnps.lean` at 1,219 lines —
+see the status correction above and receipt `t11_141_6_formal_soundness_reflection_status.md`).
 
 ---
 
@@ -281,7 +314,7 @@ custom axiom.
 
 * Compiler: `/home/one/.elan/toolchains/leanprover--lean4---v4.29.1/bin/lean`,
   Lean 4.29.1, core only.
-* `wc -l verification/tnps/Tnps.lean` → `949`.
+* `wc -l verification/tnps/Tnps.lean` → `949` (historical; current tree: 14 modules, 20,496 lines, `Tnps.lean` 1,219 lines).
 * Compile exit status `0`; warnings: none.
 * Hygiene grep: `grep -nE '\bsorry\b|\badmit\b|^\s*axiom |\bunsafe\b' verification/tnps/*.lean`
   returns exactly two hits, both comment text in the file header:

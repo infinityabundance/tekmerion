@@ -46,6 +46,7 @@ The construction-source closure is `eab1e2a658749c3a6f780a0d137a8ce8328f909191ea
 - **No protected-clean population** exists on committed historical evidence; no preregistration was written.
 - **Clean full-suite rerun pending** due host-memory availability; the direct reruns cover every previously failing fixture test.
 - `template_provenance --check` still reports a pre-existing stale `current-emission.csv` emitter-source digest; the census was not hand-edited (sanctioned `emission_census` refresh is the only admissible repair path).
+- **Post-closure documentation correction:** `verification/tnps/README.md` was updated 2026-12-30 to correct the stale single-file 949-line description and the "G2/G3 not addressed at all" statements identified by T11.141.6; the historical receipt `t11_141_6_formal_soundness_reflection_status.md` is preserved unchanged as the record of what was observed.
 
 ## Next priorities (unchanged scope, highest leverage)
 
