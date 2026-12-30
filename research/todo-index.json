@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 87,
+    "active": 93,
     "archive": 1689,
     "blocked": 100,
     "done": 1689,
     "in_progress": 222,
-    "open": 2042,
+    "open": 2048,
     "open_backlog": 1955,
-    "todo": 1720,
-    "total": 3731
+    "todo": 1726,
+    "total": 3737
   },
   "duplicate_ids": [
     "A1",
@@ -15201,6 +15201,84 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Evaluation readiness, retained research and literature/publication discipline.** Preserve the exact fourteen-target population and the previous preparation artifact; after..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) ARM CMUL P256 conditional correction, general mask decomposition and certified bidirectional feedback.** Investigate and independently certify the quotient-error/conditiona..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Preserve certified mathematical progress across unsuccessful construction strategies.** Change the existing strategy interface so an unsuccessful strategy (`cmr_q_try_quoti..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete forward-Montgomery discovery and shared semantic contracts (T11.145.3/.4).** Extend `FWD_WC_SIM_ATOM` diagnostics to the exact missing expression/operand widths/lo..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete countermodels, typed semantics identity propagation and assurance repairs (T11.145.5).** Finish exact countermodel extraction/validation/cut-aware reuse/query dedu..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Final evaluation readiness (T11.145.6).** Compare development-capture and official-evaluator execution phases on permitted controls; preserve the exact fourteen-target popu..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.146.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Retained substantive research, mechanical execution restrictions and literature/publication discipline.** Advance compositional scalar Karatsuba, production autonomous disc..."
     },
     {
       "acceptance_present": false,
