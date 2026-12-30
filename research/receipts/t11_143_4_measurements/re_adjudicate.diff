@@ -1,0 +1,177 @@
+diff --git a/src/tools/re_adjudicate.rs b/src/tools/re_adjudicate.rs
+index ab4b170b..c16bb1be 100644
+--- a/src/tools/re_adjudicate.rs
++++ b/src/tools/re_adjudicate.rs
+@@ -57,8 +57,8 @@ pub(crate) fn hol_dir() -> PathBuf {
+     root_dir().join(".bench/hol-light-stamp3")
+ }
+ 
+-fn s2n_dir() -> PathBuf {
+-    root_dir().join(".bench/s2n-bignum")
++fn s2n_dir_at(root: &Path) -> PathBuf {
++    root.join(".bench/s2n-bignum")
+ }
+ 
+ fn capture_work() -> PathBuf {
+@@ -83,6 +83,103 @@ pub(crate) fn sha256_file(path: &Path) -> String {
+     sha256::hex_file(path).unwrap_or_default()
+ }
+ 
++/// Resolved ISA semantics-model identity for one architecture.
++///
++/// `sha256` and `bytes` are the exact values bound into the evidence key and
++/// the bound observation.  When `live` is true the live locked-tree file was
++/// readable and hashed directly; when false the identity comes from the
++/// sanctioned T11.137.7 hash-only allowlist through the shared locked-tree
++/// derivation (metadata-only lock evidence; no proof-tree content is read or
++/// unlocked).
++#[derive(Debug, Clone)]
++pub struct SemanticsModelIdentity {
++    pub rel: String,
++    pub path: PathBuf,
++    pub sha256: String,
++    pub bytes: i64,
++    pub live: bool,
++    pub derivation: Option<Json>,
++}
++
++fn semantics_rel_for(arch: &str) -> Option<&'static str> {
++    crate::tools::evidence_metrics::SEMANTICS_FILE
++        .iter()
++        .find(|(name, _)| *name == arch)
++        .map(|(_, rel)| *rel)
++}
++
++fn allowlisted_semantics_model(
++    root: &Path,
++    arch: &str,
++    rel: &str,
++) -> Option<SemanticsModelIdentity> {
++    let locked_rel = format!(".bench/s2n-bignum/{rel}");
++    match crate::tools::semantics_model_allowlist::allowance_for_locked_path(
++        root,
++        arch,
++        &locked_rel,
++    ) {
++        Ok(Some(entry)) => Some(SemanticsModelIdentity {
++            rel: rel.to_string(),
++            path: s2n_dir_at(root).join(rel),
++            sha256: entry.sha256,
++            bytes: entry.bytes,
++            live: false,
++            derivation: None,
++        }),
++        Ok(None) | Err(_) => None,
++    }
++}
++
++/// Resolve the ISA semantics-model identity for `arch` under `root`.
++///
++/// A readable live `<root>/.bench/s2n-bignum/<arch>/proofs/base.ml` is hashed
++/// directly, preserving the original behaviour.  Otherwise the locked-tree
++/// mechanism shared with admission is used: the committed T11.137.7 hash-only
++/// allowlist is validated and cross-checked against the recorded accepted
++/// observations under the pinned s2n-bignum commit.  When the proof-tree
++/// directory is absent the same allowlist lookup accepts only an exact
++/// arch/path entry.  Every failure is reported as the historical
++/// `semantics-model-missing:<arch>/proofs/base.ml` refusal.
++pub fn resolve_semantics_model(root: &Path, arch: &str) -> Result<SemanticsModelIdentity, String> {
++    let rel = semantics_rel_for(arch).ok_or_else(|| format!("unsupported-arch:{arch}"))?;
++    let path = s2n_dir_at(root).join(rel);
++    if path.is_file() {
++        let bytes = fs::metadata(&path)
++            .map(|meta| meta.len() as i64)
++            .map_err(|_| format!("semantics-model-missing:{rel}"))?;
++        let sha256 =
++            sha256::hex_file(&path).map_err(|_| format!("semantics-model-missing:{rel}"))?;
++        if sha256.len() != 64 {
++            return Err(format!("semantics-model-missing:{rel}"));
++        }
++        return Ok(SemanticsModelIdentity {
++            rel: rel.to_string(),
++            path,
++            sha256,
++            bytes,
++            live: true,
++            derivation: None,
++        });
++    }
++    let proofs_rel = format!(".bench/s2n-bignum/{arch}/proofs");
++    if fs::metadata(root.join(&proofs_rel)).is_err() {
++        return allowlisted_semantics_model(root, arch, rel)
++            .ok_or_else(|| format!("semantics-model-missing:{rel}"));
++    }
++    match crate::tools::admission_lifecycle::derive_semantics_model(root, arch) {
++        Ok(derived) => Ok(SemanticsModelIdentity {
++            rel: rel.to_string(),
++            path,
++            sha256: derived.sha256,
++            bytes: derived.bytes,
++            live: false,
++            derivation: Some(derived.derivation),
++        }),
++        Err(_) => Err(format!("semantics-model-missing:{rel}")),
++    }
++}
++
+ pub fn has_verdict_line(capture_log: &str) -> bool {
+     capture_log.contains(ADMITTED_LINE) || capture_log.contains(CHECKED_LINE)
+ }
+@@ -3021,22 +3118,12 @@ fn capture_task(task: &str, args: &CaptureArgs<'_>, inputs: &Inputs, out_dir: &P
+             vec![],
+         );
+     }
+-    let semantics_rel = if arch == "arm" {
+-        "arm/proofs/base.ml"
+-    } else {
+-        "x86/proofs/base.ml"
++    let semantics = match resolve_semantics_model(&root_dir(), arch) {
++        Ok(model) => model,
++        Err(reason) => return refuse_payload(task, &obs_dir, &observation_path, &reason, vec![]),
+     };
+-    let semantics_path = s2n_dir().join(semantics_rel);
+-    if !semantics_path.is_file() {
+-        return refuse_payload(
+-            task,
+-            &obs_dir,
+-            &observation_path,
+-            &format!("semantics-model-missing:{semantics_rel}"),
+-            vec![],
+-        );
+-    }
+-    let semantics_sha = sha256_file(&semantics_path);
++    let semantics_path = semantics.path.clone();
++    let semantics_sha = semantics.sha256.clone();
+     let targets_path = root_dir().join("research/sealed/targets.json");
+     let targets_sha = sha256_file(&targets_path);
+     if targets_sha != manifest_target {
+@@ -3211,8 +3298,17 @@ fn capture_task(task: &str, args: &CaptureArgs<'_>, inputs: &Inputs, out_dir: &P
+     let certificate_entry = entry(&answer_path, &certificate_extra).unwrap_or(Json::Null);
+     let artifact_entry =
+         entry(&artifact_path, &[("role", js("compiled-object"))]).unwrap_or(Json::Null);
+-    let semantics_entry =
+-        entry(&semantics_path, &[("role", js("isa-semantics-model"))]).unwrap_or(Json::Null);
++    let semantics_entry = if semantics.live {
++        entry(&semantics_path, &[("role", js("isa-semantics-model"))]).unwrap_or(Json::Null)
++    } else {
++        Json::object([
++            ("path", js(rel(&semantics_path))),
++            ("bytes", Json::Int(semantics.bytes)),
++            ("sha256", js(semantics.sha256.clone())),
++            ("present", Json::Bool(true)),
++            ("role", js("isa-semantics-model")),
++        ])
++    };
+     let manifest_entry =
+         entry(&targets_path, &[("role", js("frozen-target-manifest"))]).unwrap_or(Json::Null);
+     let mut kernel_obj: BTreeMap<String, Json> = BTreeMap::new();
+@@ -3241,6 +3337,9 @@ fn capture_task(task: &str, args: &CaptureArgs<'_>, inputs: &Inputs, out_dir: &P
+         document_map.insert("certificate_supersedes".into(), supersedes.clone());
+     }
+     document_map.insert("semantics".into(), semantics_entry);
++    if let Some(derivation) = &semantics.derivation {
++        document_map.insert("semantics_derivation".into(), derivation.clone());
++    }
+     document_map.insert(
+         "dependencies".into(),
+         Json::object([

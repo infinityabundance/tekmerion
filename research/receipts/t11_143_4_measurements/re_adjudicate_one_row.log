@@ -1,0 +1,21 @@
+cap.sh: preflight memory available_gb=67 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          57          36           1          29          68
+Swap:            125          23         101
+=== arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+  $ /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT --arch arm --statement target/t11_143_4_re_adjudicate/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer target/t11_143_4_re_adjudicate/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/answer.fed --cap 16G --timeout 600 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT
+  bound_observation arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+  refused 1
+    refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: self_containment:strict-status-refused:arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:strict-self-containment-refused:task=arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:classification='pending_repair_unbound':status='unbound':unbound=BIGNUM_FROMBEBYTES_4_CORRECT:purpose=existing-row strict admission of arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+    refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: semantics:bytes-unavailable:'.bench/s2n-bignum/arm/proofs/base.ml'
+    refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: K_proof:unavailable:unavailable-components:semantics=unavailable
+    refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable
+  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: admission-refused:rc=1
+=== summary
+refused  arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT admission-refused:rc=1
+this_run 1
+index processed 1 admitted 0 refused 1
+wrote target/t11_143_4_re_adjudicate/index.json
+cap.sh: group=1188517 rc=1 sampled_group_peak_rss_kb=371772 max_process_vmhwm_kb=206120 elapsed_s=35.276
+rc=1

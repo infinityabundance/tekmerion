@@ -1,0 +1,7 @@
+{
+ "admission": "bound_observation arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT\nrefused 1\n  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: self_containment:strict-status-refused:arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:strict-self-containment-refused:task=arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:classification='pending_repair_unbound':status='unbound':unbound=BIGNUM_FROMBEBYTES_4_CORRECT:purpose=existing-row strict admission of arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT\n  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: semantics:bytes-unavailable:'.bench/s2n-bignum/arm/proofs/base.ml'\n  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: K_proof:unavailable:unavailable-components:semantics=unavailable\n  refuse arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT: K_observation:unavailable:unavailable-inputs:proof_key=unavailable",
+ "observation": "target/t11_143_4_re_adjudicate/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/observation.json",
+ "reason": "admission-refused:rc=1",
+ "status": "refused",
+ "task": "arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT"
+}

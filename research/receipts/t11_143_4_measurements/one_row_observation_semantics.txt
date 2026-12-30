@@ -1,0 +1,28 @@
+ "semantics": {
+  "bytes": 3174,
+  "path": ".bench/s2n-bignum/arm/proofs/base.ml",
+  "present": true,
+  "role": "isa-semantics-model",
+  "sha256": "4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0"
+ },
+ "semantics_derivation": {
+  "agreeing_accepted_observations": 110,
+  "allowlist_classification": "shared_machine_semantics_loader_no_proofs",
+  "allowlist_entry_path": "arm/proofs/base.ml",
+  "allowlist_entry_sha256": "4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0",
+  "allowlist_file_sha256": "f5c26e4476d6e57be979a0d0b1b9cd25f91312a17e5069ba33b2cf38153ffcd9",
+  "allowlist_hash_match_source": ".bench/dropin/arm/proofs/base.ml",
+  "allowlist_path": "research/axis-a/isa-semantics-model-allowlist.json",
+  "allowlist_recorded_observation_sha256": "62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc",
+  "allowlist_recorded_observation_source": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+  "commits_match": true,
+  "consensus_sha256": "e45ec35119bf60a15fcdf3ecb7b69999dccb5cf1b716a3f3936eabca5b67aed9",
+  "method": "recorded-accepted-observations-under-pinned-commit",
+  "no_proof_read": true,
+  "note": "decision 0042 / owner ruling: the locked proof tree was not unlocked or read; the semantics digest is taken from accepted observation files recorded under the pinned s2n-bignum commit, and every agreeing observation carries the same digest",
+  "pinned_commit": "5e0fc782ae6d587c2ae40faf2c2c4d0b637e6240",
+  "pinned_commit_source": ".bench/s2n-bignum/.git/HEAD",
+  "recorded_commit_sources": {
+   "session.rerun_session.s2n_bignum_head": "5e0fc782",
+   "session.s2n_bignum_head": "5e0fc782"
+  },
