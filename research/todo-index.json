@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 75,
+    "active": 81,
     "archive": 1684,
     "blocked": 100,
     "done": 1684,
     "in_progress": 222,
-    "open": 2030,
+    "open": 2036,
     "open_backlog": 1955,
-    "todo": 1708,
-    "total": 3714
+    "todo": 1714,
+    "total": 3720
   },
   "duplicate_ids": [
     "A1",
@@ -14964,6 +14964,84 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Preserve substantive research and literature/publication discipline.** Retain the difficult compositional induction, reflective checking, executable refinement, mathematica..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Eliminate the redundant second LP solve and fix unsuccessful-call timing in all three bridges.** In `tools/bridge_cmul.ml` (~966), `tools/bridge_fwd_mont.ml` (~1161) and `t..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Exact countermodel extraction and bounded context-sensitive reuse.** Recover the Farkas separation witness from the final Phase-I artificial-column reduced costs (`r_i = 1..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Measure speculative-query duplication and connect countermodels to conjecture refinement/DSFB.** Inspect `cmr_q_branch_force` (~4986) and `cmr_q_force_endpoint_pass`; measu..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete self-containment repairs and assurance obligations.** Extend the established T11.137.7 validated semantics-model hash-only allowlist mechanism (used by `admission_..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Prepare the 14-target clean-by-record held-out preregistration and stop for owner authorisation.** Use exactly the 14 clean-by-record targets from T11.142.4 (ARM TOMONT p25..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.143.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Preserve difficult research and literature/publication discipline.** Continue T11.142.2 (compositional scalar Montgomery/Karatsuba), T11.142.3 (production autonomous discov..."
     },
     {
       "acceptance_present": false,
