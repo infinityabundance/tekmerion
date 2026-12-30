@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 79,
+    "active": 84,
     "archive": 1686,
     "blocked": 100,
     "done": 1686,
     "in_progress": 222,
-    "open": 2034,
+    "open": 2039,
     "open_backlog": 1955,
-    "todo": 1712,
-    "total": 3720
+    "todo": 1717,
+    "total": 3725
   },
   "duplicate_ids": [
     "A1",
@@ -15049,6 +15049,71 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Preserve difficult research and literature/publication discipline.** Continue T11.142.2 (compositional scalar Montgomery/Karatsuba), T11.142.3 (production autonomous discov..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.144.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) ARM development baselines on the four permitted candidates and general transfer.** Confirm eligibility through the authoritative guard before content access; establish unch..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.144.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete exact countermodel extraction, validation and cut-aware reuse (T11.143.2/.3).** Implement Phase-I dual witness extraction including row-sign restoration and normal..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.144.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete typed semantics identity propagation and the sixteen repairs.** Carry the sanctioned registered semantics-model identity through every relevant evidence-validation..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.144.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Finalise the fourteen-target held-out experiment and executable readiness (no execution).** Preserve the existing preparation artifact `research/preregistrations/t11_143_5_..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.144.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Continue substantive mathematical research (T11.142.2/.3/.7) and literature/publication discipline.** Do not abandon compositional scalar Karatsuba construction, production..."
     },
     {
       "acceptance_present": false,
