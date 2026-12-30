@@ -1,0 +1,24 @@
+BOUNDARY MEMBERSHIP CHECKS (metadata lists only; exact full-id match; nothing opened/probed)
+columns: task marker active_reserve spent_set archived_v1_v6 pop1_3 construction_exposure disclosed spend_union heldout_reemission current_emission xcii578 observation construction_record
+arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT - 1 0 1 0 0 0 0 0 0 0 0 0
+arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT sm2 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT sm2 0 0 0 0 0 0 0 0 0 0 0 0
+arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT 25519 0 0 0 0 0 0 0 0 0 0 0 0
+arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT sm2 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT 25519 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT 25519 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT p256k1 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT - 1 0 1 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT - 1 0 1 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT sm2 0 0 0 0 0 0 0 0 0 0 0 0
+x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT sm2 0 0 0 0 0 0 0 0 0 0 0 0
+totals: marker_present=14 marker_absent=3 active_reserve=3 spent=0 archived_v1_v6=3 pop1_3=0 construction_exposure=0 disclosed=0 spend_union=0 heldout_reemission=0 current_emission=0 xcii578=0 observation=0 construction_record=0
+guard_refusal_evidence: T11.138 baseline/frozen rows for all 17 carry rc=1, bytes=0, message refused: held-out marker or refused: reserve task sealed; T11.139 transfer_attempts out files for 7 x86 CMUL ids carry 0.027-0.028s, sampled_group_peak_rss_kb=0 and guard refusal message; 17 unique guard-refused ids (overlap 7).
+non_guard_records: xcii749 lines 209-227 plan-only sealed_spend_gate on x86.bignum_cmul_p384 passed target object path and public query copy, rc=1 deferred-op/family-derivation failure, not guard refusal, not kernel execution, object content read not established; t11_139 Stage-A section 8 lists 7 x86 CMUL object paths as transfer targets (metadata only, no read recorded); xcii749 arm plan-only test was arm.bignum_tomont_p384, not arm.bignum_tomont_p521.
+proof_consultations.jsonl lines=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+t11_138_279 kernel-checked 13 unsupported emitted rows: none of the 17 ids; note x86.bignum_tomont_p521 is a different target from arm.bignum_tomont_p521.

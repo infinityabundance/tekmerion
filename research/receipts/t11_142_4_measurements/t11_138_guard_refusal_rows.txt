@@ -1,0 +1,36 @@
+T11.138 baseline_898.tsv exact rows (guard refusal messages, rc=1, bytes=0 for all 17):
+42:arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT	arm	unsupported	refused	1	0	-	refused: held-out marker "25519" in task "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT"
+44:arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT	arm	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT"
+47:arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT	arm	unsupported	refused	1	0	-	refused: held-out marker "sm2" in task "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT"
+447:arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT	arm	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT"
+449:arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT	arm	unsupported	refused	1	0	-	refused: reserve task "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+450:arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT	arm	unsupported	refused	1	0	-	refused: held-out marker "sm2" in task "arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT"
+493:x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "25519" in task "x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT"
+494:x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "25519" in task "x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT"
+497:x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT"
+498:x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT"
+499:x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT	x86	unsupported	refused	1	0	-	refused: reserve task "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+501:x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT	x86	unsupported	refused	1	0	-	refused: reserve task "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+503:x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT"
+504:x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT"
+875:x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT"
+876:x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "p256k1" in task "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT"
+880:x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT	x86	unsupported	refused	1	0	-	refused: held-out marker "sm2" in task "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT"
+T11.138 results_frozen_898.tsv exact rows:
+42:arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: held-out marker "25519" in task "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT"
+44:arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT"
+47:arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: held-out marker "sm2" in task "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT"
+447:arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT"
+449:arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: reserve task "arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+450:arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT	arm	unsupported	-	refused	1	0	-	-	refused: held-out marker "sm2" in task "arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT"
+493:x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "25519" in task "x86.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT"
+494:x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "25519" in task "x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT"
+497:x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT"
+498:x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT"
+499:x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: reserve task "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+501:x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: reserve task "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+503:x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT"
+504:x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT"
+875:x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT"
+876:x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "p256k1" in task "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT"
+880:x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT	x86	unsupported	-	refused	1	0	-	-	refused: held-out marker "sm2" in task "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT"

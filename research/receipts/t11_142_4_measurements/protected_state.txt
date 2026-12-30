@@ -1,0 +1,26 @@
+PROTECTED STATE (metadata only; nothing opened/probed/emitted/captured/executed/spent)
+cmd: sha256sum research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json
+8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3  research/axis-a/sealed-reserve.json
+c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431  research/axis-a/sealed-reserve-spent.json
+cmd: wc -c research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json
+ 7158 research/axis-a/sealed-reserve.json
+11538 research/axis-a/sealed-reserve-spent.json
+18696 total
+cmd: jq '{size,n:(.tasks|length)}' research/axis-a/sealed-reserve.json
+{
+  "size": 31,
+  "n": 31
+}
+cmd: jq '{n:(.spent|length)}' research/axis-a/sealed-reserve-spent.json
+{
+  "n": 9
+}
+cmd: jq -r '.tasks | sort | .[]' research/axis-a/sealed-reserve.json | sha256sum
+1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197  -
+cmd: wc -l research/axis-a/proof-consultations.jsonl && sha256sum research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl
+active_reserve_members_among_17=3
+spent_set_members_among_17=0
+no reserved or spent target was opened, decoded, emitted, captured, executed or spent by T11.142.4
+no preregistration was written by T11.142.4

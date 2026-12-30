@@ -1,0 +1,104 @@
+HISTORICAL EVIDENCE EXTRACTS (committed metadata/receipts only; no protected target content opened)
+
+[policy markers]
+src/tools/guard.rs:43: pub const DEFAULT_HELD_OUT: &[&str] = &["25519", "secp256k1", "p256k1", "sm2"];
+
+[T11.141.4 classification definitions (policy basis)]
+research/receipts/t11_141_4_protected_population_audit.md:28-33:
+  protected-clean: positive evidence of continuous protection and no disqualifying prior exposure; mutually exclusive clean finding; none exists here
+  guard-refused: access was rejected before target contents were read; orthogonal access-control fact, not exposure; may coexist with an unknown/exposed history and is not clean
+  development-exposed: committed evidence that target contents informed construction development (constructor, parser, recogniser, invariant, route plan or emitted-answer iteration)
+  proof-exposed: upstream proof or equivalent proof information was consulted
+  previously-evaluated: target was actually executed in a prior evaluation (official evaluator or kernel capture)
+  unknown: committed historical evidence is insufficient; not clean; absence of an exposure record is not proof of non-exposure
+research/receipts/t11_141_4_protected_population_audit.md:35:
+  A target is development-exposed only where a committed receipt records that its contents were used to change construction code/design or that an emitted answer was iterated for that target; a mere generic census row or one-off refusal is not by itself construction-development evidence.
+research/receipts/t11_141_4_protected_population_audit.md:115:
+  The 82 held-out guard refusals in xcii578 and the 7 T11.139 transfer refusals (2 active-reserve ids plus 5 held-out-marker ids) are outside these pools and are guard refusals before content access, not exposure.
+research/receipts/t11_141_4_protected_population_audit.md:131:
+  Ordinary non-held-out rows were never protected by the guard... There is no positive evidence of continuous protection for any of them...
+research/receipts/t11_141_4_protected_population_audit.md:133:
+  Guard coverage is API-level, not filesystem-level... not arbitrary objdump, grep, cat or build-tool reads of .S/.o files...
+research/receipts/t11_141_4_protected_population_audit.md:135:
+  Before XCII.684 (2026-12-16) there was no default filesystem proof lock and no mandatory exposure log... proof-consultations.jsonl is empty, but that records only post-lock guarded unlocks...
+
+[T11.141.4 T11.118.20 protocol note]
+research/receipts/t11_141_4_protected_population_audit.md:146:
+  T11.118.20 independently generated witness-family alternative ... 36 tasks ... kernel_success=0 (plan-only acceptance, no HOL kernel verdict) ... alternative clean-by-construction population only after independent assessment and explicit owner authorisation/preregistration.
+
+[active-reserve target query-contract derivation (records protected query read)]
+research/receipts/xcii678-reserve-classification.md:15-18:
+  Input files opened by research/experiments/xcii678/classify_reserve.py: research/axis-a/sealed-reserve.json; research/axis-a/coverage.csv; .bench/problems.json - the public task statement (query field) only.
+research/receipts/xcii678-reserve-classification.md:22-24:
+  No .bench/s2n-bignum/**/proofs/*.ml, no .ml file, no validation_proof_path, and no .bench/s2n-bignum path was opened or read in Phase 1.
+research/receipts/xcii718-reserve-witness-v4.md:74-86:
+  1.2 Target contract derivation (public query only) ... derives research/axis-a/reserve-target-contracts-v4.json from research/axis-a/sealed-reserve.json, research/experiments/xcii678/reserve-classification.json, .bench/problems.json query field only (public statement text; the script installs an audit hook refusing /proofs/, .ml, and .bench/s2n-bignum), research/axis-a/public-modulus-definitions.json.
+research/receipts/xcii718-reserve-witness-v4.md:109-121:
+  Concrete target expectations: arm.bignum_tomont_p521 ... limb_count=9 ... modulus p_521 ... power_of_two_shift; Both cmul targets x86.bignum_cmul_p384, x86.bignum_cmul_p521 ... guard_shape=a_lt_p ... reduction_requirement=full_modular_reduction.
+
+[private synthetic witness / generic constructor development for the active-reserve targets]
+research/receipts/xcii715-tomont-private-witness.md:6:
+  No benchmark proof file was read or listed (research/axis-a/proof-consultations.jsonl remains 0 lines)
+research/receipts/xcii715-tomont-private-witness.md:141:
+  No reserve target was spent, no benchmark proof was consulted
+research/receipts/xcii716-cmul-private-witness.md:235-236:
+  x86 witnesses cover the two x86 reserve ids x86.bignum_cmul_p384 and x86.bignum_cmul_p521 by shape and arch (widths 6 and 9 respectively).
+research/receipts/xcii716-cmul-private-witness.md:458:
+  No benchmark proof file was read or listed; proof-consultations.jsonl remains 0 lines
+research/receipts/xcii719-tomont-real-witnesses.md:11:
+  No benchmark proof file was read or listed
+research/receipts/xcii719-tomont-real-witnesses.md:1-8/42-50:
+  rebuilt private tomont development corpus that performs the reserve targets' real forward-Montgomery arithmetic ... target-like modulus/witness classes ... generic decoded constructor ... src/tools/emit.rs now parses ... tools/bridge_fwd_mont.ml ... route refuses ...
+research/receipts/xcii720-cmul-real-witnesses.md:11:
+  No benchmark proof file was read or listed
+research/receipts/xcii719-tomont-real-witnesses.md:274 / xcii720-cmul-real-witnesses.md:259-261:
+  previously_v3_eligible arm.bignum_tomont_p521... v4_eligible=true; x86.bignum_cmul_p384... v4_eligible=true; x86.bignum_cmul_p521... v4_eligible=true
+research/receipts/xcii751-spent-void-eligibility-exclusion.md:215-216:
+  No proof file, proof tree, .bench/s2n-bignum/*/proofs, .bench/ml_files or .bench/toplevel-thms/*.ml was accessed or hashed; proof-consultations.jsonl remains 0 lines.
+research/receipts/xcii751-spent-void-eligibility-exclusion.md:107:
+  selected_task_ids arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT (selection mode; no spend)
+
+[non-guard plan-gate attempt on x86.bignum_cmul_p384 object/query]
+research/receipts/xcii749-spend-rehearsal-plan-gate.md:209-227:
+  Running it on the public x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT query through the same driver currently returns rc=1 because the frozen emitter defers the missing cmul task token and cannot derive an x86 family from the object; the gate refuses and therefore aborts any spend (target stays active):
+  --task x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT --arch x86 --op cmul --object .bench/s2n-bignum/x86/p384/bignum_cmul_p384.o --query .bench/t1111184/cmul_public_query.txt
+  ROUTE_REASON reason=deferred-op task=x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT
+  stderr: cannot derive an x86 family from object /repo/.bench/s2n-bignum/x86/p384/bignum_cmul_p384.o (op="")
+  PLAN_GATE REFUSED task=x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT arch=x86 op=cmul reason=jail-rc=1
+
+[T11.139 Stage-A transfer-target path listing (metadata only)]
+research/receipts/t11_139_p384_p521_quotient_envelope.md:823-833:
+  Transfer targets (existing development objects): .bench/objfiles/x86/p384/bignum_cmul_p384.o, .bench/objfiles/x86/p521/bignum_cmul_p521.o ... .bench/objfiles/x86/secp256k1/bignum_cmul_p256k1.o, ..._alt.o, ...sm2.o, ...sm2_alt.o, ...curve25519/bignum_cmul_p25519_alt.o
+research/receipts/t11_139_p384_p521_quotient_envelope.md:895:
+  No frozen-oracle replay and no protected query/outcome evidence was read or modified; no network was used.
+
+[T11.139 transfer attempts are guard refusals before content read]
+research/receipts/t11_139_quotient_envelope_implementation.md:336-347:
+  The Stage-A transfer object list was attempted through the same release emitter. Emission refused before any capture could start:
+  x86.bignum_cmul_p384: refused: reserve task ... sealed ... refused in develop mode
+  x86.bignum_cmul_p521: refused: reserve task ... sealed ... refused in develop mode
+  x86.bignum_cmul_p256k1: refused: held-out marker "p256k1" ...
+  x86.bignum_cmul_p256k1_alt: refused: held-out marker "p256k1" ...
+  x86.bignum_cmul_sm2: refused: held-out marker "sm2" ...
+  x86.bignum_cmul_sm2_alt: refused: held-out marker "sm2" ...
+  x86.bignum_cmul_p25519_alt: refused: held-out marker "25519" ...
+  x86.bignum_cmul: unrecognised postcondition equality shape
+research/receipts/t11_139_quotient_envelope_implementation.md:350:
+  No ledger, reserve or coverage file was changed, and no protected query or proof was opened.
+
+[T11.138 279 kernel checks did not include any of the 17 exact ids]
+research/receipts/t11_138_279_regression_kernel_and_13_unsupported.md:242-255:
+  13 unsupported emitted rows: arm.bignum_mod_p384; arm.bignum_montsqr_p256_alt; arm.bignum_montsqr_p384_alt; x86.bignum_cmul_p256; x86.bignum_cmul_p256_alt; x86.bignum_cmul_p384_alt; x86.bignum_cmul_p521_alt; x86.bignum_montsqr_p256_alt; x86.bignum_montsqr_p384_alt; x86.bignum_tomont_p256; x86.bignum_tomont_p256_alt; x86.bignum_tomont_p384_alt; x86.bignum_tomont_p521. None matches the 17 targets (in particular x86.bignum_tomont_p521 is not arm.bignum_tomont_p521).
+
+[T11.139/T11.140 alt-target development is outside the 17]
+research/receipts/t11_140_candidate_and_population_audit.md:38:
+  The Stage-A transfer attempts ... for x86.bignum_cmul_p384, x86.bignum_cmul_p521, x86.bignum_cmul_p25519_alt, x86.bignum_cmul_p256k1, x86.bignum_cmul_p256k1_alt, x86.bignum_cmul_sm2 and x86.bignum_cmul_sm2_alt were emitter refusals (sealed reserve or held-out marker), not closures.
+
+[T11.118.20 alternative route (current committed file hashes)]
+research/receipts/t11_118_20_cross_family_transfer.md:19/292:
+  Kernel verdict: none (measured kernel_success = 0). No HOL Light build was launched; production routing is exercised plan-only.
+research/receipts/t11_118_20_measurements/digests.txt:
+  ad6312a496cda265647a6c0ec55414441e5f35247a903c0c7658864fc0379849  research/receipts/t11_118_20_preregistration.json
+  a4af9dc9d95d8e8110635cd2ad81b0e6f6779be44fcdafe13a3dba891820b740  research/receipts/t11_118_20_measurements/measurement.json
+  69a7be189a12a0ed54ed91042b9ea45c780d3e3bd5544fd12e0edfb2e25dd4bc  tests/fixtures/t11_118_20/manifest.json
+  NOTE: current working-tree file sha256 of the preregistration and measurement differ (see source_sha256.txt); this audit records both rather than overwriting anything.

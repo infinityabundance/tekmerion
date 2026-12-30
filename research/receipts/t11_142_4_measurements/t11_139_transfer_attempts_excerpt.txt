@@ -1,0 +1,36 @@
+T11.139 section 6 transfer attempts (exact out files; guard refusals before content read):
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_p384.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: reserve task "x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_p521.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: reserve task "x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT" is sealed in research/axis-a/sealed-reserve.json; refused in develop mode
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_p256k1.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT"
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_p256k1_alt.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: held-out marker "p256k1" in task "x86.bignum_cmul_p256k1_alt.BIGNUM_CMUL_P256K1_ALT_CORRECT"
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_sm2.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT"
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_sm2_alt.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=47 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: held-out marker "sm2" in task "x86.bignum_cmul_sm2_alt.BIGNUM_CMUL_SM2_ALT_CORRECT"
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.028
+=== research/receipts/t11_139_quotient_envelope_implementation_measurements/transfer_attempts/emit_bignum_cmul_p25519_alt.out
+python_free_launch: discovered_candidates=291 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=46 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+refused: held-out marker "25519" in task "x86.bignum_cmul_p25519_alt.BIGNUM_CMUL_P25519_ALT_CORRECT"
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027

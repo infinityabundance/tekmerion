@@ -1,0 +1,36 @@
+T11.142.4 classification counts (exact 17 held-out-modulus CMUL/TOMONT targets; metadata-only)
+targets_requested=17 exact_matched=17 missing=0 substituted=0
+split_family ARM_TOMONT: total=3 clean_by_record=2 development_exposed=1 guard_refused=3 proof_exposed=0 previously_evaluated=0 active_reserve=1 spent=0
+split_family x86_TOMONT: total=3 clean_by_record=3 development_exposed=0 guard_refused=3 proof_exposed=0 previously_evaluated=0 active_reserve=0 spent=0
+split_family ARM_CMUL: total=3 clean_by_record=3 development_exposed=0 guard_refused=3 proof_exposed=0 previously_evaluated=0 active_reserve=0 spent=0
+split_family x86_CMUL: total=8 clean_by_record=6 development_exposed=2 guard_refused=8 proof_exposed=0 previously_evaluated=0 active_reserve=2 spent=0
+class_totals: clean_by_record=14 guard_refused=17 development_exposed=3 proof_exposed=0 previously_evaluated=0 unknown=0
+record_based_unknown_count=0 (every target has a positive record-based class; historical_isolation_proven=0 for all 17; if proof of continuous isolation is required, all 17 remain unresolved/unknown, honest shortfall=17)
+combinations:
+  clean_by_record + guard_refused = 14
+  development_exposed + guard_refused + public_query_consulted = 2 (arm.bignum_tomont_p521; x86.bignum_cmul_p521)
+  development_exposed + guard_refused + public_query_consulted + non_guard_plan_gate_attempt = 1 (x86.bignum_cmul_p384)
+default_held_out_marker_present=14 default_held_out_marker_absent=3
+active_reserve_members=3 (arm.bignum_tomont_p521, x86.bignum_cmul_p384, x86.bignum_cmul_p521)
+spent_set_members=0
+archived_reserve_v1_to_v6_members=3 (same three)
+populations_1_3_members=0
+construction_exposure_ledger_members=0
+disclosed_allowlist_members=0
+spend_union_members=0
+heldout_reemission_members=0
+current_emission_members=0
+xcii578_census_members=0
+observation_members=0
+construction_record_members=0
+t11_138_baseline_or_frozen_guard_refusals=17
+t11_139_transfer_attempt_guard_refusals=7 (5 held-out-marker + 2 active-reserve)
+non_guard_plan_gate_attempts_recording_target_object_or_query=1 (xcii749, x86.bignum_cmul_p384; rc=1 failure, not guard refusal, not kernel execution)
+public_query_consulted_in_committed_receipts=3 (xcii678/xcii718 target-contract derivation from .bench/problems.json query field)
+object_or_source_content_read_established=0
+kernel_capture_attempt_failed=0
+previously_evaluated_via_official_evaluator_or_kernel_capture=0
+proof_consultations_lines=0
+honest_shortfall_clean_by_record=3 (3 development-exposed under broad protected-query-content definition; 0 protected-clean by continuous isolation)
+no_target_opened_decoded_emitted_captured_executed_or_probed=yes
+no_preregistration_written=yes
