@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 89,
-    "archive": 1687,
+    "active": 87,
+    "archive": 1689,
     "blocked": 100,
-    "done": 1687,
+    "done": 1689,
     "in_progress": 222,
-    "open": 2044,
+    "open": 2042,
     "open_backlog": 1955,
-    "todo": 1722,
+    "todo": 1720,
     "total": 3731
   },
   "duplicate_ids": [
@@ -15119,30 +15119,36 @@
       "title": "(P0) Continue substantive mathematical research (T11.142.2/.3/.7) and literature/publication discipline.** Do not abandon compositional scalar Karatsuba construction, production..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.145",
       "id": "T11.145.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_official_eval/arm__bignum_cmul_p521__BIGNUM_CMUL_P521_CORRECT.json",
+        "research/receipts/t11_139_official_eval/evidence/arm__bignum_cmul_p521__BIGNUM_CMUL_P521_CORRECT/"
+      ],
       "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Complete sanctioned admission of `arm.bignum_cmul_p521`.** Complete independently bound expected-statement derivation, artifact binding, fresh sealed `CheckedVerdict`, isol..."
+      "source": "research/todo-archive/T11.145.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Complete sanctioned admission of `arm.bignum_cmul_p521`.** **Done (2026-12-30; decision-0043 receipt `research/receipts/t11_139_official_eval/arm__bignum_cmul_p521__BIGNUM_..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.145",
       "id": "T11.145.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_official_eval/arm__bignum_cmul_p384__BIGNUM_CMUL_P384_CORRECT.json",
+        "research/receipts/t11_145_2_compositional_word_normalisation.md"
+      ],
       "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Certified compositional word normalisation and ARM CMUL closure.** Extend the existing shared semantic lifting/normalisation machinery (not a new solver): certified constan..."
+      "source": "research/todo-archive/T11.145.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Certified compositional word normalisation and ARM CMUL closure.** **Done (2026-12-30; receipt `t11_145_2_compositional_word_normalisation.md`):** `tools/bridge_cmul.ml` SH..."
     },
     {
       "acceptance_present": true,
