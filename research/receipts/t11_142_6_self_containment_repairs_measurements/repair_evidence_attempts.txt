@@ -1,0 +1,48 @@
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_bigendian_4_BIGNUM_BIGENDIAN_4_CORRECT.json --task arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_bigendian_4_BIGNUM_TOBEBYTES_4_CORRECT.json --task arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_bigendian_6_BIGNUM_BIGENDIAN_6_CORRECT.json --task arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_bigendian_6_BIGNUM_TOBEBYTES_6_CORRECT.json --task arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_littleendian_4_BIGNUM_LITTLEENDIAN_4_CORRECT.json --task arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_littleendian_4_BIGNUM_TOLEBYTES_4_CORRECT.json --task arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_littleendian_6_BIGNUM_LITTLEENDIAN_6_CORRECT.json --task arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/arm_bignum_littleendian_6_BIGNUM_TOLEBYTES_6_CORRECT.json --task arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=arm.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_bigendian_4_BIGNUM_BIGENDIAN_4_CORRECT.json --task x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_bigendian_4.BIGNUM_BIGENDIAN_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_bigendian_4_BIGNUM_TOBEBYTES_4_CORRECT.json --task x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_bigendian_4.BIGNUM_TOBEBYTES_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_bigendian_6_BIGNUM_BIGENDIAN_6_CORRECT.json --task x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_bigendian_6.BIGNUM_BIGENDIAN_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_bigendian_6_BIGNUM_TOBEBYTES_6_CORRECT.json --task x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_bigendian_6.BIGNUM_TOBEBYTES_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_littleendian_4_BIGNUM_LITTLEENDIAN_4_CORRECT.json --task x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_littleendian_4.BIGNUM_LITTLEENDIAN_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_littleendian_4_BIGNUM_TOLEBYTES_4_CORRECT.json --task x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_littleendian_6_BIGNUM_LITTLEENDIAN_6_CORRECT.json --task x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2
+$ target/debug/self_containment_repair --root . --evidence target/t11_142_6_evidence/x86_bignum_littleendian_6_BIGNUM_TOLEBYTES_6_CORRECT.json --task x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT
+self_containment_repair: REFUSED: raw-repair-refused:incomplete-evidence:task=x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT:missing=evaluator_verdict,evaluator_receipt,admission_channel,admission_receipt
+rc=2

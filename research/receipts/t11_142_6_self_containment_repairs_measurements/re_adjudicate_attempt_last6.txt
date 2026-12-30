@@ -1,0 +1,16 @@
+$ tools/cap.sh --timeout 600 16G -- target/debug/re_adjudicate --tasks x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT --out-dir target/t11_142_6_re_adjudicate_last6 --current-artifact --cap 16G --timeout 300
+cap.sh: preflight memory available_gb=97 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          27          73           0          25          97
+Swap:            125          22         102
+=== x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT
+  $ /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT --arch x86 --statement target/t11_142_6_re_adjudicate_last6/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer target/t11_142_6_re_adjudicate_last6/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT/answer.fed --cap 16G --timeout 300 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_littleendian_6__BIGNUM_TOLEBYTES_6_CORRECT
+  refuse x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT: semantics-model-missing:x86/proofs/base.ml
+=== summary
+refused  x86.bignum_littleendian_6.BIGNUM_TOLEBYTES_6_CORRECT semantics-model-missing:x86/proofs/base.ml
+this_run 1
+index processed 1 admitted 0 refused 1
+wrote target/t11_142_6_re_adjudicate_last6/index.json
+cap.sh: group=242522 rc=1 sampled_group_peak_rss_kb=474180 max_process_vmhwm_kb=306568 elapsed_s=111.639
+rc=1

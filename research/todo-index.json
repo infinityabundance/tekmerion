@@ -14930,7 +14930,9 @@
       "id": "T11.142.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_142_6_self_containment_repairs.md"
+      ],
       "section": "T11.142 \u2014 Mentorship 2026-12-30 (explanation-producing premise selection, compositional Montgomery/Karatsuba, corrected 17-target audit, admissions, repairs, mechanised Lean)",
       "source": "TODO.md",
       "status": "todo",

@@ -1,0 +1,3 @@
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_142_6_self_containment_repairs_measurements/

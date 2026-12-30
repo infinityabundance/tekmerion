@@ -1,0 +1,20 @@
+$ tools/cap.sh --timeout 600 16G -- target/debug/re_adjudicate --tasks x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT --out-dir target/t11_142_6_re_adjudicate_missing --current-artifact --cap 16G --timeout 300
+cap.sh: preflight memory available_gb=98 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+=== free -g ===
+total        used        free      shared  buff/cache   available
+Mem:             125          26          74           0          26          98
+Swap:            125          22         102
+=== x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT
+  $ /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT --arch x86 --statement target/t11_142_6_re_adjudicate_missing/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer target/t11_142_6_re_adjudicate_missing/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT/answer.fed --cap 16G --timeout 300 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_littleendian_4__BIGNUM_TOLEBYTES_4_CORRECT
+  refuse x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT: semantics-model-missing:x86/proofs/base.ml
+=== x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT
+  $ /mnt/1tb_kingston/Tekmerion/tools/sealed_capture.sh --task x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT --arch x86 --statement target/t11_142_6_re_adjudicate_missing/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/statement.txt --library-dir /mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen --answer target/t11_142_6_re_adjudicate_missing/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT/answer.fed --cap 16G --timeout 300 --workdir /mnt/1tb_kingston/Tekmerion/.bench/x364/capture/x86__bignum_littleendian_6__BIGNUM_LITTLEENDIAN_6_CORRECT
+  refuse x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT: semantics-model-missing:x86/proofs/base.ml
+=== summary
+refused  x86.bignum_littleendian_4.BIGNUM_TOLEBYTES_4_CORRECT semantics-model-missing:x86/proofs/base.ml
+refused  x86.bignum_littleendian_6.BIGNUM_LITTLEENDIAN_6_CORRECT semantics-model-missing:x86/proofs/base.ml
+this_run 2
+index processed 2 admitted 0 refused 2
+wrote target/t11_142_6_re_adjudicate_missing/index.json
+cap.sh: group=209317 rc=1 sampled_group_peak_rss_kb=527500 max_process_vmhwm_kb=308068 elapsed_s=229.098
+rc=1

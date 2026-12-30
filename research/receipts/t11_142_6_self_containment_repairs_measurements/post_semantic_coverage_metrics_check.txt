@@ -1,0 +1,3 @@
+$ target/debug/semantic_coverage_metrics --root . --check
+semantic_coverage_metrics: OK accepted=288 strict_self_contained=255
+rc=0

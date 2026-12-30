@@ -1,0 +1,3 @@
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+rc=0

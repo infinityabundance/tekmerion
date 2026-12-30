@@ -1,0 +1,3 @@
+$ target/debug/self_containment_status --root .
+self_containment_status: official_accepted=288 self_contained_accepted=255 pending_repair_unbound=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 strict_headline='255 self-contained accepted + 33 pending repair'
+rc=0

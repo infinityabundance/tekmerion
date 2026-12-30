@@ -1,0 +1,20 @@
+$ sha256sum research/axis-a/lifecycle-perf-receipt.json
+60e232d09b1878fce2954eec5314df8bd4801e9bf337ab6318697a73e065f12a  research/axis-a/lifecycle-perf-receipt.json
+
+$ jq .provenance.lifecycle_perf_receipt.sha256 research/axis-a/mathematical-memory-ledger.json
+602141b2d3a981740ca7eeeddab3f733ff898dd4b516681168d8de7477b4e7a0
+
+$ git --no-pager log --oneline -2 -- research/axis-a/lifecycle-perf-receipt.json
+fd149258 T11.142: archive finished items and refresh derived documentation
+c1797921 T11.142: add tomont_p384 ledger row and reconcile evidence ripple
+
+$ git --no-pager show --stat --oneline HEAD -- research/axis-a/lifecycle-perf-receipt.json
+fd149258 T11.142: archive finished items and refresh derived documentation
+ research/axis-a/lifecycle-perf-receipt.json | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+$ git --no-optional-locks status --porcelain research/axis-a/lifecycle-perf-receipt.json research/axis-a/mathematical-memory-ledger.json
+
+$ target/debug/memory_ledger adjudicate --ledger research/axis-a/mathematical-memory-ledger.json
+memory_ledger: adjudicate=FAIL ledger mismatch stored_sha256=1dd099ce52973629f17a08600e7d27a12132cd193ce10fa78478329385c8515c recomputed_sha256=9090ae1bd64a27724985fc3c33027d8195f7b06118f28fe0b8ffc0a75e0c8f20
+rc=1

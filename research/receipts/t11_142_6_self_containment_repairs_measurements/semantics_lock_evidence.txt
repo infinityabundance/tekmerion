@@ -1,0 +1,64 @@
+$ stat -c "%a %n" .bench/s2n-bignum/arm/proofs .bench/s2n-bignum/x86/proofs .bench/s2n-bignum/arm/proofs/base.ml .bench/s2n-bignum/x86/proofs/base.ml
+0 .bench/s2n-bignum/arm/proofs
+0 .bench/s2n-bignum/x86/proofs
+stat: cannot statx '.bench/s2n-bignum/arm/proofs/base.ml': Permission denied
+stat: cannot statx '.bench/s2n-bignum/x86/proofs/base.ml': Permission denied
+rc=1
+
+$ test -r .bench/s2n-bignum/arm/proofs/base.ml; echo rc=$?
+rc=1
+
+$ sed -n "3024,3039p" src/tools/re_adjudicate.rs
+    let semantics_rel = if arch == "arm" {
+        "arm/proofs/base.ml"
+    } else {
+        "x86/proofs/base.ml"
+    };
+    let semantics_path = s2n_dir().join(semantics_rel);
+    if !semantics_path.is_file() {
+        return refuse_payload(
+            task,
+            &obs_dir,
+            &observation_path,
+            &format!("semantics-model-missing:{semantics_rel}"),
+            vec![],
+        );
+    }
+    let semantics_sha = sha256_file(&semantics_path);
+
+$ grep -rn "semantics_model_allowlist\|locked_allowance\|allowance_for_locked_path" src/tools/*.rs
+src/tools/admission_lifecycle.rs:401:    let allowlist = match crate::tools::semantics_model_allowlist::load_optional(root) {
+src/tools/admission_lifecycle.rs:406:                crate::tools::semantics_model_allowlist::REL
+src/tools/admission_lifecycle.rs:411:    let allowlist_path = root.join(crate::tools::semantics_model_allowlist::REL);
+src/tools/admission_lifecycle.rs:447:        ("allowlist_path", Json::Str(crate::tools::semantics_model_allowlist::REL.into())),
+src/tools/admit_candidates.rs:1397:        match crate::tools::semantics_model_allowlist::locked_allowance(root, arch) {
+src/tools/mod.rs:294:pub mod semantics_model_allowlist;
+
+$ cat research/axis-a/isa-semantics-model-allowlist.json
+{
+  "schema": "tekmerion.isa-semantics-model-allowlist/v1",
+  "task": "T11.137.7",
+  "description": "Hash-only allowlist for locked s2n-bignum base.ml shared machine-semantics loaders. Entries record the digest and byte length of the readable digest-matching copies and the recorded accepted-observation source/digest; no raw proof or loader content is stored.",
+  "entries": [
+    {
+      "arch": "arm",
+      "path": "arm/proofs/base.ml",
+      "sha256": "4e08e32c6aa3afe27c89a500a9ef5b0d4e357d5d44ad525c9a82abaebaa0a5d0",
+      "bytes": 3174,
+      "classification": "shared_machine_semantics_loader_no_proofs",
+      "hash_match_source": ".bench/dropin/arm/proofs/base.ml",
+      "recorded_observation_source": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+      "recorded_observation_sha256": "62b760090a38f9c7f0771df9024873248faf451b2d2b15cc8ef71e6cc7921cdc"
+    },
+    {
+      "arch": "x86",
+      "path": "x86/proofs/base.ml",
+      "sha256": "0883b22b2e92e4a72e03eb8203a2e4e78616e41e91df9b38d2938e324a1e9527",
+      "bytes": 2515,
+      "classification": "shared_machine_semantics_loader_no_proofs",
+      "hash_match_source": ".bench/dropin/x86/proofs/base.ml",
+      "recorded_observation_source": "research/axis-a/observations/x86__bignum_add__BIGNUM_ADD_CORRECT/observation.json",
+      "recorded_observation_sha256": "52f91be65b4b2d06b6c1b6000669279839cc7b9d1f7e6e5f71f16a5469e8dafb"
+    }
+  ]
+}
