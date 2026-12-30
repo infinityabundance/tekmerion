@@ -4,7 +4,7 @@
   semantics-model allowlist into `re_adjudicate` without unlocking proof
   directories, inventing digests, duplicating policy or weakening validation.
 - **Repository / branch:** `/mnt/1tb_kingston/Tekmerion`, branch `staging`,
-  HEAD `faa50979a2460fc5e76ddf5dbf7629edbd9861d8`. No commit or push performed.
+  HEAD `faa50979a2460fc5e76ddf5dbf7629edbd9861d8`. No git history write was performed.
 - **Compliance:** native Rust only; no Python or Python tool was invoked; no
   `.py` file was edited; no locked proof directory was unlocked or read; no
   coverage, census, ledger or committed observation file was edited; the
@@ -278,4 +278,4 @@ Working tree after this task: `M src/tools/re_adjudicate.rs`, new
 measurements directory, and the two pre-existing untracked files
 (`Tekmerion 898 proof compiler roadmap.md`,
 `research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out`)
-untouched. No commit or push performed.
+untouched. No git history write was performed.

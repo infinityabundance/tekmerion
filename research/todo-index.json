@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 81,
-    "archive": 1684,
+    "active": 79,
+    "archive": 1686,
     "blocked": 100,
-    "done": 1684,
+    "done": 1686,
     "in_progress": 222,
-    "open": 2036,
+    "open": 2034,
     "open_backlog": 1955,
-    "todo": 1714,
+    "todo": 1712,
     "total": 3720
   },
   "duplicate_ids": [
@@ -14966,17 +14966,20 @@
       "title": "(P0) Preserve substantive research and literature/publication discipline.** Retain the difficult compositional induction, reflective checking, executable refinement, mathematica..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.143",
       "id": "T11.143.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_143_1_redundant_solve_removal.md",
+        "research/receipts/t11_143_1_measurements/"
+      ],
       "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Eliminate the redundant second LP solve and fix unsuccessful-call timing in all three bridges.** In `tools/bridge_cmul.ml` (~966), `tools/bridge_fwd_mont.ml` (~1161) and `t..."
+      "source": "research/todo-archive/T11.143.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Eliminate the redundant second LP solve and fix unsuccessful-call timing in all three bridges.** Refuse immediately when the cut list is empty after an infeasible rational..."
     },
     {
       "acceptance_present": true,
@@ -15010,7 +15013,9 @@
       "id": "T11.143.4",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_143_4_re_adjudicate_semantics_allowlist.md"
+      ],
       "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
       "source": "TODO.md",
       "status": "todo",
@@ -15018,17 +15023,19 @@
       "title": "(P0) Complete self-containment repairs and assurance obligations.** Extend the established T11.137.7 validated semantics-model hash-only allowlist mechanism (used by `admission_..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.143",
       "id": "T11.143.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_143_5_preregistration_preparation.md"
+      ],
       "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Prepare the 14-target clean-by-record held-out preregistration and stop for owner authorisation.** Use exactly the 14 clean-by-record targets from T11.142.4 (ARM TOMONT p25..."
+      "source": "research/todo-archive/T11.143.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Prepare the 14-target clean-by-record held-out preregistration and stop for owner authorisation.** Use exactly the 14 clean-by-record targets from T11.142.4; exclude the th..."
     },
     {
       "acceptance_present": true,
