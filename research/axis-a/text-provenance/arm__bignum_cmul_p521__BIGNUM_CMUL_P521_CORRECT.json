@@ -1,0 +1,72 @@
+{
+ "access_evidence": {
+  "construction_provenance": {
+   "receipt_path": "research/receipts/t11_139_admission_lifecycle.md",
+   "receipt_sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6",
+   "value": "generated:research/receipts/t11_139_admission_lifecycle.md"
+  },
+  "evidence_files": [
+   {
+    "kind": "decision-0042",
+    "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+    "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+   },
+   {
+    "kind": "proof-consultation-log",
+    "path": "research/axis-a/proof-consultations.jsonl",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+   },
+   {
+    "kind": "sealed-capture-manifest",
+    "path": "research/axis-a/observations/arm__bignum_cmul_p521__BIGNUM_CMUL_P521_CORRECT/run/manifest.txt",
+    "sha256": "daed7ef087640541a682f6ab48ffb50747bea7959f835adb2e413d9babba8b90"
+   },
+   {
+    "kind": "construction-receipt",
+    "path": "research/receipts/t11_139_admission_lifecycle.md",
+    "sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6"
+   },
+   {
+    "kind": "decision-0002",
+    "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+    "sha256": "430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7"
+   }
+  ],
+  "proof_consultation_log": {
+   "entry_for_task": false,
+   "line_count": 0,
+   "path": "research/axis-a/proof-consultations.jsonl",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sealed_capture_manifest": {
+   "path": "research/axis-a/observations/arm__bignum_cmul_p521__BIGNUM_CMUL_P521_CORRECT/run/manifest.txt",
+   "reachable": "no",
+   "read": "no",
+   "sha256": "daed7ef087640541a682f6ab48ffb50747bea7959f835adb2e413d9babba8b90",
+   "task": "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+   "upstream_proof": "/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/proofs/bignum_cmul_p521.ml reachable=no read=no"
+  },
+  "tree_lock": {
+   "base_ml_metadata": "refused-permission-denied",
+   "basis": "filesystem metadata only; no proof-tree content was read",
+   "dir_listing": "refused-permission-denied",
+   "locked": true,
+   "mode": "000",
+   "path": ".bench/s2n-bignum/arm/proofs",
+   "readable": false
+  }
+ },
+ "arch": "arm",
+ "decision": {
+  "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+  "proof_tree_lock_decision": "research/decisions/0002-constructor-development-without-human-proofs.md",
+  "reference": "decision 0042",
+  "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+ },
+ "measurement": "not_measured",
+ "measurement_note": "the human proof tree is locked and was never accessed; no token-LCS overlap value exists to measure and the value is recorded as null, not as a number",
+ "overlap": null,
+ "schema": "tekmerion.text-provenance-evidence/v1",
+ "status": "locked_not_consulted",
+ "task": "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
+}

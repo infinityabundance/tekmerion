@@ -46,13 +46,13 @@
     }
   },
   "coverage": {
-    "accepted_fraction_percent": 32.071269,
+    "accepted_fraction_percent": 32.182628,
     "by_arch": {
       "arm": {
-        "accepted": 129,
+        "accepted": 130,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 334
+        "unsupported": 333
       },
       "x86": {
         "accepted": 159,
@@ -63,11 +63,11 @@
     },
     "clean_provenance": {
       "count": 1,
-      "excluded_post_lock_rows": 11,
+      "excluded_post_lock_rows": 12,
       "goal_metric": true,
       "headline": "1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)",
       "independently_constructed_claim": false,
-      "post_lock_rows_exact_boundary": 12,
+      "post_lock_rows_exact_boundary": 13,
       "rule_id": null,
       "separate_from_official_coverage": true,
       "separate_from_strict_self_containment": true,
@@ -76,30 +76,30 @@
       ]
     },
     "construction": {
-      "generated": 244,
+      "generated": 245,
       "transplanted": 44
     },
     "corpus": "s2n-bignum-bench v1.1 functional_correctness",
-    "official_accepted": 288,
+    "official_accepted": 289,
     "official_failure": 0,
     "proof_consultation_log_lines": 0,
     "provenance": {
       "mixed": 72,
       "ported": 78,
-      "structural": 138
+      "structural": 139
     },
     "strict_admission": {
       "distinct_unbound_identifiers": 12,
-      "headline": "255 self-contained accepted + 33 pending repair",
+      "headline": "256 self-contained accepted + 33 pending repair",
       "pending_repair_unbound": 33,
-      "self_contained_accepted": 255,
-      "strict_admission_eligible_rows": 255,
+      "self_contained_accepted": 256,
+      "strict_admission_eligible_rows": 256,
       "strict_admission_ineligible_rows": 33,
       "unbound_identifier_occurrences": 37
     },
     "superseded": 0,
     "total": 898,
-    "unsupported": 610
+    "unsupported": 609
   },
   "failed_construction": {
     "abandoned_vs_legitimate_last": {
@@ -913,7 +913,7 @@
     },
     {
       "id": "unsupported_coverage_rows",
-      "remaining": 610,
+      "remaining": 609,
       "source": [
         "research/axis-a/coverage-summary.json"
       ],
@@ -923,7 +923,7 @@
     {
       "id": "strict_admission_pending_repair",
       "pending_repair_unbound": 33,
-      "self_contained_accepted": 255,
+      "self_contained_accepted": 256,
       "source": [
         "research/axis-a/self-containment-admission-status.json"
       ],
@@ -934,14 +934,14 @@
   "scope": "Read-only deterministic derivation from committed reports and measurement receipts; no coverage, reserve, admission, kernel, soundness or memory-gate verdict is changed; no generated axis-a file or historical receipt is modified.",
   "sources": [
     {
-      "bytes": 42949,
+      "bytes": 45436,
       "path": "research/axis-a/clean-provenance-status.json",
-      "sha256": "0c784faa24ea778da89fa18a1d33d46ca34b295da970d84778d1f9b6d216532d"
+      "sha256": "dd19d752db5b886502f611ecb049e4269a6735e1e1ef440c2b045a4bde8b7001"
     },
     {
       "bytes": 4198,
       "path": "research/axis-a/coverage-summary.json",
-      "sha256": "19a8d65b67509fecf6084bdd805f1946467ef5f2edfd60a1326458fcc3178560"
+      "sha256": "1b3810ea7969ecd7dba4bbbdb6743aad7be0333616f3d64266550bb78c336a9b"
     },
     {
       "bytes": 0,
@@ -949,9 +949,9 @@
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     {
-      "bytes": 170827,
+      "bytes": 171401,
       "path": "research/axis-a/self-containment-admission-status.json",
-      "sha256": "b279685469078777793cfc99de310bc67f676e263c47f0e82a4ce42a2683c3ee"
+      "sha256": "7660027f4cd0623bb108e7dbbb696ffa9138c15d865bb330c355324c8b96e7cb"
     },
     {
       "bytes": 18806,
@@ -1025,7 +1025,7 @@
     }
   ],
   "strict_admissions": {
-    "accepted_fraction_percent": 32.071269,
+    "accepted_fraction_percent": 32.182628,
     "clean_provenance_self_contained_accepted": 1,
     "independently_constructed_claim": false,
     "next_actions": [
@@ -1048,7 +1048,7 @@
         ]
       },
       {
-        "action": "Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 288-row historical ledger.",
+        "action": "Repair the pending strict self-containment gaps through a sanctioned repair path without editing the 289-row historical ledger.",
         "admission_effect": "Can increase strict self-contained admission within the existing accepted count; no coverage cell is mutated.",
         "id": "N3",
         "tracks": [
@@ -1057,7 +1057,7 @@
       },
       {
         "action": "Grow the separate post-lock clean-provenance self-contained headline via clean constructions; keep it separate from historical acceptance and make no independent-construction claim.",
-        "admission_effect": "Strengthens provenance assurance for future rows; never substituted for the 288/898 historical headline.",
+        "admission_effect": "Strengthens provenance assurance for future rows; never substituted for the 289/898 historical headline.",
         "id": "N4",
         "tracks": [
           "coverage.clean_provenance"
@@ -1080,12 +1080,12 @@
       "Memory efficiency is not a substitute for a kernel-checked verdict and never weakens sealed noninterference.",
       "Generated coverage/admission ledgers and historical receipts are not edited by optimisation work."
     ],
-    "official_accepted": 288,
+    "official_accepted": 289,
     "pending_repair_unbound": 33,
     "proof_consultation_log_lines": 0,
-    "strict_self_contained_accepted": 255,
+    "strict_self_contained_accepted": 256,
     "target_total": 898,
-    "unsupported": 610
+    "unsupported": 609
   },
   "task": "T11.126.8",
   "transactions": {

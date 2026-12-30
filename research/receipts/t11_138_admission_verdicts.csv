@@ -1,2 +1,2 @@
 Problem,Verdict
-x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT,OK
+arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,OK

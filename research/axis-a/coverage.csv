@@ -43,7 +43,7 @@
 "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT","arm","cmul","p256","unsupported","","",""
 "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT","arm","cmul","p256k1","unsupported","","",""
 "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT","arm","cmul","p384","unsupported","","",""
-"arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT","arm","cmul","p521","unsupported","","",""
+"arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT","arm","cmul","p521","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
 "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT","arm","cmul","sm2","unsupported","","",""
 "arm.bignum_coprime.BIGNUM_COPRIME_CORRECT","arm","coprime","","unsupported","","",""
 "arm.bignum_copy.BIGNUM_COPY_CORRECT","arm","copy","","official_accepted","solver-free","structural","generated:research/receipts/xcii43-copy-compare.md"

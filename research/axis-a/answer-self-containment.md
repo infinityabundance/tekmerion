@@ -6,10 +6,10 @@ public queries. No proof file or `.bench` file is read.
 
 - schema: `tekmerion.answer-self-containment.v1`
 - allowlist: `tools/answer_self_containment_allowlist.json` (`567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2`)
-- coverage: `research/axis-a/coverage.csv` (`fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609`)
-- accepted rows: **288**
-- scanned rows: **288**
-- self-contained rows: **255**
+- coverage: `research/axis-a/coverage.csv` (`b4e1a66175bd42841dd4c20420a89a161cd49106e1ea906e1f03ad4f152a1d77`)
+- accepted rows: **289**
+- scanned rows: **289**
+- self-contained rows: **256**
 - unbound rows: **33**
 - distinct unbound identifiers: **12**
 - unbound identifier occurrences: **37**
@@ -51,6 +51,7 @@ public queries. No proof file or `.bench` file is read.
 | `arm.bignum_bitsize.BIGNUM_BITSIZE_CORRECT` | self_contained | — | `749770f5ff4ca1bd399d3eb7080ca6329d1c1c25a1af0b4a64336c8a80743183` |
 | `arm.bignum_cld.BIGNUM_CLD_CORRECT` | self_contained | — | `424f195ddd97f9b3649da55cfccdd31c1f8e9781e7343e6abf04ea8665496929` |
 | `arm.bignum_clz.BIGNUM_CLZ_CORRECT` | self_contained | — | `4d9a3ae64e45e9b8149dcbd5b6257249703ead098d77ee4b0452649c3e01b2e8` |
+| `arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT` | self_contained | — | `7237c2da8652211f0a9215ddb8d2be77b6103cf210747756f25361967d3fe22e` |
 | `arm.bignum_copy.BIGNUM_COPY_CORRECT` | self_contained | — | `4fae000a82f748b1a76a6ec9814eca948c78510b3318f53121896d69732ce075` |
 | `arm.bignum_ctd.BIGNUM_CTD_CORRECT` | self_contained | — | `db4cf7625e4caaf2c9610f4e849c7af85a9ba10b7e86a180a7a65075ea3ea2af` |
 | `arm.bignum_ctz.BIGNUM_CTZ_CORRECT` | self_contained | — | `ba2e3c78bfec09bbd476ce5021126631bb6e646d3c27d83df5bfe53bd8584a9d` |
