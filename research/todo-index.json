@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 79,
-    "archive": 1672,
+    "active": 70,
+    "archive": 1681,
     "blocked": 100,
-    "done": 1672,
+    "done": 1681,
     "in_progress": 222,
-    "open": 2034,
+    "open": 2025,
     "open_backlog": 1955,
-    "todo": 1712,
+    "todo": 1703,
     "total": 3706
   },
   "duplicate_ids": [
@@ -14701,120 +14701,151 @@
       "title": "(P0) Literature, documentation and publication discipline.** Deeply research the relevant literature (signed/Karatsuba multiplication and GNU MP Toom-Cook precedence; verifiable..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_1_simplex_zero_skipping.md",
+        "research/receipts/t11_141_1_simplex_zero_skipping_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Mathematically equivalent zero-skipping simplex acceleration in all three exact bridges.** In `cmr_cert_lp_feasible` (`tools/bridge_cmul.ml` ~492), `fwd_cert_lp_feasible` (..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Mathematically equivalent zero-skipping simplex acceleration in all three exact bridges.** Implement nonzero pivot-row column selection once per pivot and reuse it for ever..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_2_retime_refreeze.md",
+        "research/receipts/t11_141_2_official_eval_timeout.md",
+        "research/receipts/t11_141_2_official_eval_timeout_measurements/",
+        "research/receipts/t11_141_2_retime_refreeze_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Re-time CMUL/Montgomery constructions and seek P521 admission under the unchanged 150 s evaluator budget.** Using the T11.141.1 engine, re-time all four CMUL constructions..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Re-time CMUL/Montgomery constructions and seek P521 admission under the unchanged 150 s evaluator budget.** Re-time all four CMUL constructions and permitted Montgomery con..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_3_scalar_karatsuba_production.md",
+        "research/receipts/t11_141_3_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Production scalar Karatsuba construction via certified product-reconstruction recovery.** Resolve the production obstruction in `classify_mont_karatsuba`/`src/tools/shape.r..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Production scalar Karatsuba construction via certified product-reconstruction recovery.** Replace the implementation-specific vector gate in `classify_mont_karatsuba` with..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_4_protected_population_audit.md",
+        "research/receipts/t11_141_4_protected_population_audit_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Protected population audit and exposure classification for the proposed 18 held-out tomont/cmul targets.** Reassess the proposed targets using metadata and historical acces..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Protected population audit and exposure classification for the proposed 18 held-out tomont/cmul targets.** Reassess metadata/historical access evidence only; never open or..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/decisions/0058-post-spend-admission-transition.md",
+        "research/receipts/t11_141_5_spent_policy_and_tomont_admission.md",
+        "research/receipts/t11_141_5_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Fix spent-reserve admission policy and investigate sanctioned admission of successful tomont_p384 proofs.** Correct the `admit_candidates::policy_guard` parsing defect (`sr..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Fix spent-reserve admission policy and investigate sanctioned admission of successful tomont_p384 proofs.** Correct `admit_candidates::policy_guard` spent-manifest parsing..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.6",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_6_formal_soundness_reflection_status.md",
+        "research/receipts/t11_141_6_formal_soundness_reflection_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Continue formal executable soundness and reflective certificate checking obligations.** Advance the formal G2/G3 refinement and reflective certificate checking obligations..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Continue formal executable soundness and reflective certificate checking obligations.** Advance G2/G3 refinement and reflective certificate checking; prove or clearly isola..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.7",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_7_autonomous_discovery_status.md",
+        "research/receipts/t11_141_7_autonomous_discovery_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Advance closed-loop autonomous mathematical discovery and the unassessed-candidate assessment.** Continue the closed-loop discovery/DSFB obligations (T11.127.4/.6/.15, T11...."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Advance closed-loop autonomous mathematical discovery and the unassessed-candidate assessment.** Continue closed-loop discovery/DSFB obligations; connect relationship disco..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.8",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_8_self_containment_repair_census.md",
+        "research/receipts/t11_141_8_self_containment_repair_measurements/"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Advance the 33 pending self-containment repairs through sanctioned procedures.** Work the remaining pending-repair/unbound rows without weakening provenance, admission or f..."
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Advance the 33 pending self-containment repairs through sanctioned procedures.** Work pending-repair/unbound rows without weakening provenance/admission/fail-closed self-co..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.141",
       "id": "T11.141.9",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_141_9_final_validation.md",
+        "research/receipts/t11_141_closure.md",
+        "research/decisions/0059-t11-141-cycle-status.md"
+      ],
       "section": "T11.141 \u2014 Mentorship 2026-12-29 (simplex zero-skipping, P521 budget, scalar Karatsuba routing, exposure audit, spent-target admission)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
+      "source": "research/todo-archive/T11.141.md",
+      "status": "done",
+      "status_char": "x",
       "title": "(P0) Literature, documentation and publication discipline.** Research and cite relevant literature (exact simplex/incremental LP, Bareiss fraction-free elimination, Gleixner\u2013Ste..."
     },
     {

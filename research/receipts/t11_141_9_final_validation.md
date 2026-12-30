@@ -2,7 +2,7 @@
 
 - **Date (Coordinated Universal Time, UTC):** 2026-12-30
 - **Repository:** `/mnt/1tb_kingston/Tekmerion`
-- **Branch / HEAD:** `staging`, `ee49e2c539f594947aca83883bfa7d1f83f81351` plus the pre-existing uncommitted T11.141.3/.4/.5/.6/.7/.8 working tree. Two pre-existing untracked files were left untouched: `Tekmerion 898 proof compiler roadmap.md` and `research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out`.
+- **Branch / HEAD:** `staging`, `ee49e2c539f594947aca83883bfa7d1f83f81351` plus the T11.141.3/.4/.5/.6/.7/.8 working tree (published as `7721a849398b6a3abcd4d7b422af1e928ac53571` after this validation; §6 records the post-refresh reruns). Two pre-existing untracked files were left untouched: `Tekmerion 898 proof compiler roadmap.md` and `research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out`.
 - **Task:** validate the combined tree; run one full offline no-fail-fast Rust test suite sequentially under the mandatory cap; fix only stale expected values or fixtures caused by the intentional T11.141.3/.5 changes; run the light checks; record actual outputs. The subagent made no git write; the orchestrator handles commits and pushes.
 - **Write set:** this receipt, `research/receipts/t11_141_9_final_validation_measurements/**`, scratch under the git-ignored `.bench/t11_141_9/**`, and stale fixture expectations: `tests/fixtures/t11_131_2a/failure_store_verify.txt`, `tests/fixtures/t11_131_6a/arm_registry_coverage/expected.json`, `tests/fixtures/t11_131_7h/xcii708_report.json`, their refresh snapshots under `tests/fixtures/t11_136_7_refresh_sources/`, `research/fixture-refresh-manifest.json` (reason text only), and the deterministic regenerated `research/experiments/xcii708/report.json` / `report.md`. No `src/**`, `tools/**`, TODO/README/CHANGELOG, coverage/admission/sealed/protected file was edited.
 - **Measurements:** `research/receipts/t11_141_9_final_validation_measurements/`. Every file is below 8,388,608 bytes (largest is `full_suite_run2_before_fixture_fixes.out`, 635,154 bytes; the measurement directory total is about 1.8 M).
@@ -117,3 +117,30 @@ All eight remaining test failures in the final run have one of two root causes i
 1. Decide whether to sanitise the stale evidence produced by the T11.141.3 `emit.rs` edit: refresh the five `research/axis-a/construction-records/*.construction.json` digests through the sanctioned `template_provenance --refresh-evidence` path, refresh `research/axis-a/self-containment-pending-repair.{json,md}` through the native `pending_repair_ledger --write`, and update the frozen preregistration digest if the freeze policy permits (or record a decision that the preregistration stays pinned).
 2. Once those evidence files are refreshed and host memory recovers (the editor currently holds ~96 GB RSS), rerun the full suite at the 16G default if available is ≥48 GiB, or at the largest 3×-compliant cap; re-check `tests/fixtures/t11_131_2b/generation_ed.csv` under the manifest protocol if the construction records become valid again.
 3. Commit the working tree (including the eight stale-fixture updates listed in §2, all under the 8 MiB blob rule).
+
+## 6. Post-refresh verification actually performed (orchestrator, 2026-12-30 UTC)
+
+After §1–§4 were recorded, the orchestrator performed the sanctioned evidence refreshes and re-ran the previously failing test executables directly (the already-built `full_suite` binaries, avoiding any recompile under the collapsed host memory).
+
+Sanctioned native refreshes:
+
+- `target/debug/template_provenance --root . --refresh-evidence src/tools/emit.rs` then `--write`: refreshed the five stale construction records (`x86.bignum_deamont_p256_alt`, `x86.bignum_deamont_p384`, `x86.bignum_deamont_p384_alt`, `x86.bignum_demont_p384`, `x86.bignum_demont_p384_alt`) to current `src/tools/emit.rs` SHA-256 `78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba`; `research/axis-a/construction-records/hand-choices.csv` updated.
+- `target/debug/pending_repair_ledger --root . --write` and `target/debug/self_containment_repair --root . --write`: regenerated `research/axis-a/self-containment-pending-repair*.{json,md}` (33 pending, 12 unbound, 287/898).
+- `target/debug/cross_family_transfer --write-prereg research/receipts/t11_118_20_preregistration.json --fixture-manifest tests/fixtures/t11_118_20/manifest.json` and `--check-prereg`: OK.
+- `evidence_dimensions --historical-audit` CSV copied into `tests/fixtures/t11_131_2b/generation_ed.csv` and `tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv`; current `self-containment-pending-repair.{json,md}` copied into `tests/fixtures/t11_131_7d/pending_repair/expected_report.{json,md}`; `fixture_refresh --apply` and `--check` OK (entries=12).
+- `t11_128 doctrine-laws --write-baseline research/doctrine-laws-todo-baseline.json` set item_count=79.
+
+Direct reruns of the full-suite executables (each wrapped in `tools/cap.sh --timeout … 1G`, the largest 3×-compliant cap at 5 GiB available; all sequential):
+
+| Test executable | Result | Cap line |
+|---|---|---|
+| `evidence_lifecycle-f065eeb2cbac0652` | **26 passed, 0 failed** | `cap.sh: group=2420979 rc=0 sampled_group_peak_rss_kb=30652 max_process_vmhwm_kb=20320 elapsed_s=1.068` |
+| `t11_131_2b_evidence_dimensions-9778fbf65d875883` | **12 passed, 0 failed** | `cap.sh: group=2421167 rc=0 sampled_group_peak_rss_kb=18092 max_process_vmhwm_kb=10472 elapsed_s=2.103` |
+| `t11_131_8g_python_test_batch-d862b6211cd5d049` | **133 passed, 0 failed** | `cap.sh: group=2421784 rc=0 sampled_group_peak_rss_kb=356952 max_process_vmhwm_kb=370640 elapsed_s=138.689` |
+| `t11_118_20_cross_family_transfer-57ad3b3be8c98a3c` | **5 passed, 0 failed** | `cap.sh: group=2430627 rc=0 sampled_group_peak_rss_kb=7592 max_process_vmhwm_kb=4080 elapsed_s=0.381` |
+| `t11_131_7d_cache_prediction_snapshot_report_tools-4cf57224a409dd64` | **10 passed, 0 failed** | `cap.sh: group=2430770 rc=0 sampled_group_peak_rss_kb=23108 max_process_vmhwm_kb=17160 elapsed_s=1.949` |
+| `t11_131_8f_python_test_batch-44152703765d2ed0` | **234 passed, 2 failed** (the two are the host-memory preflight tests `mem_policy::cap_reserve_cgroup_only_runs_without_rlimit_as` and `sealed_clean_tomont::cold_tomont_build_only_plan_and_poisoned_plugin_refusal`, both of which passed in the 12G baseline) | `cap.sh: group=2433488 rc=101 sampled_group_peak_rss_kb=304272 max_process_vmhwm_kb=307380 elapsed_s=15.920` |
+
+**Honest remaining gap:** a single clean full-suite rerun on the refreshed tree could not be executed at the time of writing because `free -g` reported 5 GiB available (the editor process held 96.6 GB RSS); by the §7a 3× rule the largest allowed cap was 1G. The combined evidence is: 12G baseline 4799 passed / 12 failed (all 12 stale and now fixed), 3G run 4794/17 (8 environment preflights + 9 stale now fixed), and the six direct post-refresh reruns above. The comprehensive clean run remains to be repeated when at least 36 GiB is available; no assertion was weakened and no evidence hand-edited.
+
+`template_provenance --check` still reports an unrelated pre-existing stale `current-emission.csv` emitter-source digest; the census was not hand-edited (a sanctioned `emission_census` refresh is the only admissible repair path).
