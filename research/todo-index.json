@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 84,
-    "archive": 1686,
+    "active": 83,
+    "archive": 1687,
     "blocked": 100,
-    "done": 1686,
+    "done": 1687,
     "in_progress": 222,
-    "open": 2039,
+    "open": 2038,
     "open_backlog": 1955,
-    "todo": 1717,
+    "todo": 1716,
     "total": 3725
   },
   "duplicate_ids": [
@@ -15051,17 +15051,20 @@
       "title": "(P0) Preserve difficult research and literature/publication discipline.** Continue T11.142.2 (compositional scalar Montgomery/Karatsuba), T11.142.3 (production autonomous discov..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.144",
       "id": "T11.144.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_144_1_arm_development_baselines.md",
+        "research/receipts/t11_144_1_measurements/"
+      ],
       "section": "T11.144 \u2014 Mentorship 2026-12-30 third (ARM development baselines, countermodel completion, semantics identity propagation, evaluation readiness)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) ARM development baselines on the four permitted candidates and general transfer.** Confirm eligibility through the authoritative guard before content access; establish unch..."
+      "source": "research/todo-archive/T11.144.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) ARM development baselines on the four permitted candidates and general transfer.** Confirm guard eligibility; establish unchanged-engine baselines on `arm.bignum_cmul_p256`..."
     },
     {
       "acceptance_present": true,
