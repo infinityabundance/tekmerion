@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 78,
-    "archive": 1681,
+    "active": 75,
+    "archive": 1684,
     "blocked": 100,
-    "done": 1681,
+    "done": 1684,
     "in_progress": 222,
-    "open": 2033,
+    "open": 2030,
     "open_backlog": 1955,
-    "todo": 1711,
+    "todo": 1708,
     "total": 3714
   },
   "duplicate_ids": [
@@ -14849,17 +14849,20 @@
       "title": "(P0) Literature, documentation and publication discipline.** Research and cite relevant literature (exact simplex/incremental LP, Bareiss fraction-free elimination, Gleixner\u2013Ste..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.142",
       "id": "T11.142.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.142 \u2014 Mentorship 2026-12-30 (explanation-producing premise selection, compositional Montgomery/Karatsuba, corrected 17-target audit, admissions, repairs, mechanised Lean)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Explanation-producing goal-directed premise selection in `cmr_q_prove_all`.** In `tools/bridge_cmul.ml`, implement goal-directed premise selection using the existing certif..."
+      "receipts": [
+        "research/receipts/t11_142_1_goal_directed_premise_selection.md",
+        "research/receipts/t11_142_1_measurements/"
+      ],
+      "section": "T11.142 \u2014 Mentorship 2026-12-30 (goal-directed premise selection, corrected 17-target audit, tomont_p384 admission)",
+      "source": "research/todo-archive/T11.142.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Explanation-producing goal-directed premise selection in `cmr_q_prove_all`.** Implement dependency-carrying exact propagation and support-history replay in `tools/bridge_cm..."
     },
     {
       "acceptance_present": true,
@@ -14888,30 +14891,38 @@
       "title": "(P0) Production autonomous mathematical discovery (T11.127.15) using the scalar Montgomery obstruction as workload.** Replace self-supplied expected relationship contexts (`kara..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.142",
       "id": "T11.142.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.142 \u2014 Mentorship 2026-12-30 (explanation-producing premise selection, compositional Montgomery/Karatsuba, corrected 17-target audit, admissions, repairs, mechanised Lean)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Correct protected-population audit of exactly 17 held-out CMUL/TOMONT targets.** Audit exactly these targets with no substitution: ARM TOMONT `p256k1`, `p521`, `sm2`; x86 T..."
+      "receipts": [
+        "research/receipts/t11_142_4_protected_population_audit_17.md",
+        "research/receipts/t11_142_4_measurements/"
+      ],
+      "section": "T11.142 \u2014 Mentorship 2026-12-30 (goal-directed premise selection, corrected 17-target audit, tomont_p384 admission)",
+      "source": "research/todo-archive/T11.142.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Correct protected-population audit of exactly 17 held-out CMUL/TOMONT targets.** Audit the exact 17 targets by metadata only; distinguish guard refusals from exposure; repo..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.142",
       "id": "T11.142.5",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
-      "section": "T11.142 \u2014 Mentorship 2026-12-30 (explanation-producing premise selection, compositional Montgomery/Karatsuba, corrected 17-target audit, admissions, repairs, mechanised Lean)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Complete sanctioned admission of the successful spent P384 TOMONT proofs.** Run the remaining sanctioned admission steps for both successful P384 TOMONT targets under decis..."
+      "receipts": [
+        "research/receipts/t11_139_official_eval/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT.json",
+        "research/receipts/t11_142_5_admission_and_repair.md",
+        "research/receipts/t11_142_6_validation.md",
+        "research/receipts/t11_142_closure.md"
+      ],
+      "section": "T11.142 \u2014 Mentorship 2026-12-30 (goal-directed premise selection, corrected 17-target audit, tomont_p384 admission)",
+      "source": "research/todo-archive/T11.142.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Complete sanctioned admission of the successful spent P384 TOMONT proofs.** Run the remaining sanctioned admission steps under decision 0058; report the honest result and e..."
     },
     {
       "acceptance_present": true,
