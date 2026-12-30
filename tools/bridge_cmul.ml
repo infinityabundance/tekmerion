@@ -1264,6 +1264,19 @@ let cmr_prove_imps label ths goal =
 
 let cmr_q_pow2 k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k);;
 
+(* Reduce `val(word n)` for a closed numeral n at the word's own width using
+   the library identity `VAL_WORD`.  Self-contained: no bridge-only helper. *)
+let cmr_q_val_word_const_conv tm =
+  match tm with
+  | Comb(Const("val",_), (Comb(Const("word",_), n) as w))
+      when frees n = [] ->
+      let bits = bridge_word_width (type_of w) in
+      let th = SPEC n (INST_TYPE [bridge_finty bits, `:N`] VAL_WORD) in
+      (try CONV_RULE (RAND_CONV (DEPTH_CONV DIMINDEX_CONV THENC
+                                 NUM_REDUCE_CONV)) th
+       with _ -> th)
+  | _ -> REFL tm;;
+
 (* Normalise closed num and int constants inside a term, including constants
    under word constructors such as `word (2 EXP 32 - 1)'. *)
 let rec cmr_q_norm_conv tm =
@@ -1274,7 +1287,12 @@ let rec cmr_q_norm_conv tm =
     let t' = rand (concl th) in
     if type_of t' = `:num` && frees t' = [] && not (is_numeral t') then
       (try
-         let nth = NUM_REDUCE_CONV t' in
+         let n1 = try NUM_REDUCE_CONV t' with _ -> REFL t' in
+         let nt = rand (concl n1) in
+         let n2 = try cmr_q_val_word_const_conv nt with _ -> REFL nt in
+         let nt2 = rand (concl n2) in
+         let n3 = try NUM_REDUCE_CONV nt2 with _ -> REFL nt2 in
+         let nth = TRANS n1 (TRANS n2 n3) in
          if aconv (rand (concl nth)) t' then th else TRANS th nth
        with _ -> th)
     else if type_of t' = `:int` && frees t' = [] then
@@ -2143,6 +2161,174 @@ let cmr_q_word_not_const t =
   | Comb(Const("word_not",_), w) -> cmr_q_word_const w
   | _ -> None;;
 
+(* ---- Compositional word normalisation (T11.145.2). ------------------ *)
+(* General identities over arbitrary word widths.  Each is proved with
+   zero hypotheses from the word library; nothing here names a task,
+   register, modulus or atom. *)
+
+let CMQ_VAL_WORD_NOT_GEN = prove
+ (`!(x:N word). &(val(word_not x)):int =
+    &(2 EXP dimindex(:N)) - &1 - &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[GSYM INT_OF_NUM_POW; INT_VAL_WORD_NOT]);;
+
+let CMQ_MOD_POW_SHIFT = prove
+ (`!(v:num) k N:num. k <= N ==>
+     (2 EXP k * v) MOD (2 EXP N) =
+     2 EXP k * (v MOD 2 EXP (N - k))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `2 EXP N = 2 EXP k * 2 EXP (N - k)` SUBST1_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN
+     SUBGOAL_THEN `k + (N - k) = N` SUBST1_TAC THENL
+      [ ASM_ARITH_TAC ; REFL_TAC ] ;
+     ALL_TAC ] THEN
+  ACCEPT_TAC (SPECL [`2 EXP k`; `v:num`; `2 EXP (N - k)`] MOD_MULT2));;
+
+let CMQ_VAL_SHL_SUBWORD_GEN_NUM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     val(word_shl x k) =
+       2 EXP k * val(word_subword x (0,dimindex(:N) - k):N word)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SHL; VAL_WORD_SUBWORD; EXP; DIV_1] THEN
+  SUBGOAL_THEN `MIN (dimindex(:N) - k) (dimindex(:N)) = dimindex(:N) - k`
+    SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC (MP (ISPECL [`val (x:N word)`; `k:num`; `dimindex(:N)`]
+    CMQ_MOD_POW_SHIFT) (ASSUME `k <= dimindex(:N)`)));;
+
+let CMQ_VAL_SHL_SUBWORD_GEN = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(val(word_shl x k)):int =
+       &(2 EXP k) * &(val(word_subword x (0,dimindex(:N) - k):N word))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_ACCEPT_TAC
+    (CONV_RULE (REWRITE_CONV [GSYM INT_OF_NUM_MUL])
+      (AP_TERM `int_of_num:num->int`
+        (MP (ISPECL [`x:N word`; `k:num`] CMQ_VAL_SHL_SUBWORD_GEN_NUM)
+            (ASSUME `k <= dimindex(:N)`)))));;
+
+let CMQ_VAL_SHL_USHR_RECON_NUM = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     2 EXP k * val x =
+       val(word_shl x k) +
+       2 EXP dimindex(:N) * val(word_ushr x (dimindex(:N) - k))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val x DIV 2 EXP (dimindex(:N) - k) =
+                (2 EXP k * val (x:N word)) DIV
+                  (2 EXP k * 2 EXP (dimindex(:N) - k))` ASSUME_TAC THENL
+   [ CONV_TAC SYM_CONV THEN MATCH_MP_TAC DIV_MULT2 THEN
+     REWRITE_TAC[EXP_EQ_0; ARITH_EQ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `2 EXP dimindex(:N) =
+                2 EXP k * 2 EXP (dimindex(:N) - k)` ASSUME_TAC THENL
+   [ REWRITE_TAC[GSYM EXP_ADD] THEN
+     SUBGOAL_THEN `k + (dimindex(:N) - k) = dimindex(:N)` SUBST1_TAC THENL
+      [ ASM_ARITH_TAC ; REFL_TAC ] ;
+     ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_SHL; VAL_WORD_USHR] THEN
+  ASM_REWRITE_TAC[] THEN
+  CONV_TAC (RAND_CONV (ONCE_REWRITE_CONV [ADD_SYM] THENC
+    LAND_CONV (ONCE_REWRITE_CONV [MULT_SYM]))) THEN
+  MATCH_ACCEPT_TAC (SYM (ISPECL
+    [`2 EXP k * val (x:N word)`;
+     `2 EXP k * 2 EXP (dimindex(:N) - k)`] (CONJUNCT1 DIVISION_SIMP))));;
+
+let CMQ_VAL_SHL_USHR_RECON = prove
+ (`!(x:N word) k. k <= dimindex(:N) ==>
+     &(2 EXP k) * &(val x):int =
+       &(val(word_shl x k)) +
+       &(2 EXP dimindex(:N)) * &(val(word_ushr x (dimindex(:N) - k)))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_ACCEPT_TAC
+    (CONV_RULE (REWRITE_CONV [GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_MUL])
+      (AP_TERM `int_of_num:num->int`
+        (MP (ISPECL [`x:N word`; `k:num`] CMQ_VAL_SHL_USHR_RECON_NUM)
+            (ASSUME `k <= dimindex(:N)`)))));;
+
+let CMQ_VAL_WORD_ADD_AND_XOR_INT = prove
+ (`!(x:N word) (y:N word).
+    (&(val x):int) + (&(val y):int) =
+      ((&2:int) * (&(val(word_and x y)):int)) + (&(val(word_xor x y)):int)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[INT_OF_NUM_ADD; INT_OF_NUM_MUL; VAL_WORD_ADD_AND_XOR]);;
+
+let CMQ_VAL_WORD_SUB_BORROW = prove
+ (`!(x:N word) (y:N word).
+    &(val(word_sub x y)):int =
+      &(val x) - &(val y) +
+      &(2 EXP dimindex(:N)) * &(bitval (~(&(val y):int <= &(val x):int)))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_POW; INT_VAL_WORD_SUB_CASES] THEN
+  COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; NOT_CLAUSES] THEN
+  INT_ARITH_TAC);;
+
+let CMQ_VAL_WORD_NEG_INT = prove
+ (`!(x:N word).
+    &(val(word_neg x)):int =
+      &(2 EXP dimindex(:N)) * &(bitval(~(x = word 0))) - &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[GSYM INT_OF_NUM_POW; INT_VAL_WORD_NEG]);;
+
+let CMQ_VAL_WORD_JOIN_INT = prove
+ (`!(v:M word) (w:N word).
+    dimindex(:M) + dimindex(:N) = dimindex(:P) ==>
+    &(val((word_join:(M)word->(N)word->(P)word) v w)):int =
+      &(2 EXP dimindex(:N)) * &(val v) + &(val w)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `val((word_join:(M)word->(N)word->(P)word) v w) =
+      2 EXP dimindex(:N) * val v + val w` ASSUME_TAC THENL
+   [ MATCH_MP_TAC VAL_WORD_JOIN_SIMPLE THEN ASM_REWRITE_TAC[] ;
+     ALL_TAC ] THEN
+  MATCH_ACCEPT_TAC
+    (CONV_RULE (REWRITE_CONV [GSYM INT_OF_NUM_ADD; GSYM INT_OF_NUM_MUL])
+      (AP_TERM `int_of_num:num->int` (ASSUME
+        `val((word_join:(M)word->(N)word->(P)word) v w) =
+         2 EXP dimindex(:N) * val v + val w`))));;
+
+(* Certified constant folding of closed word expressions.  A closed
+   subterm is reduced when its size is bounded, using the kernel word
+   reduction conversion; every step is a proved equality. *)
+let rec cmr_q_fold_term_nodes tm =
+  if is_comb tm then
+    1 + cmr_q_fold_term_nodes (rator tm) + cmr_q_fold_term_nodes (rand tm)
+  else if is_abs tm then 1 + cmr_q_fold_term_nodes (snd (dest_abs tm))
+  else 1;;
+let cmr_q_fold_max_nodes = 512;;
+let rec cmr_q_fold_has_word_type tm =
+  (try ignore(bridge_word_width (type_of tm)); true with _ -> false) ||
+  (if is_comb tm then
+     cmr_q_fold_has_word_type (rator tm) || cmr_q_fold_has_word_type (rand tm)
+   else if is_abs tm then cmr_q_fold_has_word_type (snd (dest_abs tm))
+   else false);;
+let rec cmr_q_word_const_fold_conv tm =
+  let base =
+    if is_comb tm then
+      MK_COMB(cmr_q_word_const_fold_conv (rator tm),
+              cmr_q_word_const_fold_conv (rand tm))
+    else if is_abs tm then
+      let (v,b) = dest_abs tm in
+      ABS v (cmr_q_word_const_fold_conv b)
+    else REFL tm in
+  let t = rand (concl base) in
+  let ty = type_of t in
+  let is_word_t =
+    (try ignore(bridge_word_width ty); true with _ -> false) in
+  let is_arith_t = (ty = `:num` || ty = `:int`) in
+  if frees t = [] && cmr_q_fold_term_nodes t <= cmr_q_fold_max_nodes &&
+     (is_word_t || is_arith_t) then
+    let th1 = try cmr_q_norm_conv t with _ -> REFL t in
+    let t1 = rand (concl th1) in
+    let th2 =
+      if is_word_t || cmr_q_fold_has_word_type t1 then
+        (try WORD_REDUCE_CONV t1 with _ -> REFL t1)
+      else REFL t1 in
+    let t2 = rand (concl th2) in
+    let th2b = try cmr_q_val_word_const_conv t2 with _ -> REFL t2 in
+    let t2b = rand (concl th2b) in
+    let th3 = try cmr_q_norm_conv t2b with _ -> REFL t2b in
+    let th_all = TRANS th1 (TRANS th2 (TRANS th2b th3)) in
+    if aconv (rand (concl th_all)) t then base else TRANS base th_all
+  else base;;
+
 let cmr_q_val_nonneg w =
   let bits = bridge_word_width (type_of w) in
   cmr_q_norm_word_th
@@ -2511,6 +2697,162 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
            | Some(th',op,other) -> handle_ushr th' op other; handle_one := true
            | None -> ())
       end) word_eq_thms;
+  (* ---- Compositional word normalisation pass (T11.145.2). ---- *)
+  (* The exact unary bitval-mask rows already handle word_neg/word_not of
+     `word(bitval b)` compositions; keep those canonical and add the
+     general rules only for atoms outside that special family. *)
+  let unary_bitval_row_atom th =
+    match concl th with
+    | Comb(Comb(Const("=",_),l), _) ->
+        (match cmr_q_dest_val_atom l with
+         | Some w -> cmr_q_unary_bitval_thm (bits_of w) w <> None
+         | None -> false)
+    | _ -> false in
+  let add_complement_row x =
+    if frees x <> [] then
+      try
+        let bits = bits_of x in
+        let th = cmr_q_imp_inst bits CMQ_VAL_WORD_NOT_GEN [x] in
+        if not (unary_bitval_row_atom th) then add_row th
+      with _ -> () in
+  let add_shl_rows x k =
+    try
+      let bits = bits_of x in
+      let k_int = Num.int_of_num (dest_numeral k) in
+      if frees x <> [] && k_int >= 0 && k_int <= bits then begin
+        let ktm = mk_numeral (Num.num_of_int k_int) in
+        (try add_row (cmr_q_imp_inst bits CMQ_VAL_SHL_SUBWORD_GEN [x; ktm])
+         with _ -> ());
+        (try add_row (cmr_q_imp_inst bits CMQ_VAL_SHL_USHR_RECON [x; ktm])
+         with _ -> ());
+        register_split x ktm
+      end
+    with _ -> () in
+  let add_xor_row a b =
+    if frees a <> [] || frees b <> [] then
+      try
+        let bits = bits_of a in
+        if bits_of b = bits then
+          add_row (cmr_q_imp_inst bits CMQ_VAL_WORD_ADD_AND_XOR_INT [a; b])
+      with _ -> () in
+  let add_sub_row a b =
+    if frees a <> [] || frees b <> [] then
+      try
+        let bits = bits_of a in
+        if bits_of b = bits then
+          add_row (cmr_q_imp_inst bits CMQ_VAL_WORD_SUB_BORROW [a; b])
+      with _ -> () in
+  let add_neg_row a =
+    if frees a <> [] then
+      try
+        let bits = bits_of a in
+        let th = cmr_q_imp_inst bits CMQ_VAL_WORD_NEG_INT [a] in
+        if not (unary_bitval_row_atom th) then add_row th
+      with _ -> () in
+  let finty_of_term t =
+    match type_of t with
+    | Tyapp("word",[n]) -> n
+    | _ -> failwith "not a word" in
+  let add_join_row w a b =
+    try
+      let wa = bits_of a and wb = bits_of b and wr = bits_of w in
+      if wr = wa + wb && (frees a <> [] || frees b <> []) then begin
+        let th = INST_TYPE
+            [finty_of_term a, `:M`; finty_of_term b, `:N`;
+             finty_of_term w, `:P`] CMQ_VAL_WORD_JOIN_INT in
+        let th = SPECL [a; b] th in
+        let side = fst (dest_imp (concl th)) in
+        let th = cmr_q_norm_word_th (MP th (cmr_q_prove_num_side side)) in
+        add_row th
+      end
+    with _ -> () in
+  let add_subword_rows w x ki li =
+    try
+      let bits_x = bits_of x and bits_w = bits_of w in
+      let kv = dest_numeral ki and lv = dest_numeral li in
+      let k_int = Num.int_of_num kv and l_int = Num.int_of_num lv in
+      if k_int = 0 && l_int >= 0 && l_int <= bits_x && frees x <> [] then
+        register_split x (mk_numeral (Num.num_of_int l_int));
+      if bits_x = bits_w && k_int >= 0 && l_int >= 0 &&
+         k_int + l_int >= bits_x && frees x <> [] then begin
+        let thw = cmr_q_imp_inst bits_x WORD_SUBWORD_AS_USHR [x; ki; li] in
+        add_row (cmr_q_word_eq_to_int thw)
+      end
+    with _ -> () in
+  let seen_word = ref [] in
+  let collected = ref [] in
+  let mark_word w =
+    if List.exists (aconv w) !seen_word then false
+    else (seen_word := w :: !seen_word; collected := w :: !collected; true) in
+  let rec walk_term t =
+    if (try ignore(bridge_word_width (type_of t)); true with _ -> false)
+    then walk_word t
+    else if is_comb t then begin
+      walk_term (rator t);
+      walk_term (rand t)
+    end else if is_abs t then
+      walk_term (snd (dest_abs t))
+    else ()
+  and walk_word w =
+    if mark_word w then begin
+      let rec walk_args u =
+        if is_comb u then begin
+          let (f,a) = dest_comb u in
+          walk_term a; walk_args f
+        end else if is_abs u then walk_args (snd (dest_abs u)) else () in
+      walk_args w
+    end in
+  List.iter (fun atom ->
+      match cmr_q_dest_val_atom atom with
+      | Some w -> walk_word w
+      | None -> ()) atoms;
+  List.iter (fun th ->
+      let t = concl th in
+      if is_eq t &&
+         (try ignore(bridge_word_width (type_of (lhand t))); true with _ -> false)
+      then walk_term (lhand t)
+    ) word_eq_thms;
+  (* Complement rows are added before the other new rows so that, after
+     the final reversal, the shift rows precede the complement row in the
+     elimination basis: a shift row may introduce the complemented word
+     value that the complement row then eliminates. *)
+  List.iter (fun w ->
+      match cmr_q_word_not_operand w with
+      | Some x -> add_complement_row x
+      | None -> ()) !collected;
+  List.iter (fun w ->
+      (match cmr_q_word_shift "word_shl" w with
+       | Some(x,k) -> add_shl_rows x k
+       | None -> ());
+      (match cmr_q_word_shift "word_ushr" w with
+       | Some(x,k) ->
+           (try
+              let bits = bits_of x in
+              let k_int = Num.int_of_num (dest_numeral k) in
+              if frees x <> [] && k_int >= 0 && k_int <= bits then begin
+                let j = bits - k_int in
+                let jtm = mk_numeral (Num.num_of_int j) in
+                add_shl_rows x jtm;
+                register_split x k
+              end
+            with _ -> ())
+       | None -> ());
+      (match cmr_q_word_binary "word_xor" w with
+       | Some(a,b) -> add_xor_row a b
+       | None -> ());
+      (match cmr_q_word_binary "word_sub" w with
+       | Some(a,b) -> add_sub_row a b
+       | None -> ());
+      (match w with
+       | Comb(Const("word_neg",_), a) -> add_neg_row a
+       | _ -> ());
+      (match cmr_q_word_binary "word_join" w with
+       | Some(a,b) -> add_join_row w a b
+       | None -> ());
+      (match cmr_q_word_subword w with
+       | Some(x,ki,li) -> add_subword_rows w x ki li
+       | None -> ())
+    ) !collected;
   (List.rev !rows, List.rev !bounds);;
 
 (* Derive linear product upper bounds from nonlinear decoded product rows
@@ -5224,6 +5566,18 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                            CONV_TAC NUM_LT_CONV) in
     let base_th = ISPECL [pterm; dividend; q_num_tm; w_num] CMR_MOD_UNIQ in
     MP (MP (MP base_th pos_num_th) want_num_eq_th) w_lt_num in
+  (* The quiet pass may already reduce the target to an exact nonnegative
+     multiple of the modulus.  Close that case directly instead of
+     discarding the forced rows and searching quotient-error branches. *)
+  let exact_opt =
+    try
+      let residual = cmr_q_residual_form target_form free_atoms rows in
+      let q_form = cmr_quotient pnum residual in
+      Some(finish_branch "exact" extra_facts rows tbl q_form)
+    with Failure _ -> None in
+  match exact_opt with
+  | Some th -> Some th
+  | None ->
   let branch_for tag extra_extra assumes q_branch_form =
     let rec close_rec extra_assumes rows_cur tbl_cur forced_cur depth =
       let extra_b = extra_facts @ extra_extra @
@@ -5576,6 +5930,7 @@ let BRIDGE_CMUL_TAC pth : tactic =
       BRIDGE_DECIDE_BITVALS_TAC THEN
       RULE_ASSUM_TAC cmr_norm_th THEN
       cmr_split_conditions_tac THEN
+      RULE_ASSUM_TAC (CONV_RULE cmr_q_word_const_fold_conv) THEN
       (fun g -> cmr_close_branch_tac operand !bounds_ref g)
     in
     let t_total = if !cmr_stat_enabled then Sys.time () else 0.0 in
