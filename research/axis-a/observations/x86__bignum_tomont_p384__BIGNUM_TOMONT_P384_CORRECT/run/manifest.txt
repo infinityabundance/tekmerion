@@ -1,0 +1,28 @@
+===SEALED MANIFEST===
+mode=sealed
+task=x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+arch=x86
+kernel=/mnt/1tb_kingston/Tekmerion/.bench/hol-light-stamp3
+exec_ctor=X86_MK_CORE_EXEC_RULE
+exec_ctor_mode=retry-after-bytes-loaded-mismatch
+library_dir=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.cmx sha256=8c775dd402cd8f5d93c3c8623f72170f2f571e1dd2cc277b8c6bca66596e0484
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_prelude_x86.ml sha256=96231f2aab1945fed5fba064a5a69c0dfa41bca828df9233c0277038c44064f6
+library=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.cmx sha256=e78b3c4b9717163192200a94b2e63f357f1dd85f1014ec672da761e6ee6f3405
+library_source=/mnt/1tb_kingston/Tekmerion/.bench/xcii34/gen/x25_defs.ml sha256=c827a13133ca3dbc96051b73949b2dfb223acf6449c6186173010db0feb71de8
+object=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/p384/bignum_tomont_p384.o sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838
+statement=/tmp/t11_142_5_x86_apply/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/statement.txt sha256=5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335
+expected_statement_source=expected-statements.csv
+expected_statement_sha256=45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef
+expected_object_sha256=4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838
+adjudicator=/mnt/1tb_kingston/Tekmerion/target/debug/adjudicate sha256=c4e2970d47dc19fd4639a75ea47925b34dfd97767011757462f869f4200db5b8
+upstream_proof=/mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/x86/proofs/bignum_tomont_p384.ml reachable=no read=no
+answer=/tmp/t11_142_5_x86_apply/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/emitted.answer sha256=ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79
+answer_fed=/tmp/t11_142_5_x86_apply/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/capture/answer.fed sha256=ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79
+===END MANIFEST===
+attempt_ledger=/tmp/t11_142_5_x86_apply/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/capture/attempt-ledger.json
+exec_ctor_default=X86_MK_EXEC_RULE
+exec_ctor_explicit=0
+exec_ctor_attempts=2
+exec_ctor_manual_switch=0
+hand_choice_count=0

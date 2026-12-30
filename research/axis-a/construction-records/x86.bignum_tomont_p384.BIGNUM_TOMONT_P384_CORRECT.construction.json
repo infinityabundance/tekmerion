@@ -1,0 +1,136 @@
+{
+  "answer_binding": {
+    "binds": "sealed_verdict_answer_sha256",
+    "differ": false,
+    "emitter_answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+    "harness_answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+    "note": "The frozen-emitter answer, the sealed capture answer and the admission certificate are the same bytes.",
+    "sealed_verdict_answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79"
+  },
+  "certificate": {
+    "answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+    "answer_source": "the frozen-emitter answer research/axis-a/observations/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/answer.fed (sha256 ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79, 859092 bytes), sealed by the kernel CheckedVerdict issued through the sanctioned admission capture",
+    "conclusion_sha256": "45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef"
+  },
+  "claims": {
+    "emitter_reproduced": true,
+    "independently_constructed": false,
+    "statement": "specification-derived expected conclusion digest 45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef from .bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query"
+  },
+  "emitter_reproduces": true,
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+      "role": "owner ruling: locked proof tree not consulted, non-measured text provenance",
+      "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+      "role": "owner ruling: isolated official evaluator as external judge",
+      "sha256": "ff474e8f73b1723897eb0f82e5d8eea5191ff8e38d6d7944bd2e61df16c29c6b"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_138_admission_and_p384_regression.md",
+      "role": "T11.138 sanctioned admission checks and fresh kernel CheckedVerdict evidence",
+      "sha256": "bce87d59d7dc85a6c7efbe70bf69ded36183ba881a19fe0e55fa85f061713736"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_139_admission_lifecycle.md",
+      "role": "sanctioned admission lifecycle receipt that produced this construction record",
+      "sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6"
+    },
+    {
+      "kind": "artifact",
+      "path": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+      "role": "compiled object bytes checked by the sealed kernel capture",
+      "sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838"
+    },
+    {
+      "kind": "other",
+      "path": "research/sealed/frozen.json",
+      "role": "frozen release emitter and kernel descriptor",
+      "sha256": "8b3faa5222e7e74f042cfabe374ca76b468235886076a0bbd06b71097bdf4599"
+    }
+  ],
+  "hand_choices": {
+    "chosen_at": "2026-12-26",
+    "chosen_by": {
+      "as_recorded": "autonomous frozen release emitter route; the sanctioned admission capture records hand_choice_count=0"
+    },
+    "count": 0,
+    "hand_authored_texts": [],
+    "items": [
+      {
+        "choice": "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+        "evidence": "decoded from the object and specification query; emitted answer bytes",
+        "id": "P0",
+        "index": 0,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread",
+        "evidence": "sealed capture manifest records upstream_proof unreachable=no read=no",
+        "id": "P1",
+        "index": 1,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]",
+        "evidence": "fresh sealed kernel CheckedVerdict hyp=0 frees=0 mask=[1,2,3]",
+        "id": "T0",
+        "index": 0,
+        "kind": "terminal_stitch_fact",
+        "state": "derived"
+      }
+    ],
+    "manual_switch_hand_choices": 0,
+    "premises": [
+      "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+      "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread"
+    ],
+    "routine_specific_hand_authored_texts": 0,
+    "still_hand_supplied": 0,
+    "summary": "The frozen release emitter constructs the answer from the compiled object and the specification query; no routine-specific hand-authored premise is supplied and no human proof was consulted.",
+    "terminal_stitch_facts": [
+      "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]"
+    ]
+  },
+  "human_proof_consulted": "no",
+  "independently_constructed": false,
+  "method": "emitter",
+  "object": {
+    "path": ".bench/s2n-bignum/x86/p384/bignum_tomont_p384.o",
+    "sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838"
+  },
+  "schema": "tekmerion.construction-record/1",
+  "sealed_verdict": {
+    "adjudicator_rc": 0,
+    "answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "conclusion_sha256": "45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef",
+    "frees": 0,
+    "hyp": 0,
+    "kernel_rc": 0,
+    "object_sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838",
+    "source": "research/receipts/t11_139_admission_lifecycle.md",
+    "status": "CHECKED",
+    "theorem": "BIGNUM_TOMONT_P384_CORRECT"
+  },
+  "solver_label": "solver-assisted",
+  "statement": {
+    "expected_conclusion_sha256": "45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef",
+    "frozen_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+    "source": ".bench/problems.json#x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.query"
+  },
+  "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+}

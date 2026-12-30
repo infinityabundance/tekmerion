@@ -1,28 +1,28 @@
 wrote .bench/t11_131_2b/ed.py.csv
 wrote .bench/t11_131_2b/keys.py.csv
-rows 287
-observation_denominator 254 admitted, 33 refused, of 287 (benchmark 254/287, extra 0/0)
-current_emission_rows 287
-policy_differences 153 rows 23 negative-preservation
-construction_records 15 invalid 0
-historically_accepted: yes=279 no=8 unknown=0
-valid_proof: yes=287 no=0 unknown=0
-currently_reproducible: yes=0 no=140 unknown=147
-dependency_closed: yes=287 no=0 unknown=0
-artifact_bound: yes=287 no=0 unknown=0
-independently_constructed: yes=0 no=59 unknown=228
-statement_bound: yes=287 no=0 unknown=0
-revoked: yes=0 no=287 unknown=0
-currently_admissible: yes=272 no=15 unknown=0
-evidence_key: available=0 unavailable=287
-proof_key: available=0 unavailable=287
-construction_key: available=0 unavailable=287
-observation_key: available=0 unavailable=287
-collection_key: unknown reason=unavailable-observation-key n=287 type=ordered-log
-evidence_key_admitted 0 refused 287
+rows 288
+observation_denominator 255 admitted, 33 refused, of 288 (benchmark 255/288, extra 0/0)
+current_emission_rows 288
+policy_differences 154 rows 25 negative-preservation
+construction_records 16 invalid 0
+historically_accepted: yes=279 no=9 unknown=0
+valid_proof: yes=288 no=0 unknown=0
+currently_reproducible: yes=0 no=140 unknown=148
+dependency_closed: yes=288 no=0 unknown=0
+artifact_bound: yes=288 no=0 unknown=0
+independently_constructed: yes=0 no=60 unknown=228
+statement_bound: yes=288 no=0 unknown=0
+revoked: yes=0 no=288 unknown=0
+currently_admissible: yes=272 no=16 unknown=0
+evidence_key: available=0 unavailable=288
+proof_key: available=0 unavailable=288
+construction_key: available=0 unavailable=288
+observation_key: available=0 unavailable=288
+collection_key: unknown reason=unavailable-observation-key n=288 type=ordered-log
+evidence_key_admitted 0 refused 288
 inventory_policy undeclared
 statement_unknown 0: -
 certificate_unavailable 140 transplanted 44 sets_equal=False subset_of_transplanted=False
 bound_observations: used=0 unavailable=0 current_artifact_superseded=0
 freeze_authenticity: yes
-bindings: statement=287/287 executable=287/287 certificate=147/287 semantics=0/287 dependencies=287/287 target_manifest=287/287 kernel=0/287 engine=0/287 configuration=0/287 ledger=287/287 observation=287/287 transcript=8/287 verdict=287/287
+bindings: statement=288/288 executable=288/288 certificate=148/288 semantics=0/288 dependencies=288/288 target_manifest=288/288 kernel=0/288 engine=0/288 configuration=0/288 ledger=288/288 observation=288/288 transcript=9/288 verdict=288/288

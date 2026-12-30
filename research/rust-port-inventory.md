@@ -382,7 +382,7 @@ Every file is ported in phase order; a file is deleted only after its callers an
 | `tools/sealed_preflight.py` | 832 | 31840 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 71 | `src/bin/sealed_preflight.rs` |
 | `tools/sealed_refusal_census.py` | 527 | 19939 | `corpus-mutation-sealed` | T11.131.6 | P0 | retired | 35 | `src/bin/sealed_refusal_census.rs` |
 | `tools/sealed_report.py` | 1137 | 47195 | `arithmetic-proof-experiments` | T11.131.7 | P1 | ported | 63 | `src/bin/sealed_report.rs` |
-| `tools/sealed_spend_gate.py` | 497 | 19948 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 55 | `src/bin/sealed_spend_gate.rs` |
+| `tools/sealed_spend_gate.py` | 497 | 19948 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 56 | `src/bin/sealed_spend_gate.rs` |
 | `tools/select_sealed_targets.py` | 865 | 33681 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 58 | `src/bin/select_sealed_targets.rs` |
 | `tools/self_containment_replay.py` | 1253 | 50089 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 45 | `src/bin/self_containment_replay.rs` |
 | `tools/self_containment_status.py` | 545 | 22461 | `corpus-mutation-sealed` | T11.131.6 | P0 | ported | 51 | `src/bin/self_containment_status.rs` |

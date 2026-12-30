@@ -1,0 +1,25 @@
+=== free -g before ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          28          64           0          34          97
+Swap:            125          18         106
+=== command ===
+CARGO_PROFILE_DEV_CODEGEN_UNITS=8 CARGO_PROFILE_TEST_CODEGEN_UNITS=8 tools/cap_cargo.sh --timeout 3600 16G -- cargo test --offline -j1 --no-fail-fast > research/receipts/t11_142_6_measurements/full_suite.log 2>&1
+=== rc ===
+RC=101
+=== result lines summary ===
+test_result_lines=582 passed=4809 failed=2 ignored=9
+=== failing targets ===
+error: 2 targets failed:
+    `--test t11_139_25_freeze_completeness`
+    `--test xcii228_sealed_freeze`
+=== failing result lines ===
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s
+=== cap lines ===
+cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+cap.sh: preflight memory available_gb=97 requested_cap_kb=16777216 required_available_kb=50331648 safety_factor=3 verdict=allow override=0
+cap.sh: group=4075337 rc=101 sampled_group_peak_rss_kb=1365728 max_process_vmhwm_kb=1451668 elapsed_s=1148.489
+=== free -g after ===
+               total        used        free      shared  buff/cache   available
+Mem:             125          28          64           0          34          97
+Swap:            125          18         106

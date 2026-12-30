@@ -7,16 +7,16 @@ claimed independently constructed (`independently_constructed_claim=false`).
 
 ## Counts
 
-- accepted rows: **287**
+- accepted rows: **288**
 - rows with a scanned-template match: **110**
-- rows without a scanned-template match: **177**
-- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=110, `unresolved`=6
-- rows by construction-receipt lock relation: `post-lock`=11, `pre-lock`=276
-- unmatched rows by origin exposure: `consulted-proof-derived`=24, `pre-lock-unknown`=147, `unknown-needs-review`=6
-- rows by template-origin exposure summary: `consulted-proof-derived`=108, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=6
+- rows without a scanned-template match: **178**
+- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=110, `unresolved`=7
+- rows by construction-receipt lock relation: `post-lock`=12, `pre-lock`=276
+- unmatched rows by origin exposure: `consulted-proof-derived`=24, `pre-lock-unknown`=147, `unknown-needs-review`=7
+- rows by template-origin exposure summary: `consulted-proof-derived`=108, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=7
 - rows by template-origin exposure class: `consulted-proof-derived`=113, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=2, `pre-lock-unknown`=169
-- rows by row construction exposure class: `development-exposed`=120, `unknown`=167
-- rows by self-containment status: `self_contained`=254, `unbound`=33
+- rows by row construction exposure class: `development-exposed`=120, `unknown`=168
+- rows by self-containment status: `self_contained`=255, `unbound`=33
 
 ## Post-lock rule boundary
 
@@ -296,6 +296,7 @@ claimed independently constructed (`independently_constructed_claim=false`).
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | `consulted-proof-derived` | `consulted-proof-derived` | `development-exposed` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::byte_order_partial_to_arm/x86 (p521 tolebytes)` | `eb1bf1b4c6a6f6cab7b1ae5eae2cba9b8bbbfb97` | `2026-12-03` | `pre-lock` |
 | `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
+| `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_REF_TAC` | `2d8115b94ff9d319492e58779ea5105c6519315e` | `2026-12-01` | `pre-lock` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_REF_TAC` | `2d8115b94ff9d319492e58779ea5105c6519315e` | `2026-12-01` | `pre-lock` |
@@ -481,6 +482,7 @@ claimed independently constructed (`independently_constructed_claim=false`).
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | `src/tools/emit.rs::byte_order_partial_to_arm/x86 (p521 tolebytes)` | `src/tools/emit.rs` | `eb1bf1b4c6a6f6cab7b1ae5eae2cba9b8bbbfb97` | `2026-12-03` | `research/receipts/xcii33-byte-order.md` | `2026-12-03` | `pre-lock` | `consulted-proof-derived` | yes: receipt §9 states the p521 tolebytes close reuses the upstream residue argument (re-laid-out), not an independent derivation | `research/receipts/xcii33-byte-order.md`; `research/decisions/0002-constructor-development-without-human-proofs.md` |
 | `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
+| `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | `tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_REF_TAC` | `tools/bridge_triple_ref.ml`, `src/tools/emit.rs` | `2d8115b94ff9d319492e58779ea5105c6519315e` | `2026-12-01` | `research/receipts/xcii2-official-eval-dualc.md` | `2026-12-01` | `pre-lock` | `pre-lock-unknown` | unknown | `research/receipts/xcii2-official-eval-dualc.md`; `src/tools/derive.rs`; `research/decisions/0002-constructor-development-without-human-proofs.md` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | `tools/bridge_triple_ref.ml::BRIDGE_TRIPLE_REF_TAC` | `tools/bridge_triple_ref.ml`, `src/tools/emit.rs` | `2d8115b94ff9d319492e58779ea5105c6519315e` | `2026-12-01` | `research/receipts/xcii2-official-eval-triple.md` | `2026-12-01` | `pre-lock` | `pre-lock-unknown` | unknown | `research/receipts/xcii2-official-eval-triple.md`; `research/decisions/0002-constructor-development-without-human-proofs.md` |

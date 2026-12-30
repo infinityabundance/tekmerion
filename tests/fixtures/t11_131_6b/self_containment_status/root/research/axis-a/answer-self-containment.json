@@ -1,6 +1,6 @@
 {
   "allowlist_sha256": "fe7a25195d2c5cc79acec911d837c9b069b7c2f3d4ec5ef3e552fe27a127bbd5",
-  "coverage_sha256": "3199a9159634ea5b95bf12a6000510bf535f7e519904a4f47546cf46b200d24c",
+  "coverage_sha256": "5f69ed8b01f03fca1ce203af627900abc57f0ded40431b24e1a339e031aeca62",
   "rows": [
     {
       "answer_path": "answers/arm.t000.T000_CORRECT.answer",
@@ -2749,14 +2749,23 @@
       "task": "arm.t286.T286_CORRECT",
       "unbound_count": 0,
       "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t287.T287_CORRECT.answer",
+      "answer_sha256": "a9ba66cd0cb84d1f5e028ff1d9ab76f49d6bf996e99b070c950122c7febd5cdd",
+      "query_path": "queries/arm.t287.T287_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t287.T287_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
     }
   ],
   "schema": "tekmerion.answer-self-containment.v1",
   "summary": {
-    "accepted_rows": 287,
+    "accepted_rows": 288,
     "distinct_unbound_identifiers": 5,
-    "scanned_rows": 287,
-    "self_contained_rows": 254,
+    "scanned_rows": 288,
+    "self_contained_rows": 255,
     "unbound_identifier_occurrences": 96,
     "unbound_names": {
       "unbound_1": {

@@ -1,0 +1,55 @@
+===== free -g =====
+               total        used        free      shared  buff/cache   available
+Mem:             125          28          64           0          34          97
+Swap:            125          18         106
+===== todo_lint --root . =====
+todo_lint: OK TODO.md=75636 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+RC=0
+===== todo_index --root . --check =====
+todo_index: OK
+RC=0
+===== t11_128 doctrine-laws --root . --check =====
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=19 todo_items=78 grandfathered=78 new_declared=0 problems=0
+RC=0
+===== fixture_refresh --root . --check =====
+fixture_refresh: OK target=tests/fixtures/t11_131_2a/failure_store_verify.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_2b/generation_ed.csv
+fixture_refresh: OK target=tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii708_report.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+RC=0
+===== research_dashboard --root . --check =====
+research_dashboard: OK (accepted=288/898, unsupported=610; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+RC=0
+===== semantic_coverage_metrics --root . --check =====
+semantic_coverage_metrics: OK accepted=288 strict_self_contained=255
+RC=0
+===== math_dependency_metrics --root . --check =====
+math_dependency_metrics: OK json=research/axis-a/math-dependency-compression-metrics.json md=research/axis-a/math-dependency-compression-metrics.md L_math=3.555556
+RC=0
+===== coverage_frontier_metamorphic --root . --check =====
+coverage_frontier_metamorphic: OK development_identical=True protected_changed=True privacy=True
+RC=0
+===== decision_0036_audit --root . --check --git-check =====
+decision_0036_audit: OK modules=45 wired_production=3 wired_shared=1 prototypes=26 diagnostic=15
+RC=0
+===== freeze_sealed_engine --verify =====
+freeze_sealed_engine: verify=fail manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json errors=4
+freeze_sealed_engine: verify FAIL: target_identity.artifact_bindings.bytes: recorded=62773 current=62995
+freeze_sealed_engine: verify FAIL: target_identity.artifact_bindings.sha256: recorded="5fa78ada19673ded2038b1820b5e7d82c2b8c0efc4d804aa47336596c57c8065" current="00862a8f684ca26e15593ca682652065e65bfe2ea629724e262e4551c13a4111"
+freeze_sealed_engine: verify FAIL: target_identity.expected_statements.bytes: recorded=175204 current=175821
+freeze_sealed_engine: verify FAIL: target_identity.expected_statements.sha256: recorded="2603b27ec76cf0b24e1c14511eeea4412ffe61d66944e2b229f6d91a31b05d05" current="df890be06595fe50347a8115a361422a1100216abc6e6c7f4996855f494baab3"
+RC=1
+===== frozen_artifact verify --manifest research/sealed/frozen.json =====
+verify: emit ok digest=8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75 bytes=9474824 stored=3053420 path=research/sealed/artifacts/sha256/8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75.xz
+verify: emit_x86 ok digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f bytes=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+verify=ok artifacts=2 store=research/sealed/artifacts
+RC=0

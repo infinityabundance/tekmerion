@@ -48,9 +48,10 @@ use tekmerion::tools::sha256;
 const AUDIT: &str = "research/receipts/xcii22-provenance-audit.json";
 const REPLAY: &str = "research/receipts/xcii25-dependency-closed-replay.json";
 const ADMISSION_TRANSACTION: &str = "research/receipts/t11_138_admission_transaction.json";
-const PRIOR_ADMISSION_RESULTS: [&str; 2] = [
+const PRIOR_ADMISSION_RESULTS: [&str; 3] = [
     "research/receipts/t11_139_official_eval/apply_result.json",
     "research/receipts/t11_139_admission35_measurements/apply_result.json",
+    "research/receipts/t11_140_publication_validation_measurements/admission_apply/apply_result.json",
 ];
 const OFFICIAL_EVAL_DIR: &str = "research/receipts/t11_139_official_eval";
 const HISTORICAL_AUDIT_ACCEPTED: usize = 279;
@@ -168,11 +169,11 @@ fn replay_evidence_names_the_current_audit_identities() {
                 .to_string()
         })
         .collect();
-    // The current transaction file records the latest admission (the T11.140.1
-    // x86.bignum_cmul_p384_alt row); earlier sanctioned admissions remain
-    // recorded in the T11.139 official-eval (4 rows) and T11.139 admission35
-    // (3 rows) apply results. Replay rows outside the historical audit must
-    // equal their union (8 rows).
+    // The current transaction file records the latest admission (the T11.142.5
+    // x86.bignum_tomont_p384 row); earlier sanctioned admissions remain
+    // recorded in the T11.139 official-eval (4 rows), T11.139 admission35
+    // (3 rows) and T11.140.1 cmul_p384_alt (1 row) apply results. Replay rows
+    // outside the historical audit must equal their union (9 rows).
     for prior_rel in PRIOR_ADMISSION_RESULTS {
         let prior = read_doc(prior_rel);
         for entry in prior

@@ -379,8 +379,9 @@
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT statement: unknown path-unrecorded
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT certificate: no digest-mismatch:recorded=145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55:actual=68cb20aff8d62da878424217f319922e3b264783a963084ee8777861b508b791
   x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT statement: unknown path-unrecorded
-rows 287
-authenticity_artifact: yes=287 no=0 unknown=0
-authenticity_statement: yes=0 no=0 unknown=287
-authenticity_certificate: yes=193 no=94 unknown=0
-authenticity: yes=0 no=94 unknown=193
+  x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT statement: unknown path-unrecorded
+rows 288
+authenticity_artifact: yes=288 no=0 unknown=0
+authenticity_statement: yes=0 no=0 unknown=288
+authenticity_certificate: yes=194 no=94 unknown=0
+authenticity: yes=0 no=94 unknown=194

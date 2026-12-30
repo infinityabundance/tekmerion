@@ -236,11 +236,12 @@ fn no_sealed_target_is_in_the_256() {
         }
         status.insert(task.clone(), state.clone());
     }
-    // 287 = the 279 prior rows plus the eight decision-0042/0043-era admitted
-    // rows (including the T11.140.1 x86.bignum_cmul_p384_alt admission); the
+    // 288 = the 279 prior rows plus the nine decision-0042/0043-era admitted
+    // rows (including the T11.140.1 x86.bignum_cmul_p384_alt admission and the
+    // T11.142.5 x86.bignum_tomont_p384 admission); the
     // 256th was x86.bignum_madd, reinstated by the sealed CheckedVerdict in
     // research/receipts/xcii403-madd-closure.md.
-    assert_eq!(accepted, 287, "the retrospective official set is 287 rows");
+    assert_eq!(accepted, 288, "the retrospective official set is 288 rows");
 
     for target in as_array(&manifest(), "targets") {
         let task = as_str(target, "task");
@@ -249,7 +250,7 @@ fn no_sealed_target_is_in_the_256() {
             .unwrap_or_else(|| panic!("sealed target {task} is not a coverage.csv row"));
         assert_ne!(
             state, "official_accepted",
-            "sealed target {task} is one of the 287 retrospective answers"
+            "sealed target {task} is one of the 288 retrospective answers"
         );
     }
 }

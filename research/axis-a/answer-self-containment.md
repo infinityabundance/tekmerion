@@ -6,10 +6,10 @@ public queries. No proof file or `.bench` file is read.
 
 - schema: `tekmerion.answer-self-containment.v1`
 - allowlist: `tools/answer_self_containment_allowlist.json` (`567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2`)
-- coverage: `research/axis-a/coverage.csv` (`0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797`)
-- accepted rows: **287**
-- scanned rows: **287**
-- self-contained rows: **254**
+- coverage: `research/axis-a/coverage.csv` (`fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609`)
+- accepted rows: **288**
+- scanned rows: **288**
+- self-contained rows: **255**
 - unbound rows: **33**
 - distinct unbound identifiers: **12**
 - unbound identifier occurrences: **37**
@@ -304,6 +304,7 @@ public queries. No proof file or `.bench` file is read.
 | `x86.bignum_tolebytes_p521.BIGNUM_TOLEBYTES_P521_CORRECT` | self_contained | — | `a0346df50e893f2d15401846f26de295524f6b51cc42b0746290fcf4477500c9` |
 | `x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT` | self_contained | — | `194389dd8607d8e07c1a18e8a45754b55ec31c51ee6befa699804bd3671c00cb` |
 | `x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT` | self_contained | — | `e5407bc871595e128d5156ff9ecf9ab24e83ab82dc8716f571b2d2a8a5b0b019` |
+| `x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT` | self_contained | — | `ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79` |
 | `x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT` | self_contained | — | `86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131` |
 | `x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT` | self_contained | — | `0d69e93e6d9d93ebf9bd7848eb29a3f7ffe6cd07daadb2c58f3e8709ec7bc314` |
 | `x86.bignum_triple_p256_alt.BIGNUM_TRIPLE_P256_ALT_CORRECT` | self_contained | — | `5bd8eec08e70bede528499aee8dc742bb3fca507c78134961dfb10aee349d89c` |

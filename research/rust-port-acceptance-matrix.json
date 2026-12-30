@@ -187,7 +187,7 @@
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "inventory_path": "research/rust-port-inventory.json",
-    "inventory_sha256": "128c1e217cb2263cd5abe74023770ba56cfd8ac81add154ef57f8e1b73f58c6d",
+    "inventory_sha256": "78393e06187c760e460496710816d79df28a521e40fd1260dc18c6ba41e95fc9",
     "oracle_manifest_path": "research/rust-oracle-manifest.json",
     "oracle_manifest_sha256": "791e53d6478944f5b5b0bc26e28e458b128b1cbec781bc131b9eccb6b1e43afe",
     "overrides_path": "research/rust-port-inventory.overrides.json",

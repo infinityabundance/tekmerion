@@ -10479,7 +10479,7 @@
         "research/receipts/t11_131_8g-measurements/inventory_before.json",
         "research/receipts/t11_131_8g-measurements/mapping_counts.txt"
       ],
-      "callers_total": 55,
+      "callers_total": 56,
       "callers_truncated": true,
       "category": "tools",
       "interface": "cli",

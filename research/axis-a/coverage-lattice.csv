@@ -603,7 +603,6 @@ arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,arm,tomont,p521,carry-conserva
 arm.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT,arm,tomont,sm2,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT,x86,tomont,p256k1,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT,x86,tomont,p256k1_alt,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
-x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT,x86,tomont,p384,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,x86,tomont,p521,carry-conservation;padding;product-channel;positional-weight;modular-reduction;quotient-witness;range,,26
 x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT,x86,tomont,sm2,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 arm.word_divstep59.WORD_DIVSTEP59_CORRECT,arm,word,divstep59,operand-exhaustion;quotient-witness;range,,14

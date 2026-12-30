@@ -14,7 +14,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Recover the arithmetic structure (product lattice, Montgomery/curve/NTT recurrence, lane layout) from decoded semantics.",
-      "direct_blocked_obligations": 470,
+      "direct_blocked_obligations": 469,
       "heuristic_cost": 5,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "arithmetic_recognition",
@@ -27,7 +27,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive missing algebraic/arithmetic relationships (carry/borrow conservation, zero-carry, cancellation, quotient/correction relations) from machine semantics.",
-      "direct_blocked_obligations": 527,
+      "direct_blocked_obligations": 526,
       "heuristic_cost": 4,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "relationship_discovery",
@@ -40,7 +40,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive limb, range, overflow, canonicality, padding and guard bounds.",
-      "direct_blocked_obligations": 606,
+      "direct_blocked_obligations": 605,
       "heuristic_cost": 3,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "bound_derivation",
@@ -53,7 +53,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive and certify reduction modulo a fixed or variable modulus (Montgomery, pseudo-Mersenne, Smith/quotient reduction).",
-      "direct_blocked_obligations": 492,
+      "direct_blocked_obligations": 491,
       "heuristic_cost": 4,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "modular_reduction",
@@ -81,7 +81,7 @@
     {
       "auxiliary_evidence_blockers": 15,
       "description": "Construct the kernel-checkable certificate/constructor or existential witness (quotient, inverse, square root, linear residual).",
-      "direct_blocked_obligations": 263,
+      "direct_blocked_obligations": 262,
       "heuristic_cost": 4,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "certificate_construction",
@@ -469,7 +469,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -1075,7 +1074,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -1449,7 +1447,6 @@
       "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
@@ -2108,7 +2105,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -2660,7 +2656,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -2859,11 +2854,11 @@
   "counts": {
     "capability_dependency_edges": 11,
     "capability_nodes": 9,
-    "capability_obligation_edges": 2719,
-    "obligation_nodes": 611,
+    "capability_obligation_edges": 2714,
+    "obligation_nodes": 610,
     "primitive_decomposition_edges": 8,
     "primitive_nodes": 8,
-    "primitive_obligation_edges": 2972
+    "primitive_obligation_edges": 2968
   },
   "edges": [
     {
@@ -3018,7 +3013,7 @@
     },
     {
       "description": "Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths.",
-      "direct_blocked_obligations": 598,
+      "direct_blocked_obligations": 597,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "weighted_limb_bounds",
@@ -3028,7 +3023,7 @@
     },
     {
       "description": "Bound nonlinear product/square/accumulator envelopes before reduction or combination.",
-      "direct_blocked_obligations": 572,
+      "direct_blocked_obligations": 571,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "nonlinear_product_envelopes",
@@ -3038,7 +3033,7 @@
     },
     {
       "description": "Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains.",
-      "direct_blocked_obligations": 581,
+      "direct_blocked_obligations": 580,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "carry_chain_invariants",
@@ -3048,7 +3043,7 @@
     },
     {
       "description": "Bound quotient/remainder, inverse, square-root or reduction error terms.",
-      "direct_blocked_obligations": 519,
+      "direct_blocked_obligations": 518,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "quotient_error_bounds",
@@ -3637,7 +3632,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -4616,7 +4610,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -5354,7 +5347,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -5951,7 +5943,6 @@
       "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
       "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
       "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-      "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
       "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
       "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
       "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",

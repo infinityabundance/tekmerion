@@ -50,7 +50,7 @@ fn bigint_hex_lower(value: &BigInt) -> String {
 }
 
 #[test]
-fn sample_is_deterministic_and_covers_the_254_population() {
+fn sample_is_deterministic_and_covers_the_255_population() {
     let first = sm::canonical_json(&build_sample());
     let second = sm::canonical_json(&build_sample());
     assert_eq!(first, second);
@@ -58,7 +58,7 @@ fn sample_is_deterministic_and_covers_the_254_population() {
     assert_eq!(sample.get("sample_size").and_then(J::as_i64), Some(48));
     assert_eq!(
         j_i64(&sample, &["population", "eligible_self_contained_accepted"]),
-        254
+        255
     );
     assert_eq!(
         j_i64(&sample, &["population", "excluded_pending_repair_unbound"]),
@@ -108,7 +108,7 @@ fn sample_is_deterministic_and_covers_the_254_population() {
         .iter()
         .map(|item| item.get("sample").and_then(J::as_i64).unwrap_or(0))
         .sum();
-    assert_eq!(pop_sum, 254);
+    assert_eq!(pop_sum, 255);
     assert_eq!(sample_sum, 48);
     for item in strata {
         let n = item.get("sample").and_then(J::as_i64).unwrap_or(0);

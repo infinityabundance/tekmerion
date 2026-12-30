@@ -338,22 +338,22 @@
     ]
   },
   "counts": {
-    "accepted_rows": 287,
+    "accepted_rows": 288,
     "rows_by_construction_lock_relation": {
-      "post-lock": 11,
+      "post-lock": 12,
       "pre-lock": 276
     },
     "rows_by_origin_resolution": {
       "classified-from-construction-receipt": 171,
       "matched-template": 110,
-      "unresolved": 6
+      "unresolved": 7
     },
     "rows_by_row_construction_exposure_class": {
       "development-exposed": 120,
-      "unknown": 167
+      "unknown": 168
     },
     "rows_by_self_contained_status": {
-      "self_contained": 254,
+      "self_contained": 255,
       "unbound": 33
     },
     "rows_by_template_origin_exposure_class": {
@@ -368,14 +368,14 @@
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
       "pre-lock-unknown": 165,
-      "unknown-needs-review": 6
+      "unknown-needs-review": 7
     },
     "rows_with_template_match": 110,
-    "rows_without_template_match": 177,
+    "rows_without_template_match": 178,
     "rows_without_template_match_by_origin_exposure": {
       "consulted-proof-derived": 24,
       "pre-lock-unknown": 147,
-      "unknown-needs-review": 6
+      "unknown-needs-review": 7
     },
     "templates_with_accepted_rows": 71
   },
@@ -16887,6 +16887,49 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/answer.fed",
+      "answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+      "arch": "x86",
+      "base": "bignum_tomont_p384",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json",
+      "family": "p384",
+      "independently_constructed_claim": false,
+      "op": "tomont",
+      "origin_classification": {
+        "build_date": "2026-12-26",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "post-lock",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_TOMONT_P384_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed",
       "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
       "arch": "x86",
@@ -17991,7 +18034,7 @@
   ],
   "schema": "tekmerion.template-provenance-rows.v1",
   "scope": {
-    "accepted_rows": 287,
+    "accepted_rows": 288,
     "lock": {
       "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
       "date": "2026-12-16",

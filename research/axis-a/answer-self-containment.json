@@ -2,7 +2,7 @@
  "allowlist_path": "tools/answer_self_containment_allowlist.json",
  "allowlist_sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2",
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
+ "coverage_sha256": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609",
  "rows": [
   {
    "answer_bytes": 29473,
@@ -4001,6 +4001,20 @@
    "used_identifier_count": 3743
   },
   {
+   "answer_bytes": 859092,
+   "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/answer.fed",
+   "answer_sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+   "defined_in_answer_count": 3214,
+   "query_path": "research/axis-a/observations/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/statement.txt",
+   "query_sha256": "5e676f7bf0c98055e76884d608d3d8cd3b6986b863758e4be21a45f9133b2335",
+   "query_symbol_count": 42,
+   "status": "self_contained",
+   "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": [],
+   "used_identifier_count": 3787
+  },
+  {
    "answer_bytes": 822139,
    "answer_path": "research/axis-a/observations/x86__bignum_tomont_p384_alt__BIGNUM_TOMONT_P384_ALT_CORRECT/answer.fed",
    "answer_sha256": "86bafd9c77109d637f951112d8d350e658820e4355e492cbe3a89e109c99f131",
@@ -4262,10 +4276,10 @@
  ],
  "schema": "tekmerion.answer-self-containment.v1",
  "summary": {
-  "accepted_rows": 287,
+  "accepted_rows": 288,
   "distinct_unbound_identifiers": 12,
-  "scanned_rows": 287,
-  "self_contained_rows": 254,
+  "scanned_rows": 288,
+  "self_contained_rows": 255,
   "unbound_identifier_occurrences": 37,
   "unbound_names": {
    "ADK_36_TAC": {

@@ -1,0 +1,46 @@
+=== coverage summary ===
+{
+  "official_accepted": 288,
+  "unsupported": 610,
+  "total": 898,
+  "by_arch": {
+    "arm": {
+      "accepted": 129,
+      "official_failure": 0,
+      "superseded": 0,
+      "unsupported": 334
+    },
+    "x86": {
+      "accepted": 159,
+      "official_failure": 0,
+      "superseded": 0,
+      "unsupported": 276
+    }
+  }
+}
+=== coverage.csv sha256 and accepted row ===
+fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609  research/axis-a/coverage.csv
+"x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT","x86","tomont","p384","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
+=== official eval receipt summary ===
+{
+  "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+  "verdict": "OK",
+  "judge": "OK",
+  "answer": {
+    "sha256": "ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79",
+    "bytes": 859092
+  },
+  "environment": {
+    "profile": "PROFILE x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT 50.254 OK",
+    "judge_file": "research/receipts/t11_139_official_eval/evidence/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/judge.txt",
+    "eval_dir": ".bench/s2n-bignum-bench/eval-20261230_084250"
+  }
+}
+=== receipt and judge hashes ===
+557fb5e1fb76e388b570b059bbb417b4d821810440ce1e5585f50d7cdd29806e  research/receipts/t11_139_official_eval/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT.json
+565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3  research/receipts/t11_139_official_eval/evidence/x86__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/judge.txt
+=== ARM eval evidence (non-admission) ===
+0 bytes .bench/s2n-bignum-bench/eval-20261230_094024/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.judge.txt
+890974 bytes .bench/t11_142_5_official_eval/arm__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT/work/arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT/answer.txt
+receipt_written=no (no research/receipts/t11_139_official_eval/arm__bignum_tomont_p384__BIGNUM_TOMONT_P384_CORRECT.json present)
+absent

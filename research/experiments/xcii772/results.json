@@ -288,7 +288,7 @@
     "random_cases": 32,
     "statement_refusal": "SHA-256 digest mismatch against committed observation statement plus tools/sealed_capture_binding.sh lookup against a scratch manifest built from committed observation digests"
   },
-  "population_size": 254,
+  "population_size": 255,
   "rows": [
     {
       "arch": "arm",
@@ -36638,7 +36638,7 @@
       "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
       "construction_kind": "generated",
       "family": "p384_alt",
-      "inclusion_probability": "1/6",
+      "inclusion_probability": "1/7",
       "input_problems": [],
       "inputs": {
         "admission_answer_sha256": "e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88",
@@ -39209,7 +39209,7 @@
       "task": "x86.bignum_triple_sm2_alt.BIGNUM_TRIPLE_SM2_ALT_CORRECT"
     }
   ],
-  "sample_sha256": "68c07ad1ed496fa2ab41dd648ab0d8ecbfaab173ac34cd43f8fbd933bc1cbf6c",
+  "sample_sha256": "24dc3138194d4e75464564b06911e801b23ac6d4bc232422231b46026be79155",
   "sample_size": 48,
   "schema": "tekmerion.sampled-mutation-results/v1",
   "seed": "T11.119.8:xcii772:seed-v1",

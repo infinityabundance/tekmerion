@@ -6736,6 +6736,31 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
+      "emission_matches": "yes",
+      "emission_present": true,
+      "exposure_class": "not-recorded",
+      "family": "p384",
+      "hand_authored_decisions": 0,
+      "hand_choice_count": 0,
+      "independently_constructed": false,
+      "op": "tomont",
+      "provenance": "structural",
+      "routine_specific_hand_authored_texts": 0,
+      "solver": "solver-assisted",
+      "status": "official_accepted",
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+    },
+    {
+      "arch": "x86",
+      "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+      "construction_kind": "generated",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_elapsed_s": null,
+      "construction_receipt_kernel_sessions": null,
+      "construction_receipt_measured": false,
+      "construction_receipt_window": null,
+      "construction_record_method": "emitter",
+      "construction_record_present": true,
       "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
@@ -7426,6 +7451,23 @@
         "human_proof_consulted": "not-recorded",
         "independently_constructed": false,
         "method": "emitter",
+        "record_path": "research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json",
+        "routine_specific_hand_authored_decisions": 0,
+        "routine_specific_hand_authored_text_source_lines": 0,
+        "routine_specific_hand_authored_texts": 0,
+        "still_hand_supplied": 0,
+        "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
+      },
+      {
+        "emitter_reproduces": true,
+        "exposure_class": "not-recorded",
+        "hand_authored_decisions": 0,
+        "hand_authored_text_entries_total": 0,
+        "hand_authored_texts_total": 0,
+        "hand_choice_count": 0,
+        "human_proof_consulted": "not-recorded",
+        "independently_constructed": false,
+        "method": "emitter",
         "record_path": "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
         "routine_specific_hand_authored_decisions": 0,
         "routine_specific_hand_authored_text_source_lines": 0,
@@ -7436,11 +7478,11 @@
     ],
     "summary": {
       "emitter_reproduces": {
-        "true": 15
+        "true": 16
       },
       "exposure_classes": {
         "development-exposed": 6,
-        "not-recorded": 9
+        "not-recorded": 10
       },
       "hand_authored_decisions": 9,
       "hand_authored_text_entries_total": 19,
@@ -7448,25 +7490,25 @@
       "hand_choices_ledger": {
         "ledger_reconciliation": {
           "problems": [],
-          "record_sha256_checked": 15,
+          "record_sha256_checked": 16,
           "status": "ok"
         },
         "path": "research/axis-a/construction-records/hand-choices.csv",
         "present": true,
-        "rows": 15,
+        "rows": 16,
         "sum_count": 3,
         "sum_routine_specific_hand_authored_texts": 3,
         "sum_still_hand_supplied": 0
       },
       "independently_constructed": {
-        "false": 15
+        "false": 16
       },
       "methods": {
-        "emitter": 13,
+        "emitter": 14,
         "hand-guided": 1,
         "templated": 1
       },
-      "record_count": 15,
+      "record_count": 16,
       "routine_specific_hand_authored_decisions": 9,
       "routine_specific_hand_authored_text_source_lines": 4500,
       "routine_specific_hand_authored_texts": 3,
@@ -7486,29 +7528,30 @@
         "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
         "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
         "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
       ]
     }
   },
   "current_emission": {
-    "accepted_tasks": 287,
+    "accepted_tasks": 288,
     "matches": {
       "no": 140,
-      "yes": 147
+      "yes": 148
     },
     "path": "research/axis-a/current-emission.csv",
-    "rows": 287,
-    "sha256": "583be0005381d4507aa4f62e40604a1ce6cc85b3ed8c5417acd2b6281d759e0f",
+    "rows": 288,
+    "sha256": "302e72779f83fc15c80d7f67277c0a4f581141fbad386dd3af562c475023156f",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
-    "accepted": 287,
+    "accepted": 288,
     "accepted_by_arch": {
       "arm": 129,
-      "x86": 158
+      "x86": 159
     },
     "accepted_by_construction_kind": {
-      "generated": 243,
+      "generated": 244,
       "transplanted": 44
     },
     "accepted_by_family": {
@@ -7538,7 +7581,7 @@
       "p256_alt": 13,
       "p256k1": 13,
       "p256k1_alt": 3,
-      "p384": 18,
+      "p384": 19,
       "p384_6": 2,
       "p384_alt": 11,
       "p521": 21,
@@ -7600,23 +7643,23 @@
       "sqr": 13,
       "sub": 15,
       "tolebytes": 2,
-      "tomont": 3,
+      "tomont": 4,
       "triple": 15,
       "word": 14
     },
     "accepted_by_provenance": {
       "mixed": 72,
       "ported": 78,
-      "structural": 137
+      "structural": 138
     },
     "accepted_by_solver": {
-      "solver-assisted": 75,
+      "solver-assisted": 76,
       "solver-free": 212
     },
-    "accepted_rows_with_construction_record": 15,
+    "accepted_rows_with_construction_record": 16,
     "accepted_rows_with_measured_construction_receipt": 5,
     "accepted_rows_without_construction_record": 272,
-    "accepted_rows_without_measured_construction_receipt": 282,
+    "accepted_rows_without_measured_construction_receipt": 283,
     "construction_receipts_referenced": 51,
     "construction_receipts_with_measured_footer": 2,
     "construction_receipts_without_measured_footer": 49,
@@ -7630,10 +7673,10 @@
     "receipts_with_measured_footer": 63,
     "skipped_marker_blocks": 2,
     "statuses": {
-      "official_accepted": 287,
-      "unsupported": 611
+      "official_accepted": 288,
+      "unsupported": 610
     },
-    "unsupported": 611
+    "unsupported": 610
   },
   "definitions": {
     "accepted_theorem": "a research/axis-a/coverage.csv row with status == official_accepted",
@@ -7662,7 +7705,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "dd9377ad0b2fc13a139f106c96afa7a8296ceb286b9c8466beba5a0f7f140bc4"
+      "sha256": "a031423f4cc5f615d20f1146fec24e80a41312b25803ae05f0ecf2edb36afad4"
     },
     {
       "commit": null,
@@ -7672,7 +7715,7 @@
         "hand-choices-ledger",
         "hand-choices-ledger-snapshot"
       ],
-      "sha256": "334f95893bf00db7b172b43c2b087a83dddd05753e644ccfc2b4a3414e5e658e"
+      "sha256": "e38e492605487c53d26669b5d604a795435e68a9c5a5658bb4bfd2ecc6930524"
     },
     {
       "commit": null,
@@ -7682,7 +7725,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "76f2afeb167b1bee467ffc32aebc8ceec3493de9b494adde795bf22c7ebad4b6"
+      "sha256": "65e199587bfc238d1209bdd1d6ffe012b81df7107bcf2aeaf460d78ea211d801"
     },
     {
       "commit": null,
@@ -7692,7 +7735,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "1ad71a8cf47c550ef3f1cd350313d0593f0ebd2c24c1ec4c9af658ebc2b39fc2"
+      "sha256": "f77489ad0b458bce96665327210b69a317f84779672f258b0183e9f77b6c88f2"
     },
     {
       "commit": null,
@@ -7702,7 +7745,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "a1c5b0bd45a618b3c2a57e777959c9364da09a8568e1a27d7d2478f4935afdca"
+      "sha256": "3566e104a61cf01736240dd51cbedeb50e2f2012db2f809cbebed0eec9b7bf76"
     },
     {
       "commit": null,
@@ -7712,7 +7755,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "af671b7c9857ddadc6f254cf25fd479074241c48e3941ede38635aa42141316d"
+      "sha256": "126ee7ff78ed0057724458d1cc0e6120e6a13a6c84b50ac610520fa637f0d4af"
     },
     {
       "commit": null,
@@ -7722,7 +7765,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "2763fdf543e428d2a0f30e6bcdab97839496f338f459e3d24da43ce9d3beb59d"
+      "sha256": "ca55f0126fee3dd56cfaec7224b52cf021ce3d434e2122aade05077dccf02683"
     },
     {
       "commit": null,
@@ -7732,7 +7775,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "4bbbbcb16f97121e3ea8fb413ec62013d67b55c7f268090041ee02fdaafca6d3"
+      "sha256": "3daab1fc2ee5c3124281743224cb35f22e30553ff3a1ebf137e2a24b6f10e48e"
     },
     {
       "commit": null,
@@ -7742,7 +7785,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "07158d004e454e7877b12426955b75090bbba45ec6a6af0116e3a9b219abda4f"
+      "sha256": "2b30fd1f720a0d0039337ea6003ed38b9bfb0b77adceaabf89c79c3e61a2f066"
     },
     {
       "commit": null,
@@ -7752,7 +7795,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "955436e0e203aaab5d4e142aaa00cf057fc826987fd4d4097c5f2591d3eed045"
+      "sha256": "2891aa43c50abd8b790034581942cc5bdbdd77f6de073b7fdff6d4f1f1198b45"
     },
     {
       "commit": null,
@@ -7762,7 +7805,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "c56a95941d09b6e1f81ef87e0c31f0a18d96f161442c30b2979845e5dc89942d"
+      "sha256": "1324b87d03abee34d8dd7a9f0c07e70c35222d9e3f7dae3eb4ef690ec10b44e2"
     },
     {
       "commit": null,
@@ -7772,7 +7815,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f"
+      "sha256": "bd61f560587ae6190a5a0ccf8db338e61a5ebbcf37c452807e7be43df056c9a2"
     },
     {
       "commit": null,
@@ -7782,7 +7825,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "300564476fd3af6e7ae4f9361115c55a52aaa9f300df1651240308026ef08ce9"
+      "sha256": "cc37a3fbc8f72f90720a67cd71b2a3e4f684bb1835ac20a8e9716698c385ea89"
     },
     {
       "commit": null,
@@ -7792,7 +7835,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "3f06f5c83dcaa0365bc1d8d7ce60216c5e5c6b3d4fbf86eb5ccfb432d437fefb"
+      "sha256": "c784cbdc377a138f95f0bf3415d90122cced70a824b8aa776dbad8db3e64e0d1"
     },
     {
       "commit": null,
@@ -7802,7 +7845,17 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "71fcfb9383226a5810f50a9ac4e387bd6d587c3453f2af0c27d24c317750e9e5"
+      "sha256": "0d0fe922e2c4d0c657ecb7d67ccc07dbedcce57cd1a78a0ee0ccb611fa17588d"
+    },
+    {
+      "commit": null,
+      "path": "research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json",
+      "ref": "HEAD",
+      "roles": [
+        "construction-record",
+        "construction-record-snapshot"
+      ],
+      "sha256": "49159c540ba568e75ee4eee2bbdd10cef037a3b47428e6c65d8abadb07cda6a2"
     },
     {
       "commit": null,
@@ -7812,7 +7865,7 @@
         "construction-record",
         "construction-record-snapshot"
       ],
-      "sha256": "9a8c8fc035ddff11da358553b1d78ef28da4e03a16fc7843a82e62f5178bf529"
+      "sha256": "140f6701dcec85f78194211caee2781c347d60d7beabcf4a8b7d90b7b1d7a94f"
     },
     {
       "commit": null,
@@ -7821,7 +7874,7 @@
       "roles": [
         "current-coverage"
       ],
-      "sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797"
+      "sha256": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609"
     },
     {
       "commit": null,
@@ -7830,7 +7883,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "583be0005381d4507aa4f62e40604a1ce6cc85b3ed8c5417acd2b6281d759e0f"
+      "sha256": "302e72779f83fc15c80d7f67277c0a4f581141fbad386dd3af562c475023156f"
     },
     {
       "commit": null,
@@ -9140,15 +9193,15 @@
     "Receipts are attributed to release windows by their first-add commit's earliest enclosing release-tag boundary; receipt work may span commits."
   ],
   "missing_data": {
-    "accepted_rows_total": 287,
-    "accepted_rows_with_construction_record": 15,
+    "accepted_rows_total": 288,
+    "accepted_rows_with_construction_record": 16,
     "accepted_rows_with_measured_construction_receipt": 5,
     "accepted_rows_without_construction_record": 272,
-    "accepted_rows_without_measured_construction_receipt": 282,
+    "accepted_rows_without_measured_construction_receipt": 283,
     "construction_receipt_paths_referenced": 51,
     "construction_receipt_paths_with_measured_footer": 2,
     "construction_receipt_paths_without_measured_footer": 49,
-    "construction_records_missing_exposure_class": 9,
+    "construction_records_missing_exposure_class": 10,
     "historical_session_time_note": "tools/cap.sh emitted elapsed_s and tools/session_budget.py wrote receipt footers only from XCII.654; earlier receipts have no measured session total or elapsed time (XCII.654b).",
     "new_mathematical_primitives_note": "Only the three named committed inventories are counted; no committed per-window ledger of all mathematical lemmas exists.",
     "receipts_with_measured_footer": 63,
@@ -12766,13 +12819,13 @@
       }
     },
     {
-      "accepted": 287,
+      "accepted": 288,
       "accepted_by_arch": {
         "arm": 129,
-        "x86": 158
+        "x86": 159
       },
       "accepted_by_construction_kind": {
-        "generated": 243,
+        "generated": 244,
         "transplanted": 44
       },
       "accepted_by_family": {
@@ -12802,7 +12855,7 @@
         "p256_alt": 13,
         "p256k1": 13,
         "p256k1_alt": 3,
-        "p384": 18,
+        "p384": 19,
         "p384_6": 2,
         "p384_alt": 11,
         "p521": 21,
@@ -12864,27 +12917,27 @@
         "sqr": 13,
         "sub": 15,
         "tolebytes": 2,
-        "tomont": 3,
+        "tomont": 4,
         "triple": 15,
         "word": 14
       },
       "accepted_by_provenance": {
         "mixed": 72,
         "ported": 78,
-        "structural": 137
+        "structural": 138
       },
       "accepted_by_solver": {
-        "solver-assisted": 75,
+        "solver-assisted": 76,
         "solver-free": 212
       },
       "commit": null,
       "construction_records": {
         "emitter_reproduces": {
-          "true": 15
+          "true": 16
         },
         "exposure_classes": {
           "development-exposed": 6,
-          "not-recorded": 9
+          "not-recorded": 10
         },
         "hand_authored_decisions": 9,
         "hand_authored_text_entries_total": 19,
@@ -12892,20 +12945,20 @@
         "hand_choices_ledger": {
           "path": "research/axis-a/construction-records/hand-choices.csv",
           "present": true,
-          "rows": 15,
+          "rows": 16,
           "sum_count": 3,
           "sum_routine_specific_hand_authored_texts": 3,
           "sum_still_hand_supplied": 0
         },
         "independently_constructed": {
-          "false": 15
+          "false": 16
         },
         "methods": {
-          "emitter": 13,
+          "emitter": 14,
           "hand-guided": 1,
           "templated": 1
         },
-        "record_count": 15,
+        "record_count": 16,
         "routine_specific_hand_authored_decisions": 9,
         "routine_specific_hand_authored_text_source_lines": 4500,
         "routine_specific_hand_authored_texts": 3,
@@ -12925,11 +12978,12 @@
           "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
           "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
           "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+          "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
           "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
         ]
       },
       "coverage_rows": 898,
-      "coverage_sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
+      "coverage_sha256": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609",
       "label": "HEAD",
       "mathematical_primitives": {
         "categories": {
@@ -13007,8 +13061,8 @@
         "path_prefix": "research/dev-corpus/shared"
       },
       "statuses": {
-        "official_accepted": 287,
-        "unsupported": 611
+        "official_accepted": 288,
+        "unsupported": 610
       }
     }
   ],
@@ -14477,33 +14531,35 @@
         "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
         "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
         "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
       ],
-      "accepted_added_count": 8,
-      "accepted_delta": 8,
-      "accepted_end": 287,
+      "accepted_added_count": 9,
+      "accepted_delta": 9,
+      "accepted_end": 288,
       "accepted_removed": [],
       "accepted_removed_count": 0,
       "accepted_start": 279,
       "added_by_arch": {
         "arm": 1,
-        "x86": 7
+        "x86": 8
       },
       "added_by_family": {
         "p256": 2,
         "p256_alt": 4,
+        "p384": 1,
         "p384_alt": 2
       },
       "added_by_op": {
         "cmul": 3,
         "montsqr": 2,
-        "tomont": 3
+        "tomont": 4
       },
       "all_measured_receipts_in_window": {
         "elapsed_s": null,
         "kernel_sessions": null,
         "marginal_elapsed_s_per_additional_accepted_theorem": {
-          "denominator": 8,
+          "denominator": 9,
           "denominator_field": "accepted_delta",
           "numerator": null,
           "numerator_field": "measured_elapsed_s",
@@ -14512,7 +14568,7 @@
           "value": null
         },
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
-          "denominator": 8,
+          "denominator": 9,
           "denominator_field": "accepted_delta",
           "numerator": null,
           "numerator_field": "measured_kernel_sessions",
@@ -14528,13 +14584,13 @@
         "status": "not-recorded"
       },
       "construction_linked": {
-        "added_rows": 8,
+        "added_rows": 9,
         "elapsed_s": null,
         "kernel_sessions": null,
         "linked_rows": 0,
         "linked_tasks": [],
         "marginal_elapsed_s_per_additional_accepted_theorem": {
-          "denominator": 8,
+          "denominator": 9,
           "denominator_field": "accepted_delta",
           "numerator": null,
           "numerator_field": "construction_linked_elapsed_s",
@@ -14543,7 +14599,7 @@
           "value": null
         },
         "marginal_kernel_sessions_per_additional_accepted_theorem": {
-          "denominator": 8,
+          "denominator": 9,
           "denominator_field": "accepted_delta",
           "numerator": null,
           "numerator_field": "construction_linked_kernel_sessions",
@@ -14555,7 +14611,7 @@
         "nonzero_rc": null,
         "reason": "not-recorded: no accepted row added in this window points at a construction receipt carrying a measured session footer",
         "status": "not-recorded",
-        "unlinked_rows": 8,
+        "unlinked_rows": 9,
         "unlinked_tasks": [
           "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
           "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
@@ -14564,6 +14620,7 @@
           "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
           "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
           "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+          "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
           "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
         ]
       },
@@ -14576,13 +14633,14 @@
           "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
           "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
           "x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT",
+          "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
           "x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT"
         ],
         "deltas": {
           "hand_authored_decisions": 0,
           "hand_authored_text_entries_total": 0,
           "hand_choice_count": 0,
-          "record_count": 8,
+          "record_count": 9,
           "routine_specific_hand_authored_decisions": 0,
           "routine_specific_hand_authored_text_source_lines": 0,
           "routine_specific_hand_authored_texts": 0,
@@ -14593,7 +14651,7 @@
       "from": "v0.5.7",
       "id": "v0.5.7..HEAD",
       "marginal_new_mathematical_primitives_per_additional_accepted_theorem": {
-        "denominator": 8,
+        "denominator": 9,
         "denominator_field": "accepted_delta",
         "numerator": 0,
         "numerator_field": "new_mathematical_primitives_total_delta",

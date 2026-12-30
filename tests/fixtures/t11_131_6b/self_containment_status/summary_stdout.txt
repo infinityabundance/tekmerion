@@ -1,1 +1,1 @@
-self_containment_status: official_accepted=287 self_contained_accepted=254 pending_repair_unbound=33 distinct_unbound_identifiers=5 unbound_identifier_occurrences=96 strict_headline='254 self-contained accepted + 33 pending repair'
+self_containment_status: official_accepted=288 self_contained_accepted=255 pending_repair_unbound=33 distinct_unbound_identifiers=5 unbound_identifier_occurrences=96 strict_headline='255 self-contained accepted + 33 pending repair'

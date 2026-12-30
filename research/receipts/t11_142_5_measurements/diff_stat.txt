@@ -1,0 +1,116 @@
+ README.md                                          |  24 +-
+ research/axis-a/coverage-by-family.csv             |   2 +-
+ research/axis-a/coverage-by-op.csv                 |   2 +-
+ research/axis-a/coverage-lattice.csv               |   1 -
+ research/axis-a/coverage-lattice.md                |  34 +-
+ research/axis-a/mathematical-memory-ledger.json    |   2 +-
+ research/axis-a/mathematical-memory-ledger.md      |   2 +-
+ research/axis-a/rate-confidence-intervals.json     |  64 +--
+ research/axis-a/rate-confidence-intervals.md       |  38 +-
+ research/axis-a/sealed-report.json                 |   6 +-
+ research/axis-a/sealed-report.md                   |   4 +-
+ .../arm__bignum_add__BIGNUM_ADD_CORRECT.log.gz     | Bin 51229 -> 51214 bytes
+ ...bignum_add_p521__BIGNUM_ADD_P521_CORRECT.log.gz | Bin 51015 -> 51039 bytes
+ ..._bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT.log.gz | Bin 505 -> 501 bytes
+ .../arm__bignum_madd__BIGNUM_MADD_CORRECT.log.gz   | Bin 50933 -> 50945 bytes
+ ...um_mod_n256_4__BIGNUM_MOD_N256_4_CORRECT.log.gz | Bin 51021 -> 51002 bytes
+ ...384_alt__BIGNUM_MONTMUL_P384_ALT_CORRECT.log.gz | Bin 495 -> 494 bytes
+ ..._mul_4_8_alt__BIGNUM_MUL_4_8_ALT_CORRECT.log.gz | Bin 51230 -> 51217 bytes
+ .../x86__bignum_add__BIGNUM_ADD_CORRECT.log.gz     | Bin 51556 -> 51533 bytes
+ .../x86__bignum_madd__BIGNUM_MADD_CORRECT.log.gz   | Bin 51604 -> 51597 bytes
+ ...ontmul_p384__BIGNUM_MONTMUL_P384_CORRECT.log.gz | Bin 492 -> 489 bytes
+ ...__bignum_mul_4_8__BIGNUM_MUL_4_8_CORRECT.log.gz | Bin 101725 -> 101683 bytes
+ research/axis-a/self-containment-replay.json       | 506 ++++++++++--------
+ research/axis-a/self-containment-replay.md         |  37 +-
+ research/experiments/xcii772/report.json           |  16 +-
+ research/experiments/xcii772/report.md             |   4 +-
+ research/experiments/xcii772/results.json          |   6 +-
+ research/experiments/xcii772/sample.json           |  18 +-
+ .../receipts/t11_118_18-entrypoint-rehearsal.json  |  12 +-
+ tests/axis_a_ledger.rs                             |  42 +-
+ tests/evidence_lifecycle.rs                        |  34 +-
+ .../fixtures/t11_131_2a/api_coverage_summary.json  |   2 +-
+ .../t11_131_2a/api_verification_diagnostics.json   |   2 +-
+ .../t11_131_2b/api/api_claim_assess_x86.json       |   2 +-
+ .../t11_131_2b/api/claim_assessment_x86.json       |   6 +-
+ tests/fixtures/t11_131_2b/cli/check_admission.out  |   5 +-
+ tests/fixtures/t11_131_2b/cli/check_cr.out         |   2 +-
+ tests/fixtures/t11_131_2b/cli/check_dimensions.out |   4 +-
+ tests/fixtures/t11_131_2b/cli/check_emission.out   | 305 +++++------
+ tests/fixtures/t11_131_2b/cli/verify_auth_csv.out  |  11 +-
+ tests/fixtures/t11_131_2b/generation_ed.csv        | 297 +++++------
+ tests/fixtures/t11_131_2b/generation_keys.csv      | 575 +++++++++++----------
+ tests/fixtures/t11_131_2b/generation_stdout.txt    |  42 +-
+ tests/fixtures/t11_131_2b/neg/dims_mutated.csv     |   1 +
+ .../t11_131_2b/neg_expected/policy_mutated.out     |   4 +-
+ .../t11_131_3/coverage_frontier/check.stdout       |   2 +-
+ .../t11_131_3/doctrine_progress/check.stdout       |   2 +-
+ .../t11_131_3/lifecycle_perf_receipt/out.json      |  10 +-
+ .../t11_131_3/lifecycle_perf_receipt/out.md        |   6 +-
+ .../fixtures/t11_131_3/marginal_cost/check.stdout  |   2 +-
+ .../t11_131_3/memory_ledger/adjudicate.stdout      |   2 +-
+ .../fixtures/t11_131_3/memory_ledger/build.stdout  |   2 +-
+ .../fixtures/t11_131_3/memory_ledger/check.stdout  |   2 +-
+ .../t11_131_3/memory_ledger/ledger.expected.json   |   2 +-
+ .../t11_131_3/memory_ledger/ledger.expected.md     |   2 +-
+ .../performance_ambitions_report/out.json          |   8 +-
+ .../t11_131_3/performance_ambitions_report/out.md  |   6 +-
+ .../t11_131_3/research_dashboard/check.stdout      |   2 +-
+ .../t11_131_6a/arm_registry_coverage/expected.json |   2 +-
+ .../self_containment_status/check_stdout.txt       |   2 +-
+ .../self_containment_status/expected_status.json   |  36 +-
+ .../self_containment_status/expected_status.md     |  15 +-
+ .../research/axis-a/answer-self-containment.json   |  17 +-
+ .../root/research/axis-a/coverage.csv              |   1 +
+ .../self_containment_status/summary_stdout.txt     |   2 +-
+ .../self_containment_status/write_stdout.txt       |   2 +-
+ .../t11_131_6e/sampled_mutation/sample.json        |  18 +-
+ .../expected/real_check.out                        |   2 +-
+ .../expected/real_repo_hashes.json                 |  12 +-
+ .../t11_131_7d/current_evidence/default.stdout     |   8 +-
+ .../current_evidence/expected_audit.json           |  10 +-
+ .../current_evidence/missing_task.stdout           |   4 +-
+ .../t11_131_7d/current_evidence/out.stdout         |  10 +-
+ tests/fixtures/t11_131_7d/lemma_cache/demo.stdout  |  70 +--
+ .../api/dry_run_coverage_changed.txt               |   2 +-
+ .../t11_131_7d/pending_repair/check.stdout         |   2 +-
+ .../t11_131_7d/pending_repair/check_temp.stdout    |   2 +-
+ .../t11_131_7d/pending_repair/expected_report.json |  18 +-
+ .../t11_131_7d/pending_repair/expected_report.md   |  12 +-
+ .../t11_131_7d/pending_repair/prl_default.stdout   |   2 +-
+ .../t11_131_7d/pending_repair/write.stdout         |   2 +-
+ tests/fixtures/t11_131_7h/cli_refusals.json        |   6 +-
+ tests/fixtures/t11_131_7h/xcii678_test.json        |   2 +-
+ tests/fixtures/t11_131_7h/xcii703.json             |   2 +-
+ .../t11_131_3/memory_ledger/adjudicate.stdout      |   2 +-
+ .../t11_131_3/memory_ledger/build.stdout           |   2 +-
+ .../t11_131_3/memory_ledger/check.stdout           |   2 +-
+ .../t11_131_3/memory_ledger/ledger.expected.json   |   2 +-
+ .../t11_131_3/memory_ledger/ledger.expected.md     |   2 +-
+ .../performance_ambitions_report/out.json          |   8 +-
+ .../t11_131_3/performance_ambitions_report/out.md  |   6 +-
+ .../t11_136_7_refresh_sources/generation_ed.csv    | 297 +++++------
+ tests/t11_118_19_production_convergence.rs         |   7 +-
+ tests/t11_120_8_pending_self_containment_repair.rs |  12 +-
+ tests/t11_120_math_dependency_metrics.rs           |  12 +-
+ tests/t11_124_memory_aware_planner.rs              |   6 +-
+ tests/t11_124_memory_reduction_ledger.rs           |  16 +-
+ tests/t11_124_memory_regression_gate.rs            |  10 +-
+ tests/t11_131_2a_reference_api_core.rs             |  10 +-
+ tests/t11_131_6e_mutation_redteam_reserve.rs       |   2 +-
+ tests/t11_131_8a_batch/measurement_reports.rs      |  23 +-
+ tests/t11_131_8a_batch/sealed_evidence.rs          |   6 +-
+ tests/t11_131_8b_batch/rate_confidence_report.rs   |   8 +-
+ tests/t11_131_8c_batch/doctrine_progress.rs        |  12 +-
+ tests/t11_131_8c_batch/self_containment_status.rs  |  26 +-
+ tests/t11_131_8d_batch/coverage_frontier.rs        |  10 +-
+ tests/t11_131_8f_batch/pending_repair_ledger.rs    |   4 +-
+ tests/t11_131_8f_batch/sampled_mutation.rs         |   6 +-
+ tests/t11_131_8g_batch/research_dashboard.rs       |   3 +-
+ tests/t11_131_8g_batch/template_provenance.rs      |   3 +-
+ tests/t11_133_1_cli_discovery.rs                   |  10 +-
+ tests/t11_139_admission_lifecycle.rs               |   2 +-
+ tests/t11_139_semantic_coverage_metrics.rs         |  44 +-
+ tests/xcii218_sealed_targets.rs                    |   9 +-
+ tests/xcii30_identity.rs                           |  13 +-
+ 115 files changed, 1551 insertions(+), 1445 deletions(-)

@@ -26,7 +26,7 @@ use crate::tools::gov_util;
 use crate::tools::json::{self, Json};
 use crate::tools::sha256;
 
-pub const ACCEPTED_ROWS: usize = 287;
+pub const ACCEPTED_ROWS: usize = 288;
 pub const METRIC: &str = "evidence-record completeness";
 pub const METRIC_SLUG: &str = "evidence-record-completeness";
 

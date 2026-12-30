@@ -127,42 +127,42 @@ fn derived_metrics_have_honest_provenance_and_committed_report_matches() {
     );
 
     let auto = report.get("autonomous_construction").unwrap();
-    assert_eq!(auto.get_i64("accepted"), Some(287));
+    assert_eq!(auto.get_i64("accepted"), Some(288));
     assert_eq!(auto.get_i64("coverage_rows"), Some(898));
     let kind = auto.get("accepted_by_construction_kind").unwrap();
-    assert_eq!(kind.get_i64("generated"), Some(243));
+    assert_eq!(kind.get_i64("generated"), Some(244));
     assert_eq!(kind.get_i64("transplanted"), Some(44));
     let solver = auto.get("accepted_by_solver").unwrap();
     assert_eq!(solver.get_i64("solver-free"), Some(212));
-    assert_eq!(solver.get_i64("solver-assisted"), Some(75));
+    assert_eq!(solver.get_i64("solver-assisted"), Some(76));
     let records = auto.get("construction_records").unwrap();
-    assert_eq!(records.get_i64("record_count"), Some(15));
-    assert_eq!(records.get("methods").unwrap().get_i64("emitter"), Some(13));
-    assert_eq!(records.get_i64("emitter_reproduces_true"), Some(15));
+    assert_eq!(records.get_i64("record_count"), Some(16));
+    assert_eq!(records.get("methods").unwrap().get_i64("emitter"), Some(14));
+    assert_eq!(records.get_i64("emitter_reproduces_true"), Some(16));
     assert_eq!(records.get_i64("hand_choice_count_sum"), Some(3));
     assert_eq!(
         records
             .get("sealed_verdict_status")
             .unwrap()
             .get_i64("CHECKED"),
-        Some(15)
+        Some(16)
     );
 
     let checked = report.get("checked_outcomes").unwrap();
-    assert_eq!(checked.get_i64("official_accepted"), Some(287));
-    assert_eq!(checked.get_i64("unsupported"), Some(611));
+    assert_eq!(checked.get_i64("official_accepted"), Some(288));
+    assert_eq!(checked.get_i64("unsupported"), Some(610));
     assert_eq!(checked.get_i64("official_failure"), Some(0));
     assert_eq!(checked.get_i64("superseded"), Some(0));
-    assert_eq!(checked.get_i64("strict_self_contained_accepted"), Some(254));
+    assert_eq!(checked.get_i64("strict_self_contained_accepted"), Some(255));
     assert_eq!(checked.get_i64("strict_pending_repair"), Some(33));
     let obs = checked.get("bound_observations").unwrap();
-    assert_eq!(obs.get_i64("observation_files"), Some(254));
-    assert_eq!(obs.get_i64("hyp_zero"), Some(254));
-    assert_eq!(obs.get_i64("frees_zero"), Some(254));
-    assert_eq!(obs.get_i64("axiom_mask_1_2_3"), Some(254));
+    assert_eq!(obs.get_i64("observation_files"), Some(255));
+    assert_eq!(obs.get_i64("hyp_zero"), Some(255));
+    assert_eq!(obs.get_i64("frees_zero"), Some(255));
+    assert_eq!(obs.get_i64("axiom_mask_1_2_3"), Some(255));
     assert_eq!(
         obs.get("verdict_status").unwrap().get_i64("checked"),
-        Some(254)
+        Some(255)
     );
 
     let semantic = report.get("semantic_coverage").unwrap();
@@ -226,14 +226,14 @@ fn derived_metrics_have_honest_provenance_and_committed_report_matches() {
         Some(5)
     );
     let per_summary = expenditure.get("per_routine_summary").unwrap();
-    assert_eq!(per_summary.get_i64("rows"), Some(287));
+    assert_eq!(per_summary.get_i64("rows"), Some(288));
     assert_eq!(
         per_summary.get_i64("rows_with_measured_construction_receipt"),
         Some(5)
     );
     assert_eq!(
         per_summary.get_i64("rows_with_observation_peak_rss"),
-        Some(254)
+        Some(255)
     );
     assert_eq!(
         expenditure
@@ -242,7 +242,7 @@ fn derived_metrics_have_honest_provenance_and_committed_report_matches() {
             .as_arr()
             .unwrap()
             .len(),
-        287
+        288
     );
 
     let provenance = report.get("provenance").unwrap().as_arr().unwrap();
@@ -265,8 +265,8 @@ fn derived_metrics_have_honest_provenance_and_committed_report_matches() {
     );
     assert_eq!(code, 0, "stderr: {stderr}");
     assert!(stdout.contains("semantic_coverage_metrics: OK"), "{stdout}");
-    assert!(stdout.contains("accepted=287"), "{stdout}");
-    assert!(stdout.contains("strict_self_contained=254"), "{stdout}");
+    assert!(stdout.contains("accepted=288"), "{stdout}");
+    assert!(stdout.contains("strict_self_contained=255"), "{stdout}");
 }
 
 #[test]
@@ -291,7 +291,7 @@ fn missing_renamed_or_inconsistent_inputs_fail_closed() {
     // Inconsistent coverage summary is refused rather than silently blended.
     let summary = tmp.path.join(metrics::COVERAGE_SUMMARY_REL);
     let original = fs::read_to_string(&summary).unwrap();
-    let mutated = original.replace("\"official_accepted\": 287", "\"official_accepted\": 288");
+    let mutated = original.replace("\"official_accepted\": 288", "\"official_accepted\": 289");
     assert_ne!(original, mutated);
     fs::write(&summary, mutated).unwrap();
     let err = metrics::build_report(&tmp.path).unwrap_err();
@@ -305,8 +305,8 @@ fn missing_renamed_or_inconsistent_inputs_fail_closed() {
     let clean = tmp.path.join(metrics::CLEAN_PROVENANCE_REL);
     let original = fs::read_to_string(&clean).unwrap();
     let mutated = original.replace(
+        "\"strict_self_contained_accepted\": 255",
         "\"strict_self_contained_accepted\": 254",
-        "\"strict_self_contained_accepted\": 253",
     );
     assert_ne!(original, mutated);
     fs::write(&clean, mutated).unwrap();

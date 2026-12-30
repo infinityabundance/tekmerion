@@ -53,7 +53,7 @@
         },
         "gap_rows": 33,
         "gaps": 246,
-        "rows": 287
+        "rows": 288
       },
       "evidence_refusals": {
         "class_counts": {
@@ -95,7 +95,7 @@
       },
       "research/axis-a/evidence-record-completeness.json": {
         "kind": "json",
-        "sha256": "cbc39ddddf5ca260194cd56f4c52edce367984a61720e5639665fb5b7fe709f3",
+        "sha256": "d91ce7f5ab32a12c40c9065838697d962c7f79987706320eff76a4d43400cf60",
         "summary": {
           "schema": "tekmerion.evidence-record-completeness/1",
           "summary": {
@@ -105,7 +105,7 @@
               "recoverable-from-stored-bytes": 0
             },
             "components": 17,
-            "fully_complete_rows": 254,
+            "fully_complete_rows": 255,
             "gap_counts_by_component": {
               "artifact": 0,
               "certificate": 15,
@@ -131,7 +131,7 @@
               "2": 18
             },
             "gaps": 246,
-            "rows": 287
+            "rows": 288
           }
         }
       },
@@ -501,7 +501,7 @@
       {
         "auxiliary_evidence_blockers": 0,
         "description": "Recover the arithmetic structure (product lattice, Montgomery/curve/NTT recurrence, lane layout) from decoded semantics.",
-        "direct_blocked_obligations": 470,
+        "direct_blocked_obligations": 469,
         "heuristic_cost": 5,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "arithmetic_recognition",
@@ -514,7 +514,7 @@
       {
         "auxiliary_evidence_blockers": 0,
         "description": "Derive missing algebraic/arithmetic relationships (carry/borrow conservation, zero-carry, cancellation, quotient/correction relations) from machine semantics.",
-        "direct_blocked_obligations": 527,
+        "direct_blocked_obligations": 526,
         "heuristic_cost": 4,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "relationship_discovery",
@@ -527,7 +527,7 @@
       {
         "auxiliary_evidence_blockers": 0,
         "description": "Derive limb, range, overflow, canonicality, padding and guard bounds.",
-        "direct_blocked_obligations": 606,
+        "direct_blocked_obligations": 605,
         "heuristic_cost": 3,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "bound_derivation",
@@ -540,7 +540,7 @@
       {
         "auxiliary_evidence_blockers": 0,
         "description": "Derive and certify reduction modulo a fixed or variable modulus (Montgomery, pseudo-Mersenne, Smith/quotient reduction).",
-        "direct_blocked_obligations": 492,
+        "direct_blocked_obligations": 491,
         "heuristic_cost": 4,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "modular_reduction",
@@ -568,7 +568,7 @@
       {
         "auxiliary_evidence_blockers": 15,
         "description": "Construct the kernel-checkable certificate/constructor or existential witness (quotient, inverse, square root, linear residual).",
-        "direct_blocked_obligations": 263,
+        "direct_blocked_obligations": 262,
         "heuristic_cost": 4,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "certificate_construction",
@@ -956,7 +956,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -1562,7 +1561,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -1936,7 +1934,6 @@
         "x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.edwards25519_decode_alt.EDWARDS25519_DECODE_ALT_CORRECT",
@@ -2595,7 +2592,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -3147,7 +3143,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -3346,11 +3341,11 @@
     "counts": {
       "capability_dependency_edges": 11,
       "capability_nodes": 9,
-      "capability_obligation_edges": 2719,
-      "obligation_nodes": 611,
+      "capability_obligation_edges": 2714,
+      "obligation_nodes": 610,
       "primitive_decomposition_edges": 8,
       "primitive_nodes": 8,
-      "primitive_obligation_edges": 2972
+      "primitive_obligation_edges": 2968
     },
     "edges": [
       {
@@ -3505,7 +3500,7 @@
       },
       {
         "description": "Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths.",
-        "direct_blocked_obligations": 598,
+        "direct_blocked_obligations": 597,
         "heuristic_cost": 1,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "weighted_limb_bounds",
@@ -3515,7 +3510,7 @@
       },
       {
         "description": "Bound nonlinear product/square/accumulator envelopes before reduction or combination.",
-        "direct_blocked_obligations": 572,
+        "direct_blocked_obligations": 571,
         "heuristic_cost": 2,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "nonlinear_product_envelopes",
@@ -3525,7 +3520,7 @@
       },
       {
         "description": "Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains.",
-        "direct_blocked_obligations": 581,
+        "direct_blocked_obligations": 580,
         "heuristic_cost": 1,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "carry_chain_invariants",
@@ -3535,7 +3530,7 @@
       },
       {
         "description": "Bound quotient/remainder, inverse, square-root or reduction error terms.",
-        "direct_blocked_obligations": 519,
+        "direct_blocked_obligations": 518,
         "heuristic_cost": 2,
         "heuristic_cost_label": "heuristic_not_measured",
         "id": "quotient_error_bounds",
@@ -4124,7 +4119,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -5103,7 +5097,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -5841,7 +5834,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -6438,7 +6430,6 @@
         "x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT",
         "x86.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT",
         "x86.bignum_tomont_p256k1_alt.BIGNUM_TOMONT_P256K1_ALT_CORRECT",
-        "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
         "x86.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT",
         "x86.bignum_tomont_sm2.BIGNUM_TOMONT_SM2_CORRECT",
         "x86.curve25519_ladderstep.CURVE25519_LADDERSTEP_CORRECT",
@@ -6659,13 +6650,13 @@
     "hypergraph": {
       "counts": {
         "and_routes": 51,
-        "obligations": 611,
+        "obligations": 610,
         "or_alternative_groups": 0,
         "requirement_groups": 51,
         "selectable_items": 14
       },
       "label": "declared_and_or_requirement_hypergraph_from_public_metadata",
-      "obligation_nodes": 611,
+      "obligation_nodes": 610,
       "or_alternative_group_count": 0,
       "requirement_group_count": 51,
       "requirement_groups": [
@@ -6854,10 +6845,10 @@
         {
           "by_arch": {
             "arm": 63,
-            "x86": 31
+            "x86": 30
           },
           "model": "and_only",
-          "obligation_count": 94,
+          "obligation_count": 93,
           "requirement_signature": [
             "arithmetic_recognition",
             "relationship_discovery",
@@ -8252,14 +8243,14 @@
             "obligations": 1
           }
         ],
-        "unlocked_fraction": 0.00491,
+        "unlocked_fraction": 0.004918,
         "unlocked_obligations": 3
       },
       {
         "budget": 8.0,
         "budget_exact": "8",
         "credit_label": "heuristic_equal_share_credit_not_measured",
-        "equal_share_single_item_credit_sum_if_ranked_independently": 175.320671,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 175.070671,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "semantic_decoding",
@@ -8285,14 +8276,14 @@
             "obligations": 1
           }
         ],
-        "unlocked_fraction": 0.008183,
+        "unlocked_fraction": 0.008197,
         "unlocked_obligations": 5
       },
       {
         "budget": 12.0,
         "budget_exact": "12",
         "credit_label": "heuristic_equal_share_credit_not_measured",
-        "equal_share_single_item_credit_sum_if_ranked_independently": 165.689322,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 165.439322,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "semantic_decoding",
@@ -8322,14 +8313,14 @@
             "obligations": 1
           }
         ],
-        "unlocked_fraction": 0.01473,
+        "unlocked_fraction": 0.014754,
         "unlocked_obligations": 9
       },
       {
         "budget": 16.0,
         "budget_exact": "16",
         "credit_label": "heuristic_equal_share_credit_not_measured",
-        "equal_share_single_item_credit_sum_if_ranked_independently": 358.684776,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 358.059776,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "arithmetic_recognition",
@@ -8380,14 +8371,14 @@
             "obligations": 2
           }
         ],
-        "unlocked_fraction": 0.06383,
+        "unlocked_fraction": 0.063934,
         "unlocked_obligations": 39
       },
       {
         "budget": 20.0,
         "budget_exact": "20",
         "credit_label": "heuristic_equal_share_credit_not_measured",
-        "equal_share_single_item_credit_sum_if_ranked_independently": 433.870022,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 432.995022,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "relationship_discovery",
@@ -8480,14 +8471,14 @@
             "obligations": 1
           }
         ],
-        "unlocked_fraction": 0.07365,
+        "unlocked_fraction": 0.07377,
         "unlocked_obligations": 45
       },
       {
         "budget": 24.0,
         "budget_exact": "24",
         "credit_label": "heuristic_equal_share_credit_not_measured",
-        "equal_share_single_item_credit_sum_if_ranked_independently": 482.044769,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 481.044769,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "arithmetic_recognition",
@@ -8504,7 +8495,7 @@
         "total_cost_exact": "11979/500",
         "unlocked_by_arch": {
           "arm": 81,
-          "x86": 40
+          "x86": 39
         },
         "unlocked_by_family_top": [
           {
@@ -8512,11 +8503,11 @@
             "obligations": 23
           },
           {
-            "family": "p384",
-            "obligations": 22
+            "family": "p256",
+            "obligations": 21
           },
           {
-            "family": "p256",
+            "family": "p384",
             "obligations": 21
           },
           {
@@ -8552,8 +8543,8 @@
             "obligations": 2
           }
         ],
-        "unlocked_fraction": 0.198036,
-        "unlocked_obligations": 121
+        "unlocked_fraction": 0.196721,
+        "unlocked_obligations": 120
       }
     ],
     "schema": "tekmerion.capability-portfolio/v1",
@@ -8579,7 +8570,7 @@
         "heuristic_cost": 5,
         "id": "arithmetic_recognition",
         "kind": "capability",
-        "obligations_requiring": 475,
+        "obligations_requiring": 474,
         "order": 2,
         "parent": null
       },
@@ -8591,7 +8582,7 @@
         "heuristic_cost": 4,
         "id": "relationship_discovery",
         "kind": "capability",
-        "obligations_requiring": 529,
+        "obligations_requiring": 528,
         "order": 3,
         "parent": null
       },
@@ -8603,7 +8594,7 @@
         "heuristic_cost": 4,
         "id": "modular_reduction",
         "kind": "capability",
-        "obligations_requiring": 492,
+        "obligations_requiring": 491,
         "order": 5,
         "parent": null
       },
@@ -8627,7 +8618,7 @@
         "heuristic_cost": 4,
         "id": "certificate_construction",
         "kind": "capability",
-        "obligations_requiring": 263,
+        "obligations_requiring": 262,
         "order": 7,
         "parent": null
       },
@@ -8651,7 +8642,7 @@
         "heuristic_cost": 1,
         "id": "weighted_limb_bounds",
         "kind": "primitive",
-        "obligations_requiring": 598,
+        "obligations_requiring": 597,
         "order": 2,
         "parent": "bound_derivation"
       },
@@ -8663,7 +8654,7 @@
         "heuristic_cost": 2,
         "id": "nonlinear_product_envelopes",
         "kind": "primitive",
-        "obligations_requiring": 572,
+        "obligations_requiring": 571,
         "order": 3,
         "parent": "bound_derivation"
       },
@@ -8675,7 +8666,7 @@
         "heuristic_cost": 1,
         "id": "carry_chain_invariants",
         "kind": "primitive",
-        "obligations_requiring": 581,
+        "obligations_requiring": 580,
         "order": 4,
         "parent": "bound_derivation"
       },
@@ -8687,7 +8678,7 @@
         "heuristic_cost": 2,
         "id": "quotient_error_bounds",
         "kind": "primitive",
-        "obligations_requiring": 519,
+        "obligations_requiring": 518,
         "order": 5,
         "parent": "bound_derivation"
       },
@@ -8800,10 +8791,10 @@
     "Protected population membership metadata is aggregate-only and excluded from diagnostic refinement, cost calibration, hypergraph requirements and rankings; the metamorphic noninterference proof is a separate generated artifact research/axis-a/coverage-frontier-metamorphic.json."
   ],
   "counts": {
-    "accepted": 287,
+    "accepted": 288,
     "by_arch": {
       "arm": 334,
-      "x86": 277
+      "x86": 276
     },
     "by_arch_capability": {
       "arm": {
@@ -8818,14 +8809,14 @@
         "semantic_decoding": 55
       },
       "x86": {
-        "arithmetic_recognition": 198,
-        "bound_derivation": 274,
-        "certificate_construction": 121,
+        "arithmetic_recognition": 197,
+        "bound_derivation": 273,
+        "certificate_construction": 120,
         "evidence_admission": 0,
         "invariant_synthesis": 125,
         "kernel_closure": 0,
-        "modular_reduction": 231,
-        "relationship_discovery": 242,
+        "modular_reduction": 230,
+        "relationship_discovery": 241,
         "semantic_decoding": 41
       }
     },
@@ -8833,7 +8824,7 @@
       "arithmetic_recognition": {
         "by_arch": {
           "arm": 272,
-          "x86": 198
+          "x86": 197
         },
         "distinct_families": 94,
         "distinct_ops": 35,
@@ -8848,7 +8839,7 @@
           },
           {
             "family": "p384",
-            "obligations": 24
+            "obligations": 23
           },
           {
             "family": "p256",
@@ -8879,12 +8870,12 @@
             "obligations": 14
           }
         ],
-        "obligations": 470
+        "obligations": 469
       },
       "bound_derivation": {
         "by_arch": {
           "arm": 332,
-          "x86": 274
+          "x86": 273
         },
         "distinct_families": 114,
         "distinct_ops": 49,
@@ -8895,7 +8886,7 @@
           },
           {
             "family": "p384",
-            "obligations": 39
+            "obligations": 38
           },
           {
             "family": "p256",
@@ -8930,12 +8921,12 @@
             "obligations": 15
           }
         ],
-        "obligations": 606
+        "obligations": 605
       },
       "certificate_construction": {
         "by_arch": {
           "arm": 142,
-          "x86": 121
+          "x86": 120
         },
         "distinct_families": 51,
         "distinct_ops": 29,
@@ -8945,11 +8936,11 @@
             "obligations": 38
           },
           {
-            "family": "p384",
-            "obligations": 37
+            "family": "p256",
+            "obligations": 36
           },
           {
-            "family": "p256",
+            "family": "p384",
             "obligations": 36
           },
           {
@@ -8981,7 +8972,7 @@
             "obligations": 5
           }
         ],
-        "obligations": 263
+        "obligations": 262
       },
       "evidence_admission": {
         "by_arch": {
@@ -9057,17 +9048,17 @@
       "modular_reduction": {
         "by_arch": {
           "arm": 261,
-          "x86": 231
+          "x86": 230
         },
         "distinct_families": 97,
         "distinct_ops": 31,
         "families_top": [
           {
-            "family": "p384",
-            "obligations": 37
+            "family": "p256",
+            "obligations": 36
           },
           {
-            "family": "p256",
+            "family": "p384",
             "obligations": 36
           },
           {
@@ -9103,12 +9094,12 @@
             "obligations": 12
           }
         ],
-        "obligations": 492
+        "obligations": 491
       },
       "relationship_discovery": {
         "by_arch": {
           "arm": 285,
-          "x86": 242
+          "x86": 241
         },
         "distinct_families": 80,
         "distinct_ops": 41,
@@ -9119,7 +9110,7 @@
           },
           {
             "family": "p384",
-            "obligations": 39
+            "obligations": 38
           },
           {
             "family": "p256",
@@ -9154,7 +9145,7 @@
             "obligations": 15
           }
         ],
-        "obligations": 527
+        "obligations": 526
       },
       "semantic_decoding": {
         "by_arch": {
@@ -10146,18 +10137,18 @@
       "p384": {
         "by_arch": {
           "arm": 27,
-          "x86": 12
+          "x86": 11
         },
         "by_capability": {
-          "arithmetic_recognition": 24,
-          "bound_derivation": 39,
-          "certificate_construction": 37,
+          "arithmetic_recognition": 23,
+          "bound_derivation": 38,
+          "certificate_construction": 36,
           "invariant_synthesis": 12,
-          "modular_reduction": 37,
-          "relationship_discovery": 39,
+          "modular_reduction": 36,
+          "relationship_discovery": 38,
           "semantic_decoding": 2
         },
-        "obligations": 39
+        "obligations": 38
       },
       "p384_alt": {
         "by_arch": {
@@ -10811,12 +10802,12 @@
       "sm2": 16,
       "sqr": 19,
       "sqrt": 12,
-      "tomont": 10,
+      "tomont": 9,
       "word": 4
     },
-    "capability_membership_incidences": 2719,
+    "capability_membership_incidences": 2714,
     "coverage_total": 898,
-    "obligations_classified": 611,
+    "obligations_classified": 610,
     "refusal_overlay_by_stage": {
       "close": 35,
       "parse": 2,
@@ -10825,7 +10816,7 @@
     },
     "refusal_overlay_rows": 55,
     "unclassified": 0,
-    "unsupported": 611
+    "unsupported": 610
   },
   "definitions": {
     "capabilities": {
@@ -11081,8 +11072,8 @@
   "generated_by": "tools/coverage_frontier.py",
   "inputs": {
     "coverage_ledger_rows": 898,
-    "coverage_summary_unsupported": 611,
-    "current_emission_rows": 287,
+    "coverage_summary_unsupported": 610,
+    "current_emission_rows": 288,
     "files": {
       "research/axis-a/construction-exposure.json": {
         "bytes": 62733,
@@ -11090,75 +11081,79 @@
       },
       "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json": {
         "bytes": 9188,
-        "sha256": "dd9377ad0b2fc13a139f106c96afa7a8296ceb286b9c8466beba5a0f7f140bc4"
+        "sha256": "a031423f4cc5f615d20f1146fec24e80a41312b25803ae05f0ecf2edb36afad4"
       },
       "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json": {
         "bytes": 38064,
-        "sha256": "76f2afeb167b1bee467ffc32aebc8ceec3493de9b494adde795bf22c7ebad4b6"
+        "sha256": "65e199587bfc238d1209bdd1d6ffe012b81df7107bcf2aeaf460d78ea211d801"
       },
       "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json": {
         "bytes": 6439,
-        "sha256": "1ad71a8cf47c550ef3f1cd350313d0593f0ebd2c24c1ec4c9af658ebc2b39fc2"
+        "sha256": "f77489ad0b458bce96665327210b69a317f84779672f258b0183e9f77b6c88f2"
       },
       "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json": {
         "bytes": 6483,
-        "sha256": "a1c5b0bd45a618b3c2a57e777959c9364da09a8568e1a27d7d2478f4935afdca"
+        "sha256": "3566e104a61cf01736240dd51cbedeb50e2f2012db2f809cbebed0eec9b7bf76"
       },
       "research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json": {
         "bytes": 6483,
-        "sha256": "af671b7c9857ddadc6f254cf25fd479074241c48e3941ede38635aa42141316d"
+        "sha256": "126ee7ff78ed0057724458d1cc0e6120e6a13a6c84b50ac610520fa637f0d4af"
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json": {
         "bytes": 21377,
-        "sha256": "2763fdf543e428d2a0f30e6bcdab97839496f338f459e3d24da43ce9d3beb59d"
+        "sha256": "ca55f0126fee3dd56cfaec7224b52cf021ce3d434e2122aade05077dccf02683"
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json": {
         "bytes": 26438,
-        "sha256": "4bbbbcb16f97121e3ea8fb413ec62013d67b55c7f268090041ee02fdaafca6d3"
+        "sha256": "3daab1fc2ee5c3124281743224cb35f22e30553ff3a1ebf137e2a24b6f10e48e"
       },
       "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json": {
         "bytes": 26526,
-        "sha256": "07158d004e454e7877b12426955b75090bbba45ec6a6af0116e3a9b219abda4f"
+        "sha256": "2b30fd1f720a0d0039337ea6003ed38b9bfb0b77adceaabf89c79c3e61a2f066"
       },
       "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json": {
         "bytes": 21578,
-        "sha256": "955436e0e203aaab5d4e142aaa00cf057fc826987fd4d4097c5f2591d3eed045"
+        "sha256": "2891aa43c50abd8b790034581942cc5bdbdd77f6de073b7fdff6d4f1f1198b45"
       },
       "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json": {
         "bytes": 21666,
-        "sha256": "c56a95941d09b6e1f81ef87e0c31f0a18d96f161442c30b2979845e5dc89942d"
+        "sha256": "1324b87d03abee34d8dd7a9f0c07e70c35222d9e3f7dae3eb4ef690ec10b44e2"
       },
       "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json": {
         "bytes": 49976,
-        "sha256": "6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f"
+        "sha256": "bd61f560587ae6190a5a0ccf8db338e61a5ebbcf37c452807e7be43df056c9a2"
       },
       "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json": {
         "bytes": 10611,
-        "sha256": "300564476fd3af6e7ae4f9361115c55a52aaa9f300df1651240308026ef08ce9"
+        "sha256": "cc37a3fbc8f72f90720a67cd71b2a3e4f684bb1835ac20a8e9716698c385ea89"
       },
       "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json": {
         "bytes": 6461,
-        "sha256": "3f06f5c83dcaa0365bc1d8d7ce60216c5e5c6b3d4fbf86eb5ccfb432d437fefb"
+        "sha256": "c784cbdc377a138f95f0bf3415d90122cced70a824b8aa776dbad8db3e64e0d1"
       },
       "research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json": {
         "bytes": 6505,
-        "sha256": "71fcfb9383226a5810f50a9ac4e387bd6d587c3453f2af0c27d24c317750e9e5"
+        "sha256": "0d0fe922e2c4d0c657ecb7d67ccc07dbedcce57cd1a78a0ee0ccb611fa17588d"
+      },
+      "research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json": {
+        "bytes": 6461,
+        "sha256": "49159c540ba568e75ee4eee2bbdd10cef037a3b47428e6c65d8abadb07cda6a2"
       },
       "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json": {
         "bytes": 6505,
-        "sha256": "9a8c8fc035ddff11da358553b1d78ef28da4e03a16fc7843a82e62f5178bf529"
+        "sha256": "140f6701dcec85f78194211caee2781c347d60d7beabcf4a8b7d90b7b1d7a94f"
       },
       "research/axis-a/coverage-summary.json": {
         "bytes": 4198,
-        "sha256": "b64381b294fba030fc130d0cb59be59fbe3a3f9153ffa1f5fd005b5199cf3199"
+        "sha256": "19a8d65b67509fecf6084bdd805f1946467ef5f2edfd60a1326458fcc3178560"
       },
       "research/axis-a/coverage.csv": {
-        "bytes": 110932,
-        "sha256": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797"
+        "bytes": 111021,
+        "sha256": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609"
       },
       "research/axis-a/current-emission.csv": {
-        "bytes": 214514,
-        "sha256": "583be0005381d4507aa4f62e40604a1ce6cc85b3ed8c5417acd2b6281d759e0f"
+        "bytes": 215293,
+        "sha256": "302e72779f83fc15c80d7f67277c0a4f581141fbad386dd3af562c475023156f"
       },
       "research/axis-a/disclosed-development-allowlist.json": {
         "bytes": 18223,
@@ -11166,7 +11161,7 @@
       },
       "research/axis-a/evidence-record-completeness.json": {
         "bytes": 60135,
-        "sha256": "cbc39ddddf5ca260194cd56f4c52edce367984a61720e5639665fb5b7fe709f3"
+        "sha256": "d91ce7f5ab32a12c40c9065838697d962c7f79987706320eff76a4d43400cf60"
       },
       "research/axis-a/evidence-refusals.csv": {
         "bytes": 12612,
@@ -11177,8 +11172,8 @@
         "sha256": "939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916"
       },
       "research/axis-a/marginal-cost.json": {
-        "bytes": 531358,
-        "sha256": "f3952a26d77e8dff2b07dfe096ea72fb398318e1e1575171f92a1ba2cff4be95"
+        "bytes": 533821,
+        "sha256": "547898e83fb69c9edfb8c5f8005a149841295884a40c5fd043333d3cd42bff27"
       },
       "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json": {
         "bytes": 390,
@@ -11727,7 +11722,7 @@
       "variable": 4
     },
     "provenance_rule": "Every diagnostic refinement record carries source path + field + line; metadata decomposition rules carry the coverage.csv row line and op,family fields. Raw refusal text and target-specific addresses are not emitted; only generic structural signatures are retained.",
-    "refinement_records_total": 3119,
+    "refinement_records_total": 3115,
     "requested_token_counts": {
       "carry": 1,
       "conditional": 11,
@@ -11755,105 +11750,112 @@
           "bytes": 9188,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-          "sha256": "dd9377ad0b2fc13a139f106c96afa7a8296ceb286b9c8466beba5a0f7f140bc4",
+          "sha256": "a031423f4cc5f615d20f1146fec24e80a41312b25803ae05f0ecf2edb36afad4",
           "task_line": 135
         },
         {
           "bytes": 38064,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json",
-          "sha256": "76f2afeb167b1bee467ffc32aebc8ceec3493de9b494adde795bf22c7ebad4b6",
+          "sha256": "65e199587bfc238d1209bdd1d6ffe012b81df7107bcf2aeaf460d78ea211d801",
           "task_line": 3
         },
         {
           "bytes": 6439,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
-          "sha256": "1ad71a8cf47c550ef3f1cd350313d0593f0ebd2c24c1ec4c9af658ebc2b39fc2",
+          "sha256": "f77489ad0b458bce96665327210b69a317f84779672f258b0183e9f77b6c88f2",
           "task_line": 135
         },
         {
           "bytes": 6483,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json",
-          "sha256": "a1c5b0bd45a618b3c2a57e777959c9364da09a8568e1a27d7d2478f4935afdca",
+          "sha256": "3566e104a61cf01736240dd51cbedeb50e2f2012db2f809cbebed0eec9b7bf76",
           "task_line": 135
         },
         {
           "bytes": 6483,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json",
-          "sha256": "af671b7c9857ddadc6f254cf25fd479074241c48e3941ede38635aa42141316d",
+          "sha256": "126ee7ff78ed0057724458d1cc0e6120e6a13a6c84b50ac610520fa637f0d4af",
           "task_line": 135
         },
         {
           "bytes": 21377,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json",
-          "sha256": "2763fdf543e428d2a0f30e6bcdab97839496f338f459e3d24da43ce9d3beb59d",
+          "sha256": "ca55f0126fee3dd56cfaec7224b52cf021ce3d434e2122aade05077dccf02683",
           "task_line": 3
         },
         {
           "bytes": 26438,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json",
-          "sha256": "4bbbbcb16f97121e3ea8fb413ec62013d67b55c7f268090041ee02fdaafca6d3",
+          "sha256": "3daab1fc2ee5c3124281743224cb35f22e30553ff3a1ebf137e2a24b6f10e48e",
           "task_line": 3
         },
         {
           "bytes": 26526,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json",
-          "sha256": "07158d004e454e7877b12426955b75090bbba45ec6a6af0116e3a9b219abda4f",
+          "sha256": "2b30fd1f720a0d0039337ea6003ed38b9bfb0b77adceaabf89c79c3e61a2f066",
           "task_line": 3
         },
         {
           "bytes": 21578,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json",
-          "sha256": "955436e0e203aaab5d4e142aaa00cf057fc826987fd4d4097c5f2591d3eed045",
+          "sha256": "2891aa43c50abd8b790034581942cc5bdbdd77f6de073b7fdff6d4f1f1198b45",
           "task_line": 3
         },
         {
           "bytes": 21666,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json",
-          "sha256": "c56a95941d09b6e1f81ef87e0c31f0a18d96f161442c30b2979845e5dc89942d",
+          "sha256": "1324b87d03abee34d8dd7a9f0c07e70c35222d9e3f7dae3eb4ef690ec10b44e2",
           "task_line": 3
         },
         {
           "bytes": 49976,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json",
-          "sha256": "6a4347456035553a0e08cbe033ef090d12e70fbc138762cf45c21a762af87f2f",
+          "sha256": "bd61f560587ae6190a5a0ccf8db338e61a5ebbcf37c452807e7be43df056c9a2",
           "task_line": 3
         },
         {
           "bytes": 10611,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
-          "sha256": "300564476fd3af6e7ae4f9361115c55a52aaa9f300df1651240308026ef08ce9",
+          "sha256": "cc37a3fbc8f72f90720a67cd71b2a3e4f684bb1835ac20a8e9716698c385ea89",
           "task_line": 135
         },
         {
           "bytes": 6461,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
-          "sha256": "3f06f5c83dcaa0365bc1d8d7ce60216c5e5c6b3d4fbf86eb5ccfb432d437fefb",
+          "sha256": "c784cbdc377a138f95f0bf3415d90122cced70a824b8aa776dbad8db3e64e0d1",
           "task_line": 135
         },
         {
           "bytes": 6505,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json",
-          "sha256": "71fcfb9383226a5810f50a9ac4e387bd6d587c3453f2af0c27d24c317750e9e5",
+          "sha256": "0d0fe922e2c4d0c657ecb7d67ccc07dbedcce57cd1a78a0ee0ccb611fa17588d",
+          "task_line": 135
+        },
+        {
+          "bytes": 6461,
+          "kind": "construction_record_json",
+          "path": "research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json",
+          "sha256": "49159c540ba568e75ee4eee2bbdd10cef037a3b47428e6c65d8abadb07cda6a2",
           "task_line": 135
         },
         {
           "bytes": 6505,
           "kind": "construction_record_json",
           "path": "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",
-          "sha256": "9a8c8fc035ddff11da358553b1d78ef28da4e03a16fc7843a82e62f5178bf529",
+          "sha256": "140f6701dcec85f78194211caee2781c347d60d7beabcf4a8b7d90b7b1d7a94f",
           "task_line": 135
         },
         {
@@ -12240,7 +12242,7 @@
     "document_path": "research/axis-a/capability-portfolio.json",
     "hypergraph_counts": {
       "and_routes": 51,
-      "obligations": 611,
+      "obligations": 610,
       "or_alternative_groups": 0,
       "requirement_groups": 51,
       "selectable_items": 14
@@ -12263,12 +12265,12 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 3.529,
-        "unlocked_fraction": 0.00491,
+        "unlocked_fraction": 0.004918,
         "unlocked_obligations": 3
       },
       {
         "budget": 8.0,
-        "equal_share_single_item_credit_sum_if_ranked_independently": 175.320671,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 175.070671,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "semantic_decoding",
@@ -12279,12 +12281,12 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 7.529,
-        "unlocked_fraction": 0.008183,
+        "unlocked_fraction": 0.008197,
         "unlocked_obligations": 5
       },
       {
         "budget": 12.0,
-        "equal_share_single_item_credit_sum_if_ranked_independently": 165.689322,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 165.439322,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "semantic_decoding",
@@ -12295,12 +12297,12 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 11.487,
-        "unlocked_fraction": 0.01473,
+        "unlocked_fraction": 0.014754,
         "unlocked_obligations": 9
       },
       {
         "budget": 16.0,
-        "equal_share_single_item_credit_sum_if_ranked_independently": 358.684776,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 358.059776,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "arithmetic_recognition",
@@ -12312,12 +12314,12 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 15.958,
-        "unlocked_fraction": 0.06383,
+        "unlocked_fraction": 0.063934,
         "unlocked_obligations": 39
       },
       {
         "budget": 20.0,
-        "equal_share_single_item_credit_sum_if_ranked_independently": 433.870022,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 432.995022,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "relationship_discovery",
@@ -12331,12 +12333,12 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 19.958,
-        "unlocked_fraction": 0.07365,
+        "unlocked_fraction": 0.07377,
         "unlocked_obligations": 45
       },
       {
         "budget": 24.0,
-        "equal_share_single_item_credit_sum_if_ranked_independently": 482.044769,
+        "equal_share_single_item_credit_sum_if_ranked_independently": 481.044769,
         "optimality": "exact_exhaustive_search_within_budget_over_requirement_items",
         "selected_items": [
           "arithmetic_recognition",
@@ -12350,8 +12352,8 @@
         ],
         "selection_basis": "max_unlocked_then_min_cost_then_lexicographic_item_order",
         "total_cost": 23.958,
-        "unlocked_fraction": 0.198036,
-        "unlocked_obligations": 121
+        "unlocked_fraction": 0.196721,
+        "unlocked_obligations": 120
       }
     ],
     "schema": "tekmerion.capability-portfolio/v1",
@@ -13084,9 +13086,9 @@
     },
     "sources": {
       "construction_records": {
-        "emitter_reproduces_true": 20,
+        "emitter_reproduces_true": 21,
         "hand_choices_counts": {
-          "0": 13,
+          "0": 14,
           "1": 1,
           "2": 1,
           "3": 2,
@@ -13094,13 +13096,13 @@
         },
         "label": "committed_construction_record_outcomes_aggregate_only",
         "method_counts": {
-          "emitter": 13,
+          "emitter": 14,
           "hand-guided": 1,
           "templated": 6
         },
-        "records": 20,
+        "records": 21,
         "sealed_verdict_status_counts": {
-          "CHECKED": 20
+          "CHECKED": 21
         }
       },
       "excluded_non_measured_status_entries": 1,
@@ -13126,7 +13128,7 @@
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",
-        "sha256": "f3952a26d77e8dff2b07dfe096ea72fb398318e1e1575171f92a1ba2cff4be95"
+        "sha256": "547898e83fb69c9edfb8c5f8005a149841295884a40c5fd043333d3cd42bff27"
       },
       "measured_receipt_paths_sha256_verified": true,
       "measured_receipts_verified": 62,
@@ -13172,10 +13174,10 @@
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 332,
-          "x86": 274
+          "x86": 273
         },
         "capability": "bound_derivation",
-        "direct_blocked_obligations": 606,
+        "direct_blocked_obligations": 605,
         "distinct_families": 114,
         "distinct_ops": 49,
         "estimated_cost": 3,
@@ -13186,7 +13188,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 46.655556,
+        "leverage_score": 46.588889,
         "rank": 1,
         "transitive_dependent_capabilities": [
           "modular_reduction",
@@ -13195,17 +13197,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 608,
-        "weighted_reach": 139.966667
+        "transitive_shared_obligations": 607,
+        "weighted_reach": 139.766667
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 285,
-          "x86": 242
+          "x86": 241
         },
         "capability": "relationship_discovery",
-        "direct_blocked_obligations": 527,
+        "direct_blocked_obligations": 526,
         "distinct_families": 80,
         "distinct_ops": 41,
         "estimated_cost": 4,
@@ -13216,7 +13218,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 29.95,
+        "leverage_score": 29.9,
         "rank": 2,
         "transitive_dependent_capabilities": [
           "modular_reduction",
@@ -13225,17 +13227,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 606,
-        "weighted_reach": 119.8
+        "transitive_shared_obligations": 605,
+        "weighted_reach": 119.6
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 261,
-          "x86": 231
+          "x86": 230
         },
         "capability": "modular_reduction",
-        "direct_blocked_obligations": 492,
+        "direct_blocked_obligations": 491,
         "distinct_families": 97,
         "distinct_ops": 31,
         "estimated_cost": 4,
@@ -13246,24 +13248,24 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 26.504167,
+        "leverage_score": 26.454167,
         "rank": 3,
         "transitive_dependent_capabilities": [
           "certificate_construction",
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 505,
-        "weighted_reach": 106.016667
+        "transitive_shared_obligations": 504,
+        "weighted_reach": 105.816667
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 272,
-          "x86": 198
+          "x86": 197
         },
         "capability": "arithmetic_recognition",
-        "direct_blocked_obligations": 470,
+        "direct_blocked_obligations": 469,
         "distinct_families": 94,
         "distinct_ops": 35,
         "estimated_cost": 5,
@@ -13274,7 +13276,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 21.293333,
+        "leverage_score": 21.253333,
         "rank": 4,
         "transitive_dependent_capabilities": [
           "relationship_discovery",
@@ -13285,17 +13287,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 608,
-        "weighted_reach": 106.466667
+        "transitive_shared_obligations": 607,
+        "weighted_reach": 106.266667
       },
       {
         "auxiliary_evidence_blockers": 15,
         "by_arch": {
           "arm": 142,
-          "x86": 121
+          "x86": 120
         },
         "capability": "certificate_construction",
-        "direct_blocked_obligations": 263,
+        "direct_blocked_obligations": 262,
         "distinct_families": 51,
         "distinct_ops": 29,
         "estimated_cost": 4,
@@ -13306,14 +13308,14 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 14.216667,
+        "leverage_score": 14.166667,
         "rank": 5,
         "transitive_dependent_capabilities": [
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 263,
-        "weighted_reach": 56.866667
+        "transitive_shared_obligations": 262,
+        "weighted_reach": 56.666667
       },
       {
         "auxiliary_evidence_blockers": 0,
@@ -13345,7 +13347,7 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 611,
+        "transitive_shared_obligations": 610,
         "weighted_reach": 25.216667
       },
       {
@@ -13431,10 +13433,10 @@
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 332,
-          "x86": 274
+          "x86": 273
         },
         "capability": "bound_derivation",
-        "direct_blocked_obligations": 606,
+        "direct_blocked_obligations": 605,
         "distinct_families": 114,
         "distinct_ops": 49,
         "estimated_cost": 3,
@@ -13445,7 +13447,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 46.655556,
+        "leverage_score": 46.588889,
         "rank": 1,
         "transitive_dependent_capabilities": [
           "modular_reduction",
@@ -13454,17 +13456,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 608,
-        "weighted_reach": 139.966667
+        "transitive_shared_obligations": 607,
+        "weighted_reach": 139.766667
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 285,
-          "x86": 242
+          "x86": 241
         },
         "capability": "relationship_discovery",
-        "direct_blocked_obligations": 527,
+        "direct_blocked_obligations": 526,
         "distinct_families": 80,
         "distinct_ops": 41,
         "estimated_cost": 4,
@@ -13475,7 +13477,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 29.95,
+        "leverage_score": 29.9,
         "rank": 2,
         "transitive_dependent_capabilities": [
           "modular_reduction",
@@ -13484,17 +13486,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 606,
-        "weighted_reach": 119.8
+        "transitive_shared_obligations": 605,
+        "weighted_reach": 119.6
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 261,
-          "x86": 231
+          "x86": 230
         },
         "capability": "modular_reduction",
-        "direct_blocked_obligations": 492,
+        "direct_blocked_obligations": 491,
         "distinct_families": 97,
         "distinct_ops": 31,
         "estimated_cost": 4,
@@ -13505,24 +13507,24 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 26.504167,
+        "leverage_score": 26.454167,
         "rank": 3,
         "transitive_dependent_capabilities": [
           "certificate_construction",
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 505,
-        "weighted_reach": 106.016667
+        "transitive_shared_obligations": 504,
+        "weighted_reach": 105.816667
       },
       {
         "auxiliary_evidence_blockers": 0,
         "by_arch": {
           "arm": 272,
-          "x86": 198
+          "x86": 197
         },
         "capability": "arithmetic_recognition",
-        "direct_blocked_obligations": 470,
+        "direct_blocked_obligations": 469,
         "distinct_families": 94,
         "distinct_ops": 35,
         "estimated_cost": 5,
@@ -13533,7 +13535,7 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 21.293333,
+        "leverage_score": 21.253333,
         "rank": 4,
         "transitive_dependent_capabilities": [
           "relationship_discovery",
@@ -13544,17 +13546,17 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 608,
-        "weighted_reach": 106.466667
+        "transitive_shared_obligations": 607,
+        "weighted_reach": 106.266667
       },
       {
         "auxiliary_evidence_blockers": 15,
         "by_arch": {
           "arm": 142,
-          "x86": 121
+          "x86": 120
         },
         "capability": "certificate_construction",
-        "direct_blocked_obligations": 263,
+        "direct_blocked_obligations": 262,
         "distinct_families": 51,
         "distinct_ops": 29,
         "estimated_cost": 4,
@@ -13565,14 +13567,14 @@
           "transitive_shared_obligations": "declared_prerequisite_closure_not_measured",
           "weighted_reach": "heuristic_not_measured"
         },
-        "leverage_score": 14.216667,
+        "leverage_score": 14.166667,
         "rank": 5,
         "transitive_dependent_capabilities": [
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 263,
-        "weighted_reach": 56.866667
+        "transitive_shared_obligations": 262,
+        "weighted_reach": 56.666667
       },
       {
         "auxiliary_evidence_blockers": 0,
@@ -13604,7 +13606,7 @@
           "kernel_closure",
           "evidence_admission"
         ],
-        "transitive_shared_obligations": 611,
+        "transitive_shared_obligations": 610,
         "weighted_reach": 25.216667
       },
       {
@@ -67607,102 +67609,6 @@
         "weighted_limb_bounds",
         "nonlinear_product_envelopes",
         "carry_chain_invariants",
-        "quotient_error_bounds"
-      ],
-      "decomposition_rules": [
-        "rule_carry_chain_ops",
-        "rule_limb_or_lane_structure",
-        "rule_nonlinear_product_ops",
-        "rule_quotient_reduction"
-      ],
-      "derived_capabilities": [
-        "arithmetic_recognition",
-        "relationship_discovery",
-        "bound_derivation",
-        "modular_reduction",
-        "certificate_construction"
-      ],
-      "diagnostic_evidence": null,
-      "family": "p384",
-      "heuristic_probability_share": 0.2,
-      "missing_capabilities": [
-        "arithmetic_recognition",
-        "relationship_discovery",
-        "bound_derivation",
-        "modular_reduction",
-        "certificate_construction"
-      ],
-      "op": "tomont",
-      "refined_parent_capabilities": [
-        "arithmetic_recognition",
-        "relationship_discovery",
-        "bound_derivation",
-        "modular_reduction",
-        "certificate_construction"
-      ],
-      "refinement_provenance": [
-        {
-          "rule": "rule_limb_or_lane_structure",
-          "source": {
-            "field": "op,family",
-            "line": 877,
-            "path": "research/axis-a/coverage.csv"
-          },
-          "target": {
-            "capability": "bound_derivation",
-            "kind": "primitive",
-            "primitive": "weighted_limb_bounds"
-          }
-        },
-        {
-          "rule": "rule_nonlinear_product_ops",
-          "source": {
-            "field": "op,family",
-            "line": 877,
-            "path": "research/axis-a/coverage.csv"
-          },
-          "target": {
-            "capability": "bound_derivation",
-            "kind": "primitive",
-            "primitive": "nonlinear_product_envelopes"
-          }
-        },
-        {
-          "rule": "rule_carry_chain_ops",
-          "source": {
-            "field": "op,family",
-            "line": 877,
-            "path": "research/axis-a/coverage.csv"
-          },
-          "target": {
-            "capability": "bound_derivation",
-            "kind": "primitive",
-            "primitive": "carry_chain_invariants"
-          }
-        },
-        {
-          "rule": "rule_quotient_reduction",
-          "source": {
-            "field": "op,family",
-            "line": 877,
-            "path": "research/axis-a/coverage.csv"
-          },
-          "target": {
-            "capability": "bound_derivation",
-            "kind": "primitive",
-            "primitive": "quotient_error_bounds"
-          }
-        }
-      ],
-      "refusal_overlay": null,
-      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT"
-    },
-    {
-      "arch": "x86",
-      "bound_derivation_primitives": [
-        "weighted_limb_bounds",
-        "nonlinear_product_envelopes",
-        "carry_chain_invariants",
         "quotient_error_bounds",
         "nonword_aligned_modulus_folding"
       ],
@@ -82751,7 +82657,7 @@
     }
   ],
   "primitive_decomposition": {
-    "baseline_parent_obligations": 606,
+    "baseline_parent_obligations": 605,
     "counts_by_primitive": {
       "affine_inequality_closure": {
         "by_arch": {
@@ -82807,7 +82713,7 @@
       "carry_chain_invariants": {
         "by_arch": {
           "arm": 311,
-          "x86": 270
+          "x86": 269
         },
         "distinct_families": 105,
         "distinct_ops": 46,
@@ -82818,7 +82724,7 @@
           },
           {
             "family": "p384",
-            "obligations": 39
+            "obligations": 38
           },
           {
             "family": "p256",
@@ -82853,7 +82759,7 @@
             "obligations": 15
           }
         ],
-        "obligations": 581
+        "obligations": 580
       },
       "conditional_correction_bounds": {
         "by_arch": {
@@ -82960,7 +82866,7 @@
       "nonlinear_product_envelopes": {
         "by_arch": {
           "arm": 306,
-          "x86": 266
+          "x86": 265
         },
         "distinct_families": 105,
         "distinct_ops": 42,
@@ -82971,7 +82877,7 @@
           },
           {
             "family": "p384",
-            "obligations": 39
+            "obligations": 38
           },
           {
             "family": "p256",
@@ -83006,7 +82912,7 @@
             "obligations": 15
           }
         ],
-        "obligations": 572
+        "obligations": 571
       },
       "nonword_aligned_modulus_folding": {
         "by_arch": {
@@ -83062,17 +82968,17 @@
       "quotient_error_bounds": {
         "by_arch": {
           "arm": 273,
-          "x86": 246
+          "x86": 245
         },
         "distinct_families": 101,
         "distinct_ops": 35,
         "families_top": [
           {
-            "family": "p384",
-            "obligations": 39
+            "family": "(unassigned)",
+            "obligations": 38
           },
           {
-            "family": "(unassigned)",
+            "family": "p384",
             "obligations": 38
           },
           {
@@ -83108,12 +83014,12 @@
             "obligations": 13
           }
         ],
-        "obligations": 519
+        "obligations": 518
       },
       "weighted_limb_bounds": {
         "by_arch": {
           "arm": 328,
-          "x86": 270
+          "x86": 269
         },
         "distinct_families": 114,
         "distinct_ops": 46,
@@ -83124,7 +83030,7 @@
           },
           {
             "family": "p384",
-            "obligations": 39
+            "obligations": 38
           },
           {
             "family": "p256",
@@ -83159,7 +83065,7 @@
             "obligations": 15
           }
         ],
-        "obligations": 598
+        "obligations": 597
       }
     },
     "diagnostic_rule_application_counts": {
@@ -83269,10 +83175,10 @@
         ]
       }
     ],
-    "obligations_with_primitives": 606,
+    "obligations_with_primitives": 605,
     "parent_capability": "bound_derivation",
-    "primitive_membership_incidences": 2972,
-    "refined_parent_obligations": 606,
+    "primitive_membership_incidences": 2968,
+    "refined_parent_obligations": 605,
     "rollup": {
       "baseline_parent_preserved_in_counts_by_capability": true,
       "baseline_parent_preserved_in_obligation_missing_capabilities": true,
@@ -83282,13 +83188,13 @@
     },
     "rule_application_counts": {
       "rule_affine_ops": 86,
-      "rule_carry_chain_ops": 581,
+      "rule_carry_chain_ops": 580,
       "rule_conditional_select_ops": 31,
       "rule_inductive_range": 370,
-      "rule_limb_or_lane_structure": 598,
-      "rule_nonlinear_product_ops": 572,
+      "rule_limb_or_lane_structure": 597,
+      "rule_nonlinear_product_ops": 571,
       "rule_nonword_modulus": 215,
-      "rule_quotient_reduction": 519
+      "rule_quotient_reduction": 518
     },
     "vocabulary": {
       "affine_inequality_closure": {
