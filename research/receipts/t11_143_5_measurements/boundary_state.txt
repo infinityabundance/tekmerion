@@ -1,0 +1,28 @@
+cmd: sha256sum research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json research/axis-a/proof-consultations.jsonl
+8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3  research/axis-a/sealed-reserve.json
+c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431  research/axis-a/sealed-reserve-spent.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl
+cmd: wc -c research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json
+ 7158 research/axis-a/sealed-reserve.json
+11538 research/axis-a/sealed-reserve-spent.json
+18696 total
+cmd: jq {size,n:(.tasks|length)} research/axis-a/sealed-reserve.json
+{
+  "size": 31,
+  "n": 31
+}
+cmd: jq {n:(.spent|length)} research/axis-a/sealed-reserve-spent.json
+{
+  "n": 9
+}
+cmd: jq -r ".tasks | sort | .[]" research/axis-a/sealed-reserve.json | sha256sum
+1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197  -
+cmd: wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+cmd: git status --porcelain -- research/sealed/frozen.json research/axis-a/coverage.csv research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json research/axis-a/proof-consultations.jsonl
+cmd: git rev-parse HEAD
+a37f44d4127686e39ba2f54270e68cb60bec0566
+cmd: git --no-pager log -1 --format=%H %cI %s -- research/sealed/frozen.json
+faa50979a2460fc5e76ddf5dbf7629edbd9861d8 2026-12-30T16:35:54Z T11.143: remove duplicate exact LP solve in the three bridges
+cmd: git --no-pager log -1 --format=%H %cI %s -- research/axis-a/coverage.csv
+c179792187cfcc3f4f0e3ad76ddb859156cba49c 2026-12-30T11:38:57Z T11.142: add tomont_p384 ledger row and reconcile evidence ripple
