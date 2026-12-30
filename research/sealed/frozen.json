@@ -173,12 +173,12 @@
   "egress": "unverified",
   "engine_binaries": [
     {
-      "bytes": 9474824,
+      "bytes": 9828960,
       "name": "emit",
       "path": "target/release/emit",
       "present": true,
       "profile": "release",
-      "sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75"
+      "sha256": "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879"
     },
     {
       "bytes": 9615824,

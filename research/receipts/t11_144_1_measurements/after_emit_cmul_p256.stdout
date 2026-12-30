@@ -1,0 +1,4 @@
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod limbs=4 last=41
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=391
+wrote .bench/t11_144_1/after_emit/bignum_cmul_p256.tactic mode=answer task=arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT accumulate=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 19, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 35, 36, 39] bytes=659094

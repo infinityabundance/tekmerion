@@ -432,7 +432,7 @@
   "template_provenance": {
     "schema": "tekmerion.template-provenance-tag/1",
     "map": "research/axis-a/template-provenance.json",
-    "map_sha256": "4a5a1d5f2a49e633780459b8ab36005e0c34965c2f274463211af123423b6010",
+    "map_sha256": "861dd58b5e3801a905ca47c1ae443d9a7f143168a23d36232f4a3b4241d2659e",
     "templates": [
       {
         "id": "src/tools/arith_derive/cmadd.rs",

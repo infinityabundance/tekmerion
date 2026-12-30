@@ -29823,6 +29823,8 @@ fn arm_family(task: &str) -> Option<String> {
             | "mul"
             | "montmul"
             | "montsqr"
+            | "cmul"
+            | "tomont"
             | "mod"
             | "fromlebytes"
             | "tolebytes"
@@ -44181,6 +44183,51 @@ mod arm_registry_coverage_tests {
         for (task, token) in CENSUS_TOKENS {
             assert_eq!(op_of(task).as_deref(), Ok(*token), "task {task:?}");
         }
+    }
+
+    #[test]
+    fn arm_family_admits_the_shared_cmul_and_tomont_tokens() {
+        // The shared `BIGNUM_OPS` registry admits `cmul` and `tomont` on both
+        // architectures and the ARM build path decodes both postconditions
+        // (`NatConstantMulMod` / `NatForwardMont`).  The task-id family parser
+        // must admit the same tokens so a task-driven emission reaches that
+        // route instead of refusing as "not an ARM bignum task id".
+        for (task, op, family) in [
+            (
+                "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+                "cmul",
+                "p256",
+            ),
+            (
+                "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+                "cmul",
+                "p384",
+            ),
+            (
+                "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+                "cmul",
+                "p521",
+            ),
+            (
+                "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+                "tomont",
+                "p256",
+            ),
+        ] {
+            assert_eq!(op_of(task).as_deref(), Ok(op), "op for {task:?}");
+            assert_eq!(
+                arm_family(task).as_deref(),
+                Some(family),
+                "family for {task:?}"
+            );
+        }
+        // The tokens are still bounded by the same task-id grammar as the
+        // existing ARM families; wrong spellings remain refused.
+        assert_eq!(arm_family("arm.bignum_cmul.BIGNUM_CMUL_CORRECT"), None);
+        assert_eq!(
+            arm_family("arm.bignum_tomontx_p256.BIGNUM_TOMONTX_P256_CORRECT"),
+            None
+        );
     }
 
     #[test]

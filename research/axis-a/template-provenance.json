@@ -2222,7 +2222,7 @@
     },
     {
       "bytes": 8340,
-      "end_line": 31273,
+      "end_line": 31275,
       "evidence": [
         {
           "path": "research/receipts/xcii14-karatsuba-3limb.md",
@@ -2256,13 +2256,13 @@
       ],
       "source_span_sha256": "00f042ae9153eccdc59f60164c3dc2c99495a4033a5201ec0c5931869bdf42ba",
       "source_tagging": "comment",
-      "start_line": 31075,
+      "start_line": 31077,
       "symbol": null,
       "text_sha256": "f8525024df940f752d20f850cae787a7f6923acf7001dffba0e25d17fcc41ec8"
     },
     {
       "bytes": 4794,
-      "end_line": 31772,
+      "end_line": 31774,
       "evidence": [
         {
           "path": "research/receipts/xcii16-compositional-modp.md",
@@ -2296,13 +2296,13 @@
       ],
       "source_span_sha256": "3bd960b576bd2a7429127f1982ae0fe489f861819de6e1198b68c1cbe0f09435",
       "source_tagging": "comment",
-      "start_line": 31677,
+      "start_line": 31679,
       "symbol": null,
       "text_sha256": "47157e54d2615b453223efb1d50aee7d38576b0f398661557b6c479fe986dd46"
     },
     {
       "bytes": 4761,
-      "end_line": 31874,
+      "end_line": 31876,
       "evidence": [
         {
           "path": "research/receipts/xcii16-compositional-modp.md",
@@ -2336,13 +2336,13 @@
       ],
       "source_span_sha256": "1d9ba603b923683bd3c53b9b22c7a5fe1343a6d37deedf63334f2382061fc8b4",
       "source_tagging": "comment",
-      "start_line": 31780,
+      "start_line": 31782,
       "symbol": null,
       "text_sha256": "119739ca2a66def02c9f4267514d6f156e3cab2e2e03aa8e8ec6ce399b0e82ff"
     },
     {
       "bytes": 7318,
-      "end_line": 32042,
+      "end_line": 32044,
       "evidence": [
         {
           "path": "research/receipts/xcii16-compositional-modp.md",
@@ -2374,13 +2374,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "e4d570356347d47e31482a0d5d3b54d52e56bde20080e630a9ab40143a0b7b33",
       "source_tagging": "comment",
-      "start_line": 31882,
+      "start_line": 31884,
       "symbol": null,
       "text_sha256": "d80f5e965affee98af7cca5e28a7c164b09768addc2a8b197f9ba0ce2e1e5926"
     },
     {
       "bytes": 8311,
-      "end_line": 32233,
+      "end_line": 32235,
       "evidence": [
         {
           "path": "research/receipts/xcii16-compositional-modp.md",
@@ -2412,13 +2412,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "05f1dea69d00f322f4884f787b3a65d3d8c3b59340cb7bdc0fdfb4d120deb62b",
       "source_tagging": "comment",
-      "start_line": 32050,
+      "start_line": 32052,
       "symbol": null,
       "text_sha256": "efb0af02ce5ba850fc71ec59bae0fbde4b22ea432b9273f1fdcb3738583256a7"
     },
     {
       "bytes": 3759,
-      "end_line": 32330,
+      "end_line": 32332,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2454,13 +2454,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "2bf5dda3601cffd3a9ac5da6c4150686702e38f3aaa51e9eb8fd6a1c0b1bc9f6",
       "source_tagging": "comment",
-      "start_line": 32250,
+      "start_line": 32252,
       "symbol": null,
       "text_sha256": "97e0e6b7fb0871211eb32df7fe01c11059ab9ec1338f3c0064323b8064595b84"
     },
     {
       "bytes": 3666,
-      "end_line": 32410,
+      "end_line": 32412,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2496,13 +2496,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "ddc8d4ea8ef7d2dea98435a2754c6b606d30faf1c951b19d0c1c7214dd5634e4",
       "source_tagging": "comment",
-      "start_line": 32333,
+      "start_line": 32335,
       "symbol": null,
       "text_sha256": "1bb9bf7b06a834b14a6f619906c19a83098fda9f6c250677e38a99ecb52088bc"
     },
     {
       "bytes": 4889,
-      "end_line": 32515,
+      "end_line": 32517,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2540,13 +2540,13 @@
       ],
       "source_span_sha256": "432b0beec6b608615570705aa4933fe2ae07f2ceae8a903c74bdfd4dd7eb30d5",
       "source_tagging": "comment",
-      "start_line": 32413,
+      "start_line": 32415,
       "symbol": null,
       "text_sha256": "0f9693a320079b8cf3792d20e4580355b04bbe13405361446e937e3d8b80797e"
     },
     {
       "bytes": 4796,
-      "end_line": 32619,
+      "end_line": 32621,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2584,13 +2584,13 @@
       ],
       "source_span_sha256": "57a6f8beea7bf4b4d444db9805efe68fc1736c0e2de1a87ec9b09c421c4657c6",
       "source_tagging": "comment",
-      "start_line": 32518,
+      "start_line": 32520,
       "symbol": null,
       "text_sha256": "1bb0a123db9d44c8e496fae754d3c8f5b9fc01d18fba92279b562bbefbb6854d"
     },
     {
       "bytes": 9972,
-      "end_line": 32846,
+      "end_line": 32848,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2628,13 +2628,13 @@
       ],
       "source_span_sha256": "e32d23c69c6b2269c30e0b142ad57a8170f8cfe116d8ef1063f23146247e25d6",
       "source_tagging": "comment",
-      "start_line": 32622,
+      "start_line": 32624,
       "symbol": null,
       "text_sha256": "87e626c80c4173af7aedc848c4660dad224b42587624dfb47d783c5ca23e1d4f"
     },
     {
       "bytes": 10275,
-      "end_line": 33080,
+      "end_line": 33082,
       "evidence": [
         {
           "path": "research/receipts/xcii17-montgomery.md",
@@ -2672,13 +2672,13 @@
       ],
       "source_span_sha256": "a976b249c341ca56af6cc735213128a8ec5affe9e5b13b8b990cad3ef3880702",
       "source_tagging": "comment",
-      "start_line": 32849,
+      "start_line": 32851,
       "symbol": null,
       "text_sha256": "deaafe8c8699ef03be6e04eeff05bdead8598b1fd2382cbc2d65952ee9f9dae1"
     },
     {
       "bytes": 3827,
-      "end_line": 33167,
+      "end_line": 33169,
       "evidence": [
         {
           "path": "research/receipts/xcii18-montgomery-nonalt.md",
@@ -2710,13 +2710,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "d89a1ca50951866b21b647ebe10ed74a16ea7487a17432371a695a15b1c1ee98",
       "source_tagging": "comment",
-      "start_line": 33087,
+      "start_line": 33089,
       "symbol": null,
       "text_sha256": "c39dac32f9299ff4e6bc3b239f8618db8a0301c672c793fb1cd35d056d583c44"
     },
     {
       "bytes": 4959,
-      "end_line": 33275,
+      "end_line": 33277,
       "evidence": [
         {
           "path": "research/receipts/xcii18-montgomery-nonalt.md",
@@ -2750,13 +2750,13 @@
       ],
       "source_span_sha256": "ec6adbbc3ec0f0c51d85cbb1a88e017492640836afddfa1a73ad109829c5239d",
       "source_tagging": "comment",
-      "start_line": 33172,
+      "start_line": 33174,
       "symbol": null,
       "text_sha256": "783642ec538d6c29741314cc3bed7f84eeaeda585a46215c9fc6cf40a0a635f6"
     },
     {
       "bytes": 3737,
-      "end_line": 33355,
+      "end_line": 33357,
       "evidence": [
         {
           "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
@@ -2792,13 +2792,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "6bd44b0f2911c342c23a6f52025ef0bb18ce6a10dfa33eddf610859cd90a2447",
       "source_tagging": "comment",
-      "start_line": 33278,
+      "start_line": 33280,
       "symbol": null,
       "text_sha256": "d931854f1c28d7e057abae8174c0d76266014f295a9ceef3594a04cca6c4f894"
     },
     {
       "bytes": 4866,
-      "end_line": 33460,
+      "end_line": 33462,
       "evidence": [
         {
           "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
@@ -2836,13 +2836,13 @@
       ],
       "source_span_sha256": "f7a8834b69c3d84ae34a599f91d7b0adeb6f2c8e7681ba821fd19e3fbb2edf29",
       "source_tagging": "comment",
-      "start_line": 33359,
+      "start_line": 33361,
       "symbol": null,
       "text_sha256": "2617d7bd917fbfc2b26d04a535dfde40b88359d4588c5d540920a68ab5883817"
     },
     {
       "bytes": 3703,
-      "end_line": 33561,
+      "end_line": 33563,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -2878,13 +2878,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "7e420470e82d30ea51e47a34d9d8ed223f84be031eea2c8edc7e6651285be276",
       "source_tagging": "comment",
-      "start_line": 33481,
+      "start_line": 33483,
       "symbol": null,
       "text_sha256": "bd484a5f85c6441f6ea917866b49dde27c58003187804d04b61f5a17ef662435"
     },
     {
       "bytes": 3731,
-      "end_line": 33644,
+      "end_line": 33646,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -2920,13 +2920,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "6c85172865315dbe459d670afe22d1da1f9d37d875fcd92219f7efc3bc32ae48",
       "source_tagging": "comment",
-      "start_line": 33564,
+      "start_line": 33566,
       "symbol": null,
       "text_sha256": "e7f055c7086384ba090041711fd4ae7351efbb97c66cdb350cfd361e97b05d41"
     },
     {
       "bytes": 6016,
-      "end_line": 33776,
+      "end_line": 33778,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -2967,13 +2967,13 @@
       ],
       "source_span_sha256": "ad54ae0091798e8e9dc7acbeb376df0cdaf82b87b75bb41b258a3d89aa4b4ebe",
       "source_tagging": "comment",
-      "start_line": 33647,
+      "start_line": 33649,
       "symbol": null,
       "text_sha256": "56235eeef956e8b7194ae6dd1ab7979859329cbc7216164d2f72edce5122f46a"
     },
     {
       "bytes": 5639,
-      "end_line": 33899,
+      "end_line": 33901,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -3014,13 +3014,13 @@
       ],
       "source_span_sha256": "a175c10b14299776cc1243fcd59f43b4018901b204e3f4faee9fae62c9bcc817",
       "source_tagging": "comment",
-      "start_line": 33779,
+      "start_line": 33781,
       "symbol": null,
       "text_sha256": "c597681c0a9d9be4b390ef06562a5f23cfa83b675e3605e8bcbddaf8c324674b"
     },
     {
       "bytes": 12290,
-      "end_line": 34174,
+      "end_line": 34176,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -3060,13 +3060,13 @@
       ],
       "source_span_sha256": "c33f924058f7636d8ab8fe3f54d275045edd0fb7f31920cbd8ebc9a91ac47998",
       "source_tagging": "comment",
-      "start_line": 33902,
+      "start_line": 33904,
       "symbol": null,
       "text_sha256": "05fec11741d2f7f221a435dd2a9a3547c0e33414a8365866c4ab7808b8e3da48"
     },
     {
       "bytes": 12092,
-      "end_line": 34442,
+      "end_line": 34444,
       "evidence": [
         {
           "path": "research/receipts/xcii19-x86-montgomery.md",
@@ -3106,13 +3106,13 @@
       ],
       "source_span_sha256": "48cfc6809c2b1e6778ae7fe1f57d88d14f35c3a9fc30d7e75a909cd3a4ce56e7",
       "source_tagging": "comment",
-      "start_line": 34177,
+      "start_line": 34179,
       "symbol": null,
       "text_sha256": "d046891b29066e0edd1d9e1396506f27c229d745533419f1dc201cd0162539e7"
     },
     {
       "bytes": 3747,
-      "end_line": 34527,
+      "end_line": 34529,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3144,13 +3144,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "5ba0add25c7eaf7e9dd07a7b1b4b652470e94607c8e2f1260222ccf23442d18e",
       "source_tagging": "comment",
-      "start_line": 34447,
+      "start_line": 34449,
       "symbol": null,
       "text_sha256": "be8eeb365fcd956b7afe347118a7538331f3695cf86c3d84dab31287f005ad30"
     },
     {
       "bytes": 6070,
-      "end_line": 34662,
+      "end_line": 34664,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3187,13 +3187,13 @@
       ],
       "source_span_sha256": "e8d763839315d09e6efba818b7eefba80fbc055a65b038fe6fd1269490c88e58",
       "source_tagging": "comment",
-      "start_line": 34533,
+      "start_line": 34535,
       "symbol": null,
       "text_sha256": "2f93c566d862beaa14e6911e35c364b7dad5df50e28a0e0b2cf98237d52fb861"
     },
     {
       "bytes": 3777,
-      "end_line": 34745,
+      "end_line": 34747,
       "evidence": [
         {
           "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
@@ -3229,13 +3229,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "df525e57151eb07d88de2e4995011845253d614255767fdfe6a935b4de0b4873",
       "source_tagging": "comment",
-      "start_line": 34665,
+      "start_line": 34667,
       "symbol": null,
       "text_sha256": "dcd48e1bbb493659becb6860f00ba7b06fcf3b6151cae87162f98cc5041b4baf"
     },
     {
       "bytes": 5685,
-      "end_line": 34869,
+      "end_line": 34871,
       "evidence": [
         {
           "path": "research/receipts/xcii712-amontsqr-production-generalisation.md",
@@ -3276,13 +3276,13 @@
       ],
       "source_span_sha256": "470593bfed6da9d3b8b389cfaa8cd9f0daad11e37350b56ffd8de6e263cab576",
       "source_tagging": "comment",
-      "start_line": 34749,
+      "start_line": 34751,
       "symbol": null,
       "text_sha256": "730ba48b7a8a63daa8987d9b9040860ccfd18aad011b08cfa852a7a048b2e54d"
     },
     {
       "bytes": 3543,
-      "end_line": 34950,
+      "end_line": 34952,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3314,13 +3314,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "90dc9ecf43afad14d9ff39a31cf9be836ddd0d70e279690a836258c4adb8de04",
       "source_tagging": "comment",
-      "start_line": 34875,
+      "start_line": 34877,
       "symbol": null,
       "text_sha256": "16b5431982201caf7e4536dd467da6b8199c9d5cd9cda1576e5ecb6dd6a029df"
     },
     {
       "bytes": 3445,
-      "end_line": 35028,
+      "end_line": 35030,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3352,13 +3352,13 @@
       "proof_local_helpers": [],
       "source_span_sha256": "92614e49d8b5f8219d28a5675745f1e4f0f6a7ee898f79e15649f4f227c61749",
       "source_tagging": "comment",
-      "start_line": 34956,
+      "start_line": 34958,
       "symbol": null,
       "text_sha256": "0c6a1ae30bbc7f86799ef31fe8c0cc771855799566f1967bbc394dd11d3dc379"
     },
     {
       "bytes": 6266,
-      "end_line": 35171,
+      "end_line": 35173,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3395,13 +3395,13 @@
       ],
       "source_span_sha256": "f8341d32a4ff804efcd9ec467621b72e089e39933a6163f376dd2f28cd763729",
       "source_tagging": "comment",
-      "start_line": 35034,
+      "start_line": 35036,
       "symbol": null,
       "text_sha256": "9a1df034ae11a95e9f5c7a32259eff11c8cc04083a08037223c435fd3c41cc04"
     },
     {
       "bytes": 5820,
-      "end_line": 35304,
+      "end_line": 35306,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3438,13 +3438,13 @@
       ],
       "source_span_sha256": "cf68d436d80d684f9b9c3d57180769b8625e0edf946e4633b2eb4ae155a21117",
       "source_tagging": "comment",
-      "start_line": 35177,
+      "start_line": 35179,
       "symbol": null,
       "text_sha256": "dccd7fa71b9d3be5b6e82f4c9c016644a505148f046635e2c090a6fe5a1933f2"
     },
     {
       "bytes": 12213,
-      "end_line": 35569,
+      "end_line": 35571,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3480,13 +3480,13 @@
       ],
       "source_span_sha256": "ca955291bfb28115e4662a858336ebc9633256a010e9af776a3d0ca22fe28b2d",
       "source_tagging": "comment",
-      "start_line": 35310,
+      "start_line": 35312,
       "symbol": null,
       "text_sha256": "d9d33aaa149ab06e96bb07f6d3608a2d10e8ce4aef907e58483c035d9b45a32c"
     },
     {
       "bytes": 13351,
-      "end_line": 35864,
+      "end_line": 35866,
       "evidence": [
         {
           "path": "research/receipts/xcii20-x86-amontmul.md",
@@ -3522,7 +3522,7 @@
       ],
       "source_span_sha256": "748d8320a9da36e636d43c7c5424a6ed54752d5f669eefe830b43ee55e11f2f6",
       "source_tagging": "comment",
-      "start_line": 35575,
+      "start_line": 35577,
       "symbol": null,
       "text_sha256": "1d2a741ff3c6bdee2b0db68723352a4b32fac2df4228060dbc065927e04b43d9"
     },

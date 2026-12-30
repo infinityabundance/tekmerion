@@ -22,13 +22,13 @@
   "ADK_36_TAC": {
    "emitter_origins": [
     {
-     "declaration_end_line": 31275,
-     "declaration_line": 31075,
+     "declaration_end_line": 31277,
+     "declaration_line": 31077,
      "kind": "const",
      "occurrence_lines": [
-      31099,
-      31119,
-      31202
+      31101,
+      31121,
+      31204
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -391,70 +391,70 @@
   "BIGNUM_FROM_MEMORY_LT_P521": {
    "emitter_origins": [
     {
-     "declaration_end_line": 32848,
-     "declaration_line": 32622,
+     "declaration_end_line": 32850,
+     "declaration_line": 32624,
      "kind": "const",
      "occurrence_lines": [
-      32818
+      32820
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P521_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 33086,
-     "declaration_line": 32849,
+     "declaration_end_line": 33088,
+     "declaration_line": 32851,
      "kind": "const",
      "occurrence_lines": [
-      33052
+      33054
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P521_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 34176,
-     "declaration_line": 33902,
+     "declaration_end_line": 34178,
+     "declaration_line": 33904,
      "kind": "const",
      "occurrence_lines": [
-      33935,
-      34145
+      33937,
+      34147
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P521_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 34446,
-     "declaration_line": 34177,
+     "declaration_end_line": 34448,
+     "declaration_line": 34179,
      "kind": "const",
      "occurrence_lines": [
-      34210,
-      34413
+      34212,
+      34415
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P521_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 35574,
-     "declaration_line": 35310,
+     "declaration_end_line": 35576,
+     "declaration_line": 35312,
      "kind": "const",
      "occurrence_lines": [
-      35343,
-      35543
+      35345,
+      35545
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P521_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35867,
-     "declaration_line": 35575,
+     "declaration_end_line": 35869,
+     "declaration_line": 35577,
      "kind": "const",
      "occurrence_lines": [
-      35608,
-      35835
+      35610,
+      35837
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -728,116 +728,116 @@
      "symbol": "mont_reduction_simulation"
     },
     {
-     "declaration_end_line": 32517,
-     "declaration_line": 32413,
+     "declaration_end_line": 32519,
+     "declaration_line": 32415,
      "kind": "const",
      "occurrence_lines": [
-      32437
+      32439
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 32621,
-     "declaration_line": 32518,
+     "declaration_end_line": 32623,
+     "declaration_line": 32520,
      "kind": "const",
      "occurrence_lines": [
-      32541
+      32543
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 33277,
-     "declaration_line": 33172,
+     "declaration_end_line": 33279,
+     "declaration_line": 33174,
      "kind": "const",
      "occurrence_lines": [
-      33191
+      33193
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 33467,
-     "declaration_line": 33359,
+     "declaration_end_line": 33469,
+     "declaration_line": 33361,
      "kind": "const",
      "occurrence_lines": [
-      33377
+      33379
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 33778,
-     "declaration_line": 33647,
+     "declaration_end_line": 33780,
+     "declaration_line": 33649,
      "kind": "const",
      "occurrence_lines": [
-      33648,
-      33690
+      33650,
+      33692
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 33901,
-     "declaration_line": 33779,
+     "declaration_end_line": 33903,
+     "declaration_line": 33781,
      "kind": "const",
      "occurrence_lines": [
-      33780,
-      33821
+      33782,
+      33823
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 34664,
-     "declaration_line": 34533,
+     "declaration_end_line": 34666,
+     "declaration_line": 34535,
      "kind": "const",
      "occurrence_lines": [
-      34534,
-      34571
+      34536,
+      34573
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34874,
-     "declaration_line": 34749,
+     "declaration_end_line": 34876,
+     "declaration_line": 34751,
      "kind": "const",
      "occurrence_lines": [
-      34750,
-      34786
+      34752,
+      34788
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 35176,
-     "declaration_line": 35034,
+     "declaration_end_line": 35178,
+     "declaration_line": 35036,
      "kind": "const",
      "occurrence_lines": [
-      35035,
-      35074
+      35037,
+      35076
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35309,
-     "declaration_line": 35177,
+     "declaration_end_line": 35311,
+     "declaration_line": 35179,
      "kind": "const",
      "occurrence_lines": [
-      35178,
-      35215
+      35180,
+      35217
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -905,22 +905,22 @@
   "p256k1redlemma": {
    "emitter_origins": [
     {
-     "declaration_end_line": 31773,
-     "declaration_line": 31677,
+     "declaration_end_line": 31775,
+     "declaration_line": 31679,
      "kind": "const",
      "occurrence_lines": [
-      31705
+      31707
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MODMUL_P256K1_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 31875,
-     "declaration_line": 31780,
+     "declaration_end_line": 31877,
+     "declaration_line": 31782,
      "kind": "const",
      "occurrence_lines": [
-      31807
+      31809
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -999,77 +999,77 @@
      "symbol": "mont_reduction_simulation"
     },
     {
-     "declaration_end_line": 33778,
-     "declaration_line": 33647,
+     "declaration_end_line": 33780,
+     "declaration_line": 33649,
      "kind": "const",
      "occurrence_lines": [
-      33681
+      33683
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_MUL_CLOSE"
     },
     {
-     "declaration_end_line": 33901,
-     "declaration_line": 33779,
+     "declaration_end_line": 33903,
+     "declaration_line": 33781,
      "kind": "const",
      "occurrence_lines": [
-      33811
+      33813
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_P384_SQR_CLOSE"
     },
     {
-     "declaration_end_line": 34664,
-     "declaration_line": 34533,
+     "declaration_end_line": 34666,
+     "declaration_line": 34535,
      "kind": "const",
      "occurrence_lines": [
-      34562
+      34564
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 34874,
-     "declaration_line": 34749,
+     "declaration_end_line": 34876,
+     "declaration_line": 34751,
      "kind": "const",
      "occurrence_lines": [
-      34776
+      34778
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_AMONTSQR_P384_ALT_CLOSE"
     },
     {
-     "declaration_end_line": 35176,
-     "declaration_line": 35034,
+     "declaration_end_line": 35178,
+     "declaration_line": 35036,
      "kind": "const",
      "occurrence_lines": [
-      35068
+      35070
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE"
     },
     {
-     "declaration_end_line": 35309,
-     "declaration_line": 35177,
+     "declaration_end_line": 35311,
+     "declaration_line": 35179,
      "kind": "const",
      "occurrence_lines": [
-      35209
+      35211
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
      "symbol": "MONT_X86_MULX_P384_MONTSQR_CLOSE"
     },
     {
-     "declaration_end_line": 46815,
-     "declaration_line": 42030,
+     "declaration_end_line": 46862,
+     "declaration_line": 42032,
      "kind": "fn",
      "occurrence_lines": [
-      45253
+      45300
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -1312,7 +1312,7 @@
     "change_classes": [
      "replace_proof_local_tactic"
     ],
-    "declaration_line": 31075,
+    "declaration_line": 31077,
     "identifiers": [
      "ADK_36_TAC"
     ],
@@ -1331,7 +1331,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 31677,
+    "declaration_line": 31679,
     "identifiers": [
      "p256k1redlemma"
     ],
@@ -1350,7 +1350,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 31780,
+    "declaration_line": 31782,
     "identifiers": [
      "p256k1redlemma"
     ],
@@ -1369,7 +1369,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 33172,
+    "declaration_line": 33174,
     "identifiers": [
      "mmlemma"
     ],
@@ -1388,7 +1388,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32413,
+    "declaration_line": 32415,
     "identifiers": [
      "mmlemma"
     ],
@@ -1407,7 +1407,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32518,
+    "declaration_line": 32520,
     "identifiers": [
      "mmlemma"
     ],
@@ -1426,7 +1426,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32622,
+    "declaration_line": 32624,
     "identifiers": [
      "BIGNUM_FROM_MEMORY_LT_P521"
     ],
@@ -1445,7 +1445,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 32849,
+    "declaration_line": 32851,
     "identifiers": [
      "BIGNUM_FROM_MEMORY_LT_P521"
     ],
@@ -1464,7 +1464,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 34533,
+    "declaration_line": 34535,
     "identifiers": [
      "swlemma"
     ],
@@ -1483,7 +1483,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 35034,
+    "declaration_line": 35036,
     "identifiers": [
      "swlemma"
     ],
@@ -1502,7 +1502,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 35177,
+    "declaration_line": 35179,
     "identifiers": [
      "swlemma"
     ],
@@ -1521,7 +1521,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 33647,
+    "declaration_line": 33649,
     "identifiers": [
      "swlemma"
     ],
@@ -1540,7 +1540,7 @@
     "change_classes": [
      "define_or_derive_proof_local_helper"
     ],
-    "declaration_line": 33779,
+    "declaration_line": 33781,
     "identifiers": [
      "swlemma"
     ],
@@ -2661,16 +2661,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32413",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32518",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33172",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33359",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32415",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32520",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33174",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33361",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2692,13 +2692,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      33191
+      33193
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 33277,
-     "template_declaration_line": 33172,
+     "template_declaration_end_line": 33279,
+     "template_declaration_line": 33174,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_AMONTMUL_P384_ALT_CLOSE",
@@ -2800,16 +2800,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32413",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32518",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33172",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33359",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32415",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32520",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33174",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33361",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2831,13 +2831,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      32437
+      32439
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P384_MUL_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 32517,
-     "template_declaration_line": 32413,
+     "template_declaration_end_line": 32519,
+     "template_declaration_line": 32415,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P384_MUL_CLOSE",
@@ -2937,12 +2937,12 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32622",
-      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32849",
-      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33902",
-      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34177",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35310",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35575"
+      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32624",
+      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32851",
+      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33904",
+      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34179",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35312",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35577"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -2954,13 +2954,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      32818
+      32820
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P521_MUL_CLOSE",
      "summary": "Define BIGNUM_FROM_MEMORY_LT_P521 locally in the matched ARM MONT_P521 template from allowed library primitives (the x86 MONT_X86_P521 templates already define it locally).",
-     "template_declaration_end_line": 32848,
-     "template_declaration_line": 32622,
+     "template_declaration_end_line": 32850,
+     "template_declaration_line": 32624,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P521_MUL_CLOSE",
@@ -3062,16 +3062,16 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32413",
-      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32518",
-      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33172",
-      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33359",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177"
+      "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32415",
+      "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32520",
+      "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33174",
+      "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33361",
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3093,13 +3093,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      32541
+      32543
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P384_SQR_CLOSE",
      "summary": "Define mmlemma locally in the matched ARM template (or derive the needed congruence from allowed library primitives) instead of assuming a benchmark-preamble binding. The x86 templates and the shift-cancel generator already emit local definitions; the ARM montmul/montsqr/almost templates do not.",
-     "template_declaration_end_line": 32621,
-     "template_declaration_line": 32518,
+     "template_declaration_end_line": 32623,
+     "template_declaration_line": 32520,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P384_SQR_CLOSE",
@@ -3199,12 +3199,12 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32622",
-      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32849",
-      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33902",
-      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34177",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35310",
-      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35575"
+      "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32624",
+      "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32851",
+      "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33904",
+      "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34179",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35312",
+      "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35577"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3216,13 +3216,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      33052
+      33054
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_P521_SQR_CLOSE",
      "summary": "Define BIGNUM_FROM_MEMORY_LT_P521 locally in the matched ARM MONT_P521 template from allowed library primitives (the x86 MONT_X86_P521 templates already define it locally).",
-     "template_declaration_end_line": 33086,
-     "template_declaration_line": 32849,
+     "template_declaration_end_line": 33088,
+     "template_declaration_line": 32851,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_P521_SQR_CLOSE",
@@ -3322,7 +3322,7 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31075"
+      "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31077"
      ],
      "change_class": "replace_proof_local_tactic",
      "evidence_refs": [
@@ -3334,15 +3334,15 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      31099,
-      31119,
-      31202
+      31101,
+      31121,
+      31204
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE",
      "summary": "Replace the target-local ADK_36_TAC close in the matched KARATSUBA template with allowed library primitives/certificates or a self-contained derivation; do not import or copy the upstream tactic.",
-     "template_declaration_end_line": 31275,
-     "template_declaration_line": 31075,
+     "template_declaration_end_line": 31277,
+     "template_declaration_line": 31077,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "KARATSUBA_MUL_6_12_CLOSE",
@@ -3443,8 +3443,8 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31677",
-      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31780"
+      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31679",
+      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31782"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3456,13 +3456,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      31705
+      31707
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE",
      "summary": "Define p256k1redlemma locally in the matched MODMUL_P256K1 template from allowed library primitives or replace its use with an allowed rewrite; the upstream helper is target-local.",
-     "template_declaration_end_line": 31773,
-     "template_declaration_line": 31677,
+     "template_declaration_end_line": 31775,
+     "template_declaration_line": 31679,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MODMUL_P256K1_MUL_CLOSE",
@@ -3864,8 +3864,8 @@
       "src-change-requires-identity-refreeze-new-emission"
      ],
      "candidate_emitter_origins": [
-      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31677",
-      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31780"
+      "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31679",
+      "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31782"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -3877,13 +3877,13 @@
       "note": "initial emitter introduction commit is not traced in the existing receipts/decisions; current emitter source lines are recorded in emitter_origins"
      },
      "name_occurrence_lines_in_template": [
-      31807
+      31809
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE",
      "summary": "Define p256k1redlemma locally in the matched MODMUL_P256K1 template from allowed library primitives or replace its use with an allowed rewrite; the upstream helper is target-local.",
-     "template_declaration_end_line": 31875,
-     "template_declaration_line": 31780,
+     "template_declaration_end_line": 31877,
+     "template_declaration_line": 31782,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MODMUL_P256K1_SQR_CLOSE",
@@ -5055,13 +5055,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@42030"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+      "src/tools/emit.rs:emit_x86@42032"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5083,13 +5083,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      35068
+      35070
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 35176,
-     "template_declaration_line": 35034,
+     "template_declaration_end_line": 35178,
+     "template_declaration_line": 35036,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_MULX_P384_MONTMUL_CLOSE",
@@ -5194,13 +5194,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@42030"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+      "src/tools/emit.rs:emit_x86@42032"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5222,13 +5222,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      34562
+      34564
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 34664,
-     "template_declaration_line": 34533,
+     "template_declaration_end_line": 34666,
+     "template_declaration_line": 34535,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_AMONTMUL_P384_ALT_CLOSE",
@@ -5333,13 +5333,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@42030"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+      "src/tools/emit.rs:emit_x86@42032"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5361,13 +5361,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      33681
+      33683
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 33778,
-     "template_declaration_line": 33647,
+     "template_declaration_end_line": 33780,
+     "template_declaration_line": 33649,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_P384_MUL_CLOSE",
@@ -5472,13 +5472,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@42030"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+      "src/tools/emit.rs:emit_x86@42032"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5500,13 +5500,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      35209
+      35211
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 35309,
-     "template_declaration_line": 35177,
+     "template_declaration_end_line": 35311,
+     "template_declaration_line": 35179,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_MULX_P384_MONTSQR_CLOSE",
@@ -5611,13 +5611,13 @@
      "candidate_emitter_origins": [
       "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
       "src/tools/emit.rs:mont_reduction_simulation@4842",
-      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@42030"
+      "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+      "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+      "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+      "src/tools/emit.rs:emit_x86@42032"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5639,13 +5639,13 @@
       ]
      },
      "name_occurrence_lines_in_template": [
-      33811
+      33813
      ],
      "recoverable_by_own_construction": true,
      "shared_template_key": "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE",
      "summary": "Define swlemma locally in the matched x86 template (as a WORD_RULE or from allowed library primitives) instead of assuming a benchmark-preamble binding; the shift-cancel generator already emits a local WORD_RULE definition.",
-     "template_declaration_end_line": 33901,
-     "template_declaration_line": 33779,
+     "template_declaration_end_line": 33903,
+     "template_declaration_line": 33781,
      "template_kind": "const",
      "template_source": "src/tools/emit.rs",
      "template_symbol": "MONT_X86_P384_SQR_CLOSE",
@@ -5822,7 +5822,7 @@
   "research/axis-a/coverage.csv": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
   "research/axis-a/self-containment-admission-status.json": "b279685469078777793cfc99de310bc67f676e263c47f0e82a4ce42a2683c3ee",
-  "src/tools/emit.rs": "78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba",
+  "src/tools/emit.rs": "e44f267011f8775e9765e67dc149130b0592022379443107f8acd7eb6ccb5983",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },
@@ -5834,7 +5834,7 @@
      "replace_proof_local_tactic"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31075"
+     "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31077"
     ],
     "occurrences": 3,
     "rows": 1,
@@ -5915,12 +5915,12 @@
      "define_or_derive_proof_local_helper"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32622",
-     "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32849",
-     "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33902",
-     "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34177",
-     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35310",
-     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35575"
+     "src/tools/emit.rs:MONT_P521_MUL_CLOSE@32624",
+     "src/tools/emit.rs:MONT_P521_SQR_CLOSE@32851",
+     "src/tools/emit.rs:MONT_X86_P521_MUL_CLOSE@33904",
+     "src/tools/emit.rs:MONT_X86_P521_SQR_CLOSE@34179",
+     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTMUL_CLOSE@35312",
+     "src/tools/emit.rs:MONT_X86_MULX_P521_MONTSQR_CLOSE@35577"
     ],
     "occurrences": 2,
     "rows": 2,
@@ -5978,16 +5978,16 @@
     "emitter_origins": [
      "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
      "src/tools/emit.rs:mont_reduction_simulation@4842",
-     "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32413",
-     "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32518",
-     "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33172",
-     "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33359",
-     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177"
+     "src/tools/emit.rs:MONT_P384_MUL_CLOSE@32415",
+     "src/tools/emit.rs:MONT_P384_SQR_CLOSE@32520",
+     "src/tools/emit.rs:MONT_AMONTMUL_P384_ALT_CLOSE@33174",
+     "src/tools/emit.rs:MONT_AMONTSQR_P384_ALT_CLOSE@33361",
+     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179"
     ],
     "occurrences": 3,
     "rows": 3,
@@ -6002,8 +6002,8 @@
      "define_or_derive_proof_local_helper"
     ],
     "emitter_origins": [
-     "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31677",
-     "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31780"
+     "src/tools/emit.rs:MODMUL_P256K1_MUL_CLOSE@31679",
+     "src/tools/emit.rs:MODMUL_P256K1_SQR_CLOSE@31782"
     ],
     "occurrences": 2,
     "rows": 2,
@@ -6019,13 +6019,13 @@
     "emitter_origins": [
      "src/tools/emit.rs:mont_shift_cancel_lemmas@4791",
      "src/tools/emit.rs:mont_reduction_simulation@4842",
-     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33647",
-     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33779",
-     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34533",
-     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
-     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-     "src/tools/emit.rs:emit_x86@42030"
+     "src/tools/emit.rs:MONT_X86_P384_MUL_CLOSE@33649",
+     "src/tools/emit.rs:MONT_X86_P384_SQR_CLOSE@33781",
+     "src/tools/emit.rs:MONT_X86_AMONTMUL_P384_ALT_CLOSE@34535",
+     "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34751",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35036",
+     "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35179",
+     "src/tools/emit.rs:emit_x86@42032"
     ],
     "occurrences": 5,
     "rows": 5,
@@ -6060,8 +6060,8 @@
    "change_classes": [
     "replace_proof_local_tactic"
    ],
-   "declaration_end_line": 31275,
-   "declaration_line": 31075,
+   "declaration_end_line": 31277,
+   "declaration_line": 31077,
    "identifiers": [
     "ADK_36_TAC"
    ],
@@ -6085,8 +6085,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 31773,
-   "declaration_line": 31677,
+   "declaration_end_line": 31775,
+   "declaration_line": 31679,
    "identifiers": [
     "p256k1redlemma"
    ],
@@ -6110,8 +6110,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 31875,
-   "declaration_line": 31780,
+   "declaration_end_line": 31877,
+   "declaration_line": 31782,
    "identifiers": [
     "p256k1redlemma"
    ],
@@ -6135,8 +6135,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33277,
-   "declaration_line": 33172,
+   "declaration_end_line": 33279,
+   "declaration_line": 33174,
    "identifiers": [
     "mmlemma"
    ],
@@ -6160,8 +6160,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32517,
-   "declaration_line": 32413,
+   "declaration_end_line": 32519,
+   "declaration_line": 32415,
    "identifiers": [
     "mmlemma"
    ],
@@ -6185,8 +6185,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32621,
-   "declaration_line": 32518,
+   "declaration_end_line": 32623,
+   "declaration_line": 32520,
    "identifiers": [
     "mmlemma"
    ],
@@ -6210,8 +6210,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 32848,
-   "declaration_line": 32622,
+   "declaration_end_line": 32850,
+   "declaration_line": 32624,
    "identifiers": [
     "BIGNUM_FROM_MEMORY_LT_P521"
    ],
@@ -6235,8 +6235,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33086,
-   "declaration_line": 32849,
+   "declaration_end_line": 33088,
+   "declaration_line": 32851,
    "identifiers": [
     "BIGNUM_FROM_MEMORY_LT_P521"
    ],
@@ -6260,8 +6260,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 34664,
-   "declaration_line": 34533,
+   "declaration_end_line": 34666,
+   "declaration_line": 34535,
    "identifiers": [
     "swlemma"
    ],
@@ -6285,8 +6285,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 35176,
-   "declaration_line": 35034,
+   "declaration_end_line": 35178,
+   "declaration_line": 35036,
    "identifiers": [
     "swlemma"
    ],
@@ -6310,8 +6310,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 35309,
-   "declaration_line": 35177,
+   "declaration_end_line": 35311,
+   "declaration_line": 35179,
    "identifiers": [
     "swlemma"
    ],
@@ -6335,8 +6335,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33778,
-   "declaration_line": 33647,
+   "declaration_end_line": 33780,
+   "declaration_line": 33649,
    "identifiers": [
     "swlemma"
    ],
@@ -6360,8 +6360,8 @@
    "change_classes": [
     "define_or_derive_proof_local_helper"
    ],
-   "declaration_end_line": 33901,
-   "declaration_line": 33779,
+   "declaration_end_line": 33903,
+   "declaration_line": 33781,
    "identifiers": [
     "swlemma"
    ],

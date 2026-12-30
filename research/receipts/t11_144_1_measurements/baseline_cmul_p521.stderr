@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=56 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+not an ARM bignum task id: "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT"
+cap.sh: group=1492932 rc=1 sampled_group_peak_rss_kb=70604 max_process_vmhwm_kb=73704 elapsed_s=0.222

@@ -1,0 +1,4 @@
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=4 last=123
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=89 total=391
+wrote .bench/t11_144_1/after_emit/bignum_tomont_p256.tactic mode=answer task=arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT accumulate=[6, 7, 8, 9, 16, 18, 23, 24, 26, 27, 29, 30, 31, 32, 33, 36, 37, 40, 43, 45, 50, 51, 53, 54, 56, 57, 58, 59, 60, 63, 64, 67, 70, 72, 77, 78, 80, 81, 83, 84, 85, 86, 87, 90, 91, 94, 97, 99, 104, 105, 107, 108, 110, 111, 112, 113, 114, 117, 118, 121] bytes=891950

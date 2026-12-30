@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=56 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+not an ARM bignum task id: "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
+cap.sh: group=1492988 rc=1 sampled_group_peak_rss_kb=71564 max_process_vmhwm_kb=74448 elapsed_s=0.209

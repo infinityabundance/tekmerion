@@ -1,0 +1,36 @@
+# eligibility evidence (read-only metadata; generated 2026-12-30T18:12:45Z)
+## HEAD
+c132345273e0c0154574b9d565e9f8cb34ebe3cc
+## coverage.csv rows
+43:"arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT","arm","cmul","p256","unsupported","","",""
+45:"arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT","arm","cmul","p384","unsupported","","",""
+46:"arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT","arm","cmul","p521","unsupported","","",""
+446:"arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT","arm","tomont","p256","unsupported","","",""
+## reserve/spent task matches
+$ grep -n ... research/axis-a/sealed-reserve.json
+ABSENT (exit 1)
+$ grep -n ... research/axis-a/sealed-reserve-spent.json
+ABSENT (exit 1)
+## default held-out markers in task ids
+arm.bignum_cmul_p256: no default marker
+arm.bignum_cmul_p384: no default marker
+arm.bignum_cmul_p521: no default marker
+arm.bignum_tomont_p256: no default marker
+## guard default markers
+25519
+secp256k1
+p256k1
+sm2
+## guard develop object checks
+$ target/release/guard --develop --root .bench/s2n-bignum .bench/s2n-bignum/arm/p256/bignum_cmul_p256.o
+allowed: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p256/bignum_cmul_p256.o sha256=6ffda0c362814c672d6112a4451283e746acd8a9ddb036d2e7201a33f1300488 lines=6
+rc=0
+$ target/release/guard --develop --root .bench/s2n-bignum .bench/s2n-bignum/arm/p384/bignum_cmul_p384.o
+allowed: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p384/bignum_cmul_p384.o sha256=dcb54dd26f5beb67ebe35a2fcf2104edc78eb4ecd3178675c9e76bc61c27ca4e lines=5
+rc=0
+$ target/release/guard --develop --root .bench/s2n-bignum .bench/s2n-bignum/arm/p521/bignum_cmul_p521.o
+allowed: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p521/bignum_cmul_p521.o sha256=4b92fda4c04af836dccf73d3f092014452fa40ba93a63ec5d4e43a14a7c8923f lines=5
+rc=0
+$ target/release/guard --develop --root .bench/s2n-bignum .bench/s2n-bignum/arm/p256/bignum_tomont_p256.o
+allowed: /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum/arm/p256/bignum_tomont_p256.o sha256=848d07884c965c37c1bdcf7c9f0857c0e44052bda42ad1d7b72c13310f10b484 lines=2
+rc=0

@@ -1,0 +1,6 @@
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=62 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+cap.sh: group=1562766 rc=0 sampled_group_peak_rss_kb=688612 max_process_vmhwm_kb=688612 elapsed_s=21.412
