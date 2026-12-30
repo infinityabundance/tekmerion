@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "329e23213c1484375a4d0a507ed3318cd3e9a3703b7a3e69c05fb24cf65852ef",
+  "construction_source_closure_sha256": "a3041f0052b224a6e8bbdd2abd226a6a2b8c8538cd002afdb41b2f917d2f381f",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -27,22 +27,22 @@
       "sha256": "3a34bfe69968dcdec7b6523ed1fb70b8d6806b1f24b9cc25b161b7f737086d1a"
     },
     {
-      "bytes": 349448,
+      "bytes": 350592,
       "path": "tools/bridge.ml",
       "present": true,
-      "sha256": "b3f01a773279bac5aec44a0010ba148f853f95d37221b13984de201bd2de4e3d"
+      "sha256": "c5724d0eb1e2ae737bddc0d75e2f8f6c3f6f4a175aa84f52528939cf8ecddf8e"
     },
     {
-      "bytes": 241078,
+      "bytes": 241288,
       "path": "tools/bridge_cmul.ml",
       "present": true,
-      "sha256": "39923eb77e0af6f40f904208d0226eba275edcdd387f14c8347d6693775a3ddf"
+      "sha256": "90303ca74a65b9a6c9bb212be2db093fd789e11abf45f59bff93a6322d43d190"
     },
     {
-      "bytes": 473894,
+      "bytes": 473952,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "e7bd1a5f10ab52eaede8f4ad19724904618e3814604c60b89a607be1ebb55176"
+      "sha256": "0dcaa8df1e94b7dab6bd0b5694c53a175e7a9dda56a647471d8e898f9c1cdb58"
     },
     {
       "bytes": 8362,
@@ -360,6 +360,7 @@
     },
     "bridge_switches": {
       "bridge_env_vars": [
+        "TEKMERION_BLC_STATS",
         "TEKMERION_CMUL_STATS",
         "TEKMERION_FWC_DEBUG",
         "TEKMERION_FWD_DISABLE_MASK_PAIRS",

@@ -1,0 +1,55 @@
+T11.143.1 derived numbers (from capture/selftest files in this directory;
+baseline = research/receipts/t11_142_1_measurements/after/*, which is the
+HEAD 7e023092f747455a8daca309ac414ccd7846e510 goal-directed engine).
+
+Baseline source hashes:
+39923eb77e0af6f40f904208d0226eba275edcdd387f14c8347d6693775a3ddf  tools/bridge_cmul.ml
+e7bd1a5f10ab52eaede8f4ad19724904618e3814604c60b89a607be1ebb55176  tools/bridge_fwd_mont.ml
+b3f01a773279bac5aec44a0010ba148f853f95d37221b13984de201bd2de4e3d  tools/bridge.ml
+
+After source hashes:
+90303ca74a65b9a6c9bb212be2db093fd789e11abf45f59bff93a6322d43d190  tools/bridge_cmul.ml
+0dcaa8df1e94b7dab6bd0b5694c53a175e7a9dda56a647471d8e898f9c1cdb58  tools/bridge_fwd_mont.ml
+c5724d0eb1e2ae737bddc0d75e2f8f6c3f6f4a175aa84f52528939cf8ecddf8e  tools/bridge.ml
+
+Cap-line table (inner = capture.exe cap.sh line; outer = python_free_launch/wrapper):
+p256      baseline inner: cap.sh: group=1768 rc=0 sampled_group_peak_rss_kb=396236 max_process_vmhwm_kb=396236 elapsed_s=61.793
+p256      baseline outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=705508 max_process_vmhwm_kb=689280 elapsed_s=83.941
+p256      after    inner: cap.sh: group=1772 rc=0 sampled_group_peak_rss_kb=363240 max_process_vmhwm_kb=363240 elapsed_s=60.843
+p256      after    outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=694636 max_process_vmhwm_kb=678396 elapsed_s=82.975
+p256_alt  baseline inner: cap.sh: group=1778 rc=0 sampled_group_peak_rss_kb=424140 max_process_vmhwm_kb=424140 elapsed_s=66.027
+p256_alt  baseline outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=707524 max_process_vmhwm_kb=691240 elapsed_s=87.968
+p256_alt  after    inner: cap.sh: group=1762 rc=0 sampled_group_peak_rss_kb=402748 max_process_vmhwm_kb=402748 elapsed_s=63.437
+p256_alt  after    outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=689112 max_process_vmhwm_kb=672936 elapsed_s=85.640
+p384_alt  baseline inner: cap.sh: group=1744 rc=0 sampled_group_peak_rss_kb=378128 max_process_vmhwm_kb=378320 elapsed_s=60.833
+p384_alt  baseline outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=705040 max_process_vmhwm_kb=688828 elapsed_s=82.710
+p384_alt  after    inner: cap.sh: group=1776 rc=0 sampled_group_peak_rss_kb=361432 max_process_vmhwm_kb=361432 elapsed_s=59.906
+p384_alt  after    outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=694544 max_process_vmhwm_kb=678272 elapsed_s=82.325
+p521_alt  baseline inner: cap.sh: group=1774 rc=0 sampled_group_peak_rss_kb=488916 max_process_vmhwm_kb=488916 elapsed_s=431.250
+p521_alt  baseline outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=706248 max_process_vmhwm_kb=690076 elapsed_s=453.253
+p521_alt  after    inner: cap.sh: group=1768 rc=0 sampled_group_peak_rss_kb=493068 max_process_vmhwm_kb=493068 elapsed_s=265.847
+p521_alt  after    outer: cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=715228 max_process_vmhwm_kb=679144 elapsed_s=288.160
+
+Counters (CMR_GD_SUMMARY + awk sum over CMR_LP event=simplex pivots=):
+p256      baseline refused=81  lp_calls=644  lp_rows=17616 lp_cols=52611 pivots_sum=33513 solver_seconds=4.031607 total_seconds=5.387897
+p256      after    refused=81  lp_calls=359  lp_rows=10061 lp_cols=30164 pivots_sum=18812 solver_seconds=2.773634 total_seconds=4.116877
+p256_alt  baseline refused=130 lp_calls=947  lp_rows=28319 lp_cols=86988 pivots_sum=55490 solver_seconds=7.455952 total_seconds=9.445265
+p256_alt  after    refused=130 lp_calls=507  lp_rows=15501 lp_cols=47669 pivots_sum=30093 solver_seconds=4.895762 total_seconds=6.888557
+p384_alt  baseline refused=54  lp_calls=352  lp_rows=12635 lp_cols=37148 pivots_sum=20937 solver_seconds=2.857998 total_seconds=3.741755
+p384_alt  after    refused=54  lp_calls=187  lp_rows=6840  lp_cols=19776 pivots_sum=11651 solver_seconds=1.990208 total_seconds=2.862226
+p521_alt  baseline refused=192 lp_calls=1369 lp_rows=56474 lp_cols=183631 pivots_sum=356872 solver_seconds=367.165094 total_seconds=372.401904
+p521_alt  after    refused=192 lp_calls=735  lp_rows=30417 lp_cols=98361  pivots_sum=186181 solver_seconds=202.353821 total_seconds=207.656789
+
+All four after captures: rc=0, one ===CLOSED===, no ===TACTIC EXCEPTION===,
+no ===EXTRACTION FAILURE===, no ANSWER_EXCEPTION, no cap/timeout fire.
+
+Selftests (baseline at HEAD vs after; identical check/failure counts):
+bridge_cmul_cert_selftest      baseline 79/0  -> after 79/0
+bridge_cmul_quot_selftest      baseline 170/0 -> after 170/0
+bridge_fwd_cert_selftest       baseline 448/0 -> after 448/0
+bridge_cache_retention_selftest baseline 69/0 -> after 69/0
+simplex_zero_skip_selftest     baseline 384/0 -> after 384/0
+t11_142_1_goal_directed_selftest baseline 27/0 -> after 27/0
+bridge_failure_selftest        baseline OK -> after OK
+cert_bounds_selftest           baseline OK -> after OK
+t11_143_1_redundant_solve_selftest new -> after 71/0

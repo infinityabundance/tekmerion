@@ -1,0 +1,133 @@
+diff --git a/tools/bridge.ml b/tools/bridge.ml
+index 12213584..1449f1dd 100644
+--- a/tools/bridge.ml
++++ b/tools/bridge.ml
+@@ -1883,6 +1883,22 @@ let blc_int_arith_guard_limit = 8;;
+ 
+ let blc_pos_le k = ISPEC (mk_numeral k) INT_POS;;
+ 
++(* T11.143.1 measurement instrumentation.  Default-off and deterministic:
++   enabled only by TEKMERION_BLC_STATS=1 (or directly by a test).  Every
++   counter update is gated, so production runs do no extra arithmetic. *)
++let blc_stat_enabled =
++  ref (try Sys.getenv "TEKMERION_BLC_STATS" = "1" with Not_found -> false);;
++let blc_stat_lp_calls = ref 0;;
++let blc_stat_lp_ok = ref 0;;
++let blc_stat_lp_fail = ref 0;;
++let blc_stat_lp_seconds = ref 0.0;;
++let blc_stat_reset () =
++  blc_stat_lp_calls := 0; blc_stat_lp_ok := 0;
++  blc_stat_lp_fail := 0; blc_stat_lp_seconds := 0.0;;
++let blc_stat_add_elapsed t0 =
++  if !blc_stat_enabled then
++    blc_stat_lp_seconds := !blc_stat_lp_seconds +. (Sys.time () -. t0);;
++
+ (* ------------------------------------------------------------------------- *)
+ (* Failed-proof transient heap reclaim (T11.124.2).                          *)
+ (*                                                                           *)
+@@ -2255,9 +2271,20 @@ let blc_cert_nonneg hyps_terms g_tm =
+     done;
+     let rhs = Array.init m (fun r ->
+       if r < m_atoms then num_0 else Num.minus_num num_1) in
+-    let z = match blc_cert_lp_feasible matrix rhs ncols with
+-      | Some z -> z
+-      | None -> failwith "BLC_CERT_NOMATCH" in
++    if !blc_stat_enabled then incr blc_stat_lp_calls;
++    let lp_t0 = if !blc_stat_enabled then Sys.time () else 0.0 in
++    let z =
++      try
++        let z = match blc_cert_lp_feasible matrix rhs ncols with
++          | Some z -> z
++          | None -> failwith "BLC_CERT_NOMATCH" in
++        if !blc_stat_enabled then incr blc_stat_lp_ok;
++        blc_stat_add_elapsed lp_t0;
++        z
++      with e ->
++        if !blc_stat_enabled then incr blc_stat_lp_fail;
++        blc_stat_add_elapsed lp_t0;
++        raise e in
+     let res = (z, total_col) in
+     res
+     with Failure s ->
+@@ -2386,6 +2413,7 @@ let blc_cert_nonneg hyps_terms g_tm =
+         done;
+         let cuts = List.rev !cuts_rev in
+         cut_forms := cuts;
++        if cuts = [] then failwith "BLC_CERT_NOMATCH";
+         let cut_arr = Array.of_list cuts in
+         let all_forms = Array.append base_forms cut_arr in
+         let res = solve_lp all_forms in
+diff --git a/tools/bridge_cmul.ml b/tools/bridge_cmul.ml
+index c1394de0..5c3d9b53 100644
+--- a/tools/bridge_cmul.ml
++++ b/tools/bridge_cmul.ml
+@@ -828,11 +828,19 @@ let cmr_cert_nonneg hyps_terms g_tm =
+       cmr_stat_lp_cols := !cmr_stat_lp_cols + ncols
+     end;
+     let lp_t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
+-    let z = match cmr_cert_lp_feasible matrix rhs ncols with
+-      | Some z -> z
+-      | None -> failwith "CMR_CERT_NOMATCH" in
+-    if !cmr_stat_enabled then
+-      cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0);
++    let lp_elapsed () =
++      if !cmr_stat_enabled then
++        cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0) in
++    let z =
++      try
++        let z = match cmr_cert_lp_feasible matrix rhs ncols with
++          | Some z -> z
++          | None -> failwith "CMR_CERT_NOMATCH" in
++        lp_elapsed ();
++        z
++      with e ->
++        lp_elapsed ();
++        raise e in
+     let res = (z, total_col) in
+     res
+     with Failure s ->
+@@ -961,6 +969,7 @@ let cmr_cert_nonneg hyps_terms g_tm =
+         done;
+         let cuts = List.rev !cuts_rev in
+         cut_forms := cuts;
++        if cuts = [] then failwith "CMR_CERT_NOMATCH";
+         let cut_arr = Array.of_list cuts in
+         let all_forms = Array.append base_forms cut_arr in
+         let res = solve_lp all_forms in
+diff --git a/tools/bridge_fwd_mont.ml b/tools/bridge_fwd_mont.ml
+index 39d7c538..77692d43 100644
+--- a/tools/bridge_fwd_mont.ml
++++ b/tools/bridge_fwd_mont.ml
+@@ -998,6 +998,8 @@ let fwd_cert_nonneg hyps_terms g_tm =
+       EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
+   let solve_lp ineq_forms_arr =
+     let lp_t0 = Sys.time () in
++    let lp_elapsed tag =
++      fwd_stat_call tag (Sys.time () -. lp_t0) 0 in
+     try
+     let n_all_ineq = Array.length ineq_forms_arr in
+     let total_col = 2 * n_eq + n_all_ineq in
+@@ -1026,11 +1028,11 @@ let fwd_cert_nonneg hyps_terms g_tm =
+       | Some z -> z
+       | None -> failwith "FWD_CERT_NOMATCH" in
+     let res = (z, total_col) in
+-    fwd_stat_call "cert_lp_ok" (Sys.time () -. lp_t0) 0;
++    lp_elapsed "cert_lp_ok";
+     res
+-    with Failure s ->
+-      fwd_stat_call "cert_lp_fail" (Sys.time () -. lp_t0) 0;
+-      raise (Failure s) in
++    with e ->
++      lp_elapsed "cert_lp_fail";
++      raise e in
+   let cut_forms = ref [] in
+   let proof_of_node_opt = ref (None : (int -> thm) option) in
+   let base_count_ref = ref 0 in
+@@ -1156,6 +1158,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
+         done;
+         let cuts = List.rev !cuts_rev in
+         cut_forms := cuts;
++        if cuts = [] then failwith "FWD_CERT_NOMATCH";
+         let cut_arr = Array.of_list cuts in
+         let all_forms = Array.append base_forms cut_arr in
+         let res = solve_lp all_forms in

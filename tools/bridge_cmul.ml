@@ -828,11 +828,19 @@ let cmr_cert_nonneg hyps_terms g_tm =
       cmr_stat_lp_cols := !cmr_stat_lp_cols + ncols
     end;
     let lp_t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
-    let z = match cmr_cert_lp_feasible matrix rhs ncols with
-      | Some z -> z
-      | None -> failwith "CMR_CERT_NOMATCH" in
-    if !cmr_stat_enabled then
-      cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0);
+    let lp_elapsed () =
+      if !cmr_stat_enabled then
+        cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0) in
+    let z =
+      try
+        let z = match cmr_cert_lp_feasible matrix rhs ncols with
+          | Some z -> z
+          | None -> failwith "CMR_CERT_NOMATCH" in
+        lp_elapsed ();
+        z
+      with e ->
+        lp_elapsed ();
+        raise e in
     let res = (z, total_col) in
     res
     with Failure s ->
@@ -961,6 +969,7 @@ let cmr_cert_nonneg hyps_terms g_tm =
         done;
         let cuts = List.rev !cuts_rev in
         cut_forms := cuts;
+        if cuts = [] then failwith "CMR_CERT_NOMATCH";
         let cut_arr = Array.of_list cuts in
         let all_forms = Array.append base_forms cut_arr in
         let res = solve_lp all_forms in

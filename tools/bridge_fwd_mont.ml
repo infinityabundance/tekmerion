@@ -998,6 +998,8 @@ let fwd_cert_nonneg hyps_terms g_tm =
       EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
   let solve_lp ineq_forms_arr =
     let lp_t0 = Sys.time () in
+    let lp_elapsed tag =
+      fwd_stat_call tag (Sys.time () -. lp_t0) 0 in
     try
     let n_all_ineq = Array.length ineq_forms_arr in
     let total_col = 2 * n_eq + n_all_ineq in
@@ -1026,11 +1028,11 @@ let fwd_cert_nonneg hyps_terms g_tm =
       | Some z -> z
       | None -> failwith "FWD_CERT_NOMATCH" in
     let res = (z, total_col) in
-    fwd_stat_call "cert_lp_ok" (Sys.time () -. lp_t0) 0;
+    lp_elapsed "cert_lp_ok";
     res
-    with Failure s ->
-      fwd_stat_call "cert_lp_fail" (Sys.time () -. lp_t0) 0;
-      raise (Failure s) in
+    with e ->
+      lp_elapsed "cert_lp_fail";
+      raise e in
   let cut_forms = ref [] in
   let proof_of_node_opt = ref (None : (int -> thm) option) in
   let base_count_ref = ref 0 in
@@ -1156,6 +1158,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
         done;
         let cuts = List.rev !cuts_rev in
         cut_forms := cuts;
+        if cuts = [] then failwith "FWD_CERT_NOMATCH";
         let cut_arr = Array.of_list cuts in
         let all_forms = Array.append base_forms cut_arr in
         let res = solve_lp all_forms in

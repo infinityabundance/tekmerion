@@ -1,0 +1,4 @@
+python_free_launch: discovered_candidates=273 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=70 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: bridge_cache_retention_selftest (#     BRIDGE_CACHE_RETENTION_OK checks=69 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=277552 max_process_vmhwm_kb=254400 elapsed_s=66.685

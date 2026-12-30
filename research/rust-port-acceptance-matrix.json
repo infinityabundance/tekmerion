@@ -346,9 +346,9 @@
     "python_runtime_gate": {
       "exception_lines": 0,
       "ok": true,
-      "scanned_files": 72,
-      "scanned_lines": 13290,
-      "summary": "PYTHON_RUNTIME_GATE_OK files=72 lines=13290 exceptions=0"
+      "scanned_files": 73,
+      "scanned_lines": 13395,
+      "summary": "PYTHON_RUNTIME_GATE_OK files=73 lines=13395 exceptions=0"
     },
     "ready_for_retirement_after_acceptance": []
   },
