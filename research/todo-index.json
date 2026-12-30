@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 83,
+    "active": 89,
     "archive": 1687,
     "blocked": 100,
     "done": 1687,
     "in_progress": 222,
-    "open": 2038,
+    "open": 2044,
     "open_backlog": 1955,
-    "todo": 1716,
-    "total": 3725
+    "todo": 1722,
+    "total": 3731
   },
   "duplicate_ids": [
     "A1",
@@ -15117,6 +15117,84 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Continue substantive mathematical research (T11.142.2/.3/.7) and literature/publication discipline.** Do not abandon compositional scalar Karatsuba construction, production..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete sanctioned admission of `arm.bignum_cmul_p521`.** Complete independently bound expected-statement derivation, artifact binding, fresh sealed `CheckedVerdict`, isol..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Certified compositional word normalisation and ARM CMUL closure.** Extend the existing shared semantic lifting/normalisation machinery (not a new solver): certified constan..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Forward Montgomery discovery and ARM TOMONT P256.** Extend `FWD_WC_SIM_ATOM` diagnostics to identify the precise missing expression, operand widths and lookup failure; inve..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Shared certified word-operation contracts and semantic-coverage invariant.** Consolidate evaluator support, certified arithmetic relationships, width conditions and bounds..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Complete T11.144.2/.3 (countermodels and semantics identity propagation).** Finish exact countermodel extraction/validation/cut-aware reuse/dedup and production conjecture..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.145.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.145 \u2014 Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Evaluation readiness, retained research and literature/publication discipline.** Preserve the exact fourteen-target population and the previous preparation artifact; after..."
     },
     {
       "acceptance_present": false,
