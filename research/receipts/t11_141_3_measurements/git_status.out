@@ -1,0 +1,11 @@
+ M src/tools/admit_candidates.rs
+ M src/tools/emit.rs
+ M src/tools/shape.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/axis-a/post-spend-admission-allowlist.json
+?? research/decisions/0058-post-spend-admission-transition.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_141_3_measurements/
+?? research/receipts/t11_141_5_measurements/
+?? research/receipts/t11_141_5_spent_policy_and_tomont_admission.md
+?? tests/t11_141_3_scalar_karatsuba.rs

@@ -1065,11 +1065,11 @@
      "symbol": "MONT_X86_MULX_P384_MONTSQR_CLOSE"
     },
     {
-     "declaration_end_line": 46507,
-     "declaration_line": 41724,
+     "declaration_end_line": 46815,
+     "declaration_line": 42030,
      "kind": "fn",
      "occurrence_lines": [
-      44945
+      45253
      ],
      "origin_type": "literal_template_reference",
      "source": "src/tools/emit.rs",
@@ -5061,7 +5061,7 @@
       "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@41724"
+      "src/tools/emit.rs:emit_x86@42030"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5200,7 +5200,7 @@
       "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@41724"
+      "src/tools/emit.rs:emit_x86@42030"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5339,7 +5339,7 @@
       "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@41724"
+      "src/tools/emit.rs:emit_x86@42030"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5478,7 +5478,7 @@
       "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@41724"
+      "src/tools/emit.rs:emit_x86@42030"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5617,7 +5617,7 @@
       "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
       "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-      "src/tools/emit.rs:emit_x86@41724"
+      "src/tools/emit.rs:emit_x86@42030"
      ],
      "change_class": "define_or_derive_proof_local_helper",
      "evidence_refs": [
@@ -5822,7 +5822,7 @@
   "research/axis-a/coverage.csv": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
   "research/axis-a/self-containment-admission-status.json": "c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861",
-  "src/tools/emit.rs": "83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa",
+  "src/tools/emit.rs": "78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
  },
@@ -6025,7 +6025,7 @@
      "src/tools/emit.rs:MONT_X86_AMONTSQR_P384_ALT_CLOSE@34749",
      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTMUL_CLOSE@35034",
      "src/tools/emit.rs:MONT_X86_MULX_P384_MONTSQR_CLOSE@35177",
-     "src/tools/emit.rs:emit_x86@41724"
+     "src/tools/emit.rs:emit_x86@42030"
     ],
     "occurrences": 5,
     "rows": 5,

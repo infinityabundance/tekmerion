@@ -1,0 +1,33 @@
+2026-12-30T02:15:17Z
+--- free -g ---
+               total        used        free      shared  buff/cache   available
+Mem:             125          83           1           0          41          41
+Swap:            125          64          61
+--- /proc/meminfo avail ---
+MemTotal:       131561520 kB
+MemAvailable:   43972456 kB
+SwapFree:       64049404 kB
+--- git status --short ---
+ M src/tools/admit_candidates.rs
+ M src/tools/emit.rs
+ M src/tools/shape.rs
+?? "Tekmerion 898 proof compiler roadmap.md"
+?? research/axis-a/post-spend-admission-allowlist.json
+?? research/decisions/0058-post-spend-admission-transition.md
+?? research/receipts/t11_138_frozen_measurements/rust_tests_fallback.out
+?? research/receipts/t11_141_3_measurements/
+?? research/receipts/t11_141_3_scalar_karatsuba_production.md
+?? research/receipts/t11_141_4_protected_population_audit.md
+?? research/receipts/t11_141_4_protected_population_audit_measurements/
+?? research/receipts/t11_141_5_measurements/
+?? research/receipts/t11_141_5_spent_policy_and_tomont_admission.md
+?? research/receipts/t11_141_6_formal_soundness_reflection_measurements/
+?? research/receipts/t11_141_6_formal_soundness_reflection_status.md
+?? research/receipts/t11_141_7_autonomous_discovery_measurements/
+?? research/receipts/t11_141_7_autonomous_discovery_status.md
+?? research/receipts/t11_141_8_self_containment_repair_census.md
+?? research/receipts/t11_141_8_self_containment_repair_measurements/
+?? research/receipts/t11_141_9_final_validation_measurements/
+?? tests/t11_141_3_scalar_karatsuba.rs
+--- HEAD ---
+ee49e2c5 T11.141: add zero-skipping simplex, refreeze and retime CMUL constructions

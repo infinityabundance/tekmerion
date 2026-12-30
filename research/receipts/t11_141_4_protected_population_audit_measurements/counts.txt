@@ -1,0 +1,76 @@
+T11.141.4 classification counts (current tree; metadata-only)
+policy lists: proposed_batch_18.tsv sha256 f5819943047131019f3c5cce2cf1ef69bb007d2cd293f81c66af2af96187ff3d
+policy lists: cleanest_pool_57.txt sha256 dad47affb26d8ce3e55b347307c0ecb3a758e5231a158e1c2e8e084a0de8e4c2
+policy lists: eligible_policy_canonical_object_162.txt sha256 97c90d36b6b0a304aaaca1ebe54484903719c76fe707c7b7d04593672fcdbaa9
+pool=batch18 total=18 protected_clean=0 guard_refused=0 development_exposed=1 proof_exposed=0 previously_evaluated=0 unknown=17 kernel_capture_attempt_failed=0 object_or_source_read=0
+pool=pool57 total=57 protected_clean=0 guard_refused=0 development_exposed=1 proof_exposed=0 previously_evaluated=0 unknown=56 kernel_capture_attempt_failed=0 object_or_source_read=0
+pool=pool162 total=162 protected_clean=0 guard_refused=0 development_exposed=50 proof_exposed=10 previously_evaluated=9 unknown=112 kernel_capture_attempt_failed=2 object_or_source_read=10
+combinations_pool162:
+  dev proof eval flags [1 0 0] = 37
+  dev proof eval flags [1 0 1] = 3
+  dev proof eval flags [1 1 0] = 4
+  dev proof eval flags [1 1 1] = 6
+current_status_pool162:
+      1   official_accepted
+    161   unsupported
+t11_138_outcome_pool162:
+      4   emitted
+    158   refused
+xcii578_outcome_pool162:
+      2   emitted
+     44   refused
+non_unknown_evidence_pool162_breakdown:
+  arm.bignum_bitfield.BIGNUM_BITFIELD_CORRECT
+  arm.bignum_cdiv.BIGNUM_CDIV_CORRECT
+  arm.bignum_cmadd.BIGNUM_CMADD_CORRECT
+  arm.bignum_cmnegadd.BIGNUM_CMNEGADD_CORRECT
+  arm.bignum_cmod.BIGNUM_CMOD_CORRECT
+  arm.bignum_kmul_16_32.BIGNUM_KMUL_16_32_CORRECT
+  arm.bignum_modexp.BIGNUM_MODEXP_CORRECT
+  arm.bignum_modifier.BIGNUM_MODIFIER_CORRECT
+  arm.bignum_montmul_p256.BIGNUM_MONTMUL_P256_CORRECT
+  arm.bignum_montmul_p384.BIGNUM_MONTMUL_P384_CORRECT
+  arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT
+  arm.bignum_montredc.BIGNUM_MONTREDC_CORRECT
+  arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_CORRECT
+  arm.bignum_montsqr_p384.BIGNUM_MONTSQR_P384_CORRECT
+  arm.bignum_montsqr_p521.BIGNUM_MONTSQR_P521_CORRECT
+  arm.bignum_mul_8_16.BIGNUM_MUL_8_16_CORRECT
+  arm.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT
+  arm.bignum_mux16.BIGNUM_MUX16_CORRECT
+  arm.bignum_normalize.BIGNUM_NORMALIZE_CORRECT
+  arm.bignum_optsubadd.BIGNUM_OPTSUBADD_CORRECT
+  arm.bignum_sqr_8_16.BIGNUM_SQR_8_16_CORRECT
+  arm.bignum_sqr_p521.BIGNUM_SQR_P521_CORRECT
+  x86.bignum_amontredc.BIGNUM_AMONTREDC_CORRECT
+  x86.bignum_bitfield.BIGNUM_BITFIELD_CORRECT
+  x86.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT
+  x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT
+  x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT
+  x86.bignum_copy_row_from_table.BIGNUM_COPY_ROW_FROM_TABLE_CORRECT
+  x86.bignum_divmod10.BIGNUM_DIVMOD10_CORRECT
+  x86.bignum_ksqr_16_32.BIGNUM_KSQR_16_32_CORRECT
+  x86.bignum_modifier.BIGNUM_MODIFIER_CORRECT
+  x86.bignum_mod_n256_alt.BIGNUM_MOD_N256_ALT_CORRECT
+  x86.bignum_mod_n256.BIGNUM_MOD_N256_CORRECT
+  x86.bignum_mod_n384_alt.BIGNUM_MOD_N384_ALT_CORRECT
+  x86.bignum_mod_n384.BIGNUM_MOD_N384_CORRECT
+  x86.bignum_mod_n521_9_alt.BIGNUM_MOD_N521_9_ALT_CORRECT
+  x86.bignum_mod_n521_9.BIGNUM_MOD_N521_9_CORRECT
+  x86.bignum_mod_p256_alt.BIGNUM_MOD_P256_ALT_CORRECT
+  x86.bignum_mod_p256.BIGNUM_MOD_P256_CORRECT
+  x86.bignum_mod_p384_alt.BIGNUM_MOD_P384_ALT_CORRECT
+  x86.bignum_mod_p384.BIGNUM_MOD_P384_CORRECT
+  x86.bignum_mod_p521_9.BIGNUM_MOD_P521_9_CORRECT
+  x86.bignum_montifier.BIGNUM_MONTIFIER_CORRECT
+  x86.bignum_mul_p521_alt.BIGNUM_MUL_P521_ALT_CORRECT
+  x86.bignum_mul_p521.BIGNUM_MUL_P521_CORRECT
+  x86.bignum_mux16.BIGNUM_MUX16_CORRECT
+  x86.bignum_normalize.BIGNUM_NORMALIZE_CORRECT
+  x86.bignum_optsubadd.BIGNUM_OPTSUBADD_CORRECT
+  x86.bignum_sqr_p521_alt.BIGNUM_SQR_P521_ALT_CORRECT
+  x86.bignum_sqr_p521.BIGNUM_SQR_P521_CORRECT
+unknown_pool162_count=112
+honest_shortfall_batch18=18 (protected_clean 0 vs proposed 18)
+honest_shortfall_pool57=57 (protected_clean 0 vs 57)
+honest_shortfall_pool162=162 (protected_clean 0 vs 162)

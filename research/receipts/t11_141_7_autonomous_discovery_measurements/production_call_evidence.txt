@@ -1,0 +1,69 @@
+=== discovery/refinement production call sites outside definitions/defect ===
+src/tools/arith_derive/defect.rs:858:    pub fn discover_relationships_from_semantics(
+src/tools/arith_derive/defect.rs:865:        discover_relationships_from_semantics_for_residual(facts, self, semantics, context, budgets)
+src/tools/arith_derive/defect.rs:1057:pub fn discover_relationships_from_semantics_for_fact_set(
+src/tools/arith_derive/defect.rs:1070:    crate::tools::arith_derive::relationship_discovery::discover_relationships_from_semantics(
+src/tools/arith_derive/defect.rs:1082:pub fn discover_relationships_from_semantics_for_residual(
+src/tools/arith_derive/defect.rs:1089:    discover_relationships_from_semantics_for_fact_set(
+src/tools/arith_derive/mod.rs:144:    refine_failed_candidate, refine_refused_decision, AcceptedRefinement, ConditionalGuard,
+src/tools/arith_derive/mod.rs:231:    discover_relationships, discover_relationships_from_semantics,
+src/tools/arith_derive/mod.rs:232:    discover_relationships_from_semantics_with_budgets, discover_relationships_with_budgets,
+=== shape/emit references to signed-product certifier or discovery ===
+src/tools/shape.rs:4214:fn certify_signed_product_forms(
+src/tools/shape.rs:4224:        ExactInt, KaratsubaReconstructionForm, MachineSemantics, NormalFormBudget,
+src/tools/shape.rs:4309:    let mut semantics = MachineSemantics::new(facts);
+src/tools/shape.rs:4315:        .recover_signed_product_forms(&product, Some(&karatsuba), &budget)
+src/tools/shape.rs:4459:    let (_product, summary) = certify_signed_product_forms(prefix, 64, 64, &a0, &a1, &b0, &b1)?;
+src/tools/shape.rs:4578:/// [`certify_signed_product_forms`].
+src/tools/shape.rs:4639:    let (_, summary) = certify_signed_product_forms("vector", 64, base_bits, "", "", "", "")?;
+src/tools/shape.rs:4819:        let (_outer, outer_summary) = certify_signed_product_forms(
+=== closed_loop call sites ===
+src/tools/residual.rs:3912:        use crate::tools::closed_loop::{run_loop, Candidate, Outcome, Prover};
+src/bin/residual_loop.rs:31:use tekmerion::tools::closed_loop::{
+=== DSFB discovery imports and coupling ===
+12:use crate::tools::failure_store::FailureStore;
+13:use crate::tools::json::{self, Json};
+14:use crate::tools::py_json::J;
+572:pub fn build_certificate_registry() -> BTreeMap<String, Certificate> {
+629:pub fn validate_certificate(
+630:    certificate_id: &str,
+633:    let registry = build_certificate_registry();
+634:    let Some(certificate) = registry.get(certificate_id) else {
+636:            "no certificate registered under {}",
+637:            crate::tools::gov_util::py_repr(certificate_id)
+640:    if certificate.kind == "identity" {
+643:            .any(|(name, _)| *name == certificate.r#ref)
+647:                crate::tools::gov_util::py_repr(&certificate.r#ref)
+650:        return Ok(certificate.clone());
+652:    if certificate.kind == "receipt" {
+653:        let path = repo_root.join(&certificate.r#ref);
+656:                "certificate receipt not found: {}",
+657:                certificate.r#ref
+660:        return Ok(certificate.clone());
+663:        "unknown certificate kind for {}: {}",
+664:        crate::tools::gov_util::py_repr(certificate_id),
+665:        crate::tools::gov_util::py_repr(&certificate.kind)
+675:    pub certificate: String,
+723:            certificate: "receipt:xcii482-loop-identity-transfer".into(),
+740:            certificate: "receipt:xcii482-loop-identity-transfer".into(),
+754:            certificate: "WORD_ADD_ASSOC".into(),
+768:            certificate: "ADD_ASSOC".into(),
+785:            certificate: "receipt:xcii495-substitution-script".into(),
+799:            certificate: "receipt:xcii460-sibling-transfer".into(),
+817:        predicate_doc: "an unbacked heuristic that rewrites the address sequence without an algebraic certificate".into(),
+818:        certificate: "ADD_MAGIC".into(),
+904:        if let Err(error) = validate_certificate(&rule.certificate, repo_root) {
+1173:    pub certificates: Vec<Certificate>,
+1218:    let mut certificates = Vec::new();
+1223:        certificates.push(validate_certificate(&rule.certificate, repo_root)?);
+1320:        certificates,
+=== source sha256 ===
+570408b9f1a46ead81e79424bf84a522adc0b8bffa2ff8293560431a959b2cf2  src/tools/arith_derive/relationship_discovery.rs
+684a3b012cf41af6636e34d8376e0803e7df5aef8a4265e4d2bd023f2c6d8e3a  src/tools/arith_derive/conjecture_refinement.rs
+f2149998908bca1b7f7f36f085bef88096e1566c1c682cfde329bce67527201f  src/tools/arith_derive/signed_product.rs
+01eb91e32e677c38eae8c1d05f75016b448f4cadaee1ce8f31dc619f605e8fe7  src/tools/arith_derive/normal_forms.rs
+cb30f4420cd14049f2d8da7e220434ecdda1a465480081c59913d4ccc07a4d7c  src/tools/closed_loop.rs
+4de77fba504df7a8fbae26eec0827a5008c46099da90d6b9c5ef197fea28b72f  src/tools/dev_dsfb_discovery_discovery.rs
+e5019d092d7d5a26a89cb5372b2c80a6a4af7c187f9b19dfc573531ec979a1ec  src/tools/theory_exploration.rs
+3a643747a0b03cfb5648bb9041b4951091d12c2c0a200eefb2851d335d6e7091  src/tools/shape.rs
+78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba  src/tools/emit.rs

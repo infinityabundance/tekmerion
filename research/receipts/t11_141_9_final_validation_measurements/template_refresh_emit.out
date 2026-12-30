@@ -1,0 +1,7 @@
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence src/tools/emit.rs sha256=78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=5

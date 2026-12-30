@@ -35941,6 +35941,300 @@ fn mont_x86_tactic(
     Ok(text.replace(name, &exec))
 }
 
+/// A `bignum_of_wordlist[...]` expression over the digitized input limbs of
+/// one pointer, from `start` for `count` limbs.
+fn mont_digit_wordlist(pointer: &str, start: usize, count: usize) -> String {
+    (start..start + count)
+        .map(|i| format!("{pointer}_{i}"))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+/// Map the machine registers loaded from the input arrays to the digitized
+/// limb variables (`x_0`, `y_0`, ...) created by `BIGNUM_DIGITIZE_TAC`.  The
+/// input pointers are paired with the loaded base registers in first-load
+/// order, exactly as the shape recogniser decodes the half split.
+fn mont_input_digit_map(spec: &Spec, steps: &[derive::Step]) -> BTreeMap<String, String> {
+    let mut per_base: BTreeMap<String, BTreeMap<usize, String>> = BTreeMap::new();
+    let mut first: BTreeMap<String, usize> = BTreeMap::new();
+    for step in steps {
+        if !matches!(step.mnemonic.as_str(), "ldp" | "ldr" | "ldur") {
+            continue;
+        }
+        let Some(mem) = step.operands.last() else {
+            continue;
+        };
+        let text = mem.trim();
+        let Some(inner) = text.strip_prefix('[') else {
+            continue;
+        };
+        let inner = inner.strip_suffix('!').unwrap_or(inner);
+        let inner = inner.strip_suffix(']').unwrap_or(inner).trim();
+        let (base, rest) = match inner.split_once(',') {
+            Some((base, rest)) => (base.trim(), Some(rest.trim())),
+            None => (inner, None),
+        };
+        if base == "x0" || base == "sp" {
+            continue;
+        }
+        let offset = rest
+            .and_then(|rest| rest.strip_prefix('#'))
+            .map(|text| {
+                let (negative, body) = match text.strip_prefix('-') {
+                    Some(body) => (true, body),
+                    None => (false, text),
+                };
+                let value = match body.strip_prefix("0x") {
+                    Some(hex) => i64::from_str_radix(hex, 16).ok(),
+                    None => body.parse::<i64>().ok(),
+                };
+                value.map(|v| if negative { -v } else { v })
+            })
+            .unwrap_or(Some(0));
+        let Some(offset) = offset else { continue };
+        if offset < 0 || offset % 8 != 0 {
+            continue;
+        }
+        let limb = (offset / 8) as usize;
+        if step.mnemonic == "ldp" && step.operands.len() >= 3 {
+            let map = per_base.entry(base.to_string()).or_default();
+            map.insert(limb, step.operands[0].clone());
+            map.insert(limb + 1, step.operands[1].clone());
+            first.entry(base.to_string()).or_insert(step.index);
+        } else if step.operands.len() >= 2 {
+            per_base
+                .entry(base.to_string())
+                .or_default()
+                .insert(limb, step.operands[0].clone());
+            first.entry(base.to_string()).or_insert(step.index);
+        }
+    }
+    let mut ordered: Vec<(usize, String)> = first.into_iter().map(|(b, i)| (i, b)).collect();
+    ordered.sort();
+    let mut out = BTreeMap::new();
+    for (pointer, (_, base)) in spec.inputs.iter().zip(ordered.into_iter()) {
+        if let Some(map) = per_base.get(&base) {
+            for (limb, reg) in map {
+                out.insert(reg.clone(), format!("{}_{}", pointer.pointer, limb));
+            }
+        }
+    }
+    out
+}
+
+/// Every `LENGTH <name>` constant named in the statement, in first-occurrence
+/// order.  The emitted tactic computes `LENGTH <name> = <numeral>` from the
+/// value theorem the environment binds to `<name>` (the same theorem the
+/// benchmark setup binds for the machine-code constants), so the symbolic code
+/// spans in the precondition and postcondition normalize before simulation.
+fn symbolic_length_names(query: &str) -> Vec<String> {
+    let bytes = query.as_bytes();
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0usize;
+    while i + 6 <= bytes.len() {
+        if &bytes[i..i + 6] == b"LENGTH"
+            && (i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_'))
+        {
+            let ws = i + 6;
+            let mut j = ws;
+            while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                j += 1;
+            }
+            if j > ws {
+                let start = j;
+                while j < bytes.len() && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
+                    j += 1;
+                }
+                if j > start {
+                    if let Ok(name) = std::str::from_utf8(&bytes[start..j]) {
+                        if !out.iter().any(|n| n == name) {
+                            out.push(name.to_string());
+                        }
+                    }
+                }
+            }
+            i = j.max(i + 1);
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// The generated close for a certified scalar Karatsuba-product Montgomery
+/// plan.
+///
+/// The recogniser has established the certified product-reconstruction
+/// relations; this close simulates the decoded slice with the derived
+/// arithmetic step set, discharges the product-reconstruction identity in the
+/// kernel from the zero-hypothesis `bridge_signed.ml` lemmas
+/// (`BRIDGE_KARATSUBA_RECONSTRUCTION` for the half-level product and
+/// `BRIDGE_KARATSUBA_PRODUCT` for the square's signed cross block), and then
+/// attempts the Montgomery composition tail with the accumulator facts.  No
+/// `*_CORE_CORRECT` theorem, no `CHEAT_TAC`, no task id, modulus literal or
+/// upstream proof text is emitted; every variable, pointer, limb count and
+/// region comes from the parsed statement and the certified plan.
+fn mont_karatsuba_tactic(
+    plan: &shape::MontPlan,
+    exec: &str,
+    spec: &Spec,
+    steps: &[derive::Step],
+    backend: SimBackend,
+    last: usize,
+    query: &str,
+) -> String {
+    let length_names = symbolic_length_names(query);
+    let length_lets: Vec<String> = length_names
+        .iter()
+        .map(|name| {
+            format!(
+                "tekmerion_len_{name} = (REWRITE_CONV[{name}] THENC ONCE_DEPTH_CONV LENGTH_CONV THENC NUM_REDUCE_CONV) (`LENGTH {name}`)"
+            )
+        })
+        .collect();
+    let length_thms = length_names
+        .iter()
+        .map(|name| format!("tekmerion_len_{name}"))
+        .collect::<Vec<_>>();
+    let length_rewrites = if length_thms.is_empty() {
+        String::new()
+    } else {
+        format!("; {}", length_thms.join("; "))
+    };
+    let width_bits = 64 * spec.digits;
+    let modulus = spec.conclusion.modulus().to_string();
+    let premise = match &spec.conclusion {
+        Conclusion::NatMontMul { left, right, .. } => {
+            format!("{left} * {right} <= 2 EXP {width_bits} * {modulus}")
+        }
+        Conclusion::NatMontSqr { operand, .. } => {
+            format!("{operand} EXP 2 <= 2 EXP {width_bits} * {modulus}")
+        }
+        _ => "T".to_string(),
+    };
+    let types: Vec<String> = spec
+        .variables
+        .iter()
+        .map(|v| {
+            let ty = spec.var_types.get(v).map(String::as_str).unwrap_or("num");
+            format!("`{v}:{ty}`")
+        })
+        .collect();
+    let mut lines = vec![
+        format!("MAP_EVERY X_GEN_TAC [{}]", types.join("; ")),
+        format!(
+            "REWRITE_TAC[C_ARGUMENTS; C_RETURN; SOME_FLAGS; NONOVERLAPPING_CLAUSES{length_rewrites}]"
+        ),
+        "DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC)".to_string(),
+        format!(
+            "ASM_CASES_TAC `{premise}` THENL\n [ASM_REWRITE_TAC[]; ARM_SIM_TAC {exec} (1--{last})]"
+        ),
+        "ENSURES_INIT_TAC \"s0\"".to_string(),
+    ];
+    for input in &spec.inputs {
+        lines.push(format!(
+            "BIGNUM_DIGITIZE_TAC \"{p}_\" `bignum_from_memory ({p},{n}) s0`",
+            p = input.pointer,
+            n = input.digits
+        ));
+    }
+    // The arithmetic step set handled by `ACCUMULATE_ARITH_TAC`; steps it does
+    // not recognise are inert inside the wrapper's `TRY`.
+    let accumulate: Vec<usize> = steps
+        .iter()
+        .filter(|s| s.index <= last)
+        .filter(|s| {
+            matches!(
+                s.mnemonic.as_str(),
+                "add"
+                    | "adds"
+                    | "adc"
+                    | "adcs"
+                    | "sub"
+                    | "subs"
+                    | "sbc"
+                    | "sbcs"
+                    | "mul"
+                    | "umulh"
+                    | "umull"
+                    | "umlal"
+                    | "smull"
+                    | "smlal"
+                    | "madd"
+                    | "msub"
+                    | "lsr"
+                    | "lsl"
+                    | "asr"
+                    | "ror"
+                    | "extr"
+            )
+        })
+        .map(|s| s.index)
+        .collect();
+    lines.push(arm_simulation_range(backend, exec, &accumulate, 1, last));
+    let reconstruction = plan.reconstruction.as_ref();
+    let half = reconstruction
+        .map(|r| r.half_limbs)
+        .unwrap_or(plan.limbs / 2);
+    let base_bits = reconstruction
+        .map(|r| r.base_bits)
+        .unwrap_or(64 * half as u32);
+    match plan.op {
+        shape::ModMulOp::Mul => {
+            if let (Some(x), Some(y)) = (spec.inputs.first(), spec.inputs.get(1)) {
+                let xl = mont_digit_wordlist(&x.pointer, 0, half);
+                let xh = mont_digit_wordlist(&x.pointer, half, half);
+                let yl = mont_digit_wordlist(&y.pointer, 0, half);
+                let yh = mont_digit_wordlist(&y.pointer, half, half);
+                let a0 = format!("&(bignum_of_wordlist[{xl}])");
+                let a1 = format!("&(bignum_of_wordlist[{xh}])");
+                let b0 = format!("&(bignum_of_wordlist[{yl}])");
+                let b1 = format!("&(bignum_of_wordlist[{yh}])");
+                lines.push(format!(
+                    "SUBGOAL_THEN `({a0} + &2 pow {base_bits} * {a1}) * ({b0} + &2 pow {base_bits} * {b1}) = {a0} * {b0} + &2 pow {base_bits} * ({a0} * {b0} + {a1} * {b1} + ({a1} - {a0}) * ({b0} - {b1})) + (&2 pow {base_bits}) pow 2 * ({a1} * {b1})` ASSUME_TAC THENL [REWRITE_TAC[BRIDGE_KARATSUBA_RECONSTRUCTION]; ALL_TAC]"
+                ));
+            }
+        }
+        shape::ModMulOp::Sqr => {
+            let digit_map = mont_input_digit_map(spec, steps);
+            if let Some(reconstruction) = reconstruction {
+                if let Some(ops) = reconstruction.block_operands.first() {
+                    if let (Some(d0), Some(d1), Some(d2), Some(d3)) = (
+                        digit_map.get(&ops[0]),
+                        digit_map.get(&ops[1]),
+                        digit_map.get(&ops[2]),
+                        digit_map.get(&ops[3]),
+                    ) {
+                        let a0 = format!("&(val ({d0}:int64))");
+                        let a1 = format!("&(val ({d1}:int64))");
+                        let b0 = format!("&(val ({d2}:int64))");
+                        let b1 = format!("&(val ({d3}:int64))");
+                        lines.push(format!(
+                            "SUBGOAL_THEN `({a0} + &2 pow 64 * {a1}) * ({b0} + &2 pow 64 * {b1}) = {a0} * {b0} + (&2 pow 64) pow 2 * {a1} * {b1} + &2 pow 64 * ({a0} * {b0} + {a1} * {b1} + --(&1) pow bitval({b1} <= {b0} <=> {a1} < {a0}) * abs({a1} - {a0}) * abs({b0} - {b1}))` ASSUME_TAC THENL [REWRITE_TAC[BRIDGE_KARATSUBA_PRODUCT]; ALL_TAC]"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    lines.push(
+        "ENSURES_FINAL_STATE_TAC THEN ASM_REWRITE_TAC[] THEN\n\
+CONV_TAC(LAND_CONV BIGNUM_EXPAND_CONV) THEN ASM_REWRITE_TAC[] THEN\n\
+TRY(ACCUMULATOR_POP_ASSUM_LIST(MP_TAC o end_itlist CONJ o DESUM_RULE) THEN\n\
+    REWRITE_TAC[BRIDGE_SIGN_REGISTER; BRIDGE_SIGN_MAGNITUDE_PRODUCT; WORD_XOR_MASK] THEN\n\
+    REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[BITVAL_CLAUSES]) THEN\n\
+    CONV_TAC WORD_REDUCE_CONV THEN CONV_TAC NUM_REDUCE_CONV THEN\n\
+    REAL_INTEGER_TAC)"
+            .to_string(),
+    );
+    let body = lines.join(" THEN\n");
+    if length_lets.is_empty() {
+        body
+    } else {
+        format!("let {} in\n{body}", length_lets.join(" in\nlet "))
+    }
+}
+
 /// Select and emit the ported Montgomery close for a recognised plan.
 ///
 /// A recognised plan may still have no sound close.  The non-`_alt`
@@ -37489,7 +37783,19 @@ fn build_arm_with_spec_mode(
         );
         let operation = montgomery_operation(&spec.conclusion).expect("mont operation");
         mont_product_lattice_preflight("arm", task, &steps, plan, operation, lattice_preflight)?;
-        mont_tactic(plan, &exec_name).map_err(|reason| {
+        let scalar_reconstruction = plan
+            .reconstruction
+            .as_ref()
+            .map(|r| r.basis == shape::ProductReconstructionBasis::ScalarWidening)
+            .unwrap_or(false);
+        let close = if plan.idiom == shape::MontIdiom::KaratsubaProduct && scalar_reconstruction {
+            Ok(mont_karatsuba_tactic(
+                plan, &exec_name, &spec, &steps, backend, plan.last, &query,
+            ))
+        } else {
+            mont_tactic(plan, &exec_name)
+        };
+        close.map_err(|reason| {
             println!(
                 "ROUTE_REASON reason={reason} idiom={} op={} limbs={}",
                 plan.idiom.token(),
@@ -42976,6 +43282,7 @@ mod backend_tests {
             last: 1,
             selects: 4,
             almost: false,
+            reconstruction: None,
         };
         let steps = vec![derive::Step::new(
             1,
@@ -43636,6 +43943,7 @@ mod mul_slice_grammar_tests {
             last: 7,
             selects: limbs,
             almost,
+            reconstruction: None,
         }
     }
 

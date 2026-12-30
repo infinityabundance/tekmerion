@@ -1,0 +1,1057 @@
+cap.sh: preflight memory available_gb=41 requested_cap_kb=12582912 required_available_kb=37748736 safety_factor=3 verdict=allow override=0
+Lean (version 4.29.1, x86_64-unknown-linux-gnu, commit f72c35b3f637c8c6571d353742168ab66cc22c00, Release)
+=== COMPILE G1 ===
+'G1.encWord_inj' depends on axioms: [propext, Quot.sound]
+'G1.sat_andC' depends on axioms: [propext]
+'G1.sat_xorC' depends on axioms: [propext]
+'G1.sat_xnorC' depends on axioms: [propext]
+'G1.sat_muxC' depends on axioms: [propext]
+'G1.sat_majC' depends on axioms: [propext]
+'G1.extend_andC' depends on axioms: [propext]
+'G1.blastEq_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastEq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blastEq_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.addGates_sat' depends on axioms: [propext, Quot.sound]
+'G1.addGo_facts' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastAdd_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blastSub_sound' depends on axioms: [propext, Quot.sound]
+'G1.blastSub_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.eq_sound' depends on axioms: [propext, Quot.sound]
+'G1.eq_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.sat_andNC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.encW_bits_prim' depends on axioms: [propext, Quot.sound]
+'G1.encW_sound' depends on axioms: [propext, Quot.sound]
+'G1.encW_complete' depends on axioms: [propext, Quot.sound]
+'G1.encB_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.encB_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G1.blast_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== RC G1 0 ===
+=== COMPILE Tnps ===
+'hasConflict_sound' depends on axioms: [propext]
+'propagate_no_conflict' depends on axioms: [propext]
+'rup_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lrat.accepted_models' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Lrat.refutation_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.theorem1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Cert.blast_sound_derived' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Cert.theorem1 : ∀ {ss : List Cert.Step} {root : Cert.Step}, Cert.Checked (ss ++ [root]) → Valid root.conclusion
+@Cert.checked_sound : ∀ {ss : List Cert.Step},
+  Cert.Checked ss → ∀ (s : Cert.Step), s ∈ ss → HasType s.conclusion Ty.bool ∧ Valid s.conclusion
+=== RC Tnps 0 ===
+=== COMPILE G2 ===
+G2.lean:2635:21: warning: unused variable `hints`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+G2.lean:2657:21: warning: unused variable `hints`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+parseHex_compiler_eq : parseHex = parseHexFast
+renderHex_compiler_eq : renderHex = renderHexFast
+fieldsOn_compiler_eq : fieldsOn = fieldsFast
+parseHexFast_eq : ∀ (s : Str), parseHexFast s = parseHex s
+renderHexFast_eq : ∀ (bs : List (Fin 256)), renderHexFast bs = renderHex bs
+fieldsFast_eq : ∀ (sep : Char) (s : Str), fieldsFast sep s = fieldsOn sep s
+G2.parseAnnDel_render : ∀ (ann first : G2.Pos) (rest : List G2.Pos),
+  G2.parseAnnDel (G2.renderPos ann) (['d'] :: (List.map G2.renderPos (first :: rest) ++ [['0']])) =
+    some (G2.Record.annDel ann first rest)
+@G2.parseAnnDel_sound : ∀ {annF : G2.Str} {fs : List G2.Str} {r : G2.Record},
+  G2.parseAnnDel annF fs = some r → G2.joinOn G2.SP (annF :: fs) = G2.renderRecord r
+G2.parseRecord_render : ∀ (r : G2.Record), G2.parseRecord (G2.renderRecord r) = some r
+@G2.parseRecord_sound : ∀ {s : G2.Str} {r : G2.Record}, G2.parseRecord s = some r → G2.renderRecord r = s
+G2.parseRecord_total : ∀ (s : G2.Str), G2.parseRecord s = none ↔ ¬∃ r, G2.renderRecord r = s
+G2.conformFromB_iff : ∀ (rs : List G2.Record) (st : G2.CSt), G2.conformFromB st rs = true ↔ G2.conformFrom st rs
+G2.conformB_iff : ∀ (rs : List G2.Record), G2.conformB rs = true ↔ G2.Conform rs
+G2.annMismatch_not_conform : ¬G2.Conform
+    [G2.Record.add { val := 5, pos := ⋯ } [G2.cLit] [],
+      G2.Record.annDel { val := 6, pos := ⋯ } { val := 1, pos := ⋯ } []]
+G2.reuseDeleted_not_conform : ¬G2.Conform
+    [G2.Record.del { val := 3, pos := ⋯ } [], G2.Record.add { val := 3, pos := ⋯ } [G2.cLit] []]
+G2.dupAdditionId_not_conform : ¬G2.Conform
+    [G2.Record.add { val := 5, pos := ⋯ } [G2.cLit] [], G2.Record.add { val := 5, pos := ⋯ } [G2.cLit] []]
+G2.afterEmpty_not_conform : ¬G2.Conform
+    [G2.Record.add { val := 5, pos := ⋯ } [] [], G2.Record.add { val := 6, pos := ⋯ } [G2.cLit] []]
+G2.dupInAnnList_not_conform : ¬G2.Conform
+    [G2.Record.add { val := 5, pos := ⋯ } [G2.cLit] [],
+      G2.Record.annDel { val := 5, pos := ⋯ } { val := 7, pos := ⋯ } [{ val := 7, pos := ⋯ }]]
+G2.parse_annDel_empty_refused : G2.parseRecord ['5', ' ', 'd', ' ', '0'] = none
+G2.parse_annDel_leading_zero_refused : G2.parseRecord ['0', '5', ' ', 'd', ' ', '1', ' ', '0'] = none
+G2.parse_annDel_trailing_space_refused : G2.parseRecord ['5', ' ', 'd', ' ', '1', ' ', '0', ' '] = none
+G2.parse_annDel_leading_space_refused : G2.parseRecord [' ', '5', ' ', 'd', ' ', '1', ' ', '0'] = none
+'G2.parseRecord_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2.conformB_iff' depends on axioms: [propext, Quot.sound]
+'G2.annMismatch_not_conform' depends on axioms: [propext, Quot.sound]
+'G2.reuseDeleted_not_conform' depends on axioms: [propext, Quot.sound]
+'G2.dupAdditionId_not_conform' depends on axioms: [propext, Quot.sound]
+'G2.afterEmpty_not_conform' depends on axioms: [propext, Quot.sound]
+'G2.dupInAnnList_not_conform' depends on axioms: [propext, Quot.sound]
+=== RC G2 0 ===
+=== COMPILE Sha256 ===
+NIST ""   = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+NIST "abc" = ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+NIST 56B  = 248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1
+fixture add_comm_8.cert
+  cnf: len=4247 match=true
+    declared=6ce66dc51f9ac345e1cbdb15fef3acca33a039af2b7c608a45a7b09d9208980e
+    computed=6ce66dc51f9ac345e1cbdb15fef3acca33a039af2b7c608a45a7b09d9208980e
+  lrat: len=9146 match=true
+    declared=d0d808b2bcc9faff5c493fdcf526f3173ef26d4bbc5ae08299d287969b372ce6
+    computed=d0d808b2bcc9faff5c493fdcf526f3173ef26d4bbc5ae08299d287969b372ce6
+fixture sub_add_64.cert
+  cnf: len=42928 match=true
+    declared=16e801a06bed58daa5c56cb1c650757b3ca2beb096483fbafbdef6b89af46917
+    computed=16e801a06bed58daa5c56cb1c650757b3ca2beb096483fbafbdef6b89af46917
+  lrat: len=72822 match=true
+    declared=533cf103beca2d46919412a24bb54ab7271c62aa85f06c7c5205f9b1e04bd881
+    computed=533cf103beca2d46919412a24bb54ab7271c62aa85f06c7c5205f9b1e04bd881
+=== RC Sha256 0 ===
+=== COMPILE G2More ===
+G2More.lean:535:61: warning: This simp argument is unused:
+  List.length_nil
+
+Hint: Omit it from the simp argument list.
+  simp only [List.length_cons, List.length_append,̵ ̵L̵i̵s̵t̵.̵l̵e̵n̵g̵t̵h̵_̵n̵i̵l̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:637:46: warning: This simp argument is unused:
+  and_assoc
+
+Hint: Omit it from the simp argument list.
+  simp only [WellTyped, Bool.and_eq_true,̵ ̵a̵n̵d̵_̵a̵s̵s̵o̵c̵] at h
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:1027:39: warning: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  simp only [List.reverse_append, List.reverse_singleton, List.reverse_reverse,
+  ̵  ̵ ̵ ̵List.cons_append,
+  ̲  ̲ ̲ ̲List.nil_append, i̵f̵_̵po̵s̵ ̵r̵f̵l̵,̵
+  ̵ ̵ ̵ ̵ ̵p̵arseAll_render parseLit renderLit parseLit_renderLit]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:1049:39: warning: This simp argument is unused:
+  if_pos rfl
+
+Hint: Omit it from the simp argument list.
+  simp only [List.reverse_append, List.reverse_singleton, List.reverse_reverse,
+  ̵  ̵ ̵ ̵List.cons_append,
+  ̲  ̲ ̲ ̲List.nil_append, i̵f̵_̵po̵s̵ ̵r̵f̵l̵,̵
+  ̵ ̵ ̵ ̵ ̵p̵arseAll_render parseLit renderLit parseLit_renderLit]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+'G2More.parseTerm_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderTerm_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderCnf_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm_unbalanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_render_append_none' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_var_width_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_var_width_too_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_const_out_of_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_missing_NL' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_trailing_whitespace' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_lit_out_of_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnfLoose_wrongCount' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseLit_zero' depends on axioms: [propext, Quot.sound]
+'G2More.parseLit_leading_zero' depends on axioms: [propext]
+G2More.lean:1655:6: warning: unused variable `c`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+G2More.lean:1973:39: warning: This simp argument is unused:
+  List.cons_append
+
+Hint: Omit it from the simp argument list.
+  simp only [renderBlobBody, kindName, L̵i̵s̵t̵.̵c̵o̵n̵s̵_̵a̵p̵p̵e̵n̵d̵,̵ ̵List.append_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:1973:57: warning: This simp argument is unused:
+  List.append_assoc
+
+Hint: Omit it from the simp argument list.
+  simp only [renderBlobBody, kindName, List.cons_append,̵ ̵L̵i̵s̵t̵.̵a̵p̵p̵e̵n̵d̵_̵a̵s̵s̵o̵c̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:1998:39: warning: This simp argument is unused:
+  List.cons_append
+
+Hint: Omit it from the simp argument list.
+  simp only [renderBlobBody, kindName, L̵i̵s̵t̵.̵c̵o̵n̵s̵_̵a̵p̵p̵e̵n̵d̵,̵ ̵List.append_assoc]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:1998:57: warning: This simp argument is unused:
+  List.append_assoc
+
+Hint: Omit it from the simp argument list.
+  simp only [renderBlobBody, kindName, List.cons_append,̵ ̵L̵i̵s̵t̵.̵a̵p̵p̵e̵n̵d̵_̵a̵s̵s̵o̵c̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:2263:6: warning: This simp argument is unused:
+  append_ne_nil_left
+
+Hint: Omit it from the simp argument list.
+  simp [renderRuleTail, reflTok, symTok, transTok, congrTok, bitblastTok,̵
+  ̵ ̵ ̵ ̵ ̵ ̵ ̵a̵p̵p̵e̵n̵d̵_̵n̵e̵_̵n̵i̵l̵_̵l̵e̵f̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+G2More.lean:2276:49: warning: This simp argument is unused:
+  append_ne_nil_left
+
+Hint: Omit it from the simp argument list.
+  simp [renderBlobBody, kindName,̵ ̵a̵p̵p̵e̵n̵d̵_̵n̵e̵_̵n̵i̵l̵_̵l̵e̵f̵t̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+'G2More.parseTerm_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseTerm_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderTerm_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseTerm_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_sound' depends on axioms: [propext, Quot.sound]
+'G2More.parseCnf_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderCnf_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCnf_det' depends on axioms: [propext, Quot.sound]
+'G2More.parseCert_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.renderCert_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_det' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCertLoose_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_missing_NL' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_trailing_whitespace' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_render_not_wellFormed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCertLoose_wrongMagic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_not_ascending' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_duplicate_id' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_missing_theorem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseCert_unsorted_blobs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2More.parseDigest_rejects_short' depends on axioms: [propext, Quot.sound]
+'G2More.parseDigest_rejects_odd' depends on axioms: [propext, Quot.sound]
+'G2More.parseDigest_rejects_uppercase' depends on axioms: [propext, Quot.sound]
+../../tests/fixtures/native/add_comm_8.cert: records=208 adds=183 annDel=25 del=0 conform=true
+../../tests/fixtures/native/sub_add_64.cert: records=1251 adds=1055 annDel=196 del=0 conform=true
+=== RC G2More 0 ===
+=== COMPILE Ale01 ===
+'Ale01.renameLit_var' does not depend on any axioms
+'Ale01.eval_renameLit' depends on axioms: [propext]
+'Ale01.csat_renameClause' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_rename' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_rename_forward' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_rename_back' depends on axioms: [propext, Quot.sound]
+'Ale01.invFun_apply' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01.sat_rename_inv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01.satis_rename' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01.sat_perm' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_perm_forward' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_perm_back' depends on axioms: [propext, Quot.sound]
+'Ale01.satis_perm' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_dup' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_dup_append' depends on axioms: [propext, Quot.sound]
+'Ale01.csat_override' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_override' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_pos_pin' depends on axioms: [propext]
+'Ale01.sat_neg_pin' depends on axioms: [propext]
+'Ale01.sat_pin_true' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_pin_false' depends on axioms: [propext, Quot.sound]
+'Ale01.sat_congr_vars' depends on axioms: [propext, Quot.sound]
+'Ale01.satis_unused_aux' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01.shift_inj' depends on axioms: [propext, Quot.sound]
+'Ale01.renameCnf_shift_var' depends on axioms: [propext, Quot.sound]
+'Ale01.rustRename_fresh' depends on axioms: [propext, Quot.sound]
+'Ale01.rustPerm_fresh' depends on axioms: [propext, Quot.sound]
+'Ale01.satis_rustRename' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01.satis_rustPerm' depends on axioms: [propext, Quot.sound]
+'Ale01.satis_rustPin' depends on axioms: [propext, Quot.sound]
+'Ale01.rustStyle_equiv' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== RC Ale01 0 ===
+=== COMPILE Ale01b ===
+Ale01b.lean:297:9: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Ale01b.lean:302:9: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Ale01b.lean:316:8: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Ale01b.lean:578:51: warning: unused variable `τ`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+Ale01b.lean:1268:35: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [andCl, List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hC
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Ale01b.lean:1270:30: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hl
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Ale01b.lean:1275:30: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hl
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Ale01b.lean:1279:30: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hl
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Ale01b.lean:1288:35: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [xorCl, List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hC
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Ale01b.lean:1290:31: warning: This simp argument is unused:
+  List.mem_singleton
+
+Hint: Omit it from the simp argument list.
+  simp only [List.mem_cons, L̵i̵s̵t̵.̵m̵e̵m̵_̵s̵i̵n̵g̵l̵e̵t̵o̵n̵,̵ ̵List.not_mem_nil, or_false] at hl
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+@Ale01b.vbit_inj : ∀ {x i x' i' : Nat}, i < 64 → i' < 64 → Ale01b.vbit x i = Ale01b.vbit x' i' → x = x' ∧ i = i'
+@Ale01b.gvar_inj : ∀ {m m' : Nat}, Ale01b.gvar m = Ale01b.gvar m' → m = m'
+Ale01b.vbit_ne_gvar : ∀ (x i m : Nat), Ale01b.vbit x i ≠ Ale01b.gvar m
+Ale01b.eAnd_sound : ∀ (a b : Ale01b.ELit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.eAnd a b m).fst τ →
+    Ale01b.ELit.val τ (Ale01b.eAnd a b m).snd.fst = (Ale01b.ELit.val τ a && Ale01b.ELit.val τ b)
+Ale01b.eXor_sound : ∀ (a b : Ale01b.ELit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.eXor a b m).fst τ →
+    Ale01b.ELit.val τ (Ale01b.eXor a b m).snd.fst = (Ale01b.ELit.val τ a != Ale01b.ELit.val τ b)
+Ale01b.eXnor_sound : ∀ (a b : Ale01b.ELit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.eXnor a b m).fst τ →
+    Ale01b.ELit.val τ (Ale01b.eXnor a b m).snd.fst = (Ale01b.ELit.val τ a == Ale01b.ELit.val τ b)
+Ale01b.boolLit_boolOnly : ∀ (t : G1.Term) (m : Nat) (τ : G1.Assignment) (ρ : Nat → Nat),
+  Ale01b.BoolOnly t →
+    G1.HasTy t G1.Ty.bool → ∃ b, Ale01b.boolLit t m = ([], Ale01b.ELit.ec b, m) ∧ G1.evalBool ρ t = some b
+@Ale01b.rustBlastNeg_sound_bool : ∀ {t : G1.Term} {ρ : Nat → Nat} {τ : G1.Assignment},
+  Ale01b.BoolOnly t → G1.HasTy t G1.Ty.bool → G1.Sat (Ale01b.rustBlastNeg t) τ → G1.evalBool ρ t = some false
+@Ale01b.rustBlastNeg_complete_bool : ∀ {t : G1.Term} {ρ : Nat → Nat},
+  Ale01b.BoolOnly t → G1.HasTy t G1.Ty.bool → G1.evalBool ρ t = some false → ∃ τ, G1.Sat (Ale01b.rustBlastNeg t) τ
+Ale01b.rustBlastNeg_tru_unsat : ¬∃ τ, G1.Sat (Ale01b.rustBlastNeg G1.Term.tru) τ
+Ale01b.rustBlastNeg_fls_sat : ∃ τ, G1.Sat (Ale01b.rustBlastNeg G1.Term.fls) τ
+Ale01b.rustBlastNeg_tru_ne_fls : Ale01b.rustBlastNeg G1.Term.tru ≠ Ale01b.rustBlastNeg G1.Term.fls
+'Ale01b.eAnd_sound' depends on axioms: [propext]
+'Ale01b.eXor_sound' depends on axioms: [propext]
+'Ale01b.eXnor_sound' depends on axioms: [propext]
+'Ale01b.vbit_inj' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.vbit_ne_gvar' depends on axioms: [propext, Quot.sound]
+'Ale01b.rustBlastNeg_sound_bool' depends on axioms: [propext]
+'Ale01b.rustBlastNeg_complete_bool' depends on axioms: [propext]
+'Ale01b.rustBlastNeg_tru_unsat' depends on axioms: [propext]
+'Ale01b.rustBlastNeg_fls_sat' depends on axioms: [propext]
+@Ale01b.bitsOf_determine : ∀ {va vb n : Nat}, Ale01b.bitsOf va n = Ale01b.bitsOf vb n → va % 2 ^ n = vb % 2 ^ n
+@Ale01b.bitsOf_congr : ∀ {va vb n : Nat}, va % 2 ^ n = vb % 2 ^ n → Ale01b.bitsOf va n = Ale01b.bitsOf vb n
+Ale01b.addBits_sound : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (carry : Ale01b.ELit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.addBits ps carry m).fst τ →
+    Ale01b.bval (List.map (fun l => Ale01b.ELit.val τ l) (Ale01b.addBits ps carry m).snd.fst) +
+        Ale01b.bit (Ale01b.ELit.val τ (Ale01b.addBits ps carry m).snd.snd.fst) * 2 ^ ps.length =
+      Ale01b.bval (List.map (fun p => Ale01b.ELit.val τ p.fst) ps) +
+          Ale01b.bval (List.map (fun p => Ale01b.ELit.val τ p.snd) ps) +
+        Ale01b.bit (Ale01b.ELit.val τ carry)
+Ale01b.eqFoldAux_sound : ∀ (acc : Ale01b.ELit) (cl : G1.Cnf) (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat)
+  (τ : G1.Assignment),
+  G1.Sat (Ale01b.eqFoldAux acc cl ps m).fst τ →
+    Ale01b.ELit.val τ (Ale01b.eqFoldAux acc cl ps m).snd.fst = (Ale01b.ELit.val τ acc && Ale01b.conjEq ps τ)
+Ale01b.eqFold_sound : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.eqFold ps m).fst τ → Ale01b.ELit.val τ (Ale01b.eqFold ps m).snd.fst = Ale01b.conjEq ps τ
+@Ale01b.conjEq_zip_iff : ∀ {la lb : List Ale01b.ELit} {τ : G1.Assignment},
+  la.length = lb.length →
+    (Ale01b.conjEq (la.zip lb) τ = true ↔
+      Ale01b.bval (List.map (fun l => Ale01b.ELit.val τ l) la) =
+        Ale01b.bval (List.map (fun l => Ale01b.ELit.val τ l) lb))
+Ale01b.bval_lt : ∀ (l : List Bool), Ale01b.bval l < 2 ^ l.length
+Ale01b.bval_neg : ∀ (l : List Bool), Ale01b.bval (List.map (fun b => !b) l) = 2 ^ l.length - 1 - Ale01b.bval l
+@Ale01b.bits_eq : ∀ {l1 l2 : List Bool}, l1.length = l2.length → Ale01b.bval l1 = Ale01b.bval l2 → l1 = l2
+Ale01b.addBits_len : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (c : Ale01b.ELit) (m : Nat),
+  (Ale01b.addBits ps c m).snd.fst.length = ps.length
+Ale01b.bits_length : ∀ (t : G1.Term) (n m : Nat), G1.HasTy t (G1.Ty.bitvec n) → (Ale01b.bits t m).snd.fst.length = n
+Ale01b.bits_val : ∀ (t : G1.Term) (n m : Nat) (τ : G1.Assignment) (ρ : Nat → Nat) (v : Nat),
+  Ale01b.WidthsOK t →
+    G1.HasTy t (G1.Ty.bitvec n) →
+      Ale01b.agrees τ ρ →
+        G1.evalWord ρ t = some v →
+          G1.Sat (Ale01b.bits t m).fst τ →
+            Ale01b.bval (List.map (fun l => Ale01b.ELit.val τ l) (Ale01b.bits t m).snd.fst) = v
+Ale01b.evalBool_some : ∀ (t : G1.Term) {ρ : Nat → Nat}, G1.HasTy t G1.Ty.bool → ∃ b, G1.evalBool ρ t = some b
+Ale01b.boolLit_sound : ∀ (t : G1.Term) (m : Nat) (τ : G1.Assignment) (ρ : Nat → Nat) (b : Bool),
+  Ale01b.WidthsOK t →
+    G1.HasTy t G1.Ty.bool →
+      Ale01b.agrees τ ρ →
+        G1.evalBool ρ t = some b →
+          G1.Sat (Ale01b.boolLit t m).fst τ → Ale01b.ELit.val τ (Ale01b.boolLit t m).snd.fst = b
+@Ale01b.rustBlastNeg_sound : ∀ {t : G1.Term} {ρ : Nat → Nat} {τ : G1.Assignment},
+  G1.HasTy t G1.Ty.bool →
+    Ale01b.WidthsOK t → Ale01b.agrees τ ρ → G1.Sat (Ale01b.rustBlastNeg t) τ → G1.evalBool ρ t = some false
+'Ale01b.bitsOf_determine' depends on axioms: [propext, Quot.sound]
+'Ale01b.bitsOf_congr' depends on axioms: [propext, Quot.sound]
+'Ale01b.addBits_sound' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFoldAux_sound' depends on axioms: [propext]
+'Ale01b.eqFold_sound' depends on axioms: [propext]
+'Ale01b.conjEq_zip_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.bval_neg' depends on axioms: [propext, Quot.sound]
+'Ale01b.bits_eq' depends on axioms: [propext, Quot.sound]
+'Ale01b.bits_length' depends on axioms: [propext, Quot.sound]
+'Ale01b.bits_val' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.evalBool_some' depends on axioms: [propext]
+'Ale01b.boolLit_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.rustBlastNeg_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ale01b.vbit_collision : Ale01b.vbit 0 64 = Ale01b.vbit 1 0
+Ale01b.not_widthsOK_var65 : ¬Ale01b.WidthsOK (G1.Term.var 65 0)
+Ale01b.widthsOK_var64 : Ale01b.WidthsOK (G1.Term.var 64 0)
+Ale01b.prim_vbit : ∀ (k x i : Nat), G1.PrimVar k (Ale01b.vbit x i)
+Ale01b.prim_gvar : ∀ (k j : Nat), j < k → G1.PrimVar k (Ale01b.gvar j)
+Ale01b.not_prim_gvar : ∀ (k : Nat), ¬G1.PrimVar k (Ale01b.gvar k)
+@Ale01b.prim_lit_ne : ∀ {k : Nat} {l : G1.Lit}, G1.PrimVar k l.var → l.var ≠ Ale01b.gvar k
+Ale01b.ELit.prim_neg : ∀ (k : Nat) (l : Ale01b.ELit), Ale01b.ELit.prim k l → Ale01b.ELit.prim k l.neg
+@Ale01b.ELit.prim_mono : ∀ {l : Ale01b.ELit} {k k' : Nat}, Ale01b.ELit.prim k l → k ≤ k' → Ale01b.ELit.prim k' l
+@Ale01b.ELit.val_override : ∀ {k m : Nat} {τ : G1.Assignment} {l : Ale01b.ELit},
+  Ale01b.ELit.prim k l → k ≤ m → ∀ {b : Bool}, Ale01b.ELit.val (G1.override τ (Ale01b.gvar m) b) l = Ale01b.ELit.val τ l
+Ale01b.Ext : Nat → G1.Assignment → G1.Assignment → Prop
+Ale01b.ext_refl : ∀ (m : Nat) (τ : G1.Assignment), Ale01b.Ext m τ τ
+@Ale01b.ext_mono : ∀ {a b : Nat}, a ≤ b → ∀ {τ τ₀ : G1.Assignment}, Ale01b.Ext b τ τ₀ → Ale01b.Ext a τ τ₀
+@Ale01b.ext_override : ∀ {m : Nat} {τ : G1.Assignment},
+  ¬G1.PrimVar m (Ale01b.gvar m) → ∀ (b : Bool), Ale01b.Ext m (G1.override τ (Ale01b.gvar m) b) τ
+@Ale01b.ext_of_chain : ∀ {a b : Nat},
+  a ≤ b → ∀ {τ₁ τ₂ τ₃ : G1.Assignment}, Ale01b.Ext a τ₂ τ₁ → Ale01b.Ext b τ₃ τ₂ → Ale01b.Ext a τ₃ τ₁
+@Ale01b.sat_ext : ∀ {F : G1.Cnf} {k : Nat} {τ τ₀ : G1.Assignment},
+  (∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var) → Ale01b.Ext k τ τ₀ → G1.Sat F τ₀ → G1.Sat F τ
+@Ale01b.sat_compose : ∀ {F1 F2 : G1.Cnf} {m m1 : Nat} {τ τ1 τ2 : G1.Assignment},
+  Ale01b.Ext m τ1 τ →
+    G1.Sat F1 τ1 →
+      Ale01b.Ext m1 τ2 τ1 →
+        G1.Sat F2 τ2 →
+          m ≤ m1 →
+            (∀ (C : G1.Clause), C ∈ F1 → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar m1 l.var) →
+              Ale01b.Ext m τ2 τ ∧ G1.Sat (F1 ++ F2) τ2
+@Ale01b.mentions_append : ∀ {F G : G1.Cnf} {k : Nat},
+  (∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var) →
+    (∀ (C : G1.Clause), C ∈ G → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var) →
+      ∀ (C : G1.Clause), C ∈ F ++ G → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var
+Ale01b.andCl_sat_iff : ∀ (x y : G1.Lit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.andCl x y m) τ ↔ τ (Ale01b.gvar m) = (G1.Lit.eval τ x && G1.Lit.eval τ y)
+Ale01b.xorCl_sat_iff : ∀ (x y : G1.Lit) (m : Nat) (τ : G1.Assignment),
+  G1.Sat (Ale01b.xorCl x y m) τ ↔ τ (Ale01b.gvar m) = (G1.Lit.eval τ x != G1.Lit.eval τ y)
+@Ale01b.andCl_mentions : ∀ {x y : G1.Lit} {m k : Nat},
+  G1.PrimVar k x.var →
+    G1.PrimVar k y.var →
+      G1.PrimVar k (Ale01b.gvar m) →
+        ∀ (C : G1.Clause), C ∈ Ale01b.andCl x y m → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var
+@Ale01b.xorCl_mentions : ∀ {x y : G1.Lit} {m k : Nat},
+  G1.PrimVar k x.var →
+    G1.PrimVar k y.var →
+      G1.PrimVar k (Ale01b.gvar m) →
+        ∀ (C : G1.Clause), C ∈ Ale01b.xorCl x y m → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var
+Ale01b.eAnd_next : ∀ (a b : Ale01b.ELit) (m : Nat), m ≤ (Ale01b.eAnd a b m).snd.snd
+Ale01b.eXor_next : ∀ (a b : Ale01b.ELit) (m : Nat), m ≤ (Ale01b.eXor a b m).snd.snd
+Ale01b.eOr_next : ∀ (a b : Ale01b.ELit) (m : Nat), m ≤ (Ale01b.eOr a b m).snd.snd
+Ale01b.eMaj_next : ∀ (a b c : Ale01b.ELit) (m : Nat), m ≤ (Ale01b.eMaj a b c m).snd.snd
+@Ale01b.eAnd_mentions : ∀ {a b : Ale01b.ELit} {m : Nat},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∀ (C : G1.Clause),
+        C ∈ (Ale01b.eAnd a b m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eAnd a b m).snd.snd l.var
+@Ale01b.eXor_mentions : ∀ {a b : Ale01b.ELit} {m : Nat},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∀ (C : G1.Clause),
+        C ∈ (Ale01b.eXor a b m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eXor a b m).snd.snd l.var
+@Ale01b.eOr_mentions : ∀ {a b : Ale01b.ELit} {m : Nat},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∀ (C : G1.Clause),
+        C ∈ (Ale01b.eOr a b m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eOr a b m).snd.snd l.var
+@Ale01b.eAnd_sat : ∀ {a b : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.eAnd a b m).fst τ' ∧ Ale01b.ELit.prim (Ale01b.eAnd a b m).snd.snd (Ale01b.eAnd a b m).snd.fst
+@Ale01b.eXor_sat : ∀ {a b : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.eXor a b m).fst τ' ∧ Ale01b.ELit.prim (Ale01b.eXor a b m).snd.snd (Ale01b.eXor a b m).snd.fst
+@Ale01b.eXnor_sat : ∀ {a b : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.eXnor a b m).fst τ' ∧
+            Ale01b.ELit.prim (Ale01b.eXnor a b m).snd.snd (Ale01b.eXnor a b m).snd.fst
+@Ale01b.eOr_sat : ∀ {a b : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.eOr a b m).fst τ' ∧ Ale01b.ELit.prim (Ale01b.eOr a b m).snd.snd (Ale01b.eOr a b m).snd.fst
+@Ale01b.eMaj_sat : ∀ {a b c : Ale01b.ELit} {m : Nat} {τ : G1.Assignment},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      Ale01b.ELit.prim m c →
+        ∃ τ',
+          Ale01b.Ext m τ' τ ∧
+            G1.Sat (Ale01b.eMaj a b c m).fst τ' ∧
+              Ale01b.ELit.prim (Ale01b.eMaj a b c m).snd.snd (Ale01b.eMaj a b c m).snd.fst
+'Ale01b.vbit_collision' does not depend on any axioms
+'Ale01b.not_widthsOK_var65' depends on axioms: [propext]
+'Ale01b.prim_vbit' depends on axioms: [propext]
+'Ale01b.prim_gvar' depends on axioms: [propext, Quot.sound]
+'Ale01b.not_prim_gvar' depends on axioms: [propext, Quot.sound]
+'Ale01b.prim_lit_ne' depends on axioms: [propext, Quot.sound]
+'Ale01b.ELit.prim_neg' does not depend on any axioms
+'Ale01b.ELit.prim_mono' depends on axioms: [propext, Quot.sound]
+'Ale01b.ELit.val_override' depends on axioms: [propext, Quot.sound]
+'Ale01b.ext_refl' does not depend on any axioms
+'Ale01b.ext_mono' depends on axioms: [propext, Quot.sound]
+'Ale01b.ext_override' depends on axioms: [propext]
+'Ale01b.ext_of_chain' depends on axioms: [propext, Quot.sound]
+'Ale01b.sat_ext' depends on axioms: [propext]
+'Ale01b.sat_compose' depends on axioms: [propext, Quot.sound]
+'Ale01b.mentions_append' depends on axioms: [propext]
+'Ale01b.andCl_sat_iff' depends on axioms: [propext]
+'Ale01b.xorCl_sat_iff' depends on axioms: [propext]
+'Ale01b.andCl_mentions' depends on axioms: [propext]
+'Ale01b.xorCl_mentions' depends on axioms: [propext]
+'Ale01b.eAnd_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXor_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eOr_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eMaj_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eAnd_mentions' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXor_mentions' depends on axioms: [propext, Quot.sound]
+'Ale01b.eOr_mentions' depends on axioms: [propext, Quot.sound]
+'Ale01b.eAnd_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXor_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eXnor_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eOr_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eMaj_sat' depends on axioms: [propext, Quot.sound]
+@Ale01b.mentions_mono : ∀ {F : G1.Cnf} {k k' : Nat},
+  (∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k l.var) →
+    k ≤ k' → ∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar k' l.var
+@Ale01b.eMaj_mentions : ∀ {a b c : Ale01b.ELit} {m : Nat},
+  Ale01b.ELit.prim m a →
+    Ale01b.ELit.prim m b →
+      Ale01b.ELit.prim m c →
+        ∀ (C : G1.Clause),
+          C ∈ (Ale01b.eMaj a b c m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eMaj a b c m).snd.snd l.var
+Ale01b.addBits_next : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (c : Ale01b.ELit) (m : Nat),
+  m ≤ (Ale01b.addBits ps c m).snd.snd.snd
+Ale01b.addBits_sat : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (carry : Ale01b.ELit) (m : Nat) (τ : G1.Assignment),
+  (∀ (p : Ale01b.ELit × Ale01b.ELit), p ∈ ps → Ale01b.ELit.prim m p.fst ∧ Ale01b.ELit.prim m p.snd) →
+    Ale01b.ELit.prim m carry →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.addBits ps carry m).fst τ' ∧
+            (∀ (l : Ale01b.ELit),
+                l ∈ (Ale01b.addBits ps carry m).snd.fst → Ale01b.ELit.prim (Ale01b.addBits ps carry m).snd.snd.snd l) ∧
+              Ale01b.ELit.prim (Ale01b.addBits ps carry m).snd.snd.snd (Ale01b.addBits ps carry m).snd.snd.fst ∧
+                ∀ (C : G1.Clause),
+                  C ∈ (Ale01b.addBits ps carry m).fst →
+                    ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.addBits ps carry m).snd.snd.snd l.var
+Ale01b.eqFoldAux_next : ∀ (acc : Ale01b.ELit) (cl : G1.Cnf) (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat),
+  m ≤ (Ale01b.eqFoldAux acc cl ps m).snd.snd
+Ale01b.eqFold_next : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat), m ≤ (Ale01b.eqFold ps m).snd.snd
+Ale01b.eqFoldAux_sat : ∀ (acc : Ale01b.ELit) (cl : G1.Cnf) (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat)
+  (τ : G1.Assignment),
+  Ale01b.ELit.prim m acc →
+    (∀ (p : Ale01b.ELit × Ale01b.ELit), p ∈ ps → Ale01b.ELit.prim m p.fst ∧ Ale01b.ELit.prim m p.snd) →
+      G1.Sat cl τ →
+        (∀ (C : G1.Clause), C ∈ cl → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar m l.var) →
+          ∃ τ',
+            Ale01b.Ext m τ' τ ∧
+              G1.Sat (Ale01b.eqFoldAux acc cl ps m).fst τ' ∧
+                Ale01b.ELit.prim (Ale01b.eqFoldAux acc cl ps m).snd.snd (Ale01b.eqFoldAux acc cl ps m).snd.fst ∧
+                  ∀ (C : G1.Clause),
+                    C ∈ (Ale01b.eqFoldAux acc cl ps m).fst →
+                      ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eqFoldAux acc cl ps m).snd.snd l.var
+Ale01b.eqFold_sat : ∀ (ps : List (Ale01b.ELit × Ale01b.ELit)) (m : Nat) (τ : G1.Assignment),
+  (∀ (p : Ale01b.ELit × Ale01b.ELit), p ∈ ps → Ale01b.ELit.prim m p.fst ∧ Ale01b.ELit.prim m p.snd) →
+    ∃ τ',
+      Ale01b.Ext m τ' τ ∧
+        G1.Sat (Ale01b.eqFold ps m).fst τ' ∧
+          Ale01b.ELit.prim (Ale01b.eqFold ps m).snd.snd (Ale01b.eqFold ps m).snd.fst ∧
+            ∀ (C : G1.Clause),
+              C ∈ (Ale01b.eqFold ps m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.eqFold ps m).snd.snd l.var
+Ale01b.zip_mem : ∀ (la lb : List Ale01b.ELit) (p : Ale01b.ELit × Ale01b.ELit), p ∈ la.zip lb → p.fst ∈ la ∧ p.snd ∈ lb
+Ale01b.bits_next : ∀ (t : G1.Term) (m : Nat), m ≤ (Ale01b.bits t m).snd.snd
+Ale01b.bits_sat : ∀ (t : G1.Term) (n m : Nat) (τ : G1.Assignment),
+  Ale01b.WidthsOK t →
+    G1.HasTy t (G1.Ty.bitvec n) →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.bits t m).fst τ' ∧
+            (∀ (l : Ale01b.ELit), l ∈ (Ale01b.bits t m).snd.fst → Ale01b.ELit.prim (Ale01b.bits t m).snd.snd l) ∧
+              ∀ (C : G1.Clause),
+                C ∈ (Ale01b.bits t m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.bits t m).snd.snd l.var
+Ale01b.boolLit_sat : ∀ (t : G1.Term) (m : Nat) (τ : G1.Assignment),
+  Ale01b.WidthsOK t →
+    G1.HasTy t G1.Ty.bool →
+      ∃ τ',
+        Ale01b.Ext m τ' τ ∧
+          G1.Sat (Ale01b.boolLit t m).fst τ' ∧
+            Ale01b.ELit.prim (Ale01b.boolLit t m).snd.snd (Ale01b.boolLit t m).snd.fst ∧
+              ∀ (C : G1.Clause),
+                C ∈ (Ale01b.boolLit t m).fst → ∀ (l : G1.Lit), l ∈ C → G1.PrimVar (Ale01b.boolLit t m).snd.snd l.var
+Ale01b.assertLit_neg_sat : ∀ (l : Ale01b.ELit) (τ : G1.Assignment),
+  Ale01b.ELit.val τ l = false → G1.Sat (Ale01b.assertLit l.neg) τ
+Ale01b.exists_agrees : ∀ (ρ : Nat → Nat), ∃ τ0, Ale01b.agrees τ0 ρ
+Ale01b.wordAssign : (Nat → Nat) → Nat → Bool
+Ale01b.wordAssign_agrees : ∀ (ρ : Nat → Nat), Ale01b.agrees (Ale01b.wordAssign ρ) ρ
+Ale01b.Valid : G1.Term → Prop
+@Ale01b.rustBlastNeg_complete : ∀ {t : G1.Term} {ρ : Nat → Nat},
+  G1.HasTy t G1.Ty.bool →
+    Ale01b.WidthsOK t → G1.evalBool ρ t = some false → ∃ τ, Ale01b.agrees τ ρ ∧ G1.Sat (Ale01b.rustBlastNeg t) τ
+@Ale01b.rustBlastNeg_valid : ∀ {t : G1.Term},
+  G1.HasTy t G1.Ty.bool → Ale01b.WidthsOK t → (¬∃ τ, G1.Sat (Ale01b.rustBlastNeg t) τ) → Ale01b.Valid t
+'Ale01b.mentions_mono' depends on axioms: [propext, Quot.sound]
+'Ale01b.eMaj_mentions' depends on axioms: [propext, Quot.sound]
+'Ale01b.addBits_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.addBits_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFoldAux_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFold_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFoldAux_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.eqFold_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.zip_mem' depends on axioms: [propext]
+'Ale01b.bits_next' depends on axioms: [propext, Quot.sound]
+'Ale01b.bits_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.boolLit_sat' depends on axioms: [propext, Quot.sound]
+'Ale01b.assertLit_neg_sat' depends on axioms: [propext]
+'Ale01b.exists_agrees' depends on axioms: [propext, Quot.sound]
+'Ale01b.wordAssign_agrees' depends on axioms: [propext, Quot.sound]
+'Ale01b.rustBlastNeg_complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale01b.rustBlastNeg_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+=== RC Ale01b 0 ===
+=== COMPILE Ale02 ===
+'Ale02.checkHints_ok' depends on axioms: [propext]
+'Ale02.lookup_sound' depends on axioms: [propext]
+'Ale02.lookup_live' depends on axioms: [propext, Quot.sound]
+'Ale02.hints_forces' depends on axioms: [propext, Quot.sound]
+'Ale02.litTrue_false_iff' depends on axioms: [propext]
+'Ale02.lit_eq_or_neg_of_var_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.falsify_var_of_mem' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.agrees_falsify' depends on axioms: [propext]
+'Ale02.checkHints_semantic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.haccepted_models' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.hint_checker_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale02.delete_models' depends on axioms: [propext, Quot.sound]
+'Ale02.delete_sat' depends on axioms: [propext, Quot.sound]
+'Ale02.delete_unsat' depends on axioms: [propext, Quot.sound]
+'Ale02.hint_live' depends on axioms: [propext]
+'Ale02.hint_mem_cnf' depends on axioms: [propext, Quot.sound]
+'Ale02.haccepted_add_legal' depends on axioms: [propext]
+'Ale02.haccepted_add_nontaut' depends on axioms: [propext]
+'Ale02.haccepted_add_inrange' depends on axioms: [propext]
+'Ale02.haccepted_add_fresh' depends on axioms: [propext]
+'Ale02.haccepted_del_live' depends on axioms: [propext]
+'Ale02.noAfterEmpty_tail' does not depend on any axioms
+'Ale02.noAfterEmpty_empty' does not depend on any axioms
+'Ale02.HintChain.mono' depends on axioms: [propext]
+'Ale02.haccepted_noAfterEmpty' depends on axioms: [propext]
+'Ale02.hints_sound' depends on axioms: [propext, Quot.sound]
+=== RC Ale02 0 ===
+=== COMPILE ProdEnc ===
+ProdEnc.lean:211:9: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ProdEnc.lean:216:9: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ProdEnc.lean:230:8: warning: unused variable `n`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ProdEnc.lean:312:42: warning: This simp argument is unused:
+  pval
+
+Hint: Omit it from the simp argument list.
+  simp_all ̵[̵p̵v̵a̵l̵]̵
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ProdEnc.lean:331:42: warning: This simp argument is unused:
+  pval
+
+Hint: Omit it from the simp argument list.
+  simp_all [p̵v̵a̵l̵,̵ ̵Bool.xor]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ProdEnc.lean:331:48: warning: This simp argument is unused:
+  Bool.xor
+
+Hint: Omit it from the simp argument list.
+  simp_all [pval,̵ ̵B̵o̵o̵l̵.̵x̵o̵r̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+ProdEnc.lean:1628:5: warning: unused variable `hmiss`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ProdEnc.lean:2134:49: warning: This simp argument is unused:
+  pval
+
+Hint: Omit it from the simp argument list.
+  simp [assertNeg, Sat, PLit.neg,̵ ̵p̵v̵a̵l̵]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../../tests/fixtures/native/add_comm_8.cert:
+  proposition = G2More.RawTerm.eq
+  8
+  (G2More.RawTerm.add 8 (G2More.RawTerm.var 8 ['x']) (G2More.RawTerm.var 8 ['y']))
+  (G2More.RawTerm.add 8 (G2More.RawTerm.var 8 ['y']) (G2More.RawTerm.var 8 ['x']))
+  model numVars=121 clauses=370   fixture numVars=121 clauses=370
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+../../tests/fixtures/native/sub_add_64.cert:
+  proposition = G2More.RawTerm.eq
+  64
+  (G2More.RawTerm.sub
+    64
+    (G2More.RawTerm.add 64 (G2More.RawTerm.var 64 ['x']) (G2More.RawTerm.var 64 ['y']))
+    (G2More.RawTerm.var 64 ['y']))
+  (G2More.RawTerm.var 64 ['x'])
+  model numVars=1018 clauses=3117   fixture numVars=1018 clauses=3117
+  dimacs byte-equal = true
+  clauses: EQUAL (all clauses agree)
+ProdEnc.enc_det : ∀ (t : G1.Term) {c c' : ProdEnc.EncodedCNF}, ProdEnc.enc t = c → ProdEnc.enc t = c' → c = c'
+ProdEnc.enc_numVars : ∀ (t : G1.Term), (ProdEnc.enc t).numVars = (ProdEnc.boolLitL t ProdEnc.initialSt).snd.snd.next - 1
+ProdEnc.andL_sat : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.andL a b s).fst τ →
+    ProdEnc.pval τ (ProdEnc.andL a b s).snd.fst = (ProdEnc.pval τ a && ProdEnc.pval τ b)
+ProdEnc.xorL_sat : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.xorL a b s).fst τ →
+    ProdEnc.pval τ (ProdEnc.xorL a b s).snd.fst = (ProdEnc.pval τ a ^^ ProdEnc.pval τ b)
+'ProdEnc.enc_det' depends on axioms: [propext]
+'ProdEnc.enc_numVars' depends on axioms: [propext]
+'ProdEnc.andL_sat' depends on axioms: [propext]
+'ProdEnc.xorL_sat' depends on axioms: [propext]
+@ProdEnc.extBelow_override : ∀ {k : Nat} (τ : G1.Assignment) (b : Bool), ProdEnc.ExtBelow k (G1.override τ k b) τ
+@ProdEnc.pval_ext : ∀ {k : Nat} {τ' τ : G1.Assignment},
+  ProdEnc.ExtBelow k τ' τ → ∀ (l : ProdEnc.PLit), ProdEnc.VarsBelow k l → ProdEnc.pval τ' l = ProdEnc.pval τ l
+ProdEnc.agreesWithState_init : ∀ (τ : G1.Assignment) (ρ : Nat → Nat), ProdEnc.AgreesWithState ProdEnc.initialSt τ ρ
+ProdEnc.andC_alias_no_extend : ∀ (v w : Nat) (τ : G1.Assignment),
+  w < v →
+    τ v = true →
+      τ w = false → ¬∃ τ', ProdEnc.ExtBelow (v + 1) τ' τ ∧ G1.Sat (G1.andC (G1.Lit.pos v) (G1.Lit.pos w) v) τ'
+'ProdEnc.extBelow_override' depends on axioms: [propext, Quot.sound]
+'ProdEnc.pval_ext' does not depend on any axioms
+'ProdEnc.agreesWithState_init' depends on axioms: [propext]
+'ProdEnc.andC_alias_no_extend' depends on axioms: [propext, Quot.sound]
+ProdEnc.andL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.andL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.andL a b s).snd.fst = (ProdEnc.pval τ' a && ProdEnc.pval τ' b)
+ProdEnc.xorL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.xorL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.xorL a b s).snd.fst = (ProdEnc.pval τ' a ^^ ProdEnc.pval τ' b)
+ProdEnc.orL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.orL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.orL a b s).snd.fst = (ProdEnc.pval τ' a || ProdEnc.pval τ' b)
+ProdEnc.xnorL_extend : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∃ τ',
+        ProdEnc.ExtBelow s.next τ' τ ∧
+          G1.Sat (ProdEnc.xnorL a b s).fst τ' ∧
+            ProdEnc.pval τ' (ProdEnc.xnorL a b s).snd.fst = (ProdEnc.pval τ' a == ProdEnc.pval τ' b)
+'ProdEnc.andL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.xorL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.orL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.xnorL_extend' depends on axioms: [propext, Quot.sound]
+@ProdEnc.sat_ext_below : ∀ {F : G1.Cnf} {k : Nat} {τ' τ : G1.Assignment},
+  ProdEnc.ExtBelow k τ' τ → (∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → l.var < k) → (G1.Sat F τ ↔ G1.Sat F τ')
+ProdEnc.andL_next_ge : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St), s.next ≤ (ProdEnc.andL a b s).snd.snd.next
+ProdEnc.andL_res_bound : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b → ProdEnc.VarsBelow (ProdEnc.andL a b s).snd.snd.next (ProdEnc.andL a b s).snd.fst
+ProdEnc.andL_mentions : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ∀ (C : G1.Clause),
+        C ∈ (ProdEnc.andL a b s).fst → ∀ (l : G1.Lit), l ∈ C → l.var < (ProdEnc.andL a b s).snd.snd.next
+ProdEnc.majL_extend : ∀ (a b c : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  ProdEnc.VarsBelow s.next a →
+    ProdEnc.VarsBelow s.next b →
+      ProdEnc.VarsBelow s.next c →
+        ∃ τ',
+          ProdEnc.ExtBelow s.next τ' τ ∧
+            G1.Sat (ProdEnc.majL a b c s).fst τ' ∧
+              ProdEnc.pval τ' (ProdEnc.majL a b c s).snd.fst =
+                G1.majb (ProdEnc.pval τ' a) (ProdEnc.pval τ' b) (ProdEnc.pval τ' c)
+'ProdEnc.andL_next_ge' depends on axioms: [propext]
+'ProdEnc.andL_res_bound' depends on axioms: [propext]
+'ProdEnc.andL_mentions' depends on axioms: [propext]
+'ProdEnc.xorL_next_ge' depends on axioms: [propext]
+'ProdEnc.majL_extend' depends on axioms: [propext, Quot.sound]
+'ProdEnc.sat_ext_below' depends on axioms: [propext]
+ProdEnc.orL_sat : ∀ (a b : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.orL a b s).fst τ → ProdEnc.pval τ (ProdEnc.orL a b s).snd.fst = (ProdEnc.pval τ a || ProdEnc.pval τ b)
+ProdEnc.majL_sat : ∀ (a b c : ProdEnc.PLit) (s : ProdEnc.St) (τ : G1.Assignment),
+  G1.Sat (ProdEnc.majL a b c s).fst τ →
+    ProdEnc.pval τ (ProdEnc.majL a b c s).snd.fst = G1.majb (ProdEnc.pval τ a) (ProdEnc.pval τ b) (ProdEnc.pval τ c)
+ProdEnc.addBitsL_val : ∀ (ps : List (ProdEnc.PLit × ProdEnc.PLit)) (carry : ProdEnc.PLit) (s : ProdEnc.St)
+  (τ : G1.Assignment),
+  G1.Sat (ProdEnc.addBitsL ps carry s).fst τ →
+    (∀ (i : Nat) (l : ProdEnc.PLit),
+        (ProdEnc.addBitsL ps carry s).snd.fst[i]? = some l →
+          ProdEnc.pval τ l = G1.sumb (ProdEnc.bitsA τ ps) (ProdEnc.bitsB τ ps) (ProdEnc.pval τ carry) i) ∧
+      ProdEnc.pval τ (ProdEnc.addBitsL ps carry s).snd.snd.fst =
+        G1.carryb (ProdEnc.bitsA τ ps) (ProdEnc.bitsB τ ps) (ProdEnc.pval τ carry) ps.length
+ProdEnc.addBitsL_num : ∀ (ps : List (ProdEnc.PLit × ProdEnc.PLit)) (carry : ProdEnc.PLit) (s : ProdEnc.St)
+  (τ : G1.Assignment),
+  G1.Sat (ProdEnc.addBitsL ps carry s).fst τ →
+    G1.bval (ProdEnc.sumFun τ (ProdEnc.addBitsL ps carry s).snd.fst) ps.length +
+        G1.b2n (ProdEnc.pval τ (ProdEnc.addBitsL ps carry s).snd.snd.fst) * 2 ^ ps.length =
+      G1.bval (ProdEnc.bitsA τ ps) ps.length + G1.bval (ProdEnc.bitsB τ ps) ps.length + G1.b2n (ProdEnc.pval τ carry)
+'ProdEnc.orL_sat' depends on axioms: [propext]
+'ProdEnc.majL_sat' depends on axioms: [propext]
+'ProdEnc.addBitsL_val' depends on axioms: [propext, Quot.sound]
+'ProdEnc.addBitsL_num' depends on axioms: [propext, Quot.sound]
+=== RC ProdEnc 0 ===
+=== COMPILE ProdBridge ===
+ProdBridge.lean:623:38: warning: unused variable `hty`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+ProdBridge.lean:897:37: warning: unused variable `hty`
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+cnfToTnps_sat : ∀ (F : G1.Cnf),
+  (∀ (C : G1.Clause), C ∈ F → ∀ (l : G1.Lit), l ∈ C → 1 ≤ l.var) → (Sat (cnfToTnps F) ↔ ∃ τ, G1.Sat F τ)
+litToTnps : OLit → Lit
+OLit : Type
+OLit.ofG1 : G1.Lit → OLit
+Bridge.tLitZ : Bridge.ZLit → Lit
+Bridge.ZLit : Type
+Bridge.tLit : G1.Lit → Lit
+enc_bounds_pos : ∀ (t : G1.Term),
+  G1.HasTy t G1.Ty.bool → ∀ (C : G1.Clause), C ∈ (ProdEnc.enc t).clauses → ∀ (l : G1.Lit), l ∈ C → 1 ≤ l.var
+enc_bounds_le : ∀ (t : G1.Term),
+  G1.HasTy t G1.Ty.bool →
+    ∀ (C : G1.Clause), C ∈ (ProdEnc.enc t).clauses → ∀ (l : G1.Lit), l ∈ C → l.var ≤ (ProdEnc.enc t).numVars
+enc_bounds : ∀ (t : G1.Term),
+  G1.HasTy t G1.Ty.bool →
+    ∀ (C : G1.Clause), C ∈ (ProdEnc.enc t).clauses → ∀ (l : G1.Lit), l ∈ C → 1 ≤ l.var ∧ l.var ≤ (ProdEnc.enc t).numVars
+prod_accept : ∀ (t : G1.Term), G1.HasTy t G1.Ty.bool → Unsat (cnfToTnps (ProdEnc.enc t).clauses) → ProdEnc.Valid t
+'ProdBridge.cnfToTnps_sat' depends on axioms: [propext, Quot.sound]
+'ProdBridge.enc_bounds_pos' depends on axioms: [propext, Quot.sound]
+'ProdBridge.enc_bounds_le' depends on axioms: [propext, Quot.sound]
+'ProdBridge.enc_bounds' depends on axioms: [propext, Quot.sound]
+'ProdBridge.prod_accept' depends on axioms: [propext, Quot.sound]
+=== RC ProdBridge 0 ===
+=== COMPILE Ale04 ===
+@Ale04.modelCheck_sound : ∀ {ss : List Ale04.MStep} {i : Nat} {P : Term}, Ale04.ModelAccepts ss i P → Valid P
+@Ale04.modelCheck_bound : ∀ {ss : List Ale04.MStep} {i : Nat} {P : Term},
+  Ale04.ModelAccepts ss i P → ∃ s, Ale04.theoremStep ss i = some s ∧ P = Ale04.conclOf s
+Ale04.bitblast_rule_sound : ∀ (P : Term),
+  HasType P Ty.bool →
+    ∀ (cnf : CNF) (lrat : List Ale02.HStep) (fuel : Nat) (L : Lrat.Live),
+      cnf = Cert.blast P → Ale02.HAccepted fuel lrat (Ale04.initLive cnf) L → [] ∈ L.cnf → Valid P
+Ale04.hostile_dangling : ¬Ale04.MChecked [Ale04.truStep 1 (Ale04.MRule.sym 5)]
+@Ale04.hostile_cnf : ∀ {P : Term}, ¬Ale04.ModelAccepts [Ale04.truStep 1 (Ale04.MRule.bitblast [] [] 0)] 1 P
+@Ale04.hostile_lrat : ∀ {P : Term}, ¬Ale04.ModelAccepts [Ale04.perturbStep] 1 P
+Ale04.accepts_reflXX : Ale04.ModelAccepts [Ale04.reflXX] 1 (Ale04.conclOf Ale04.reflXX)
+Ale04.nonvacuous : Valid (Ale04.conclOf Ale04.reflXX)
+Ale04.nameNat_injective : Function.Injective Ale04.nameNat
+Ale04.nameNat_x_ne_y : Ale04.nameNat ['x'] ≠ Ale04.nameNat ['y']
+Ale04.nameNat_abcde_ne_abcdf : Ale04.nameNat ['a', 'b', 'c', 'd', 'e'] ≠ Ale04.nameNat ['a', 'b', 'c', 'd', 'f']
+Ale04.trans_eq_xy_not_refl : ¬∃ t,
+    Ale04.toTnps (G2More.RawTerm.eq 8 (G2More.RawTerm.var 8 ['x']) (G2More.RawTerm.var 8 ['y'])) = Term.eq 8 t t
+@Ale04.initLive_id_bounds : ∀ {F : CNF} {i : Nat} {C : Clause}, (i, C) ∈ Ale04.initLive F → 1 ≤ i ∧ i ≤ List.length F
+Ale04.initLive_no_zero : ∀ (F : CNF) (C : Clause), ¬(0, C) ∈ Ale04.initLive F
+Ale04.initLive_lookup_zero : ∀ (F : CNF), Ale02.lookup (Ale04.initLive F) 0 = none
+@Ale04.haccepted_hint_zero_refused : ∀ {n : Nat} {F : CNF} {ss : List Ale02.HStep} {L' : Lrat.Live} {i : Nat}
+  {C : Clause} {rest : List Nat}, ¬Ale02.HAccepted n (Ale02.HStep.add i C (0 :: rest) :: ss) (Ale04.initLive F) L'
+'Ale04.modelCheck_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheck_bound' depends on axioms: [propext]
+'Ale04.bitblast_rule_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.hostile_dangling' depends on axioms: [propext, Quot.sound]
+'Ale04.hostile_cnf' depends on axioms: [propext, Quot.sound]
+'Ale04.hostile_lrat' depends on axioms: [propext, Quot.sound]
+'Ale04.accepts_reflXX' depends on axioms: [propext, Quot.sound]
+'Ale04.nonvacuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.nameNat_injective' depends on axioms: [propext, Quot.sound]
+'Ale04.nameNat_x_ne_y' depends on axioms: [propext, Quot.sound]
+'Ale04.nameNat_abcde_ne_abcdf' depends on axioms: [propext, Quot.sound]
+'Ale04.trans_eq_xy_not_refl' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_id_bounds' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_no_zero' depends on axioms: [propext, Quot.sound]
+'Ale04.initLive_lookup_zero' depends on axioms: [propext, Quot.sound]
+'Ale04.haccepted_hint_zero_refused' depends on axioms: [propext, Quot.sound]
+Ale04.wellTyped_hasType : ∀ (t : G2More.RawTerm), G2More.WellTyped t = true → HasType (Ale04.toTnps t) (Ale04.sortOf t)
+Ale04.tyProp_hasType : ∀ (q : G2More.TyProp), HasType (Ale04.toTnps q.val.val) Ty.bool
+Ale04.toG1Cnf_sat : ∀ (α : Nat → Bool) (c : G2More.CnfRaw),
+  G1.Sat (Ale04.toG1Cnf c) α ↔ ∀ (C : List G2.Lit), C ∈ c.clauses → ∃ l, l ∈ C ∧ Ale04.g2LitEval α l = true
+Ale04.litToG1_eval : ∀ (α : Nat → Bool) (l : G2.Lit), G1.Lit.eval α (Ale04.litToG1 l) = Ale04.g2LitEval α l
+Ale04.decodeCnf_render : ∀ (a : G2More.TyCnf), Ale04.decodeCnf (G2More.renderCnf a.val) = some (Ale04.toG1Cnf a.val)
+Ale04.modelCheckStr : G2.Str → Option Term
+@Ale04.modelCheckStr_sound : ∀ {s : G2.Str} {P : Term}, Ale04.modelCheckStr s = some P → Valid P
+@Ale04.modelCheckStr_bound : ∀ {s : G2.Str} {P : Term},
+  Ale04.modelCheckStr s = some P →
+    ∃ cert ss ts,
+      G2More.parseCert s = some cert ∧
+        Ale04.buildSteps cert.val cert.val.steps = some ss ∧
+          Ale04.theoremStep ss cert.val.thm = some ts ∧ P = Ale04.conclOf ts
+'Ale04.wellTyped_hasType' depends on axioms: [propext]
+'Ale04.tyProp_hasType' depends on axioms: [propext]
+'Ale04.toG1Cnf_sat' depends on axioms: [propext, Quot.sound]
+'Ale04.litToG1_eval' depends on axioms: [propext]
+'Ale04.decodeCnf_render' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheckStr_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.modelCheckStr_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Ale04.atConcl : List Ale04.MStep → Nat → Option Term
+Ale04.atConcl_mem : ∀ (ss : List Ale04.MStep) (p : Nat) (T : Term),
+  Ale04.atConcl ss p = some T → ∃ s, s ∈ ss ∧ s.id = p ∧ Ale04.conclOf s = T
+Ale04.atConcl_id_5 : Ale04.atConcl Ale04.advPrefix 5 = some (Ale04.conclOf Ale04.advStep5)
+Ale04.atConcl_id_7 : Ale04.atConcl Ale04.advPrefix 7 = some (Ale04.conclOf Ale04.advStep7)
+Ale04.atConcl_position_1_refused : Ale04.atConcl Ale04.advPrefix 1 = none
+Ale04.atConcl_position_0_refused : Ale04.atConcl Ale04.advPrefix 0 = none
+Ale04.sym_by_id_checked : Ale04.ShapeOK Ale04.advPrefix
+  { id := 9, rule := Ale04.MRule.sym 5, concl := Ale04.eqXXProp, hty := Ale04.eqXX_hty }
+Ale04.sym_by_position_refused : ¬Ale04.ShapeOK Ale04.advPrefix
+    { id := 9, rule := Ale04.MRule.sym 1, concl := Ale04.eqXXProp, hty := Ale04.eqXX_hty }
+'Ale04.atConcl_mem' depends on axioms: [propext]
+'Ale04.atConcl_id_5' depends on axioms: [propext, Quot.sound]
+'Ale04.atConcl_position_1_refused' depends on axioms: [propext, Quot.sound]
+'Ale04.sym_by_id_checked' depends on axioms: [propext, Quot.sound]
+'Ale04.sym_by_position_refused' depends on axioms: [propext, Quot.sound]
+Ale04.checkedB_iff : ∀ (ss : List Ale04.MStep), Ale04.checkedB ss = true ↔ Ale04.MChecked ss
+Ale04.checkStr : G2.Str → Option Term
+@Ale04.checkStr_sound : ∀ {s : G2.Str} {P : Term}, Ale04.checkStr s = some P → Valid P
+@Ale04.checkStr_bound : ∀ {s : G2.Str} {P : Term},
+  Ale04.checkStr s = some P →
+    ∃ cert ss ts,
+      G2More.parseCert s = some cert ∧
+        Ale04.buildSteps cert.val cert.val.steps = some ss ∧
+          Ale04.theoremStep ss cert.val.thm = some ts ∧ P = Ale04.conclOf ts
+Ale04.execCheck : Ale04.checkStr Ale04.execCertText = some (Ale04.toTnps Ale04.execTerm)
+Ale04.execCheck_model : Ale04.modelCheckStr Ale04.execCertText = some (Ale04.toTnps Ale04.execTerm)
+Ale04.badMagic_refused : Ale04.checkStr
+    ['B', 'A', 'D', '\n', 't', 'h', 'e', 'o', 'r', 'e', 'm', ' ', '1', '\n', 'e', 'n', 'd', '\n'] =
+  none
+Ale04.badOrder_refused : Ale04.checkStr (G2More.renderCert Ale04.badOrderCert) = none
+Ale04.badBits_refused : Ale04.checkStr (G2More.renderCert Ale04.badBitsCert) = none
+'Ale04.checkedB_iff' depends on axioms: [propext, Quot.sound]
+'Ale04.checkStr_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.checkStr_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.execCheck' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.execCheck_model' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badMagic_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badOrder_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.badBits_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+some (Term.eq 1 (Term.var 1 121) (Term.var 1 121))
+Ale04.recordToHSteps : G2.Record → List Ale02.HStep
+Ale04.fileToHSteps : G2.File → List Ale02.HStep
+Ale04.noAfterEmpty_del_map : ∀ (ps : List G2.Pos) (rest : List Ale02.HStep),
+  Ale02.NoAfterEmpty (List.map (fun p => Ale02.HStep.del p.val) ps ++ rest) ↔ Ale02.NoAfterEmpty rest
+Ale04.conform_erase_noAfterEmpty : ∀ (rs : List G2.Record),
+  G2.Conform rs → Ale02.NoAfterEmpty (List.flatMap Ale04.recordToHSteps rs)
+'Ale04.conform_erase_noAfterEmpty' depends on axioms: [propext]
+../../tests/fixtures/native/add_comm_8.cert: checkStr = SOME Term.eq 8 (Term.add 8 (Term.var 8 121) (Term.var 8 122)) (Term.add 8 (Term.var 8 122) (Term.var 8 121)) (steps 1, blobs 2)
+../../tests/fixtures/native/sub_add_64.cert: checkStr = SOME Term.eq 64 (Term.sub 64 (Term.add 64 (Term.var 64 121) (Term.var 64 122)) (Term.var 64 122)) (Term.var 64 121) (steps 1, blobs 2)
+=== RC Ale04 0 ===
+=== COMPILE Contracts ===
+CountermodelPreserving : (G1.Term → G1.Cnf) → Prop
+UnsatValid : (G1.Term → G1.Cnf) → Prop
+AcceptsImpliesValid : Prop
+countermodel_rustBlastNeg : CountermodelPreserving Ale01b.rustBlastNeg
+unsatValid_rustBlastNeg : UnsatValid Ale01b.rustBlastNeg
+acceptsImpliesValid : AcceptsImpliesValid
+TnpsUnsatValid : (Term → CNF) → Prop
+TnpsCountermodelPreserving : (Term → CNF) → Prop
+tnpsUnsatValid_blast : TnpsUnsatValid Cert.blast
+tnpsCountermodel_blast : TnpsCountermodelPreserving Cert.blast
+badEnc : G1.Term → G1.Cnf
+badEnc_not_countermodel : ¬CountermodelPreserving badEnc
+badEnc_not_unsatValid : ¬UnsatValid badEnc
+'Contracts.countermodel_rustBlastNeg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Contracts.unsatValid_rustBlastNeg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Contracts.acceptsImpliesValid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Contracts.tnpsUnsatValid_blast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Contracts.tnpsCountermodel_blast' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Contracts.badEnc_not_countermodel' depends on axioms: [propext]
+'Contracts.badEnc_not_unsatValid' depends on axioms: [propext]
+=== RC Contracts 0 ===
+=== COMPILE Replay ===
+../../tests/fixtures/native/add_comm_8.cert: clauses=370 additions=183 annDel=25 conformance=true lrat_replay_accepts=true
+../../tests/fixtures/native/add_comm_8.cert: PERTURBED(first hint -> 1) lrat_replay_accepts=false
+../../tests/fixtures/native/sub_add_64.cert: clauses=3117 additions=1055 annDel=196 conformance=true lrat_replay_accepts=true
+../../tests/fixtures/native/sub_add_64.cert: PERTURBED(first hint -> 1) lrat_replay_accepts=false
+@Ale04.decode_conform : ∀ {initial : Nat} {b : G2More.RBlob} {steps : List Ale02.HStep},
+  Ale04.decLratBlobFor initial b = some steps →
+    ∃ f, Ale04.decLratFile b = some f ∧ G2.conformForB initial f.records = true ∧ steps = Ale04.fileToHSteps f
+Ale04.buildStep_bitblast_none_of_lrat_none : ∀ (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest),
+  s.rule = G2More.Rule.bitblast dc dl →
+    ∀ {cb lb : G2More.RBlob},
+      Ale04.findBlob cert.blobs G2More.BlobKind.cnf dc = some cb →
+        Ale04.findBlob cert.blobs G2More.BlobKind.lrat dl = some lb →
+          ∀ {cnf : G1.Cnf} {nv : Nat},
+            Ale04.decCnfBlob cb = some (cnf, nv) →
+              Ale04.decLratBlobFor (List.length cnf) lb = none → Ale04.buildStep cert s = none
+Ale04.annMismatch_refused : ∀ (initial : Nat) (b : G2More.RBlob),
+  Ale04.bytesToStr b.bytes = G2.renderFile Ale04.annMismatchFile → Ale04.decLratBlobFor initial b = none
+Ale04.annMismatch_step_refused : ∀ (cert : G2More.RCert) (s : G2More.RStep) (dc dl : G2More.Digest),
+  s.rule = G2More.Rule.bitblast dc dl →
+    ∀ {cb lb : G2More.RBlob},
+      Ale04.findBlob cert.blobs G2More.BlobKind.cnf dc = some cb →
+        Ale04.findBlob cert.blobs G2More.BlobKind.lrat dl = some lb →
+          ∀ {cnf : G1.Cnf} {nv : Nat},
+            Ale04.decCnfBlob cb = some (cnf, nv) →
+              Ale04.bytesToStr lb.bytes = G2.renderFile Ale04.annMismatchFile → Ale04.buildStep cert s = none
+G2.conformForB_iff : ∀ (initial : Nat) (rs : List G2.Record),
+  G2.conformForB initial rs = true ↔ G2.ConformFor initial rs
+G2.initial_ids_below : ∀ (initial : Nat) (rs : List G2.Record),
+  G2.ConformFor initial rs → ∀ (r : G2.Record), r ∈ rs → ∀ (id : Nat), G2.addId? r = some id → initial < id
+'Ale04.decode_conform' depends on axioms: [propext, Quot.sound]
+'Ale04.annMismatch_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ale04.annMismatch_step_refused' depends on axioms: [propext, Classical.choice, Quot.sound]
+'G2.initial_ids_below' depends on axioms: [propext, Quot.sound]
+../../tests/fixtures/native/add_comm_8.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=73
+../../tests/fixtures/native/add_comm_8.cert: stage=checkedB ACCEPT theorem=0
+../../tests/fixtures/native/add_comm_8.cert: checkStr_isSome=true total_ms=113
+../../tests/fixtures/native/sub_add_64.cert: parseCert ok steps=1 blobs=2 theorem=0 parse_ms=622
+../../tests/fixtures/native/sub_add_64.cert: stage=checkedB ACCEPT theorem=0
+../../tests/fixtures/native/sub_add_64.cert: checkStr_isSome=true total_ms=1825
+G2.parseHexFast_eq : ∀ (s : G2.Str), G2.parseHexFast s = G2.parseHex s
+G2.renderHexFast_eq : ∀ (bs : List (Fin 256)), G2.renderHexFast bs = G2.renderHex bs
+G2.fieldsFast_eq : ∀ (sep : Char) (s : G2.Str), G2.fieldsFast sep s = G2.fieldsOn sep s
+G2More.strEqFast_eq : ∀ (a b : G2.Str), G2More.strEqFast a b = true ↔ a = b
+'G2.parseHexFast_eq' depends on axioms: [propext, Quot.sound]
+'G2.renderHexFast_eq' depends on axioms: [propext]
+'G2.fieldsFast_eq' depends on axioms: [propext, Quot.sound]
+'G2More.strEqFast_eq' depends on axioms: [propext]
+=== RC Replay 0 ===
+=== COMPILE EvalRefinement ===
+'EvalRefinement.maskRust_eq_mod' depends on axioms: [propext]
+'EvalRefinement.maskRust_add' depends on axioms: [propext]
+'EvalRefinement.maskRust_sub' depends on axioms: [propext, Quot.sound]
+'EvalRefinement.RValid.toHasType' does not depend on any axioms
+'EvalRefinement.evalR_corresponds' depends on axioms: [propext, Quot.sound]
+'EvalRefinement.evalR_some_sorted' depends on axioms: [propext, Quot.sound]
+'EvalRefinement.Tnps_eval_to_evalR' depends on axioms: [propext, Quot.sound]
+'EvalRefinement.evalR_bool_true_iff' depends on axioms: [propext, Quot.sound]
+=== RC EvalRefinement 0 ===
+cap.sh: group=1928310 rc=0 sampled_group_peak_rss_kb=740072 max_process_vmhwm_kb=735880 elapsed_s=26.515

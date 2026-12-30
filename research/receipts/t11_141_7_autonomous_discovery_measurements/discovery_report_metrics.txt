@@ -1,0 +1,131 @@
+=== theory_exploration_report selected metrics (committed T11.136.12 measurement) ===
+{
+  "schema": "tekmerion.theory-learning/1",
+  "task": "T11.127.4",
+  "origin_labelling": {
+    "constructed_capability_id": "weighted_carry_telescope",
+    "constructed_label": "generalised from constructed examples",
+    "constructed_origin_kind": "generalised_from_constructed_examples",
+    "constructed_source_certificates": 16,
+    "constructed_source_kind": "constructed_fixture",
+    "human_proof_leakage": false,
+    "note": "weighted_carry_telescope is generalised from constructed fixture examples (widths 2..9, base 10, coefficients 1 and 3), not discovered from real branch rows; the separate real-row power-of-2^64 finding is logged as discovered with concrete file and sha256 provenance",
+    "real_branch_instances": 5276
+  },
+  "real_row_corpus": {
+    "all_terms_exact_integers": true,
+    "dump_row_instances": 5162,
+    "elimination_combination_instances": 114,
+    "carry_row_family_instances": 777,
+    "rows_with_two_to_64_coefficient": 2492,
+    "distinct_programs": 17,
+    "distinct_dump_digests": 17,
+    "distinct_combination_digests": 8,
+    "constructed_fixture_instances": 16
+  },
+  "power_of_two_64_finding": {
+    "status": null,
+    "log_id": null,
+    "detail": null
+  },
+  "hol_replay_blocker": {
+    "blocker": "HOL replay of the generic induction schema (base case and symbolic n -> n+1 step) in the HOL Light kernel is the blocker for using the native generic induction check as a kernel theorem",
+    "full_statement": "not a HOL Light kernel theorem: the native generic base/step induction check is exact symbolic linear algebra in src/tools/theory_exploration.rs, not a kernel theorem; HOL replay of the induction schema is the open blocker for using it as a kernel theorem",
+    "kernel_theorem_claimed": false,
+    "native_check_is_hol_kernel_theorem": false,
+    "native_checker": "src/tools/theory_exploration.rs::check_generic_induction_conjecture",
+    "status": "open"
+  },
+  "discovery_log_count": 2
+}
+=== progress_search_report selected metrics ===
+{
+  "schema": "tekmerion.progress-search/1",
+  "task": "T11.127.6",
+  "totals": {
+    "certificate_bytes_disabled_all": 3328,
+    "certificate_bytes_enabled_all": 2661,
+    "training_library_disabled": {
+      "certificate_bytes": 2472,
+      "closed": 9,
+      "declared_steps": 29,
+      "generalised_lemma_fraction_percent_x100": 0,
+      "generalised_lemma_steps": 0,
+      "library_reuses": 0,
+      "memory_peak_bytes": 512,
+      "scenarios": 9,
+      "subgoals_created": 3,
+      "subgoals_resolved": 3,
+      "total_steps": 29
+    },
+    "training_library_enabled": {
+      "certificate_bytes": 2019,
+      "closed": 9,
+      "declared_steps": 17,
+      "generalised_lemma_fraction_percent_x100": 2608,
+      "generalised_lemma_steps": 6,
+      "library_reuses": 6,
+      "memory_peak_bytes": 512,
+      "scenarios": 9,
+      "subgoals_created": 3,
+      "subgoals_resolved": 3,
+      "total_steps": 23
+    },
+    "unseen_library_disabled": {
+      "certificate_bytes": 856,
+      "closed": 2,
+      "declared_steps": 9,
+      "generalised_lemma_fraction_percent_x100": 0,
+      "generalised_lemma_steps": 0,
+      "library_reuses": 0,
+      "memory_peak_bytes": 891,
+      "scenarios": 2,
+      "subgoals_created": 3,
+      "subgoals_resolved": 3,
+      "total_steps": 9
+    },
+    "unseen_library_enabled": {
+      "certificate_bytes": 642,
+      "closed": 2,
+      "declared_steps": 7,
+      "generalised_lemma_fraction_percent_x100": 1250,
+      "generalised_lemma_steps": 1,
+      "library_reuses": 1,
+      "memory_peak_bytes": 529,
+      "scenarios": 2,
+      "subgoals_created": 3,
+      "subgoals_resolved": 3,
+      "total_steps": 8
+    }
+  },
+  "transfer": {
+    "real_row_corpus_instances": 5276,
+    "real_row_corpus_note": "the library lemma applied here is generalised from constructed fixture examples; the separate real-row power-of-2^64 finding is empirical over the committed real-row corpus and is not claimed as search transfer",
+    "real_row_corpus_programs": 17,
+    "scope": "synthetic unseen family fixture only; sealed closures were not probed",
+    "training_families": [
+      "add_carry_conservation",
+      "cmul_weighted_scalar"
+    ],
+    "unseen_all_closed_disabled": true,
+    "unseen_all_closed_enabled": true,
+    "unseen_family": "sub_borrow_conservation",
+    "unseen_tasks": [
+      "unseen-sub-borrow-w7-b16",
+      "unseen-sub-borrow-binary-w5"
+    ]
+  },
+  "blockers": [
+    "transfer to sealed closures on unseen families is NOT measured: protected target probing is forbidden by the binding rules and no sealed closure was opened; only the synthetic sub_borrow_conservation fixture was transferred",
+    "the search prototype operates on synthetic weighted-carry linear tasks and is not wired into the OCaml/HOL Light verdict path or the active T11.135.1 bridge WIP",
+    "the library lemma applied in telescope scenarios is generalised_from_constructed_examples (constructed fixtures), not discovered from real branch rows; its step fraction is not a real-row discovery fraction"
+  ],
+  "library": {
+    "lemma_origin_kind": "generalised_from_constructed_examples",
+    "lemma_origin_label": "generalised from constructed examples",
+    "note": null
+  }
+}
+=== sha256 of report files ===
+8732128597ce2b425cea384930fb8a48ec56de7af22ce0d8ed1e4e153c7a9650  research/receipts/t11_136_12_theory_exploration_real_rows_measurements/theory_exploration_report.json
+d002aa044edb12e6a6ee93056031d8e4ff2be9ad2d6d2fea492fd445cc8a85e3  research/receipts/t11_136_12_theory_exploration_real_rows_measurements/progress_search_report.json

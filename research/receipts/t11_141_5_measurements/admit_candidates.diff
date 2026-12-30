@@ -1,0 +1,1288 @@
+diff --git a/src/tools/admit_candidates.rs b/src/tools/admit_candidates.rs
+index 5f86139f..2a63838a 100644
+--- a/src/tools/admit_candidates.rs
++++ b/src/tools/admit_candidates.rs
+@@ -60,6 +60,13 @@ pub const RECORDS_DIR_REL: &str = "research/receipts/t11_138_admission_records";
+ pub const CONSTRUCTION_RECEIPT_REL: &str = "research/receipts/t11_139_admission_lifecycle.md";
+ pub const SCHEMA: &str = "tekmerion.sanctioned-admission-transaction/v1";
+ pub const RECORD_SCHEMA: &str = "tekmerion.sanctioned-admission-record/v1";
++pub const POST_SPEND_ALLOWLIST_REL: &str = "research/axis-a/post-spend-admission-allowlist.json";
++pub const POST_SPEND_ALLOWLIST_SCHEMA: &str = "tekmerion.post-spend-admission-allowlist/v1";
++pub const POST_SPEND_ALLOWLIST_TASK: &str = "T11.141.5";
++pub const POST_SPEND_SCOPE: &str = "official-corpus-admission-only";
++pub const POST_SPEND_DECISION_REL: &str =
++    "research/decisions/0058-post-spend-admission-transition.md";
++pub const STATIC_REPORT_SCHEMA: &str = "tekmerion.admit-candidates-static-report/v1";
+ 
+ const SOLVER_TOKENS: &[&str] = &[
+     "CSAT_TAC",
+@@ -331,65 +338,567 @@ fn json_strings(value: &Json, key: &str) -> Vec<String> {
+         .unwrap_or_default()
+ }
+ 
+-/// Refuse a task that is on an active reserve, a spent reserve record, or named
+-/// as a preregistered sealed target.  Public benchmark candidates are allowed.
+-pub fn policy_guard(root: &Path, task: &str) -> Result<(), String> {
+-    let mut guarded: BTreeSet<String> = BTreeSet::new();
+-    for name in [
+-        "research/axis-a/sealed-reserve.json",
+-        "research/axis-a/sealed-reserve-spent.json",
++fn json_strings_or_object_keys(value: &Json, key: &str) -> Vec<String> {
++    let mut out = json_strings(value, key);
++    if let Some(map) = value.get(key).and_then(Json::as_obj) {
++        out.extend(map.keys().cloned());
++    }
++    out
++}
++
++fn is_hex64_lower(value: &str) -> bool {
++    value.len() == 64
++        && value
++            .bytes()
++            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++}
++
++fn required_json_str(
++    map: &BTreeMap<String, Json>,
++    key: &str,
++    context: &str,
++) -> Result<String, String> {
++    map.get(key)
++        .and_then(Json::as_str)
++        .map(str::to_string)
++        .ok_or_else(|| format!("post-spend-allowlist-malformed:{context}:missing-string:{key}"))
++}
++
++fn require_exact_fields(
++    map: &BTreeMap<String, Json>,
++    allowed: &[&str],
++    context: &str,
++) -> Result<(), String> {
++    for key in map.keys() {
++        if !allowed.contains(&key.as_str()) {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:unexpected-field:{key}"
++            ));
++        }
++    }
++    Ok(())
++}
++
++fn require_false_bool(
++    map: &BTreeMap<String, Json>,
++    key: &str,
++    context: &str,
++) -> Result<(), String> {
++    match map.get(key).and_then(Json::as_bool) {
++        Some(false) => Ok(()),
++        Some(true) => Err(format!(
++            "post-spend-allowlist-malformed:{context}:{key}-must-be-false"
++        )),
++        None => Err(format!(
++            "post-spend-allowlist-malformed:{context}:missing-bool:{key}"
++        )),
++    }
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct PostSpendSuccessEvidence {
++    pub outcome_class: String,
++    pub theorem: String,
++    pub conclusion_sha256: String,
++    pub answer_sha256: String,
++    pub object_sha256: String,
++    pub hyp: i64,
++    pub frees: i64,
++    pub axiom_mask: Vec<i64>,
++    pub receipt: String,
++    pub receipt_sha256: String,
++}
++
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct PostSpendAllowEntry {
++    pub task: String,
++    pub arch: String,
++    pub original_spend_status: String,
++    pub historical_outcome_preserved: bool,
++    pub scope: String,
++    pub blind_evaluation_eligible: bool,
++    pub protected_evaluation_eligible: bool,
++    pub reserve_spend_eligible: bool,
++    pub success_evidence: PostSpendSuccessEvidence,
++}
++
++#[derive(Debug, Clone)]
++pub struct PostSpendAllowlist {
++    pub task: String,
++    pub owner_directive_source: String,
++    pub owner_directive_decision: String,
++    pub entries: Vec<PostSpendAllowEntry>,
++}
++
++impl PostSpendAllowlist {
++    pub fn entry_for(&self, task: &str) -> Option<&PostSpendAllowEntry> {
++        self.entries.iter().find(|entry| entry.task == task)
++    }
++
++    pub fn allows(&self, task: &str) -> bool {
++        self.entry_for(task).is_some()
++    }
++}
++
++fn parse_post_spend_success_evidence(
++    root: &Path,
++    task: &str,
++    theorem: &str,
++    value: &Json,
++    context: &str,
++) -> Result<PostSpendSuccessEvidence, String> {
++    let map = value.as_obj().ok_or_else(|| {
++        format!("post-spend-allowlist-malformed:{context}:success-evidence-not-object")
++    })?;
++    let evidence_context = format!("{context}.success_evidence");
++    require_exact_fields(
++        map,
++        &[
++            "outcome_class",
++            "theorem",
++            "conclusion_sha256",
++            "answer_sha256",
++            "object_sha256",
++            "hyp",
++            "frees",
++            "axiom_mask",
++            "receipt",
++            "receipt_sha256",
++        ],
++        &evidence_context,
++    )?;
++    let outcome_class = required_json_str(map, "outcome_class", &evidence_context)?;
++    if outcome_class != "CheckedVerdict" {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:outcome-class:{outcome_class}"
++        ));
++    }
++    let recorded_theorem = required_json_str(map, "theorem", &evidence_context)?;
++    if recorded_theorem != theorem {
++        return Err(format!(
++            "post-spend-allowlist-malformed:{context}:theorem-mismatch:{recorded_theorem}!={theorem}"
++        ));
++    }
++    let conclusion_sha256 = required_json_str(map, "conclusion_sha256", &evidence_context)?;
++    let answer_sha256 = required_json_str(map, "answer_sha256", &evidence_context)?;
++    let object_sha256 = required_json_str(map, "object_sha256", &evidence_context)?;
++    for (label, digest) in [
++        ("conclusion_sha256", &conclusion_sha256),
++        ("answer_sha256", &answer_sha256),
++        ("object_sha256", &object_sha256),
+     ] {
+-        let path = root.join(name);
+-        if let Ok(bytes) = fs::read(&path) {
+-            if let Ok(doc) = json::parse(&bytes) {
+-                for item in json_strings(&doc, "tasks") {
+-                    guarded.insert(item);
+-                }
+-            }
++        if !is_hex64_lower(digest) {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:bad-{label}:{digest}"
++            ));
+         }
+     }
+-    if guarded.contains(task) {
+-        return Err(format!("policy:reserved-or-sealed-target:{task}"));
++    let hyp = map
++        .get("hyp")
++        .and_then(Json::as_i64)
++        .ok_or_else(|| format!("post-spend-allowlist-malformed:{context}:missing-hyp"))?;
++    if hyp != 0 {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:hyp:{hyp}"
++        ));
+     }
+-    if let Ok(entries) = fs::read_dir(root.join("research/sealed")) {
+-        for entry in entries.filter_map(|e| e.ok()) {
+-            let dir = entry.path();
+-            if !dir.is_dir() {
++    let frees = map
++        .get("frees")
++        .and_then(Json::as_i64)
++        .ok_or_else(|| format!("post-spend-allowlist-malformed:{context}:missing-frees"))?;
++    if frees != 0 {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:frees:{frees}"
++        ));
++    }
++    let mask_items = map
++        .get("axiom_mask")
++        .and_then(Json::as_array)
++        .ok_or_else(|| format!("post-spend-allowlist-malformed:{context}:missing-axiom-mask"))?;
++    let axiom_mask: Vec<i64> = mask_items.iter().filter_map(Json::as_i64).collect();
++    if axiom_mask.len() != mask_items.len() || axiom_mask != vec![1, 2, 3] {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:axiom-mask:{axiom_mask:?}"
++        ));
++    }
++    let receipt = required_json_str(map, "receipt", &evidence_context)?;
++    if !receipt.starts_with("research/receipts/")
++        || !receipt.ends_with(".md")
++        || receipt.contains("..")
++    {
++        return Err(format!(
++            "post-spend-allowlist-malformed:{context}:receipt-path:{receipt}"
++        ));
++    }
++    let receipt_sha256 = required_json_str(map, "receipt_sha256", &evidence_context)?;
++    if !is_hex64_lower(&receipt_sha256) {
++        return Err(format!(
++            "post-spend-allowlist-malformed:{context}:bad-receipt-sha256:{receipt_sha256}"
++        ));
++    }
++    let receipt_path = root.join(&receipt);
++    let receipt_bytes = fs::read(&receipt_path).map_err(|error| {
++        format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:receipt-unreadable:{receipt}:{error}"
++        )
++    })?;
++    let actual_sha256 = sha256::hex(&receipt_bytes);
++    if actual_sha256 != receipt_sha256 {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:receipt-sha256-mismatch:recorded={receipt_sha256}:actual={actual_sha256}"
++        ));
++    }
++    let receipt_text = std::str::from_utf8(&receipt_bytes).map_err(|error| {
++        format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:receipt-not-utf8:{receipt}:{error}"
++        )
++    })?;
++    let matched = receipt_text
++        .lines()
++        .filter(|line| line.starts_with("CheckedVerdict "))
++        .any(|line| {
++            parse_checked_verdict_line(line).map_or(false, |fields| {
++                fields.get("source").map(String::as_str) == Some(task)
++                    && fields.get("theorem").map(String::as_str) == Some(theorem)
++                    && fields.get("conclusion_sha256").map(String::as_str)
++                        == Some(conclusion_sha256.as_str())
++                    && fields.get("answer_sha256").map(String::as_str)
++                        == Some(answer_sha256.as_str())
++                    && fields.get("object_sha256").map(String::as_str)
++                        == Some(object_sha256.as_str())
++                    && fields.get("hyp").map(String::as_str) == Some("0")
++                    && fields.get("frees").map(String::as_str) == Some("0")
++                    && fields.get("mask").map(String::as_str) == Some("1,2,3")
++            })
++        });
++    if !matched {
++        return Err(format!(
++            "post-spend-allowlist-missing-positive-success-evidence:{context}:receipt-checked-verdict-not-matching:{receipt}"
++        ));
++    }
++    Ok(PostSpendSuccessEvidence {
++        outcome_class,
++        theorem: recorded_theorem,
++        conclusion_sha256,
++        answer_sha256,
++        object_sha256,
++        hyp,
++        frees,
++        axiom_mask,
++        receipt,
++        receipt_sha256,
++    })
++}
++
++/// Parse and strictly validate the owner-authorised post-spend admission
++/// allowlist.  Every structural problem or missing positive success evidence
++/// is refused (fail closed).
++///
++/// Exposed for tests and for bounded static prerequisite reporting.
++pub fn parse_post_spend_allowlist(root: &Path, text: &str) -> Result<PostSpendAllowlist, String> {
++    let doc = json::parse_exact(text.as_bytes())
++        .map_err(|error| format!("post-spend-allowlist-malformed:json:{error}"))?;
++    let map = doc
++        .as_obj()
++        .ok_or_else(|| "post-spend-allowlist-malformed:root-not-object".to_string())?;
++    require_exact_fields(
++        map,
++        &[
++            "schema",
++            "task",
++            "owner_directive",
++            "description",
++            "entries",
++        ],
++        "root",
++    )?;
++    let schema = required_json_str(map, "schema", "root")?;
++    if schema != POST_SPEND_ALLOWLIST_SCHEMA {
++        return Err(format!("post-spend-allowlist-malformed:schema:{schema}"));
++    }
++    let task_field = required_json_str(map, "task", "root")?;
++    if task_field != POST_SPEND_ALLOWLIST_TASK {
++        return Err(format!("post-spend-allowlist-malformed:task:{task_field}"));
++    }
++    let description = required_json_str(map, "description", "root")?;
++    if description.trim().is_empty() {
++        return Err("post-spend-allowlist-malformed:empty-description".to_string());
++    }
++    let directive = map
++        .get("owner_directive")
++        .and_then(Json::as_obj)
++        .ok_or_else(|| "post-spend-allowlist-malformed:missing-owner-directive".to_string())?;
++    require_exact_fields(
++        directive,
++        &["source", "decision", "scope", "text"],
++        "owner_directive",
++    )?;
++    let owner_directive_source = required_json_str(directive, "source", "owner_directive")?;
++    if owner_directive_source.trim().is_empty() {
++        return Err("post-spend-allowlist-malformed:owner_directive:empty-source".to_string());
++    }
++    let owner_directive_decision = required_json_str(directive, "decision", "owner_directive")?;
++    if owner_directive_decision != POST_SPEND_DECISION_REL {
++        return Err(format!(
++            "post-spend-allowlist-malformed:owner_directive:decision:{owner_directive_decision}"
++        ));
++    }
++    let directive_scope = required_json_str(directive, "scope", "owner_directive")?;
++    if directive_scope != POST_SPEND_SCOPE {
++        return Err(format!(
++            "post-spend-allowlist-malformed:owner_directive:scope:{directive_scope}"
++        ));
++    }
++    let directive_text = required_json_str(directive, "text", "owner_directive")?;
++    if directive_text.trim().is_empty() {
++        return Err("post-spend-allowlist-malformed:owner_directive:empty-text".to_string());
++    }
++    let rows = map
++        .get("entries")
++        .and_then(Json::as_array)
++        .ok_or_else(|| "post-spend-allowlist-malformed:missing-entries".to_string())?;
++    let mut entries = Vec::with_capacity(rows.len());
++    let mut seen_tasks: BTreeSet<String> = BTreeSet::new();
++    for (index, row) in rows.iter().enumerate() {
++        let context = format!("entry[{index}]");
++        let fields = row
++            .as_obj()
++            .ok_or_else(|| format!("post-spend-allowlist-malformed:{context}:not-object"))?;
++        require_exact_fields(
++            fields,
++            &[
++                "task",
++                "arch",
++                "original_spend_status",
++                "historical_outcome_preserved",
++                "scope",
++                "blind_evaluation_eligible",
++                "protected_evaluation_eligible",
++                "reserve_spend_eligible",
++                "success_evidence",
++            ],
++            &context,
++        )?;
++        let task = required_json_str(fields, "task", &context)?;
++        let (arch, _base, theorem) = task_parts(&task)
++            .map_err(|error| format!("post-spend-allowlist-malformed:{context}:{error}"))?;
++        let recorded_arch = required_json_str(fields, "arch", &context)?;
++        if recorded_arch != arch {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:arch-mismatch:{recorded_arch}!={arch}"
++            ));
++        }
++        let original_spend_status = required_json_str(fields, "original_spend_status", &context)?;
++        if original_spend_status != "spent" {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:original-spend-status:{original_spend_status}"
++            ));
++        }
++        let historical_outcome_preserved = fields
++            .get("historical_outcome_preserved")
++            .and_then(Json::as_bool)
++            .ok_or_else(|| {
++                format!(
++                    "post-spend-allowlist-malformed:{context}:missing-bool:historical_outcome_preserved"
++                )
++            })?;
++        if !historical_outcome_preserved {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:historical-outcome-not-preserved"
++            ));
++        }
++        let scope = required_json_str(fields, "scope", &context)?;
++        if scope != POST_SPEND_SCOPE {
++            return Err(format!(
++                "post-spend-allowlist-malformed:{context}:scope:{scope}"
++            ));
++        }
++        require_false_bool(fields, "blind_evaluation_eligible", &context)?;
++        require_false_bool(fields, "protected_evaluation_eligible", &context)?;
++        require_false_bool(fields, "reserve_spend_eligible", &context)?;
++        let evidence_value = fields.get("success_evidence").ok_or_else(|| {
++            format!("post-spend-allowlist-malformed:{context}:missing-success-evidence")
++        })?;
++        let success_evidence =
++            parse_post_spend_success_evidence(root, &task, theorem, evidence_value, &context)?;
++        if !seen_tasks.insert(task.clone()) {
++            return Err(format!(
++                "post-spend-allowlist-malformed:duplicate-task:{task}"
++            ));
++        }
++        entries.push(PostSpendAllowEntry {
++            task,
++            arch: recorded_arch,
++            original_spend_status,
++            historical_outcome_preserved,
++            scope,
++            blind_evaluation_eligible: false,
++            protected_evaluation_eligible: false,
++            reserve_spend_eligible: false,
++            success_evidence,
++        });
++    }
++    Ok(PostSpendAllowlist {
++        task: task_field,
++        owner_directive_source,
++        owner_directive_decision,
++        entries,
++    })
++}
++
++/// Load the committed post-spend allowlist.  A missing file yields `Ok(None)`
++/// (spent targets stay refused by default); unreadable or malformed content is
++/// refused.
++pub fn load_post_spend_allowlist(root: &Path) -> Result<Option<PostSpendAllowlist>, String> {
++    let path = root.join(POST_SPEND_ALLOWLIST_REL);
++    match fs::read_to_string(&path) {
++        Ok(text) => parse_post_spend_allowlist(root, &text)
++            .map(Some)
++            .map_err(|error| format!("policy:{error}")),
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
++        Err(error) => Err(format!(
++            "policy:post-spend-allowlist-unreadable:{}: {error}",
++            path.display()
++        )),
++    }
++}
++
++fn read_optional_policy_manifest(root: &Path, rel: &str) -> Result<Option<Json>, String> {
++    let path = root.join(rel);
++    match fs::read(&path) {
++        Ok(bytes) => json::parse(&bytes)
++            .map(Some)
++            .map_err(|error| format!("policy:manifest-malformed:{rel}:{error}")),
++        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
++        Err(error) => Err(format!("policy:manifest-unreadable:{rel}:{error}")),
++    }
++}
++
++fn load_policy_guard_sets(root: &Path) -> Result<(BTreeSet<String>, BTreeSet<String>), String> {
++    let mut active: BTreeSet<String> = BTreeSet::new();
++    let mut spent: BTreeSet<String> = BTreeSet::new();
++    if let Some(doc) = read_optional_policy_manifest(root, "research/axis-a/sealed-reserve.json")? {
++        for item in json_strings_or_object_keys(&doc, "tasks") {
++            active.insert(item);
++        }
++    }
++    if let Some(doc) =
++        read_optional_policy_manifest(root, "research/axis-a/sealed-reserve-spent.json")?
++    {
++        for item in json_strings_or_object_keys(&doc, "tasks") {
++            spent.insert(item);
++        }
++        // `tekmerion.sealed-reserve-spent/v1` stores `spent` as an object
++        // mapping task id -> reason.  Collect those keys; also tolerate a
++        // string array if a future manifest uses one.
++        for item in json_strings_or_object_keys(&doc, "spent") {
++            spent.insert(item);
++        }
++    }
++    Ok((active, spent))
++}
++
++fn preregistration_mentions_task(doc: &Json, task: &str) -> bool {
++    let matches_task = |value: &Json| -> bool {
++        value.as_str() == Some(task)
++            || value.get_str("task") == Some(task)
++            || value.get_str("id") == Some(task)
++    };
++    if doc.get("target").map(&matches_task).unwrap_or(false) {
++        return true;
++    }
++    if doc.get_str("task") == Some(task) {
++        return true;
++    }
++    for key in ["targets", "allowlist"] {
++        if let Some(items) = doc.get(key).and_then(Json::as_array) {
++            if items.iter().any(&matches_task) {
++                return true;
++            }
++        }
++    }
++    false
++}
++
++fn preregistered_sealed_target(root: &Path, task: &str) -> bool {
++    let Ok(entries) = fs::read_dir(root.join("research/sealed")) else {
++        return false;
++    };
++    for entry in entries.filter_map(|e| e.ok()) {
++        let dir = entry.path();
++        if !dir.is_dir() {
++            continue;
++        }
++        let Ok(files) = fs::read_dir(&dir) else {
++            continue;
++        };
++        for file in files.filter_map(|e| e.ok()) {
++            let path = file.path();
++            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
++            if !(name.starts_with("preregistration") && name.ends_with(".json")) {
+                 continue;
+             }
+-            if let Ok(files) = fs::read_dir(&dir) {
+-                for file in files.filter_map(|e| e.ok()) {
+-                    let path = file.path();
+-                    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+-                    if !(name.starts_with("preregistration") && name.ends_with(".json")) {
+-                        continue;
+-                    }
+-                    if let Ok(bytes) = fs::read(&path) {
+-                        if let Ok(doc) = json::parse(&bytes) {
+-                            let target = doc
+-                                .get("target")
+-                                .and_then(Json::as_str)
+-                                .or_else(|| doc.get_str("task"));
+-                            if target == Some(task) {
+-                                return Err(format!("policy:preregistered-sealed-target:{task}"));
+-                            }
+-                            if let Some(ids) = doc
+-                                .get("targets")
+-                                .and_then(Json::as_array)
+-                                .or_else(|| doc.get("allowlist").and_then(Json::as_array))
+-                            {
+-                                if ids.iter().filter_map(Json::as_str).any(|id| id == task) {
+-                                    return Err(format!(
+-                                        "policy:preregistered-sealed-target:{task}"
+-                                    ));
+-                                }
+-                            }
+-                        }
++            if let Ok(bytes) = fs::read(&path) {
++                if let Ok(doc) = json::parse(&bytes) {
++                    if preregistration_mentions_task(&doc, task) {
++                        return true;
+                     }
+                 }
+             }
+         }
+     }
++    false
++}
++
++/// Refuse a task that is on an active reserve, a spent reserve record, or named
++/// as a preregistered sealed target.  Public benchmark candidates are allowed.
++///
++/// The owner-authorised post-spend admission transition can let a task that is
++/// currently spent and listed in a valid `post-spend-admission-allowlist.json`
++/// (with positive CheckedVerdict success evidence) proceed **to the next
++/// admission requirement** for official-corpus-admission checking only, even
++/// when it is also named in a historical preregistration record.  It never
++/// overrides the active-reserve guard; preregistered targets that are not both
++/// spent and validly allowlisted remain refused; and it never makes a spent
++/// target eligible for a blind/protected evaluation or reserve spend (see
++/// `blind_attempt_guard`).  Malformed allowlist records and unreadable or
++/// malformed manifests fail closed.
++pub fn policy_guard(root: &Path, task: &str) -> Result<(), String> {
++    let allowlist = load_post_spend_allowlist(root)?;
++    let (active, spent) = load_policy_guard_sets(root)?;
++    if active.contains(task) {
++        return Err(format!("policy:reserved-or-sealed-target:{task}"));
++    }
++    let allowed = allowlist
++        .as_ref()
++        .map(|list| list.allows(task))
++        .unwrap_or(false);
++    let is_spent = spent.contains(task);
++    if is_spent && !allowed {
++        return Err(format!("policy:reserved-or-sealed-target:{task}"));
++    }
++    if preregistered_sealed_target(root, task) && !(is_spent && allowed) {
++        return Err(format!("policy:preregistered-sealed-target:{task}"));
++    }
++    Ok(())
++}
++
++/// Guard for any blind/protected evaluation or reserve spend.  A spent target
++/// remains permanently ineligible even when the post-spend admission allowlist
++/// permits official-corpus admission consideration.
++pub fn blind_attempt_guard(root: &Path, task: &str) -> Result<(), String> {
++    let (active, spent) = load_policy_guard_sets(root)?;
++    if active.contains(task) {
++        return Err(format!("policy:blind-attempt-ineligible:reserved:{task}"));
++    }
++    if spent.contains(task) {
++        return Err(format!("policy:blind-attempt-ineligible:spent:{task}"));
++    }
++    if preregistered_sealed_target(root, task) {
++        return Err(format!(
++            "policy:blind-attempt-ineligible:preregistered:{task}"
++        ));
++    }
+     Ok(())
+ }
+ 
+@@ -2913,12 +3422,195 @@ fn build_prepared_write_ops(root: &Path, prepared: &PreparedUpdate) -> Vec<Write
+     ops
+ }
+ 
++fn run_static_report(
++    root: &Path,
++    tasks: &[String],
++    answer_sha_override: Option<&str>,
++    out_json: Option<&Path>,
++) -> i32 {
++    let allowlist_result = load_post_spend_allowlist(root);
++    let mut results: Vec<Json> = Vec::new();
++    let mut refused = 0usize;
++    for task in tasks {
++        let mut problems: Vec<String> = Vec::new();
++        let (arch, base, theorem) = match task_parts(task) {
++            Ok(parts) => parts,
++            Err(error) => {
++                problems.push(error);
++                ("", "", "")
++            }
++        };
++        if let Err(error) = policy_guard(root, task) {
++            problems.push(error);
++        }
++        let answer_sha = if let Some(value) = answer_sha_override {
++            value.to_string()
++        } else {
++            match &allowlist_result {
++                Ok(Some(allowlist)) => allowlist
++                    .entry_for(task)
++                    .map(|entry| entry.success_evidence.answer_sha256.clone())
++                    .unwrap_or_default(),
++                _ => String::new(),
++            }
++        };
++        if answer_sha.is_empty() {
++            problems.push("static:answer-sha256-unavailable-for-existing-requirements".to_string());
++        }
++        if !arch.is_empty() {
++            problems.extend(existing_admission_requirements(
++                root,
++                task,
++                arch,
++                base,
++                theorem,
++                &answer_sha,
++            ));
++            match csv_map(root, "research/axis-a/coverage.csv") {
++                Ok(rows) => match rows.get(task) {
++                    Some(row) => {
++                        let status = row.get("status").map(String::as_str).unwrap_or("");
++                        if status != "unsupported" {
++                            problems.push(format!("coverage-status-not-candidate:{status}"));
++                        }
++                        if row.get("arch").map(String::as_str) != Some(arch) {
++                            problems.push(format!(
++                                "coverage-arch-mismatch:{}",
++                                row.get("arch").cloned().unwrap_or_default()
++                            ));
++                        }
++                    }
++                    None => problems.push(format!("coverage-row-missing:{task}")),
++                },
++                Err(error) => problems.push(format!("coverage-unreadable:{error}")),
++            }
++            match csv_map(root, "research/axis-a/expected-statements.csv") {
++                Ok(rows) => match rows.get(task) {
++                    Some(row) => {
++                        let digest = row
++                            .get("expected_statement_sha256")
++                            .map(String::as_str)
++                            .unwrap_or("");
++                        if !is_hex64(digest) {
++                            problems.push("expected-statements:digest-invalid".to_string());
++                        }
++                        let source = row
++                            .get("statement_source")
++                            .map(String::as_str)
++                            .unwrap_or("");
++                        if !source.starts_with(".bench/problems.json#") {
++                            problems.push(format!(
++                                "expected-statements:statement-source:{source}"
++                            ));
++                        }
++                    }
++                    None => problems.push(
++                        "expected-statements-row-missing (fresh sealed derivation required; not run in static mode)"
++                            .to_string(),
++                    ),
++                },
++                Err(error) => {
++                    problems.push(format!("expected-statements-unreadable:{error}"))
++                }
++            }
++            match csv_map(root, "research/axis-a/artifact-bindings.csv") {
++                Ok(rows) => match rows.get(task) {
++                    Some(row) => {
++                        let path = row.get("object_path").cloned().unwrap_or_default();
++                        let digest = row
++                            .get("object_sha256")
++                            .cloned()
++                            .unwrap_or_default()
++                            .trim()
++                            .to_ascii_lowercase();
++                        if !is_hex64(&digest) {
++                            problems.push("artifact-binding:digest-invalid".to_string());
++                        }
++                        if path.contains("/proofs/")
++                            || path.contains("/ml_files/")
++                            || path.contains("/toplevel-thms/")
++                            || !path.starts_with(".bench/s2n-bignum/")
++                        {
++                            problems.push(format!("artifact-binding:unsafe-path:{path}"));
++                        }
++                    }
++                    None => problems.push(
++                        "artifact-binding-row-missing (fresh object binding required; not staged in static mode)"
++                            .to_string(),
++                    ),
++                },
++                Err(error) => {
++                    problems.push(format!("artifact-bindings-unreadable:{error}"))
++                }
++            }
++        }
++        if !problems.is_empty() {
++            refused += 1;
++        }
++        results.push(Json::object([
++            ("task", Json::Str(task.clone())),
++            ("arch", Json::Str(arch.to_string())),
++            ("theorem", Json::Str(theorem.to_string())),
++            ("answer_sha256", Json::Str(answer_sha)),
++            ("static_only", Json::Bool(true)),
++            (
++                "ready_for_sanctioned_check",
++                Json::Bool(problems.is_empty()),
++            ),
++            (
++                "problems",
++                Json::array(problems.iter().cloned().map(Json::Str).collect::<Vec<_>>()),
++            ),
++        ]));
++        eprintln!("admit_candidates: static-check {task}");
++        for problem in &problems {
++            eprintln!("  blocked {problem}");
++        }
++    }
++    let summary = Json::object([
++        ("schema", Json::Str(STATIC_REPORT_SCHEMA.into())),
++        ("static_only", Json::Bool(true)),
++        ("applied", Json::Bool(false)),
++        ("writes_repository", Json::Bool(false)),
++        ("fresh_kernel_capture_performed", Json::Bool(false)),
++        ("official_evaluator_run", Json::Bool(false)),
++        ("refused", Json::Int(refused as i64)),
++        ("total", Json::Int(results.len() as i64)),
++        ("results", Json::array(results)),
++    ]);
++    if let Some(path) = out_json {
++        let text = format!("{}\n", gov_util::encode_pretty_sorted(&summary, 1, true));
++        if let Err(error) = fs::write(path, text) {
++            eprintln!(
++                "admit_candidates: warning: cannot write {}: {error}",
++                path.display()
++            );
++        }
++    }
++    if refused > 0 {
++        eprintln!(
++            "admit_candidates: static-only prerequisite report: blocked {} of {} candidates (no kernel capture, no write)",
++            refused,
++            tasks.len()
++        );
++        1
++    } else {
++        eprintln!(
++            "admit_candidates: static-only prerequisite report: {} candidate(s) pass static prerequisites; full sanctioned check still requires fresh derivation, emission, self-containment, provenance, kernel capture and official evaluator",
++            tasks.len()
++        );
++        0
++    }
++}
++
+ pub fn run_cli(argv: &[String]) -> i32 {
+     let mut root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+     let mut workdir: Option<PathBuf> = None;
+     let mut cap = "16G".to_string();
+     let mut timeout: i64 = 900;
+     let mut apply = false;
++    let mut static_only = false;
++    let mut answer_sha_override: Option<String> = None;
+     let mut tasks: Vec<String> = Vec::new();
+     let mut out_json: Option<PathBuf> = None;
+     let mut index = 0usize;
+@@ -2961,6 +3653,11 @@ pub fn run_cli(argv: &[String]) -> i32 {
+                 Err(code) => return code,
+             },
+             "--apply" => apply = true,
++            "--static-only" => static_only = true,
++            "--answer-sha256" => match take("--answer-sha256") {
++                Ok(value) => answer_sha_override = Some(value),
++                Err(code) => return code,
++            },
+             "--task" => match take("--task") {
+                 Ok(value) => tasks.push(value),
+                 Err(code) => return code,
+@@ -2972,7 +3669,8 @@ pub fn run_cli(argv: &[String]) -> i32 {
+                 }
+             }
+             "-h" | "--help" => {
+-                println!("usage: admit_candidates [--root DIR] [--task TASK | --tasks TASK...] [--workdir DIR] [--cap 16G] [--timeout SECS] [--apply] [--out FILE]");
++                println!("usage: admit_candidates [--root DIR] [--task TASK | --tasks TASK...] [--workdir DIR] [--cap 16G] [--timeout SECS] [--apply] [--static-only] [--answer-sha256 HEX] [--out FILE]");
++                println!("  --static-only: bounded read-only prerequisite report (policy guard + static evidence rows; no derivation, emission, self-containment, proof-consultation, kernel capture, official evaluator, or repository write)");
+                 return 0;
+             }
+             other => {
+@@ -2993,6 +3691,22 @@ pub fn run_cli(argv: &[String]) -> i32 {
+             .map(|cwd| cwd.join(&root))
+             .unwrap_or(root);
+     }
++    if static_only {
++        if apply {
++            eprintln!("admit_candidates: error: --static-only cannot be combined with --apply");
++            return 2;
++        }
++        if answer_sha_override.is_some() && tasks.len() != 1 {
++            eprintln!("admit_candidates: error: --answer-sha256 applies to exactly one --task");
++            return 2;
++        }
++        return run_static_report(
++            &root,
++            &tasks,
++            answer_sha_override.as_deref(),
++            out_json.as_deref(),
++        );
++    }
+     let workdir = workdir.unwrap_or_else(|| root.join(".bench/t11_138_admission/run"));
+     if let Err(error) = fs::create_dir_all(&workdir) {
+         eprintln!(
+@@ -3305,6 +4019,412 @@ mod tests {
+         let _ = fs::remove_dir_all(&dir);
+     }
+ 
++    fn write_spent_manifest(dir: &Path, tasks: &[&str]) {
++        fs::create_dir_all(dir.join("research/axis-a")).unwrap();
++        let entries: Vec<String> = tasks
++            .iter()
++            .map(|task| format!("\"{task}\": \"test spend\""))
++            .collect();
++        fs::write(
++            dir.join("research/axis-a/sealed-reserve-spent.json"),
++            format!(
++                "{{ \"schema\": \"tekmerion.sealed-reserve-spent/v1\", \"spent\": {{ {} }} }}",
++                entries.join(", ")
++            ),
++        )
++        .unwrap();
++    }
++
++    fn write_active_manifest(dir: &Path, tasks: &[&str]) {
++        fs::create_dir_all(dir.join("research/axis-a")).unwrap();
++        let values: Vec<String> = tasks.iter().map(|task| format!("\"{task}\"")).collect();
++        fs::write(
++            dir.join("research/axis-a/sealed-reserve.json"),
++            format!("{{ \"tasks\": [{}] }}", values.join(", ")),
++        )
++        .unwrap();
++    }
++
++    fn write_positive_receipt(
++        dir: &Path,
++        task: &str,
++        theorem: &str,
++        conclusion: &str,
++        answer: &str,
++        object: &str,
++    ) -> (String, String) {
++        let receipt_rel = "research/receipts/test_positive.md";
++        let receipt_path = dir.join(receipt_rel);
++        fs::create_dir_all(receipt_path.parent().unwrap()).unwrap();
++        let body = format!(
++            "CheckedVerdict theorem={theorem} conclusion_sha256={conclusion} answer_sha256={answer} object_sha256={object} hyp=0 frees=0 mask=[1, 2, 3] source={task}\n"
++        );
++        fs::write(&receipt_path, &body).unwrap();
++        (receipt_rel.to_string(), sha256::hex(body.as_bytes()))
++    }
++
++    fn test_allowlist_doc(entries: Vec<Json>) -> String {
++        let doc = Json::object([
++            ("schema", Json::Str(POST_SPEND_ALLOWLIST_SCHEMA.into())),
++            ("task", Json::Str(POST_SPEND_ALLOWLIST_TASK.into())),
++            (
++                "owner_directive",
++                Json::object([
++                    (
++                        "source",
++                        Json::Str("T11.141.5 mentorship instruction (2026-12-29)".into()),
++                    ),
++                    ("decision", Json::Str(POST_SPEND_DECISION_REL.into())),
++                    ("scope", Json::Str(POST_SPEND_SCOPE.into())),
++                    (
++                        "text",
++                        Json::Str(
++                            "Spent successful targets may be considered for official corpus admission only."
++                                .into(),
++                        ),
++                    ),
++                ]),
++            ),
++            ("description", Json::Str("test fixture".into())),
++            ("entries", Json::array(entries)),
++        ]);
++        gov_util::encode_pretty_sorted(&doc, 1, true)
++    }
++
++    fn test_allowlist_entry(
++        task: &str,
++        arch: &str,
++        theorem: &str,
++        conclusion: &str,
++        answer: &str,
++        object: &str,
++        receipt: &str,
++        receipt_sha: &str,
++    ) -> Json {
++        Json::object([
++            ("task", Json::Str(task.into())),
++            ("arch", Json::Str(arch.into())),
++            ("original_spend_status", Json::Str("spent".into())),
++            ("historical_outcome_preserved", Json::Bool(true)),
++            ("scope", Json::Str(POST_SPEND_SCOPE.into())),
++            ("blind_evaluation_eligible", Json::Bool(false)),
++            ("protected_evaluation_eligible", Json::Bool(false)),
++            ("reserve_spend_eligible", Json::Bool(false)),
++            (
++                "success_evidence",
++                Json::object([
++                    ("outcome_class", Json::Str("CheckedVerdict".into())),
++                    ("theorem", Json::Str(theorem.into())),
++                    ("conclusion_sha256", Json::Str(conclusion.into())),
++                    ("answer_sha256", Json::Str(answer.into())),
++                    ("object_sha256", Json::Str(object.into())),
++                    ("hyp", Json::Int(0)),
++                    ("frees", Json::Int(0)),
++                    (
++                        "axiom_mask",
++                        Json::array([Json::Int(1), Json::Int(2), Json::Int(3)]),
++                    ),
++                    ("receipt", Json::Str(receipt.into())),
++                    ("receipt_sha256", Json::Str(receipt_sha.into())),
++                ]),
++            ),
++        ])
++    }
++
++    fn write_allowlist(dir: &Path, doc: &str) {
++        fs::create_dir_all(dir.join("research/axis-a")).unwrap();
++        fs::write(dir.join(POST_SPEND_ALLOWLIST_REL), doc).unwrap();
++    }
++
++    #[test]
++    fn policy_guard_refuses_spent_manifest_object_keys_by_default() {
++        let dir = temp_dir("spent-default");
++        write_active_manifest(&dir, &["arm.reserved.THM"]);
++        write_spent_manifest(&dir, &["arm.spent.THM"]);
++        let spent_error = policy_guard(&dir, "arm.spent.THM").unwrap_err();
++        assert!(
++            spent_error.contains("policy:reserved-or-sealed-target:arm.spent.THM"),
++            "{spent_error}"
++        );
++        assert!(blind_attempt_guard(&dir, "arm.spent.THM").is_err());
++        assert!(policy_guard(&dir, "arm.reserved.THM").is_err());
++        assert!(policy_guard(&dir, "arm.public.THM").is_ok());
++        assert!(blind_attempt_guard(&dir, "arm.public.THM").is_ok());
++        let _ = fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn post_spend_allowlist_permits_advance_but_never_blind_eligibility() {
++        let dir = temp_dir("post-spend-allow");
++        let task = "arm.spent.THM";
++        let conclusion = "1".repeat(64);
++        let answer = "2".repeat(64);
++        let object = "3".repeat(64);
++        write_spent_manifest(&dir, &[task]);
++        let (receipt, receipt_sha) =
++            write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let entry = test_allowlist_entry(
++            task,
++            "arm",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &receipt_sha,
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        assert!(policy_guard(&dir, task).is_ok());
++        let allow = load_post_spend_allowlist(&dir).unwrap().expect("allowlist");
++        assert_eq!(allow.task, POST_SPEND_ALLOWLIST_TASK);
++        assert_eq!(allow.owner_directive_decision, POST_SPEND_DECISION_REL);
++        let entry = allow.entry_for(task).expect("entry");
++        assert_eq!(entry.scope, POST_SPEND_SCOPE);
++        assert!(!entry.blind_evaluation_eligible);
++        assert!(!entry.protected_evaluation_eligible);
++        assert!(!entry.reserve_spend_eligible);
++        assert_eq!(entry.success_evidence.outcome_class, "CheckedVerdict");
++        let blind_error = blind_attempt_guard(&dir, task).unwrap_err();
++        assert!(
++            blind_error.contains("policy:blind-attempt-ineligible:spent:arm.spent.THM"),
++            "{blind_error}"
++        );
++        // A different spent target without an allowlist entry stays refused.
++        write_spent_manifest(&dir, &[task, "arm.other.THM"]);
++        assert!(policy_guard(&dir, "arm.other.THM").is_err());
++        let _ = fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn post_spend_allowlist_never_overrides_active_reserve_or_unspent_preregistered() {
++        // Active reserve target listed in the allowlist is still refused.
++        let dir = temp_dir("post-spend-active");
++        let task = "arm.active.THM";
++        let conclusion = "1".repeat(64);
++        let answer = "2".repeat(64);
++        let object = "3".repeat(64);
++        write_active_manifest(&dir, &[task]);
++        let (receipt, receipt_sha) =
++            write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let entry = test_allowlist_entry(
++            task,
++            "arm",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &receipt_sha,
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(
++            error.contains("policy:reserved-or-sealed-target:arm.active.THM"),
++            "{error}"
++        );
++        let _ = fs::remove_dir_all(&dir);
++
++        // A preregistered target that is not spent is still refused even when
++        // listed in the allowlist.
++        let dir = temp_dir("post-spend-prereg-unspent");
++        let task = "x86.sealed.THM";
++        let (receipt, receipt_sha) =
++            write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let entry = test_allowlist_entry(
++            task,
++            "x86",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &receipt_sha,
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        fs::create_dir_all(dir.join("research/sealed/x86_bignum_sealed")).unwrap();
++        fs::write(
++            dir.join("research/sealed/x86_bignum_sealed/preregistration.json"),
++            "{\"target\": {\"task\": \"x86.sealed.THM\"}}",
++        )
++        .unwrap();
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(
++            error.contains("policy:preregistered-sealed-target:x86.sealed.THM"),
++            "{error}"
++        );
++        assert!(blind_attempt_guard(&dir, task).is_err());
++        let _ = fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn post_spend_allowlist_advances_spent_preregistered_target_to_next_requirement() {
++        let dir = temp_dir("post-spend-prereg-spent");
++        let task = "x86.sealed.THM";
++        let conclusion = "1".repeat(64);
++        let answer = "2".repeat(64);
++        let object = "3".repeat(64);
++        write_spent_manifest(&dir, &[task]);
++        let (receipt, receipt_sha) =
++            write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let entry = test_allowlist_entry(
++            task,
++            "x86",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &receipt_sha,
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry.clone()]));
++        fs::create_dir_all(dir.join("research/sealed/x86_bignum_sealed")).unwrap();
++        fs::write(
++            dir.join("research/sealed/x86_bignum_sealed/preregistration.json"),
++            "{\"target\": {\"task\": \"x86.sealed.THM\"}}",
++        )
++        .unwrap();
++        assert!(policy_guard(&dir, task).is_ok());
++        let blind_error = blind_attempt_guard(&dir, task).unwrap_err();
++        assert!(
++            blind_error.contains("policy:blind-attempt-ineligible:spent:x86.sealed.THM"),
++            "{blind_error}"
++        );
++
++        // Static reporting must advance past the policy guard and report the
++        // next missing admission requirements rather than a policy refusal.
++        let out = dir.join("static_report.json");
++        let code = run_static_report(&dir, &[task.to_string()], None, Some(out.as_path()));
++        assert_eq!(code, 1);
++        let doc = json::parse(&fs::read(&out).unwrap()).expect("static report json");
++        let results = doc
++            .get("results")
++            .and_then(Json::as_array)
++            .expect("results");
++        let problems: Vec<&str> = results[0]
++            .get("problems")
++            .and_then(Json::as_array)
++            .expect("problems")
++            .iter()
++            .filter_map(Json::as_str)
++            .collect();
++        assert!(
++            !problems.iter().any(|p| p.starts_with("policy:")),
++            "unexpected policy blocker: {problems:?}"
++        );
++        assert!(
++            problems
++                .iter()
++                .any(|p| p.contains("expected-statements-row-missing")
++                    || p.starts_with("existing-admission:")),
++            "expected next admission requirement blockers: {problems:?}"
++        );
++
++        // Without the allowlist entry the spent preregistered target is refused
++        // by default.
++        let _ = fs::remove_file(dir.join(POST_SPEND_ALLOWLIST_REL));
++        assert!(policy_guard(&dir, task).is_err());
++        let _ = fs::remove_dir_all(&dir);
++    }
++
++    #[test]
++    fn post_spend_allowlist_fails_closed_when_malformed_or_without_positive_evidence() {
++        let task = "arm.spent.THM";
++        let conclusion = "1".repeat(64);
++        let answer = "2".repeat(64);
++        let object = "3".repeat(64);
++
++        // Missing allowlist: spent target refused by default.
++        let dir = temp_dir("post-spend-missing");
++        write_spent_manifest(&dir, &[task]);
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(
++            error.contains("policy:reserved-or-sealed-target"),
++            "{error}"
++        );
++        let _ = fs::remove_dir_all(&dir);
++
++        // Malformed allowlist: every policy check fails closed.
++        let dir = temp_dir("post-spend-malformed");
++        write_spent_manifest(&dir, &[task]);
++        write_allowlist(&dir, "{not json");
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(error.contains("post-spend-allowlist-malformed"), "{error}");
++        assert!(policy_guard(&dir, "arm.public.THM").is_err());
++        let _ = fs::remove_dir_all(&dir);
++
++        // Entry with no positive CheckedVerdict line is refused.
++        let dir = temp_dir("post-spend-no-positive");
++        write_spent_manifest(&dir, &[task]);
++        let receipt_rel = "research/receipts/not-positive.md";
++        let receipt_path = dir.join(receipt_rel);
++        fs::create_dir_all(receipt_path.parent().unwrap()).unwrap();
++        let body = "no verdict here\n";
++        fs::write(&receipt_path, body).unwrap();
++        let entry = test_allowlist_entry(
++            task,
++            "arm",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            receipt_rel,
++            &sha256::hex(body.as_bytes()),
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(
++            error.contains("missing-positive-success-evidence"),
++            "{error}"
++        );
++        let _ = fs::remove_dir_all(&dir);
++
++        // Receipt digest mismatch fails closed.
++        let dir = temp_dir("post-spend-bad-receipt-sha");
++        write_spent_manifest(&dir, &[task]);
++        let (receipt, _) = write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let entry = test_allowlist_entry(
++            task,
++            "arm",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &"0".repeat(64),
++        );
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(error.contains("receipt-sha256-mismatch"), "{error}");
++        let _ = fs::remove_dir_all(&dir);
++
++        // Non-admission scope (eligibility true) is malformed and refused.
++        let dir = temp_dir("post-spend-eligible");
++        write_spent_manifest(&dir, &[task]);
++        let (receipt, receipt_sha) =
++            write_positive_receipt(&dir, task, "THM", &conclusion, &answer, &object);
++        let mut entry = test_allowlist_entry(
++            task,
++            "arm",
++            "THM",
++            &conclusion,
++            &answer,
++            &object,
++            &receipt,
++            &receipt_sha,
++        );
++        if let Some(map) = entry.as_obj_mut() {
++            map.insert("blind_evaluation_eligible".into(), Json::Bool(true));
++        }
++        write_allowlist(&dir, &test_allowlist_doc(vec![entry]));
++        let error = policy_guard(&dir, task).unwrap_err();
++        assert!(
++            error.contains("blind_evaluation_eligible-must-be-false"),
++            "{error}"
++        );
++        assert!(blind_attempt_guard(&dir, task).is_err());
++        let _ = fs::remove_dir_all(&dir);
++    }
++
+     #[test]
+     fn transaction_applies_all_or_rolls_back() {
+         let dir = temp_dir("tx");

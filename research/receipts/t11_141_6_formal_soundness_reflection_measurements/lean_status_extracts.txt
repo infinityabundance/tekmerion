@@ -1,0 +1,95 @@
+=== Lean line counts ===
+  2151 verification/tnps/Ale01b.lean
+   445 verification/tnps/Ale01.lean
+   991 verification/tnps/Ale02.lean
+  2032 verification/tnps/Ale04.lean
+   162 verification/tnps/Contracts.lean
+   588 verification/tnps/EvalRefinement.lean
+  3491 verification/tnps/G1.lean
+  3022 verification/tnps/G2.lean
+  2675 verification/tnps/G2More.lean
+   954 verification/tnps/ProdBridge.lean
+  2370 verification/tnps/ProdEnc.lean
+   157 verification/tnps/Replay.lean
+   239 verification/tnps/Sha256.lean
+  1219 verification/tnps/Tnps.lean
+ 20496 total
+=== Lean source sha256 ===
+07ba9ad894a69ccdf73a1ab9be346ead97744bbcc81ba7e470db3d1663d1f306  verification/tnps/Ale01b.lean
+7565ad5de6a922bb0ed8ede86ed5d1a25b57ae40c5243ef2c49e3126a63ca35f  verification/tnps/Ale01.lean
+f35c7d9f0bddff53d3e132a7f6995b4f910f2a4656700bfd00ccdd92502f1152  verification/tnps/Ale02.lean
+fafafdedb7265b41b0e5145e91c6a00d45a14c8d7e3b2e89c796465cea67a6ca  verification/tnps/Ale04.lean
+4efab86e6926ea8566970dcb90da718bbee285b093bb20a0b115c2f7199efc7e  verification/tnps/Contracts.lean
+b8981b095211e8c9dd997e926f16c36297e161d87b10c6c78a0c1a58f561c5f8  verification/tnps/EvalRefinement.lean
+b27155e8392ea14abafda824dd62eb3093d1121b1debff4a748ea62347da6600  verification/tnps/G1.lean
+7715e107afd9b5ed500988b05baa41a22a27aff846ac4e1433bd839b4f5aadb8  verification/tnps/G2.lean
+a244f5900ebbbf75191616cc0ef9665727ccd8a42c5fe6ad779bddc4de1bde05  verification/tnps/G2More.lean
+d0705617473a24407d66eeb2d05bc51730ef16c0bcc80d5c3090260bdc86e0e4  verification/tnps/ProdBridge.lean
+30aed5bfd54188f2626220350ced0299136d41ec2a0ee8dd6fb6740399597a5a  verification/tnps/ProdEnc.lean
+e78eb8dbbb907bbf346c842e2a0a7b2324392c8a7192b831b2cd7cf74af08ace  verification/tnps/Replay.lean
+fd7dffc0fe6929493baeb179fee142533ee5e9cb8ab6c3a3864c0ee0e3cf412c  verification/tnps/Sha256.lean
+6d3b07c85148b02527e295a915aa75b66d0acef808c41f719fe7b626250f5c59  verification/tnps/Tnps.lean
+402cff5e26f69ee7b690c275a99036f3ca2f8b1d133f3d6ba86f0a2fea9b717e  verification/tnps/README.md
+7bba15152181921ce26ddd4ba66eb51087ab5756d5fabf4ed460ffacf743657a  verification/tnps/compile.log
+=== Chain RC summary ===
+=== COMPILE G1 ===
+=== RC G1 0 ===
+=== COMPILE Tnps ===
+=== RC Tnps 0 ===
+=== COMPILE G2 ===
+=== RC G2 0 ===
+=== COMPILE Sha256 ===
+=== RC Sha256 0 ===
+=== COMPILE G2More ===
+=== RC G2More 0 ===
+=== COMPILE Ale01 ===
+=== RC Ale01 0 ===
+=== COMPILE Ale01b ===
+=== RC Ale01b 0 ===
+=== COMPILE Ale02 ===
+=== RC Ale02 0 ===
+=== COMPILE ProdEnc ===
+=== RC ProdEnc 0 ===
+=== COMPILE ProdBridge ===
+=== RC ProdBridge 0 ===
+=== COMPILE Ale04 ===
+=== RC Ale04 0 ===
+=== COMPILE Contracts ===
+=== RC Contracts 0 ===
+=== COMPILE Replay ===
+=== RC Replay 0 ===
+=== COMPILE EvalRefinement ===
+=== RC EvalRefinement 0 ===
+=== Hygiene grep ===
+verification/tnps/Ale01.lean:49:  Lean 4 core only: no Mathlib, no `lake`, no `sorry`, no `admit`, no `axiom`,
+verification/tnps/Ale01.lean:50:  no `unsafe`, no `native_decide`.
+verification/tnps/Ale02.lean:50:  Lean 4 core only: no Mathlib, no `lake`, no `sorry`, no `admit`, no `axiom`,
+verification/tnps/Ale02.lean:51:  no `unsafe`, no `native_decide`.
+verification/tnps/Ale04.lean:69:  Lean 4 core only: no Mathlib, no lake, no `sorry`, no `admit`, no `axiom`,
+verification/tnps/Ale04.lean:70:  no `unsafe`, no `native_decide`.
+verification/tnps/G1.lean:5:  imports nothing (no Mathlib, no `lake`, no network), contains no `sorry`, no
+verification/tnps/G1.lean:6:  `admit`, no `axiom` declaration, no `unsafe`, and no `native_decide`.
+verification/tnps/G2.lean:70:  Lean 4 core only: no `import`, no Mathlib, no `lake`, no `sorry`, no `admit`,
+verification/tnps/G2.lean:71:  no `axiom`, no `unsafe`, no `native_decide`.
+verification/tnps/G2.lean:2976:  versions.  No axiom, no `unsafe`, no `native_decide` is introduced. -/
+verification/tnps/G2More.lean:33:  PROVED HERE (all completely, no `sorry`):
+verification/tnps/G2More.lean:51:  Lean 4 core only: no Mathlib, no `lake`, no `sorry`, no `admit`, no `axiom`,
+verification/tnps/G2More.lean:52:  no `unsafe`, no `native_decide`.
+verification/tnps/ProdBridge.lean:33:  Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
+verification/tnps/ProdBridge.lean:34:  `native_decide`.  `enc`'s emitted bytes are unchanged (byte equality with the
+verification/tnps/ProdEnc.lean:75:  Lean 4 core only: no `sorry`, no `admit`, no `axiom`, no `unsafe`, no
+verification/tnps/ProdEnc.lean:76:  `native_decide`.
+verification/tnps/Tnps.lean:26:  Lean 4 core only: no mathlib, no lake, no `sorry`, no `axiom`, no
+verification/tnps/Tnps.lean:27:  `unsafe`, no `native_decide`.  The only axioms reported by `#print axioms`
+=== Axiom summary (unique) ===
+     69 depends on axioms: [propext]
+     86 depends on axioms: [propext, Classical.choice, Quot.sound]
+    139 depends on axioms: [propext, Quot.sound]
+      8 does not depend on any axioms
+=== README drift indicators ===
+8:verification/tnps/Tnps.lean     the development (949 lines)
+42:* **G2 (parser refinement, §1.7).** Not addressed at all.
+43:* **G3 (executable refinement).** Not addressed at all. **Nothing in this file
+71:No warnings. `wc -l Tnps.lean` → `949 Tnps.lean`.
+284:* `wc -l verification/tnps/Tnps.lean` → `949`.
+296:  the six `#print axioms` commands at lines 944–949. Nothing in the file is an

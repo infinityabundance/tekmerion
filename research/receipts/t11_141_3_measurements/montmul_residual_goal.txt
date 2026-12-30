@@ -1,0 +1,10 @@
+      &(bignum_of_wordlist [x_2; x_3]) *
+      &(bignum_of_wordlist [y_2; y_3])`]
+
+`val sum_s166 +
+ 2 EXP 64 * val sum_s169 +
+ 2 EXP 128 * val sum_s170 +
+ 2 EXP 192 * val sum_s173 =
+ (inverse_mod p_256 (2 EXP 256) * a * b) MOD p_256`
+===END===
+cap.sh: group=1627198 rc=0 sampled_group_peak_rss_kb=320812 max_process_vmhwm_kb=320812 elapsed_s=74.352

@@ -1,0 +1,84 @@
+=== plan summary ===
+{
+  "task": "T11.120.8",
+  "official_coverage": {
+    "headline": "287/898",
+    "official_accepted_rows": 287,
+    "total_rows": 898
+  },
+  "strict_headline": "254 self-contained accepted + 33 pending repair",
+  "strict_headline_honest": true,
+  "strict_admission": {
+    "needs_emitter_change_and_refreeze_rows": 33,
+    "pending_after_repair": 33,
+    "pending_repair_unbound": 33,
+    "repairable_via_existing_generation": 0,
+    "repaired_by_sanctioned_tooling": 0,
+    "self_contained_accepted": 254,
+    "status_report_unchanged": true,
+    "strict_admission_eligible_rows": 254,
+    "strict_admission_ineligible_rows": 33
+  },
+  "summary": {
+    "blocker_counts": {
+      "sanctioned-emitter-output-still-unbound": 33,
+      "sanctioned-repair-evidence-missing": 33,
+      "src-change-requires-identity-refreeze-new-emission": 33,
+      "template-ported-from-consulted-proof": 33
+    },
+    "disposition_counts": {
+      "needs_emitter_change_and_refreeze": 33
+    },
+    "distinct_unbound_identifiers": 12,
+    "needs_emitter_change_and_refreeze_rows": 33,
+    "pending_after_repair": 33,
+    "pending_repair_rows": 33,
+    "repair_change_class_counts": {
+      "define_or_derive_proof_local_helper": 16,
+      "inline_derived_from_bytes_core": 16,
+      "replace_proof_local_tactic": 1
+    },
+    "repair_status_counts": {
+      "pending_repair": 33
+    },
+    "repairable_via_existing_generation": 0,
+    "repaired_by_sanctioned_tooling": 0,
+    "strict_admission_eligible_rows_in_plan": 0,
+    "unbound_identifier_occurrences": 37
+  }
+}
+=== self-containment admission status summary ===
+{
+  "schema": "tekmerion.self-containment-admission-status.v1",
+  "official_accepted_rows": null,
+  "self_contained_accepted": null,
+  "pending_repair_unbound": null,
+  "strict_headline": null
+}
+=== answer self containment summary ===
+[
+  "allowlist_path",
+  "allowlist_sha256",
+  "coverage_path",
+  "coverage_sha256",
+  "rows",
+  "schema",
+  "summary"
+]
+{
+  "schema": "tekmerion.answer-self-containment.v1",
+  "accepted": null,
+  "self_contained": null,
+  "unbound_rows": null,
+  "distinct_unbound": null
+}
+=== clean provenance summary ===
+{
+  "schema": "tekmerion.clean-provenance-status.v1",
+  "official_accepted": null,
+  "strict_self_contained": null,
+  "included": null,
+  "post_lock_rows": null,
+  "excluded": null,
+  "headline": "1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)"
+}

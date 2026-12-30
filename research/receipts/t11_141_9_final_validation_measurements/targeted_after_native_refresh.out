@@ -1,0 +1,34 @@
+cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+cap.sh: preflight memory available_gb=11 requested_cap_kb=3145728 required_available_kb=9437184 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+memory allocation of 2621440 bytes failed
+stack backtrace:
+   0:     0x7f43896e0796 - <unknown>
+   1:     0x7f4389e0ed08 - <unknown>
+   2:     0x7f438b1ba7ac - <unknown>
+   3:     0x7f43896d2ca8 - <unknown>
+   4:     0x7f43896b4b16 - <unknown>
+   5:     0x7f43896a9169 - <unknown>
+   6:     0x7f43896d2d2a - <unknown>
+   7:     0x7f43896b67b3 - <unknown>
+   8:     0x7f4385f5cfa0 - <unknown>
+   9:     0x7f4385f960c9 - <unknown>
+  10:     0x7f438ba06c71 - <unknown>
+  11:     0x7f438b43012c - <unknown>
+  12:     0x7f438b422394 - <unknown>
+  13:     0x7f438a4b8188 - <unknown>
+  14:     0x7f438a4b7a2c - <unknown>
+  15:     0x7f438b2da443 - <unknown>
+  16:     0x7f438b2d9ef2 - <unknown>
+  17:     0x7f438af1e2a6 - <unknown>
+  18:     0x7f438af64d7a - <unknown>
+  19:     0x7f438af64b2d - <unknown>
+  20:     0x7f438af5af7a - <unknown>
+  21:     0x7f43848ac1b1 - <unknown>
+  22:     0x7f438494b51c - <unknown>
+  23:                0x0 - <unknown>
+error: could not compile `tekmerion` (lib)
+
+Caused by:
+  process didn't exit successfully: `/home/one/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc --crate-name tekmerion --edition=2021 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=1 -C embed-bitcode=no -C codegen-units=1 -C debug-assertions=on --cfg 'feature="default"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("default", "fault-injection"))' -C metadata=e058016b137def3a -C extra-filename=-55df5f7059e49a1f --out-dir /mnt/1tb_kingston/Tekmerion/target/debug/deps -C incremental=/mnt/1tb_kingston/Tekmerion/target/debug/incremental -C strip=debuginfo -L dependency=/mnt/1tb_kingston/Tekmerion/target/debug/deps --extern libc=/mnt/1tb_kingston/Tekmerion/target/debug/deps/liblibc-b38c510fabff2af7.rmeta --extern sha2=/mnt/1tb_kingston/Tekmerion/target/debug/deps/libsha2-1412317472c4aa91.rmeta` (signal: 6, SIGABRT: process abort signal)
+cap.sh: group=2357073 rc=101 sampled_group_peak_rss_kb=1574660 max_process_vmhwm_kb=1532172 elapsed_s=10.213

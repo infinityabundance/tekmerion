@@ -1,0 +1,2 @@
+usage: admit_candidates [--root DIR] [--task TASK | --tasks TASK...] [--workdir DIR] [--cap 16G] [--timeout SECS] [--apply] [--static-only] [--answer-sha256 HEX] [--out FILE]
+  --static-only: bounded read-only prerequisite report (policy guard + static evidence rows; no derivation, emission, self-containment, proof-consultation, kernel capture, official evaluator, or repository write)

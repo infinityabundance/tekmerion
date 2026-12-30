@@ -1,0 +1,27 @@
+cap.sh: preflight memory available_gb=73 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+admit_candidates: static-check arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+  blocked existing-admission:audit-identity-row-missing-or-answer-mismatch
+  blocked existing-admission:dependency-closed-replay-row-missing
+  blocked existing-admission:current-emission-row-missing
+  blocked existing-admission:construction-record-missing
+  blocked existing-admission:evidence-dimensions-row-missing
+  blocked existing-admission:evidence-keys-row-missing
+  blocked existing-admission:bound-observation-missing
+  blocked existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)
+  blocked existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)
+  blocked expected-statements-row-missing (fresh sealed derivation required; not run in static mode)
+  blocked artifact-binding-row-missing (fresh object binding required; not staged in static mode)
+admit_candidates: static-check x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT
+  blocked existing-admission:audit-identity-row-missing-or-answer-mismatch
+  blocked existing-admission:dependency-closed-replay-row-missing
+  blocked existing-admission:current-emission-row-missing
+  blocked existing-admission:construction-record-missing
+  blocked existing-admission:evidence-dimensions-row-missing
+  blocked existing-admission:evidence-keys-row-missing
+  blocked existing-admission:bound-observation-missing
+  blocked existing-admission:text-provenance-measurement-missing (token-LCS measurement against the upstream proof cannot be produced while the proof tree is locked)
+  blocked existing-admission:official-evaluator-ok-verdict-missing (the historical evaluator is Python-only and was not run; the fresh sealed CheckedVerdict is recorded as the substitute validity evidence)
+  blocked expected-statements-row-missing (fresh sealed derivation required; not run in static mode)
+  blocked artifact-binding-row-missing (fresh object binding required; not staged in static mode)
+admit_candidates: static-only prerequisite report: blocked 2 of 2 candidates (no kernel capture, no write)
+cap.sh: group=1138660 rc=1 sampled_group_peak_rss_kb=7656 max_process_vmhwm_kb=7416 elapsed_s=0.119

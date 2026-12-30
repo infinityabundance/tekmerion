@@ -1,0 +1,34 @@
+=== key definitions ===
+src/tools/arith_derive/relationship_discovery.rs:1264:pub fn discover_relationships_with_verifier(
+src/tools/arith_derive/relationship_discovery.rs:1568:pub fn generate_candidates_from_semantics(
+src/tools/arith_derive/relationship_discovery.rs:1697:pub fn discover_relationships_from_semantics(
+src/tools/arith_derive/relationship_discovery.rs:1730:pub fn discover_relationships_from_semantics_with_budgets(
+src/tools/arith_derive/conjecture_refinement.rs:1299:pub fn refine_failed_candidate(
+src/tools/arith_derive/conjecture_refinement.rs:1324:    pub fn refine_failed_candidate(
+src/tools/arith_derive/conjecture_refinement.rs:1373:pub fn refine_refused_decision(
+=== signed_product/normal_forms public entry points ===
+src/tools/arith_derive/normal_forms.rs:2212:pub fn certify_normal_form(
+src/tools/arith_derive/normal_forms.rs:2258:    pub fn certify_normal_form(
+src/tools/arith_derive/signed_product.rs:1482:pub fn certify_signed_product(
+src/tools/arith_derive/signed_product.rs:1848:    pub fn certify_signed_product(
+src/tools/arith_derive/signed_product.rs:1867:    pub fn recover_signed_product_forms(
+src/tools/arith_derive/signed_product.rs:1918:pub fn verify_signed_product_candidate(
+=== xcii289 ablation result lines ===
+11:- **Result:** **negative.** On the same engine, both arms close the theorem
+16:  consumes **84 more** theorem-body primitive inferences (7,318,388 vs
+17:  7,318,304).
+29:         return Err("negative control: the P3 ledger is reported unavailable".to_string());
+266:| `STAMP_INF_BODY` | 7,318,388 | 7,318,304 | **+84** |
+271:`84 / 7,318,304 = 1.15 × 10⁻⁵` (+0.0011 %). The discovered-ledger arm is
+276:This is a **negative result** for the claim that DSFB's discovered P3 ledger is
+305:  route, and its outcome is negative.
+=== shape certifier line refs ===
+4179:fn signed_product_witnesses(
+4214:fn certify_signed_product_forms(
+4309:    let mut semantics = MachineSemantics::new(facts);
+4310:    for witness in signed_product_witnesses(prefix, &product) {
+4315:        .recover_signed_product_forms(&product, Some(&karatsuba), &budget)
+4459:    let (_product, summary) = certify_signed_product_forms(prefix, 64, 64, &a0, &a1, &b0, &b1)?;
+4578:/// [`certify_signed_product_forms`].
+4639:    let (_, summary) = certify_signed_product_forms("vector", 64, base_bits, "", "", "", "")?;
+4819:        let (_outer, outer_summary) = certify_signed_product_forms(

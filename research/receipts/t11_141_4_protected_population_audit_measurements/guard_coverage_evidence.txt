@@ -1,0 +1,7 @@
+GUARD REFUSAL VS EXPOSURE EVIDENCE (committed records)
+guard.rs DEFAULT_HELD_OUT=25519,secp256k1,p256k1,sm2
+xcii578 guard_refused=82 (36 arm, 46 x86); xcii578 total refused=190 (82 guard + 108 structural)
+xcii578 structural refused among 162-policy rows=44; emitted among 162-policy rows=2
+pool162 guard_refused_membership=0 (no committed line refuses any of the 162 IDs in a guarded develop/sealed/spent path)
+T11.139 transfer_attempts refused: 2 active reserve IDs (x86.bignum_cmul_p384,p521), 5 held-out-marker IDs; generic x86.bignum_cmul refused structurally
+proof-access lock XCII.684: real proof tree mode 0000; proof-consultations.jsonl 0 lines

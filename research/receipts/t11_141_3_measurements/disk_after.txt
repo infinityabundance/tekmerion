@@ -1,0 +1,1 @@
+/dev/nvme1n1p1  1.3T  1.2T  103G  92% /mnt/1tb_kingston

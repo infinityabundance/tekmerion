@@ -1,0 +1,65 @@
+{
+  "schema": "tekmerion.post-spend-admission-allowlist/v1",
+  "task": "T11.141.5",
+  "owner_directive": {
+    "source": "T11.141.5 mentorship instruction (2026-12-29)",
+    "decision": "research/decisions/0058-post-spend-admission-transition.md",
+    "scope": "official-corpus-admission-only",
+    "text": "A spent target with a successful completed protected or development outcome may be considered for official corpus admission only, subject to all existing official-evaluator, fresh-kernel, self-containment, provenance, construction/evidence and policy requirements, while permanently remaining ineligible for any blind/protected evaluation or reserve spend."
+  },
+  "description": "Owner-authorised post-spend admission transition record (decision 0058). Entries preserve original historical experimental outcome, frozen identity and spent status. An entry permits a spent target to pass only the spent-manifest guard in admit_candidates::policy_guard so it may proceed to the next admission requirement; it never overrides the active-reserve guard or the preregistered-sealed guard and never grants blind/protected evaluation or reserve-spend eligibility. Each entry must cite a committed receipt whose CheckedVerdict line matches the recorded task, theorem and conclusion/answer/object digests with hyp=0, frees=0 and mask=[1,2,3].",
+  "entries": [
+    {
+      "task": "arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "arch": "arm",
+      "original_spend_status": "spent",
+      "historical_outcome_preserved": true,
+      "scope": "official-corpus-admission-only",
+      "blind_evaluation_eligible": false,
+      "protected_evaluation_eligible": false,
+      "reserve_spend_eligible": false,
+      "success_evidence": {
+        "outcome_class": "CheckedVerdict",
+        "theorem": "BIGNUM_TOMONT_P384_CORRECT",
+        "conclusion_sha256": "41ad628aacb572737e5c5b12503e492e024dcfe974e628f796a54dac2edd497c",
+        "answer_sha256": "b6e8e8e0e10f898df8f7cc39b380a057be16dc569491162c78c08b967d5093a9",
+        "object_sha256": "ae95ec058012102e63065662670f66789f0e0840b8bad0a2edef8473242623da",
+        "hyp": 0,
+        "frees": 0,
+        "axiom_mask": [
+          1,
+          2,
+          3
+        ],
+        "receipt": "research/receipts/t11_139_seven_construction_verification.md",
+        "receipt_sha256": "03b2b1487a5d8171442824b45c440ec1d84d2296097636328584054f55599d5a"
+      }
+    },
+    {
+      "task": "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+      "arch": "x86",
+      "original_spend_status": "spent",
+      "historical_outcome_preserved": true,
+      "scope": "official-corpus-admission-only",
+      "blind_evaluation_eligible": false,
+      "protected_evaluation_eligible": false,
+      "reserve_spend_eligible": false,
+      "success_evidence": {
+        "outcome_class": "CheckedVerdict",
+        "theorem": "BIGNUM_TOMONT_P384_CORRECT",
+        "conclusion_sha256": "45a966b1731ceff8b0b67c0fe29b5032106daf4a704684b3b8fd84b3d29cc7ef",
+        "answer_sha256": "310629a33a740f7bde51bb938430712f5a917746d8a285f5576ec6f64d86fe03",
+        "object_sha256": "4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838",
+        "hyp": 0,
+        "frees": 0,
+        "axiom_mask": [
+          1,
+          2,
+          3
+        ],
+        "receipt": "research/receipts/t11_139_final_spend.md",
+        "receipt_sha256": "c1f0390bd16dd41aabbb59873096eef7cf164b0e1ab062e5d33188bf1fea2b2a"
+      }
+    }
+  ]
+}

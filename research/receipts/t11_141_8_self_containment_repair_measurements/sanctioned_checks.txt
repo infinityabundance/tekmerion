@@ -1,0 +1,12 @@
+$ target/debug/self_containment_status --root . --check
+self_containment_status: OK official_accepted=287 self_contained_accepted=254 pending_repair_unbound=33 strict_headline='254 self-contained accepted + 33 pending repair'
+rc=0
+$ target/debug/answer_self_containment --root . --check
+answer_self_containment: OK accepted=287 self_contained=254 unbound_rows=33 distinct_unbound=12
+rc=0
+$ target/debug/pending_repair_ledger --root . --check
+pending_repair_ledger: DRIFT: research/axis-a/self-containment-pending-repair.json, research/axis-a/self-containment-pending-repair.md
+rc=1
+$ target/debug/self_containment_repair --root . --check
+self_containment_repair: DRIFT: research/axis-a/self-containment-pending-repair-plan.json
+rc=1

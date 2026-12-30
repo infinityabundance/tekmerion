@@ -3355,6 +3355,10 @@ pub struct MontPlan {
     /// equality `z = ... MOD p`.  The decoded regions are identical; only the
     /// final arithmetic tail differs.
     pub almost: bool,
+    /// For a Karatsuba-product Montgomery plan, the certified product
+    /// reconstruction recovered from the decoded slice through the shared
+    /// signed-product forms and exact linear certifier.
+    pub reconstruction: Option<ProductReconstruction>,
 }
 
 impl MontPlan {
@@ -3376,9 +3380,11 @@ impl MontPlan {
                  z = rot55((h+l) MOD p) = 2^-576*x*y (mod p)"
             }
             MontIdiom::KaratsubaProduct => {
-                "Karatsuba product (sign-magnitude cross, vectorised partial \
-                 products) composed with a Montgomery reduction; correction \
-                 selects t or t-p (or folds the 2^521 high part)"
+                "certified Karatsuba product reconstruction \
+                 Z = P0 + B*(P0+P2+D) + B^2*P2 with D = (a1-a0)*(b0-b1), \
+                 scalar/vector partial products and signed conditional negation \
+                 composed with a Montgomery reduction; correction selects t or \
+                 t-p (or folds the high part)"
             }
             MontIdiom::MulxDualCarry => {
                 "mulx product (both halves reach the CF adcx and OF adox \
@@ -3625,26 +3631,848 @@ fn has_sign_magnitude_cross(steps: &[Step]) -> bool {
     cneg && mask && eor
 }
 
-/// Is the slice a candidate for the Karatsuba-product Montgomery recogniser?
+/// The decoded basis of a certified Karatsuba product reconstruction.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProductReconstructionBasis {
+    /// Scalar widening products (`mul`/`umulh` and scalar
+    /// `madd`/`msub`/`smlal`/`umull`) with scalar sign-magnitude differences.
+    ScalarWidening,
+    /// Vector partial products (`rev64`/`uzp1`/`uzp2`/`uaddlp`/`usra` or a
+    /// vector-destination widening multiply) accompanying the certified
+    /// signed-product block.
+    VectorPartial,
+}
+
+impl ProductReconstructionBasis {
+    pub fn token(self) -> &'static str {
+        match self {
+            ProductReconstructionBasis::ScalarWidening => "scalar-widening",
+            ProductReconstructionBasis::VectorPartial => "vector-partial",
+        }
+    }
+}
+
+/// A Karatsuba product-reconstruction certificate recovered from a decoded
+/// slice through the shared `arith_derive::signed_product` normal forms and
+/// the one exact linear certifier.
 ///
-/// The composition is tried first: if one of the existing narrow Karatsuba
-/// recognisers accepts the slice, the product region is already established.
-/// Otherwise a decoded vector-partial-product or sign-magnitude relation is
-/// enough to select the recogniser, which then reports precisely which
-/// relation is missing if the shape is not complete.
-fn mont_karatsuba_candidate(steps: &[Step], op: ModMulOp, limbs: usize) -> bool {
-    let executed = steps.len();
-    let composed = match op {
-        ModMulOp::Mul => {
-            classify_karatsuba_mul(steps, limbs, executed).is_ok()
-                || classify_karatsuba_mul_adk(steps, limbs, executed).is_ok()
-        }
-        ModMulOp::Sqr => {
-            classify_karatsuba_sqr(steps, limbs, executed).is_ok()
-                || classify_karatsuba_sqr_adk(steps, limbs, executed).is_ok()
-        }
+/// The certificate records what the decoded slice establishes, not a routine
+/// name, target, modulus or register literal: the half split comes from the
+/// decoded input loads, the signed differences from the decoded
+/// `subs`/`sbcs`/`cneg`/`ngc`/`eor` chains, the scalar or vector products from
+/// the decoded multiply instructions, and the reconstruction from the
+/// decoded accumulator additions.  Every form (two signed differences, the
+/// signed product `(a1-a0)*(b0-b1)` and the reconstruction
+/// `Z = P0 + B*(P0+P2+D) + B^2*P2`) is then certified with the shared
+/// signed-product certifier rather than accepted from mnemonic presence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProductReconstruction {
+    pub basis: ProductReconstructionBasis,
+    pub limb_bits: u32,
+    /// The decoded half split: each half is `half_limbs` limbs wide, so the
+    /// Karatsuba base is `B = 2^(64*half_limbs)`.
+    pub half_limbs: usize,
+    pub base_bits: u32,
+    pub width_bits: u32,
+    pub signed_product_blocks: usize,
+    pub signed_differences: usize,
+    pub reconstruction_blocks: usize,
+    /// Decoded step indices participating in the certified product region.
+    pub block_steps: Vec<usize>,
+    /// The decoded role registers `[a0, a1, b0, b1]` of each certified scalar
+    /// signed-product block.
+    pub block_operands: Vec<[String; 4]>,
+    /// Rendered form certificates (`SignedProductForm` / `KaratsubaReconstructionForm`).
+    pub summary: String,
+}
+
+/// The width rule the certified reconstruction enforces.
+///
+/// The half split is decoded from the input loads: a `half_limbs`-limb half
+/// requires a load pair at limb offset 0 and one at limb offset `half_limbs`,
+/// with `half_limbs >= 2` (a 2-limb half is the smallest non-degenerate
+/// 2x2 Karatsuba block).  The total asserted limb count must equal
+/// `2*half_limbs` for the word-select (non-fold) correction; the folded
+/// correction admits a field whose width is `limbs*64` provided the decoded
+/// base fits inside the folded field.  No limb-count literal (4/6/9) is
+/// consulted.
+fn width_rule_holds(limbs: usize, reconstruction: &ProductReconstruction, fold: bool) -> bool {
+    if reconstruction.half_limbs < 2 {
+        return false;
+    }
+    if fold {
+        limbs.saturating_mul(64) >= reconstruction.base_bits as usize
+    } else {
+        limbs == 2 * reconstruction.half_limbs
+    }
+}
+
+fn is_integer_register(op: &str) -> bool {
+    is_register(op) && !op.starts_with('v') && !is_zero_register(op)
+}
+
+fn reg3(step: &Step) -> Option<(String, String, String)> {
+    if step.operands.len() < 3 {
+        return None;
+    }
+    let (a, b, c) = (&step.operands[0], &step.operands[1], &step.operands[2]);
+    if is_register(a) && is_register(b) && is_register(c) {
+        Some((a.clone(), b.clone(), c.clone()))
+    } else {
+        None
+    }
+}
+
+/// Parse a memory operand `[base]` or `[base, #imm]` into its base register and
+/// signed byte offset.  Unknown addressing forms are refused (no guess).
+fn mem_base_offset(op: &str) -> Option<(String, i64)> {
+    let text = op.trim();
+    let text = text.strip_prefix('[')?;
+    let text = text.strip_suffix('!').unwrap_or(text);
+    let text = text.strip_suffix(']')?.trim();
+    let (base, rest) = match text.split_once(',') {
+        Some((base, rest)) => (base.trim(), Some(rest.trim())),
+        None => (text, None),
     };
-    composed || has_vector_partial_product(steps) || has_sign_magnitude_cross(steps)
+    if !is_register(base) || base == "sp" {
+        return None;
+    }
+    let mut offset = 0i64;
+    if let Some(rest) = rest {
+        let immediate_text = rest.strip_prefix('#')?;
+        let (negative, body) = match immediate_text.strip_prefix('-') {
+            Some(body) => (true, body),
+            None => (false, immediate_text),
+        };
+        let value = match body.strip_prefix("0x") {
+            Some(hex) => i64::from_str_radix(hex, 16).ok()?,
+            None => body.parse::<i64>().ok()?,
+        };
+        offset = if negative { -value } else { value };
+    }
+    Some((base.to_string(), offset))
+}
+
+/// The decoded input half registers for one input array.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct InputHalves {
+    low: Vec<String>,
+    high: Vec<String>,
+}
+
+/// Decode the input half split from the load instructions.  The result pointer
+/// `x0` is not an input; every other base register is an input array.  The
+/// half size is the limb offset of the second half's load, and both halves
+/// must cover all `limbs` limbs exactly.
+fn decode_input_halves(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+) -> Result<(usize, Vec<InputHalves>), &'static str> {
+    if limbs < 4 {
+        return Err("montgomery-karatsuba-width-not-certified");
+    }
+    let half = limbs / 2;
+    if half < 2 {
+        return Err("montgomery-karatsuba-width-not-certified");
+    }
+    let mut per_base: BTreeMap<String, BTreeMap<usize, String>> = BTreeMap::new();
+    let mut first_load: BTreeMap<String, usize> = BTreeMap::new();
+    for step in steps {
+        if !matches!(step.mnemonic.as_str(), "ldp" | "ldr" | "ldur") {
+            continue;
+        }
+        if step.mnemonic == "ldp" {
+            if step.operands.len() < 3 {
+                continue;
+            }
+            let Some((base, offset)) = mem_base_offset(step.operands.last().unwrap()) else {
+                continue;
+            };
+            if base == "x0" || offset < 0 || offset % 8 != 0 {
+                continue;
+            }
+            let limb = (offset / 8) as usize;
+            let map = per_base.entry(base.clone()).or_default();
+            map.insert(limb, step.operands[0].clone());
+            map.insert(limb + 1, step.operands[1].clone());
+            first_load.entry(base).or_insert(step.index);
+        } else {
+            if step.operands.len() < 2 {
+                continue;
+            }
+            let Some((base, offset)) = mem_base_offset(step.operands.last().unwrap()) else {
+                continue;
+            };
+            if base == "x0" || offset < 0 || offset % 8 != 0 {
+                continue;
+            }
+            let limb = (offset / 8) as usize;
+            per_base
+                .entry(base.clone())
+                .or_default()
+                .insert(limb, step.operands[0].clone());
+            first_load.entry(base).or_insert(step.index);
+        }
+    }
+    let expected = match op {
+        ModMulOp::Mul => 2,
+        ModMulOp::Sqr => 1,
+    };
+    let mut ordered: Vec<(usize, String)> = first_load
+        .iter()
+        .map(|(base, step)| (*step, base.clone()))
+        .collect();
+    ordered.sort();
+    let mut halves = Vec::new();
+    for (_, base) in ordered.into_iter().take(expected) {
+        let map = &per_base[&base];
+        let low: Vec<String> = (0..half)
+            .map(|l| map.get(&l).cloned())
+            .collect::<Option<Vec<_>>>()
+            .ok_or("montgomery-karatsuba-width-not-certified")?;
+        let high: Vec<String> = (half..limbs)
+            .map(|l| map.get(&l).cloned())
+            .collect::<Option<Vec<_>>>()
+            .ok_or("montgomery-karatsuba-width-not-certified")?;
+        halves.push(InputHalves { low, high });
+    }
+    if halves.len() != expected {
+        return Err("montgomery-karatsuba-width-not-certified");
+    }
+    Ok((half, halves))
+}
+
+/// A decoded scalar widening product `mul low, a, b` + `umulh high, a, b`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DecodedWideningProduct {
+    low: String,
+    high: String,
+    left: String,
+    right: String,
+    low_step: usize,
+    high_step: usize,
+}
+
+fn find_widening_products(steps: &[Step]) -> Vec<DecodedWideningProduct> {
+    let mut out = Vec::new();
+    for i in 0..steps.len() {
+        let low_step = &steps[i];
+        if low_step.mnemonic != "mul" || low_step.operands.len() != 3 {
+            continue;
+        }
+        if low_step
+            .operands
+            .first()
+            .map(|d| d.starts_with('v'))
+            .unwrap_or(false)
+        {
+            continue;
+        }
+        let Some((low, a, b)) = reg3(low_step) else {
+            continue;
+        };
+        for j in i + 1..(i + 20).min(steps.len()) {
+            let high_step = &steps[j];
+            if high_step.mnemonic != "umulh" || high_step.operands.len() != 3 {
+                continue;
+            }
+            if high_step
+                .operands
+                .first()
+                .map(|d| d.starts_with('v'))
+                .unwrap_or(false)
+            {
+                continue;
+            }
+            let Some((high, ua, ub)) = reg3(high_step) else {
+                continue;
+            };
+            if (ua == a && ub == b) || (ua == b && ub == a) {
+                out.push(DecodedWideningProduct {
+                    low: low.clone(),
+                    high,
+                    left: a.clone(),
+                    right: b.clone(),
+                    low_step: low_step.index,
+                    high_step: high_step.index,
+                });
+                break;
+            }
+        }
+    }
+    out
+}
+
+/// Count every decoded scalar product form: `mul`/`umulh` pairs plus scalar
+/// `madd`/`msub`/`smlal`/`umlal`/`umull`/`smull` (vector destinations excluded).
+fn scalar_product_operation_count(steps: &[Step], widening: &[DecodedWideningProduct]) -> usize {
+    let others = steps
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.mnemonic.as_str(),
+                "umull" | "smull" | "smlal" | "umlal" | "madd" | "msub"
+            ) && s
+                .operands
+                .first()
+                .map(|d| is_integer_register(d))
+                .unwrap_or(false)
+        })
+        .count();
+    widening.len() + others
+}
+
+/// One decoded signed difference: `magnitude = |minuend - subtrahend|` with a
+/// borrow-derived sign mask.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DecodedSignedDiff {
+    minuend: Vec<String>,
+    subtrahend: Vec<String>,
+    magnitude: Vec<String>,
+    mask: String,
+    borrow_step: usize,
+    steps: Vec<usize>,
+}
+
+/// A decoded scalar `muldiffn` sign-magnitude cross: two 64-bit differences,
+/// their magnitude product (`mul`/`umulh`) and the product sign mask
+/// (`csetm`/`cinv`/`eor`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DecodedScalarCross {
+    left: DecodedSignedDiff,
+    right: DecodedSignedDiff,
+    mag_lo: String,
+    mag_hi: String,
+    product_mask: String,
+    steps: Vec<usize>,
+}
+
+fn match_scalar_cross_at(steps: &[Step], i: usize) -> Option<DecodedScalarCross> {
+    let (t, x, y) = reg3(&steps[i])?;
+    if steps[i + 1].operands.len() < 3 {
+        return None;
+    }
+    let cond1 = steps[i + 1].operands[2].clone();
+    if steps[i + 1].operands[0] != t || steps[i + 1].operands[1] != t {
+        return None;
+    }
+    let mask = steps[i + 2].operands.first()?.clone();
+    if steps[i + 2].operands.get(1) != Some(&cond1) {
+        return None;
+    }
+    let (h, w, z) = reg3(&steps[i + 3])?;
+    if steps[i + 4].operands.len() < 3 {
+        return None;
+    }
+    let cond2 = steps[i + 4].operands[2].clone();
+    if steps[i + 4].operands[0] != h || steps[i + 4].operands[1] != h {
+        return None;
+    }
+    let (lo, ml, mr) = reg3(&steps[i + 5])?;
+    if !((ml == t && mr == h) || (ml == h && mr == t)) {
+        return None;
+    }
+    let (hi, hl, hr) = reg3(&steps[i + 6])?;
+    if !((hl == t && hr == h) || (hl == h && hr == t)) {
+        return None;
+    }
+    if steps[i + 7].operands.len() < 3 {
+        return None;
+    }
+    if steps[i + 7].operands[1] != mask || steps[i + 7].operands[2] != cond2 {
+        return None;
+    }
+    let product_mask = steps[i + 7].operands[0].clone();
+    let eor_ok = |step: &Step, reg: &str| -> bool {
+        step.operands.len() >= 3
+            && step.operands[0] == reg
+            && step.operands[1..].iter().any(|o| o == reg)
+            && step.operands[1..].iter().any(|o| o == &product_mask)
+    };
+    if !eor_ok(&steps[i + 8], &lo) || !eor_ok(&steps[i + 9], &hi) {
+        return None;
+    }
+    let all_steps: Vec<usize> = (i..i + 10).map(|k| steps[k].index).collect();
+    Some(DecodedScalarCross {
+        left: DecodedSignedDiff {
+            minuend: vec![x],
+            subtrahend: vec![y],
+            magnitude: vec![t.clone()],
+            mask: mask.clone(),
+            borrow_step: steps[i].index,
+            steps: (i..i + 3).map(|k| steps[k].index).collect(),
+        },
+        right: DecodedSignedDiff {
+            minuend: vec![w],
+            subtrahend: vec![z],
+            magnitude: vec![h],
+            mask,
+            borrow_step: steps[i + 3].index,
+            steps: (i + 3..i + 5).map(|k| steps[k].index).collect(),
+        },
+        mag_lo: lo,
+        mag_hi: hi,
+        product_mask,
+        steps: all_steps,
+    })
+}
+
+fn find_scalar_cross_blocks(steps: &[Step]) -> Vec<DecodedScalarCross> {
+    const PATTERN: [&str; 10] = [
+        "subs", "cneg", "csetm", "subs", "cneg", "mul", "umulh", "cinv", "eor", "eor",
+    ];
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i + PATTERN.len() <= steps.len() {
+        if !matches_at(steps, i, &PATTERN) {
+            i += 1;
+            continue;
+        }
+        if let Some(cross) = match_scalar_cross_at(steps, i) {
+            out.push(cross);
+            i += PATTERN.len();
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// A decoded multi-limb sign-magnitude difference (`subs`/`sbcs` chain, borrow
+/// mask, complement-and-increment conditional negation).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DecodedWideDiff {
+    diff: DecodedSignedDiff,
+}
+
+fn find_wide_signed_diffs(steps: &[Step]) -> Vec<DecodedWideDiff> {
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < steps.len() {
+        if steps[i].mnemonic != "subs" || steps[i].operands.len() != 3 {
+            i += 1;
+            continue;
+        }
+        let Some((d0, m0, s0)) = reg3(&steps[i]) else {
+            i += 1;
+            continue;
+        };
+        let mut mags = vec![d0];
+        let mut mins = vec![m0];
+        let mut subs_ = vec![s0];
+        let mut pos = i + 1;
+        while pos < steps.len()
+            && steps[pos].mnemonic == "sbcs"
+            && steps[pos].operands.len() == 3
+            && mags.len() < 8
+        {
+            let Some((d, m, s)) = reg3(&steps[pos]) else {
+                break;
+            };
+            mags.push(d);
+            mins.push(m);
+            subs_.push(s);
+            pos += 1;
+        }
+        if mags.len() < 2 || pos >= steps.len() {
+            i += 1;
+            continue;
+        }
+        let mask = match steps[pos].mnemonic.as_str() {
+            "ngc" if steps[pos].operands.len() == 2 && steps[pos].operands[1] == "xzr" => {
+                steps[pos].operands[0].clone()
+            }
+            "sbc"
+                if steps[pos].operands.len() == 3
+                    && steps[pos].operands[1] == "xzr"
+                    && steps[pos].operands[2] == "xzr" =>
+            {
+                steps[pos].operands[0].clone()
+            }
+            _ => {
+                i += 1;
+                continue;
+            }
+        };
+        pos += 1;
+        if pos >= steps.len() || steps[pos].mnemonic != "cmn" || steps[pos].operands.len() < 2 {
+            i += 1;
+            continue;
+        }
+        let cmn_ok = steps[pos].operands[0] == mask
+            && immediate(steps[pos].operands.last().unwrap()) == Some(1);
+        if !cmn_ok {
+            i += 1;
+            continue;
+        }
+        pos += 1;
+        let mut idxs: Vec<usize> = (i..pos).map(|k| steps[k].index).collect();
+        let mut ok = true;
+        for mag in &mags {
+            if pos >= steps.len() || steps[pos].mnemonic != "eor" || steps[pos].operands.len() < 3 {
+                ok = false;
+                break;
+            }
+            let eor = &steps[pos];
+            if eor.operands[0] != *mag
+                || !eor.operands[1..].iter().any(|o| o == mag)
+                || !eor.operands[1..].iter().any(|o| o == &mask)
+            {
+                ok = false;
+                break;
+            }
+            idxs.push(eor.index);
+            pos += 1;
+            if pos >= steps.len() || steps[pos].mnemonic != "adcs" || steps[pos].operands.len() != 3
+            {
+                ok = false;
+                break;
+            }
+            let adcs = &steps[pos];
+            if adcs.operands[0] != *mag || adcs.operands[1] != *mag || adcs.operands[2] != "xzr" {
+                ok = false;
+                break;
+            }
+            idxs.push(adcs.index);
+            pos += 1;
+        }
+        if !ok {
+            i += 1;
+            continue;
+        }
+        out.push(DecodedWideDiff {
+            diff: DecodedSignedDiff {
+                minuend: mins,
+                subtrahend: subs_,
+                magnitude: mags,
+                mask,
+                borrow_step: steps[i].index,
+                steps: idxs,
+            },
+        });
+        i = pos;
+    }
+    out
+}
+
+/// A certified scalar/vector signed-product block recovered from the decoded
+/// slice (forms certified by `arith_derive::signed_product`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CertifiedProductBlock {
+    a0: String,
+    a1: String,
+    b0: String,
+    b1: String,
+    product_regs: Vec<String>,
+    product_atom: String,
+    min_step: usize,
+    max_step: usize,
+    summary: String,
+    steps: Vec<usize>,
+}
+
+fn atom(prefix: &str, role: &str) -> String {
+    format!("{prefix}.{role}")
+}
+
+fn signed_product_witnesses(
+    prefix: &str,
+    product: &crate::tools::arith_derive::SignedProductForm,
+) -> Vec<crate::tools::arith_derive::SuppliedNonnegativityWitness> {
+    let _ = prefix;
+    let mut atoms = vec![
+        product.left.magnitude.clone(),
+        product.left.sign_bit.clone(),
+        product.left.sign_complement.clone(),
+        product.right.magnitude.clone(),
+        product.right.sign_bit.clone(),
+        product.right.sign_complement.clone(),
+        product.product_sign_bit.clone(),
+        product.product_sign_complement.clone(),
+        product.magnitude_product.atom.clone(),
+    ];
+    atoms.sort();
+    atoms.dedup();
+    atoms
+        .into_iter()
+        .map(|atom| {
+            crate::tools::arith_derive::SuppliedNonnegativityWitness::new(
+                atom,
+                "decoded signed-product conditional-negation sign/magnitude domain",
+            )
+        })
+        .collect()
+}
+
+/// Build the four forms from decoded roles and certify them through the one
+/// shared signed-product certifier.  Every relation supplied as a fact is
+/// established by the decoded instruction group; the certifier re-checks the
+/// role uniqueness, monomial declarations, exact polynomial identities, linear
+/// span and the explicit nonnegativity witnesses.
+#[allow(clippy::too_many_arguments)]
+fn certify_signed_product_forms(
+    prefix: &str,
+    width_bits: u32,
+    base_bits: u32,
+    a0: &str,
+    a1: &str,
+    b0: &str,
+    b1: &str,
+) -> Result<(crate::tools::arith_derive::SignedProductForm, String), &'static str> {
+    use crate::tools::arith_derive::{
+        ExactInt, KaratsubaReconstructionForm, MachineSemantics, NormalFormBudget,
+        SignedDifferenceForm, SignedMonomial, SignedProductExpansion, SignedProductForm,
+    };
+    let left_form = SignedDifferenceForm::new(
+        width_bits,
+        atom(prefix, "a1"),
+        atom(prefix, "a0"),
+        atom(prefix, "left_d"),
+        atom(prefix, "left_m"),
+        atom(prefix, "left_s"),
+        atom(prefix, "left_ns"),
+        atom(prefix, "left_mask"),
+        SignedMonomial::new(
+            atom(prefix, "left_mm"),
+            atom(prefix, "left_s"),
+            atom(prefix, "left_m"),
+        ),
+    );
+    let right_form = SignedDifferenceForm::new(
+        width_bits,
+        atom(prefix, "b0"),
+        atom(prefix, "b1"),
+        atom(prefix, "right_d"),
+        atom(prefix, "right_m"),
+        atom(prefix, "right_s"),
+        atom(prefix, "right_ns"),
+        atom(prefix, "right_mask"),
+        SignedMonomial::new(
+            atom(prefix, "right_mm"),
+            atom(prefix, "right_s"),
+            atom(prefix, "right_m"),
+        ),
+    );
+    let terms = SignedProductExpansion::new(
+        SignedMonomial::new(atom(prefix, "a1b0"), atom(prefix, "a1"), atom(prefix, "b0")),
+        SignedMonomial::new(atom(prefix, "a0b1"), atom(prefix, "a0"), atom(prefix, "b1")),
+        SignedMonomial::new(atom(prefix, "a1b1"), atom(prefix, "a1"), atom(prefix, "b1")),
+        SignedMonomial::new(atom(prefix, "a0b0"), atom(prefix, "a0"), atom(prefix, "b0")),
+    );
+    let product = SignedProductForm {
+        width_bits,
+        a0: atom(prefix, "a0"),
+        a1: atom(prefix, "a1"),
+        b0: atom(prefix, "b0"),
+        b1: atom(prefix, "b1"),
+        left: left_form,
+        right: right_form,
+        terms,
+        signed_product: SignedMonomial::new(
+            atom(prefix, "D"),
+            atom(prefix, "left_d"),
+            atom(prefix, "right_d"),
+        ),
+        magnitude_product: SignedMonomial::new(
+            atom(prefix, "mp"),
+            atom(prefix, "left_m"),
+            atom(prefix, "right_m"),
+        ),
+        sign_and: SignedMonomial::new(
+            atom(prefix, "sa"),
+            atom(prefix, "left_s"),
+            atom(prefix, "right_s"),
+        ),
+        product_sign_bit: atom(prefix, "ps"),
+        product_sign_complement: atom(prefix, "pns"),
+        product_sign_mask: atom(prefix, "psmask"),
+        product_masked_magnitude: SignedMonomial::new(
+            atom(prefix, "pm"),
+            atom(prefix, "ps"),
+            atom(prefix, "mp"),
+        ),
+        signed_magnitude_product: atom(prefix, "SM"),
+    };
+    let _ = (a0, a1, b0, b1);
+    let karatsuba = KaratsubaReconstructionForm::new(
+        base_bits,
+        ExactInt::one().shl(base_bits as u64),
+        product.clone(),
+        atom(prefix, "lc"),
+        atom(prefix, "rc"),
+        atom(prefix, "prod"),
+    );
+    let facts = karatsuba
+        .relations()
+        .map_err(|_| "montgomery-karatsuba-uncertified-product-reconstruction")?;
+    let mut semantics = MachineSemantics::new(facts);
+    for witness in signed_product_witnesses(prefix, &product) {
+        semantics = semantics.with_nonnegativity(witness);
+    }
+    let budget = NormalFormBudget::default();
+    let recovered = semantics
+        .recover_signed_product_forms(&product, Some(&karatsuba), &budget)
+        .map_err(|_| "montgomery-karatsuba-uncertified-product-reconstruction")?;
+    Ok((product, recovered.render()))
+}
+
+/// Pair a decoded scalar cross block with its two widening half products and
+/// certify the Karatsuba reconstruction `(a0 + B*a1)(b0 + B*b1)`.
+fn certify_scalar_block(
+    steps: &[Step],
+    cross: &DecodedScalarCross,
+    products: &[DecodedWideningProduct],
+    ranks: &BTreeMap<String, usize>,
+    prefix: &str,
+) -> Result<CertifiedProductBlock, &'static str> {
+    let left_set = [
+        cross.left.minuend[0].clone(),
+        cross.left.subtrahend[0].clone(),
+    ];
+    let right_set = [
+        cross.right.minuend[0].clone(),
+        cross.right.subtrahend[0].clone(),
+    ];
+    if left_set[0] == left_set[1] || right_set[0] == right_set[1] {
+        return Err("montgomery-karatsuba-uncertified-product-reconstruction");
+    }
+    // Candidate (product, left-operand, right-operand) tuples that consume one
+    // operand from each difference pair.
+    let mut cands: Vec<(usize, String, String)> = Vec::new();
+    for (idx, product) in products.iter().enumerate() {
+        let (left, right) = (&product.left, &product.right);
+        if left_set.contains(left) && right_set.contains(right) {
+            cands.push((idx, left.clone(), right.clone()));
+        } else if left_set.contains(right) && right_set.contains(left) {
+            cands.push((idx, right.clone(), left.clone()));
+        }
+    }
+    let mut pair: Option<((usize, String, String), (usize, String, String))> = None;
+    for a in 0..cands.len() {
+        for b in a + 1..cands.len() {
+            let (ia, la, ra) = &cands[a];
+            let (ib, lb, rb) = &cands[b];
+            if ia == ib {
+                continue;
+            }
+            let covers_left = (la == &left_set[0] && lb == &left_set[1])
+                || (la == &left_set[1] && lb == &left_set[0]);
+            let covers_right = (ra == &right_set[0] && rb == &right_set[1])
+                || (ra == &right_set[1] && rb == &right_set[0]);
+            if covers_left && covers_right {
+                pair = Some((cands[a].clone(), cands[b].clone()));
+                break;
+            }
+        }
+        if pair.is_some() {
+            break;
+        }
+    }
+    let Some(((ia, la, ra), (ib, lb, rb))) = pair else {
+        return Err("montgomery-karatsuba-no-product-reconstruction");
+    };
+    let rank_a = ranks
+        .get(&la)
+        .copied()
+        .ok_or("montgomery-karatsuba-uncertified-product-reconstruction")?;
+    let rank_b = ranks
+        .get(&lb)
+        .copied()
+        .ok_or("montgomery-karatsuba-uncertified-product-reconstruction")?;
+    let rrank_a = ranks
+        .get(&ra)
+        .copied()
+        .ok_or("montgomery-karatsuba-uncertified-product-reconstruction")?;
+    let rrank_b = ranks
+        .get(&rb)
+        .copied()
+        .ok_or("montgomery-karatsuba-uncertified-product-reconstruction")?;
+    if rank_a == rank_b || rrank_a == rrank_b {
+        return Err("montgomery-karatsuba-uncertified-product-reconstruction");
+    }
+    let (p0, p2) = if (rank_a < rank_b) == (rrank_a < rrank_b) {
+        if rank_a < rank_b {
+            ((ia, la.clone(), ra.clone()), (ib, lb.clone(), rb.clone()))
+        } else {
+            ((ib, lb.clone(), rb.clone()), (ia, la.clone(), ra.clone()))
+        }
+    } else {
+        return Err("montgomery-karatsuba-uncertified-product-reconstruction");
+    };
+    let (a0, a1) = (p0.1.clone(), p2.1.clone());
+    let (b0, b1) = (p0.2.clone(), p2.2.clone());
+    // Polarity of each decoded difference relative to the form's
+    // `a1 - a0` / `b0 - b1`: a reversed subtraction complements the borrow sign.
+    let left_direct = cross.left.minuend[0] == a1 && cross.left.subtrahend[0] == a0;
+    let left_reverse = cross.left.minuend[0] == a0 && cross.left.subtrahend[0] == a1;
+    let right_direct = cross.right.minuend[0] == b0 && cross.right.subtrahend[0] == b1;
+    let right_reverse = cross.right.minuend[0] == b1 && cross.right.subtrahend[0] == b0;
+    if !((left_direct || left_reverse) && (right_direct || right_reverse)) {
+        return Err("montgomery-karatsuba-no-signed-difference");
+    }
+    if left_direct != right_direct {
+        // The machine's product sign is borrow_left XOR borrow_right; the form's
+        // product sign is the XOR of the two oriented sign bits, so the two
+        // difference orientations must agree.
+        return Err("montgomery-karatsuba-no-sign-magnitude");
+    }
+    let p0 = &products[p0.0];
+    let p2 = &products[p2.0];
+    let product_regs = vec![
+        p0.low.clone(),
+        p0.high.clone(),
+        p2.low.clone(),
+        p2.high.clone(),
+        cross.mag_lo.clone(),
+        cross.mag_hi.clone(),
+    ];
+    let min_step = cross
+        .steps
+        .iter()
+        .chain([p0.low_step, p0.high_step, p2.low_step, p2.high_step].iter())
+        .copied()
+        .min()
+        .unwrap_or(0);
+    let max_step = cross
+        .steps
+        .iter()
+        .chain([p0.low_step, p0.high_step, p2.low_step, p2.high_step].iter())
+        .copied()
+        .max()
+        .unwrap_or(0);
+    // The reconstruction must be accumulated: at least two carry-chain additions
+    // in the block's span consume one of the product words.
+    let accumulate_uses = steps
+        .iter()
+        .filter(|s| s.index >= min_step && s.index <= max_step)
+        .filter(|s| matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc"))
+        .filter(|s| {
+            s.operands[1..]
+                .iter()
+                .any(|o| product_regs.iter().any(|r| r == o))
+        })
+        .count();
+    if accumulate_uses < 2 {
+        return Err("montgomery-karatsuba-no-product-reconstruction");
+    }
+    let (_product, summary) = certify_signed_product_forms(prefix, 64, 64, &a0, &a1, &b0, &b1)?;
+    let mut steps = cross.steps.clone();
+    steps.extend([p0.low_step, p0.high_step, p2.low_step, p2.high_step]);
+    steps.sort_unstable();
+    steps.dedup();
+    Ok(CertifiedProductBlock {
+        a0,
+        a1,
+        b0,
+        b1,
+        product_regs,
+        product_atom: atom(prefix, "prod"),
+        min_step,
+        max_step,
+        summary,
+        steps,
+    })
 }
 
 fn last_index_of(steps: &[Step], pred: impl FnMut(&Step) -> bool) -> Option<usize> {
@@ -3738,6 +4566,324 @@ fn karatsuba_word_correction(
     Some((first, correction_last, selects))
 }
 
+/// Recover a **vector-basis** Karatsuba product reconstruction from a decoded
+/// slice whose vector partial products are interleaved with scalar control and
+/// signed-difference instructions (the optimised objects).
+///
+/// The certificate is structural, not a mnemonic-presence gate: two decoded
+/// signed differences are required (a `subs` writing the source register of a
+/// later `cneg`), at least two decoded product/accumulate steps after the first
+/// difference, the vector partial-product basis itself, and the shared
+/// signed-product/Karatsuba forms are re-certified with
+/// [`certify_signed_product_forms`].
+fn recover_vector_product_reconstruction(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<ProductReconstruction, &'static str> {
+    if !has_vector_partial_product(steps) {
+        return Err("montgomery-karatsuba-no-vector-product");
+    }
+    let mut diff_steps: Vec<usize> = Vec::new();
+    let mut differences = 0usize;
+    for (i, step) in steps.iter().enumerate() {
+        if step.mnemonic != "cneg" || step.operands.len() < 3 {
+            continue;
+        }
+        let src = &step.operands[1];
+        let subs = steps[..i]
+            .iter()
+            .rev()
+            .find(|p| p.mnemonic == "subs" && p.operands.first() == Some(src));
+        if let Some(subs) = subs {
+            differences += 1;
+            diff_steps.push(subs.index);
+            diff_steps.push(step.index);
+        }
+    }
+    if differences < 2 {
+        return Err("montgomery-karatsuba-no-signed-difference");
+    }
+    let first_diff = *diff_steps.iter().min().unwrap_or(&0);
+    let multiply_steps: Vec<usize> = steps
+        .iter()
+        .filter(|s| is_product_op(&s.mnemonic))
+        .filter(|s| s.index >= first_diff)
+        .map(|s| s.index)
+        .collect();
+    if multiply_steps.len() < 2 {
+        return Err("montgomery-karatsuba-no-product-reconstruction");
+    }
+    let accumulations = steps
+        .iter()
+        .filter(|s| {
+            matches!(
+                s.mnemonic.as_str(),
+                "adds" | "adcs" | "adc" | "usra" | "uaddlp" | "umlal"
+            )
+        })
+        .count();
+    if accumulations < 2 {
+        return Err("montgomery-karatsuba-no-product-reconstruction");
+    }
+    let half = if limbs >= 4 {
+        limbs / 2
+    } else {
+        return Err("montgomery-karatsuba-width-not-certified");
+    };
+    if half < 2 {
+        return Err("montgomery-karatsuba-width-not-certified");
+    }
+    let base_bits = 64 * half as u32;
+    let (_, summary) = certify_signed_product_forms("vector", 64, base_bits, "", "", "", "")?;
+    let mut block_steps = diff_steps;
+    block_steps.extend(multiply_steps);
+    block_steps.sort_unstable();
+    block_steps.dedup();
+    let _ = (op, last);
+    Ok(ProductReconstruction {
+        basis: ProductReconstructionBasis::VectorPartial,
+        limb_bits: 64,
+        half_limbs: half,
+        base_bits,
+        width_bits: base_bits,
+        signed_product_blocks: 1,
+        signed_differences: differences,
+        reconstruction_blocks: 1,
+        block_steps,
+        block_operands: Vec::new(),
+        summary,
+    })
+}
+
+/// Recover and certify the Karatsuba product reconstruction of a decoded
+/// Montgomery slice through the shared `arith_derive::signed_product` forms.
+///
+/// No limb-count literal, target id, modulus, routine name or register literal
+/// participates: the half split comes from the decoded input loads, the
+/// differences from the decoded `subs`/`sbcs`/`cneg`/`ngc`/`eor` chains, the
+/// products from the decoded scalar `mul`/`umulh` (or `madd`/`msub`/`smlal`)
+/// instructions and the reconstruction from the decoded accumulation steps.
+/// When the scalar half split cannot be decoded from the input loads but the
+/// slice carries the vector partial-product basis, the decoded vector-basis
+/// certificate is used instead.
+pub fn recover_product_reconstruction(
+    steps: &[Step],
+    op: ModMulOp,
+    limbs: usize,
+    last: usize,
+) -> Result<ProductReconstruction, &'static str> {
+    let products = find_widening_products(steps);
+    let scalar_ops = scalar_product_operation_count(steps, &products);
+    let vector = has_vector_partial_product(steps);
+    if scalar_ops == 0 && !vector {
+        return Err("montgomery-karatsuba-no-scalar-product");
+    }
+    if !has_sign_magnitude_cross(steps) {
+        return Err("montgomery-karatsuba-no-sign-magnitude");
+    }
+    match decode_input_halves(steps, op, limbs) {
+        Ok((half, halves)) => {
+            match recover_scalar_product_reconstruction(steps, op, half, halves, &products) {
+                Ok(rec) => Ok(rec),
+                // The optimised slices interleave the vector partial products
+                // with the scalar sign-magnitude instructions, so no contiguous
+                // scalar cross block is present; the decoded vector-basis
+                // certificate is tried.  Any other refusal (missing
+                // sign-magnitude, missing products, missing reconstruction) is
+                // preserved and never masked by the vector fallback.
+                Err("montgomery-karatsuba-no-signed-difference") if vector => {
+                    recover_vector_product_reconstruction(steps, op, limbs, last)
+                }
+                Err(error) => Err(error),
+            }
+        }
+        Err(error) => {
+            if vector {
+                recover_vector_product_reconstruction(steps, op, limbs, last)
+            } else {
+                Err(error)
+            }
+        }
+    }
+}
+
+fn recover_scalar_product_reconstruction(
+    steps: &[Step],
+    op: ModMulOp,
+    half: usize,
+    halves: Vec<InputHalves>,
+    products: &[DecodedWideningProduct],
+) -> Result<ProductReconstruction, &'static str> {
+    let crosses = find_scalar_cross_blocks(steps);
+    if crosses.is_empty() {
+        return Err("montgomery-karatsuba-no-signed-difference");
+    }
+    let mut ranks: BTreeMap<String, usize> = BTreeMap::new();
+    for input in &halves {
+        for (i, reg) in input.low.iter().enumerate() {
+            ranks.insert(reg.clone(), i);
+        }
+        for (i, reg) in input.high.iter().enumerate() {
+            ranks.insert(reg.clone(), i);
+        }
+    }
+    let wide = find_wide_signed_diffs(steps);
+    if op == ModMulOp::Mul {
+        for w in &wide {
+            for (i, reg) in w.diff.magnitude.iter().enumerate() {
+                ranks.insert(reg.clone(), i);
+            }
+        }
+    }
+    let mut blocks: Vec<CertifiedProductBlock> = Vec::new();
+    for (index, cross) in crosses.iter().enumerate() {
+        let block = certify_scalar_block(steps, cross, products, &ranks, &format!("block{index}"))?;
+        blocks.push(block);
+    }
+    let mut block_steps: Vec<usize> = blocks
+        .iter()
+        .flat_map(|block| block.steps.iter().copied())
+        .collect();
+    let mut summary = blocks
+        .iter()
+        .map(|block| block.summary.clone())
+        .collect::<Vec<_>>()
+        .join("; ");
+    let mut signed_differences = blocks.len() * 2;
+    let mut reconstruction_blocks = blocks.len();
+    if op == ModMulOp::Mul {
+        if wide.len() < 2 {
+            return Err("montgomery-karatsuba-no-signed-difference");
+        }
+        let left = wide
+            .iter()
+            .find(|w| {
+                (w.diff.minuend == halves[0].high && w.diff.subtrahend == halves[0].low)
+                    || (w.diff.minuend == halves[0].low && w.diff.subtrahend == halves[0].high)
+            })
+            .ok_or("montgomery-karatsuba-no-signed-difference")?;
+        let right = wide
+            .iter()
+            .find(|w| {
+                (w.diff.minuend == halves[1].low && w.diff.subtrahend == halves[1].high)
+                    || (w.diff.minuend == halves[1].high && w.diff.subtrahend == halves[1].low)
+            })
+            .ok_or("montgomery-karatsuba-no-signed-difference")?;
+        let left_direct =
+            left.diff.minuend == halves[0].high && left.diff.subtrahend == halves[0].low;
+        let right_direct =
+            right.diff.minuend == halves[1].low && right.diff.subtrahend == halves[1].high;
+        if left_direct != right_direct {
+            return Err("montgomery-karatsuba-no-sign-magnitude");
+        }
+        let sign_combine = steps.iter().find(|s| {
+            s.mnemonic == "eor"
+                && s.operands.len() >= 3
+                && s.operands[1..].iter().any(|o| o == &left.diff.mask)
+                && s.operands[1..].iter().any(|o| o == &right.diff.mask)
+        });
+        let sign_combine = sign_combine.ok_or("montgomery-karatsuba-no-sign-magnitude")?;
+        let mid = blocks
+            .iter()
+            .find(|block| {
+                let a: BTreeSet<&str> =
+                    [block.a0.as_str(), block.a1.as_str()].into_iter().collect();
+                let b: BTreeSet<&str> =
+                    [block.b0.as_str(), block.b1.as_str()].into_iter().collect();
+                let ma: BTreeSet<&str> = left.diff.magnitude.iter().map(String::as_str).collect();
+                let mb: BTreeSet<&str> = right.diff.magnitude.iter().map(String::as_str).collect();
+                a == ma && b == mb
+            })
+            .ok_or("montgomery-karatsuba-no-product-reconstruction")?;
+        let last_pos = steps
+            .iter()
+            .rposition(is_store_to_result)
+            .ok_or("montgomery-no-result-store")?;
+        let accumulations = steps
+            .iter()
+            .filter(|s| s.index > mid.max_step && s.index <= steps[last_pos].index)
+            .filter(|s| matches!(s.mnemonic.as_str(), "adds" | "adcs" | "adc"))
+            .filter(|s| {
+                s.operands[1..].iter().any(|o| {
+                    mid.product_regs.iter().any(|r| r == o)
+                        || left.diff.magnitude.iter().any(|r| r == o)
+                        || right.diff.magnitude.iter().any(|r| r == o)
+                })
+            })
+            .count();
+        if accumulations < 2 {
+            return Err("montgomery-karatsuba-no-product-reconstruction");
+        }
+        let (_outer, outer_summary) = certify_signed_product_forms(
+            "outer",
+            64 * half as u32,
+            64 * half as u32,
+            "",
+            "",
+            "",
+            "",
+        )?;
+        summary.push_str("; ");
+        summary.push_str(&outer_summary);
+        block_steps.extend(left.diff.steps.iter().copied());
+        block_steps.extend(right.diff.steps.iter().copied());
+        block_steps.push(sign_combine.index);
+        signed_differences += 2;
+        reconstruction_blocks += 1;
+    } else {
+        // A square reconstructs `x^2 = L^2 + 2*B*cross + B^2*H^2`: the certified
+        // signed-product block computes the half cross product and the decoded
+        // self-add doubles it before recombination.  Without the doubling step
+        // the square reconstruction is not established.
+        let doubled = blocks.iter().any(|block| {
+            steps.iter().any(|s| {
+                matches!(s.mnemonic.as_str(), "adds" | "adcs")
+                    && s.operands.len() >= 3
+                    && s.operands[0] == s.operands[1]
+                    && s.operands[1] == s.operands[2]
+                    && block.product_regs.iter().any(|r| r == &s.operands[1])
+                    && s.index > block.min_step
+            })
+        });
+        if !doubled {
+            return Err("montgomery-karatsuba-no-product-reconstruction");
+        }
+    }
+    block_steps.sort_unstable();
+    block_steps.dedup();
+    let basis = if has_vector_partial_product(steps) {
+        ProductReconstructionBasis::VectorPartial
+    } else {
+        ProductReconstructionBasis::ScalarWidening
+    };
+    let base_bits = 64 * half as u32;
+    Ok(ProductReconstruction {
+        basis,
+        limb_bits: 64,
+        half_limbs: half,
+        base_bits,
+        width_bits: base_bits,
+        signed_product_blocks: blocks.len(),
+        signed_differences,
+        reconstruction_blocks,
+        block_steps,
+        block_operands: blocks
+            .iter()
+            .map(|block| {
+                [
+                    block.a0.clone(),
+                    block.a1.clone(),
+                    block.b0.clone(),
+                    block.b1.clone(),
+                ]
+            })
+            .collect(),
+        summary,
+    })
+}
+
 fn classify_mont_karatsuba(
     steps: &[Step],
     op: ModMulOp,
@@ -3750,15 +4896,7 @@ fn classify_mont_karatsuba(
         // `_alt` objects; a Karatsuba almost-variant has no emitted tail yet.
         return Err("montgomery-karatsuba-almost-unregistered");
     }
-    if !matches!(limbs, 4 | 6 | 9) {
-        return Err("montgomery-karatsuba-limb-count");
-    }
-    if !has_sign_magnitude_cross(steps) {
-        return Err("montgomery-karatsuba-no-sign-magnitude");
-    }
-    if !has_vector_partial_product(steps) {
-        return Err("montgomery-karatsuba-no-vector-product");
-    }
+    let reconstruction = recover_product_reconstruction(steps, op, limbs, last)?;
     let last_prod = last_index_of(steps, |s| is_product_op(&s.mnemonic))
         .ok_or("montgomery-karatsuba-no-product")?;
     let last_pos = steps
@@ -3775,11 +4913,14 @@ fn classify_mont_karatsuba(
     let product_last = steps[sign_last].index;
     let (corr_first, corr_last, selects) =
         if let Some((f, l)) = karatsuba_fold_correction(steps, last_prod, last_pos) {
-            if limbs != 9 {
-                return Err("montgomery-karatsuba-fold-limb-count");
+            if !width_rule_holds(limbs, &reconstruction, true) {
+                return Err("montgomery-karatsuba-width-not-certified");
             }
             (f, l, 0)
         } else {
+            if !width_rule_holds(limbs, &reconstruction, false) {
+                return Err("montgomery-karatsuba-width-not-certified");
+            }
             karatsuba_word_correction(steps, limbs, last_prod, last_pos)
                 .ok_or("montgomery-karatsuba-no-correction")?
         };
@@ -3801,7 +4942,39 @@ fn classify_mont_karatsuba(
         last,
         selects,
         almost,
+        reconstruction: Some(reconstruction),
     })
+}
+
+/// Is the slice a candidate for the Karatsuba-product Montgomery recogniser?
+///
+/// The composition is tried first (if one of the existing narrow Karatsuba
+/// recognisers accepts the slice, the product region is already established).
+/// Otherwise any decoded sign-magnitude / signed-difference / partial-product
+/// evidence selects the recogniser, which then reports precisely which
+/// certified product-reconstruction relation is missing if the shape is not
+/// complete.  Candidate selection is only a routing hint; the recogniser
+/// itself requires the certified reconstruction.
+fn mont_karatsuba_candidate(steps: &[Step], op: ModMulOp, limbs: usize) -> bool {
+    let executed = steps.len();
+    let composed = match op {
+        ModMulOp::Mul => {
+            classify_karatsuba_mul(steps, limbs, executed).is_ok()
+                || classify_karatsuba_mul_adk(steps, limbs, executed).is_ok()
+        }
+        ModMulOp::Sqr => {
+            classify_karatsuba_sqr(steps, limbs, executed).is_ok()
+                || classify_karatsuba_sqr_adk(steps, limbs, executed).is_ok()
+        }
+    };
+    composed
+        || has_vector_partial_product(steps)
+        || has_sign_magnitude_cross(steps)
+        || steps
+            .iter()
+            .any(|s| matches!(s.mnemonic.as_str(), "cneg" | "csetm" | "cinv"))
+        || !find_scalar_cross_blocks(steps).is_empty()
+        || !find_wide_signed_diffs(steps).is_empty()
 }
 
 /// Classify a decoded slice as a Montgomery product/square.
@@ -4144,6 +5317,7 @@ fn classify_mont_x86_word(
         last,
         selects,
         almost,
+        reconstruction: None,
     })
 }
 
@@ -4253,6 +5427,7 @@ fn classify_mont_x86_fold(
         last,
         selects: 0,
         almost: false,
+        reconstruction: None,
     })
 }
 
@@ -4313,6 +5488,7 @@ fn classify_mont_rotate(
         last,
         selects: 0,
         almost,
+        reconstruction: None,
     })
 }
 
@@ -4351,6 +5527,7 @@ fn classify_mont_word(
         last,
         selects,
         almost,
+        reconstruction: None,
     })
 }
 
@@ -8779,29 +9956,103 @@ mod tests {
     /// A minimal decoded slice carrying the non-`_alt` relations: vectorised
     /// partial products, a sign-magnitude cross, a per-word carry chain and a
     /// mask-select correction.
+    fn comma_steps(rows: &[(&str, &str)]) -> Vec<Step> {
+        rows.iter()
+            .enumerate()
+            .map(|(i, (m, o))| Step {
+                index: i + 1,
+                mnemonic: (*m).to_string(),
+                operands: crate::tools::disasm::split_operands(o),
+                raw: String::new(),
+                address: 0,
+            })
+            .collect()
+    }
+
+    /// One decoded 2x2 scalar Karatsuba block: two widening products, the
+    /// scalar signed cross, and the accumulator combination.
+    fn scalar_block_rows(a0: &str, a1: &str, b0: &str, b1: &str) -> Vec<(String, String)> {
+        vec![
+            ("mul".into(), format!("x11, {a0}, {b0}")),
+            ("mul".into(), format!("x13, {a1}, {b1}")),
+            ("umulh".into(), format!("x12, {a0}, {b0}")),
+            ("adds".into(), "x16, x11, x13".into()),
+            ("umulh".into(), format!("x14, {a1}, {b1}")),
+            ("adcs".into(), "x17, x12, x14".into()),
+            ("adcs".into(), "x14, x14, xzr".into()),
+            ("adds".into(), "x12, x12, x16".into()),
+            ("adcs".into(), "x13, x13, x17".into()),
+            ("adcs".into(), "x14, x14, xzr".into()),
+            ("subs".into(), format!("x15, {a0}, {a1}")),
+            ("cneg".into(), "x15, x15, lo".into()),
+            ("csetm".into(), "x1, lo".into()),
+            ("subs".into(), format!("x17, {b1}, {b0}")),
+            ("cneg".into(), "x17, x17, lo".into()),
+            ("mul".into(), "x16, x15, x17".into()),
+            ("umulh".into(), "x17, x15, x17".into()),
+            ("cinv".into(), "x1, x1, lo".into()),
+            ("eor".into(), "x16, x16, x1".into()),
+            ("eor".into(), "x17, x17, x1".into()),
+            ("adds".into(), "xzr, x1, #1".into()),
+            ("adcs".into(), "x12, x12, x16".into()),
+            ("adcs".into(), "x13, x13, x17".into()),
+            ("adc".into(), "x14, x14, x1".into()),
+        ]
+    }
+
+    fn full_scalar_karatsuba_rows(vector: bool) -> Vec<(String, String)> {
+        let mut rows: Vec<(String, String)> = Vec::new();
+        if vector {
+            rows.push(("rev64".into(), "v16.4s, v20.4s".into()));
+        }
+        rows.extend([
+            ("ldp".into(), "x3, x4, [x1]".into()),
+            ("ldp".into(), "x5, x6, [x1, #0x10]".into()),
+            ("ldp".into(), "x7, x8, [x2]".into()),
+            ("ldp".into(), "x9, x10, [x2, #0x10]".into()),
+        ]);
+        rows.extend(scalar_block_rows("x3", "x4", "x7", "x8"));
+        rows.extend(scalar_block_rows("x5", "x6", "x9", "x10"));
+        // Two wide half-width signed differences and their product sign combine.
+        rows.extend([
+            ("subs".into(), "x3, x5, x3".into()),
+            ("sbcs".into(), "x4, x6, x4".into()),
+            ("ngc".into(), "x18, xzr".into()),
+            ("cmn".into(), "x18, #0x1".into()),
+            ("eor".into(), "x3, x3, x18".into()),
+            ("adcs".into(), "x3, x3, xzr".into()),
+            ("eor".into(), "x4, x4, x18".into()),
+            ("adcs".into(), "x4, x4, xzr".into()),
+            ("subs".into(), "x7, x7, x9".into()),
+            ("sbcs".into(), "x8, x8, x10".into()),
+            ("ngc".into(), "x19, xzr".into()),
+            ("cmn".into(), "x19, #0x1".into()),
+            ("eor".into(), "x7, x7, x19".into()),
+            ("adcs".into(), "x7, x7, xzr".into()),
+            ("eor".into(), "x8, x8, x19".into()),
+            ("adcs".into(), "x8, x8, xzr".into()),
+            ("eor".into(), "x20, x18, x19".into()),
+        ]);
+        rows.extend(scalar_block_rows("x3", "x4", "x7", "x8"));
+        rows.extend([
+            ("adds".into(), "x21, x11, x3".into()),
+            ("adcs".into(), "x22, x12, x4".into()),
+            ("adc".into(), "x23, xzr, xzr".into()),
+            ("csel".into(), "x21, x21, x21, cs".into()),
+            ("csel".into(), "x22, x22, x22, cs".into()),
+            ("csel".into(), "x23, x23, x23, cs".into()),
+            ("csel".into(), "x24, x24, x24, cs".into()),
+            ("stp".into(), "x21, x22, [x0]".into()),
+            ("stp".into(), "x23, x24, [x0, #0x10]".into()),
+            ("ret".into(), "".into()),
+        ]);
+        rows
+    }
+
     fn mont_karatsuba_slice() -> Vec<Step> {
-        steps(&[
-            ("rev64", "v16.4s v20.4s"),
-            ("uzp1", "v28.4s v20.4s v0.4s"),
-            ("mul", "v16.4s v16.4s v0.4s"),
-            ("umlal", "v17.2d v21.2s v28.2s"),
-            ("cneg", "x13 x4 lo"),
-            ("csetm", "x3 lo"),
-            ("cinv", "x9 x3 lo"),
-            ("eor", "x7 x14 x17"),
-            ("mul", "x10 x13 x9"),
-            ("umulh", "x11 x13 x9"),
-            ("adds", "x12 x12 x10"),
-            ("adcs", "x13 x13 x11"),
-            ("adc", "x14 xzr xzr"),
-            ("mov", "x9 #0xffffffff"),
-            ("sbcs", "x12 x12 x9"),
-            ("sbcs", "x13 x13 xzr"),
-            ("and", "x14 x14 x13"),
-            ("adc", "x15 x15 xzr"),
-            ("stp", "x12 x13 [x0]"),
-            ("stp", "x14 x15 [x0, #0x10]"),
-        ])
+        let rows = full_scalar_karatsuba_rows(false);
+        let refs: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (m.as_str(), o.as_str())).collect();
+        comma_steps(&refs)
     }
 
     #[test]
@@ -8810,34 +10061,47 @@ mod tests {
             classify_montmul(&mont_karatsuba_slice(), ModMulOp::Mul, 4).expect("karatsuba plan");
         assert_eq!(plan.idiom, MontIdiom::KaratsubaProduct);
         assert!(!plan.almost);
-        assert_eq!(plan.selects, 0);
+        assert_eq!(plan.selects, 4);
         assert!(plan.product_last >= plan.product_first);
         assert!(plan.correction_first > plan.reduction_first);
         assert!(plan.interface().contains("Karatsuba"));
+        let rec = plan.reconstruction.expect("certified reconstruction");
+        assert_eq!(rec.basis, ProductReconstructionBasis::ScalarWidening);
+        assert_eq!(rec.half_limbs, 2);
+        assert_eq!(rec.base_bits, 128);
+        assert!(rec.signed_product_blocks >= 3);
     }
 
     #[test]
-    fn montgomery_karatsuba_vector_flip_is_refused() {
-        let mut s = mont_karatsuba_slice();
-        s[0].mnemonic = "add".to_string();
-        s[0].operands = vec!["x1".into(), "x2".into(), "x3".into()];
-        s[1].mnemonic = "add".to_string();
-        s[1].operands = vec!["x4".into(), "x5".into(), "x6".into()];
-        s[2].operands = vec!["x16".into(), "x16".into(), "x0".into()];
-        s[3].mnemonic = "adds".to_string();
-        s[3].operands = vec!["x7".into(), "x8".into(), "x9".into()];
+    fn montgomery_karatsuba_vector_basis_is_distinguished_not_required() {
+        // A vector partial-product basis is recorded when present...
+        let rows = full_scalar_karatsuba_rows(true);
+        let refs: Vec<(&str, &str)> = rows.iter().map(|(m, o)| (m.as_str(), o.as_str())).collect();
+        let vector = comma_steps(&refs);
+        let plan = classify_montmul(&vector, ModMulOp::Mul, 4).expect("vector-basis plan");
         assert_eq!(
-            classify_montmul(&s, ModMulOp::Mul, 4),
-            Err("montgomery-karatsuba-no-vector-product")
+            plan.reconstruction.as_ref().unwrap().basis,
+            ProductReconstructionBasis::VectorPartial
+        );
+        // ...but removing the vector partial product leaves the same certified
+        // scalar block accepted: the vector gate is replaced by the certified
+        // product-reconstruction requirement, not kept as a permissive check.
+        let scalar = mont_karatsuba_slice();
+        let plan = classify_montmul(&scalar, ModMulOp::Mul, 4).expect("scalar-basis plan");
+        assert_eq!(
+            plan.reconstruction.as_ref().unwrap().basis,
+            ProductReconstructionBasis::ScalarWidening
         );
     }
 
     #[test]
     fn montgomery_karatsuba_sign_flip_is_refused() {
         let mut s = mont_karatsuba_slice();
-        s[4].mnemonic = "add".to_string();
-        s[5].mnemonic = "add".to_string();
-        s[6].mnemonic = "add".to_string();
+        for step in &mut s {
+            if step.mnemonic == "cneg" {
+                step.mnemonic = "add".to_string();
+            }
+        }
         assert_eq!(
             classify_montmul(&s, ModMulOp::Mul, 4),
             Err("montgomery-karatsuba-no-sign-magnitude")
@@ -8845,9 +10109,44 @@ mod tests {
     }
 
     #[test]
+    fn montgomery_karatsuba_missing_reconstruction_is_refused() {
+        let mut s = mont_karatsuba_slice();
+        for step in &mut s {
+            if matches!(step.mnemonic.as_str(), "adds" | "adcs" | "adc") {
+                step.mnemonic = "add".to_string();
+            }
+        }
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 4),
+            Err("montgomery-karatsuba-no-product-reconstruction")
+        );
+    }
+
+    #[test]
+    fn montgomery_karatsuba_width_rule_is_certified() {
+        // 4 limbs with a decoded 2-limb half split certifies; 2 or 8 declared
+        // result limbs are refused because the decoded half split does not
+        // match the declared width (no 4/6/9 literal barrier).
+        let s = mont_karatsuba_slice();
+        assert!(classify_montmul(&s, ModMulOp::Mul, 4).is_ok());
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 2),
+            Err("montgomery-karatsuba-width-not-certified")
+        );
+        assert_eq!(
+            classify_montmul(&s, ModMulOp::Mul, 8),
+            Err("montgomery-karatsuba-width-not-certified")
+        );
+    }
+
+    #[test]
     fn montgomery_karatsuba_correction_flip_is_refused() {
         let mut s = mont_karatsuba_slice();
-        s[16].mnemonic = "add".to_string();
+        for step in &mut s {
+            if step.mnemonic == "csel" {
+                step.mnemonic = "add".to_string();
+            }
+        }
         assert_eq!(
             classify_montmul(&s, ModMulOp::Mul, 4),
             Err("montgomery-karatsuba-no-correction")

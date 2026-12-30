@@ -1,0 +1,8 @@
+PROTECTED STATE (metadata only; nothing opened/probed/emitted/spent)
+sealed-reserve.json bytes=7158 tasks=31 size_field=31
+sealed-reserve.json file_sha256=8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3 task_list_sha256=1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197
+sealed-reserve-spent.json bytes=11538 spent=9
+sealed-reserve-spent.json file_sha256=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431
+proof-consultations.jsonl lines=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+no sealed reserve target was opened, probed, emitted, captured, executed or spent by T11.141.4
+no preregistration was written by T11.141.4

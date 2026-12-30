@@ -1,0 +1,6 @@
+cap.sh: preflight memory available_gb=29 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+ROUTE_SELECTION basis=conclusion class=montgomery
+ROUTE_REASON reason=montgomery idiom=montgomery-karatsuba op=mul almost=false product=1..464 reduction=465..649 correction=650..671 rotation=None..None selects=0 interface="certified Karatsuba product reconstruction Z = P0 + B*(P0+P2+D) + B^2*P2 with D = (a1-a0)*(b0-b1), scalar/vector partial products and signed conditional negation composed with a Montgomery reduction; correction selects t or t-p (or folds the high part)"
+ROUTE_REASON reason=montgomery-core-theorem-cheated idiom=montgomery-karatsuba op=mul limbs=9
+REFUSED by structure: "arm.bignum_montmul_p521.BIGNUM_MONTMUL_P521_CORRECT" (montmul) matches the non-`_alt` Karatsuba Montgomery route, whose only close cites a `<OP>_CORE_CORRECT` theorem that the benchmark `setup.ml` proves with CHEAT_TAC; an OK from it is not a proof, so no close is emitted (reason=montgomery-core-theorem-cheated)
+cap.sh: group=1667474 rc=1 sampled_group_peak_rss_kb=14964 max_process_vmhwm_kb=14980 elapsed_s=0.235

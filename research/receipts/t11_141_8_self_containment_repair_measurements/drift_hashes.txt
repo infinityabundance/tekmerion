@@ -1,0 +1,64 @@
+=== current source/report hashes ===
+78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba  src/tools/emit.rs
+ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0  src/tools/shift_ir.rs
+0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797  research/axis-a/coverage.csv
+781d10bdd6211afb6dbb0237752abdf54556921a74b9823010830c6a9d77408a  research/axis-a/answer-self-containment.json
+c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861  research/axis-a/self-containment-admission-status.json
+e42d5a0494a23f9bedd94e6854a47faae34909939d9a563b3ff80d99c0af7710  research/axis-a/self-containment-pending-repair.json
+90090fdc9094be8ca5b535d13cdf0aa1e0d0cb09af739816fb655e45df45c5d3  research/axis-a/self-containment-pending-repair.md
+a79369a9435bebc04f5f8fb0a82748decd64ab93a7a37dde82e05fad9d3aedd4  research/axis-a/self-containment-pending-repair-plan.json
+ef016dda1e49a4366b595458a382088250851df1eb2783ffbddff812d937d3ab  research/axis-a/self-containment-pending-repair-plan.md
+=== pending report source_hashes ===
+5820: "source_hashes": {
+5821-  "research/axis-a/answer-self-containment.json": "781d10bdd6211afb6dbb0237752abdf54556921a74b9823010830c6a9d77408a",
+5822-  "research/axis-a/coverage.csv": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
+5823-  "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
+5824-  "research/axis-a/self-containment-admission-status.json": "c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861",
+5825-  "src/tools/emit.rs": "83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa",
+5826-  "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
+5827-  "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
+5828- },
+5829- "summary": {
+5830-  "distinct_unbound_identifiers": 12,
+5831-  "name_groups": {
+5832-   "ADK_36_TAC": {
+5833-    "change_classes": [
+5834-     "replace_proof_local_tactic"
+5835-    ],
+5836-    "emitter_origins": [
+5837-     "src/tools/emit.rs:KARATSUBA_MUL_6_12_CLOSE@31075"
+5838-    ],
+5839-    "occurrences": 3,
+5840-    "rows": 1,
+=== plan source_hashes ===
+2556: "source_hashes": {
+2557-  "research/axis-a/answer-self-containment.json": "781d10bdd6211afb6dbb0237752abdf54556921a74b9823010830c6a9d77408a",
+2558-  "research/axis-a/coverage.csv": "0cbebbf2f67722227df297587e0714b644adc76f90348820b59bb0b85d37c797",
+2559-  "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
+2560-  "research/axis-a/self-containment-admission-status.json": "c3a47b1a70bd05bef69bdff257be24027a27757517ede772b30d5666f2de4861",
+2561-  "src/tools/emit.rs": "83f3e1c75e2bcf8b227d32f295eb599551c7e3632a6e070db0a1014534fcd0aa",
+2562-  "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
+2563-  "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
+2564- },
+2565- "strict_admission": {
+2566-  "needs_emitter_change_and_refreeze_rows": 33,
+2567-  "pending_after_repair": 33,
+2568-  "pending_repair_unbound": 33,
+2569-  "repairable_via_existing_generation": 0,
+2570-  "repaired_by_sanctioned_tooling": 0,
+2571-  "self_contained_accepted": 254,
+2572-  "status_report_unchanged": true,
+2573-  "strict_admission_eligible_rows": 254,
+2574-  "strict_admission_ineligible_rows": 33
+2575- },
+2576- "strict_headline": "254 self-contained accepted + 33 pending repair",
+2577- "strict_headline_honest": true,
+2578- "summary": {
+2579-  "blocker_counts": {
+2580-   "sanctioned-emitter-output-still-unbound": 33,
+2581-   "sanctioned-repair-evidence-missing": 33,
+2582-   "src-change-requires-identity-refreeze-new-emission": 33,
+2583-   "template-ported-from-consulted-proof": 33
+2584-  },
+2585-  "disposition_counts": {
+2586-   "needs_emitter_change_and_refreeze": 33

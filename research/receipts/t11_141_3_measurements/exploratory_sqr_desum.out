@@ -1,0 +1,23 @@
+=== emitter ===
+$ emit --task arm.bignum_montsqr_p256.BIGNUM_MONTSQR_P256_UNOPT_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_141_3/capture_montsqr_try/emitted.tactic
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_141_3/capture_montsqr_try/emitted.tactic bytes=18578 sha256=d5a335ddc188f0e8396bdbb36f3caa46e60a9c94d4c78558665f9911dd1faa76
+manifest=library closure=complete hashed=7 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=eb6e18dd13d5260c4b005439b8f13877f6e02fdad4495cf51e7d04c3937c2af0
+CAPTURE_ATTEMPT_ID=91fcbca2c9b387e7e91ebfd60bde93ef410840fd8993c5b1cb2866f85b114d5b
+=== capture exit rc=0 ===
+===TACTIC EXCEPTION===
+Failure("NO_TAC")
+===RESIDUAL===
+CAPTURE_OUTCOME={"outcome":"TacticFailed","problem":"eb6e18dd13d5260c4b005439b8f13877f6e02fdad4495cf51e7d04c3937c2af0","attempt":"91fcbca2c9b387e7e91ebfd60bde93ef410840fd8993c5b1cb2866f85b114d5b","reason":"Failure(\"NO_TAC\")"}
+EMITTED_SUBGOALS=unknown reason=the emitted tactic raised (TacticFailed)

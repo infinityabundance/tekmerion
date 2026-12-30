@@ -1,0 +1,3 @@
+$ target/debug/clean_provenance_status --root . --check
+clean_provenance_status: OK official_accepted=287 strict_self_contained=254 included=1 post_lock_rows=11 excluded=10 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+rc=0
