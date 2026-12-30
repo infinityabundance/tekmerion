@@ -1,0 +1,37 @@
+python_free_launch: discovered_candidates=273 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=100 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_142_1_measurements/after/cmul_p384_alt.tactic sha256=6fc7b5cfc55ea4cb0840db2e228f472b37c87ef74823a4e405f5b0c2987e733d bytes=625673
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_142_1/after/work_p384_alt/tactic.fed sha256=6fc7b5cfc55ea4cb0840db2e228f472b37c87ef74823a4e405f5b0c2987e733d
+=== capture exit rc=0 ===
+CMR_LP event=simplex rows=6 cols=19 pivots=5
+CMR_LP event=simplex rows=6 cols=19 pivots=5
+CMR_LP event=simplex rows=83 cols=267 pivots=381
+CMR_GD event=query label=cmr_q_pos outcome=fallback premises_before=222 premises_solver=246 prop_support=0
+CMR_GD event=query label=cmr_q_pos outcome=prop_proven premises_before=223 premises_solver=0 prop_support=5
+CMR_GD event=query label=cmr_q_pos outcome=prop_proven premises_before=224 premises_solver=0 prop_support=25
+CMR_LP event=simplex rows=72 cols=81 pivots=101
+CMR_LP event=simplex rows=72 cols=81 pivots=86
+CMR_GD event=query label=cmr_q_final_pos outcome=reduced_support premises_before=224 premises_solver=40 prop_support=0
+CMR_GD event=query label=cmr_q_wlt_pos outcome=prop_proven premises_before=224 premises_solver=0 prop_support=12
+CMR_LP event=simplex rows=6 cols=19 pivots=6
+CMR_LP event=simplex rows=6 cols=19 pivots=6
+CMR_LP event=simplex rows=83 cols=267 pivots=205
+CMR_LP event=simplex rows=83 cols=267 pivots=205
+CMR_GD event=query label=cmr_q_pos outcome=refused premises_before=222 premises_solver=246 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_pos (222 assumptions)
+CMR_LP event=simplex rows=6 cols=19 pivots=5
+CMR_LP event=simplex rows=6 cols=19 pivots=5
+CMR_LP event=simplex rows=83 cols=267 pivots=176
+CMR_GD event=query label=cmr_q_pos outcome=fallback premises_before=222 premises_solver=246 prop_support=0
+CMR_GD event=query label=cmr_q_pos outcome=prop_proven premises_before=223 premises_solver=0 prop_support=5
+CMR_GD event=query label=cmr_q_pos outcome=prop_proven premises_before=224 premises_solver=0 prop_support=25
+CMR_LP event=simplex rows=72 cols=81 pivots=101
+CMR_LP event=simplex rows=72 cols=81 pivots=86
+CMR_GD event=query label=cmr_q_final_pos outcome=reduced_support premises_before=225 premises_solver=40 prop_support=0
+CMR_GD event=query label=cmr_q_wlt_pos outcome=prop_proven premises_before=225 premises_solver=0 prop_support=12
+CMR_GD_SUMMARY goal_queries=77 prop_proven=12 reduced_support=4 fallback=7 unsupported=0 prop_inconclusive=65 refused=54 budget=1 equality_splits=69 prem_before_sum=17016 prem_before_max=225 prem_reduced_calls=181 prem_reduced_sum=2908 prem_reduced_max=61 prem_full_calls=61 prem_full_sum=13435 prem_full_max=223 solver_actual_sum=16343 solver_actual_max=223 rows_sum=3341 extra_sum=1051 bounds_sum=12628 prop_calls=146 prop_support_sum=189 prop_support_max=53 cert_calls=187 cert_eq=3303 cert_ineq=12983 cert_atoms=6653 cert_rows=6840 cert_cols=19776 lp_calls=352 lp_rows=12635 lp_cols=37148 prop_seconds=0.446669 select_seconds=0.076207 solver_seconds=2.857998 q_seconds=3.543687 total_seconds=3.741755 allocated_bytes=9910590392
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1744 rc=0 sampled_group_peak_rss_kb=378128 max_process_vmhwm_kb=378320 elapsed_s=60.833
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=705040 max_process_vmhwm_kb=688828 elapsed_s=82.710

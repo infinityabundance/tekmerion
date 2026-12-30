@@ -450,6 +450,96 @@ let CMR_INT_LT_SUC_LE = prove
   REPEAT GEN_TAC THEN
   REWRITE_TAC[INT_LT_DISCRETE; INT_LE_RADD]);;
 
+(* T11.142.1 measurement instrumentation.  Default-off and deterministic:
+   enabled only by TEKMERION_CMUL_STATS=1 (or directly by a test).  Every
+   counter update is gated, so production runs do no extra arithmetic. *)
+let cmr_stat_enabled =
+  ref (try Sys.getenv "TEKMERION_CMUL_STATS" = "1" with Not_found -> false);;
+let cmr_stat_q_total = ref 0;;
+let cmr_stat_q_prop_proven = ref 0;;
+let cmr_stat_q_reduced = ref 0;;
+let cmr_stat_q_fallback = ref 0;;
+let cmr_stat_q_unsupported = ref 0;;
+let cmr_stat_q_prop_inconclusive = ref 0;;
+let cmr_stat_q_refused = ref 0;;
+let cmr_stat_q_budget = ref 0;;
+let cmr_stat_q_eq_splits = ref 0;;
+let cmr_stat_q_prem_before_sum = ref 0;;
+let cmr_stat_q_prem_before_max = ref 0;;
+let cmr_stat_q_prem_reduced_calls = ref 0;;
+let cmr_stat_q_prem_reduced_sum = ref 0;;
+let cmr_stat_q_prem_reduced_max = ref 0;;
+let cmr_stat_q_prem_full_calls = ref 0;;
+let cmr_stat_q_prem_full_sum = ref 0;;
+let cmr_stat_q_prem_full_max = ref 0;;
+let cmr_stat_q_solver_actual_sum = ref 0;;
+let cmr_stat_q_solver_actual_max = ref 0;;
+let cmr_stat_q_rows_sum = ref 0;;
+let cmr_stat_q_extra_sum = ref 0;;
+let cmr_stat_q_bounds_sum = ref 0;;
+let cmr_stat_q_prop_calls = ref 0;;
+let cmr_stat_q_prop_support_sum = ref 0;;
+let cmr_stat_q_prop_support_max = ref 0;;
+let cmr_stat_q_prop_seconds = ref 0.0;;
+let cmr_stat_q_select_seconds = ref 0.0;;
+let cmr_stat_q_solver_seconds = ref 0.0;;
+let cmr_stat_q_seconds = ref 0.0;;
+let cmr_stat_cert_calls = ref 0;;
+let cmr_stat_cert_eq = ref 0;;
+let cmr_stat_cert_ineq = ref 0;;
+let cmr_stat_cert_atoms = ref 0;;
+let cmr_stat_cert_rows = ref 0;;
+let cmr_stat_cert_cols = ref 0;;
+let cmr_stat_lp_calls = ref 0;;
+let cmr_stat_lp_rows = ref 0;;
+let cmr_stat_lp_cols = ref 0;;
+let cmr_stat_lp_seconds = ref 0.0;;
+let cmr_stat_add_max r n =
+  if !cmr_stat_enabled && n > !r then r := n;;
+let cmr_stat_reset () =
+  cmr_stat_q_total := 0; cmr_stat_q_prop_proven := 0;
+  cmr_stat_q_reduced := 0; cmr_stat_q_fallback := 0;
+  cmr_stat_q_unsupported := 0; cmr_stat_q_prop_inconclusive := 0;
+  cmr_stat_q_refused := 0; cmr_stat_q_budget := 0;
+  cmr_stat_q_eq_splits := 0; cmr_stat_q_prem_before_sum := 0;
+  cmr_stat_q_prem_before_max := 0; cmr_stat_q_prem_reduced_calls := 0;
+  cmr_stat_q_prem_reduced_sum := 0; cmr_stat_q_prem_reduced_max := 0;
+  cmr_stat_q_prem_full_calls := 0; cmr_stat_q_prem_full_sum := 0;
+  cmr_stat_q_prem_full_max := 0; cmr_stat_q_solver_actual_sum := 0;
+  cmr_stat_q_solver_actual_max := 0; cmr_stat_q_rows_sum := 0;
+  cmr_stat_q_extra_sum := 0; cmr_stat_q_bounds_sum := 0;
+  cmr_stat_q_prop_calls := 0; cmr_stat_q_prop_support_sum := 0;
+  cmr_stat_q_prop_support_max := 0; cmr_stat_q_prop_seconds := 0.0;
+  cmr_stat_q_select_seconds := 0.0; cmr_stat_q_solver_seconds := 0.0;
+  cmr_stat_q_seconds := 0.0; cmr_stat_cert_calls := 0;
+  cmr_stat_cert_eq := 0; cmr_stat_cert_ineq := 0;
+  cmr_stat_cert_atoms := 0; cmr_stat_cert_rows := 0;
+  cmr_stat_cert_cols := 0; cmr_stat_lp_calls := 0;
+  cmr_stat_lp_rows := 0; cmr_stat_lp_cols := 0;
+  cmr_stat_lp_seconds := 0.0;;
+let cmr_stat_emit_summary total_seconds alloc_words =
+  if !cmr_stat_enabled then begin
+    let word_bytes = Sys.word_size / 8 in
+    Printf.eprintf
+      "CMR_GD_SUMMARY goal_queries=%d prop_proven=%d reduced_support=%d fallback=%d unsupported=%d prop_inconclusive=%d refused=%d budget=%d equality_splits=%d prem_before_sum=%d prem_before_max=%d prem_reduced_calls=%d prem_reduced_sum=%d prem_reduced_max=%d prem_full_calls=%d prem_full_sum=%d prem_full_max=%d solver_actual_sum=%d solver_actual_max=%d rows_sum=%d extra_sum=%d bounds_sum=%d prop_calls=%d prop_support_sum=%d prop_support_max=%d cert_calls=%d cert_eq=%d cert_ineq=%d cert_atoms=%d cert_rows=%d cert_cols=%d lp_calls=%d lp_rows=%d lp_cols=%d prop_seconds=%.6f select_seconds=%.6f solver_seconds=%.6f q_seconds=%.6f total_seconds=%.6f allocated_bytes=%.0f\n%!"
+      !cmr_stat_q_total !cmr_stat_q_prop_proven !cmr_stat_q_reduced
+      !cmr_stat_q_fallback !cmr_stat_q_unsupported !cmr_stat_q_prop_inconclusive
+      !cmr_stat_q_refused !cmr_stat_q_budget !cmr_stat_q_eq_splits
+      !cmr_stat_q_prem_before_sum !cmr_stat_q_prem_before_max
+      !cmr_stat_q_prem_reduced_calls !cmr_stat_q_prem_reduced_sum
+      !cmr_stat_q_prem_reduced_max !cmr_stat_q_prem_full_calls
+      !cmr_stat_q_prem_full_sum !cmr_stat_q_prem_full_max
+      !cmr_stat_q_solver_actual_sum !cmr_stat_q_solver_actual_max
+      !cmr_stat_q_rows_sum !cmr_stat_q_extra_sum !cmr_stat_q_bounds_sum
+      !cmr_stat_q_prop_calls !cmr_stat_q_prop_support_sum
+      !cmr_stat_q_prop_support_max !cmr_stat_cert_calls !cmr_stat_cert_eq
+      !cmr_stat_cert_ineq !cmr_stat_cert_atoms !cmr_stat_cert_rows
+      !cmr_stat_cert_cols !cmr_stat_lp_calls !cmr_stat_lp_rows
+      !cmr_stat_lp_cols !cmr_stat_q_prop_seconds !cmr_stat_q_select_seconds
+      !cmr_stat_q_solver_seconds !cmr_stat_q_seconds total_seconds
+      (alloc_words *. float_of_int word_bytes)
+  end;;
+
 (* Content-addressed memo for closed polynomial identities.  Every entry is
    re-checked to have no hypotheses and exactly the requested conclusion. *)
 let cmr_intring_cache_max = 1024;;
@@ -583,6 +673,11 @@ let cmr_cert_lp_feasible matrix rhs ncols =
         loop ()
       end in
     loop ();
+    (try
+       if Sys.getenv "TEKMERION_CMUL_STATS" = "1" then
+         Printf.eprintf "CMR_LP event=simplex rows=%d cols=%d pivots=%d\n%!"
+           m ncols !iterations
+     with Not_found -> ());
     let value = ref cmr_zero in
     for i = 0 to m - 1 do
       if basis.(i) >= ncols then value := Num.add_num !value tab.(i).(total)
@@ -686,6 +781,14 @@ let cmr_cert_nonneg hyps_terms g_tm =
   let eq_arr = Array.of_list eqs and ineq_arr = Array.of_list ineqs in
   let atoms_arr = Array.of_list atoms in
   let m_atoms = Array.length atoms_arr in
+  if !cmr_stat_enabled then begin
+    incr cmr_stat_cert_calls;
+    cmr_stat_cert_eq := !cmr_stat_cert_eq + n_eq;
+    cmr_stat_cert_ineq := !cmr_stat_cert_ineq + n_ineq;
+    cmr_stat_cert_atoms := !cmr_stat_cert_atoms + m_atoms;
+    cmr_stat_cert_rows := !cmr_stat_cert_rows + (m_atoms + 1);
+    cmr_stat_cert_cols := !cmr_stat_cert_cols + (2 * n_eq + n_ineq + 1)
+  end;
   let base_forms = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
   let nonneg_ineq_th kind tm a b =
     if kind = 0 then
@@ -719,9 +822,17 @@ let cmr_cert_nonneg hyps_terms g_tm =
     done;
     let rhs = Array.init m (fun r ->
       if r < m_atoms then cmr_zero else Num.minus_num cmr_one) in
+    if !cmr_stat_enabled then begin
+      incr cmr_stat_lp_calls;
+      cmr_stat_lp_rows := !cmr_stat_lp_rows + m;
+      cmr_stat_lp_cols := !cmr_stat_lp_cols + ncols
+    end;
+    let lp_t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
     let z = match cmr_cert_lp_feasible matrix rhs ncols with
       | Some z -> z
       | None -> failwith "CMR_CERT_NOMATCH" in
+    if !cmr_stat_enabled then
+      cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0);
     let res = (z, total_col) in
     res
     with Failure s ->
@@ -3627,6 +3738,592 @@ let cmr_q_apply_bounds tbl bnds =
           | _ -> hi in
         cmr_tbl_set tb atom (lo, hi')) tbl bnds;;
 
+(* BEGIN CMR_GOALDIR_STANDALONE *)
+(* T11.142.1: explanation-producing goal-directed premise selection.
+
+   The propagation rule, bound certificates and contradiction construction are
+   the existing certified machinery (`cmr_prove_bound`, `cmr_contradiction`,
+   `cmr_prove_imps`).  This layer adds dependency-carrying copies of the same
+   table/propagation steps, uses the goal (or its integer negation) to drive a
+   local propagation, returns a kernel-checked derivation directly when that
+   propagation finds a contradiction, and otherwise restricts a replay to the
+   support closure around the goal atoms.  The full premise bundle and the
+   existing certificate solver remain the fail-closed fallback.
+
+   No task, register, modulus or atom name is inspected. *)
+
+let CMR_GD_LE_REFUTE = prove
+ (`!a b:int. ((&1 <= a - b) ==> F) <=> a <= b`,
+  REPEAT GEN_TAC THEN INT_ARITH_TAC);;
+
+let CMR_GD_LT_REFUTE = prove
+ (`!a b:int. ((&0 <= a - b) ==> F) <=> a < b`,
+  REPEAT GEN_TAC THEN INT_ARITH_TAC);;
+
+(* Encoding tags (plain tuples; no top-level type declarations, because the
+   emitter inlines this file as a let-chain). *)
+let cmr_gd_result_ok = 0;;
+let cmr_gd_result_contra = 1;;
+let cmr_gd_result_budget = 2;;
+let cmr_gd_result_inconclusive = 3;;
+let cmr_gd_outcome_prop = 0;;
+let cmr_gd_outcome_reduced = 1;;
+let cmr_gd_outcome_fallback = 2;;
+
+let cmr_gd_tbl_create () = Hashtbl.create 1024;;
+let cmr_gd_tbl_set tbl atom entry =
+  let h = Hashtbl.hash_param 12 64 atom in
+  let cur = match Hashtbl.find_opt tbl h with Some l -> l | None -> [] in
+  let rest = List.filter (fun (u,_) -> not (aconv u atom)) cur in
+  Hashtbl.replace tbl h ((atom,entry) :: rest);;
+let cmr_gd_tbl_find tbl atom =
+  let h = Hashtbl.hash_param 12 64 atom in
+  match Hashtbl.find_opt tbl h with
+  | None -> (None,None)
+  | Some l ->
+      (try snd (List.find (fun (u,_) -> aconv u atom) l)
+       with Not_found -> (None,None));;
+
+let rec cmr_gd_id_cons i ids =
+  match ids with
+  | [] -> [i]
+  | x :: rest ->
+      if i = x then ids
+      else if i < x then i :: ids
+      else x :: cmr_gd_id_cons i rest;;
+let rec cmr_gd_id_union a b =
+  match a, b with
+  | [], ys -> ys
+  | xs, [] -> xs
+  | x :: xs, y :: ys ->
+      if x = y then x :: cmr_gd_id_union xs ys
+      else if x < y then x :: cmr_gd_id_union xs (y :: ys)
+      else y :: cmr_gd_id_union (x :: xs) ys;;
+
+(* Dependency-carrying numeric propagation (the same bound rule as
+   cmr_rest_bounds/cmr_try_row/cmr_propagate, recording the origin premise
+   indices of every tightened bound).  No certificate is constructed in this
+   speculative pass; when a contradiction is detected, the traced premise
+   subset is replayed once through the existing certified `cmr_propagate`.
+   That keeps inconclusive queries cheap and returns a kernel-checked
+   propagation derivation for every successful one. *)
+let cmr_gd_num_rest_bounds tbl xs c a side =
+  List.fold_left (fun acc (x,k) ->
+    if aconv x a || Num.eq_num k cmr_zero then acc else
+    match acc with
+    | None -> None
+    | Some (v, ids) ->
+        let (lo,hi) = cmr_gd_tbl_find tbl x in
+        let positive = Num.lt_num cmr_zero k in
+        let needs_lo = if side = 0 then positive else not positive in
+        let bnd = if needs_lo then lo else hi in
+        (match bnd with
+         | None -> None
+         | Some (bv,_,bids) ->
+             Some(Num.add_num v (Num.mult_num k bv),
+                  cmr_gd_id_union bids ids)))
+    (Some(c,[])) xs;;
+
+let cmr_gd_num_try_row tbl row_id row_th (xs,c) changed contra_sup_ref =
+  List.iter (fun (a,k) ->
+    if not (Num.eq_num k cmr_zero) then begin
+      let rest_lo = cmr_gd_num_rest_bounds tbl xs c a 0 in
+      let rest_hi = cmr_gd_num_rest_bounds tbl xs c a 1 in
+      match rest_lo, rest_hi with
+      | Some(rlo,rlo_ids), Some(rhi,rhi_ids) ->
+          let positive = Num.lt_num cmr_zero k in
+          let (qlo,lo_ids) = if positive then
+              (Num.div_num (Num.minus_num rhi) k, rhi_ids)
+            else
+              (Num.div_num (Num.minus_num rlo) k, rlo_ids) in
+          let (qhi,hi_ids) = if positive then
+              (Num.div_num (Num.minus_num rlo) k, rlo_ids)
+            else
+              (Num.div_num (Num.minus_num rhi) k, rhi_ids) in
+          let alo = Num.ceiling_num qlo and ahi = Num.floor_num qhi in
+          let lo_support = cmr_gd_id_cons row_id lo_ids in
+          let hi_support = cmr_gd_id_cons row_id hi_ids in
+          let (lo_cur,hi_cur) = cmr_gd_tbl_find tbl a in
+          (match lo_cur with
+           | Some(lv,_,_) when Num.le_num alo lv ->
+               (match hi_cur with
+                | Some(hv,_,hids) when Num.lt_num hv alo ->
+                    contra_sup_ref := cmr_gd_id_union lo_support hids;
+                    failwith "CMR_GD_NUM_CONTRADICTION"
+                | _ -> ())
+           | _ ->
+               (match hi_cur with
+                | Some(hv,_,hids) when Num.lt_num hv alo ->
+                    contra_sup_ref := cmr_gd_id_union lo_support hids;
+                    failwith "CMR_GD_NUM_CONTRADICTION"
+                | _ -> ());
+               changed := true;
+               let (_,hi0) = cmr_gd_tbl_find tbl a in
+               cmr_gd_tbl_set tbl a (Some(alo,row_th,lo_support), hi0));
+          let (lo_cur2,hi_cur2) = cmr_gd_tbl_find tbl a in
+          (match hi_cur2 with
+           | Some(hv,_,_) when Num.le_num hv ahi ->
+               (match lo_cur2 with
+                | Some(lv,_,lids) when Num.lt_num ahi lv ->
+                    contra_sup_ref := cmr_gd_id_union hi_support lids;
+                    failwith "CMR_GD_NUM_CONTRADICTION"
+                | _ -> ())
+           | _ ->
+               (match lo_cur2 with
+                | Some(lv,_,lids) when Num.lt_num ahi lv ->
+                    contra_sup_ref := cmr_gd_id_union hi_support lids;
+                    failwith "CMR_GD_NUM_CONTRADICTION"
+                | _ -> ());
+               changed := true;
+               let (l1,_) = cmr_gd_tbl_find tbl a in
+               cmr_gd_tbl_set tbl a (l1, Some(ahi,row_th,hi_support)))
+      | _ -> ()
+    end) xs;;
+
+let cmr_gd_num_propagate rows_dep tbl contra_sup_ref =
+  let rec loop it =
+    if it > 32 then failwith "cmr_gd_num_iteration_limit" else
+    let changed = ref false in
+    List.iter (fun (rid,th,form) ->
+        cmr_gd_num_try_row tbl rid th form changed contra_sup_ref) rows_dep;
+    if !changed then loop (it+1) else ()
+  in loop 0;;
+
+(* Replay a traced support subset with the existing certified propagation
+   (cmr_rest_bounds / cmr_try_row / cmr_propagate / cmr_contradiction).  The
+   subset contains only the premises the numeric pass actually used plus any
+   fresh local assumptions (all of which are discharged by the caller). *)
+let cmr_gd_certified_replay base_dtbl rows_dep support_ids
+    fresh_tbl fresh_rows =
+  let sup = List.filter (fun i -> i >= 0) support_ids in
+  let in_sup i = List.mem i sup in
+  let sub_rows = List.filter_map (fun (rid,th,form) ->
+      if rid >= 0 && in_sup rid then Some(th,form) else None) rows_dep in
+  let rows_all = sub_rows @ fresh_rows in
+  let atoms = ref [] in
+  let add_atom a =
+    if not (List.exists (aconv a) !atoms) then atoms := a :: !atoms in
+  List.iter (fun (_,(xs,_)) ->
+      List.iter (fun (a,_) -> add_atom a) xs) rows_all;
+  let sub_tbl = ref [] in
+  List.iter (fun atom ->
+      let (lo,hi) = cmr_gd_tbl_find base_dtbl atom in
+      let pick b = match b with
+        | Some(v,th,_) -> Some(v,th)
+        | None -> None in
+      let lo' = pick lo and hi' = pick hi in
+      (match lo', hi' with
+       | None, None -> ()
+       | _ -> sub_tbl := cmr_tbl_set !sub_tbl atom (lo',hi'))) !atoms;
+  let tbl0 = List.fold_left (fun tbl (atom,lo,hi) ->
+      cmr_tbl_set tbl atom (lo,hi)) !sub_tbl fresh_tbl in
+  let saved = !cmr_contra_ref in
+  let restore () = cmr_contra_ref := saved in
+  let res = ref None in
+  (try
+     ignore(cmr_propagate rows_all tbl0);
+     restore ()
+   with
+   | Failure s when s = "CMR_REAL_CONTRADICTION" ->
+       res := !cmr_contra_ref;
+       restore ()
+   | Failure _ -> restore ()
+   | e -> restore (); raise e);
+  !res;;
+
+let cmr_gd_check_original_contra base_dtbl rows_dep =
+  let local = Hashtbl.copy base_dtbl in
+  let contra_sup = ref [] in
+  let found = ref false in
+  (try
+     cmr_gd_num_propagate rows_dep local contra_sup
+   with
+   | Failure s when s = "CMR_GD_NUM_CONTRADICTION" -> found := true
+   | Failure s when s = "cmr_gd_num_iteration_limit" ->
+       if !cmr_stat_enabled then incr cmr_stat_q_budget
+   | e -> raise e);
+  if not !found then None
+  else
+    (match cmr_gd_certified_replay base_dtbl rows_dep !contra_sup [] [] with
+     | Some fth -> Some(fth, !contra_sup)
+     | None -> None);;
+
+let cmr_gd_pick_var forbidden =
+  let rec go i =
+    let v = mk_var("cmr_gd_w" ^ string_of_int i, `:int`) in
+    if List.exists (fun u -> u = v) forbidden then go (i+1) else v
+  in go 0;;
+
+let cmr_gd_refute_form base_dtbl rows_dep forbidden form_tm side bound_val =
+  let wv = cmr_gd_pick_var forbidden in
+  let h_eq_tm = mk_eq(wv, form_tm) in
+  let h_eq_th = ASSUME h_eq_tm in
+  match bridge_lf_row_of_thm h_eq_th with
+  | None -> None
+  | Some row_form ->
+      let h_bnd_tm =
+        if side = 0 then BRIDGE_INT_LE (bridge_int_lit bound_val) wv
+        else BRIDGE_INT_LE wv (bridge_int_lit bound_val) in
+      let h_bnd_th = ASSUME h_bnd_tm in
+      let local = Hashtbl.copy base_dtbl in
+      let fresh_entry =
+        if side = 0 then (Some(bound_val,h_bnd_th,[-2]), None)
+        else (None, Some(bound_val,h_bnd_th,[-2])) in
+      cmr_gd_tbl_set local wv fresh_entry;
+      let rows_aug = (-1,h_eq_th,row_form) :: rows_dep in
+      let contra_sup = ref [] in
+      let found = ref false in
+      (try
+         cmr_gd_num_propagate rows_aug local contra_sup
+       with
+       | Failure s when s = "CMR_GD_NUM_CONTRADICTION" -> found := true
+       | Failure s when s = "cmr_gd_num_iteration_limit" ->
+           if !cmr_stat_enabled then incr cmr_stat_q_budget
+       | e -> raise e);
+      if not !found then None
+      else begin
+        let fresh_lo =
+          if side = 0 then Some(bound_val,h_bnd_th) else None in
+        let fresh_hi =
+          if side = 1 then Some(bound_val,h_bnd_th) else None in
+        match cmr_gd_certified_replay base_dtbl rows_dep !contra_sup
+                [(wv, fresh_lo, fresh_hi)] [(h_eq_th, row_form)] with
+        | None -> None
+        | Some fth ->
+            let imp1 = DISCH h_eq_tm (DISCH h_bnd_tm fth) in
+            let gen = GEN wv imp1 in
+            let spec = SPEC form_tm gen in
+            let le_false = MP spec (REFL form_tm) in
+            Some(le_false, !contra_sup)
+      end;;
+
+let cmr_gd_direct_le base_dtbl a b =
+  let goal = BRIDGE_INT_LE a b in
+  let mk th =
+    try Some(MP (cmr_prove_imps "cmr_gd_direct" [th] goal) th)
+    with Failure _ -> None in
+  match bridge_lf_of_term a, bridge_lf_of_term b with
+  | Some([(atom,ka)],ca), Some([],cb)
+      when Num.eq_num ka cmr_one && Num.eq_num ca cmr_zero ->
+      let (_,hi) = cmr_gd_tbl_find base_dtbl atom in
+      (match hi with
+       | Some(hv,hth,_) when Num.le_num hv cb -> mk hth
+       | _ -> None)
+  | Some([],ca), Some([(atom,kb)],cb)
+      when Num.eq_num kb cmr_one && Num.eq_num cb cmr_zero ->
+      let (lo,_) = cmr_gd_tbl_find base_dtbl atom in
+      (match lo with
+       | Some(lv,lth,_) when Num.le_num ca lv -> mk lth
+       | _ -> None)
+  | _ -> None;;
+
+let cmr_gd_refute_le base_dtbl rows_dep forbidden a b =
+  let form_tm = mk_binop `(-):int->int->int` a b in
+  match cmr_gd_refute_form base_dtbl rows_dep forbidden form_tm 0 cmr_one with
+  | None -> None
+  | Some(le_false, sup) ->
+      (try Some(EQ_MP (ISPECL [a;b] CMR_GD_LE_REFUTE) le_false, sup)
+       with Failure _ -> None);;
+
+let cmr_gd_refute_lt base_dtbl rows_dep forbidden a b =
+  let form_tm = mk_binop `(-):int->int->int` a b in
+  match cmr_gd_refute_form base_dtbl rows_dep forbidden form_tm 0 cmr_zero with
+  | None -> None
+  | Some(le_false, sup) ->
+      (try Some(EQ_MP (ISPECL [a;b] CMR_GD_LT_REFUTE) le_false, sup)
+       with Failure _ -> None);;
+
+let cmr_gd_goal_atoms goal =
+  let atoms_of_tm tm =
+    match bridge_lf_of_term tm with
+    | Some f -> List.map fst (fst f)
+    | None -> [] in
+  match goal with
+  | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+      setify (atoms_of_tm a @ atoms_of_tm b)
+  | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+      setify (atoms_of_tm a @ atoms_of_tm b)
+  | _ when is_eq goal && type_of (lhand goal) = `:int` ->
+      setify (atoms_of_tm (lhand goal) @ atoms_of_tm (rand goal))
+  | _ -> [];;
+
+let cmr_gd_th_atoms th =
+  let t = concl th in
+  let terms =
+    match t with
+    | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` -> [a;b]
+    | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` -> [a;b]
+    | _ when is_eq t && type_of (lhand t) = `:int` -> [lhand t; rand t]
+    | _ -> [] in
+  List.concat (List.map (fun tm ->
+      match bridge_lf_of_term tm with
+      | Some f -> List.map fst (fst f)
+      | None -> []) terms);;
+
+let cmr_gd_support_select goal_atoms rows_dep dtbl extra_dep
+    max_premises max_fuel =
+  let goal_atoms = setify goal_atoms in
+  if goal_atoms = [] then None
+  else begin
+    let invalid = ref false in
+    let atom_sel = ref goal_atoms in
+    let id_sel = ref [] in
+    let nonbound_sel = ref [] in
+    let add_id i =
+      if i < 0 then invalid := true
+      else if not (List.mem i !id_sel) then id_sel := i :: !id_sel in
+    let add_atom a =
+      if not (List.exists (aconv a) !atom_sel) then
+        atom_sel := !atom_sel @ [a] in
+    let add_atom_bounds a =
+      let (lo,hi) = cmr_gd_tbl_find dtbl a in
+      (match lo with Some(_,_,ids) -> List.iter add_id ids | None -> ());
+      (match hi with Some(_,_,ids) -> List.iter add_id ids | None -> ()) in
+    List.iter add_atom_bounds goal_atoms;
+    let over () = List.length !nonbound_sel >= max_premises in
+    let add_nonbound i =
+      if i < 0 then invalid := true
+      else if not (List.mem i !nonbound_sel) then begin
+        nonbound_sel := i :: !nonbound_sel;
+        add_id i
+      end in
+    let rec grow fuel =
+      if fuel <= 0 || over () then ()
+      else begin
+        let frontier = !atom_sel in
+        let touched a = List.exists (aconv a) frontier in
+        let adds_new atoms =
+          List.exists (fun a -> not (List.exists (aconv a) frontier)) atoms in
+        let row_cands = List.filter_map (fun (rid,th,(xs,_)) ->
+            let ats = List.map fst xs in
+            if not (List.mem rid !nonbound_sel) &&
+               List.exists (fun (a,_) -> touched a) xs && adds_new ats
+            then Some(List.length xs, rid, xs) else None) rows_dep in
+        let row_cands = List.sort (fun (n1,r1,_) (n2,r2,_) ->
+            if n1 <> n2 then compare n1 n2 else compare r1 r2) row_cands in
+        List.iter (fun (_,rid,xs) ->
+            if not (over ()) then begin
+              if rid < 0 then invalid := true
+              else begin
+                add_nonbound rid;
+                List.iter (fun (a,_) -> add_atom a) xs;
+                List.iter (fun (a,_) -> add_atom_bounds a) xs
+              end
+            end) row_cands;
+        let fact_cands = List.filter_map (fun (fid,th) ->
+            let ats = cmr_gd_th_atoms th in
+            if not (List.mem fid !nonbound_sel) &&
+               ats <> [] && List.exists touched ats && adds_new ats
+            then Some(List.length ats, fid, ats) else None) extra_dep in
+        let fact_cands = List.sort (fun (n1,f1,_) (n2,f2,_) ->
+            if n1 <> n2 then compare n1 n2 else compare f1 f2) fact_cands in
+        List.iter (fun (_,fid,ats) ->
+            if not (over ()) then begin
+              if fid < 0 then invalid := true
+              else begin
+                add_nonbound fid;
+                List.iter add_atom ats;
+                List.iter add_atom_bounds ats
+              end
+            end) fact_cands;
+        grow (fuel - 1)
+      end in
+    grow max_fuel;
+    let atoms_now = !atom_sel in
+    let final_cap = max_premises * 4 in
+    let all_inside allowed ats =
+      List.for_all (fun a -> List.exists (aconv a) allowed) ats in
+    List.iter (fun (rid,th,(xs,_)) ->
+        if List.length !nonbound_sel < final_cap &&
+           not (List.mem rid !nonbound_sel) then begin
+          let ats = List.map fst xs in
+          if ats <> [] && all_inside atoms_now ats then add_nonbound rid
+        end) rows_dep;
+    List.iter (fun (fid,th) ->
+        if List.length !nonbound_sel < final_cap &&
+           not (List.mem fid !nonbound_sel) then begin
+          let ats = cmr_gd_th_atoms th in
+          if ats = [] || all_inside atoms_now ats then add_nonbound fid
+        end) extra_dep;
+    if !invalid || !id_sel = [] then None else Some !id_sel
+  end;;
+
+let cmr_gd_goal_form goal =
+  let lf tm = bridge_lf_of_term tm in
+  match goal with
+  | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
+      (match lf a, lf b with
+       | Some x, Some y -> Some(bridge_lf_add x (bridge_lf_neg y))
+       | _ -> None)
+  | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` ->
+      (match lf a, lf b with
+       | Some x, Some y -> Some(bridge_lf_add x (bridge_lf_neg y))
+       | _ -> None)
+  | _ when is_eq goal && type_of (lhand goal) = `:int` ->
+      (match lf (lhand goal), lf (rand goal) with
+       | Some x, Some y -> Some(bridge_lf_add x (bridge_lf_neg y))
+       | _ -> None)
+  | _ -> None;;
+
+let cmr_gd_elim_rows goal_form rows_dep =
+  let union_ids a b =
+    List.fold_left (fun acc i ->
+        if List.mem i acc then acc else i :: acc) a b in
+  let basis = ref [] in
+  List.iter (fun (rid,th,form) ->
+      if rid >= 0 then begin
+        let f = ref form and sup = ref [rid] in
+        let changed = ref true and steps = ref 0 in
+        while !changed && !steps < 8 do
+          incr steps;
+          changed := false;
+          List.iter (fun (p,bf,bsup) ->
+              let k = bridge_lf_coeff p (fst !f) in
+              if not (Num.eq_num k cmr_zero) then begin
+                f := bridge_lf_add !f (bridge_lf_scale (Num.minus_num k) bf);
+                sup := union_ids bsup !sup;
+                changed := true
+              end) !basis
+        done;
+        let pick = List.fold_left (fun cur (a,k) ->
+            let ak = Num.abs_num k in
+            if Num.eq_num ak cmr_zero then cur else
+            match cur with
+            | None -> Some(a,ak)
+            | Some(_,sk) ->
+                let better =
+                  (Num.eq_num ak cmr_one && not (Num.eq_num sk cmr_one)) ||
+                  ((not (Num.eq_num ak cmr_one)) &&
+                   (not (Num.eq_num sk cmr_one)) && Num.lt_num ak sk) in
+                if better then Some(a,ak) else cur) None (fst !f) in
+        (match pick with
+         | None -> ()
+         | Some(p,kp) ->
+             let inv = Num.div_num cmr_one kp in
+             let bf = bridge_lf_scale inv !f in
+             basis := !basis @ [(p,bf,!sup)])
+      end) rows_dep;
+  let g = ref goal_form and gsup = ref [] in
+  List.iter (fun (p,bf,bsup) ->
+      let k = bridge_lf_coeff p (fst !g) in
+      if not (Num.eq_num k cmr_zero) then begin
+        g := bridge_lf_add !g (bridge_lf_scale (Num.minus_num k) bf);
+        gsup := union_ids bsup !gsup
+      end) !basis;
+  (!g, !gsup);;
+
+let cmr_gd_elim_support goal rows_dep dtbl extra_dep =
+  match cmr_gd_goal_form goal with
+  | None -> None
+  | Some gform ->
+      let (res, rids) = cmr_gd_elim_rows gform rows_dep in
+      let atoms = setify (List.map fst (fst res)) in
+      let ids = ref [] in
+      let add i =
+        if i >= 0 && not (List.mem i !ids) then ids := i :: !ids in
+      List.iter add rids;
+      List.iter (fun a ->
+          let (lo,hi) = cmr_gd_tbl_find dtbl a in
+          (match lo with Some(_,_,is) -> List.iter add is | None -> ());
+          (match hi with Some(_,_,is) -> List.iter add is | None -> ())) atoms;
+      List.iter (fun (fid,th) ->
+          let ats = cmr_gd_th_atoms th in
+          if ats <> [] &&
+             List.for_all (fun a -> List.exists (aconv a) atoms) ats
+          then add fid) extra_dep;
+      if !ids = [] then None else Some !ids;;
+
+let cmr_gd_filter_ids ths ids =
+  let rec go i = function
+    | [] -> []
+    | th :: rest ->
+        if List.mem i ids then th :: go (i+1) rest else go (i+1) rest
+  in go 0 ths;;
+
+let cmr_gd_prem_table ths =
+  let tbl = Hashtbl.create (List.length ths * 2 + 7) in
+  List.iteri (fun i th ->
+      let t = concl th in
+      let h = Hashtbl.hash_param 12 64 t in
+      let cur = match Hashtbl.find_opt tbl h with Some l -> l | None -> [] in
+      Hashtbl.replace tbl h ((t,i) :: cur)) ths;
+  tbl;;
+
+let cmr_gd_prem_lookup tbl th =
+  let t = concl th in
+  let h = Hashtbl.hash_param 12 64 t in
+  match Hashtbl.find_opt tbl h with
+  | None -> None
+  | Some l ->
+      (try Some (snd (List.find (fun (t',_) -> aconv t' t) l))
+       with Not_found -> None);;
+
+let cmr_gd_make_base_dtbl tbl prem_lookup ids_ok =
+  let dtbl = cmr_gd_tbl_create () in
+  let mk b =
+    match b with
+    | None -> None
+    | Some(v,th) ->
+        let ids =
+          match prem_lookup th with
+          | Some i -> [i]
+          | None -> (ids_ok := false; [-1]) in
+        Some(v,th,ids) in
+  List.iter (fun (atom,(lo,hi)) ->
+      cmr_gd_tbl_set dtbl atom (mk lo, mk hi)) tbl;
+  dtbl;;
+
+let cmr_gd_full_solve label ths goal =
+  let n = List.length ths in
+  if !cmr_stat_enabled then begin
+    incr cmr_stat_q_prem_full_calls;
+    cmr_stat_q_prem_full_sum := !cmr_stat_q_prem_full_sum + n;
+    cmr_stat_add_max cmr_stat_q_prem_full_max n;
+    cmr_stat_q_solver_actual_sum := !cmr_stat_q_solver_actual_sum + n;
+    cmr_stat_add_max cmr_stat_q_solver_actual_max n
+  end;
+  let t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
+  try
+    let imp = cmr_prove_imps label ths goal in
+    let th = List.fold_left (fun acc h -> MP acc h) imp ths in
+    if !cmr_stat_enabled then
+      cmr_stat_q_solver_seconds := !cmr_stat_q_solver_seconds +.
+        (Sys.time () -. t0);
+    th
+  with Failure s ->
+    if !cmr_stat_enabled then
+      cmr_stat_q_solver_seconds := !cmr_stat_q_solver_seconds +.
+        (Sys.time () -. t0);
+    raise (Failure s);;
+
+let cmr_gd_reduced_solve label ths subgoal ids =
+  let rths = cmr_gd_filter_ids ths ids in
+  let n = List.length rths in
+  let total = List.length ths in
+  if n <= 0 || n >= total || n > 64 then None
+  else begin
+    if !cmr_stat_enabled then begin
+      incr cmr_stat_q_prem_reduced_calls;
+      cmr_stat_q_prem_reduced_sum := !cmr_stat_q_prem_reduced_sum + n;
+      cmr_stat_add_max cmr_stat_q_prem_reduced_max n;
+      cmr_stat_q_solver_actual_sum := !cmr_stat_q_solver_actual_sum + n;
+      cmr_stat_add_max cmr_stat_q_solver_actual_max n
+    end;
+    let t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
+    try
+      let imp = cmr_prove_imps label rths subgoal in
+      let th = List.fold_left (fun acc h -> MP acc h) imp rths in
+      if !cmr_stat_enabled then
+        cmr_stat_q_solver_seconds := !cmr_stat_q_solver_seconds +.
+          (Sys.time () -. t0);
+      Some th
+    with Failure _ ->
+      if !cmr_stat_enabled then
+        cmr_stat_q_solver_seconds := !cmr_stat_q_solver_seconds +.
+          (Sys.time () -. t0);
+      None
+  end;;
+
 let cmr_q_dedup_ths ths =
   List.fold_left (fun acc th ->
       if List.exists (fun th' -> aconv (concl th') (concl th)) acc then acc
@@ -3641,9 +4338,213 @@ let cmr_q_all_cert_thms rows extra_facts tbl =
   cmr_q_dedup_ths (List.map fst rows @ extra_facts @ cmr_q_bound_thms tbl);;
 
 let cmr_q_prove_all label rows extra_facts tbl goal =
+  let t_start = if !cmr_stat_enabled then Sys.time () else 0.0 in
+  let solver_before = if !cmr_stat_enabled then !cmr_stat_q_solver_actual_sum else 0 in
   let ths = cmr_q_all_cert_thms rows extra_facts tbl in
-  let imp = cmr_prove_imps label ths goal in
-  List.fold_left (fun acc h -> MP acc h) imp ths;;
+  let n_before = List.length ths in
+  if !cmr_stat_enabled then begin
+    incr cmr_stat_q_total;
+    cmr_stat_q_prem_before_sum := !cmr_stat_q_prem_before_sum + n_before;
+    cmr_stat_add_max cmr_stat_q_prem_before_max n_before;
+    cmr_stat_q_rows_sum := !cmr_stat_q_rows_sum + List.length rows;
+    cmr_stat_q_extra_sum := !cmr_stat_q_extra_sum + List.length extra_facts;
+    cmr_stat_q_bounds_sum := !cmr_stat_q_bounds_sum +
+      List.length (cmr_q_bound_thms tbl)
+  end;
+  try
+    let prem_tbl = cmr_gd_prem_table ths in
+    let prem_lookup th = cmr_gd_prem_lookup prem_tbl th in
+    let ids_ok = ref true in
+    let rows_dep = List.map (fun (th,form) ->
+        let rid = match prem_lookup th with
+          | Some i -> i
+          | None -> (ids_ok := false; -1) in
+        (rid, th, form)) rows in
+    let base_dtbl = cmr_gd_make_base_dtbl tbl prem_lookup ids_ok in
+    let extra_dep = List.filter_map (fun th ->
+        match prem_lookup th with
+        | Some i -> Some(i, th)
+        | None -> (ids_ok := false; None)) extra_facts in
+    let forbidden_vars =
+      let terms = goal :: List.concat
+          (List.map (fun th -> concl th :: hyp th) ths) in
+      List.fold_left (fun acc t ->
+          List.fold_left (fun acc v ->
+              if List.mem v acc then acc else v :: acc) acc (frees t)) [] terms in
+    let run_prop f =
+      if !cmr_stat_enabled then begin
+        incr cmr_stat_q_prop_calls;
+        let t0 = Sys.time () in
+        let r = f () in
+        cmr_stat_q_prop_seconds := !cmr_stat_q_prop_seconds +.
+          (Sys.time () -. t0);
+        r
+      end else f () in
+    let base_cache = ref None in
+    let get_base_prop () =
+      match !base_cache with
+      | Some r -> r
+      | None ->
+          let r = run_prop (fun ()
+              -> cmr_gd_check_original_contra base_dtbl rows_dep) in
+          base_cache := Some r;
+          r in
+    let goal_kind =
+      match goal with
+      | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` -> (0,a,b)
+      | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` -> (1,a,b)
+      | _ when is_eq goal && type_of (lhand goal) = `:int` ->
+          (2, lhand goal, rand goal)
+      | _ when aconv goal `F` -> (3, goal, goal)
+      | _ -> (4, goal, goal) in
+    let prop_res = ref None in
+    let eq_partial = ref None in
+    (match goal_kind with
+     | (0,a,b) ->
+         (match cmr_gd_direct_le base_dtbl a b with
+          | Some th -> prop_res := Some(th, [])
+          | None ->
+              (match run_prop (fun () ->
+                   cmr_gd_refute_le base_dtbl rows_dep forbidden_vars a b) with
+               | Some(th,sup) -> prop_res := Some(th,sup)
+               | None -> ()))
+     | (1,a,b) ->
+         (match run_prop (fun () ->
+              cmr_gd_refute_lt base_dtbl rows_dep forbidden_vars a b) with
+          | Some(th,sup) -> prop_res := Some(th,sup)
+          | None -> ())
+     | (2,a,b) ->
+         if !cmr_stat_enabled then incr cmr_stat_q_eq_splits;
+         let r1 = match cmr_gd_direct_le base_dtbl a b with
+           | Some th -> Some(th, [])
+           | None -> run_prop (fun () ->
+               cmr_gd_refute_le base_dtbl rows_dep forbidden_vars a b) in
+         let r2 = match cmr_gd_direct_le base_dtbl b a with
+           | Some th -> Some(th, [])
+           | None -> run_prop (fun () ->
+               cmr_gd_refute_le base_dtbl rows_dep forbidden_vars b a) in
+         (match r1, r2 with
+          | Some(h1,sup1), Some(h2,sup2) ->
+              (try
+                 let eqth =
+                   EQ_MP (ISPECL [a;b] INT_LE_ANTISYM) (CONJ h1 h2) in
+                 prop_res := Some(eqth, sup1 @ sup2)
+               with Failure _ -> ())
+          | Some(h1,sup1), None ->
+              eq_partial := Some(0,a,b,h1,sup1)
+          | None, Some(h2,sup2) ->
+              eq_partial := Some(1,a,b,h2,sup2)
+          | None,None -> ())
+     | (3,_,_) ->
+         (match get_base_prop () with
+          | Some(fth,sup) -> prop_res := Some(fth,sup)
+          | None -> ())
+     | _ -> ());
+    let solve_subgoal sub_label subgoal =
+      match get_base_prop () with
+      | Some(fth,_) ->
+          (try (CONTR subgoal fth, cmr_gd_outcome_prop)
+           with Failure _ ->
+             (cmr_gd_full_solve label ths subgoal, cmr_gd_outcome_fallback))
+      | None ->
+          if !cmr_stat_enabled then incr cmr_stat_q_prop_inconclusive;
+          let goal_atoms = cmr_gd_goal_atoms subgoal in
+          let seen = ref [] in
+          let attempt_sel sel =
+            match sel with
+            | None -> None
+            | Some ids ->
+                let k = List.sort compare ids in
+                if List.mem k !seen then None
+                else begin
+                  seen := k :: !seen;
+                  cmr_gd_reduced_solve (sub_label ^ "_red") ths subgoal ids
+                end in
+          let select_timed f =
+            if !ids_ok then begin
+              let t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
+              let r = f () in
+              if !cmr_stat_enabled then
+                cmr_stat_q_select_seconds := !cmr_stat_q_select_seconds +.
+                  (Sys.time () -. t0);
+              r
+            end else None in
+          let rec try_tiers = function
+            | [] -> None
+            | tier :: rest ->
+                let sel = select_timed (fun () ->
+                    cmr_gd_support_select goal_atoms rows_dep base_dtbl
+                      extra_dep tier 4) in
+                (match attempt_sel sel with
+                 | Some th -> Some th
+                 | None -> try_tiers rest) in
+          let elim_res =
+            match attempt_sel (select_timed (fun () ->
+                cmr_gd_elim_support subgoal rows_dep base_dtbl extra_dep)) with
+            | Some th -> Some th
+            | None -> try_tiers [2;4] in
+          (match elim_res with
+           | Some th -> (th, cmr_gd_outcome_reduced)
+           | None ->
+               (cmr_gd_full_solve label ths subgoal,
+                cmr_gd_outcome_fallback)) in
+    let final_th, outcome, prop_sup =
+      match !prop_res with
+      | Some(th,sup) -> (th, cmr_gd_outcome_prop, sup)
+      | None ->
+          (match goal_kind, !eq_partial with
+           | (2,a,b), Some(0,_,_,h_ab,sup) ->
+               let (h_ba, tag) = solve_subgoal (label ^ "_eq_rev")
+                   (BRIDGE_INT_LE b a) in
+               let eqth =
+                 EQ_MP (ISPECL [a;b] INT_LE_ANTISYM) (CONJ h_ab h_ba) in
+               (eqth, tag, sup)
+           | (2,a,b), Some(1,_,_,h_ba,sup) ->
+               let (h_ab, tag) = solve_subgoal (label ^ "_eq_fwd")
+                   (BRIDGE_INT_LE a b) in
+               let eqth =
+                 EQ_MP (ISPECL [a;b] INT_LE_ANTISYM) (CONJ h_ab h_ba) in
+               (eqth, tag, sup)
+           | (4,_,_), _ ->
+               if !cmr_stat_enabled then incr cmr_stat_q_unsupported;
+               let th = cmr_gd_full_solve label ths goal in
+               (th, cmr_gd_outcome_fallback, [])
+           | _ ->
+               let (th, tag) = solve_subgoal label goal in
+               (th, tag, [])) in
+    if !cmr_stat_enabled then begin
+      let elapsed = Sys.time () -. t_start in
+      cmr_stat_q_seconds := !cmr_stat_q_seconds +. elapsed;
+      let sup_ids = List.fold_left (fun acc i ->
+          if i < 0 || List.mem i acc then acc else i :: acc) [] prop_sup in
+      let sup_n = List.length sup_ids in
+      cmr_stat_q_prop_support_sum := !cmr_stat_q_prop_support_sum + sup_n;
+      cmr_stat_add_max cmr_stat_q_prop_support_max sup_n;
+      if outcome = cmr_gd_outcome_prop then incr cmr_stat_q_prop_proven
+      else if outcome = cmr_gd_outcome_reduced then incr cmr_stat_q_reduced
+      else incr cmr_stat_q_fallback;
+      let solver_used =
+        !cmr_stat_q_solver_actual_sum - solver_before in
+      let out_name = if outcome = cmr_gd_outcome_prop then "prop_proven"
+        else if outcome = cmr_gd_outcome_reduced then "reduced_support"
+        else "fallback" in
+      Printf.eprintf
+        "CMR_GD event=query label=%s outcome=%s premises_before=%d premises_solver=%d prop_support=%d\n%!"
+        label out_name n_before solver_used sup_n
+    end;
+    final_th
+  with Failure s ->
+    if !cmr_stat_enabled then begin
+      cmr_stat_q_seconds := !cmr_stat_q_seconds +. (Sys.time () -. t_start);
+      incr cmr_stat_q_refused;
+      let solver_used =
+        !cmr_stat_q_solver_actual_sum - solver_before in
+      Printf.eprintf
+        "CMR_GD event=query label=%s outcome=refused premises_before=%d premises_solver=%d reason=%s\n%!"
+        label n_before solver_used s
+    end;
+    raise (Failure s);;
+(* END CMR_GOALDIR_STANDALONE *)
 
 let cmr_q_residual_form target_form free_atoms rows =
   cmr_eliminate target_form (List.map snd rows) free_atoms;;
@@ -4630,6 +5531,7 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
 
 let BRIDGE_CMUL_TAC pth : tactic =
   fun g0 ->
+    cmr_stat_reset ();
     let (asl0,w0) = g0 in
     let (dividend0,cword,operand,pterm0,n,bignum0) =
       cmr_parse_initial_goal w0 in
@@ -4667,4 +5569,23 @@ let BRIDGE_CMUL_TAC pth : tactic =
       cmr_split_conditions_tac THEN
       (fun g -> cmr_close_branch_tac operand !bounds_ref g)
     in
-    pipeline g0;;
+    let t_total = if !cmr_stat_enabled then Sys.time () else 0.0 in
+    let alloc_before =
+      if !cmr_stat_enabled then begin
+        let st = Gc.quick_stat () in
+        st.Gc.minor_words +. st.Gc.major_words
+      end else 0.0 in
+    let emit () =
+      if !cmr_stat_enabled then begin
+        let st = Gc.quick_stat () in
+        let alloc_after = st.Gc.minor_words +. st.Gc.major_words in
+        cmr_stat_emit_summary (Sys.time () -. t_total)
+          (alloc_after -. alloc_before)
+      end in
+    try
+      let res = pipeline g0 in
+      emit ();
+      res
+    with e ->
+      emit ();
+      raise e;;

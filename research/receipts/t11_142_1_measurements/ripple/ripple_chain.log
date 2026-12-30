@@ -1,0 +1,130 @@
+===== 08:26:05 =====
+$ target/debug/fixture_refresh --root . --check
+fixture_refresh: OK target=tests/fixtures/t11_131_2a/failure_store_verify.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_2b/generation_ed.csv
+fixture_refresh: OK target=tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii708_report.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+RC=0
+===== 08:26:05 =====
+$ target/debug/port_inventory --root . --write
+PORT_INVENTORY_WRITE_OK files=322 bytes=9163054 lines=222794 json_bytes=621498 markdown_bytes=51582
+wrote ./research/rust-port-inventory.json and ./research/rust-port-inventory.md
+RC=0
+===== 08:26:06 =====
+$ target/debug/port_acceptance --root . --write
+PORT_ACCEPTANCE_WRITE_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162800 markdown_bytes=56278
+wrote ./research/rust-port-acceptance-matrix.json and ./research/rust-port-acceptance-matrix.md
+RC=0
+===== 08:26:07 =====
+$ target/debug/port_parity --root . --write
+PORT_PARITY_WRITE_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+wrote ./research/receipts/t11_131_9-parity-matrix.json and ./research/receipts/t11_131_9-parity-matrix.md
+RC=0
+===== 08:26:08 =====
+$ target/debug/todo_index --root .
+todo_index: wrote research/todo-index.json (2203490 B) and research/todo-index.md (1334491 B); total=3714 open=2033 done=1681 active=78 open_backlog=1955 archive=1681
+RC=0
+===== 08:26:08 =====
+$ target/debug/clean_provenance_status --root . --write
+clean_provenance_status: wrote research/axis-a/clean-provenance-status.json (41066 bytes), research/axis-a/clean-provenance-status.md (20714 bytes); official_accepted=287 strict_self_contained=254 included=1 post_lock_rows=11 excluded=10 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+RC=0
+===== 08:26:08 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.543210
+RC=0
+===== 08:26:08 =====
+$ target/debug/pending_repair_ledger --root . --write
+pending_repair_ledger: wrote research/axis-a/self-containment-pending-repair.json (248930 bytes), research/axis-a/self-containment-pending-repair.md (52135 bytes); pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=287/898
+RC=0
+===== 08:26:08 =====
+$ target/debug/self_containment_repair --root . --write
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (114041 bytes), research/axis-a/self-containment-pending-repair-plan.md (14561 bytes)
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="254 self-contained accepted + 33 pending repair" headline_updated=false
+RC=0
+===== 08:26:09 =====
+$ target/debug/research_dashboard --root .
+research_dashboard: wrote research/DASHBOARD.md (30673 bytes), research/dashboard.json (55075 bytes), updated research/CLAIMS.md metrics block; accepted=287/898 unsupported=611
+RC=0
+===== 08:26:10 =====
+$ target/debug/doctrine_progress --root .
+doctrine_progress: wrote research/doctrine-progress.json (45721 bytes), research/doctrine-progress.md (22247 bytes); accepted=287/898 unsupported=611 strict_self_contained=254 pending_repair=33 clean_provenance=1 best_completed_raw_ratio=1.211876x ladder_any_met=False
+RC=0
+===== 08:26:10 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=287 unsupported=611 classified=611 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.655556 direct=606
+RC=0
+===== 08:26:11 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 08:26:11 =====
+$ target/debug/rate_confidence_report --write
+rate_confidence_report: wrote rates=28 not_converted=9 json=research/axis-a/rate-confidence-intervals.json md=research/axis-a/rate-confidence-intervals.md
+RC=0
+===== 08:26:11 =====
+$ target/debug/answer_self_containment --root . --write
+answer_self_containment: wrote research/axis-a/answer-self-containment.json (198106 bytes), research/axis-a/answer-self-containment.md (44044 bytes); accepted=287 self_contained=254 unbound_rows=33 distinct_unbound=12
+RC=0
+===== 08:26:13 =====
+$ target/debug/marginal_cost --root .
+marginal_cost: accepted=287/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=282 construction_records=15
+marginal_cost: wrote research/axis-a/marginal-cost.json bytes=531358
+marginal_cost: wrote research/axis-a/marginal-cost.md bytes=56810
+RC=0
+===== 08:26:21 =====
+$ target/debug/lifecycle_perf_receipt --root .
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10
+RC=0
+===== 08:26:21 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=287 unsupported=611 classified=611 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.655556 direct=606
+RC=0
+===== 08:26:21 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 08:26:22 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.543210
+RC=0
+===== 08:26:22 =====
+$ target/debug/performance_ambitions_report --root .
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes)
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.md (45402 bytes)
+RC=0
+===== 08:26:22 =====
+$ target/debug/experiment_xcii708_report
+report: wrote /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.json /mnt/1tb_kingston/Tekmerion/research/experiments/xcii708/report.md
+RC=0
+===== 08:26:22 =====
+$ target/debug/experiment_xcii713_report
+experiment_xcii713_report: wrote research/experiments/xcii713/report.json bytes=2953 research/experiments/xcii713/report.md bytes=5379
+RC=0
+===== 08:26:22 =====
+$ target/debug/coverage_frontier --root .
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=287 unsupported=611 classified=611 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.655556 direct=606
+RC=0
+===== 08:26:22 =====
+$ target/debug/coverage_frontier_metamorphic --root . --write
+coverage_frontier_metamorphic: wrote /mnt/1tb_kingston/Tekmerion/research/axis-a/coverage-frontier-metamorphic.json development_identical=True protected_changed=True proof_checks_pass=True
+RC=0
+===== 08:26:23 =====
+$ target/debug/math_dependency_metrics --root . --write
+math_dependency_metrics: wrote research/axis-a/math-dependency-compression-metrics.json and research/axis-a/math-dependency-compression-metrics.md L_math=3.543210
+RC=0
+CHAIN_DONE

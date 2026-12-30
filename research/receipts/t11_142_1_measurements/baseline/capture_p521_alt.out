@@ -1,0 +1,37 @@
+python_free_launch: discovered_candidates=273 masked_targets=121 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=104 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/mnt/1tb_kingston/Tekmerion/research/receipts/t11_142_1_measurements/baseline/cmul_p521_alt.tactic sha256=873d5601be6ad6e7a7e315fcbe25bd9a9edb56ef012a4e2235d758ddcc5829e1 bytes=595496
+tactic_fed=/mnt/1tb_kingston/Tekmerion/.bench/t11_142_1/baseline/work_p521_alt/tactic.fed sha256=873d5601be6ad6e7a7e315fcbe25bd9a9edb56ef012a4e2235d758ddcc5829e1
+=== capture exit rc=0 ===
+CMR_LP event=simplex rows=108 cols=381 pivots=2575
+CMR_LP event=simplex rows=108 cols=381 pivots=2575
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=2172
+CMR_LP event=simplex rows=108 cols=381 pivots=2172
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=170
+CMR_LP event=simplex rows=108 cols=381 pivots=2245
+CMR_LP event=simplex rows=108 cols=381 pivots=2245
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=2258
+CMR_LP event=simplex rows=108 cols=381 pivots=2258
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=170
+CMR_LP event=simplex rows=108 cols=381 pivots=2101
+CMR_LP event=simplex rows=108 cols=381 pivots=2101
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=2294
+CMR_LP event=simplex rows=108 cols=381 pivots=2294
+CMR_GD event=query label=cmr_q_sub_ge outcome=refused premises_before=322 premises_solver=322 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_sub_ge (322 assumptions)
+CMR_LP event=simplex rows=108 cols=381 pivots=2295
+CMR_LP event=simplex rows=108 cols=381 pivots=2028
+CMR_GD event=query label=cmr_q_final_sub_ge outcome=fallback premises_before=322 premises_solver=322
+CMR_LP event=simplex rows=108 cols=381 pivots=343
+CMR_GD event=query label=cmr_q_wlt_sub_ge outcome=fallback premises_before=322 premises_solver=322
+CMR_GD_SUMMARY goal_queries=262 prop_proven=0 reduced_support=0 fallback=70 unsupported=0 prop_inconclusive=0 refused=192 budget=0 equality_splits=0 prem_before_sum=83209 prem_before_max=333 prem_reduced_calls=0 prem_reduced_sum=0 prem_reduced_max=0 prem_full_calls=262 prem_full_sum=83209 prem_full_max=333 solver_actual_sum=83209 solver_actual_max=333 rows_sum=14221 extra_sum=13089 bounds_sum=56068 prop_calls=0 prop_support_sum=0 prop_support_max=0 cert_calls=419 cert_eq=21983 cert_ineq=105896 cert_atoms=43040 cert_rows=43459 cert_cols=150281 lp_calls=611 lp_rows=64195 lp_cols=221583 prop_seconds=0.000000 select_seconds=0.000000 solver_seconds=395.782827 q_seconds=396.324774 total_seconds=396.865682 allocated_bytes=815826966216
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=1674 rc=0 sampled_group_peak_rss_kb=529260 max_process_vmhwm_kb=529260 elapsed_s=457.699
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=674664 max_process_vmhwm_kb=658308 elapsed_s=478.098

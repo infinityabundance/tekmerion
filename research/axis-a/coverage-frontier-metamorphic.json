@@ -8,11 +8,11 @@
     "classifications": "cb7c6edb6a2666aeaea93ec3aa41e7b21d379edd6b258f1d63d036eab93775c5",
     "counts": "e322f48c3d9702bcb394621f63e986411b6ab37a96447339f41d73130b5208a8",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "09c77572cf61943730a003f44676768338e67fd1621f72a610b44d99b1917f61",
-    "diagnostic_refinement": "569dd223e085e0833dfaf2ec3c5de8ac2a7c87f539ad49e058ad33b53e238253",
+    "development_projection": "e892a88ebe0931ff1176f4b9d4a3fe6aeda308eee1b5f75f7c3e7f3ba211b2fc",
+    "diagnostic_refinement": "98d7959e6e9f0d8e0a48d80f591388af7dbb00f16ba05ba0ea0dd91e9cdafb41",
     "hypergraph_requirements": "c8b7fef93f921b103b96d5aabf92bb9c445f7da6d46bda98be6e091c4966b97b",
     "level3_hypergraph_portfolio": "774adeb8a8e7d3c67952707c1775c9b84302f67a76fb09aace7b84903b7973bd",
-    "level4_calibrated_costs": "2526854e63193cc966937a70de74d2146dbdc4a4716739cab4a51627db8134eb",
+    "level4_calibrated_costs": "d0a86f09c00e93d415a7104749c85f38abec63b501e4604380fe466d49c69ab2",
     "leverage_ranking": "cec0520cdfdb53cdd9c01f120a24f7a30a81b68dd6a13032657808486d0ffb92",
     "portfolio_selections": "160be9384c4a4c427081b595193bbd878b137cdf6344cb1743d54b9fc94ef78d",
     "primitive_decomposition": "9e6513581e6d0bd07267082b437789ea098c7003d13ce93b0296fe7cd96d2f7e",
@@ -35,8 +35,8 @@
     "baseline": {
       "capability-dependency-graph.json": "a23843dec6d78e1f613b15b5adfe973bd9ce19d1c6ea94627edcb79c5c58f359",
       "capability-portfolio.json": "ff7090c2d2440befedad74868ba11325ad68148bee2e13ed03778dbc09561034",
-      "coverage-frontier.json": "9414889e673acc45c7a3568e76b6f3009f729dd20166696e5a91036504650abb",
-      "coverage-frontier.md": "1c19509022b227f3b2f76bf85e67a0681c6d6a945c5bb17cbf56c638f8ee3e6c"
+      "coverage-frontier.json": "090592381a11d8b397323dc6091f1cff56fae03e55a8c11139eb2067fcf16b67",
+      "coverage-frontier.md": "a509ac17b876c8fd5f193aecace8efaf7f93aba364f2ec1931bdbeba56f76de6"
     },
     "baseline_graph_equals_mutated": true,
     "baseline_markdown_equals_mutated": false,
@@ -44,8 +44,8 @@
     "mutated": {
       "capability-dependency-graph.json": "a23843dec6d78e1f613b15b5adfe973bd9ce19d1c6ea94627edcb79c5c58f359",
       "capability-portfolio.json": "ff7090c2d2440befedad74868ba11325ad68148bee2e13ed03778dbc09561034",
-      "coverage-frontier.json": "9e2242edfc30271134303ee547c2b6c9e1adb581ccd1c8be8a7b5c79799f1b5e",
-      "coverage-frontier.md": "5803b38012e46580900f475c0734f42da2e5c9bd4729adcf1ed868302ebe380a"
+      "coverage-frontier.json": "1acff0e02b5b35f4b46c74a362b9f954bb6b53e79ad931b77f941acfe3b14d95",
+      "coverage-frontier.md": "a3b166c35299f67f83c1820712decfff71510ce5c7d5e22e5e4fc9dc8b319fdb"
     }
   },
   "hypergraph_requirements_identical": true,
@@ -60,11 +60,11 @@
     "classifications": "cb7c6edb6a2666aeaea93ec3aa41e7b21d379edd6b258f1d63d036eab93775c5",
     "counts": "e322f48c3d9702bcb394621f63e986411b6ab37a96447339f41d73130b5208a8",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "09c77572cf61943730a003f44676768338e67fd1621f72a610b44d99b1917f61",
-    "diagnostic_refinement": "569dd223e085e0833dfaf2ec3c5de8ac2a7c87f539ad49e058ad33b53e238253",
+    "development_projection": "e892a88ebe0931ff1176f4b9d4a3fe6aeda308eee1b5f75f7c3e7f3ba211b2fc",
+    "diagnostic_refinement": "98d7959e6e9f0d8e0a48d80f591388af7dbb00f16ba05ba0ea0dd91e9cdafb41",
     "hypergraph_requirements": "c8b7fef93f921b103b96d5aabf92bb9c445f7da6d46bda98be6e091c4966b97b",
     "level3_hypergraph_portfolio": "774adeb8a8e7d3c67952707c1775c9b84302f67a76fb09aace7b84903b7973bd",
-    "level4_calibrated_costs": "2526854e63193cc966937a70de74d2146dbdc4a4716739cab4a51627db8134eb",
+    "level4_calibrated_costs": "d0a86f09c00e93d415a7104749c85f38abec63b501e4604380fe466d49c69ab2",
     "leverage_ranking": "cec0520cdfdb53cdd9c01f120a24f7a30a81b68dd6a13032657808486d0ffb92",
     "portfolio_selections": "160be9384c4a4c427081b595193bbd878b137cdf6344cb1743d54b9fc94ef78d",
     "primitive_decomposition": "9e6513581e6d0bd07267082b437789ea098c7003d13ce93b0296fe7cd96d2f7e",

@@ -10,7 +10,7 @@
     "marginal_cost": {
       "path": "research/axis-a/marginal-cost.json",
       "schema": "tekmerion.marginal-cost/1",
-      "sha256": "b44f697073628e2b3dd1c62efdb7fb1b8a37f3e3d336fc76a6fb5b5782aa213d"
+      "sha256": "f3952a26d77e8dff2b07dfe096ea72fb398318e1e1575171f92a1ba2cff4be95"
     },
     "proof_exposure_log": {
       "lines": 0,
@@ -45,10 +45,10 @@
   ],
   "provenance": [
     {
-      "bytes": 76056,
+      "bytes": 75636,
       "path": "TODO.md",
       "role": "task-queue",
-      "sha256": "4c836ec5110c03bdc9626210efd816a4cf3f2dfe6a6da1d3fbdd568d488d63ad"
+      "sha256": "b2b8711d56c82c4a76f8dfb62a131204aa4b8f2fdca21ad7e14746775cf7ccc8"
     },
     {
       "bytes": 10018,
@@ -60,7 +60,7 @@
       "bytes": 531358,
       "path": "research/axis-a/marginal-cost.json",
       "role": "marginal-cost-report",
-      "sha256": "b44f697073628e2b3dd1c62efdb7fb1b8a37f3e3d336fc76a6fb5b5782aa213d"
+      "sha256": "f3952a26d77e8dff2b07dfe096ea72fb398318e1e1575171f92a1ba2cff4be95"
     },
     {
       "bytes": 0,
