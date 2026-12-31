@@ -1,0 +1,6 @@
+     24 word_or
+     12 word_ushr
+     12 word_subword
+      8 word_and
+      4 word_shl
+      4 word_join

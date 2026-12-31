@@ -1,0 +1,20 @@
+CMR_DBG WITNESS_REFUTE idx=25 strategy=sub class=integer residual=-13729595320261219429963801598162786434538870600286610818788926918371086366795312104245119281322909109954592622782961716074243975999433287625148056582230114302
+CMR_DBG WITNESS_REFUTE idx=26 strategy=none class=integer residual=-6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
+CMR_DBG WITNESS_REFUTE idx=26 strategy=sub class=integer residual=-6864797660130609714981900799081393217269435300143305409394463459185543183397656052122559640661454554977296311391480858037121987999716643812574028291115057151
+CMR_DBG PROGRESS stage=branch_neg_exchange rows=42 extra=52 bounds=96 bound_sides=192 forced=2 congr=1 conds=0 cms=1 rules=12
+CMR_DBG PROGRESS stage=branch_neg_retain_exchange rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=0 cms=1 rules=24
+CMR_DBG PROGRESS stage=branch_neg_exchange rows=43 extra=52 bounds=96 bound_sides=192 forced=3 congr=2 conds=0 cms=1 rules=32
+CMR_DBG PROGRESS stage=branch_neg_retain_exchange rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=3 cms=1 rules=58
+CMR_DBG PROGRESS stage=branch_neg_exchange rows=44 extra=52 bounds=96 bound_sides=192 forced=4 congr=3 conds=3 cms=1 rules=58
+CMR_DBG PROGRESS stage=branch_neg_retain_exchange rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=7 cms=1 rules=116
+CMR_DBG PROGRESS stage=branch_pos_exchange rows=42 extra=52 bounds=96 bound_sides=192 forced=2 congr=1 conds=7 cms=1 rules=116
+CMR_DBG PROGRESS stage=branch_pos_exchange rows=45 extra=52 bounds=96 bound_sides=192 forced=5 congr=2 conds=7 cms=1 rules=240
+CMR_DBG PROGRESS stage=branch_pos_retain_exchange rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=15 cms=1 rules=474
+CMR_DBG PROGRESS stage=branch_pos_exchange rows=47 extra=54 bounds=96 bound_sides=192 forced=7 congr=5 conds=15 cms=1 rules=474
+CMR_DBG PROGRESS stage=branch_pos_retain_exchange rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=24 cms=1 rules=948
+CMR_DBG QUOT_SUCCESS idx=18 atom=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=4.691
+CMR_DBG WITNESS_RESULT close=closed deferred_total=24 deferred_attempted=0
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=22.043 candidates=48 candidate_attempts=41 failed_obligations=55 failed_obligation_cpu_s=10.706 bound_reuse=0 bound_fail_reuse=1 success_index=18 success_candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) success_strategy=add success_branches=neg,pos
+CMR_DBG PROGRESS stage=strategy_end rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=24 cms=1 rules=948
+CMR_DBG PROGRESS_SUMMARY close=closed retain=on exchange=on rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=24 cms=1
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH

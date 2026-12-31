@@ -2506,7 +2506,7 @@ let ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational =
     end
   end else base;;
 
-let ws_rref_complete atoms row_contrib eff_bounds vals ~rational ~seed =
+let ws_rref_complete ?(zero_free = false) atoms row_contrib eff_bounds vals ~rational ~seed =
   let natoms = Array.length atoms in
   let us = ref [] in
   for i = natoms - 1 downto 0 do
@@ -2539,36 +2539,67 @@ let ws_rref_complete atoms row_contrib eff_bounds vals ~rational ~seed =
       let mat = Array.of_list (List.rev !eqs) in
       let nr = Array.length mat in
       let pivots = ref [] and prow = ref 0 in
-      for col = 0 to m - 1 do
-        if !prow < nr then begin
-          let found = ref (-1) in
-          for r = !prow to nr - 1 do
-            if !found < 0 && not (Num.eq_num mat.(r).(col) ws_zero) then
-              found := r
-          done;
-          if !found >= 0 then begin
-            let r = !found in
-            if r <> !prow then begin
-              let tmp = mat.(!prow) in
-              mat.(!prow) <- mat.(r); mat.(r) <- tmp
-            end;
-            let pv = mat.(!prow).(col) in
-            let inv = Num.div_num ws_one pv in
-            for j = 0 to m do
-              mat.(!prow).(j) <- Num.mult_num mat.(!prow).(j) inv done;
-            for r2 = 0 to nr - 1 do
-              if r2 <> !prow && not (Num.eq_num mat.(r2).(col) ws_zero) then begin
-                let f = mat.(r2).(col) in
-                for j = 0 to m do
-                  mat.(r2).(j) <-
-                    Num.sub_num mat.(r2).(j)
-                      (Num.mult_num f mat.(!prow).(j))
-                done
-              end
+      let used_col = Array.make m false in
+      let still = ref true in
+      while !still && !prow < nr do
+        let found_r = ref (-1) and found_c = ref (-1) in
+        (* Deterministic pivot preference: first unit-magnitude entry over
+           the remaining columns/rows, so integer free choices keep integer
+           pivots whenever a unit pivot exists; otherwise fall back to the
+           first nonzero column.  The reduction is still exact rational
+           Gauss-Jordan over the same rows. *)
+        let c = ref 0 in
+        while !c < m && !found_c < 0 do
+          if not used_col.(!c) then begin
+            let r = ref !prow in
+            while !r < nr && !found_r < 0 do
+              if Num.eq_num (Num.abs_num mat.(!r).(!c)) ws_one then
+                found_r := !r
+              else incr r
             done;
-            pivots := (col, !prow) :: !pivots;
-            incr prow
-          end
+            if !found_r >= 0 then found_c := !c
+          end;
+          incr c
+        done;
+        if !found_c < 0 then begin
+          let c = ref 0 in
+          while !c < m && !found_c < 0 do
+            if not used_col.(!c) then begin
+              let r = ref !prow in
+              while !r < nr && !found_r < 0 do
+                if not (Num.eq_num mat.(!r).(!c) ws_zero) then
+                  found_r := !r
+                else incr r
+              done;
+              if !found_r >= 0 then found_c := !c
+            end;
+            incr c
+          done
+        end;
+        if !found_c < 0 then still := false
+        else begin
+          let col = !found_c and r = !found_r in
+          used_col.(col) <- true;
+          if r <> !prow then begin
+            let tmp = mat.(!prow) in
+            mat.(!prow) <- mat.(r); mat.(r) <- tmp
+          end;
+          let pv = mat.(!prow).(col) in
+          let inv = Num.div_num ws_one pv in
+          for j = 0 to m do
+            mat.(!prow).(j) <- Num.mult_num mat.(!prow).(j) inv done;
+          for r2 = 0 to nr - 1 do
+            if r2 <> !prow && not (Num.eq_num mat.(r2).(col) ws_zero) then begin
+              let f = mat.(r2).(col) in
+              for j = 0 to m do
+                mat.(r2).(j) <-
+                  Num.sub_num mat.(r2).(j)
+                    (Num.mult_num f mat.(!prow).(j))
+              done
+            end
+          done;
+          pivots := (col, !prow) :: !pivots;
+          incr prow
         end
       done;
       let bad = ref false in
@@ -2593,7 +2624,15 @@ let ws_rref_complete atoms row_contrib eff_bounds vals ~rational ~seed =
               | None ->
                   (match ws_dest_bitval_atom atoms.(i) with
                    | Some _ -> ws_free_kind_bit | None -> ws_free_kind_int) in
-            let v = ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational in
+            let v =
+              if zero_free then begin
+                let base = ws_zero in
+                let v = match lo with
+                  | Some l when Num.lt_num base l -> l | _ -> base in
+                match hi with
+                | Some h when Num.gt_num v h -> h | _ -> v
+              end else
+                ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational in
             vals'.(i) <- Some v
           end
         done;
@@ -2612,21 +2651,408 @@ let ws_rref_complete atoms row_contrib eff_bounds vals ~rational ~seed =
               end
             done;
             vals'.(i) <- Some !rhs) (List.rev !pivots);
-        let ok = ref true in
+        let ok = ref true and ok_int = ref true and ok_bounds = ref true in
         for i = 0 to natoms - 1 do
           match vals'.(i) with
-          | None -> ok := false
+          | None -> ok := false; ok_int := false; ok_bounds := false
           | Some v ->
-              if not rational && not (Num.is_integer_num v) then ok := false;
+              if not rational && not (Num.is_integer_num v) then begin
+                ok := false; ok_int := false
+              end;
               let (lo,hi) = eff_bounds.(i) in
               if (match lo with Some l -> Num.lt_num v l | None -> false) ||
                  (match hi with Some h -> Num.gt_num v h | None -> false)
-              then ok := false
+              then begin ok := false; ok_bounds := false end
         done;
-        if !ok then (ws_rref_reason := "ok"; Some vals') else (ws_rref_reason := "reject"; None)
+        if !ok then (ws_rref_reason := "ok"; Some vals')
+        else begin
+          ws_rref_reason :=
+            if not !ok_int then "reject_nonint"
+            else if not !ok_bounds then "reject_bounds"
+            else "reject";
+          None
+        end
       end
     end
   end;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.150.1: exact sparse rational linear algebra over unresolved atoms and *)
+(* invariant affine relationship recovery.  Generic: only atom terms, exact *)
+(* rational row forms and bounds are inspected; no task, modulus literal,   *)
+(* register name or atom identifier appears here.                           *)
+(*                                                                           *)
+(* For a consistent affine system A_U x_U = b - A_K x_K (K substituted by   *)
+(* fixed values), g^T x_U is uniquely determined on the rational solution   *)
+(* space iff g lies in the row space of A_U.  Integral identities are        *)
+(* installed only when the primitive integer form has an integer constant; *)
+(* a non-integral constant is recorded as a rational-only consequence (and  *)
+(* witnesses integral infeasibility), never as an integer identity.         *)
+(* ------------------------------------------------------------------------- *)
+
+let ws_sparse_coeff v i =
+  let rec go = function
+    | [] -> ws_zero
+    | (j,k) :: rest ->
+        if j = i then k else if j > i then ws_zero else go rest
+  in go v;;
+
+let ws_sparse_addc acc i k =
+  if Num.eq_num k ws_zero then acc else
+  let rec go done_ = function
+    | [] -> List.rev ((i,k) :: done_)
+    | (j,k0) :: rest when j < i -> go ((j,k0) :: done_) rest
+    | (j,k0) :: rest when j = i ->
+        let k' = Num.add_num k0 k in
+        let acc' = if Num.eq_num k' ws_zero then done_ else (j,k') :: done_ in
+        List.rev_append acc' rest
+    | rest -> List.rev_append done_ ((i,k) :: rest) in
+  go [] acc;;
+
+let ws_sparse_add a b =
+  List.fold_left (fun acc (i,k) -> ws_sparse_addc acc i k) a b;;
+
+let ws_sparse_scale k a =
+  if Num.eq_num k ws_zero then [] else
+  List.filter_map (fun (i,x) ->
+      let y = Num.mult_num k x in
+      if Num.eq_num y ws_zero then None else Some (i,y)) a;;
+
+let ws_lcm_den_num a b =
+  if Num.eq_num a ws_zero || Num.eq_num b ws_zero then ws_zero
+  else Num.div_num (Num.mult_num a b) (gcd_num a b);;
+
+let ws_primitive_relation coeffs rhs =
+  let nonz = List.filter (fun (_,k) -> not (Num.eq_num k ws_zero)) coeffs in
+  if nonz = [] then None else begin
+    let lcm = List.fold_left (fun acc (_,k) ->
+        let (_,d) = numdom k in
+        let d = Num.abs_num d in
+        if Num.eq_num d ws_zero then acc else ws_lcm_den_num acc d)
+        ws_one nonz in
+    let ints = List.map (fun (i,k) ->
+        let ki = Num.mult_num lcm k in
+        if not (Num.is_integer_num ki) then raise (Failure "WS_REL_NONINT");
+        (i, ki)) nonz in
+    let sign = match ints with
+      | (_,k) :: _ when Num.lt_num k ws_zero -> Num.minus_num ws_one
+      | _ -> ws_one in
+    let ints = List.map (fun (i,k) -> (i, Num.mult_num sign k)) ints in
+    let g = List.fold_left (fun acc (_,k) ->
+        let ak = Num.abs_num k in
+        if Num.eq_num ak ws_zero then acc
+        else if Num.eq_num acc ws_zero then ak else gcd_num acc ak)
+        ws_zero ints in
+    let g = if Num.eq_num g ws_zero then ws_one else g in
+    let coeffs' = List.map (fun (i,k) -> (i, Num.div_num k g)) ints in
+    let factor = Num.div_num (Num.mult_num sign lcm) g in
+    let rhs' = Num.mult_num factor rhs in
+    Some (coeffs', rhs', factor, Num.is_integer_num rhs')
+  end;;
+
+let ws_affine_rref_core row_contrib vals =
+  let natoms = Array.length vals in
+  let us = ref [] in
+  for i = natoms - 1 downto 0 do
+    if vals.(i) = None then us := i :: !us done;
+  let us_arr = Array.of_list !us in
+  let m = Array.length us_arr in
+  let mpos = Array.make natoms (-1) in
+  Array.iteri (fun p i -> mpos.(i) <- p) us_arr;
+  let inconsistent = ref false in
+  let rows = ref [] in
+  Array.iteri (fun ri (c0, terms) ->
+      let known = ref c0 in
+      let coeff = ref [] in
+      List.iter (fun (i,k) ->
+          if not (Num.eq_num k ws_zero) then
+            match vals.(i) with
+            | Some v -> known := Num.add_num !known (Num.mult_num k v)
+            | None ->
+                let p = mpos.(i) in
+                if p >= 0 then coeff := ws_sparse_addc !coeff p k
+                else inconsistent := true) terms;
+      let rhs = Num.minus_num !known in
+      if !coeff = [] then begin
+        if not (Num.eq_num rhs ws_zero) then inconsistent := true
+      end else rows := (!coeff, rhs, [(ri, ws_one)]) :: !rows) row_contrib;
+  let mat = Array.of_list (List.rev !rows) in
+  let nr = Array.length mat in
+  let crows = Array.map (fun (c,_,_) -> c) mat in
+  let rrows = Array.map (fun (_,r,_) -> r) mat in
+  let prows = Array.map (fun (_,_,p) -> p) mat in
+  let pivots = ref [] in
+  let prow = ref 0 in
+  if not !inconsistent then
+  for col = 0 to m - 1 do
+    if !prow < nr then begin
+      let found = ref (-1) in
+      for r = !prow to nr - 1 do
+        if !found < 0 &&
+           not (Num.eq_num (ws_sparse_coeff crows.(r) col) ws_zero)
+        then found := r
+      done;
+      if !found >= 0 then begin
+        let r = !found in
+        if r <> !prow then begin
+          let tc = crows.(!prow) and tr = rrows.(!prow) and tp = prows.(!prow) in
+          crows.(!prow) <- crows.(r);
+          rrows.(!prow) <- rrows.(r);
+          prows.(!prow) <- prows.(r);
+          crows.(r) <- tc; rrows.(r) <- tr; prows.(r) <- tp
+        end;
+        let pv = ws_sparse_coeff crows.(!prow) col in
+        let inv = Num.div_num ws_one pv in
+        crows.(!prow) <- ws_sparse_scale inv crows.(!prow);
+        rrows.(!prow) <- Num.mult_num inv rrows.(!prow);
+        prows.(!prow) <- ws_sparse_scale inv prows.(!prow);
+        for r2 = 0 to nr - 1 do
+          if r2 <> !prow then begin
+            let f = ws_sparse_coeff crows.(r2) col in
+            if not (Num.eq_num f ws_zero) then begin
+              let nf = Num.minus_num f in
+              crows.(r2) <-
+                ws_sparse_add crows.(r2) (ws_sparse_scale nf crows.(!prow));
+              rrows.(r2) <-
+                Num.add_num rrows.(r2) (Num.mult_num nf rrows.(!prow));
+              prows.(r2) <-
+                ws_sparse_add prows.(r2) (ws_sparse_scale nf prows.(!prow))
+            end
+          end
+        done;
+        pivots := (col, !prow) :: !pivots;
+        incr prow
+      end
+    end
+  done;
+  let rank = !prow in
+  if not !inconsistent then
+    for r = rank to nr - 1 do
+      if crows.(r) <> [] then inconsistent := true;
+      if not (Num.eq_num rrows.(r) ws_zero) then inconsistent := true
+    done;
+  (natoms, us_arr, m, mpos, !inconsistent, List.rev !pivots,
+   crows, rrows, prows, rank, nr);;
+
+let ws_affine_components row_contrib vals mpos m relevant =
+  let parent = Array.init m (fun i -> i) in
+  let rec find x =
+    let p = parent.(x) in
+    if p = x then x else begin let r = find p in parent.(x) <- r; r end in
+  let union a b =
+    let ra = find a and rb = find b in
+    if ra <> rb then parent.(max ra rb) <- min ra rb in
+  Array.iter (fun (_, terms) ->
+      let ps = List.filter_map (fun (i,k) ->
+          if Num.eq_num k ws_zero then None
+          else if vals.(i) = None then
+            let p = mpos.(i) in if p >= 0 then Some p else None
+          else None) terms in
+      match ps with
+      | [] -> ()
+      | p0 :: rest -> List.iter (fun p -> union p0 p) rest) row_contrib;
+  let roots = Array.make m 0 in
+  for p = 0 to m - 1 do roots.(p) <- find p done;
+  let sizes = Hashtbl.create (max 8 m) in
+  for p = 0 to m - 1 do
+    let r = roots.(p) in
+    let n = try Hashtbl.find sizes r with Not_found -> 0 in
+    Hashtbl.replace sizes r (n + 1)
+  done;
+  let ncomp = Hashtbl.length sizes in
+  let all_sizes = Hashtbl.fold (fun _ n acc -> n :: acc) sizes [] in
+  let all_sizes = List.sort compare all_sizes in
+  let rel_roots = Hashtbl.create 16 in
+  List.iter (fun ai ->
+      if ai >= 0 && ai < Array.length vals && vals.(ai) = None then begin
+        let p = mpos.(ai) in
+        if p >= 0 then Hashtbl.replace rel_roots roots.(p) ()
+      end) relevant;
+  let rel_sizes = Hashtbl.fold (fun r () acc ->
+      let n = try Hashtbl.find sizes r with Not_found -> 0 in
+      n :: acc) rel_roots [] in
+  let rel_sizes = List.sort compare rel_sizes in
+  (ncomp, all_sizes, Hashtbl.length rel_roots, rel_sizes);;
+
+let ws_affine_measure_internal row_contrib vals relevant =
+  let (_, us_arr, m, mpos, inconsistent, pivots, crows, rrows, prows, rank, nr) =
+    ws_affine_rref_core row_contrib vals in
+  ignore us_arr; ignore nr;
+  let (ncomp, sizes, nrel, rel_sizes) =
+    ws_affine_components row_contrib vals mpos m relevant in
+  let nrat = ref 0 in
+  List.iter (fun (_,row) ->
+      match ws_primitive_relation crows.(row) rrows.(row) with
+      | Some (_, _, _, int_ok) -> if not int_ok then incr nrat
+      | None -> ()) pivots;
+  (true, inconsistent, m, Array.length row_contrib, rank, m - rank,
+   ncomp, sizes, nrel, rel_sizes, !nrat, []);;
+
+let ws_affine_measure atoms row_contrib eff_bounds vals ~relevant =
+  ignore atoms; ignore eff_bounds;
+  try Some (ws_affine_measure_internal row_contrib vals relevant)
+  with Failure _ -> None;;
+
+let ws_affine_max_unresolved = 256;;
+
+let ws_affine_relations atoms row_contrib eff_bounds vals
+    ~max_pairs ~max_relations ~relevant =
+  ignore atoms;
+  let fail_tuple =
+    (false, false, 0, Array.length row_contrib, 0, 0, 0, [], 0, [], 0, []) in
+  try
+    let natoms = Array.length vals in
+    let m = Array.fold_left (fun acc v -> if v = None then acc + 1 else acc)
+        0 vals in
+    if m > ws_affine_max_unresolved then raise (Failure "WS_AFFINE_UNRESOLVED");
+    let (_, us_arr, m, mpos, inconsistent, pivots, crows, rrows, prows,
+         rank, nr) = ws_affine_rref_core row_contrib vals in
+    ignore natoms; ignore nr;
+    let (ncomp, sizes, nrel, rel_sizes) =
+      ws_affine_components row_contrib vals mpos m relevant in
+    let nrows = Array.length row_contrib in
+    if inconsistent || m = 0 then
+      (true, inconsistent, m, nrows, rank, m - rank, ncomp, sizes, nrel,
+       rel_sizes, 0, [])
+    else begin
+      let rels = ref [] in
+      let nrat = ref 0 in
+      let seen = Hashtbl.create 64 in
+      let add_relation raw_coeffs raw_rhs raw_prov kind =
+        match ws_primitive_relation raw_coeffs raw_rhs with
+        | None -> ()
+        | Some (coeffs_int, rhs0, factor, int_ok) ->
+            let coeffs_atoms =
+              List.map (fun (p,k) -> (us_arr.(p), k)) coeffs_int in
+            let prov = ws_sparse_scale factor raw_prov in
+            let buf = Buffer.create 64 in
+            List.iter (fun (ai,k) ->
+                Buffer.add_string buf (string_of_int ai);
+                Buffer.add_char buf ':';
+                Buffer.add_string buf (Num.string_of_num k);
+                Buffer.add_char buf ',') coeffs_atoms;
+            Buffer.add_char buf '|';
+            Buffer.add_string buf (Num.string_of_num rhs0);
+            let key = Buffer.contents buf in
+            if not (Hashtbl.mem seen key) then begin
+              Hashtbl.add seen key ();
+              if not int_ok then incr nrat;
+              if List.length !rels < max_relations then
+                rels := (coeffs_atoms, rhs0, prov, kind, int_ok) :: !rels
+            end in
+      let membership v0 =
+        let rec go v acc rhs = function
+          | [] -> (v, acc, rhs)
+          | (col,row) :: rest ->
+              let c = ws_sparse_coeff v col in
+              if Num.eq_num c ws_zero then go v acc rhs rest
+              else
+                go (ws_sparse_add v (ws_sparse_scale (Num.minus_num c) crows.(row)))
+                   (ws_sparse_add acc (ws_sparse_scale c prows.(row)))
+                   (Num.add_num rhs (Num.mult_num c rrows.(row)))
+                   rest
+        in go v0 [] ws_zero pivots in
+      let try_vector pos_coeffs kind =
+        let v0 =
+          List.fold_left (fun acc (p,k) -> ws_sparse_addc acc p k) [] pos_coeffs in
+        let (vrem, raw_prov, raw_rhs) = membership v0 in
+        if vrem = [] && raw_prov <> [] then
+          add_relation v0 raw_rhs raw_prov kind in
+      for p = 0 to m - 1 do
+        if List.length !rels < max_relations then
+          try_vector [(p, ws_one)] "singleton"
+      done;
+      let is_bin_pos p =
+        let ai = us_arr.(p) in
+        let (lo,hi) = eff_bounds.(ai) in
+        match lo, hi with
+        | Some l, Some h ->
+            Num.eq_num l ws_zero && Num.eq_num h ws_one
+        | _ -> false in
+      let rel_pos_tbl = Hashtbl.create 16 in
+      List.iter (fun ai ->
+          if ai >= 0 && ai < Array.length vals && vals.(ai) = None then
+            let p = mpos.(ai) in
+            if p >= 0 then Hashtbl.replace rel_pos_tbl p ()) relevant;
+      let bin_rel = ref [] and bin_oth = ref []
+      and rest_rel = ref [] and rest_oth = ref [] in
+      for p = m - 1 downto 0 do
+        let is_rel = Hashtbl.mem rel_pos_tbl p in
+        if is_bin_pos p then begin
+          if is_rel then bin_rel := p :: !bin_rel
+          else bin_oth := p :: !bin_oth
+        end else begin
+          if is_rel then rest_rel := p :: !rest_rel
+          else rest_oth := p :: !rest_oth
+        end
+      done;
+      let pair_tried = ref 0 in
+      let try_pair_one pj pk =
+        if !pair_tried < max_pairs && List.length !rels < max_relations then begin
+          incr pair_tried;
+          try_vector [(pj, ws_one); (pk, Num.minus_num ws_one)] "pair_diff";
+          if !pair_tried < max_pairs &&
+             List.length !rels < max_relations then begin
+            incr pair_tried;
+            try_vector [(pj, ws_one); (pk, ws_one)] "pair_sum"
+          end
+        end in
+      let try_pair_positions xs =
+        let arr = Array.of_list xs in
+        let n = Array.length arr in
+        for j = 0 to n - 1 do
+          for k = j + 1 to n - 1 do
+            try_pair_one arr.(j) arr.(k)
+          done
+        done in
+      let try_pair_cross xs ys =
+        let ax = Array.of_list xs and ay = Array.of_list ys in
+        for j = 0 to Array.length ax - 1 do
+          for k = 0 to Array.length ay - 1 do
+            try_pair_one ax.(j) ay.(k)
+          done
+        done in
+      try_pair_positions !bin_rel;
+      try_pair_cross !bin_rel !bin_oth;
+      try_pair_positions !bin_oth;
+      try_pair_positions !rest_rel;
+      try_pair_cross !rest_rel !rest_oth;
+      try_pair_positions !rest_oth;
+      List.iter (fun (col,row) ->
+          if List.length !rels < max_relations then
+            add_relation crows.(row) rrows.(row) prows.(row) "rref")
+        pivots;
+      let rels_final = List.rev !rels in
+      (true, false, m, nrows, rank, m - rank, ncomp, sizes, nrel,
+       rel_sizes, !nrat, rels_final)
+    end
+  with Failure _ -> fail_tuple;;
+
+(* Partial exact completion: assign only pivot variables whose reduced row
+   has no free-column coefficient (i.e. the variable is uniquely determined
+   on the rational solution space).  Genuinely free variables stay
+   unassigned; invariant relationships involving free variables are reported
+   separately by `ws_affine_relations', never by fabricating a value. *)
+let ws_rref_partial_complete atoms row_contrib vals =
+  ignore atoms;
+  try
+    let (_, us_arr, m, mpos, inconsistent, pivots, crows, rrows,
+         prows, rank, nr) = ws_affine_rref_core row_contrib vals in
+    ignore mpos; ignore prows; ignore rank; ignore nr;
+    if inconsistent then None else begin
+      let vals' = Array.copy vals in
+      let pivset = Array.make m false in
+      List.iter (fun (col,_) -> pivset.(col) <- true) pivots;
+      List.iter (fun (col,row) ->
+          let free_coeff = ref false in
+          List.iter (fun (p,k) ->
+              if not (Num.eq_num k ws_zero) && not pivset.(p) then
+                free_coeff := true) crows.(row);
+          if not !free_coeff then
+            vals'.(us_arr.(col)) <- Some rrows.(row)) pivots;
+      Some vals'
+    end
+  with Failure _ -> None;;
 
 let ws_classify_assignment atoms vals ~row_contrib ~eff_bounds ~premise_terms
     ~semantic_terms =
@@ -6432,6 +6858,224 @@ let fwd_mask_infer_rows ?(max_derived = fwd_mask_max_derived)
   let res = fwd_mask_infer_rows_raw ~max_derived rows tbl bad_atoms in
   fwd_stat_call "mask_infer" (Sys.time () -. t0) (List.length res);
   res;;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.150.1: kernel certification of recovered invariant affine            *)
+(* relationships and gated unresolved-system measurement.                  *)
+(*                                                                           *)
+(* The shared exact rational routine returns primitive integer relations    *)
+(* with a rational combination over source rows.  Here that combination is  *)
+(* scaled to integer weights, fixed-atom equalities from the certified      *)
+(* bounds table are included to substitute the known atoms, and the exact   *)
+(* equality-elimination replay (`fwd_elim_combine_cached` +                 *)
+(* `fwd_elim_normalize_row`) derives and normalizes the relation in the     *)
+(* kernel.  A relation is installed only if the normalized kernel form     *)
+(* equals the candidate primitive integer form exactly; rational-only       *)
+(* relations (non-integer constant) are never installed.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let fwd_wc_rel_max_pairs = 2048;;
+let fwd_wc_rel_max_relations = 128;;
+let fwd_wc_rel_max_rows = 256;;
+let fwd_wc_rel_max_atoms = 256;;
+
+let fwd_wc_measure_enabled () =
+  try Sys.getenv "TEKMERION_FWD_WC_MEASURE" = "1" with Not_found -> false;;
+
+let fwd_wc_rel_prepare rows atom_arr tbl =
+  let find_idx = ws_make_term_index atom_arr in
+  let row_contrib = Array.of_list (List.map (fun (_,(xs,c)) ->
+      let terms = List.filter_map (fun (a,k) ->
+          if Num.eq_num k ws_zero then None
+          else match find_idx a with
+            | Some i -> Some(i,k)
+            | None -> raise (Failure "FWD_WC_REL_ATOM")) xs in
+      (c, terms)) rows) in
+  let natoms = Array.length atom_arr in
+  let vals = Array.make natoms None in
+  let fixed_info = Array.make natoms None in
+  Array.iteri (fun i a ->
+      let (lo,hi) = fwd_pair_tbl_find tbl a in
+      match lo,hi with
+      | Some(lv,lth), Some(hv,hth)
+        when Num.eq_num lv hv && Num.is_integer_num lv ->
+          vals.(i) <- Some lv;
+          fixed_info.(i) <- Some(lv,lth,hth)
+      | _ -> ()) atom_arr;
+  let eff_bounds = Array.init natoms (fun i ->
+      let (lo,hi) = fwd_pair_tbl_find tbl atom_arr.(i) in
+      let lv = match lo with
+        | Some(v,_) when Num.is_integer_num v -> Some v | _ -> None in
+      let hv = match hi with
+        | Some(v,_) when Num.is_integer_num v -> Some v | _ -> None in
+      (lv,hv)) in
+  (find_idx, row_contrib, vals, fixed_info, eff_bounds);;
+
+let fwd_wc_certify_relation rows_arr tbl atom_arr find_idx vals fixed_info rel =
+  let (coeffs_atoms, rhs, prov, kind, int_ok) = rel in
+  ignore tbl;
+  if not int_ok then None else
+  let nrows = Array.length rows_arr in
+  let orig_w = List.filter (fun (ri,w) ->
+      ri >= 0 && ri < nrows && not (Num.eq_num w ws_zero)) prov in
+  if orig_w = [] then None else
+  try
+    let h_tbl = Hashtbl.create 16 in
+    let u_tbl = Hashtbl.create 16 in
+    let c_sum = ref ws_zero in
+    List.iter (fun (ri,w) ->
+        let (_, (xs,c)) = rows_arr.(ri) in
+        c_sum := Num.add_num !c_sum (Num.mult_num w c);
+        List.iter (fun (a,k) ->
+            if not (Num.eq_num k ws_zero) then
+              match find_idx a with
+              | Some ai ->
+                  let tbl_ref = if vals.(ai) = None then u_tbl else h_tbl in
+                  let prev = try Hashtbl.find tbl_ref ai with Not_found -> ws_zero in
+                  Hashtbl.replace tbl_ref ai
+                    (Num.add_num prev (Num.mult_num w k))
+              | None -> raise (Failure "FWD_WC_REL_ATOM")) xs) orig_w;
+    let u_expected =
+      List.fold_left (fun acc (ai,k) -> ws_sparse_addc acc ai k) [] coeffs_atoms in
+    let u_got =
+      Hashtbl.fold (fun ai k acc -> ws_sparse_addc acc ai k) u_tbl [] in
+    if List.length u_expected <> List.length u_got ||
+       not (List.for_all2 (fun (i1,k1) (i2,k2) ->
+           i1 = i2 && Num.eq_num k1 k2) u_expected u_got)
+    then None else begin
+      ignore c_sum;
+      let fixed_used = Hashtbl.fold (fun ai h acc ->
+          if Num.eq_num h ws_zero then acc
+          else (ai, Num.minus_num h) :: acc) h_tbl [] in
+      let fixed_used = List.sort (fun (a,_) (b,_) -> compare a b) fixed_used in
+      let aug_fixed = List.map (fun (ai, mu) ->
+          match fixed_info.(ai) with
+          | Some(v,lth,hth) ->
+              let a = atom_arr.(ai) in
+              let goal = mk_eq(a, bridge_int_lit v) in
+              let imp = fwd_prove_imps "fwd_wc_affine_fix" [lth; hth] goal in
+              let eqth =
+                List.fold_left (fun acc h -> MP acc h) imp [lth; hth] in
+              (match fwd_elim_row_form eqth with
+               | Some form -> (ai, a, v, mu, eqth, form)
+               | None -> raise (Failure "FWD_WC_REL_FIX_FORM"))
+          | None -> raise (Failure "FWD_WC_REL_FIX_MISSING")) fixed_used in
+      let den_of_num q = Num.abs_num (snd (numdom q)) in
+      let lcm = List.fold_left (fun acc (_,w) ->
+          ws_lcm_den_num acc (den_of_num w)) ws_one orig_w in
+      let lcm = List.fold_left (fun acc (_,_,_,mu,_,_) ->
+          ws_lcm_den_num acc (den_of_num mu)) lcm aug_fixed in
+      let int_weight q =
+        let x = Num.mult_num lcm q in
+        if not (Num.is_integer_num x) then
+          raise (Failure "FWD_WC_REL_NONINT_W") else x in
+      let orig_weights = List.filter_map (fun (ri,w) ->
+          let iw = int_weight w in
+          if Num.eq_num iw ws_zero then None else Some (ri, iw)) orig_w in
+      let fixed_weights = List.filter_map (fun (ai,a,v,mu,eqth,form) ->
+          let iw = int_weight mu in
+          if Num.eq_num iw ws_zero then None
+          else Some (ai,a,v,eqth,form,iw)) aug_fixed in
+      if orig_weights = [] then None else begin
+        let n0 = Array.length rows_arr in
+        let aug = Array.to_list rows_arr @
+            List.map (fun (_,_,_,eqth,form,_) -> (eqth,form)) fixed_weights in
+        let weights = orig_weights @
+            List.mapi (fun j (_,_,_,_,_,iw) -> (n0 + j, iw)) fixed_weights in
+        let combined = fwd_elim_combine_cached aug weights in
+        match fwd_elim_normalize_row combined with
+        | None -> None
+        | Some (norm_th, norm_form) ->
+            let expected_terms = List.map (fun (ai,k) -> (atom_arr.(ai), k)) coeffs_atoms in
+            let expected_form = (expected_terms, Num.minus_num rhs) in
+            if not (fwd_elim_form_eq norm_form expected_form) then None else begin
+              let prov_str = Printf.sprintf
+                  "kind=%s rhs=%s rows=[%s] fixed=[%s]" kind
+                  (Num.string_of_num rhs)
+                  (String.concat "," (List.map (fun (ri,w) ->
+                       Printf.sprintf "%d:%s" ri (Num.string_of_num w)) orig_weights))
+                  (String.concat "," (List.map (fun (ai,a,v,_,_,w) ->
+                       Printf.sprintf "%d:%s=%s:%s" ai
+                         (ws_short_term a) (Num.string_of_num v)
+                         (Num.string_of_num w)) fixed_weights)) in
+              Some (norm_th, norm_form, prov_str)
+            end
+      end
+    end
+  with Failure _ -> None;;
+
+let fwd_wc_affine_relation_rows rows tbl atom_list
+    ?(relevant_atoms = []) ?(max_pairs = fwd_wc_rel_max_pairs)
+    ?(max_relations = fwd_wc_rel_max_relations) () =
+  let atom_arr = Array.of_list atom_list in
+  if List.length rows > fwd_wc_rel_max_rows ||
+     Array.length atom_arr > fwd_wc_rel_max_atoms then begin
+    let fail_stats =
+      (false, false, 0, List.length rows, 0, 0, 0, [], 0, [], 0, []) in
+    ([], fail_stats, [], ["FWD_WC_REL_CAP"])
+  end else
+  try
+    let (find_idx, row_contrib, vals, fixed_info, eff_bounds) =
+      fwd_wc_rel_prepare rows atom_arr tbl in
+    let relevant = List.filter_map (fun a -> find_idx a) relevant_atoms in
+    let stats = ws_affine_relations atom_arr row_contrib eff_bounds vals
+        ~max_pairs ~max_relations ~relevant in
+    let (ok, inconsistent0, m0, nrows0, rank0, nullity0, ncomp0, sizes0,
+         nrel0, rel_sizes0, nrat0, rels) = stats in
+    ignore inconsistent0; ignore m0; ignore nrows0; ignore rank0;
+    ignore nullity0; ignore ncomp0; ignore sizes0; ignore nrel0;
+    ignore rel_sizes0; ignore nrat0;
+    if not ok then ([], stats, [], ["FWD_WC_REL_SHARED_CAP"])
+    else begin
+      let rows_arr = Array.of_list rows in
+      let existing = List.map snd rows in
+      let added = ref [] and provs = ref [] and failed = ref [] in
+      List.iter (fun rel ->
+          let (_, _, _, _, int_ok) = rel in
+          if int_ok && List.length !added < max_relations then begin
+            match fwd_wc_certify_relation rows_arr tbl atom_arr find_idx vals
+                    fixed_info rel with
+            | Some (nth, nform, provstr) ->
+                let dup =
+                  List.exists (fun f -> fwd_elim_forms_proportional f nform) existing ||
+                  List.exists (fun (_,f) -> fwd_elim_forms_proportional f nform) !added in
+                if not dup then begin
+                  added := !added @ [(nth, nform)];
+                  provs := !provs @ [provstr]
+                end
+            | None -> failed := !failed @ ["FWD_WC_REL_CERT"]
+          end) rels;
+      (!added, stats, !provs, !failed)
+    end
+  with Failure s ->
+    let fail_stats =
+      (false, false, 0, List.length rows, 0, 0, 0, [], 0, [], 0, []) in
+    ([], fail_stats, [], [s]);;
+
+let fwd_wc_affine_measure_rows rows tbl atom_list
+    ?(relevant_atoms = []) () =
+  try
+    let atom_arr = Array.of_list atom_list in
+    if List.length rows > fwd_wc_rel_max_rows ||
+       Array.length atom_arr > fwd_wc_rel_max_atoms then None
+    else
+      let (find_idx, row_contrib, vals, fixed_info0, eff_bounds) =
+        fwd_wc_rel_prepare rows atom_arr tbl in
+      ignore fixed_info0;
+      let relevant = List.filter_map (fun a -> find_idx a) relevant_atoms in
+      ws_affine_measure atom_arr row_contrib eff_bounds vals ~relevant
+  with Failure _ -> None;;
+
+let fwd_wc_measure_print label stats =
+  if fwd_wc_measure_enabled () then begin
+    let (ok, inconsistent, m, nrows, rank, nullity, ncomp, sizes, nrel,
+         rel_sizes, nrat, rels) = stats in
+    let sz l = String.concat "," (List.map string_of_int l) in
+    Printf.eprintf
+      "FWD_WC_MEASURE label=%s ok=%b inconsistent=%b unresolved=%d rows=%d rank=%d nullity=%d components=%d sizes=[%s] relevant_components=%d relevant_sizes=[%s] rational_only=%d relations=%d\n%!"
+      label ok inconsistent m nrows rank nullity ncomp (sz sizes) nrel
+      (sz rel_sizes) nrat (List.length rels)
+  end;;
 
 (* END FWD_WORD_STANDALONE *)
 
@@ -10287,6 +10931,10 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
               | _ -> None) atom_arr in
           let sim_rej_bad = ref 0 and sim_rej_partial = ref 0
           and sim_rej_verify = ref 0 in
+          let sim_rref_attempts = ref 0 and sim_rref_ok = ref 0 in
+          let sim_rref_reasons : (string * int) list ref = ref [] in
+          let sim_concrete = ref 0 and sim_integer = ref 0
+          and sim_rational = ref 0 in
           let solve_sample seed =
             let st = Random.State.make [| 7919 + seed |] in
             let vals = Array.make natoms None in
@@ -10417,19 +11065,48 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
               if !bad then (incr sim_rej_bad; None) else begin
                 let all = ref true in
                 Array.iter (fun x -> if x = None then all := false) vals;
-                if !all then begin
-                  let va = Array.map (fun x -> Option.get x) vals in
-                  let verified = ref true in
-                  Array.iter (fun (c0, terms) ->
-                      let sum = ref c0 in
-                      List.iter (fun (i, k) ->
-                          sum := Num.add_num !sum
-                              (Num.mult_num k va.(i))) terms;
-                      if not (Num.eq_num !sum fwd_zero) then
-                        verified := false) row_contrib;
-                  if !verified then Some va
-                  else (incr sim_rej_verify; None)
-                end else (incr sim_rej_partial; None)
+                (* T11.150.1: an incomplete propagated assignment is passed
+                   to the shared exact linear-system completion instead of
+                   being discarded.  The completed assignment is then
+                   independently classified/validated by the shared
+                   equations/bounds/semantics classifier. *)
+                let vals_final =
+                  if !all then Some vals
+                  else begin
+                    incr sim_rref_attempts;
+                    let first =
+                      ws_rref_complete atom_arr row_contrib bnd vals
+                        ~rational:false ~seed in
+                    match first with
+                    | Some vf -> incr sim_rref_ok; Some vf
+                    | None ->
+                        incr sim_rref_attempts;
+                        match ws_rref_complete ~zero_free:true
+                                atom_arr row_contrib bnd vals
+                                ~rational:false ~seed with
+                        | Some vf -> incr sim_rref_ok; Some vf
+                        | None ->
+                            let r = !ws_rref_reason in
+                            let n = try List.assoc r !sim_rref_reasons
+                                    with Not_found -> 0 in
+                            sim_rref_reasons :=
+                              (r, n + 1) :: List.remove_assoc r !sim_rref_reasons;
+                            None
+                  end in
+                match vals_final with
+                | None -> incr sim_rej_partial; None
+                | Some vf ->
+                    (match ws_classify_assignment atom_arr vf
+                             ~row_contrib ~eff_bounds:bnd
+                             ~premise_terms:[] ~semantic_terms:[] with
+                     | Some cls ->
+                         if cls = ws_class_concrete then incr sim_concrete
+                         else if cls = ws_class_integer then incr sim_integer
+                         else incr sim_rational;
+                         Some (Array.map (fun x ->
+                             match x with Some v -> v
+                             | None -> failwith "FWD_WC_SIM_INCOMPLETE") vf)
+                     | None -> incr sim_rej_verify; None)
               end
             end in
           let valid = ref [] in
@@ -10444,9 +11121,20 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
           fwd_stat_add "wc_sim_attempts" !s;
           let valid = List.rev !valid in
           let nvalid = List.length valid in
+          fwd_stat_add "wc_sim_rref_attempts" !sim_rref_attempts;
+          fwd_stat_add "wc_sim_rref_ok" !sim_rref_ok;
+          fwd_stat_add "wc_sim_concrete" !sim_concrete;
+          fwd_stat_add "wc_sim_integer" !sim_integer;
+          fwd_stat_add "wc_sim_rational" !sim_rational;
           fwd_wc_debug (Printf.sprintf
             "sim valid=%d rej_bad=%d rej_partial=%d rej_verify=%d"
             nvalid !sim_rej_bad !sim_rej_partial !sim_rej_verify);
+          fwd_wc_debug (Printf.sprintf
+            "sim completion rref=%d/%d concrete=%d integer=%d rational=%d reasons=[%s]"
+            !sim_rref_ok !sim_rref_attempts
+            !sim_concrete !sim_integer !sim_rational
+            (String.concat "," (List.map (fun (r,n) ->
+                 Printf.sprintf "%s=%d" r n) !sim_rref_reasons)));
           if nvalid < fwd_wc_sim_min_valid then begin
             fwd_wc_cap "fwd_wc_sim_min_valid" nvalid; ([], [], [])
           end else begin
@@ -10741,6 +11429,60 @@ let fwd_wc_infer_stage rows tbl atoms free_atoms undecided residual modulus ~bud
           fwd_wc_cap "wc_stage_budget" budget
         else if !pair_tried >= fwd_wc_sim_pair_attempts then
           fwd_wc_cap "fwd_wc_sim_pair_attempts" !pair_tried) pair_props;
+    (* T11.150.1: when propagation/completion stalls with unresolved atoms,
+       recover invariant affine relationships of A_U x_U = b over the exact
+       rational row space, certify each one in the kernel against the source
+       rows plus the certified fixed-atom equalities, and feed it through
+       add_sim_row so it enters propagation, implication-row, paired-mask,
+       modular elimination and residual-directed mechanisms. *)
+    if !remaining > 0 && fwd_wc_rel_max_rows > 0 then begin
+      let rel_atoms =
+        let acc = ref [] in
+        let push a =
+          if not (List.exists (aconv a) !acc) then acc := !acc @ [a] in
+        List.iter push atoms;
+        List.iter (fun (_, (xs, _)) ->
+            List.iter (fun (a, _) -> push a) xs) !work_rows;
+        !acc in
+      let relevant_atoms = (List.map fst (fst residual)) @ undecided in
+      let (rel_rows, rel_stats, rel_provs, rel_failed) =
+        fwd_wc_timed "wc_relation" (fun () ->
+            fwd_wc_affine_relation_rows !work_rows !local_tbl rel_atoms
+              ~relevant_atoms ~max_pairs:fwd_wc_rel_max_pairs
+              ~max_relations:fwd_wc_rel_max_relations ()) in
+      fwd_wc_measure_print "before" rel_stats;
+      List.iter (fun f -> fwd_wc_cap ("wc_relation:" ^ f) 1) rel_failed;
+      List.iter (fun (th, form) ->
+          if !remaining > 0 then begin
+            let added = add_sim_row th "wc_relation" in
+            if added then begin
+              let (xs, c) = form in
+              match xs with
+              | [(a,ka);(b,kb)]
+                when not (aconv a b) &&
+                     fwd_wc_atom_is_binary !local_tbl a &&
+                     fwd_wc_atom_is_binary !local_tbl b ->
+                  if Num.eq_num (Num.add_num ka kb) fwd_zero &&
+                     Num.eq_num c fwd_zero then
+                    fwd_wc_hint_pair_add a b
+              | [(a,ka)] when fwd_wc_atom_is_binary !local_tbl a ->
+                  (match fwd_wc_exact_div (Num.minus_num c) ka with
+                   | Some v -> fwd_wc_hint_const_add a v
+                   | None -> ())
+              | _ -> ()
+            end
+          end else fwd_wc_cap "wc_stage_budget" budget) rel_rows;
+      if fwd_wc_measure_enabled () then begin
+        match fwd_wc_affine_measure_rows !work_rows !local_tbl rel_atoms
+                ~relevant_atoms () with
+        | Some stats -> fwd_wc_measure_print "after" stats
+        | None ->
+            fwd_wc_cap "wc_relation_measure_cap" (List.length !work_rows)
+      end;
+      if fwd_wc_measure_enabled () && rel_provs <> [] then
+        List.iter (fun p ->
+            Printf.eprintf "FWD_WC_RELATION_PROVENANCE %s\n%!" p) rel_provs
+    end;
     let mask_rows =
       if !remaining > 0 then
         fwd_wc_mask_neg_rows !work_rows !local_tbl atoms ~budget:!remaining

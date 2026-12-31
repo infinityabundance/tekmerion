@@ -53,7 +53,7 @@
       "kind": "other",
       "path": "research/sealed/frozen.json",
       "role": "frozen release emitter and kernel descriptor",
-      "sha256": "b30460869f615a84554511be08877d3888d28c56a2c30ab5380881bcf52d4ea4"
+      "sha256": "dd90eb063d16e6a3c90b64fcc3fc3574eacdc4c616b4cb51cf21ef836de33101"
     }
   ],
   "hand_choices": {
