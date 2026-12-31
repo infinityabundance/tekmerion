@@ -1,0 +1,21 @@
+label=p521_env_elim_on_instr target=p521 config=env_elim_on mode=instr
+records=380
+outcome:
+     47 certificate_found
+    333 rational_infeasible
+base_outcome:
+      2 found
+     45 found_elim
+     18 infeasible
+    315 infeasible_elim
+elim_status:
+     20 not_applicable
+    315 reduced_infeasible
+     45 success
+lp_calls_sum=387
+lp_pivots_sum=26387
+elim_rank_sum=5514
+cm_checked_sum=340
+cm_valid_sum=340
+distinct_context_sha256=373
+qlog_bytes=13409390

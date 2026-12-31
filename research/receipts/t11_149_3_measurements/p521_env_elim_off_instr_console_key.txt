@@ -1,0 +1,15 @@
+label=p521_env_elim_off_instr target=p521 config=env_elim_off mode=instr
+CMR_DBG QUOT_QUIET_DONE elapsed_s=5.395 rows=42 candidates=48
+CMR_DBG GOAL_BRANCH tag=neg mode=ondemand status=CLOSED_DERIVED closures=3 queries=2 elapsed_s=2.595
+CMR_DBG BRANCH_CLOSE atom=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) strategy=add branch=neg reason=FINISH_BRANCH
+CMR_DBG GOAL_BRANCH tag=pos mode=ondemand status=CLOSED_DERIVED closures=3 queries=4 elapsed_s=9.799
+CMR_DBG BRANCH_CLOSE atom=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) strategy=add branch=pos reason=FINISH_BRANCH
+CMR_DBG QUOT_SUCCESS idx=18 atom=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=13.100
+CMR_DBG QUOT_ATTRIB strategy=add elapsed_s=13.100 goal_mode=ondemand branch_force_s=4.204 goal_drive_s=12.394 closure_s=8.190 endpoint_query_s=3.898 branch_contexts=2 repeated_contexts=0 endpoint_queries=6 goal_calls=2 goal_initial=0 goal_derived=2 goal_fallbacks=0
+CMR_DBG WITNESS_RESULT close=closed deferred_total=24 deferred_attempted=0
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=26.054 candidates=48 candidate_attempts=41 failed_obligations=55 failed_obligation_cpu_s=7.092 bound_reuse=0 bound_fail_reuse=1 success_index=18 success_candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) success_strategy=add success_branches=neg,pos
+CMR_DBG PROGRESS_SUMMARY close=closed retain=on exchange=on rows=42 extra=51 bounds=96 bound_sides=192 forced=2 congr=1 conds=24 cms=1
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
+CMR_GD_SUMMARY goal_queries=122 prop_proven=4 reduced_support=2 fallback=10 unsupported=0 prop_inconclusive=118 refused=106 budget=2 equality_splits=55 prem_before_sum=34223 prem_before_max=293 prem_reduced_calls=277 prem_reduced_sum=9019 prem_reduced_max=64 prem_full_calls=116 prem_full_sum=32510 prem_full_max=289 solver_actual_sum=41529 solver_actual_max=289 rows_sum=4978 extra_sum=6007 bounds_sum=23252 prop_calls=241 prop_support_sum=54 prop_support_max=24 cert_calls=380 cert_eq=5681 cert_ineq=36092 cert_atoms=16127 cert_rows=16507 cert_cols=47834 lp_calls=387 lp_rows=16805 lp_cols=48723 prop_seconds=0.533670 select_seconds=0.889157 solver_seconds=23.327726 q_seconds=25.178902 total_seconds=42.413562 allocated_bytes=138915719952
+CMR_EQ_ELIM_SUMMARY attempts=0 ok=0 inconsistent=0 fallback=0 cache_hits=0 pivots=0 rank_sum=0 dependent_sum=0 fillin_sum=0 max_coeff_chars=0 elim_seconds=0.000000 replay_seconds=0.000000
+OBLIGATION_FAIL_COUNT=55

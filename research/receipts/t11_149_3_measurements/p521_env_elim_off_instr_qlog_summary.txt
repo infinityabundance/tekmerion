@@ -1,0 +1,18 @@
+label=p521_env_elim_off_instr target=p521 config=env_elim_off mode=instr
+records=380
+outcome:
+     47 certificate_found
+    333 rational_infeasible
+base_outcome:
+     47 found
+    333 infeasible
+elim_status:
+    360 disabled
+     20 not_applicable
+lp_calls_sum=387
+lp_pivots_sum=37603
+elim_rank_sum=0
+cm_checked_sum=340
+cm_valid_sum=340
+distinct_context_sha256=373
+qlog_bytes=13404239

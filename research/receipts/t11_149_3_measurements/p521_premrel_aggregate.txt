@@ -1,0 +1,107 @@
+command: jq aggregate on p521_premrel_prem_rel.jsonl
+--- all records
+{
+  "records": 122,
+  "full": {
+    "success": 16,
+    "failure": 106,
+    "cert_calls": 152,
+    "lp_calls": 154,
+    "pivots": 25920,
+    "cpu_s": 20.87120599999999
+  },
+  "eqbounds": {
+    "success": 13,
+    "failure": 109,
+    "cert_calls": 151,
+    "lp_calls": 152,
+    "pivots": 13279,
+    "cpu_s": 4.949991000000001
+  },
+  "selected": {
+    "success": 5,
+    "failure": 113,
+    "empty": 4,
+    "cert_calls": 72,
+    "lp_calls": 73,
+    "pivots": 1453,
+    "cpu_s": 0.3165919999999999
+  }
+}
+--- non-quiet branch obligations (label != cmr_q_quiet)
+{
+  "records": 79,
+  "full": {
+    "success": 15,
+    "failure": 64,
+    "cert_calls": 87,
+    "lp_calls": 89,
+    "pivots": 15706,
+    "cpu_s": 11.184188000000004
+  },
+  "eqbounds": {
+    "success": 12,
+    "failure": 67,
+    "cert_calls": 86,
+    "lp_calls": 87,
+    "pivots": 7978,
+    "cpu_s": 2.867293
+  },
+  "selected": {
+    "success": 4,
+    "failure": 71,
+    "empty": 4,
+    "cert_calls": 72,
+    "lp_calls": 73,
+    "pivots": 1453,
+    "cpu_s": 0.2981039999999999
+  }
+}
+--- crosstab full vs eqbounds vs selected
+    106 false	false	false
+      3 true	false	false
+      8 true	true	false
+      5 true	true	true
+--- label counts
+      2 cmr_q_contra_neg
+      2 cmr_q_contra_pos
+      3 cmr_q_final_neg
+      3 cmr_q_final_pos
+      2 cmr_q_neg
+     40 cmr_q_none_r_ge
+      4 cmr_q_none_r_lt
+      4 cmr_q_pos
+     43 cmr_q_quiet
+     16 cmr_q_r_ge
+      1 cmr_q_r_lt
+      1 cmr_q_wlt_neg
+      1 cmr_q_wlt_pos
+--- slow candidate-bound branch obligations (labels cmr_q_none_r_ge, cmr_q_none_r_lt, cmr_q_r_ge, cmr_q_r_lt)
+{
+  "records": 61,
+  "full": {
+    "success": 7,
+    "failure": 54,
+    "cert_calls": 61,
+    "lp_calls": 63,
+    "pivots": 10862,
+    "cpu_s": 7.538325
+  },
+  "eqbounds": {
+    "success": 7,
+    "failure": 54,
+    "cert_calls": 61,
+    "lp_calls": 62,
+    "pivots": 5661,
+    "cpu_s": 2.0238730000000005
+  },
+  "selected": {
+    "success": 1,
+    "failure": 60,
+    "empty": 0,
+    "cert_calls": 61,
+    "lp_calls": 62,
+    "pivots": 1293,
+    "cpu_s": 0.201573
+  }
+}

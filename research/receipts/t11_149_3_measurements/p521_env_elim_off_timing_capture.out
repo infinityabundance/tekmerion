@@ -1,0 +1,32 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=84 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_149_3_p521_env_elim_off_timing/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod limbs=9 last=59
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=391
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_149_3_p521_env_elim_off_timing/emitted.tactic mode=answer task=arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT accumulate=[2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 14, 17, 18, 19, 20, 22, 23, 26, 27, 28, 29, 31, 32, 35, 36, 37, 38, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53] bytes=913336
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_149_3_p521_env_elim_off_timing/emitted.tactic bytes=913336 sha256=95c2ae006c38d3e43eefcfaeb6c7ef5c28091a2e30e233ff47c529a98cda5b3f
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=4f23c52f0a5d32e0e0fe754282399db366a618d1e4ff846574cff125ad10a1d5
+CAPTURE_ATTEMPT_ID=17a3fba39e2e4303e1a723e17cff8df5dfe7b94d522d9305e297cae199559e15
+=== capture exit rc=0 ===
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=3435 rc=0 sampled_group_peak_rss_kb=340296 max_process_vmhwm_kb=340296 elapsed_s=69.819
+CAPTURE_OUTCOME={"outcome":"Residual","problem":"4f23c52f0a5d32e0e0fe754282399db366a618d1e4ff846574cff125ad10a1d5","attempt":"17a3fba39e2e4303e1a723e17cff8df5dfe7b94d522d9305e297cae199559e15","subgoals":0,"snapshot_sha256":"5d678975adf6d69b49c55d633787bb44fa48da7f163529d205905249661ad34b","snapshot_bytes":14,"verified_close":false}
+EMITTED_SUBGOALS=0
+CAPTURE_TIMING real_s=114.605 user_s=113.536 sys_s=1.231
+cap.sh: group=27 rc=20 sampled_group_peak_rss_kb=1414092 max_process_vmhwm_kb=1393364 elapsed_s=114.614

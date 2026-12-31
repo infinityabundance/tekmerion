@@ -1,0 +1,20 @@
+label=p521_leg_elim_on_instr target=p521 config=leg_elim_on mode=instr
+records=302
+outcome:
+     41 certificate_found
+    261 rational_infeasible
+base_outcome:
+      2 found
+     39 found_elim
+    261 infeasible_elim
+elim_status:
+      2 not_applicable
+    261 reduced_infeasible
+     39 success
+lp_calls_sum=304
+lp_pivots_sum=20397
+elim_rank_sum=4455
+cm_checked_sum=263
+cm_valid_sum=263
+distinct_context_sha256=295
+qlog_bytes=10459382

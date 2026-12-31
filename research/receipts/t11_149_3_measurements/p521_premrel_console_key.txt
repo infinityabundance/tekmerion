@@ -1,0 +1,2 @@
+label=p521_premrel target=p521 config=env_elim_on mode=premrel
+OBLIGATION_FAIL_COUNT=0

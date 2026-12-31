@@ -1,0 +1,2 @@
+label=p521_env_elim_on_cm_off_timing target=p521 config=env_elim_on_cm_off mode=timing
+OBLIGATION_FAIL_COUNT=0

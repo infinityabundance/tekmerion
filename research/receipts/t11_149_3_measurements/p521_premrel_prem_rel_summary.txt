@@ -1,0 +1,12 @@
+label=p521_premrel target=p521 config=env_elim_on mode=premrel
+records=122
+records_by_full_outcome:
+    106 failure
+     16 success
+records_by_eqbounds_outcome:
+    109 failure
+     13 success
+records_by_selected_outcome:
+      4 empty
+    113 failure
+      5 success

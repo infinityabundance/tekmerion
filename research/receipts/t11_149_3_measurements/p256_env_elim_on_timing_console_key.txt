@@ -1,0 +1,2 @@
+label=p256_env_elim_on_timing target=p256 config=env_elim_on mode=timing
+OBLIGATION_FAIL_COUNT=0

@@ -1,0 +1,2 @@
+label=p256_leg_elim_off_timing target=p256 config=leg_elim_off mode=timing
+OBLIGATION_FAIL_COUNT=0

@@ -1,0 +1,20 @@
+label=p256_env_elim_on_instr target=p256 config=env_elim_on mode=instr
+records=650
+outcome:
+     32 certificate_found
+    618 rational_infeasible
+base_outcome:
+     12 found
+     20 found_elim
+    618 infeasible_elim
+elim_status:
+     12 not_applicable
+    618 reduced_infeasible
+     20 success
+lp_calls_sum=946
+lp_pivots_sum=34808
+elim_rank_sum=10193
+cm_checked_sum=914
+cm_valid_sum=914
+distinct_context_sha256=411
+qlog_bytes=13751978

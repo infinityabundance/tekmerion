@@ -1,0 +1,21 @@
+label=p256_leg_elim_on_instr target=p256 config=leg_elim_on mode=instr
+records=1251
+outcome:
+     53 certificate_found
+   1198 rational_infeasible
+base_outcome:
+     13 found
+     40 found_elim
+   1198 infeasible_elim
+elim_status:
+      1 inconsistent
+     12 not_applicable
+   1198 reduced_infeasible
+     40 success
+lp_calls_sum=1851
+lp_pivots_sum=66972
+elim_rank_sum=19964
+cm_checked_sum=1798
+cm_valid_sum=1798
+distinct_context_sha256=602
+qlog_bytes=28120049

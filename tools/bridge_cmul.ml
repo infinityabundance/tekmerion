@@ -530,6 +530,16 @@ let cmr_cert_eq_elim_enabled =
          let v = Sys.getenv "TEKMERION_CMR_EQ_ELIM" in
          not (v = "off" || v = "legacy")
        with Not_found -> true);;
+(* T11.149.3: countermodel extraction/validation toggle.  Validation is
+   diagnostic only (infeasibility classification and certificate replay do not
+   depend on it); setting TEKMERION_CMR_COUNTERMODEL=off skips the dual
+   assignment extraction/validation work for controlled comparison.  Default
+   on, preserving every T11.149.1 counter. *)
+let cmr_cert_countermodel_enabled =
+  ref (try
+         let v = Sys.getenv "TEKMERION_CMR_COUNTERMODEL" in
+         not (v = "off" || v = "0" || v = "false" || v = "legacy")
+       with Not_found -> true);;
 let cmr_stat_add_max r n =
   if !cmr_stat_enabled && n > !r then r := n;;
 let cmr_stat_reset () =
@@ -785,9 +795,358 @@ let cmr_cert_out_found z tc = ("found", z, tc, "");;
 let cmr_cert_out_infeasible eta = ("infeasible", eta, 0, "");;
 let cmr_cert_out_inconclusive msg = ("inconclusive", [||], 0, msg);;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.149.3: gated lossless structured certificate-search query records.      *)
+(*                                                                           *)
+(* Disabled by default.  TEKMERION_CMR_QUERYLOG unset/empty/0/off/false/no    *)
+(* leaves the facility inert (no file is opened, no record is built).  The   *)
+(* values 1/on/yes select `cmr_querylog.jsonl' in the current directory and  *)
+(* any other value is a literal output path.  Each certificate-search query  *)
+(* appends one JSON line with full (untruncated) exact rational coefficient   *)
+(* strings, canonical atom identifiers, premise identities, the goal form,   *)
+(* the outcome class, matrix dimensions, pivots, elimination rank/rows/cols   *)
+(* and a SHA-256 digest of the canonical query-context serialisation.        *)
+(* Records are streamed and flushed one at a time (no in-memory list), in    *)
+(* deterministic query order; they never change a solver decision or proof.  *)
+(* ------------------------------------------------------------------------- *)
+
+let cmr_qlog_env_value name =
+  try Some (Sys.getenv name) with Not_found -> None;;
+
+let cmr_qlog_resolve_value v =
+  let lv = String.lowercase_ascii v in
+  if lv = "" || lv = "0" || lv = "off" || lv = "false" || lv = "no" then ""
+  else if lv = "1" || lv = "on" || lv = "yes" then "cmr_querylog.jsonl"
+  else v;;
+
+let cmr_qlog_path =
+  ref (match cmr_qlog_env_value "TEKMERION_CMR_QUERYLOG" with
+       | Some v -> cmr_qlog_resolve_value v
+       | None -> "");;
+let cmr_qlog_channel : out_channel option ref = ref None;;
+let cmr_qlog_seq = ref 0;;
+let cmr_qlog_on () = !cmr_qlog_path <> "";;
+let cmr_qlog_close () =
+  (match !cmr_qlog_channel with
+   | Some ch -> (try flush ch; close_out ch with _ -> ())
+   | None -> ());
+  cmr_qlog_channel := None;;
+let cmr_qlog_set_path p =
+  cmr_qlog_close ();
+  cmr_qlog_path := p;;
+let cmr_qlog_open () =
+  match !cmr_qlog_channel with
+  | Some ch -> Some ch
+  | None ->
+      if !cmr_qlog_path = "" then None
+      else
+        (try
+           let ch = open_out_gen
+                      [Open_wronly; Open_creat; Open_trunc; Open_text]
+                      0o644 !cmr_qlog_path in
+           cmr_qlog_channel := Some ch;
+           Some ch
+         with Sys_error _ -> None);;
+let cmr_qlog_emit_line line =
+  match cmr_qlog_open () with
+  | Some ch ->
+      (try output_string ch line; output_char ch '\n'; flush ch
+       with Sys_error _ -> ())
+  | None -> ();;
+
+(* Pure OCaml SHA-256 (no external tools).  Verified against the standard
+   empty / "abc" / pangram vectors in the selftest. *)
+let cmr_sha256_mask32 = Int64.of_string "0xffffffff";;
+let cmr_sha256_k = Array.of_list (List.map Int64.of_string
+  ["0x428a2f98";"0x71374491";"0xb5c0fbcf";"0xe9b5dba5";
+   "0x3956c25b";"0x59f111f1";"0x923f82a4";"0xab1c5ed5";
+   "0xd807aa98";"0x12835b01";"0x243185be";"0x550c7dc3";
+   "0x72be5d74";"0x80deb1fe";"0x9bdc06a7";"0xc19bf174";
+   "0xe49b69c1";"0xefbe4786";"0x0fc19dc6";"0x240ca1cc";
+   "0x2de92c6f";"0x4a7484aa";"0x5cb0a9dc";"0x76f988da";
+   "0x983e5152";"0xa831c66d";"0xb00327c8";"0xbf597fc7";
+   "0xc6e00bf3";"0xd5a79147";"0x06ca6351";"0x14292967";
+   "0x27b70a85";"0x2e1b2138";"0x4d2c6dfc";"0x53380d13";
+   "0x650a7354";"0x766a0abb";"0x81c2c92e";"0x92722c85";
+   "0xa2bfe8a1";"0xa81a664b";"0xc24b8b70";"0xc76c51a3";
+   "0xd192e819";"0xd6990624";"0xf40e3585";"0x106aa070";
+   "0x19a4c116";"0x1e376c08";"0x2748774c";"0x34b0bcb5";
+   "0x391c0cb3";"0x4ed8aa4a";"0x5b9cca4f";"0x682e6ff3";
+   "0x748f82ee";"0x78a5636f";"0x84c87814";"0x8cc70208";
+   "0x90befffa";"0xa4506ceb";"0xbef9a3f7";"0xc67178f2"]);;
+let cmr_sha256_add32 a b =
+  Int64.logand (Int64.add a b) cmr_sha256_mask32;;
+let cmr_sha256_rotr x n =
+  Int64.logand cmr_sha256_mask32
+    (Int64.logor (Int64.shift_right_logical x n)
+                 (Int64.shift_left x (32 - n)));;
+let cmr_sha256_hex msg =
+  let n = String.length msg in
+  let total = ((n + 9 + 63) / 64) * 64 in
+  let data = Array.make total 0 in
+  for i = 0 to n - 1 do
+    data.(i) <- Char.code (String.get msg i)
+  done;
+  data.(n) <- 0x80;
+  let bitlen = Int64.mul (Int64.of_int n) 8L in
+  for i = 0 to 7 do
+    data.(total - 1 - i) <-
+      Int64.to_int (Int64.logand
+        (Int64.shift_right_logical bitlen (8 * i)) (Int64.of_int 255))
+  done;
+  let h0 = ref (Int64.of_string "0x6a09e667") in
+  let h1 = ref (Int64.of_string "0xbb67ae85") in
+  let h2 = ref (Int64.of_string "0x3c6ef372") in
+  let h3 = ref (Int64.of_string "0xa54ff53a") in
+  let h4 = ref (Int64.of_string "0x510e527f") in
+  let h5 = ref (Int64.of_string "0x9b05688c") in
+  let h6 = ref (Int64.of_string "0x1f83d9ab") in
+  let h7 = ref (Int64.of_string "0x5be0cd19") in
+  let w = Array.make 64 0L in
+  for blk = 0 to total / 64 - 1 do
+    let off = blk * 64 in
+    for t = 0 to 15 do
+      let v = ref 0L in
+      for bp = 0 to 3 do
+        v := Int64.logor (Int64.shift_left !v 8)
+               (Int64.of_int data.(off + 4 * t + bp))
+      done;
+      w.(t) <- !v
+    done;
+    for t = 16 to 63 do
+      let s0 = Int64.logxor
+          (Int64.logxor (cmr_sha256_rotr w.(t-15) 7)
+                        (cmr_sha256_rotr w.(t-15) 18))
+          (Int64.shift_right_logical w.(t-15) 3) in
+      let s1 = Int64.logxor
+          (Int64.logxor (cmr_sha256_rotr w.(t-2) 17)
+                        (cmr_sha256_rotr w.(t-2) 19))
+          (Int64.shift_right_logical w.(t-2) 10) in
+      w.(t) <- cmr_sha256_add32
+          (cmr_sha256_add32 w.(t - 16) s0)
+          (cmr_sha256_add32 w.(t - 7) s1)
+    done;
+    let a = ref !h0 and b = ref !h1 and c = ref !h2 and d = ref !h3 in
+    let e = ref !h4 and f = ref !h5 and g = ref !h6 and h = ref !h7 in
+    for t = 0 to 63 do
+      let s1 = Int64.logxor
+          (Int64.logxor (cmr_sha256_rotr !e 6) (cmr_sha256_rotr !e 11))
+          (cmr_sha256_rotr !e 25) in
+      let ch = Int64.logxor (Int64.logand !e !f)
+          (Int64.logand (Int64.lognot !e) !g) in
+      let temp1 = cmr_sha256_add32
+          (cmr_sha256_add32
+             (cmr_sha256_add32 (cmr_sha256_add32 !h s1) ch)
+             cmr_sha256_k.(t)) w.(t) in
+      let s0 = Int64.logxor
+          (Int64.logxor (cmr_sha256_rotr !a 2) (cmr_sha256_rotr !a 13))
+          (cmr_sha256_rotr !a 22) in
+      let maj = Int64.logxor
+          (Int64.logxor (Int64.logand !a !b) (Int64.logand !a !c))
+          (Int64.logand !b !c) in
+      let temp2 = cmr_sha256_add32 s0 maj in
+      h := !g; g := !f; f := !e; e := cmr_sha256_add32 !d temp1;
+      d := !c; c := !b; b := !a; a := cmr_sha256_add32 temp1 temp2
+    done;
+    h0 := cmr_sha256_add32 !h0 !a; h1 := cmr_sha256_add32 !h1 !b;
+    h2 := cmr_sha256_add32 !h2 !c; h3 := cmr_sha256_add32 !h3 !d;
+    h4 := cmr_sha256_add32 !h4 !e; h5 := cmr_sha256_add32 !h5 !f;
+    h6 := cmr_sha256_add32 !h6 !g; h7 := cmr_sha256_add32 !h7 !h
+  done;
+  Printf.sprintf "%08Lx%08Lx%08Lx%08Lx%08Lx%08Lx%08Lx%08Lx"
+    !h0 !h1 !h2 !h3 !h4 !h5 !h6 !h7;;
+
+let cmr_qlog_json_string s =
+  let b = Buffer.create (String.length s + 8) in
+  Buffer.add_char b '"';
+  for i = 0 to String.length s - 1 do
+    let c = String.get s i in
+    match c with
+    | '"' -> Buffer.add_string b "\\\""
+    | '\\' -> Buffer.add_string b "\\\\"
+    | '\n' -> Buffer.add_string b "\\n"
+    | '\r' -> Buffer.add_string b "\\r"
+    | '\t' -> Buffer.add_string b "\\t"
+    | _ when Char.code c < 32 ->
+        Buffer.add_string b
+          (Printf.sprintf "\\u%04x" (Char.code c))
+    | _ -> Buffer.add_char b c
+  done;
+  Buffer.add_char b '"';
+  Buffer.contents b;;
+
+let cmr_qlog_atom_table atoms_arr =
+  let strs = List.map (fun t -> string_of_term t)
+      (Array.to_list atoms_arr) in
+  let sorted = List.sort_uniq String.compare strs in
+  let tbl = Hashtbl.create (List.length sorted * 2 + 1) in
+  List.iteri (fun idx s -> Hashtbl.replace tbl s idx) sorted;
+  (Array.of_list sorted, tbl);;
+
+let cmr_qlog_atom_id tbl a =
+  let s = string_of_term a in
+  match Hashtbl.find_opt tbl s with Some idx -> idx | None -> -1;;
+
+let cmr_qlog_form_entries tbl (xs, c) =
+  let entries = List.map (fun (a, k) ->
+      (cmr_qlog_atom_id tbl a, Num.string_of_num k)) xs in
+  List.sort (fun (i1, _) (i2, _) -> compare i1 i2) entries;;
+
+let cmr_qlog_form_json tbl f =
+  let entries = cmr_qlog_form_entries tbl f in
+  let terms = List.map (fun (idx, cs) ->
+      Printf.sprintf "{\"atom\":%d,\"coeff\":%s}"
+        idx (cmr_qlog_json_string cs)) entries in
+  Printf.sprintf "{\"const\":%s,\"terms\":[%s]}"
+    (cmr_qlog_json_string (Num.string_of_num (snd f)))
+    (String.concat "," terms);;
+
+let cmr_qlog_add_field b tag s =
+  Buffer.add_string b tag;
+  Buffer.add_char b ':';
+  Buffer.add_string b (string_of_int (String.length s));
+  Buffer.add_char b ':';
+  Buffer.add_string b s;
+  Buffer.add_char b ';';;
+
+let cmr_qlog_form_canon atom_sorted tbl f =
+  let entries = cmr_qlog_form_entries tbl f in
+  let b = Buffer.create 64 in
+  List.iter (fun (idx, cs) ->
+      let atom_s = if idx >= 0 && idx < Array.length atom_sorted
+        then atom_sorted.(idx) else "<unknown>" in
+      cmr_qlog_add_field b "a" (string_of_int idx);
+      cmr_qlog_add_field b "t" atom_s;
+      cmr_qlog_add_field b "k" cs) entries;
+  cmr_qlog_add_field b "c" (Num.string_of_num (snd f));
+  Buffer.contents b;;
+
+let cmr_qlog_context_digest hyps_terms g_tm g_form n_form eqs ineqs atoms_arr =
+  let atom_sorted, tbl = cmr_qlog_atom_table atoms_arr in
+  let b = Buffer.create 1024 in
+  let field tag s = cmr_qlog_add_field b tag s in
+  field "version" "T11.149.3.cmr_query_context.v1";
+  field "goal_term" (string_of_term g_tm);
+  field "premise_count" (string_of_int (List.length hyps_terms));
+  List.iteri (fun idx tm ->
+      field ("premise_" ^ string_of_int idx) (string_of_term tm)) hyps_terms;
+  field "atom_count" (string_of_int (Array.length atom_sorted));
+  Array.iteri (fun idx s ->
+      field ("atom_" ^ string_of_int idx) s) atom_sorted;
+  field "equality_count" (string_of_int (List.length eqs));
+  List.iteri (fun idx (_, tm, f) ->
+      field ("eq_term_" ^ string_of_int idx) (string_of_term tm);
+      field ("eq_form_" ^ string_of_int idx)
+        (cmr_qlog_form_canon atom_sorted tbl f)) eqs;
+  field "inequality_count" (string_of_int (List.length ineqs));
+  List.iteri (fun idx (_, tm, _, _, _, f) ->
+      field ("ineq_term_" ^ string_of_int idx) (string_of_term tm);
+      field ("ineq_form_" ^ string_of_int idx)
+        (cmr_qlog_form_canon atom_sorted tbl f)) ineqs;
+  field "goal_form" (cmr_qlog_form_canon atom_sorted tbl g_form);
+  field "negated_goal_form"
+    (cmr_qlog_form_canon atom_sorted tbl n_form);
+  cmr_sha256_hex (Buffer.contents b);;
+
+let cmr_qlog_emit_cert
+    ~goal_term ~premise_terms ~atoms_arr ~eqs ~ineqs
+    ~g_form ~n_form ~matrix_rows ~matrix_cols
+    ~elim_enabled ~elim_status ~elim_rank ~elim_dependent
+    ~basis_rows ~basis_cols ~rows_before ~cols_before
+    ~reduced_rows ~reduced_cols ~has_reduced
+    ~cut_count ~lp_calls ~lp_pivots
+    ~outcome ~outcome_detail ~base_outcome
+    ~cm_enabled ~cm_checked ~cm_valid
+    ~digest () =
+  let atom_sorted, tbl = cmr_qlog_atom_table atoms_arr in
+  let seq = !cmr_qlog_seq in
+  incr cmr_qlog_seq;
+  let b = Buffer.create 2048 in
+  let add s = Buffer.add_string b s in
+  let add_field sep key value =
+    add sep; add (cmr_qlog_json_string key); add ":"; add value in
+  add "{";
+  add_field "" "kind" (cmr_qlog_json_string "cmr_cert_query");
+  add_field "," "version" (cmr_qlog_json_string "T11.149.3.v1");
+  add_field "," "seq" (string_of_int seq);
+  add_field "," "goal_term" (cmr_qlog_json_string goal_term);
+  add_field "," "premise_count" (string_of_int (List.length premise_terms));
+  add ",\"premises\":[";
+  List.iteri (fun idx tm ->
+      if idx > 0 then add ",";
+      add (Printf.sprintf "{\"id\":%d,\"term\":%s}" idx
+             (cmr_qlog_json_string (string_of_term tm)))) premise_terms;
+  add "]";
+  add_field "," "atom_count" (string_of_int (Array.length atom_sorted));
+  add ",\"atoms\":[";
+  Array.iteri (fun idx s ->
+      if idx > 0 then add ",";
+      add (Printf.sprintf "{\"id\":%d,\"term\":%s}" idx
+             (cmr_qlog_json_string s))) atom_sorted;
+  add "]";
+  add ",\"solver_atoms\":[";
+  Array.iteri (fun idx atom ->
+      if idx > 0 then add ",";
+      add (string_of_int (cmr_qlog_atom_id tbl atom))) atoms_arr;
+  add "]";
+  add_field "," "equality_count" (string_of_int (List.length eqs));
+  add ",\"equalities\":[";
+  List.iteri (fun idx (_, tm, f) ->
+      if idx > 0 then add ",";
+      add (Printf.sprintf "{\"index\":%d,\"term\":%s,\"form\":%s}" idx
+             (cmr_qlog_json_string (string_of_term tm))
+             (cmr_qlog_form_json tbl f))) eqs;
+  add "]";
+  add_field "," "inequality_count" (string_of_int (List.length ineqs));
+  add ",\"inequalities\":[";
+  List.iteri (fun idx (_, tm, _, _, _, f) ->
+      if idx > 0 then add ",";
+      add (Printf.sprintf "{\"index\":%d,\"term\":%s,\"form\":%s}" idx
+             (cmr_qlog_json_string (string_of_term tm))
+             (cmr_qlog_form_json tbl f))) ineqs;
+  add "]";
+  add_field "," "goal_form" (cmr_qlog_form_json tbl g_form);
+  add_field "," "negated_goal_form" (cmr_qlog_form_json tbl n_form);
+  add_field "," "matrix"
+    (Printf.sprintf "{\"rows\":%d,\"cols\":%d,\"layout\":%s}"
+       matrix_rows matrix_cols
+       (cmr_qlog_json_string
+          "rows=canonical_atoms_in_solver_order_then_const;cols=eq_pos*n_eq,eq_neg*n_eq,ineq*n_ineq,goal"));
+  add_field "," "elimination"
+    (Printf.sprintf
+       "{\"enabled\":%s,\"status\":%s,\"rank\":%d,\"dependent\":%d,\"basis_rows\":%d,\"basis_cols\":%d,\"rows_before\":%d,\"cols_before\":%d,\"reduced_rows\":%d,\"reduced_cols\":%d,\"has_reduced\":%s}"
+       (if elim_enabled then "true" else "false")
+       (cmr_qlog_json_string elim_status)
+       elim_rank elim_dependent basis_rows basis_cols
+       rows_before cols_before reduced_rows reduced_cols
+       (if has_reduced then "true" else "false"));
+  add_field "," "cut_count" (string_of_int cut_count);
+  add_field "," "lp_calls" (string_of_int lp_calls);
+  add_field "," "lp_pivots" (string_of_int lp_pivots);
+  add_field "," "outcome" (cmr_qlog_json_string outcome);
+  add_field "," "outcome_detail" (cmr_qlog_json_string outcome_detail);
+  add_field "," "base_outcome" (cmr_qlog_json_string base_outcome);
+  add_field "," "countermodel"
+    (Printf.sprintf "{\"enabled\":%s,\"checked\":%d,\"valid\":%d}"
+       (if cm_enabled then "true" else "false") cm_checked cm_valid);
+  add_field "," "context_sha256" (cmr_qlog_json_string digest);
+  add "}";
+  cmr_qlog_emit_line (Buffer.contents b);;
+
+(* Lightweight diagnostic counters used by the premise-relevance probe and the
+   structured-query facility.  Default inert; only incremented when a
+   measurement is active. *)
+let cmr_lp_last_pivots = ref 0;;
+let cmr_diag_enabled = ref false;;
+let cmr_diag_cert_calls = ref 0;;
+let cmr_diag_lp_calls = ref 0;;
+let cmr_diag_pivots = ref 0;;
+
 let cmr_cert_lp_max_iterations = ref 20000;;
 
 let cmr_cert_lp_typed matrix rhs ncols =
+  cmr_lp_last_pivots := 0;
+  if !cmr_diag_enabled then incr cmr_diag_lp_calls;
   let m = Array.length matrix in
   if Array.length rhs <> m then
     cmr_lp_out_inconclusive "CMR_CERT: simplex matrix/rhs row mismatch"
@@ -815,6 +1174,7 @@ let cmr_cert_lp_typed matrix rhs ncols =
       obj.(j) <- Num.minus_num !s
     done;
     let iterations = ref 0 in
+    let pivots_done = ref 0 in
     let max_iterations = !cmr_cert_lp_max_iterations in
     let stop = ref None in
     let rec loop () =
@@ -886,12 +1246,16 @@ let cmr_cert_lp_typed matrix rhs ncols =
                       Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q)))
                   nz_obj;
               basis.(l) <- e;
+              incr pivots_done;
               loop ()
             end
           end
         end
       end in
     loop ();
+    cmr_lp_last_pivots := !pivots_done;
+    (if !cmr_diag_enabled then
+       cmr_diag_pivots := !cmr_diag_pivots + !pivots_done);
     match !stop with
     | Some msg -> cmr_lp_out_inconclusive msg
     | None ->
@@ -1226,6 +1590,7 @@ let cmr_cert_get_red_prem eq_terms ineq_terms eq_forms ineq_forms basis =
       (red, false);;
 
 let cmr_cert_nonneg hyps_terms g_tm =
+  (if !cmr_diag_enabled then incr cmr_diag_cert_calls);
   let zero_tm = bridge_int_lit cmr_zero in
   let one_tm = bridge_int_lit cmr_one in
   let sub_tm = `(-):int->int->int` in
@@ -1271,6 +1636,56 @@ let cmr_cert_nonneg hyps_terms g_tm =
     cmr_stat_cert_rows := !cmr_stat_cert_rows + (m_atoms + 1);
     cmr_stat_cert_cols := !cmr_stat_cert_cols + (2 * n_eq + n_ineq + 1)
   end;
+  let qlog_on = cmr_qlog_on () in
+  let qlog_elim_status = ref
+      (if n_eq = 0 then "not_applicable"
+       else if !cmr_cert_eq_elim_enabled then "not_attempted"
+       else "disabled") in
+  let qlog_elim_rank = ref 0 in
+  let qlog_elim_dependent = ref 0 in
+  let qlog_rows_before = ref (m_atoms + 1) in
+  let qlog_cols_before = ref (2 * n_eq + n_ineq + 1) in
+  let qlog_rows_after = ref 0 in
+  let qlog_cols_after = ref 0 in
+  let qlog_has_reduced = ref false in
+  let qlog_cut_count = ref 0 in
+  let qlog_lp_calls = ref 0 in
+  let qlog_lp_pivots = ref 0 in
+  let qlog_base_outcome = ref "inconclusive" in
+  let qlog_cm_checked = ref 0 in
+  let qlog_cm_valid = ref 0 in
+  let qlog_digest =
+    if qlog_on then
+      cmr_qlog_context_digest hyps_terms g_tm g_form n_form eqs ineqs atoms_arr
+    else "" in
+  let qlog_emit outcome detail =
+    if qlog_on then
+      cmr_qlog_emit_cert
+        ~goal_term:(string_of_term g_tm)
+        ~premise_terms:hyps_terms
+        ~atoms_arr ~eqs ~ineqs ~g_form ~n_form
+        ~matrix_rows:(m_atoms + 1) ~matrix_cols:(2 * n_eq + n_ineq + 1)
+        ~elim_enabled:!cmr_cert_eq_elim_enabled
+        ~elim_status:!qlog_elim_status
+        ~elim_rank:!qlog_elim_rank
+        ~elim_dependent:!qlog_elim_dependent
+        ~basis_rows:!qlog_elim_rank
+        ~basis_cols:n_eq
+        ~rows_before:!qlog_rows_before
+        ~cols_before:!qlog_cols_before
+        ~reduced_rows:!qlog_rows_after
+        ~reduced_cols:!qlog_cols_after
+        ~has_reduced:!qlog_has_reduced
+        ~cut_count:!qlog_cut_count
+        ~lp_calls:!qlog_lp_calls
+        ~lp_pivots:!qlog_lp_pivots
+        ~outcome ~outcome_detail:detail
+        ~base_outcome:!qlog_base_outcome
+        ~cm_enabled:!cmr_cert_countermodel_enabled
+        ~cm_checked:!qlog_cm_checked
+        ~cm_valid:!qlog_cm_valid
+        ~digest:qlog_digest () in
+  let qlog_body () =
   let base_forms = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
   let nonneg_ineq_th kind tm a b =
     if kind = 0 then
@@ -1316,18 +1731,28 @@ let cmr_cert_nonneg hyps_terms g_tm =
       try cmr_cert_lp_typed matrix rhs ncols
       with e -> lp_elapsed (); raise e in
     lp_elapsed ();
+    (if qlog_on then begin
+       incr qlog_lp_calls;
+       qlog_lp_pivots := !qlog_lp_pivots + !cmr_lp_last_pivots
+     end);
     match res with
     | ("feasible", z, _) -> cmr_cert_out_found z total_col
     | ("infeasible", eta, _) ->
         (* Independently validate the full-space rational countermodel. *)
-        let cm_ok =
-          match cmr_cert_dual_assignment atoms_arr eta with
-          | None -> false
-          | Some assign ->
-              cmr_cert_validate_assignment assign
-                (Array.to_list (Array.map (fun (_,_,f) -> f) eq_arr))
-                (Array.to_list ineq_forms_arr) n_form in
-        cmr_cert_note_countermodel_validation cm_ok;
+        (if !cmr_cert_countermodel_enabled then begin
+           let cm_ok =
+             match cmr_cert_dual_assignment atoms_arr eta with
+             | None -> false
+             | Some assign ->
+                 cmr_cert_validate_assignment assign
+                   (Array.to_list (Array.map (fun (_,_,f) -> f) eq_arr))
+                   (Array.to_list ineq_forms_arr) n_form in
+           cmr_cert_note_countermodel_validation cm_ok;
+           if qlog_on then begin
+             incr qlog_cm_checked;
+             if cm_ok then incr qlog_cm_valid
+           end
+         end);
         cmr_cert_out_infeasible eta
     | (_, _, msg) -> cmr_cert_out_inconclusive msg in
   (* Reduced rational LP for the equality-eliminated system: no equality
@@ -1367,6 +1792,10 @@ let cmr_cert_nonneg hyps_terms g_tm =
       try cmr_cert_lp_typed matrix rhs ncols
       with e -> lp_elapsed (); raise e in
     lp_elapsed ();
+    (if qlog_on then begin
+       incr qlog_lp_calls;
+       qlog_lp_pivots := !qlog_lp_pivots + !cmr_lp_last_pivots
+     end);
     match res with
     | ("feasible", z, _) -> cmr_cert_out_found z total_col
     | ("infeasible", eta, _) -> cmr_cert_out_infeasible eta
@@ -1413,8 +1842,11 @@ let cmr_cert_nonneg hyps_terms g_tm =
     if !cmr_stat_enabled then incr cmr_stat_elim_attempts;
     let (status, basis, rank, dependent, cache_hit) =
       cmr_cert_get_eq_basis eq_terms eq_forms_arr in
+    qlog_elim_rank := rank;
+    qlog_elim_dependent := dependent;
     if cache_hit && !cmr_stat_enabled then incr cmr_stat_elim_cache_hits;
     if status <> 0 then begin
+      qlog_elim_status := "inconsistent";
       let t = if diag_on then Sys.time () -. t_start else 0.0 in
       if !cmr_stat_enabled then begin
         incr cmr_stat_elim_inconsistent;
@@ -1437,38 +1869,47 @@ let cmr_cert_nonneg hyps_terms g_tm =
         cmr_cert_reduce_with_prov n_form (Array.make n_eq cmr_zero) basis in
       let red_forms = Array.map fst red_ineq in
       elim_info := Some (basis, red_ineq, nprov);
+      qlog_has_reduced := true;
       let rows_after = ref 0 and cols_after = ref 0 and fill = ref 0 in
       let prov_nnz = ref 0 and coeff_after = ref 0 in
-      if diag_on then begin
-        incr cmr_stat_elim_diag_work;
+      if diag_on then incr cmr_stat_elim_diag_work;
+      if diag_on || qlog_on then begin
         let atoms_after = setify (List.concat (List.map cmr_lf_atoms
             (Array.to_list red_forms @ [nhat]))) in
         rows_after := List.length atoms_after + 1;
         cols_after := n_ineq + 1;
-        let basis_nnz = List.fold_left (fun s (_,bf,_) ->
-            s + cmr_cert_form_nnz bf) 0 basis in
-        let red_nnz = Array.fold_left (fun s f ->
-            s + cmr_cert_form_nnz f) (cmr_cert_form_nnz nhat) red_forms in
-        fill := max 0 (basis_nnz + red_nnz - !orig_eq_nnz - !orig_red_nnz);
-        prov_nnz :=
-          Array.fold_left (fun s (_,p) ->
-              Array.fold_left (fun s x ->
-                  if Num.eq_num x cmr_zero then s else s + 1) s p)
-            0 red_ineq +
-          Array.fold_left (fun s x ->
-              if Num.eq_num x cmr_zero then s else s + 1) 0 nprov;
-        coeff_after := max (cmr_cert_form_max_chars nhat)
-            (Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f))
-               0 red_forms);
-        List.iter (fun (_,bf,p) ->
-            coeff_after := max !coeff_after (cmr_cert_form_max_chars bf);
-            Array.iter (fun x ->
-                coeff_after := max !coeff_after (cmr_cert_num_chars x)) p) basis
+        if diag_on then begin
+          let basis_nnz = List.fold_left (fun s (_,bf,_) ->
+              s + cmr_cert_form_nnz bf) 0 basis in
+          let red_nnz = Array.fold_left (fun s f ->
+              s + cmr_cert_form_nnz f) (cmr_cert_form_nnz nhat) red_forms in
+          fill := max 0 (basis_nnz + red_nnz - !orig_eq_nnz - !orig_red_nnz);
+          prov_nnz :=
+            Array.fold_left (fun s (_,p) ->
+                Array.fold_left (fun s x ->
+                    if Num.eq_num x cmr_zero then s else s + 1) s p)
+              0 red_ineq +
+            Array.fold_left (fun s x ->
+                if Num.eq_num x cmr_zero then s else s + 1) 0 nprov;
+          coeff_after := max (cmr_cert_form_max_chars nhat)
+              (Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f))
+                 0 red_forms);
+          List.iter (fun (_,bf,p) ->
+              coeff_after := max !coeff_after (cmr_cert_form_max_chars bf);
+              Array.iter (fun x ->
+                  coeff_after := max !coeff_after (cmr_cert_num_chars x)) p) basis
+        end
+      end;
+      if qlog_on then begin
+        qlog_rows_after := !rows_after;
+        qlog_cols_after := !cols_after
       end;
       let t_red = if diag_on then Sys.time () else 0.0 in
       let solve_res =
         try solve_reduced red_forms nhat
-        with Failure s -> cmr_cert_out_inconclusive s in
+        with Failure s ->
+          qlog_elim_status := "exception";
+          cmr_cert_out_inconclusive s in
       let t_after_solve = if diag_on then Sys.time () else 0.0 in
       let record_metrics success = begin
         let elim_sec = if diag_on then t_red -. t_start else 0.0 in
@@ -1489,27 +1930,35 @@ let cmr_cert_nonneg hyps_terms g_tm =
       end in
       match solve_res with
       | ("infeasible", eta_red, _, _) ->
+          qlog_elim_status := "reduced_infeasible";
           if !cmr_stat_enabled then incr cmr_stat_elim_rat_infeasible;
-          let atoms_red = setify (List.concat (List.map cmr_lf_atoms
-              (Array.to_list red_forms @ [nhat]))) in
-          let atoms_red_arr = Array.of_list atoms_red in
-          let cm_ok =
-            match cmr_cert_dual_assignment atoms_red_arr eta_red with
-            | None -> false
-            | Some red_assign ->
-                cmr_cert_validate_reduced_assignment
-                  red_assign red_forms nhat &&
-                (let full = cmr_cert_lift_assignment basis red_assign in
-                 cmr_cert_validate_assignment full
-                   (Array.to_list eq_forms_arr)
-                   (Array.to_list ineq_forms_only) n_form) in
-          cmr_cert_note_countermodel_validation cm_ok;
+          (if !cmr_cert_countermodel_enabled then begin
+             let atoms_red = setify (List.concat (List.map cmr_lf_atoms
+                 (Array.to_list red_forms @ [nhat]))) in
+             let atoms_red_arr = Array.of_list atoms_red in
+             let cm_ok =
+               match cmr_cert_dual_assignment atoms_red_arr eta_red with
+               | None -> false
+               | Some red_assign ->
+                   cmr_cert_validate_reduced_assignment
+                     red_assign red_forms nhat &&
+                   (let full = cmr_cert_lift_assignment basis red_assign in
+                    cmr_cert_validate_assignment full
+                      (Array.to_list eq_forms_arr)
+                      (Array.to_list ineq_forms_only) n_form) in
+             cmr_cert_note_countermodel_validation cm_ok;
+             if qlog_on then begin
+               incr qlog_cm_checked;
+               if cm_ok then incr qlog_cm_valid
+             end
+           end);
           let (elim_sec, red_sec) = record_metrics false in
           set_report "reduced_infeasible" rank dependent cache_hit
             !rows_after !cols_after !fill !prov_nnz !coeff_after
             elim_sec red_sec;
           cmr_cert_out_infeasible eta_red
       | ("inconclusive", _, _, msg) ->
+          qlog_elim_status := "inconclusive_fallback";
           if !cmr_stat_enabled then incr cmr_stat_elim_inconclusive;
           let (elim_sec, red_sec) = record_metrics false in
           set_report "inconclusive_fallback" rank dependent cache_hit
@@ -1556,6 +2005,9 @@ let cmr_cert_nonneg hyps_terms g_tm =
              if Num.lt_num nu cmr_zero then ok := false;
              !ok) in
           if not replay_ok || not nonneg_ok then begin
+            qlog_elim_status :=
+              (if not replay_ok then "mismatch_fallback"
+               else "negative_multiplier_fallback");
             let (elim_sec, red_sec) = record_metrics false in
             set_report
               (if not replay_ok then "mismatch_fallback"
@@ -1566,6 +2018,7 @@ let cmr_cert_nonneg hyps_terms g_tm =
               (if not replay_ok then "reduced certificate replay mismatch"
                else "negative reduced multiplier")
           end else begin
+            qlog_elim_status := "success";
             let total_col_orig = 2 * n_eq + n_ineq in
             let z = Array.make (total_col_orig + 1) cmr_zero in
             for j = 0 to n_ineq - 1 do
@@ -1597,7 +2050,9 @@ let cmr_cert_nonneg hyps_terms g_tm =
       if n_eq > 0 && !cmr_cert_eq_elim_enabled then begin
         elim_attempted := true;
         (try Some (elim_attempt ())
-         with Failure s -> Some (cmr_cert_out_inconclusive s))
+         with Failure s ->
+           qlog_elim_status := "exception";
+           Some (cmr_cert_out_inconclusive s))
       end else None in
     let base_outcome =
       match elim_res with
@@ -1606,6 +2061,13 @@ let cmr_cert_nonneg hyps_terms g_tm =
       | Some (("infeasible", _, _, _) as r) ->
           base_from_elim_rat := true; r
       | Some (("inconclusive", _, _, _)) | None -> full_base_outcome () in
+    qlog_base_outcome :=
+      (match base_outcome with
+       | ("found", _, _, _) ->
+           if !elim_succeeded then "found_elim" else "found"
+       | ("infeasible", _, _, _) ->
+           if !base_from_elim_rat then "infeasible_elim" else "infeasible"
+       | _ -> "inconclusive");
     (if !elim_attempted && not !elim_succeeded && !cmr_stat_enabled then
        incr cmr_stat_elim_fallback);
     match base_outcome with
@@ -1733,6 +2195,7 @@ let cmr_cert_nonneg hyps_terms g_tm =
         done;
         let cuts = List.rev !cuts_rev in
         cut_forms := cuts;
+        qlog_cut_count := List.length cuts;
         if cuts = [] then failwith "CMR_CERT_NOMATCH";
         let cut_arr = Array.of_list cuts in
         let all_forms = Array.append base_forms cut_arr in
@@ -1764,22 +2227,28 @@ let cmr_cert_nonneg hyps_terms g_tm =
                   (Array.make n_eq cmr_zero) basis in
               match solve_reduced combined nhat with
               | ("infeasible", eta_red, _, _) ->
-                  let atoms_red = setify (List.concat (List.map cmr_lf_atoms
-                      (Array.to_list combined @ [nhat]))) in
-                  let atoms_red_arr = Array.of_list atoms_red in
-                  let cm_ok =
-                    match cmr_cert_dual_assignment atoms_red_arr eta_red with
-                    | None -> false
-                    | Some red_assign ->
-                        cmr_cert_validate_reduced_assignment
-                          red_assign combined nhat &&
-                        (let full = cmr_cert_lift_assignment basis red_assign in
-                         cmr_cert_validate_assignment full
-                           (Array.to_list eq_forms_arr)
-                           (Array.to_list
-                              (Array.append ineq_forms_only cut_arr))
-                           n_form) in
-                  cmr_cert_note_countermodel_validation cm_ok;
+                  (if !cmr_cert_countermodel_enabled then begin
+                     let atoms_red = setify (List.concat (List.map cmr_lf_atoms
+                         (Array.to_list combined @ [nhat]))) in
+                     let atoms_red_arr = Array.of_list atoms_red in
+                     let cm_ok =
+                       match cmr_cert_dual_assignment atoms_red_arr eta_red with
+                       | None -> false
+                       | Some red_assign ->
+                           cmr_cert_validate_reduced_assignment
+                             red_assign combined nhat &&
+                           (let full = cmr_cert_lift_assignment basis red_assign in
+                            cmr_cert_validate_assignment full
+                              (Array.to_list eq_forms_arr)
+                              (Array.to_list
+                                 (Array.append ineq_forms_only cut_arr))
+                              n_form) in
+                     cmr_cert_note_countermodel_validation cm_ok;
+                     if qlog_on then begin
+                       incr qlog_cm_checked;
+                       if cm_ok then incr qlog_cm_valid
+                     end
+                   end);
                   failwith "CMR_CERT_NOMATCH"
               | ("inconclusive", _, _, _) ->
                   if !cmr_stat_enabled then
@@ -2110,7 +2579,20 @@ let cmr_cert_nonneg hyps_terms g_tm =
            eqn status rank dependent rank (if cache_hit then 1 else 0)
            rows_before rows_after cols_before cols_after fill prov_nnz
            coeff_before coeff_after elim_sec red_sec !replay_seconds_ref);
-  h_goal;;
+  h_goal
+  in
+  (try
+     let qlog_res = qlog_body () in
+     qlog_emit "certificate_found" "";
+     qlog_res
+   with e ->
+     let qlog_msg = Printexc.to_string e in
+     let qlog_bo = !qlog_base_outcome in
+     let qlog_oc =
+       if qlog_bo = "infeasible" || qlog_bo = "infeasible_elim"
+       then "rational_infeasible" else "inconclusive" in
+     qlog_emit qlog_oc qlog_msg;
+     raise e);;
 
 let cmr_linear_cert_prove ths goal =
   let hyps_terms = List.map concl ths in
@@ -8933,11 +9415,142 @@ let cmr_q_bound_thms tbl =
 let cmr_q_all_cert_thms rows extra_facts tbl =
   cmr_q_dedup_ths (List.map fst rows @ extra_facts @ cmr_q_bound_thms tbl);;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.149.3: gated premise-relevance probe.                                  *)
+(*                                                                           *)
+(* Disabled by default.  TEKMERION_CMR_PREM_REL unset/empty/0/off/false/no   *)
+(* leaves it inert; 1/on/yes selects `cmr_prem_rel.jsonl' in the current     *)
+(* directory and any other value is a literal output path.  For qualifying   *)
+(* large obligations (at least cmr_prem_rel_min_premises premises, bounded   *)
+(* to cmr_prem_rel_max obligations per process) it solves the SAME goal with *)
+(* three premise bundles and records outcome, certificate-search/LP calls,   *)
+(* pivots and CPU time:                                                     *)
+(*   full      = all row, extra-fact and bound premises;                     *)
+(*   eqbounds  = row/equality premises plus bound-table theorems only (no    *)
+(*               extra facts);                                               *)
+(*   selected  = dependency-selected subset after equality elimination       *)
+(*               (cmr_gd_elim_support over the full premise bundle).         *)
+(* The production path is untouched: it still performs its own search and   *)
+(* falls back to the full premise bundle, so a failure of a reduced bundle   *)
+(* never establishes anything about the complete context.  Diagnostic only; *)
+(* default-off; all decisions and proof terms remain kernel-checked.         *)
+(* ------------------------------------------------------------------------- *)
+
+let cmr_prem_rel_env_path () =
+  match (try Some (Sys.getenv "TEKMERION_CMR_PREM_REL")
+         with Not_found -> None) with
+  | Some v -> cmr_qlog_resolve_value v
+  | None -> "";;
+let cmr_prem_rel_path = ref (cmr_prem_rel_env_path ());;
+let cmr_prem_rel_channel : out_channel option ref = ref None;;
+let cmr_prem_rel_seq = ref 0;;
+let cmr_prem_rel_max = 128;;
+let cmr_prem_rel_min_premises = 64;;
+let cmr_prem_rel_close () =
+  (match !cmr_prem_rel_channel with
+   | Some ch -> (try flush ch; close_out ch with _ -> ())
+   | None -> ());
+  cmr_prem_rel_channel := None;;
+let cmr_prem_rel_set_path p =
+  cmr_prem_rel_close ();
+  cmr_prem_rel_path := p;;
+let cmr_prem_rel_emit line =
+  let ch =
+    match !cmr_prem_rel_channel with
+    | Some ch -> Some ch
+    | None ->
+        if !cmr_prem_rel_path = "" then None
+        else
+          (try
+             let ch = open_out_gen
+                        [Open_wronly; Open_creat; Open_trunc; Open_text]
+                        0o644 !cmr_prem_rel_path in
+             cmr_prem_rel_channel := Some ch;
+             Some ch
+           with Sys_error _ -> None) in
+  match ch with
+  | Some ch ->
+      (try output_string ch line; output_char ch '\n'; flush ch
+       with Sys_error _ -> ())
+  | None -> ();;
+
+let cmr_prem_rel_run label goal ths rows extra_facts tbl
+    rows_dep base_dtbl extra_dep =
+  if !cmr_prem_rel_path <> "" &&
+     !cmr_prem_rel_seq < cmr_prem_rel_max &&
+     List.length ths >= cmr_prem_rel_min_premises then begin
+    let seq = !cmr_prem_rel_seq in
+    incr cmr_prem_rel_seq;
+    let full_ths = ths in
+    let eqb_ths = cmr_q_all_cert_thms rows [] tbl in
+    let sel_ids = cmr_gd_elim_support goal rows_dep base_dtbl extra_dep in
+    let sel_ths = match sel_ids with
+      | Some ids -> cmr_gd_filter_ids ths ids
+      | None -> [] in
+    let sel_n = match sel_ids with
+      | Some ids -> List.length ids
+      | None -> 0 in
+    let solve_bundle tag bundle =
+      if bundle = [] then ("empty", 0, 0, 0, 0.0, "")
+      else begin
+        cmr_cert_eq_basis_cache_clear ();
+        cmr_diag_cert_calls := 0;
+        cmr_diag_lp_calls := 0;
+        cmr_diag_pivots := 0;
+        cmr_diag_enabled := true;
+        let t0 = Sys.time () in
+        let (status, msg) =
+          try
+            let imp = cmr_prove_imps (label ^ "_" ^ tag) bundle goal in
+            let th = List.fold_left (fun acc h -> MP acc h) imp bundle in
+            ignore th;
+            ("success", "")
+          with Failure s -> ("failure", s)
+             | e -> ("failure", Printexc.to_string e) in
+        let dt = Sys.time () -. t0 in
+        let cc = !cmr_diag_cert_calls in
+        let lc = !cmr_diag_lp_calls in
+        let pv = !cmr_diag_pivots in
+        cmr_diag_enabled := false;
+        (status, cc, lc, pv, dt, msg)
+      end in
+    let (fs, fcc, flc, fpv, fdt, fmsg) = solve_bundle "full" full_ths in
+    let (es, ecc, elc, epv, edt, emsg) = solve_bundle "eqbounds" eqb_ths in
+    let (ss, scc, slc, spv, sdt, smsg) = solve_bundle "selected" sel_ths in
+    let jstr = cmr_qlog_json_string in
+    let bundle_json ths_n status cc lc pv dt msg =
+      Printf.sprintf
+        "{\"premises\":%d,\"outcome\":%s,\"cert_calls\":%d,\"lp_calls\":%d,\"pivots\":%d,\"cpu_s\":%.6f,\"detail\":%s}"
+        ths_n (jstr status) cc lc pv dt (jstr msg) in
+    let line = Printf.sprintf
+      "{\"kind\":\"cmr_prem_rel\",\"version\":\"T11.149.3.v1\",\"seq\":%d,\"label\":%s,\"goal_term\":%s,\"premises\":{\"full\":%d,\"eqbounds\":%d,\"selected\":%d,\"selected_ids\":%d},\"full_premise\":%s,\"eqbounds\":%s,\"selected\":%s,\"production_full_fallback\":true}"
+      seq (jstr label) (jstr (string_of_term goal))
+      (List.length full_ths) (List.length eqb_ths) (List.length sel_ths)
+      sel_n
+      (bundle_json (List.length full_ths) fs fcc flc fpv fdt fmsg)
+      (bundle_json (List.length eqb_ths) es ecc elc epv edt emsg)
+      (bundle_json (List.length sel_ths) ss scc slc spv sdt smsg) in
+    cmr_prem_rel_emit line
+  end;;
+
 let cmr_q_prove_all label rows extra_facts tbl goal =
   let t_start = if !cmr_stat_enabled then Sys.time () else 0.0 in
   let solver_before = if !cmr_stat_enabled then !cmr_stat_q_solver_actual_sum else 0 in
   let ths = cmr_q_all_cert_thms rows extra_facts tbl in
   let n_before = List.length ths in
+  let prem_rel_ctx = ref None in
+  let prem_rel_done = ref false in
+  let run_prem_rel_ctx () =
+    if not !prem_rel_done then begin
+      prem_rel_done := true;
+      try
+        match !prem_rel_ctx with
+        | Some (rows_dep, base_dtbl, extra_dep) ->
+            cmr_prem_rel_run label goal ths rows extra_facts tbl
+              rows_dep base_dtbl extra_dep
+        | None -> ()
+      with _ -> ()
+    end in
   if !cmr_stat_enabled then begin
     incr cmr_stat_q_total;
     cmr_stat_q_prem_before_sum := !cmr_stat_q_prem_before_sum + n_before;
@@ -8961,6 +9574,7 @@ let cmr_q_prove_all label rows extra_facts tbl goal =
         match prem_lookup th with
         | Some i -> Some(i, th)
         | None -> (ids_ok := false; None)) extra_facts in
+    prem_rel_ctx := Some (rows_dep, base_dtbl, extra_dep);
     let forbidden_vars =
       let terms = goal :: List.concat
           (List.map (fun th -> concl th :: hyp th) ths) in
@@ -9128,6 +9742,7 @@ let cmr_q_prove_all label rows extra_facts tbl goal =
         "CMR_GD event=query label=%s outcome=%s premises_before=%d premises_solver=%d prop_support=%d\n%!"
         label out_name n_before solver_used sup_n
     end;
+    run_prem_rel_ctx ();
     final_th
   with Failure s ->
     if !cmr_stat_enabled then begin
@@ -9139,6 +9754,7 @@ let cmr_q_prove_all label rows extra_facts tbl goal =
         "CMR_GD event=query label=%s outcome=refused premises_before=%d premises_solver=%d reason=%s\n%!"
         label n_before solver_used s
     end;
+    run_prem_rel_ctx ();
     raise (Failure s);;
 (* END CMR_GOALDIR_STANDALONE *)
 

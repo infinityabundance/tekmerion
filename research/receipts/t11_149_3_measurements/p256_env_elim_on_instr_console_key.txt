@@ -1,0 +1,18 @@
+label=p256_env_elim_on_instr target=p256 config=env_elim_on mode=instr
+CMR_DBG QUOT_QUIET_DONE elapsed_s=2.727 rows=41 candidates=40
+CMR_DBG GOAL_BRANCH tag=neg mode=ondemand status=FALLBACK closures=1 queries=2 elapsed_s=0.279
+CMR_DBG BRANCH_CLOSE atom=&(val sum_s19) strategy=add branch=neg reason=FINISH_BRANCH
+CMR_DBG GOAL_BRANCH tag=pos mode=ondemand status=FALLBACK closures=1 queries=2 elapsed_s=0.278
+CMR_DBG BRANCH_CLOSE atom=&(val sum_s19) strategy=add branch=pos reason=FINISH_BRANCH
+CMR_DBG QUOT_SUCCESS idx=12 atom=&(val sum_s19) candidate=&(val sum_s19) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=8.759
+CMR_DBG QUOT_ATTRIB strategy=add elapsed_s=8.759 goal_mode=ondemand branch_force_s=7.933 goal_drive_s=0.557 closure_s=0.583 endpoint_query_s=7.899 branch_contexts=2 repeated_contexts=0 endpoint_queries=115 goal_calls=2 goal_initial=0 goal_derived=0 goal_fallbacks=2
+CMR_DBG WITNESS_RESULT close=closed deferred_total=154 deferred_attempted=0
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=14.016 candidates=40 candidate_attempts=2 failed_obligations=2 failed_obligation_cpu_s=0.213 bound_reuse=0 bound_fail_reuse=0 success_index=12 success_candidate=&(val sum_s19) success_strategy=add success_branches=neg,pos
+CMR_DBG PROGRESS_SUMMARY close=closed retain=on exchange=on rows=41 extra=21 bounds=72 bound_sides=144 forced=6 congr=4 conds=38 cms=1
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
+CMR_DBG QUOT_QUIET_DONE elapsed_s=2.115 rows=59 candidates=40
+CMR_DBG QUOT_SUMMARY close=EXACT_MULTIPLE_CLOSE elapsed_s=2.226 candidates=40 candidate_attempts=0 failed_obligations=0 failed_obligation_cpu_s=0.000 bound_reuse=0 bound_fail_reuse=0
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
+CMR_GD_SUMMARY goal_queries=226 prop_proven=23 reduced_support=3 fallback=14 unsupported=0 prop_inconclusive=203 refused=186 budget=0 equality_splits=216 prem_before_sum=46381 prem_before_max=224 prem_reduced_calls=596 prem_reduced_sum=11941 prem_reduced_max=60 prem_full_calls=200 prem_full_sum=40956 prem_full_max=216 solver_actual_sum=52897 solver_actual_max=216 rows_sum=9800 extra_sum=4683 bounds_sum=32544 prop_calls=416 prop_support_sum=61 prop_support_max=21 cert_calls=650 cert_eq=10675 cert_ineq=40847 cert_atoms=19152 cert_rows=19802 cert_cols=62847 lp_calls=946 lp_rows=16193 lp_cols=75690 prop_seconds=0.365867 select_seconds=0.503565 solver_seconds=11.908085 q_seconds=13.261797 total_seconds=26.464785 allocated_bytes=81475340768
+CMR_EQ_ELIM_SUMMARY attempts=638 ok=20 inconsistent=0 fallback=618 cache_hits=473 pivots=10193 rank_sum=10193 dependent_sum=482 fillin_sum=37879 max_coeff_chars=97 elim_seconds=0.186284 replay_seconds=0.002370
+OBLIGATION_FAIL_COUNT=2

@@ -1,0 +1,4 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=81 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=448 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=284712 max_process_vmhwm_kb=325860 elapsed_s=73.341
