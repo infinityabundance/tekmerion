@@ -1,0 +1,5 @@
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_147_4_capture_p256/emitted.tactic bytes=873714 sha256=65fbca0bdc64d7a27e7bfbfb5cadc60dffe43a3960dd0ac46187e9021ad089f1
+===CLOSED===
+CAPTURE_OUTCOME={"outcome":"Residual","problem":"fdf01957dbf3a9a63d141a425254de1d046accee7d3068e34b702caed58f285b","attempt":"70e74d8ccec19d61b2edc9668ff0f92da3f3252c59bfeba2601e1dadfff1cd59","subgoals":0,"snapshot_sha256":"5d678975adf6d69b49c55d633787bb44fa48da7f163529d205905249661ad34b","snapshot_bytes":14,"verified_close":false}
+EMITTED_SUBGOALS=0
+cap.sh: group=27 rc=20 sampled_group_peak_rss_kb=1166116 max_process_vmhwm_kb=1144732 elapsed_s=93.922

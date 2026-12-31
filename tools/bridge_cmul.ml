@@ -5224,7 +5224,7 @@ let cmr_q_word_eq_to_int_val_eq th =
        | _ -> None)
   | _ -> None;;
 
-let cmr_q_feedback_pass max_rounds max_new atoms rows extra_facts =
+let cmr_q_feedback_pass_basic max_rounds max_new atoms rows extra_facts =
   let rows_ref = ref rows and extra_ref = ref extra_facts in
   let added = ref 0 in
   let present th =
@@ -6094,6 +6094,971 @@ let cmr_q_witness_filter pnum d_form candidates ~rows ~atoms ~free_atoms
       (batch, refuted_list)
     end
   with Failure _ -> (ws_empty_batch, []);;
+
+(* ------------------------------------------------------------------------- *)
+(* T11.147.3/.4: certified progress bundle and dependency-driven bounded     *)
+(* fixed-point exchange between certified fact domains.                     *)
+(*                                                                           *)
+(* Each domain (word equalities, exact integer relationships, interval       *)
+(* bounds, modular congruences, conditional carry/borrow facts and           *)
+(* validated countermodels) is a component abstraction in the reduced-       *)
+(* product / iterated-reduction sense (P.~Cousot, R.~Cousot & L.~Mauborgne,  *)
+(* "The Reduced Product of Abstract Domains and the Combination of Decision  *)
+(* Procedures", FoSSaCS 2011).  Reduction rules are activated only for newly *)
+(* derived facts in a domain they depend on, and the iterated reduction is   *)
+(* bounded in rounds, new facts and a fixed deterministic scan order.        *)
+(* Every theorem in a bundle is an existing kernel proof object;             *)
+(* branch-local theorems are moved to implications by DISCH.  No new axioms, *)
+(* oracles or unchecked assumptions are introduced.                          *)
+(* ------------------------------------------------------------------------- *)
+
+let cmr_q_retention_enabled =
+  ref (try
+         let v = Sys.getenv "TEKMERION_CMR_RETAIN" in
+         not (v = "off" || v = "0" || v = "legacy" || v = "false")
+       with Not_found -> true);;
+let cmr_q_retention_name () =
+  if !cmr_q_retention_enabled then "on" else "off";;
+let cmr_q_exchange_enabled =
+  ref (try
+         let v = Sys.getenv "TEKMERION_CMR_EXCHANGE" in
+         not (v = "off" || v = "0" || v = "legacy" || v = "false")
+       with Not_found -> true);;
+let cmr_q_exchange_name () =
+  if !cmr_q_exchange_enabled then "on" else "off";;
+
+(* Progress bundle fields (no top-level type declaration is possible because
+   the bridge is inlined inside an expression):
+     (rows, extra, bounds, forced, congr, conds, cms, deps)
+   rows   : (thm * linear_form) list of exact integer equalities
+   extra  : thm list of certified facts (word equalities, comparisons)
+   bounds : (atom * ((value * thm) option * (value * thm) option)) list
+   forced : (atom * value * thm) list
+   congr  : (thm * modulus * residue) list (exact equality witnesses)
+   conds  : (condition terms * implication thm) list
+   cms    : (ws_batch * refutation list * context signature) list
+   deps   : (stage * rule * activations * produced) list *)
+let cmr_q_prog_empty = ([], [], [], [], [], [], [], []);;
+let cmr_q_prog_rows (r,_,_,_,_,_,_,_) = r;;
+let cmr_q_prog_extra (_,e,_,_,_,_,_,_) = e;;
+let cmr_q_prog_bounds (_,_,b,_,_,_,_,_) = b;;
+let cmr_q_prog_forced (_,_,_,f,_,_,_,_) = f;;
+let cmr_q_prog_congr (_,_,_,_,c,_,_,_) = c;;
+let cmr_q_prog_conds (_,_,_,_,_,c,_,_) = c;;
+let cmr_q_prog_cms (_,_,_,_,_,_,c,_) = c;;
+let cmr_q_prog_deps (_,_,_,_,_,_,_,d) = d;;
+let cmr_q_prog_make rows extra bounds forced congr conds cms deps =
+  (rows, extra, bounds, forced, congr, conds, cms, deps);;
+
+let cmr_q_lf_row_of_thm th =
+  let t = concl th in
+  if not (is_eq t) || type_of (lhand t) <> `:int` then None else
+  match bridge_lf_of_term (lhand t), bridge_lf_of_term (rand t) with
+  | Some l, Some r -> Some(bridge_lf_add l (bridge_lf_neg r))
+  | _ -> None;;
+
+let cmr_q_is_word_ty tm =
+  try ignore(bridge_word_width (type_of tm)); true with _ -> false;;
+
+let rec cmr_q_term_contains_term sub t =
+  if aconv sub t then true
+  else if is_comb t then
+    cmr_q_term_contains_term sub (rator t) ||
+    cmr_q_term_contains_term sub (rand t)
+  else if is_abs t then cmr_q_term_contains_term sub (snd (dest_abs t))
+  else false;;
+
+let cmr_q_term_contains_bitval_cond t =
+  let rec go u =
+    match u with
+    | Comb(Const("bitval",_), p) ->
+        is_binop `(<=):int->int->bool` p ||
+        is_binop `(<):int->int->bool` p || is_neg p
+    | _ -> if is_comb u then go (rator u) || go (rand u)
+           else if is_abs u then go (snd (dest_abs u)) else false in
+  go t;;
+
+let cmr_q_is_int_cmp_term c =
+  is_binop `(<=):int->int->bool` c || is_binop `(<):int->int->bool` c;;
+
+let cmr_q_fact_domain_of_th th =
+  let c = concl th in
+  if is_imp c then
+    if cmr_q_term_contains_bitval_cond c then "ConditionalCarryBorrow"
+    else "Conditional"
+  else if is_eq c then begin
+    if cmr_q_is_word_ty (lhand c) then "WordEq"
+    else if type_of (lhand c) = `:int` then
+      (match cmr_q_lf_of_eq_th th with
+       | Some f when not (cmr_q_lf_is_zero f) -> "IntEq"
+       | _ -> "Other")
+    else "Other"
+  end else if cmr_q_is_int_cmp_term c && type_of (lhand c) = `:int`
+  then "Bound"
+  else "Other";;
+
+let cmr_q_bnd_find bounds a =
+  try snd (List.find (fun (u,_) -> aconv u a) bounds)
+  with Not_found -> (None,None);;
+
+let cmr_q_bnd_set bounds a e =
+  (a,e) :: List.filter (fun (u,_) -> not (aconv u a)) bounds;;
+
+let cmr_q_bnd_merge_side bounds a side v th =
+  let (lo,hi) = cmr_q_bnd_find bounds a in
+  if side = 0 then
+    let lo' = match lo with
+      | None -> Some(v,th)
+      | Some(ov,oth) -> if Num.lt_num ov v then Some(v,th) else Some(ov,oth) in
+    cmr_q_bnd_set bounds a (lo', hi)
+  else
+    let hi' = match hi with
+      | None -> Some(v,th)
+      | Some(ov,oth) -> if Num.lt_num v ov then Some(v,th) else Some(ov,oth) in
+    cmr_q_bnd_set bounds a (lo, hi');;
+
+let cmr_q_bnd_merge bounds extra_bounds =
+  List.fold_left (fun b (a,(lo,hi)) ->
+      let b = match lo with
+        | Some(v,th) -> cmr_q_bnd_merge_side b a 0 v th
+        | None -> b in
+      match hi with
+      | Some(v,th) -> cmr_q_bnd_merge_side b a 1 v th
+      | None -> b) bounds extra_bounds;;
+
+let cmr_q_bnd_thms bounds =
+  List.concat (List.map (fun (_, (lo, hi)) ->
+      (match lo with Some(_,th) -> [th] | None -> []) @
+      (match hi with Some(_,th) -> [th] | None -> [])) bounds);;
+
+let cmr_q_prog_parse_bound th =
+  let c = concl th in
+  let const_of f = match f with ([],v) -> Some v | _ -> None in
+  let atom_of f = match f with
+    | [(a,k)],c when Num.eq_num c cmr_zero && Num.eq_num k cmr_one -> Some a
+    | _ -> None in
+  match c with
+  | Comb(Comb(Const("int_le",_),l),r) when type_of l = `:int` ->
+      (match bridge_lf_of_term l, bridge_lf_of_term r with
+       | Some fl, Some fr ->
+           (match const_of fl, atom_of fr with
+            | Some v, Some a -> Some(a,0,v)
+            | _ -> (match const_of fr, atom_of fl with
+                    | Some v, Some a -> Some(a,1,v)
+                    | _ -> None))
+       | _ -> None)
+  | _ -> None;;
+
+let cmr_q_prog_parse_forced th =
+  match cmr_q_lf_row_of_thm th with
+  | Some([(a,k)],c) when Num.eq_num (Num.abs_num k) cmr_one ->
+      let v = Num.div_num (Num.minus_num c) k in
+      if Num.is_integer_num v then Some(a,v) else None
+  | _ -> None;;
+
+let cmr_q_prog_merge prog1 prog2 =
+  let (r1,e1,b1,f1,c1,k1,m1,d1) = prog1 in
+  let (r2,e2,b2,f2,c2,k2,m2,d2) = prog2 in
+  let rows = List.fold_left (fun acc (th,f) ->
+      if List.exists (fun (th',_) -> aconv (concl th') (concl th)) acc
+      then acc else acc @ [(th,f)]) r1 r2 in
+  let extra = List.fold_left (fun acc th ->
+      if List.exists (fun th' -> aconv (concl th') (concl th)) acc
+      then acc else acc @ [th]) e1 e2 in
+  let bounds = cmr_q_bnd_merge b1 b2 in
+  let forced = List.fold_left (fun acc (a,v,th) ->
+      if List.exists (fun (a',v',_) ->
+          aconv a a' && Num.eq_num v v') acc
+      then acc else acc @ [(a,v,th)]) f1 f2 in
+  let congr = List.fold_left (fun acc (th,m,r) ->
+      if List.exists (fun (th',m',r') ->
+          Num.eq_num m m' && Num.eq_num r r' &&
+          aconv (concl th') (concl th)) acc
+      then acc else acc @ [(th,m,r)]) c1 c2 in
+  let conds = List.fold_left (fun acc (cs,th) ->
+      if List.exists (fun (_,th') -> aconv (concl th') (concl th)) acc
+      then acc else acc @ [(cs,th)]) k1 k2 in
+  let cms = List.fold_left (fun acc ((_,_,s) as x) ->
+      if List.exists (fun (_,_,s') -> s = s') acc
+      then acc else acc @ [x]) m1 m2 in
+  (rows, extra, bounds, forced, congr, conds, cms, d1 @ d2);;
+
+let cmr_q_prog_filter_new base add =
+  let (r1,e1,b1,f1,c1,k1,m1,_) = base in
+  let (r2,e2,b2,f2,c2,k2,m2,d2) = add in
+  let rows = List.filter (fun (th,_) ->
+      not (List.exists (fun (th',_) -> aconv (concl th') (concl th)) r1)) r2 in
+  let extra = List.filter (fun th ->
+      not (List.exists (fun th' -> aconv (concl th') (concl th)) e1)) e2 in
+  let bounds = List.filter_map (fun (a,(lo,hi)) ->
+      let (blo,bhi) = cmr_q_bnd_find b1 a in
+      let pick_lo = match lo,blo with
+        | None,_ -> None
+        | Some(v,th), None -> Some(v,th)
+        | Some(v,th), Some(bv,_) -> if Num.lt_num bv v then Some(v,th) else None in
+      let pick_hi = match hi,bhi with
+        | None,_ -> None
+        | Some(v,th), None -> Some(v,th)
+        | Some(v,th), Some(bv,_) -> if Num.lt_num v bv then Some(v,th) else None in
+      let keep = ref false in
+      (match pick_lo with Some _ -> keep := true | None -> ());
+      (match pick_hi with Some _ -> keep := true | None -> ());
+      if !keep then Some(a,(pick_lo,pick_hi)) else None) b2 in
+  let forced = List.filter (fun (a,v,_) ->
+      not (List.exists (fun (a',v',_) ->
+          aconv a a' && Num.eq_num v v') f1)) f2 in
+  let congr = List.filter (fun (th,m,r) ->
+      not (List.exists (fun (th',m',r') ->
+          Num.eq_num m m' && Num.eq_num r r' &&
+          aconv (concl th') (concl th)) c1)) c2 in
+  let conds = List.filter (fun (cs,th) ->
+      not (List.exists (fun (_,th') -> aconv (concl th') (concl th)) k1)) k2 in
+  let cms = List.filter (fun (_,_,s) ->
+      not (List.exists (fun (_,_,s') -> s = s') m1)) m2 in
+  (rows, extra, bounds, forced, congr, conds, cms, d2);;
+
+let cmr_q_conditionize_th cond_terms th =
+  List.fold_left (fun (used,t) c ->
+      if List.exists (aconv c) (hyp t) then (used @ [c], DISCH c t)
+      else (used,t)) ([],th) cond_terms;;
+
+let cmr_q_prog_conditionize cond_terms prog =
+  if cond_terms = [] then prog else begin
+    let (rows,extra,bounds,forced,congr,conds,cms,deps) = prog in
+    let rows_u = ref [] in
+    let conds_acc = ref conds in
+    let add_cond used th =
+      if used <> [] then begin
+        let c = concl th in
+        if List.exists (fun (_,th') -> aconv (concl th') c) !conds_acc then ()
+        else conds_acc := !conds_acc @ [(used, th)]
+      end in
+    List.iter (fun (th,f) ->
+        let (used, th') = cmr_q_conditionize_th cond_terms th in
+        if used = [] then begin
+          if not (List.exists (fun (th2,_) ->
+              aconv (concl th2) (concl th')) !rows_u) then
+            rows_u := !rows_u @ [(th',f)]
+        end else add_cond used th') rows;
+    let extra_u = ref [] in
+    List.iter (fun th ->
+        let c0 = concl th in
+        let skip = List.exists (fun c -> aconv c c0) cond_terms in
+        if skip then () else
+        let (used, th') = cmr_q_conditionize_th cond_terms th in
+        if used = [] then begin
+          if not (List.exists (fun th2 ->
+              aconv (concl th2) (concl th')) !extra_u) then
+            extra_u := !extra_u @ [th']
+        end else add_cond used th') extra;
+    let bounds_u = ref [] in
+    List.iter (fun (a,(lo,hi)) ->
+        let handle b =
+          match b with
+          | None -> None
+          | Some(v,th) ->
+              let (used, th') = cmr_q_conditionize_th cond_terms th in
+              if used = [] then Some(v,th')
+              else begin add_cond used th'; None end in
+        let lo' = handle lo and hi' = handle hi in
+        let keep = ref false in
+        (match lo' with Some _ -> keep := true | None -> ());
+        (match hi' with Some _ -> keep := true | None -> ());
+        if !keep then bounds_u := !bounds_u @ [(a,(lo',hi'))]) bounds;
+    let congr_u = ref [] in
+    List.iter (fun (th,m,r) ->
+        let (used, th') = cmr_q_conditionize_th cond_terms th in
+        if used = [] then begin
+          if not (List.exists (fun (th2,m2,r2) ->
+              Num.eq_num m m2 && Num.eq_num r r2 &&
+              aconv (concl th2) (concl th')) !congr_u) then
+            congr_u := !congr_u @ [(th',m,r)]
+        end else add_cond used th') congr;
+    let forced_u = ref [] in
+    List.iter (fun (a,v,th) ->
+        let (used, th') = cmr_q_conditionize_th cond_terms th in
+        if used = [] then begin
+          if not (List.exists (fun (a',v',_) ->
+              aconv a a' && Num.eq_num v v') !forced_u) then
+            forced_u := !forced_u @ [(a,v,th')]
+        end else add_cond used th') forced;
+    let conds_u = List.fold_left (fun acc (cs,th) ->
+        let (used, th') = cmr_q_conditionize_th cond_terms th in
+        let cs' = cs @ used in
+        if List.exists (fun (_,th2) ->
+            aconv (concl th2) (concl th')) acc then acc
+        else acc @ [(cs',th')]) [] !conds_acc in
+    (!rows_u, !extra_u, !bounds_u, !forced_u, !congr_u, conds_u, cms, deps)
+  end;;
+
+let cmr_q_prog_diff ?(pnum = cmr_zero) ?(cond_terms = [])
+    ~base_rows ~base_extra ~base_bounds ~base_forced rows extra bounds forced =
+  let new_rows = List.filter (fun (th,_) ->
+      not (List.exists (fun (th',_) ->
+          aconv (concl th') (concl th)) base_rows)) rows in
+  let new_extra = List.filter (fun th ->
+      not (List.exists (fun th' ->
+          aconv (concl th') (concl th)) base_extra) &&
+      not (List.exists (fun c -> aconv c (concl th)) cond_terms)) extra in
+  let new_bounds = List.filter_map (fun (a,(lo,hi)) ->
+      let (blo,bhi) = cmr_q_bnd_find base_bounds a in
+      let pick_lo = match lo,blo with
+        | None,_ -> None
+        | Some(v,th), None -> Some(v,th)
+        | Some(v,th), Some(bv,_) -> if Num.lt_num bv v then Some(v,th) else None in
+      let pick_hi = match hi,bhi with
+        | None,_ -> None
+        | Some(v,th), None -> Some(v,th)
+        | Some(v,th), Some(bv,_) -> if Num.lt_num v bv then Some(v,th) else None in
+      let keep = ref false in
+      (match pick_lo with Some _ -> keep := true | None -> ());
+      (match pick_hi with Some _ -> keep := true | None -> ());
+      if !keep then Some(a,(pick_lo,pick_hi)) else None) bounds in
+  let new_forced = List.filter (fun (a,v,_) ->
+      not (List.exists (fun (a',v',_) ->
+          aconv a a' && Num.eq_num v v') base_forced)) forced in
+  let new_congr = 
+    if Num.lt_num pnum cmr_one then [] else
+    List.filter_map (fun (th,f) ->
+        let c = snd f in
+        let res = ws_mod_nonneg (Num.minus_num c) pnum in
+        Some(th, pnum, res)) new_rows in
+  let prog = (new_rows,new_extra,new_bounds,new_forced,new_congr,[],[],[]) in
+  cmr_q_prog_conditionize cond_terms prog;;
+
+let cmr_q_prog_of_context rows extra bounds forced =
+  (rows, extra, bounds, forced, [], [], [], []);;
+
+let cmr_q_prog_context_signature rows extra bounds =
+  let th_str th = string_of_term (concl th) in
+  let rl = List.map (fun (th,_) -> th_str th) rows in
+  let el = List.map th_str extra in
+  let bl = List.map (fun (a,(lo,hi)) ->
+      string_of_term a ^ ":" ^
+      (match lo with None -> "-" | Some(v,_) -> Num.string_of_num v) ^ ":" ^
+      (match hi with None -> "-" | Some(v,_) -> Num.string_of_num v)) bounds in
+  String.concat "|" (rl @ el @ bl);;
+
+let cmr_q_prog_count_sides bounds =
+  List.fold_left (fun acc (_,(lo,hi)) ->
+      acc + (match lo with Some _ -> 1 | None -> 0) +
+            (match hi with Some _ -> 1 | None -> 0)) 0 bounds;;
+
+let cmr_q_prog_log label prog =
+  if cmr_dbg_enabled then begin
+    let (r,e,b,f,c,k,m,d) = prog in
+    cmr_dbg_msg (Printf.sprintf
+      "PROGRESS stage=%s rows=%d extra=%d bounds=%d bound_sides=%d forced=%d congr=%d conds=%d cms=%d rules=%d"
+      label (List.length r) (List.length e) (List.length b)
+      (cmr_q_prog_count_sides b) (List.length f) (List.length c)
+      (List.length k) (List.length m) (List.length d))
+  end;;
+
+let cmr_q_prog_rule_stat prog stage rule =
+  let d = cmr_q_prog_deps prog in
+  let rec go act prod = function
+    | [] -> (act,prod)
+    | (s,r,a,p)::rest ->
+        if s = stage && r = rule then go (act+a) (prod+p) rest
+        else go act prod rest in
+  go 0 0 d;;
+
+let cmr_q_prog_inject_th rows extra bounds forced th =
+  let c = concl th in
+  if is_eq c && type_of (lhand c) = `:int` then
+    (match cmr_q_lf_row_of_thm th with
+     | Some f when not (cmr_q_lf_is_zero f) ->
+         let rows' = if List.exists (fun (th',_) ->
+             aconv (concl th') c) rows then rows else rows @ [(th,f)] in
+         let forced' = match cmr_q_prog_parse_forced th with
+           | Some(a,v) ->
+               if List.exists (fun (a',v',_) ->
+                   aconv a a' && Num.eq_num v v') forced
+               then forced else forced @ [(a,v,th)]
+           | None -> forced in
+         (rows', extra, bounds, forced')
+     | _ -> (rows, extra, bounds, forced))
+  else if is_eq c && cmr_q_is_word_ty (lhand c) then
+    let extra' = if List.exists (fun th' ->
+        aconv (concl th') c) extra then extra else extra @ [th] in
+    (rows, extra', bounds, forced)
+  else
+    let extra' = if List.exists (fun th' ->
+        aconv (concl th') c) extra then extra else extra @ [th] in
+    let bounds' = match cmr_q_prog_parse_bound th with
+      | Some(a,side,v) -> cmr_q_bnd_merge_side bounds a side v th
+      | None -> bounds in
+    let forced' = match cmr_q_prog_parse_forced th with
+      | Some(a,v) ->
+          if List.exists (fun (a',v',_) ->
+              aconv a a' && Num.eq_num v v') forced
+          then forced else forced @ [(a,v,th)]
+      | None -> forced in
+    (rows, extra', bounds', forced');;
+
+let cmr_q_prog_apply_to_context ?(pnum = cmr_zero) ~ctx_thms prog
+    rows extra bounds forced =
+  ignore pnum;
+  let (pr,pe,pb,pf,pc,pk,pm,pd) = prog in
+  ignore pc; ignore pd;
+  let rows = ref rows and extra = ref extra in
+  let bounds = ref bounds and forced = ref forced in
+  let applied = ref 0 and deferred = ref 0 in
+  List.iter (fun (th,f) ->
+      if not (List.exists (fun (th',_) ->
+          aconv (concl th') (concl th)) !rows) then begin
+        rows := !rows @ [(th,f)]; incr applied
+      end) pr;
+  List.iter (fun th ->
+      if not (List.exists (fun th' ->
+          aconv (concl th') (concl th)) !extra) then begin
+        extra := !extra @ [th]; incr applied
+      end) pe;
+  List.iter (fun (a,(lo,hi)) ->
+      let (blo,bhi) = cmr_q_bnd_find !bounds a in
+      let changed = ref false in
+      (match lo with
+       | Some(v,th) ->
+           let better = match blo with
+             | None -> true | Some(bv,_) -> Num.lt_num bv v in
+           if better then begin
+             bounds := cmr_q_bnd_merge_side !bounds a 0 v th;
+             changed := true
+           end
+       | None -> ());
+      (match hi with
+       | Some(v,th) ->
+           let better = match bhi with
+             | None -> true | Some(bv,_) -> Num.lt_num v bv in
+           if better then begin
+             bounds := cmr_q_bnd_merge_side !bounds a 1 v th;
+             changed := true
+           end
+       | None -> ());
+      if !changed then incr applied) pb;
+  List.iter (fun (a,v,th) ->
+      if not (List.exists (fun (a',v',_) ->
+          aconv a a' && Num.eq_num v v') !forced) then begin
+        forced := !forced @ [(a,v,th)]; incr applied;
+        match cmr_q_lf_row_of_thm th with
+        | Some f when not (cmr_q_lf_is_zero f) ->
+            if not (List.exists (fun (th',_) ->
+                aconv (concl th') (concl th)) !rows) then
+              rows := !rows @ [(th,f)]
+        | _ -> ()
+      end) pf;
+  let ctx_all = ref ctx_thms in
+  let append_ctx th = ctx_all := !ctx_all @ [th] in
+  List.iter (fun (th,_) -> append_ctx th) !rows;
+  List.iter append_ctx !extra;
+  List.iter append_ctx (cmr_q_bnd_thms !bounds);
+  List.iter (fun (_,_,th) -> append_ctx th) !forced;
+  let find_for ant =
+    List.find_opt (fun h -> aconv (concl h) ant) !ctx_all in
+  let rec discharge th depth =
+    if depth <= 0 then None
+    else if is_imp (concl th) then
+      let ant = lhand (concl th) in
+      (match find_for ant with
+       | Some h -> discharge (MP th h) (depth - 1)
+       | None -> None)
+    else Some th in
+  let deferred_conds = ref [] in
+  List.iter (fun (cs,th) ->
+      match discharge th 8 with
+      | Some pth ->
+          let (r,e,b,f) =
+            cmr_q_prog_inject_th !rows !extra !bounds !forced pth in
+          rows := r; extra := e; bounds := b; forced := f;
+          incr applied; append_ctx pth
+      | None ->
+          incr deferred;
+          deferred_conds := !deferred_conds @ [(cs,th)]) pk;
+  let sig_now = cmr_q_prog_context_signature !rows !extra !bounds in
+  let cms_keep = List.filter (fun (_,_,s) -> s = sig_now) pm in
+  let cms_stale = List.length pm - List.length cms_keep in
+  (!rows, !extra, !bounds, !forced, !applied, !deferred,
+   !deferred_conds, cms_keep, cms_stale);;
+
+let cmr_q_prog_revalidate_countermodels ?(pnum = cmr_zero)
+    ~d_form ~candidates ~atoms ~free_atoms ~sem_terms ~stage prog =
+  let rows = cmr_q_prog_rows prog in
+  let extra = cmr_q_prog_extra prog in
+  let bounds = cmr_q_prog_bounds prog in
+  let sig_now = cmr_q_prog_context_signature rows extra bounds in
+  let cms = cmr_q_prog_cms prog in
+  let keep = List.filter (fun (_,_,s) -> s = sig_now) cms in
+  let reused = keep <> [] in
+  let rows_forms = List.map snd rows in
+  let premise_terms =
+    List.map concl (List.map fst rows @ extra @ cmr_q_bnd_thms bounds) in
+  let bounds_fn a =
+    let (lo,hi) = cmr_q_bnd_find bounds a in
+    let conv = function
+      | Some(v,_) when Num.is_integer_num v -> Some v
+      | _ -> None in
+    (conv lo, conv hi) in
+  let cms_new =
+    if reused then keep else
+    try
+      let (batch, refuted) =
+        cmr_q_witness_filter pnum d_form candidates ~rows:rows_forms
+          ~atoms ~free_atoms ~bounds:bounds_fn ~premise_terms ~sem_terms in
+      (batch, refuted, sig_now) :: keep
+    with Failure _ -> keep in
+  let (r,e,b,f,c,k,m,d) = prog in
+  let d' = d @ [(stage, "countermodel_revalidate", 1,
+                 if reused then List.length keep else List.length cms_new)] in
+  (r,e,b,f,c,k,cms_new,d');;
+
+let cmr_q_default_prove_imps label ths goal =
+  let n = List.length ths in
+  if n > 8 then
+    failwith ("CMR_Q_PROGRESS_GUARD: " ^ label ^ " assumptions=" ^
+              string_of_int n)
+  else prove(bridge_mk_imps ths goal, INT_ARITH_TAC);;
+
+let cmr_q_mp_prove_with prove_imps label ths goal =
+  let imp = prove_imps label ths goal in
+  List.fold_left (fun acc h -> MP acc h) imp ths;;
+
+(* Work-item payloads (tuples instead of variants: the bridge is inlined in
+   an expression and backtick tags would clash with HOL term quotations). *)
+let cmr_q_pl_plain = ("Plain", ([], cmr_zero), (None: term option), 0, cmr_zero);;
+let cmr_q_pl_row f = ("Row", f, (None: term option), 0, cmr_zero);;
+let cmr_q_pl_bound a side v =
+  ("Bound", ([], cmr_zero), Some a, side, v);;
+let cmr_q_pl_congr m r =
+  ("Congr", ([], m), (None: term option), 0, r);;
+
+let cmr_q_feedback_exchange
+    ?(pnum = cmr_zero)
+    ?(max_rounds = 3)
+    ?(max_new = 12)
+    ?(prove_imps = cmr_q_default_prove_imps)
+    ?(stage = "feedback")
+    ?(atoms = [])
+    ?(use_bounds = true)
+    ?(use_congruence = true)
+    ?(use_product = true)
+    ?(use_word_linear = true)
+    prog additions =
+  let additions = cmr_q_prog_filter_new prog additions in
+  let (ar,ae,ab,af,ac,ak,am,_) = additions in
+  let has_facts =
+    ar <> [] || ae <> [] || ab <> [] || af <> [] || ac <> [] || ak <> [] ||
+    am <> [] in
+  if not has_facts || max_rounds <= 0 || max_new <= 0 then
+    cmr_q_prog_merge prog additions
+  else begin
+    let (br,be,bb,bf,bc,bk,bm,bd) = prog in
+    let rows_ref = ref (br @ ar) in
+    let extra_ref = ref (be @ ae) in
+    let bounds_ref = ref (cmr_q_bnd_merge bb ab) in
+    let forced_ref = ref (bf @ af) in
+    let congr_ref = ref (bc @ ac) in
+    let conds_ref = ref (bk @ ak) in
+    let cms_ref = ref (cmr_q_prog_cms (cmr_q_prog_merge prog additions)) in
+    ignore bm;
+    let deps_ref = ref (bd @ (cmr_q_prog_deps additions)) in
+    let added = ref 0 in
+    let pending = ref [] in
+    let seen_work = ref [] in
+    let cap_reached () = !added >= max_new in
+    let work_key domain th payload =
+      let base = domain ^ "|" ^ string_of_term (concl th) in
+      let (ptag,plf,patom,pside,pv) = payload in
+      match ptag with
+      | "Bound" ->
+          base ^ "|" ^
+          (match patom with Some a -> string_of_term a | None -> "-") ^
+          "|" ^ string_of_int pside ^ "|" ^ Num.string_of_num pv
+      | "Congr" ->
+          base ^ "|" ^ Num.string_of_num (snd plf) ^ "|" ^
+          Num.string_of_num pv
+      | _ -> base in
+    let enqueue domain th payload =
+      let k = work_key domain th payload in
+      if not (List.mem k !seen_work) then begin
+        seen_work := k :: !seen_work;
+        pending := !pending @ [(domain,th,payload)]
+      end in
+    let record_rule rule activ produced =
+      let rec upd = function
+        | [] -> [(stage,rule,activ,produced)]
+        | (st,r,a,p)::rest when st = stage && r = rule ->
+            (st,r,a+activ,p+produced)::rest
+        | x::rest -> x :: upd rest in
+      deps_ref := upd !deps_ref in
+    let with_rule rule f =
+      let before = !added in
+      (try f () with Failure _ -> ());
+      record_rule rule 1 (!added - before) in
+    let add_bound atom side v th =
+      if cap_reached () then false else
+      let (lo,hi) = cmr_q_bnd_find !bounds_ref atom in
+      let cur = if side = 0 then lo else hi in
+      let better = match cur with
+        | None -> true
+        | Some(cv,_) -> if side = 0 then Num.lt_num cv v else Num.lt_num v cv in
+      if not better then false else begin
+        let (lo',hi') =
+          if side = 0 then (Some(v,th), hi) else (lo, Some(v,th)) in
+        bounds_ref := cmr_q_bnd_set !bounds_ref atom (lo',hi');
+        incr added;
+        enqueue "Bound" th (cmr_q_pl_bound atom side v);
+        true
+      end in
+    let add_row th form =
+      if cmr_q_lf_is_zero form then false
+      else if cap_reached () then false
+      else if List.exists (fun (th',_) ->
+          aconv (concl th') (concl th)) !rows_ref then false
+      else if List.exists (fun th' ->
+          aconv (concl th') (concl th)) !extra_ref then false
+      else begin
+        rows_ref := !rows_ref @ [(th,form)];
+        incr added;
+        enqueue "IntEq" th (cmr_q_pl_row form);
+        true
+      end in
+    let add_row_from_th th =
+      match cmr_q_lf_row_of_thm th with
+      | Some f when not (cmr_q_lf_is_zero f) -> add_row th f
+      | _ -> false in
+    let add_extra_raw th =
+      if cap_reached () then false
+      else if List.exists (fun (th',_) ->
+          aconv (concl th') (concl th)) !rows_ref then false
+      else if List.exists (fun th' ->
+          aconv (concl th') (concl th)) !extra_ref then false
+      else begin
+        extra_ref := !extra_ref @ [th];
+        incr added;
+        let dom = cmr_q_fact_domain_of_th th in
+        (match dom with
+         | "WordEq" -> enqueue "WordEq" th cmr_q_pl_plain
+         | "ConditionalCarryBorrow" ->
+             enqueue "ConditionalCarryBorrow" th cmr_q_pl_plain
+         | "Conditional" -> enqueue "Conditional" th cmr_q_pl_plain
+         | _ -> ());
+        true
+      end in
+    let add_extra_word th =
+      if cap_reached () then false
+      else if List.exists (fun (th',_) ->
+          aconv (concl th') (concl th)) !rows_ref then false
+      else if List.exists (fun th' ->
+          aconv (concl th') (concl th)) !extra_ref then false
+      else begin
+        extra_ref := !extra_ref @ [th];
+        incr added;
+        enqueue "WordEq" th cmr_q_pl_plain;
+        true
+      end in
+    let add_forced atom v th =
+      if cap_reached () then false
+      else if List.exists (fun (a',v',_) ->
+          aconv atom a' && Num.eq_num v v') !forced_ref then false
+      else begin
+        forced_ref := !forced_ref @ [(atom,v,th)];
+        incr added;
+        true
+      end in
+    let add_congr th modv res =
+      if cap_reached () then false
+      else if List.exists (fun (th',m',r') ->
+          Num.eq_num modv m' && Num.eq_num res r' &&
+          aconv (concl th') (concl th)) !congr_ref then false
+      else begin
+        congr_ref := !congr_ref @ [(th,modv,res)];
+        incr added;
+        enqueue "Congr" th (cmr_q_pl_congr modv res);
+        true
+      end in
+    let add_derived_th th =
+      let c = concl th in
+      if is_eq c && type_of (lhand c) = `:int` then
+        (match cmr_q_lf_row_of_thm th with
+         | Some f when not (cmr_q_lf_is_zero f) -> add_row th f
+         | _ -> add_extra_raw th)
+      else if is_eq c && cmr_q_is_word_ty (lhand c) then add_extra_word th
+      else match cmr_q_prog_parse_bound th with
+        | Some(a,side,v) -> add_bound a side v th
+        | None -> add_extra_raw th in
+    let rest_bounds xs c a side =
+      List.fold_left (fun acc (x,k) ->
+          if aconv x a || Num.eq_num k cmr_zero then acc else
+          match acc with
+          | None -> None
+          | Some(v,ths) ->
+              let (lo,hi) = cmr_q_bnd_find !bounds_ref x in
+              let positive = Num.lt_num cmr_zero k in
+              let needs_lo = if side = 0 then positive else not positive in
+              let bnd = if needs_lo then lo else hi in
+              (match bnd with
+               | None -> None
+               | Some(bv,bth) ->
+                   Some(Num.add_num v (Num.mult_num k bv), bth::ths)))
+        (Some(c,[])) xs in
+    let propagate_row th form =
+      let (xs,c) = form in
+      List.iter (fun (a,k) ->
+          if not (Num.eq_num k cmr_zero) && not (cap_reached ()) then begin
+            let rlo = rest_bounds xs c a 0 in
+            let rhi = rest_bounds xs c a 1 in
+            match rlo, rhi with
+            | Some(rlo_v,lo_ths), Some(rhi_v,hi_ths) ->
+                let positive = Num.lt_num cmr_zero k in
+                let (qlo, lo_used) =
+                  if positive then (Num.div_num (Num.minus_num rhi_v) k, hi_ths)
+                  else (Num.div_num (Num.minus_num rlo_v) k, lo_ths) in
+                let (qhi, hi_used) =
+                  if positive then (Num.div_num (Num.minus_num rlo_v) k, lo_ths)
+                  else (Num.div_num (Num.minus_num rhi_v) k, hi_ths) in
+                let alo = Num.ceiling_num qlo and ahi = Num.floor_num qhi in
+                (try
+                   let goal = BRIDGE_INT_LE (bridge_int_lit alo) a in
+                   let loth = cmr_q_mp_prove_with prove_imps
+                       (stage ^ "_bpl") (th :: lo_used) goal in
+                   ignore(add_bound a 0 alo loth)
+                 with Failure _ -> ());
+                (try
+                   let goal = BRIDGE_INT_LE a (bridge_int_lit ahi) in
+                   let hith = cmr_q_mp_prove_with prove_imps
+                       (stage ^ "_bph") (th :: hi_used) goal in
+                   ignore(add_bound a 1 ahi hith)
+                 with Failure _ -> ())
+            | _ -> ()
+          end) xs in
+    let rel_atoms of_th =
+      let c = concl of_th in
+      List.filter (fun atom ->
+          match cmr_q_dest_val_atom atom with
+          | Some w ->
+              cmr_q_term_contains_term (lhand c) w ||
+              cmr_q_term_contains_term (rand c) w
+          | None -> false) atoms in
+    let process domain th payload =
+      match domain with
+      | "IntEq" ->
+          let (ptag,plf,_,_,_) = payload in
+          let form = if ptag = "Row" then plf else
+            (match cmr_q_lf_row_of_thm th with
+             | Some f -> f | None -> ([],cmr_zero)) in
+          with_rule "int_to_word" (fun () ->
+              match cmr_q_val_eq_to_word_eq th with
+              | Some(_,_,weq) -> ignore(add_extra_word weq)
+              | None -> ());
+          with_rule "int_bound" (fun () ->
+              if use_bounds then propagate_row th form);
+          with_rule "int_congruence" (fun () ->
+              if use_congruence && Num.lt_num cmr_one pnum then begin
+                let res = ws_mod_nonneg (Num.minus_num (snd form)) pnum in
+                ignore(add_congr th pnum res)
+              end);
+          with_rule "int_product_bound" (fun () ->
+              if use_product then
+                List.iter (fun th' -> ignore(add_derived_th th'))
+                  (cmr_q_derive_product_bounds [th]));
+          with_rule "int_word_and" (fun () ->
+              if use_word_linear then begin
+                let rel = rel_atoms th in
+                let ands = List.filter (fun atom ->
+                    match cmr_q_dest_val_atom atom with
+                    | Some w ->
+                        (match cmr_q_word_binary "word_and" w with
+                         | Some _ -> true | None -> false)
+                    | None -> false) rel in
+                let (rws, fcts) = cmr_q_word_and_linearise ands in
+                List.iter (fun th' ->
+                    match cmr_q_lf_row_of_thm th' with
+                    | Some f when not (cmr_q_lf_is_zero f) ->
+                        ignore(add_row th' f)
+                    | _ -> ()) rws;
+                List.iter (fun th' -> ignore(add_derived_th th')) fcts
+              end)
+      | "WordEq" ->
+          with_rule "word_to_int" (fun () ->
+              match cmr_q_word_eq_to_int_val_eq th with
+              | Some ieq -> ignore(add_derived_th ieq)
+              | None -> ());
+          with_rule "word_fold" (fun () ->
+              match cmr_q_word_eq_info th with
+              | Some(lhs,rhs,eqth) when frees rhs = [] && frees lhs <> [] ->
+                  List.iter (fun atom ->
+                      if not (cap_reached ()) then
+                      match cmr_q_dest_val_atom atom with
+                      | Some w when frees w <> [] &&
+                                    cmr_q_term_contains_term lhs w ->
+                          (match cmr_q_fold_atom_with_rule atom w lhs rhs eqth with
+                           | Some eqth' -> ignore(add_row_from_th eqth')
+                           | None -> ())
+                      | _ -> ()) atoms
+              | _ -> ());
+          with_rule "word_linearise" (fun () ->
+              if use_word_linear then begin
+                let rel = rel_atoms th in
+                if rel <> [] then begin
+                  let (rws, bnds) = cmr_q_linearise_word_ops rel [th] in
+                  List.iter (fun th' ->
+                      if not (cap_reached ()) then
+                      match cmr_q_lf_row_of_thm th' with
+                      | Some f when not (cmr_q_lf_is_zero f) ->
+                          ignore(add_row th' f)
+                      | _ -> ()) rws;
+                  if use_bounds then
+                    List.iter (fun (a,side,v,th') ->
+                        if not (cap_reached ()) then
+                          ignore(add_bound a side v th')) bnds
+                end
+              end);
+          with_rule "word_and_linearise" (fun () ->
+              if use_word_linear then begin
+                let rel = rel_atoms th in
+                let ands = List.filter (fun atom ->
+                    match cmr_q_dest_val_atom atom with
+                    | Some w ->
+                        (match cmr_q_word_binary "word_and" w with
+                         | Some _ -> true | None -> false)
+                    | None -> false) rel in
+                let (rws, fcts) = cmr_q_word_and_linearise ands in
+                List.iter (fun th' ->
+                    if not (cap_reached ()) then
+                    match cmr_q_lf_row_of_thm th' with
+                    | Some f when not (cmr_q_lf_is_zero f) ->
+                        ignore(add_row th' f)
+                    | _ -> ()) rws;
+                List.iter (fun th' ->
+                    if not (cap_reached ()) then
+                      ignore(add_derived_th th')) fcts
+              end)
+      | "Bound" ->
+          let (ptag,_,patom,_,_) = payload in
+          let atom_opt = if ptag = "Bound" then patom else None in
+          with_rule "bound_forced" (fun () ->
+              match atom_opt with
+              | Some a ->
+                  let (lo,hi) = cmr_q_bnd_find !bounds_ref a in
+                  (match lo,hi with
+                   | Some(lv,lth), Some(hv,hth) when Num.eq_num lv hv ->
+                       (try
+                          let goal = mk_eq(a, bridge_int_lit lv) in
+                          let eqth = cmr_q_mp_prove_with prove_imps
+                              (stage ^ "_bound_forced") [lth;hth] goal in
+                          ignore(add_forced a lv eqth);
+                          ignore(add_row_from_th eqth)
+                        with Failure _ -> ())
+                   | _ -> ())
+              | None -> ());
+          with_rule "bound_propagate" (fun () ->
+              if use_bounds then
+                match atom_opt with
+                | Some a ->
+                    List.iter (fun (th,form) ->
+                        if not (cap_reached ()) &&
+                           List.exists (fun (x,_) -> aconv x a) (fst form)
+                        then propagate_row th form) !rows_ref
+                | None -> ())
+      | "Congr" ->
+          with_rule "congruence_observe" (fun () -> ())
+      | "Conditional" | "ConditionalCarryBorrow" ->
+          with_rule (if domain = "ConditionalCarryBorrow"
+                     then "carry_observe" else "conditional_observe")
+            (fun () -> ());
+          with_rule "conditional_apply" (fun () ->
+              if is_imp (concl th) then begin
+                let ant = lhand (concl th) in
+                let cands = List.map fst !rows_ref @ !extra_ref in
+                match List.find_opt (fun h ->
+                    aconv (concl h) ant) cands with
+                | Some h ->
+                    (try ignore(add_derived_th (MP th h))
+                     with Failure _ -> ())
+                | None -> ()
+              end)
+      | _ -> () in
+    let seed () =
+      List.iter (fun (th,form) ->
+          enqueue "IntEq" th (cmr_q_pl_row form)) ar;
+      List.iter (fun th ->
+          let dom = cmr_q_fact_domain_of_th th in
+          match dom with
+          | "WordEq" -> enqueue "WordEq" th cmr_q_pl_plain
+          | "IntEq" ->
+              (match cmr_q_lf_row_of_thm th with
+               | Some f -> enqueue "IntEq" th (cmr_q_pl_row f)
+               | None -> ())
+          | "Bound" ->
+              (match cmr_q_prog_parse_bound th with
+               | Some(a,side,v) -> enqueue "Bound" th (cmr_q_pl_bound a side v)
+               | None -> ())
+          | "ConditionalCarryBorrow" ->
+              enqueue "ConditionalCarryBorrow" th cmr_q_pl_plain
+          | "Conditional" -> enqueue "Conditional" th cmr_q_pl_plain
+          | "Other" ->
+              let c = concl th in
+              let is_prod_eq =
+                is_eq c && type_of (lhand c) = `:int` &&
+                (match cmr_q_parse_scaled_sum (lhand c) with
+                 | Some _ ->
+                     (match cmr_q_parse_val_product (rand c) with
+                      | Some _ -> true | None -> false)
+                 | None ->
+                     (match cmr_q_parse_scaled_sum (rand c) with
+                      | Some _ ->
+                          (match cmr_q_parse_val_product (lhand c) with
+                           | Some _ -> true | None -> false)
+                      | None -> false)) in
+              if is_prod_eq then
+                enqueue "IntEq" th (cmr_q_pl_row ([], cmr_zero))
+          | _ -> ()) ae;
+      List.iter (fun (a,(lo,hi)) ->
+          (match lo with
+           | Some(v,th) -> enqueue "Bound" th (cmr_q_pl_bound a 0 v)
+           | None -> ());
+          (match hi with
+           | Some(v,th) -> enqueue "Bound" th (cmr_q_pl_bound a 1 v)
+           | None -> ())) ab;
+      List.iter (fun (_,_,th) ->
+          match cmr_q_lf_row_of_thm th with
+          | Some f -> enqueue "IntEq" th (cmr_q_pl_row f)
+          | None -> ()) af;
+      List.iter (fun (th,m,r) ->
+          enqueue "Congr" th (cmr_q_pl_congr m r)) ac;
+      List.iter (fun (_,th) ->
+          let dom =
+            if cmr_q_term_contains_bitval_cond (concl th)
+            then "ConditionalCarryBorrow" else "Conditional" in
+          enqueue dom th cmr_q_pl_plain) ak in
+    let rec round k =
+      if k >= max_rounds || cap_reached () then ()
+      else begin
+        let batch = !pending in
+        pending := [];
+        if batch = [] then ()
+        else begin
+          List.iter (fun (domain,th,payload) ->
+              if not (cap_reached ()) then process domain th payload) batch;
+          if !pending <> [] && not (cap_reached ()) then round (k + 1)
+        end
+      end in
+    seed ();
+    round 0;
+    let prog_out =
+      (!rows_ref, !extra_ref, !bounds_ref, !forced_ref,
+       !congr_ref, !conds_ref, !cms_ref, !deps_ref) in
+    cmr_q_prog_log (stage ^ "_exchange") prog_out;
+    prog_out
+  end;;
+
+let cmr_q_feedback_pass ?(pnum = cmr_zero) max_rounds max_new atoms rows extra_facts =
+  let add = (rows, extra_facts, [], [], [], [], [], []) in
+  let out =
+    cmr_q_feedback_exchange ~pnum ~max_rounds ~max_new ~stage:"feedback"
+      ~atoms ~use_bounds:false cmr_q_prog_empty add in
+  (cmr_q_prog_rows out, cmr_q_prog_extra out);;
+
 (* END CMR_QUOT_STANDALONE *)
 
 let cmr_val_hi_le atom w =
@@ -8636,20 +9601,43 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
   let q_candidate_attempts = ref 0 in
   let q_bound_reuse = ref 0 in
   let q_bound_fail_reuse = ref 0 in
-  let q_success_info = ref None in
+let q_success_info = ref None in
+  let extra_in0 = extra_facts in
+  let prog_ref = ref (cmr_q_prog_of_context rows_in extra_in0 tbl_in forced_in) in
+  let run_exchange_stage stage additions =
+    if !cmr_q_exchange_enabled then begin
+      let p = cmr_q_feedback_exchange ~pnum ~max_rounds:2 ~max_new:12
+          ~prove_imps:cmr_prove_imps ~stage ~atoms:atoms_all
+          !prog_ref additions in
+      prog_ref := p;
+      p
+    end else begin
+      prog_ref := cmr_q_prog_merge !prog_ref additions;
+      !prog_ref
+    end in
   let high_facts =
     try cmr_q_high_word_bound_facts "cmr_q_hw" pnum operand
         d_int_tm d_form rows_in extra_facts tbl_in
     with Failure _ -> [] in
   let extra_facts = extra_facts @ high_facts in
-  let (rows, tbl, forced) =
+  let (rows_q, tbl_q, forced_q) =
     cmr_q_quiet_pass "cmr_q_quiet" target_form free_atoms pnum atoms_all
       rows_in extra_facts tbl_in forced_in 48 in
+  let quiet_additions =
+    cmr_q_prog_diff ~pnum ~base_rows:rows_in ~base_extra:extra_in0
+      ~base_bounds:tbl_in ~base_forced:forced_in
+      rows_q extra_facts tbl_q forced_q in
+  let prog_q = run_exchange_stage "quiet_exact" quiet_additions in
+  let rows = cmr_q_prog_rows prog_q in
+  let tbl = cmr_q_prog_bounds prog_q in
+  let forced = cmr_q_prog_forced prog_q in
+  let extra_facts = cmr_q_prog_extra prog_q in
   let cmr_dbg_form_string (xs,c) =
     String.concat " + "
       (List.map (fun (a,k) -> Num.string_of_num k ^ "*" ^ string_of_term a) xs)
     ^ " + " ^ Num.string_of_num c in
   let candidates = cmr_q_quotient_candidates pnum rows in
+  cmr_q_prog_log "quiet_after_exchange" prog_q;
   if cmr_dbg_enabled then begin
     cmr_dbg_msg (Printf.sprintf "QUOT_QUIET_DONE elapsed_s=%.3f rows=%d candidates=%d"
       (Sys.time () -. q_start) (List.length rows) (List.length candidates));
@@ -8754,13 +9742,17 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
   match exact_opt with
   | Some th ->
       log_summary "EXACT_MULTIPLE_CLOSE";
-      Some th
+      (Some th, !prog_ref)
   | None ->
   let witness_batch, witness_refuted =
     if !cmr_q_witness_enabled then
       cmr_q_witness_build pnum d_form candidates rows extra_facts tbl
         atoms_all free_atoms sem_terms
     else (ws_empty_batch, []) in
+  (let sig_now = cmr_q_prog_context_signature rows extra_facts tbl in
+   let (pr,pe,pb,pf,pc,pk,pm,pd) = !prog_ref in
+   prog_ref := (pr,pe,pb,pf,pc,pk,
+                pm @ [(witness_batch, witness_refuted, sig_now)], pd));
   let witness_refuted_pair idx strat =
     List.exists (fun (i,s,_,_) -> i = idx && s = strat) witness_refuted in
   (if cmr_dbg_enabled then begin
@@ -8795,6 +9787,36 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
         else
           cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
             atoms_all rows_cur extra_b tbl_cur forced_cur 80 in
+      let cond_terms = assumes @ extra_assumes in
+      let (rows_c, extra_b, tbl_c, forced_c) =
+        let raw_additions =
+          cmr_q_prog_diff ~pnum ~base_rows:rows ~base_extra:extra_facts
+            ~base_bounds:tbl ~base_forced:forced
+            rows_c extra_b tbl_c forced_c in
+        if !cmr_q_exchange_enabled then begin
+          let merged_before = !prog_ref in
+          let p_local =
+            cmr_q_feedback_exchange ~pnum ~max_rounds:2 ~max_new:8
+              ~prove_imps:cmr_prove_imps ~stage:("branch_" ^ tag)
+              ~atoms:atoms_all merged_before raw_additions in
+          let new_prog = cmr_q_prog_filter_new merged_before p_local in
+          let cond_prog = cmr_q_prog_conditionize cond_terms new_prog in
+          prog_ref :=
+            cmr_q_feedback_exchange ~pnum ~max_rounds:1 ~max_new:4
+              ~prove_imps:cmr_prove_imps ~stage:("branch_" ^ tag ^ "_retain")
+              ~atoms:atoms_all merged_before cond_prog;
+          let ctx_thms =
+            extra_b @ List.map fst rows_c @ cmr_q_bnd_thms tbl_c @
+            List.map (fun (_,_,th) -> th) forced_c in
+          let (r2,e2,b2,f2,_,_,_,_,_) =
+            cmr_q_prog_apply_to_context ~pnum ~ctx_thms p_local
+              rows_c extra_b tbl_c forced_c in
+          (r2, e2, b2, f2)
+        end else begin
+          prog_ref := cmr_q_prog_merge !prog_ref
+              (cmr_q_prog_conditionize cond_terms raw_additions);
+          (rows_c, extra_b, tbl_c, forced_c)
+        end in
       let finish_or_contra () =
         try Some(finish_branch tag extra_b rows_c tbl_c q_branch_form,
                  "FINISH_BRANCH")
@@ -8913,7 +9935,7 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
            cmr_q_dbg_quot_success idx cand_name name last_branch
              branches branch_reasons elapsed_s
          end);
-        Some th
+        (Some th, !prog_ref)
       with Failure s ->
         (if cmr_dbg_enabled then begin
            let elapsed_s = Sys.time () -. t0 in
@@ -8923,7 +9945,7 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
              "OBLIGATION_FAIL atom=%s strategy=%s elapsed_s=%.3f reason=%s"
              cand_name name elapsed_s s)
          end);
-        None in
+        (None, !prog_ref) in
     let r_form = bridge_lf_add d_form
         (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
     let r_int_tm = bridge_lf_term r_form in
@@ -8985,15 +10007,16 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
            let (cand_name, attempt, try_add, try_none, try_sub, try_either) =
              cand_strategies idx cand in
            let res =
-             match attempt "add" (fun () -> try_add ()) with
+             match fst (attempt "add" (fun () -> try_add ())) with
              | Some _ as r -> r
              | None ->
-                 (match attempt "none" (fun () -> try_none ()) with
+                 (match fst (attempt "none" (fun () -> try_none ())) with
                   | Some _ as r -> r
                   | None ->
-                      (match attempt "sub" (fun () -> try_sub ()) with
+                      (match fst (attempt "sub" (fun () -> try_sub ())) with
                        | Some _ as r -> r
-                       | None -> attempt "either" (fun () -> try_either ()))) in
+                       | None ->
+                           fst (attempt "either" (fun () -> try_either ())))) in
            (match res with
             | Some th -> Some th
             | None ->
@@ -9015,10 +10038,10 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
       let (cand_name, attempt, try_add, try_none, try_sub, try_either) =
         cand_strategies idx cand in
       let res = match strat with
-        | "none" -> attempt "none" (fun () -> try_none ())
-        | "add" -> attempt "add" (fun () -> try_add ())
-        | "sub" -> attempt "sub" (fun () -> try_sub ())
-        | "either" -> attempt "either" (fun () -> try_either ())
+        | "none" -> fst (attempt "none" (fun () -> try_none ()))
+        | "add" -> fst (attempt "add" (fun () -> try_add ()))
+        | "sub" -> fst (attempt "sub" (fun () -> try_sub ()))
+        | "either" -> fst (attempt "either" (fun () -> try_either ()))
         | _ -> failwith ("cmr_q: unknown strategy " ^ strat) in
       (match res with
        | Some th -> Some th
@@ -9095,7 +10118,19 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
      (match result with
       | Some _ -> log_summary "QUOTIENT_STRATEGY_CLOSE"
       | None -> log_summary "CANDIDATES_EXHAUSTED"));
-  result;;
+  cmr_q_prog_log "strategy_end" !prog_ref;
+  (if cmr_dbg_enabled then begin
+     let (nr,ne,nb,nf,nc,nk,nm,nd) = !prog_ref in
+     ignore nd;
+     cmr_dbg_msg (Printf.sprintf
+       "PROGRESS_SUMMARY close=%s retain=%s exchange=%s rows=%d extra=%d bounds=%d bound_sides=%d forced=%d congr=%d conds=%d cms=%d"
+       (match result with Some _ -> "closed" | None -> "exhausted")
+       (cmr_q_retention_name ()) (cmr_q_exchange_name ())
+       (List.length nr) (List.length ne) (List.length nb)
+       (cmr_q_prog_count_sides nb) (List.length nf) (List.length nc)
+       (List.length nk) (List.length nm))
+   end);
+  (result, !prog_ref);;
 let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
   let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
@@ -9187,6 +10222,40 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
                with _ -> tb)
             else tb
         | _ -> tb) tbl0 rows in
+  (* T11.147.3: dependency-driven bounded fixed-point exchange across certified
+     fact domains, seeded with the decoded rows/extra facts and the certified
+     bound table.  Only newly derived facts re-activate dependent rules. *)
+  let prog_state =
+    ref (cmr_q_prog_of_context rows extra_facts tbl0 []) in
+  let run_exchange_state stage additions =
+    if !cmr_q_exchange_enabled then begin
+      let p = cmr_q_feedback_exchange ~pnum ~max_rounds:2 ~max_new:12
+          ~prove_imps:cmr_prove_imps ~stage ~atoms:atoms
+          !prog_state additions in
+      prog_state := p;
+      p
+    end else begin
+      prog_state := cmr_q_prog_merge !prog_state additions;
+      !prog_state
+    end in
+  let init_additions = cmr_q_prog_of_context rows extra_facts [] [] in
+  let init_prog =
+    if !cmr_q_exchange_enabled then begin
+      let base_bounds_prog =
+        cmr_q_prog_make [] [] tbl0 [] [] [] [] [] in
+      let p = cmr_q_feedback_exchange ~pnum ~max_rounds:2 ~max_new:12
+          ~prove_imps:cmr_prove_imps ~stage:"initial" ~atoms:atoms
+          base_bounds_prog init_additions in
+      prog_state := p;
+      p
+    end else begin
+      prog_state := cmr_q_prog_merge !prog_state init_additions;
+      !prog_state
+    end in
+  cmr_q_prog_log "initial" init_prog;
+  let rows = cmr_q_prog_rows init_prog in
+  let extra_facts = cmr_q_prog_extra init_prog in
+  let tbl0 = cmr_q_prog_bounds init_prog in
   let ia_opt = cmr_find_atom_by_num atoms operand in
   let input_atoms = match ia_opt with
     | Some ia ->
@@ -9201,14 +10270,50 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
   let final_th =
     try
       let tbl = cmr_propagate rows tbl0 in
+      let prop_additions =
+        cmr_q_prog_diff ~pnum
+          ~base_rows:(cmr_q_prog_rows !prog_state)
+          ~base_extra:(cmr_q_prog_extra !prog_state)
+          ~base_bounds:(cmr_q_prog_bounds !prog_state)
+          ~base_forced:(cmr_q_prog_forced !prog_state)
+          rows extra_facts tbl (cmr_q_prog_forced !prog_state) in
+      let prog_prop = run_exchange_state "propagate" prop_additions in
+      let rows = cmr_q_prog_rows prog_prop in
+      let extra_facts = cmr_q_prog_extra prog_prop in
+      let tbl = cmr_q_prog_bounds prog_prop in
       let (shift_facts, tbl) = cmr_derive_shift_facts rows tbl in
       let extra_facts = extra_facts @ shift_facts in
+      let shift_additions =
+        cmr_q_prog_diff ~pnum
+          ~base_rows:(cmr_q_prog_rows !prog_state)
+          ~base_extra:(cmr_q_prog_extra !prog_state)
+          ~base_bounds:(cmr_q_prog_bounds !prog_state)
+          ~base_forced:(cmr_q_prog_forced !prog_state)
+          rows extra_facts tbl (cmr_q_prog_forced !prog_state) in
+      let prog_shift =
+        run_exchange_state "exact_arithmetic_shift" shift_additions in
+      let rows = cmr_q_prog_rows prog_shift in
+      let extra_facts = cmr_q_prog_extra prog_shift in
+      let tbl = cmr_q_prog_bounds prog_shift in
       let forced = cmr_forced_eqs tbl atoms in
       let forced_rows = List.filter_map (fun (a,lv,eqth) ->
           match bridge_lf_row_of_thm eqth with
           | Some f when not (cmr_lf_zero f) -> Some(eqth,f)
           | _ -> None) forced in
       let rows_plus = rows @ forced_rows in
+      let forced_additions =
+        cmr_q_prog_diff ~pnum
+          ~base_rows:(cmr_q_prog_rows !prog_state)
+          ~base_extra:(cmr_q_prog_extra !prog_state)
+          ~base_bounds:(cmr_q_prog_bounds !prog_state)
+          ~base_forced:(cmr_q_prog_forced !prog_state)
+          rows_plus extra_facts tbl forced in
+      let prog_forced_stage =
+        run_exchange_state "exact_arithmetic_forced" forced_additions in
+      let rows_plus = cmr_q_prog_rows prog_forced_stage in
+      let extra_facts = cmr_q_prog_extra prog_forced_stage in
+      let tbl = cmr_q_prog_bounds prog_forced_stage in
+      let forced = cmr_q_prog_forced prog_forced_stage in
       let update_tbl_eq tb a v eqth =
         let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
         let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
@@ -9217,13 +10322,13 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         let hi_th = let imp = cmr_prove_imps "cmr_update_tbl_eq" [eqth] hi_goal in
           MP imp eqth in
         cmr_tbl_set tb a (Some(v,lo_th), Some(v,hi_th)) in
-      let qerr_opt =
+      let (qerr_opt, qerr_prog) =
         try
           cmr_q_try_quotient_error pnum pterm operand dividend w_num
             d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
             rows_plus extra_facts tbl atoms free_atoms forced
             (List.map (fun (_,th) -> concl th) asl) w
-        with Failure _ -> None in
+        with Failure _ -> (None, cmr_q_prog_empty) in
       (match qerr_opt with
        | Some th ->
            (if cmr_dbg_enabled then
@@ -9232,7 +10337,61 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
        | None ->
            (if cmr_dbg_enabled then
               cmr_dbg_msg "CLOSE_PATH reason=OUTER_RESIDUAL_FALLBACK");
-
+           let (rows_plus, extra_facts, tbl, forced, retain_stats) =
+             if !cmr_q_retention_enabled then begin
+               let ctx_thms =
+                 List.map snd asl @ List.map fst rows_plus @ extra_facts @
+                 cmr_q_bound_thms tbl @
+                 List.map (fun (_,_,th) -> th) forced in
+               let (r',e',b',f',applied,deferred,def_conds,cms_keep,
+                    cms_stale) =
+                 cmr_q_prog_apply_to_context ~pnum ~ctx_thms qerr_prog
+                   rows_plus extra_facts tbl forced in
+               let prev_state = !prog_state in
+               let (qr,qe,qb,qf,qc,qk,qm,qd) = prev_state in
+               ignore (qr,qe,qb,qf);
+               let (er,ee,eb,ef,ec,ek,em,ed) = qerr_prog in
+               ignore (er,ee,eb,ef,em);
+               let stats =
+                 (applied, deferred, List.length def_conds,
+                  List.length cms_keep, cms_stale) in
+               (if cmr_dbg_enabled then
+                  cmr_dbg_msg (Printf.sprintf
+                    "PROGRESS_RETAIN stage=fallback retain=%s rows=%d extra=%d bounds=%d bound_sides=%d forced=%d congr=%d conds=%d cms=%d applied=%d deferred=%d deferred_conds=%d cms_keep=%d cms_stale=%d"
+                    (cmr_q_retention_name ())
+                    (List.length r') (List.length e') (List.length b')
+                    (cmr_q_prog_count_sides b') (List.length f')
+                    (List.length ec) (List.length ek) (List.length cms_keep)
+                    applied deferred (List.length def_conds)
+                    (List.length cms_keep) cms_stale));
+               let p_out =
+                 if !cmr_q_exchange_enabled then begin
+                   let additions = cmr_q_prog_of_context r' e' b' f' in
+                   let p_merged =
+                     cmr_q_feedback_exchange ~pnum ~max_rounds:1 ~max_new:6
+                       ~prove_imps:cmr_prove_imps ~stage:"fallback_retain"
+                       ~atoms:atoms prev_state additions in
+                   let (pr,pe,pb,pf,pc,pk,pm,pd) = p_merged in
+                   (pr, pe, pb, pf, pc @ ec, pk @ ek @ def_conds,
+                    pm @ cms_keep, pd @ ed)
+                 end else
+                   (r', e', b', f', qc @ ec, qk @ ek @ def_conds,
+                    qm @ cms_keep, qd @ ed) in
+               prog_state := p_out;
+               (cmr_q_prog_rows p_out, cmr_q_prog_extra p_out,
+                cmr_q_prog_bounds p_out, cmr_q_prog_forced p_out, stats)
+             end else begin
+               if cmr_dbg_enabled then begin
+                 let (qr,qe,qb,qf,qc,qk,qm,_) = !prog_state in
+                 cmr_dbg_msg (Printf.sprintf
+                   "PROGRESS_RETAIN stage=fallback retain=off rows=%d extra=%d bounds=%d bound_sides=%d forced=%d congr=%d conds=%d cms=%d applied=0 deferred=0 deferred_conds=0 cms_keep=0 cms_stale=0"
+                   (List.length qr) (List.length qe) (List.length qb)
+                   (cmr_q_prog_count_sides qb) (List.length qf)
+                   (List.length qc) (List.length qk) (List.length qm))
+               end;
+               (rows_plus, extra_facts, tbl, forced, (0,0,0,0,0))
+             end in
+           ignore retain_stats;
       let rec solve_residual rows_acc forced_acc tbl_acc =
         let row_forms = List.map snd rows_acc in
         let residual = cmr_eliminate target_form row_forms free_atoms in

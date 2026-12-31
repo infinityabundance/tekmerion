@@ -496,7 +496,7 @@
   },
   "generated_from": {
     "acceptance_matrix_path": "research/rust-port-acceptance-matrix.json",
-    "acceptance_matrix_sha256": "5cc6e93180cc6f091e1e6b2d7d694a7a95fe4423e52dc0a156920fa28323beb2",
+    "acceptance_matrix_sha256": "e0640e8c1ec56306125fa7e17e27710d1cf63edca98918acc9f43e92906d8dab",
     "benchmark_report_path": "research/receipts/t11_132_7-consolidated-benchmark.json",
     "benchmark_report_present": true,
     "benchmark_report_sha256": "9403120239850eda1da522560d719c988cfcda5a636dff58f1769bd1a94a8339",

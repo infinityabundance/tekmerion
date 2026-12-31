@@ -1,0 +1,10 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=5 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+T11_147_4_MEASURE name=retained rows=3 extra=0 bounds=1 bound_sides=2 forced=1 congr=1 applied=3 deferred=0 stale=0
+T11_147_4_MEASURE name=dep_cap max_new=1 derived=1 total=2
+#                                                                                                                                                                                                                                                             T11_147_4_MEASURE name=fixed rows=6 extra=1 bounds=6 bound_sides=12 forced=1 congr=1 word_fold=1/1 int_to_word=1/1 int_bound=1/2 int_congruence=1
+T11_147_4_MEASURE name=retained rows=3 extra=0 bounds=1 bound_sides=2 forced=1 congr=1 applied=3 deferred=0 stale=0
+T11_147_4_MEASURE name=dep_cap max_new=1 derived=1 total=2
+#                                                                                                                                                                                                                                                             T11_147_4_MEASURE name=fixed rows=6 extra=1 bounds=6 bound_sides=12 forced=1 congr=1 word_fold=1/1 int_to_word=1/1 int_bound=1/2 int_congruence=1
+OK: t11_147_4_progress_retention_selftest (#   T11_147_4_PROGRESS_OK checks=72 failures=0 #   source_checks=20 kernel_checks=52)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=281132 max_process_vmhwm_kb=253748 elapsed_s=132.333

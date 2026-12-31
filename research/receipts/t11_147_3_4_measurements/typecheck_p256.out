@@ -1,0 +1,43 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=5 requested_cap_kb=1397760 required_available_kb=4193280 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_147_4_typecheck_p256/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=const-mul-mod
+ROUTE_REASON reason=const-mul-mod limbs=4 last=41
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=45 total=391
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_147_4_typecheck_p256/emitted.tactic mode=answer task=arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT accumulate=[3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 19, 22, 23, 25, 26, 27, 28, 29, 30, 31, 32, 35, 36, 39] bytes=873714
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_147_4_typecheck_p256/emitted.tactic bytes=873714 sha256=65fbca0bdc64d7a27e7bfbfb5cadc60dffe43a3960dd0ac46187e9021ad089f1
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=fdf01957dbf3a9a63d141a425254de1d046accee7d3068e34b702caed58f285b
+CAPTURE_ATTEMPT_ID=70e74d8ccec19d61b2edc9668ff0f92da3f3252c59bfeba2601e1dadfff1cd59
+COMPILE FAILED
+    * HOL-Light syntax in effect *
+
+cap.sh: preflight memory available_gb=5 requested_cap_kb=1397760 required_available_kb=4193280 safety_factor=3 verdict=allow override=0
+    * HOL-Light syntax in effect *
+
+Fatal error: allocation failure during minor GC
+/mnt/1tb_kingston/Tekmerion/tools/cap.sh: line 731:   165 Aborted                    (core dumped) setsid -w bash -c '
+    pgfile=$1; kb=$2; no_rlimit=$3; shift 3
+    exec 9>&- || true
+    echo "$BASHPID" > "$pgfile"
+    if [ "$no_rlimit" = "1" ]; then
+      :
+    else
+      ulimit -v "$kb" || { echo "cap.sh: ulimit failed" >&2; exit 3; }
+    fi
+    exec "$@"
+  ' _ "$pgfile" "$kb" "$no_rlimit" "$@" 0<&0
+cap.sh: group=165 rc=134 sampled_group_peak_rss_kb=1131980 max_process_vmhwm_kb=1131980 elapsed_s=42.350
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=1148176 max_process_vmhwm_kb=1131980 elapsed_s=43.468

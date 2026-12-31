@@ -1,0 +1,26 @@
+CMR_DBG PROGRESS stage=feedback_exchange rows=36 extra=13 bounds=0 bound_sides=0 forced=0 congr=0 conds=0 cms=0 rules=9
+CMR_DBG PROGRESS stage=initial_exchange rows=36 extra=13 bounds=72 bound_sides=144 forced=0 congr=11 conds=0 cms=0 rules=5
+CMR_DBG PROGRESS stage=initial rows=36 extra=13 bounds=72 bound_sides=144 forced=0 congr=11 conds=0 cms=0 rules=5
+CMR_DBG PROGRESS stage=propagate_exchange rows=37 extra=13 bounds=72 bound_sides=144 forced=1 congr=12 conds=0 cms=0 rules=12
+CMR_DBG PROGRESS stage=exact_arithmetic_shift_exchange rows=37 extra=19 bounds=72 bound_sides=144 forced=1 congr=12 conds=0 cms=0 rules=14
+CMR_DBG PROGRESS stage=exact_arithmetic_forced_exchange rows=37 extra=19 bounds=72 bound_sides=144 forced=2 congr=12 conds=0 cms=0 rules=19
+CMR_DBG PROGRESS stage=quiet_exact_exchange rows=41 extra=19 bounds=72 bound_sides=144 forced=6 congr=4 conds=0 cms=0 rules=8
+CMR_DBG PROGRESS stage=quiet_after_exchange rows=41 extra=19 bounds=72 bound_sides=144 forced=6 congr=4 conds=0 cms=0 rules=8
+CMR_DBG PROGRESS stage=branch_neg_exchange rows=47 extra=25 bounds=72 bound_sides=144 forced=12 congr=10 conds=0 cms=1 rules=15
+CMR_DBG PROGRESS stage=branch_neg_retain_exchange rows=41 extra=21 bounds=72 bound_sides=144 forced=6 congr=4 conds=20 cms=1 rules=25
+CMR_DBG PROGRESS stage=branch_pos_exchange rows=46 extra=25 bounds=72 bound_sides=144 forced=11 congr=9 conds=20 cms=1 rules=32
+CMR_DBG PROGRESS stage=branch_pos_retain_exchange rows=41 extra=21 bounds=72 bound_sides=144 forced=6 congr=4 conds=38 cms=1 rules=59
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=8.609 candidates=40 candidate_attempts=2 failed_obligations=2 failed_obligation_cpu_s=0.120 bound_reuse=0 bound_fail_reuse=0 success_index=12 success_candidate=&(val sum_s19) success_strategy=add success_branches=neg,pos
+CMR_DBG PROGRESS stage=strategy_end rows=41 extra=21 bounds=72 bound_sides=144 forced=6 congr=4 conds=38 cms=1 rules=59
+CMR_DBG PROGRESS_SUMMARY close=closed retain=on exchange=on rows=41 extra=21 bounds=72 bound_sides=144 forced=6 congr=4 conds=38 cms=1
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
+CMR_DBG PROGRESS stage=feedback_exchange rows=36 extra=13 bounds=0 bound_sides=0 forced=0 congr=0 conds=0 cms=0 rules=11
+CMR_DBG PROGRESS stage=initial_exchange rows=36 extra=13 bounds=72 bound_sides=144 forced=0 congr=11 conds=0 cms=0 rules=5
+CMR_DBG PROGRESS stage=initial rows=36 extra=13 bounds=72 bound_sides=144 forced=0 congr=11 conds=0 cms=0 rules=5
+CMR_DBG PROGRESS stage=propagate_exchange rows=39 extra=13 bounds=72 bound_sides=144 forced=3 congr=14 conds=0 cms=0 rules=12
+CMR_DBG PROGRESS stage=exact_arithmetic_shift_exchange rows=39 extra=19 bounds=72 bound_sides=144 forced=3 congr=14 conds=0 cms=0 rules=14
+CMR_DBG PROGRESS stage=exact_arithmetic_forced_exchange rows=39 extra=19 bounds=72 bound_sides=144 forced=4 congr=14 conds=0 cms=0 rules=19
+CMR_DBG PROGRESS stage=quiet_exact_exchange rows=59 extra=23 bounds=72 bound_sides=144 forced=24 congr=16 conds=0 cms=0 rules=7
+CMR_DBG PROGRESS stage=quiet_after_exchange rows=59 extra=23 bounds=72 bound_sides=144 forced=24 congr=16 conds=0 cms=0 rules=7
+CMR_DBG QUOT_SUMMARY close=EXACT_MULTIPLE_CLOSE elapsed_s=1.279 candidates=40 candidate_attempts=0 failed_obligations=0 failed_obligation_cpu_s=0.000 bound_reuse=0 bound_fail_reuse=0
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
