@@ -11,6 +11,13 @@ looks finished. This file contains only active open work (T11.118–T11.138).
   `research/todo-index.md` / `research/todo-index.json`
 - Size lint: `target/debug/todo_lint --root .` (fails above 100 KB)
 
+## T11.148 — Mentorship 2026-12-30
+
+- [ ] **T11.148.1 (P0) Correction ordering and branch closure.** Prefer none→add/sub→either across candidates with persistent bound caches, fallback, no routine literals; re-time ARM P256/P521; attribute successful-strategy costs; test goal-directed closure targeting final identity/output bounds with fallback. *Acceptance:* impl+tests+measured results or exact blocker+receipt.
+  > Doctrine: objective=resource_efficient_reasoning; tbc_impact=unchanged
+- [ ] **T11.148.2 (P0) Equality elimination, premises and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce modulo certified equality basis, reconstruct multipliers, replay via rational/HOL machinery, preserve integer cuts, sparse pivots, measure, reuse bases, fallback, transfer bridges); compare premise configs on slow P521; consistent baselines/structured queries; seek x86 P521 acceptance. Complete T11.147.2-.5 (mixed-width, sampling/filtering, ARM TOMONT, countermodels, progress retention, fixed point, experiments, wrapper fix); assurance/291 census/clean suite; preserve 14 targets, rehearse/supersede prereg/stop; retain Karatsuba/Lean/reflective; Python ban; cite literature; docs/push. *Acceptance:* impl+tests+measurements + readiness + published refs + receipt.
+  > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
+
 ## T11.147 — Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)
 
 Every ask in the two 2026-12-30 further mentorships (pinned `4109ede3`/`e79b2495`) is captured here; each closes only with a receipt and actual command output. Preserve the three admitted ARM CMUL results and the exact fourteen-target population; do not access protected targets.

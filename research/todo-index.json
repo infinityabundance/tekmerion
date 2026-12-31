@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 97,
+    "active": 99,
     "archive": 1691,
     "blocked": 100,
     "done": 1691,
     "in_progress": 222,
-    "open": 2052,
+    "open": 2054,
     "open_backlog": 1955,
-    "todo": 1730,
-    "total": 3743
+    "todo": 1732,
+    "total": 3745
   },
   "duplicate_ids": [
     "A1",
@@ -15363,6 +15363,32 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Assurance, evaluation readiness, retained research and publication.** Complete exact countermodel extraction/validation/cut-aware reuse/query deduplication; complete regist..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.148.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.148 \u2014 Mentorship 2026-12-30",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Correction ordering and branch closure.** Prefer none\u2192add/sub\u2192either across candidates with persistent bound caches, fallback, no routine literals; re-time ARM P256/P521; a..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.148.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.148 \u2014 Mentorship 2026-12-30",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Equality elimination, premises and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce modulo certified equality basis, reconstruct multipliers, replay v..."
     },
     {
       "acceptance_present": false,
