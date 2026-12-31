@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 99,
-    "archive": 1692,
+    "active": 98,
+    "archive": 1694,
     "blocked": 100,
-    "done": 1692,
+    "done": 1694,
     "in_progress": 222,
-    "open": 2054,
+    "open": 2053,
     "open_backlog": 1955,
-    "todo": 1732,
-    "total": 3746
+    "todo": 1731,
+    "total": 3747
   },
   "duplicate_ids": [
     "A1",
@@ -15311,30 +15311,36 @@
       "title": "(P0) Witness-directed proof search and shared deterministic semantic sampling.** Extend the existing forward-Montgomery sampler into a shared construction capability: resolve th..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.147",
       "id": "T11.147.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_147_3_4_progress_retention_and_feedback_exchange.md",
+        "research/receipts/t11_147_3_4_measurements/"
+      ],
       "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Dependency-driven bounded certified information exchange.** Extend `cmr_q_feedback_pass` into a dependency-driven bounded fixed-point computation across word-level equaliti..."
+      "source": "research/todo-archive/T11.147.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Dependency-driven bounded certified information exchange.** **Done (2026-12-31; receipt `t11_147_3_4_progress_retention_and_feedback_exchange.md`):** `tools/bridge_cmul.ml`..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.147",
       "id": "T11.147.4",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_147_3_4_progress_retention_and_feedback_exchange.md",
+        "research/receipts/t11_147_3_4_measurements/"
+      ],
       "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Certified progress retention (T11.146.2).** Change the strategy interface so unsuccessful strategies return applicable certified progress (equalities, bounds, congruences,..."
+      "source": "research/todo-archive/T11.147.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Certified progress retention (T11.146.2).** **Done (2026-12-31; receipt `t11_147_3_4_progress_retention_and_feedback_exchange.md`):** quotient strategies return a certified..."
     },
     {
       "acceptance_present": true,
@@ -15470,6 +15476,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "Adopt the reviewer's critical path as the execution order and do not let supporting work interrupt it: (1) trusted live adjudication, (2) machine-semantic representation (CFG +..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.150.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.150 \u2014 Mentorship 2026-12-31 (ARM TOMONT completion, partial-assignment relationships, discovery, assurance, readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) ARM TOMONT shared completion, partial-assignment relationships, autonomous discovery, assurance and readiness.** Wire shared `ws_rref_complete`/`ws_sample_batch` completion..."
     },
     {
       "acceptance_present": false,
