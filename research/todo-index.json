@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 98,
+    "active": 99,
     "archive": 1692,
     "blocked": 100,
     "done": 1692,
     "in_progress": 222,
-    "open": 2053,
+    "open": 2054,
     "open_backlog": 1955,
-    "todo": 1731,
-    "total": 3745
+    "todo": 1732,
+    "total": 3746
   },
   "duplicate_ids": [
     "A1",
@@ -14930,9 +14930,7 @@
       "id": "T11.142.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_142_6_self_containment_repairs.md"
-      ],
+      "receipts": [],
       "section": "T11.142 \u2014 Mentorship 2026-12-30 (explanation-producing premise selection, compositional Montgomery/Karatsuba, corrected 17-target audit, admissions, repairs, mechanised Lean)",
       "source": "TODO.md",
       "status": "todo",
@@ -15392,6 +15390,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Equality elimination and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce mod equality basis, reconstruct multipliers, replay, preserve cuts, sparse p..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.149.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.149 \u2014 Mentorship 2026-12-30",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Typed elimination outcomes, cut reduction, countermodel reuse and controls.** Distinguish CertificateFound/RationalInfeasible/Inconclusive (never treat exhaustion/reconstru..."
     },
     {
       "acceptance_present": false,
