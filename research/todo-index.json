@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 98,
-    "archive": 1694,
+    "archive": 1695,
     "blocked": 100,
-    "done": 1694,
+    "done": 1695,
     "in_progress": 222,
     "open": 2053,
     "open_backlog": 1955,
     "todo": 1731,
-    "total": 3747
+    "total": 3748
   },
   "duplicate_ids": [
     "A1",
@@ -10990,9 +10990,7 @@
       "id": "T11.121.6",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_121_122_semantics_targets_plan.md"
-      ],
+      "receipts": [],
       "section": "T11.121 \u2014 Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",
@@ -15011,9 +15009,7 @@
       "id": "T11.143.4",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_143_4_re_adjudicate_semantics_allowlist.md"
-      ],
+      "receipts": [],
       "section": "T11.143 \u2014 Mentorship 2026-12-30 second (redundant-solve elimination, countermodel extraction and reuse, self-containment allowlist wiring, 14-target preregistration)",
       "source": "TODO.md",
       "status": "todo",
@@ -15217,17 +15213,20 @@
       "title": "(P0) ARM CMUL P256 conditional correction, general mask decomposition and certified bidirectional feedback.** **Done (2026-12-30; receipts `t11_146_1_arm_p256_correction.md`, de..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.146",
       "id": "T11.146.2",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_147_3_4_progress_retention_and_feedback_exchange.md",
+        "research/receipts/t11_147_3_4_measurements/"
+      ],
       "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Preserve certified mathematical progress across unsuccessful construction strategies.** Change the existing strategy interface so an unsuccessful strategy (`cmr_q_try_quoti..."
+      "source": "research/todo-archive/T11.146.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Preserve certified mathematical progress across unsuccessful construction strategies.** **Done (2026-12-31; receipt `t11_147_3_4_progress_retention_and_feedback_exchange.md..."
     },
     {
       "acceptance_present": true,
@@ -15489,6 +15488,19 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) ARM TOMONT shared completion, partial-assignment relationships, autonomous discovery, assurance and readiness.** Wire shared `ws_rref_complete`/`ws_sample_batch` completion..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.151.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.151 \u2014 Mentorship 2026-12-31 (ARM TOMONT missing equations, bound-aware completion, projection, assurance, readiness)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Add links: simplify `word_or x (word 0)` to `x` before unknown collection; replace the `..."
     },
     {
       "acceptance_present": false,
