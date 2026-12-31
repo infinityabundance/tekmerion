@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 92,
+    "active": 98,
     "archive": 1690,
     "blocked": 100,
     "done": 1690,
     "in_progress": 222,
-    "open": 2047,
+    "open": 2053,
     "open_backlog": 1955,
-    "todo": 1725,
-    "total": 3737
+    "todo": 1731,
+    "total": 3743
   },
   "duplicate_ids": [
     "A1",
@@ -15282,6 +15282,84 @@
       "status": "todo",
       "status_char": " ",
       "title": "(P0) Retained substantive research, mechanical execution restrictions and literature/publication discipline.** Advance compositional scalar Karatsuba, production autonomous disc..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.1",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Correct the P256 causal attribution and add explicit success instrumentation.** Reconcile T11.146.1 with the committed debug trace: the first 11 quotient candidates produce..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.2",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Witness-directed proof search and shared deterministic semantic sampling.** Extend the existing forward-Montgomery sampler into a shared construction capability: resolve th..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Dependency-driven bounded certified information exchange.** Extend `cmr_q_feedback_pass` into a dependency-driven bounded fixed-point computation across word-level equaliti..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Certified progress retention (T11.146.2).** Change the strategy interface so unsuccessful strategies return applicable certified progress (equalities, bounds, congruences,..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) ARM TOMONT and shared semantics (T11.146.3).** Identify the exact missing simulator expression and resolve mixed-width semantic evaluation/`word_join`; transfer complement,..."
+    },
+    {
+      "acceptance_present": true,
+      "group": "TODO.md",
+      "id": "T11.147.6",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Assurance, evaluation readiness, retained research and publication.** Complete exact countermodel extraction/validation/cut-aware reuse/query deduplication; complete regist..."
     },
     {
       "acceptance_present": false,
