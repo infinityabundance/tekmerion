@@ -1,0 +1,11 @@
+--- tests/t11_148_2_equality_elimination_selftest.sh	2026-12-31 04:02:55.074276427 +0000
++++ tests/t11_147_2_cap1_t11_148_2.sh	2026-12-31 06:54:34.883246923 +0000
+@@ -77,7 +77,7 @@
+   cat tests/t11_148_2_equality_elimination_selftest_driver.ml
+ } > "$tmp/selftest.ml"
+ 
+-if ! tools/cap.sh --timeout 400 4G -- \
++if ! tools/cap.sh --timeout 400 1G -- \
+     env LINE_EDITOR=env TEKMERION_CMR_ELIM_STATS=1 TEKMERION_CMUL_STATS=1 \
+       "$HOL/hol.sh" < "$tmp/selftest.ml" > "$tmp/out.txt" 2>&1; then
+   echo "FAIL: t11_148_2_equality_elimination_selftest (HOL Light exited non-zero)" >&2

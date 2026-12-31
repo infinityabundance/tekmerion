@@ -1,0 +1,30 @@
+FWC_DEBUG: stage out rows=0 bounds=0 left=256
+FWC_DEBUG: sr: after wc stage=0 bounds=0
+FWC_DEBUG: sr: pair_rows=0 bound_changed=false
+FWC_DEBUG: pre-split bad=56 split_cands=32 over=true
+FWC_DEBUG: sr: start
+FWC_DEBUG: sr: unit_elim
+FWC_DEBUG: sr: nonbinary
+FWC_DEBUG: mod_rows in=104 fixed=5 fixed_kept=0 rows=104 atoms=173
+FWC_DEBUG: sr: modular
+FWC_DEBUG: sr: parity
+FWC_DEBUG: sr: bad=56
+FWC_DEBUG: meaning rows=0 bounds=0
+FWC_DEBUG: cap wc_quot_empty size=0
+FWC_DEBUG: cong rows=0
+FWC_DEBUG: mod_pairs tried=43 proven=0
+FWC_DEBUG: cap fwd_wc_lookahead_max_atoms size=56
+FWC_DEBUG: cap wc_sim_eval:FWD_WC_SIM_UNASSIGNED size=1
+FWC_DEBUG: sim valid=0 rej_bad=4 rej_partial=60 rej_verify=0
+FWC_DEBUG: cap fwd_wc_sim_min_valid size=0
+FWC_DEBUG: props const=0 bound=0 pair=0
+FWC_DEBUG: stage out rows=0 bounds=0 left=256
+FWC_DEBUG: sr: after wc stage=0 bounds=0
+FWC_DEBUG: sr: pair_rows=0 bound_changed=false
+FWC_DEBUG: pre-split bad=56 split_cands=32 over=true
+FWD_STATS event=branch_exn branches=6 duplicate_goal_branches=0 solver_states=2 distinct_state_hashes=1 cert_atoms=4:52:0.000 cert_calls=4:4:0.000 cert_eq=4:4:0.000 cert_ineq=4:48:0.000 cert_lp_ok=4:0:0.001 combine_cache_hit=43:0:0.000 combine_cache_miss=37:0:0.000 cross_pair_infer=2:0:0.229 derive_mask_pairs=2:0:0.000 eliminate_binary=2:0:0.000 force_atom=112:0:0.239 forced_binary_infer=2:0:0.108 impl_conditions_explored=0:0:0.000 impl_probes=0:0:0.000 impl_rows_total=0:0:0.000 intring_cache_hit=17:0:0.000 intring_cache_miss=21:0:0.000 lp_calls=6:6:0.000 lp_cols=6:752:0.000 lp_infeasible=2:2:0.000 lp_iterations=6:172:0.000 lp_rows=6:240:0.000 mask_infer=2:0:0.001 modular_reduce=2:0:0.015 modular_status_reduced=2:0:0.000 nonbinary_affine=2:0:0.005 pair_infer=2:0:0.941 prove_imps=250:250:0.164 prove_imps_cache_hit=1572:0:0.000 prove_imps_cache_miss=250:0:0.000 unit_elim=2:0:0.006 wc_cap_fwd_wc_lookahead_max_atoms=2:0:0.000 wc_cap_fwd_wc_sim_min_valid=2:0:0.000 wc_cap_wc_quot_empty=2:0:0.000 wc_cap_wc_sim_eval:FWD_WC_SIM_UNASSIGNED=2:0:0.000 wc_cong=2:0:0.076 wc_meaning=2:0:0.019 wc_mod_pairs=2:0:1.091 wc_mod_rows=2:0:0.009 wc_sim=2:0:5.342 wc_sim_attempts=128:0:0.000 wc_sim_calls=2:0:0.000 wc_sim_rounds=482:0:0.000 wc_stage=2:0:6.529
+ANSWER_EXCEPTION: Failure("FWD_SPLIT_LIMIT: refusing to split 32 residual binary atoms (limit 4) [wc caps: wc_quot_empty=0,fwd_wc_lookahead_max_atoms=56,wc_sim_eval:FWD_WC_SIM_UNASSIGNED=1,fwd_wc_sim_min_valid=0]")
+===TACTIC EXCEPTION===
+Failure("FWD_SPLIT_LIMIT: refusing to split 32 residual binary atoms (limit 4) [wc caps: wc_quot_empty=0,fwd_wc_lookahead_max_atoms=56,wc_sim_eval:FWD_WC_SIM_UNASSIGNED=1,fwd_wc_sim_min_valid=0]")
+===RESIDUAL===
+===END===

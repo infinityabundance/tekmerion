@@ -1,0 +1,11 @@
+--- tests/bridge_fwd_cert_selftest.sh	2026-12-26 04:23:12.756124938 +0000
++++ tests/t11_147_2_cap1_bridge_fwd_cert.sh	2026-12-31 06:56:17.169832093 +0000
+@@ -111,7 +111,7 @@
+   echo 'exit 0;;'
+ } > "$tmp/selftest.ml"
+ 
+-if ! tools/cap.sh --timeout 300 4G -- \
++if ! tools/cap.sh --timeout 300 1G -- \
+     env LINE_EDITOR=env "$HOL/hol.sh" < "$tmp/selftest.ml" > "$tmp/out.txt" 2>&1; then
+   echo "FAIL: bridge_fwd_cert_selftest (HOL Light exited non-zero)" >&2
+   tail -40 "$tmp/out.txt" >&2

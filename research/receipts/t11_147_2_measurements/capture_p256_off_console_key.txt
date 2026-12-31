@@ -1,0 +1,7 @@
+CMR_DBG WITNESS enabled=off samples_valid=0 concrete=0 integer=0 rational=0 rejected_bad=0 rejected_partial=0 rejected_verify=0 rejected_semantic=0 candidates=40 pairs=160 refuted_pairs=0
+CMR_DBG QUOT_SUCCESS idx=12 atom=&(val sum_s19) candidate=&(val sum_s19) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=4.530
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=7.974 candidates=40 candidate_attempts=40 failed_obligations=52 failed_obligation_cpu_s=2.233 bound_reuse=0 bound_fail_reuse=0 success_index=12 success_candidate=&(val sum_s19) success_strategy=add success_branches=neg,pos
+CMR_DBG QUOT_SUMMARY close=EXACT_MULTIPLE_CLOSE elapsed_s=1.018 candidates=40 candidate_attempts=0 failed_obligations=0 failed_obligation_cpu_s=0.000 bound_reuse=0 bound_fail_reuse=0
+===RESIDUAL===
+===CLOSED===
+===END===

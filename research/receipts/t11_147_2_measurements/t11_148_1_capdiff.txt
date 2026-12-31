@@ -1,0 +1,11 @@
+--- tests/t11_148_1_ordering_selftest.sh	2026-12-31 03:56:37.118519350 +0000
++++ tests/t11_147_2_cap1_t11_148_1.sh	2026-12-31 06:52:02.373234619 +0000
+@@ -82,7 +82,7 @@
+ run_one() {
+   local label="$1"; shift
+   local out="$tmp/out_$label.txt"
+-  if ! tools/cap.sh --timeout 300 4G -- \
++  if ! tools/cap.sh --timeout 300 1G -- \
+       env LINE_EDITOR=env "$@" "$HOL/hol.sh" < "$tmp/selftest.ml" > "$out" 2>&1; then
+     echo "FAIL: t11_148_1_ordering_selftest ($label HOL Light exited non-zero)" >&2
+     tail -40 "$out" >&2

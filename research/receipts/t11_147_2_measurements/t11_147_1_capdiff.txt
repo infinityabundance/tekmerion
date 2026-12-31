@@ -1,0 +1,11 @@
+--- tests/t11_147_1_quotient_instrumentation_selftest.sh	2026-12-31 02:44:17.247259772 +0000
++++ tests/t11_147_2_cap1_t11_147_1.sh	2026-12-31 06:50:12.958269348 +0000
+@@ -99,7 +99,7 @@
+   cat tests/t11_147_1_quotient_instrumentation_selftest_driver.ml
+ } > "$tmp/selftest.ml"
+ 
+-if ! tools/cap.sh --timeout 300 4G -- \
++if ! tools/cap.sh --timeout 300 1G -- \
+     env TEKMERION_CMR_DEBUG=1 LINE_EDITOR=env "$HOL/hol.sh" < "$tmp/selftest.ml" > "$tmp/out.txt" 2>&1; then
+   echo "FAIL: t11_147_1_quotient_instrumentation_selftest (HOL Light exited non-zero)" >&2
+   tail -40 "$tmp/out.txt" >&2

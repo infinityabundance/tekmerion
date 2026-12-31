@@ -1,0 +1,4 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=10 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+OK: t11_147_2_witness_filtering_selftest (#   T11_147_2_WITNESS_OK checks=89 failures=0 #   source_checks=25 kernel_checks=64)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=277232 max_process_vmhwm_kb=247132 elapsed_s=131.066

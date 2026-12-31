@@ -1,0 +1,11 @@
+--- tests/bridge_cmul_quot_selftest.sh	2026-12-28 17:59:52.120236512 +0000
++++ tests/t11_147_2_cap1_bridge_cmul_quot.sh	2026-12-31 06:57:44.635472253 +0000
+@@ -83,7 +83,7 @@
+   cat tests/bridge_cmul_quot_selftest_driver.ml
+ } > "$tmp/selftest.ml"
+ 
+-if ! tools/cap.sh --timeout 300 2G -- \
++if ! tools/cap.sh --timeout 300 1G -- \
+     env LINE_EDITOR=env "$HOL/hol.sh" < "$tmp/selftest.ml" > "$tmp/out.txt" 2>&1; then
+   echo "FAIL: bridge_cmul_quot_selftest (HOL Light exited non-zero)" >&2
+   tail -40 "$tmp/out.txt" >&2

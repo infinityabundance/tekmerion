@@ -14,7 +14,7 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 ## T11.149 — Mentorship 2026-12-30
 
 - [ ] **T11.149.1 (P0) Typed elimination outcomes, cut reduction, countermodel reuse and controls.** Distinguish CertificateFound/RationalInfeasible/Inconclusive (never treat exhaustion/reconstruction mismatch as infeasibility); lift and independently validate dual countermodels through the equality basis so established rational infeasibility avoids the full rational solve; reduce original Chvatal-Gomory cuts through the basis with provenance `lambda_j=sum mu_i T_ij+sum gamma_k S_kj+nu T_nj`; preserve integer-cut semantics, exact replay, kernel authority and full fallback. Gate diagnostic-only computations; amortise reduced premise bundles (not only bases). Run 2x2 ordering x elimination controls and countermodel-on/off on ARM/x86 CMUL and P521 with debug-disabled consistent CPU+wall baselines, lossless structured query records and premise-relevance comparisons; seek x86 P521 admission; complete T11.147.2-.5/T11.148.2 (sampling/ARM TOMONT, progress retention, fixed-point exchange, assurance/292 census/clean suite), 14-target readiness/prereg/stop, retained Karatsuba/Lean/reflective research, literature/docs/push. *Acceptance:* impl/tests/measurements+controlled results+artifacts+refs+receipt.
-  *Progress:* typed outcomes/cut reduction/dual countermodels (selftest 79/0); x86 cmul_p521_alt official OK 51.096 s admitted -> 292/898, strict 259+33; refreeze `9878cee5`; receipt `t11_149_1_typed_outcomes_cut_reduction_countermodels.md`.
+  *Progress:* typed outcomes/cut reduction/countermodels 79/0; x86 cmul_p521_alt OK 51.096 s -> 292/898; refreeze `9878cee5`.
   > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
 
 ## T11.148 — Mentorship 2026-12-30
@@ -28,6 +28,7 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 Every ask in the two 2026-12-30 further mentorships (pinned `4109ede3`/`e79b2495`) is captured here; each closes only with a receipt and actual command output. Preserve the three admitted ARM CMUL results and the exact fourteen-target population; do not access protected targets.
 
 - [ ] **T11.147.2 (P0) Witness-directed proof search and shared deterministic semantic sampling.** Extend the existing forward-Montgomery sampler into a shared construction capability: resolve the precise `FWD_WC_SIM_ATOM` obstruction, mixed-width evaluation and `word_join` handling; generate deterministic boundary/structured/seeded inputs from actual specification premises; reconstruct products, carries, flags and word operations from decoded semantics; independently validate complete assignments against equations, bounds, guards and semantic relationships; distinguish concrete execution witnesses, integer-abstraction assignments and rational assignments. Filter quotient candidates per strategy envelope (`none`: 0<=r<p; `add`: -p<=r<p; `sub`: 0<=r<2p; `either`: -p<=r<2p), prioritise surviving candidate-strategy combinations, reuse identical certified bounds between strategies, honour current branch assumptions for endpoint conjectures, and preserve deterministic fallback (no sample substitutes for a checked theorem or skips a required proof branch). Connect sampling with exact countermodel extraction, conjecture refinement and DSFB. Run controlled experiments (baseline, sampling-only, countermodel-only, combined) on ARM P256/P384/P521, x86 CMUL controls including `p521_alt`, and ARM TOMONT P256, measuring valid/rejected samples, eliminated candidate-strategy pairs, avoided solver calls/pivots, validation overhead, closure and runtime. Seek sanctioned x86 P521 acceptance under the unchanged evaluator budget and complete ARM TOMONT without increasing the split limit. *Acceptance:* sound shared sampler + filtering implementation + tests + measured controlled experiments + admission/closure or exact blocker + receipt.
+  *Progress:* shared exact sampler/filtering 89/0; P256/P521 CLOSED; TOMONT 32 atoms, 0 samples; receipt `t11_147_2_shared_sampler_and_witness_filtering.md`.
   > Doctrine: objective=resource_efficient_reasoning; tbc_impact=unchanged
 - [ ] **T11.147.3 (P0) Dependency-driven bounded certified information exchange.** Extend `cmr_q_feedback_pass` into a dependency-driven bounded fixed-point computation across word-level equalities, exact integer relationships, interval bounds, modular congruences, conditional carry/borrow relationships and validated countermodels; activate applicable rules in other domains only when new facts arrive (including from quiet-pass reasoning, branch propagation and exact arithmetic); reuse existing product-lattice/semantic-lifting/certificate machinery; preserve branch-local conditions, theorem dependencies, deterministic limits and kernel validation; research/cite the reduced-product/iterated-reduction framework (Cousot–Cousot–Mauborgne). *Acceptance:* implementation + soundness tests + measured effect on actual constructions + receipt.
   > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
@@ -141,7 +142,6 @@ Every ask in the two 2026-12-30 mentorships (pinned `c31ebcd`/`3a847476`) is cap
 
 ## T11.118 — Provenance audit, self-containment, routing redo, snapshots and canonicalisation
 
-
 New asks from the latest review messages.  Priority: provenance/self-containment
 audit and the `tomont` routing redo first; then snapshots/canonicalisation,
 bound synthesis, production integration, and no new standalone prototypes
@@ -185,7 +185,6 @@ without production wiring.
 ---
 
 ## T11.120 — Review intake, 2026-12-19 (post-XCII.770/771/772 review asks)
-
 
 All 2026-12-19 review asks are captured, closed with evidence, pushed and mirrored; overlapping items cross-ref T11.119.
 
@@ -318,7 +317,6 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
 
 ## T11.121 — Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)
 
-
 Every requirement from the resource-corrected-continuation and memory-efficiency
 review messages is captured here. Original XCII.773 evidence/outcome is preserved;
 resource exhaustion is never treated as mathematical refutation.
@@ -379,7 +377,7 @@ resource exhaustion is never treated as mathematical refutation.
   reduction); require closing every variant within a preregistered resource
   budget, use the family to validate generic constructor fixes, then test
   untouched reserve ids `arm.bignum_tomont_p521` and `x86.bignum_tomont_p384`
-  with a preregistered memory budget. *Acceptance:* population/variants + 
+  with a preregistered memory budget. *Acceptance:* population/variants +
   measured scaling + generic fix validation + reserve prereg/result or exact
   blockers; pushed/mirrored.
 
@@ -408,11 +406,9 @@ resource exhaustion is never treated as mathematical refutation.
   restore/cold and HOL serialization blocker/result or exact blocker;
   pushed/mirrored.
 
-
 ---
 
 ## T11.122 — Work within the existing 125.45 GiB machine; memory efficiency as first-class (review intake 2026-12-19)
-
 
 External hardware provisioning is NOT a prerequisite. The existing 125.45 GiB
 machine is the engineering constraint; the 200 GiB ceiling is an unvalidated
@@ -470,7 +466,6 @@ verdict remains separate from optimising memory:
   *Acceptance:* OTS upgrade logs/status, fresh full test outputs; pushed/
   mirrored.
 
-
 - [ ] **T11.122.7 (P1) Provenance/third-headline follow-through.** Keep the
   third headline (**1/898** post-lock clean-provenance self-contained) separate
   and grow it via clean constructions; no change to the 279 historical / 246
@@ -481,7 +476,6 @@ verdict remains separate from optimising memory:
 
 ## T11.123 — Radical Mathematical Memory Efficiency Programme (review intake 2026-12-19)
 
-
 Stock HOL Light is a fact, not a preference: the official evaluator runs stock
 HOL Light, so kernel/HOL improvements are a separate track and never make an
 emitted benchmark answer cheaper under the official check. Stage 0 (find the
@@ -491,8 +485,6 @@ solution; 898/898 remains non-negotiable. Memory efficiency must reinforce
 snapshots, canonicalisation, generalisation, incremental exact computation,
 DSFB, dependency-directed invalidation, provenance, sealed knowledge and
 independent adjudication. Capture every requirement and execute sequentially:
-
-
 
 
 
@@ -533,7 +525,6 @@ independent adjudication. Capture every requirement and execute sequentially:
   census validation or exact blocker; pushed/mirrored.
   **Partial (XCII.778):** replaced giant `INT_ARITH_TAC` with bounded linear-combination certificate + guard (limit 8) in `tools/bridge_fwd_mont.ml`; selftest + 7 tests pass; `tomont_p384` no longer OOMs (570,793,984 B cgroup peak; witness 454,541,312 B). Remaining: `FWD_REAL: cannot force residual quotient atoms`, other `bridge.ml` `INT_ARITH_TAC` sites, refreeze/re-emit/census.
 
-
 - [ ] **T11.123.11 (P0) Pebbling-optimal proof scheduling (frontier).** Treat the
   proof as a graph of theorem dependencies and compute the evaluation order
   minimising peak live theorems (register allocation applied to proof state /
@@ -565,7 +556,6 @@ independent adjudication. Capture every requirement and execute sequentially:
   proof-consultation exposure. *Acceptance:* preregistered resource comparison
   protocol + measured numbers or exact blocker; pushed/mirrored.
 
-
 - [ ] **T11.123.16 (P0) Targets, constructor bounds and permanent acceptance
   gates.** Keep the 2×/5×/10×/25×/50×/100× peak-memory ladder anchored to
   completed runs (private witness baseline ~0.39 GB, then each fixed target's
@@ -583,11 +573,9 @@ independent adjudication. Capture every requirement and execute sequentially:
   add regression gates preventing eliminated inefficiencies from returning.
   *Acceptance:* bound declarations/census gates/tests/report; pushed/mirrored.
 
-
 ---
 
 ## T11.124 — Close the forward-Montgomery gap and make bounded certificates universal (review intake 2026-12-19)
-
 
 Stage 0 found one named cause (failed `INT_ARITH_TAC` probe over 46 assumptions)
 and T11.123.9 reduced the development `tomont_p384` peak from 24.70 GB to
@@ -599,7 +587,6 @@ row with a kernel-checked verdict; (2) find the 20 GiB reference holder;
 (3) apply guard/certificate path to every bridge route; (4) re-emit the full
 census with peak memory per row through the strict gate. Capture every
 requirement:
-
 
 - [ ] **T11.124.4 (P0) Filter relevant assumptions and decide outside the
   kernel.** For every bridge goal, select only hypotheses sharing variables
@@ -622,7 +609,6 @@ requirement:
   refusal classes/tests, equivalence/census validation plan or exact blocker;
   pushed/mirrored.
 
-
 - [ ] **T11.124.7 (P0) Re-emit and re-check the full census with peak memory
   per row through the strict self-containment gate.** After generic fixes,
   re-freeze/re-emit/re-check census rows, record per-row peak memory and
@@ -631,7 +617,6 @@ requirement:
   byte-identical; do not rewrite frozen sealed evidence; document digest/
   answer changes only. *Acceptance:* full census re-emission/validation report
   or exact authorized blocker; pushed/mirrored.
-
 
 - [ ] **T11.124.9 (P0) Streaming and liveness-aware certificate replay; integrate
   certificates with architectural multipliers.** Replay certificates with
@@ -659,7 +644,6 @@ requirement:
   self-contained rows and fail closed on instrumentation mismatch. *Acceptance:*
   gates/tool/report/tests; pushed/mirrored.
 
-
 - [ ] **T11.124.13 (P1) Integrate all multipliers and prioritise production
   memory reductions.** Integrate snapshots, certified canonicalisation,
   generalisation, hash-consing, liveness analysis, incremental computation,
@@ -679,7 +663,6 @@ requirement:
 
 ## T11.125 — Certified quotient calculus, shared certificate IR and TODO architecture (review intake 2026-12-19)
 
-
 Bounded certificate execution is now the main direction: establish mathematical
 primitives once, instantiate them across arithmetic families, and give
 snapshots/canonicalisation/generalisation/DSFB/memory-aware execution a common
@@ -688,7 +671,6 @@ substantive milestone must be a completed authoritative proof with a fraction
 of the previous memory and evidence that the improvement transfers.
 
 *Progress (`t11_125_quotient_calculus_and_certificate_ir.md`):* native modules/CLIs/schema/tests for `.1` quotient calculus, `.2` telescope reuse 2..9, `.3` certificate IR/DAG, `.5` bounded replay (HOL checker open); concrete/symbolic only, no verdict path. Blockers: `.4` T11.135.1 WIP/no verdict; `.6` production integration. Boxes open.
-
 
 - [ ] **T11.125.5 (P0) Compact certificate DAG, streaming replay and reflective
   checking.** Measure compact certificate structural sharing; replay streaming
@@ -825,14 +807,12 @@ and proving capabilities are discovered rather than human-supplied.
   Progress: `checker_refinement.rs` + schemas + 4 tests; 29 obligations (4 accept validated, 25 reject refused), serialization 11/11; no TCB expansion. Blocker: formal Lean/HOL proof open (`verification/tnps/README.md` G2/G3). Box open.
   *Review blocker (2026-12-23; audit `t11_125_127_128_completion_audit.md`):* exact blocker: no mechanised Lean/HOL refinement proof connecting Rust `Certificate::parse` + `native::check` to the Lean model (`verification/tnps/README.md` G2/G3 open); executable obligation matrix only. Box open.
 
-
 ## T11.131 — Rust port of all Python tooling (review intake 2026-12-20)
 
 The user directive is explicit: Python was prototyping only and everything in
 Python must be ported to Rust. No new Python is permitted; T11.130 must be
 implemented in Rust. Port in dependency order, preserve behaviour/exit codes/
 schemas, add Rust tests, and remove Python only after its callers are ported.
-
 
 ## T11.132 — Rust consolidation acceptance, frozen Python oracles and CLI maturity (review intake 2026-12-21)
 
@@ -841,14 +821,12 @@ behavioural parity, keep assurance-boundary reference oracles, establish
 Python-independent gates, benchmark the consolidated system, then direct the
 resulting leverage to formal soundness closure and 898/898 coverage.
 
-
 ## T11.134 — Execution reuse safety, flight-recorder hardening and branch-53 first use (review intake 2026-12-21)
 
 Review finding: reusing a verdict decides the verdict without running the old
 kernel, and Kanon disallows a cache that decides a verdict. No new command
 surface expansion; these are P0/P1 acceptance checks against existing
 implementation first.
-
 
 
 - [~] **T11.134.14 (P0) Run the tomont_p384 branch-53 experiment with the
@@ -861,7 +839,6 @@ implementation first.
   timeout 59 entries; `dev_real_p384` checked.
 
 ## T11.130 — CLI observability follow-ups (2026-12-20)
-
 
 ---
 
@@ -888,7 +865,6 @@ implementation first.
   removal, offset rewrite, rem/quo columns, dumps (`checks=343 failures=0`);
   dev_real checked; dev tomont refusal; mod-p closure wired.
 
-
 - [ ] **T11.135.4 (P1) Branch-tree execution model for ETA.** Feed the estimator the outer branch count, branching rate per split and binary atoms remaining per branch; calibrate on actual/interrupted runs; keep cold-start honest. *Acceptance:* estimator/schema/tests/receipt; pushed/mirrored.
 
 - [ ] **T11.135.5 (P1) Widen preemption differential tests; honest cross-platform claims.** Run controlled/pure paths over committed, malformed and red-team certificates; cancel at every checkpoint (never accepted/refused); audit the 41 Unix-only files, guard fallbacks, correct wording. *Acceptance:* tests/audit/receipt; pushed/mirrored.
@@ -898,10 +874,6 @@ implementation first.
 ## T11.139 — Owner decision 2026-12-25 (mulx/adcx/adox, AMONTSQR binding, withdrawn prereg, Python prevention)
 
 Owner 2026-12-25: withdraw earlier prereg unspent; leave `x86.bignum_tomont_p384_alt` held-out. Preserve 279-row gate and proof-access; Python refused by committed PATH shim. Later owner directive conditionally authorised ONE sealed attempt under superseding prereg `42a436f2`, freeze `4d3458d8`, closure `ff05e56c`; executed as T11.139.40 (CheckedVerdict `hyp=0 frees=0 mask=[1,2,3]`, receipt `t11_139_final_spend.md`).
-
-
-
-
 
 
 

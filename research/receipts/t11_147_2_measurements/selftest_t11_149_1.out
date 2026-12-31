@@ -1,0 +1,11 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=10 requested_cap_kb=1048576 required_available_kb=3145728 safety_factor=3 verdict=allow override=0
+#                                                                         T11_149_1_CASE name=skip_redundant_full outcome=failure lp_on=1 lp_off=1 rat_inf=1 full_skipped=1 fallback=1 cm_checked=1 cm_valid=1 cm_invalid=0
+#                                                                                               T11_149_1_CASE name=cuts_reduced outcome=success lp_on=2 lp_off=2 cut_reduced=1 cut_fallback=0 rat_inf=1 full_skipped=1 cm_checked=1 cm_valid=1 cm_invalid=0
+#                                                   T11_149_1_CASE name=dependent_eq outcome=success lp=1 rank_sum=2 dependent_sum=1
+#                                         T11_149_1_CASE name=inconsistent_eq outcome=success lp=1 inconsistent=1 fallback=1
+T11_149_1_MEASURE name=gated_diag diag_off=0 diag_on=2 fillin_off=0 fillin_on=1 maxchars_off=0 maxchars_on=1 ok_on=1
+#                                                                                                           T11_149_1_MEASURE name=prem_cache reps=24 attempts=24 ok=24 prem_hits=23 prem_misses=1 basis_cache_hits=23 lp_calls=24
+#                                                                   T11_149_1_CASE name=inconclusive outcome=failure msg_budget=1 elim_inconclusive=1 full_skipped=0 restored=success
+OK: t11_149_1_typed_outcomes_cut_reduction_selftest (#   T11_149_1_TYPED_OK checks=79 failures=0 #   source_checks=12 kernel_checks=67)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=249508 max_process_vmhwm_kb=224976 elapsed_s=63.769

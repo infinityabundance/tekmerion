@@ -1,0 +1,6 @@
+CMR_DBG WITNESS enabled=off samples_valid=0 concrete=0 integer=0 rational=0 rejected_bad=0 rejected_partial=0 rejected_verify=0 rejected_semantic=0 candidates=47 pairs=188 refuted_pairs=0
+CMR_DBG QUOT_SUCCESS idx=18 atom=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=6.102
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=16.827 candidates=47 candidate_attempts=47 failed_obligations=65 failed_obligation_cpu_s=6.759 bound_reuse=0 bound_fail_reuse=2 success_index=18 success_candidate=&(val (word_subword (word_join sum_s38 sum_s36) (9,64))) success_strategy=add success_branches=neg,pos
+===RESIDUAL===
+===CLOSED===
+===END===

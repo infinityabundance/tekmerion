@@ -2175,6 +2175,1009 @@ let cmr_prove_imps label ths goal =
 
 (* END CMR_CERT_STANDALONE *)
 (* BEGIN CMR_QUOT_STANDALONE *)
+(* BEGIN WS_SAMPLER_STANDALONE *)
+(* Shared deterministic validated semantic sampler (T11.147.2).
+
+   This block is copied verbatim into both tools/bridge_fwd_mont.ml and
+   tools/bridge_cmul.ml because the emitter inlines each bridge file
+   independently; there is no runtime #use.  It depends only on HOL Light
+   term/Num primitives and the word library constants.  No task id, modulus
+   literal, register name or atom identifier appears here.
+
+   Capabilities:
+   - exact arbitrary-precision word/num evaluation (mixed widths, word_join,
+     masks, shifts, subwords, products and carry/flag comparisons);
+   - deterministic boundary/structured/seeded free-value generation;
+   - a bounded propagation solver over linear rows, bounds and decoded
+     semantic rules (word definitions and nonlinear product rules);
+   - exact validation and explicit classification of complete assignments as
+     concrete machine-execution witnesses, integer-abstraction assignments or
+     rational-abstraction assignments;
+   - bounded refresh of validated samples for witness-directed scheduling.
+   A sample is never a theorem and never replaces a proof obligation. *)
+
+let ws_zero = Num.num_of_int 0;;
+let ws_eval_fail = ref "";;
+let ws_one = Num.num_of_int 1;;
+let ws_two = Num.num_of_int 2;;
+let ws_pow2 k = Num.power_num ws_two (Num.num_of_int k);;
+let ws_is_word_type ty =
+  match ty with Tyapp("word",[_]) -> true | _ -> false;;
+let ws_word_width ty =
+  match ty with
+  | Tyapp("word",[n]) -> Num.int_of_num (dest_finty n)
+  | _ -> failwith "WS_NOT_WORD";;
+let ws_word_bits t = ws_word_width (type_of t);;
+let ws_mod_nonneg v m =
+  let r = Num.mod_num v m in
+  if Num.lt_num r ws_zero then Num.add_num r m else r;;
+let ws_norm_bits bits v =
+  let w = ws_pow2 bits in ws_mod_nonneg v w;;
+let ws_word_mask bits = Num.sub_num (ws_pow2 bits) ws_one;;
+
+let ws_val_const bits =
+  let tyv = List.hd (tyvars (get_const_type "val")) in
+  mk_const("val",[mk_finty (Num.num_of_int bits), tyv]);;
+let ws_val_term_of_word w =
+  mk_comb(ws_val_const (ws_word_bits w), w);;
+let ws_mk_val_atom w =
+  mk_comb(`int_of_num:num->int`, ws_val_term_of_word w);;
+let ws_mk_bitval_atom b =
+  mk_comb(`int_of_num:num->int`, mk_comb(`bitval:bool->num`, b));;
+let ws_dest_val_word_atom t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("val",_), w)) -> Some w
+  | _ -> None;;
+let ws_dest_bitval_atom t =
+  match t with
+  | Comb(Const("int_of_num",_), Comb(Const("bitval",_), b)) -> Some b
+  | _ -> None;;
+
+let ws_word_head_op w =
+  match w with
+  | Comb(Const("word",_),_) -> true
+  | Comb(Const(nm,_),_) when nm = "word_neg" || nm = "word_not" -> true
+  | Comb(Comb(Const(nm,_),_),_) ->
+      List.mem nm
+        ["word_and"; "word_or"; "word_xor"; "word_add"; "word_sub";
+         "word_mul"; "word_shl"; "word_ushr"; "word_subword"; "word_join"]
+  | _ -> false;;
+let ws_is_word_leaf w = not (ws_word_head_op w);;
+
+(* Exact arbitrary-precision bitwise operations via 30-bit limbs. *)
+let ws_limb_bits = 30;;
+let ws_limb_base = Num.num_of_int (1 lsl ws_limb_bits);;
+let ws_limbs_of_num n =
+  if Num.lt_num n ws_zero then failwith "WS_NEG_LIMB";
+  let rec go acc x fuel =
+    if Num.eq_num x ws_zero then List.rev acc
+    else if fuel <= 0 then failwith "WS_LIMB_FUEL"
+    else begin
+      let q = Num.quo_num x ws_limb_base in
+      let r = Num.sub_num x (Num.mult_num q ws_limb_base) in
+      go (Num.int_of_num r :: acc) q (fuel - 1)
+    end in
+  go [] n 4096;;
+let ws_num_of_limbs_msb limbs =
+  List.fold_left (fun acc w ->
+      Num.add_num (Num.mult_num acc ws_limb_base) (Num.num_of_int w))
+    ws_zero limbs;;
+let ws_bitwise op a b =
+  let la = ws_limbs_of_num a and lb = ws_limbs_of_num b in
+  let rec go acc xs ys =
+    match xs, ys with
+    | [], [] -> List.rev acc
+    | _ ->
+        let (x, xs') = match xs with x::r -> (x,r) | [] -> (0,[]) in
+        let (y, ys') = match ys with y::r -> (y,r) | [] -> (0,[]) in
+        let z = match op with
+          | "and" -> x land y | "or" -> x lor y | "xor" -> x lxor y
+          | _ -> failwith "WS_BITWISE" in
+        go (z :: acc) xs' ys' in
+  ws_num_of_limbs_msb (go [] la lb);;
+
+let rec ws_int_const_opt t =
+  match t with
+  | Comb(Const("int_of_num",_), n) when is_numeral n -> Some(dest_numeral n)
+  | Comb(Const("int_neg",_), u) ->
+      (match ws_int_const_opt u with Some k -> Some(Num.minus_num k) | None -> None)
+  | Comb(Const("--",_), u) ->
+      (match ws_int_const_opt u with Some k -> Some(Num.minus_num k) | None -> None)
+  | _ -> None;;
+
+(* Mutual exact evaluator over terms.  `lookup` returns the value of a
+   leaf word (keyed by word term or &(val w) atom), a leaf bitval atom or an
+   opaque integer/num atom. *)
+let ws_eval_env lookup =
+  let rec eval_word w =
+    let bits = ws_word_bits w in
+    if bits <= 0 then failwith "WS_WIDTH";
+    let norm v = ws_norm_bits bits v in
+    let leaf () =
+      match lookup w with
+      | Some v -> v
+      | None ->
+          (match lookup (ws_mk_val_atom w) with
+           | Some v -> v
+           | None -> failwith "WS_ATOM") in
+    match w with
+    | Comb(Const("word",_), Comb(Const("bitval",_), b)) ->
+        (match lookup (ws_mk_bitval_atom b) with
+         | Some v -> if Num.eq_num v ws_zero then ws_zero else ws_one
+         | None -> norm (if eval_bool b then ws_one else ws_zero))
+    | Comb(Const("word",_), n) -> norm (eval_num n)
+    | Comb(Const("word_neg",_), x) -> norm (Num.minus_num (eval_word x))
+    | Comb(Const("word_not",_), x) ->
+        norm (Num.sub_num (ws_word_mask bits) (eval_word x))
+    | Comb(Comb(Const("word_and",_),a),b) ->
+        norm (ws_bitwise "and" (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_or",_),a),b) ->
+        norm (ws_bitwise "or" (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_xor",_),a),b) ->
+        norm (ws_bitwise "xor" (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_add",_),a),b) ->
+        norm (Num.add_num (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_sub",_),a),b) ->
+        norm (Num.sub_num (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_mul",_),a),b) ->
+        norm (Num.mult_num (eval_word a) (eval_word b))
+    | Comb(Comb(Const("word_shl",_),x),k) ->
+        let kk = Num.int_of_num (dest_numeral k) in
+        let v = eval_word x in
+        if kk <= 0 then norm v
+        else if kk >= bits then ws_zero
+        else norm (Num.mult_num v (ws_pow2 kk))
+    | Comb(Comb(Const("word_ushr",_),x),k) ->
+        let kk = Num.int_of_num (dest_numeral k) in
+        let v = eval_word x in
+        if kk <= 0 then norm v
+        else if kk >= bits then ws_zero
+        else norm (Num.quo_num v (ws_pow2 kk))
+    | Comb(Comb(Const("word_subword",_),x),p) ->
+        let (pt,lt) = dest_pair p in
+        let pos = Num.int_of_num (dest_numeral pt)
+        and len = Num.int_of_num (dest_numeral lt) in
+        let v = eval_word x in
+        if len <= 0 || pos < 0 then ws_zero
+        else begin
+          let q = Num.quo_num v (ws_pow2 pos) in
+          norm (Num.mod_num q (ws_pow2 len))
+        end
+    | Comb(Comb(Const("word_join",_),h),l) ->
+        let bl = ws_word_bits l in
+        let vh = eval_word h and vl = eval_word l in
+        norm (Num.add_num (Num.mult_num (ws_pow2 bl) vh) vl)
+    | _ -> norm (leaf ())
+  and eval_num n =
+    match n with
+    | Comb(Const("val",_), w) ->
+        (match lookup (ws_mk_val_atom w) with
+         | Some v -> v
+         | None -> eval_word w)
+    | Comb(Const("bitval",_), p) ->
+        (match lookup (ws_mk_bitval_atom p) with
+         | Some v -> v
+         | None -> if eval_bool p then ws_one else ws_zero)
+    | _ when is_numeral n -> dest_numeral n
+    | _ ->
+        (match lookup n with
+         | Some v -> v
+         | None ->
+             (match n with
+              | Comb(Comb(Const(nm,_),a),b) when type_of a = `:num` ->
+                  let va = eval_num a and vb = eval_num b in
+                  (match nm with
+                   | "+" -> Num.add_num va vb
+                   | "*" -> Num.mult_num va vb
+                   | "-" -> Num.sub_num va vb
+                   | "DIV" -> Num.quo_num va vb
+                   | "MOD" -> ws_mod_nonneg va vb
+                   | "EXP" -> Num.power_num va vb
+                   | _ -> failwith "WS_NUM_OP")
+              | _ -> failwith "WS_NUM_ATOM"))
+  and eval_int i =
+    match i with
+    | Comb(Const("int_of_num",_), n) -> eval_num n
+    | _ ->
+        (match lookup i with
+         | Some v -> v
+         | None ->
+             (match i with
+              | Comb(Const("int_neg",_), a) -> Num.minus_num (eval_int a)
+              | Comb(Const("--",_), a) -> Num.minus_num (eval_int a)
+              | Comb(Comb(Const(nm,_),a),b) when type_of a = `:int` ->
+                  let va = eval_int a and vb = eval_int b in
+                  (match nm with
+                   | "int_add" | "+" -> Num.add_num va vb
+                   | "int_mul" | "*" -> Num.mult_num va vb
+                   | "int_sub" | "-" -> Num.sub_num va vb
+                   | _ -> failwith "WS_INT_OP")
+              | _ -> failwith "WS_INT_ATOM"))
+  and eval_bool p =
+    match p with
+    | Comb(Const("T",_), _) -> true
+    | Comb(Const("F",_), _) -> false
+    | Comb(Const("~",_), q) -> not (eval_bool q)
+    | Comb(Const("not",_), q) -> not (eval_bool q)
+    | Comb(Comb(Const("/\\",_),a),b) -> eval_bool a && eval_bool b
+    | Comb(Comb(Const("\\/",_),a),b) -> eval_bool a || eval_bool b
+    | Comb(Comb(Const("==>",_),a),b) -> (not (eval_bool a)) || eval_bool b
+    | Comb(Comb(Const("<=>",_),a),b) -> eval_bool a = eval_bool b
+    | Comb(Comb(Const("=",_),a),b) ->
+        let ty = type_of a in
+        if ty = `:bool` then eval_bool a = eval_bool b
+        else if ws_is_word_type ty then Num.eq_num (eval_word a) (eval_word b)
+        else if ty = `:num` then Num.eq_num (eval_num a) (eval_num b)
+        else if ty = `:int` then Num.eq_num (eval_int a) (eval_int b)
+        else failwith "WS_EQ_TYPE"
+    | Comb(Comb(Const(nm,_),a),b) when
+        (nm = "<=" || nm = "<" || nm = "int_le" || nm = "int_lt") &&
+        (try type_of a = `:num` || type_of a = `:int` with _ -> false) ->
+        let va = if type_of a = `:num` then eval_num a else eval_int a
+        and vb = if type_of b = `:num` then eval_num b else eval_int b in
+        (match nm with
+         | "<=" | "int_le" -> Num.le_num va vb
+         | "<" | "int_lt" -> Num.lt_num va vb
+         | _ -> failwith "WS_BOOL_OP")
+    | _ -> failwith "WS_BOOL"
+  in
+  (eval_word, eval_num, eval_int, eval_bool);;
+
+let ws_eval_num_lookup lookup t =
+  let (_,en,_,_) = ws_eval_env lookup in
+  try Some (en t) with Failure _ -> None;;
+let ws_eval_bool_lookup lookup t =
+  let (_,_,_,eb) = ws_eval_env lookup in
+  try Some (eb t) with Failure s -> (ws_eval_fail := s; None);;
+let ws_eval_word_lookup lookup w =
+  let (ew,_,_,_) = ws_eval_env lookup in
+  try Some (ew w) with Failure _ -> None;;
+
+let ws_make_term_index terms =
+  let tbl = Hashtbl.create (max 16 (Array.length terms * 2)) in
+  Array.iteri (fun i t ->
+      let h = Hashtbl.hash_param 8 64 t in
+      let prev = try Hashtbl.find tbl h with Not_found -> [] in
+      Hashtbl.replace tbl h ((t,i) :: prev)) terms;
+  fun t ->
+    let h = Hashtbl.hash_param 8 64 t in
+    let bucket = try Hashtbl.find tbl h with Not_found -> [] in
+    let rec go = function
+      | [] -> None
+      | (u,i) :: rest -> if aconv u t then Some i else go rest in
+    match go bucket with
+    | Some _ as r -> r
+    | None ->
+        let rec linear i =
+          if i >= Array.length terms then None
+          else if aconv terms.(i) t then Some i
+          else linear (i + 1) in
+        linear 0;;
+
+let ws_lookup_with_index atoms vals find t =
+  match find t with
+  | Some i -> vals.(i)
+  | None ->
+      let attempt a = match find a with Some i -> vals.(i) | None -> None in
+      let ty = try type_of t with _ -> `:bool` in
+      if ty = `:bool` then attempt (ws_mk_bitval_atom t)
+      else if ws_is_word_type ty then attempt (ws_mk_val_atom t)
+      else if ty = `:num` then attempt (mk_comb(`int_of_num:num->int`, t))
+      else None;;
+
+let ws_eval_lf_lookup lookup (xs,c) =
+  List.fold_left (fun acc (a,k) ->
+      match lookup a with
+      | Some v -> Num.add_num acc (Num.mult_num k v)
+      | None -> raise (Failure "WS_LF_LOOKUP")) c xs;;
+
+let ws_envelope_violated lookup form lo hi =
+  try
+    let r = ws_eval_lf_lookup lookup form in
+    not (Num.le_num lo r && Num.lt_num r hi)
+  with Failure _ -> false;;
+
+let ws_universe_frees atoms =
+  Array.fold_left (fun acc a ->
+      List.fold_left (fun acc v ->
+          if List.exists (fun u -> aconv u v) acc then acc else v :: acc)
+        acc (frees a)) [] atoms;;
+let ws_term_relevant universe_frees t =
+  let fs = frees t in
+  fs = [] ||
+  List.exists (fun v -> List.exists (fun u -> aconv u v) universe_frees) fs;;
+
+(* Deterministic free value generation: boundary, structured carry and
+   seeded Random.State values. *)
+let ws_rand_num st bits =
+  let chunk_bits = 30 in
+  let base = Num.num_of_int (1 lsl chunk_bits) in
+  let rec go acc need =
+    if need <= 0 then acc
+    else begin
+      let raw = Random.State.bits st land 0x3fffffff in
+      let acc' = Num.add_num (Num.mult_num acc base)
+          (Num.num_of_int raw) in
+      go acc' (need - chunk_bits)
+    end in
+  ws_norm_bits bits (go ws_zero bits);;
+
+let ws_gen_word_value ~seed ~j ~bits ~st =
+  let maxv = ws_word_mask bits in
+  let norm v = ws_norm_bits bits v in
+  match seed with
+  | 0 -> ws_zero
+  | 1 -> norm ws_one
+  | 2 -> maxv
+  | 3 -> norm (Num.num_of_int (j + 1))
+  | 4 -> norm (Num.sub_num maxv (Num.num_of_int (j + 1)))
+  | 5 -> if j mod 2 = 0 then ws_zero else maxv
+  | 6 -> norm (Num.num_of_int ((j * 3 + 1) mod 17))
+  | 7 -> norm (Num.num_of_int ((seed * 5 + j * 7 + 3) mod 29))
+  | 8 -> norm (Num.mult_num (Num.num_of_int (j + 2))
+                   (ws_pow2 (bits / 2)))
+  | 9 -> norm (Num.sub_num (ws_pow2 bits) (ws_pow2 (bits / 2)))
+  | _ -> ws_rand_num st bits;;
+
+let ws_gen_bit_value ~seed ~j ~st =
+  match seed with
+  | 0 -> ws_zero
+  | 1 -> ws_one
+  | 2 -> if j mod 2 = 0 then ws_zero else ws_one
+  | 3 -> if (j + 1) mod 2 = 0 then ws_zero else ws_one
+  | _ -> if (Random.State.bits st land 1) = 0 then ws_zero else ws_one;;
+
+let ws_class_concrete = 0;;
+let ws_class_integer = 1;;
+let ws_class_rational = 2;;
+let ws_free_kind_word bits = (0, bits);;
+let ws_free_kind_bit = (1, 1);;
+let ws_free_kind_int = (2, 0);;
+let ws_attempt_bad = 0;;
+let ws_attempt_partial = 1;;
+let ws_attempt_verify = 2;;
+let ws_attempt_valid = 3;;
+(* Results and batches are plain tuples so the inlined bridge source has no
+   top-level type declaration (the emitter wraps it in a let-expression). *)
+let ws_result_class r = let (c,_,_) = r in c;;
+let ws_result_atoms r = let (_,a,_) = r in a;;
+let ws_result_vals r = let (_,_,v) = r in v;;
+let ws_batch_valid b = let (x,_,_,_,_,_,_,_,_,_) = b in x;;
+let ws_batch_concrete b = let (_,x,_,_,_,_,_,_,_,_) = b in x;;
+let ws_batch_integer b = let (_,_,x,_,_,_,_,_,_,_) = b in x;;
+let ws_batch_rational b = let (_,_,_,x,_,_,_,_,_,_) = b in x;;
+let ws_batch_rejected_bad b = let (_,_,_,_,x,_,_,_,_,_) = b in x;;
+let ws_batch_rejected_partial b = let (_,_,_,_,_,x,_,_,_,_) = b in x;;
+let ws_batch_rejected_verify b = let (_,_,_,_,_,_,x,_,_,_) = b in x;;
+let ws_batch_rejected_semantic b = let (_,_,_,_,_,_,_,x,_,_) = b in x;;
+let ws_batch_calls b = let (_,_,_,_,_,_,_,_,x,_) = b in x;;
+let ws_batch_attempts b = let (_,_,_,_,_,_,_,_,_,x) = b in x;;
+let ws_empty_batch = ([], 0, 0, 0, 0, 0, 0, 0, 0, 0);;
+let ws_rref_reason = ref "";;
+let ws_fail_info = ref "";;
+let ws_short_term t =
+  let s = string_of_term t in
+  if String.length s <= 140 then s else String.sub s 0 140 ^ "...";;
+
+let ws_exact_div num k =
+  if Num.eq_num k ws_zero then None else
+  let q = Num.div_num num k in
+  if Num.is_integer_num q then Some q else None;;
+
+let ws_parse_product_rule atoms find_idx t =
+  let val_atom_idx tm =
+    match ws_dest_val_word_atom tm with
+    | Some _ -> find_idx tm
+    | None -> None in
+  let parse_prod tm =
+    match tm with
+    | Comb(Comb(Const("int_mul",_),a),b) ->
+        (match val_atom_idx a, val_atom_idx b with
+         | Some ia, Some ib -> Some(ia,ib)
+         | _ -> None)
+    | _ -> None in
+  let parse_scaled tm =
+    match tm with
+    | Comb(Comb(Const("int_add",_), a), b) ->
+        let run_side s other =
+          match s with
+          | Comb(Comb(Const("int_mul",_),c),h) ->
+              (match ws_int_const_opt c, val_atom_idx h, val_atom_idx other with
+               | Some k, Some ih, Some il when Num.gt_num k ws_zero ->
+                   Some(k, ih, il)
+               | _ -> None)
+          | _ -> None in
+        (match run_side a b with
+         | Some _ as r -> r
+         | None -> run_side b a)
+    | _ -> None in
+  let parse_eq t =
+    if not (is_eq t) || type_of (lhand t) <> `:int` then None else
+    let (l,r) = dest_eq t in
+    let orient l r =
+      match parse_scaled l, parse_prod r with
+      | Some(k,ih,il), Some(iu,iv) -> Some(k,ih,il,iu,iv)
+      | _ -> None in
+    match orient l r with
+    | Some _ as x -> x
+    | None -> orient r l in
+  parse_eq t;;
+
+let ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational =
+  let (ktag, kbits) = kind in
+  let raw =
+    match ktag with
+    | 0 ->
+        (* small structured value (bounded search, not full-width random) so
+           exact RREF completions stay integral and inside table bounds *more* *)
+        let pats = [0; 1; 2; 3; 5; 7; 11; 13] in
+        let v = List.nth pats ((seed + 3 * j) mod List.length pats) in
+        ws_norm_bits kbits (Num.num_of_int v)
+    | 1 -> if ((seed + j) mod 2) = 0 then ws_zero else ws_one
+    | _ ->
+        let s = seed + j in
+        (match lo, hi with
+         | Some l, Some h when Num.eq_num l h -> l
+         | _ -> Num.num_of_int (s mod 17)) in
+  let within v =
+    (match lo with Some l -> Num.le_num l v | None -> true) &&
+    (match hi with Some h -> Num.le_num v h | None -> true) in
+  let clamp v =
+    let v = match lo with Some l when Num.lt_num v l -> l | _ -> v in
+    let v = match hi with Some h when Num.gt_num v h -> h | _ -> v in v in
+  let base = if within raw then raw else clamp raw in
+  if rational && seed mod 2 = 1 then begin
+    let half = Num.div_num ws_one (Num.num_of_int 2) in
+    let c1 = Num.add_num base half in
+    if within c1 then c1
+    else begin
+      let c2 = Num.sub_num base half in
+      if within c2 then c2 else base
+    end
+  end else base;;
+
+let ws_rref_complete atoms row_contrib eff_bounds vals ~rational ~seed =
+  let natoms = Array.length atoms in
+  let us = ref [] in
+  for i = natoms - 1 downto 0 do
+    if vals.(i) = None then us := i :: !us done;
+  let us = !us in
+  let m = List.length us in
+  if m = 0 then (ws_rref_reason := "complete"; Some vals) else begin
+    let us_arr = Array.of_list us in
+    let mpos = Array.make natoms (-1) in
+    Array.iteri (fun k i -> mpos.(i) <- k) us_arr;
+    let eqs = ref [] and inconsistent = ref false in
+    Array.iter (fun (c0, terms) ->
+        let coeffs = Array.make (m + 1) ws_zero in
+        let known = ref c0 in
+        List.iter (fun (i,k) ->
+            match vals.(i) with
+            | Some v -> known := Num.add_num !known (Num.mult_num k v)
+            | None ->
+                let p = mpos.(i) in
+                if p >= 0 then coeffs.(p) <- Num.add_num coeffs.(p) k
+                else inconsistent := true) terms;
+        coeffs.(m) <- Num.minus_num !known;
+        let any = ref false in
+        for j = 0 to m - 1 do
+          if not (Num.eq_num coeffs.(j) ws_zero) then any := true done;
+        if !any then eqs := coeffs :: !eqs
+        else if not (Num.eq_num coeffs.(m) ws_zero) then
+          inconsistent := true) row_contrib;
+    if !inconsistent then (ws_rref_reason := "inconsistent"; None) else begin
+      let mat = Array.of_list (List.rev !eqs) in
+      let nr = Array.length mat in
+      let pivots = ref [] and prow = ref 0 in
+      for col = 0 to m - 1 do
+        if !prow < nr then begin
+          let found = ref (-1) in
+          for r = !prow to nr - 1 do
+            if !found < 0 && not (Num.eq_num mat.(r).(col) ws_zero) then
+              found := r
+          done;
+          if !found >= 0 then begin
+            let r = !found in
+            if r <> !prow then begin
+              let tmp = mat.(!prow) in
+              mat.(!prow) <- mat.(r); mat.(r) <- tmp
+            end;
+            let pv = mat.(!prow).(col) in
+            let inv = Num.div_num ws_one pv in
+            for j = 0 to m do
+              mat.(!prow).(j) <- Num.mult_num mat.(!prow).(j) inv done;
+            for r2 = 0 to nr - 1 do
+              if r2 <> !prow && not (Num.eq_num mat.(r2).(col) ws_zero) then begin
+                let f = mat.(r2).(col) in
+                for j = 0 to m do
+                  mat.(r2).(j) <-
+                    Num.sub_num mat.(r2).(j)
+                      (Num.mult_num f mat.(!prow).(j))
+                done
+              end
+            done;
+            pivots := (col, !prow) :: !pivots;
+            incr prow
+          end
+        end
+      done;
+      let bad = ref false in
+      for r = 0 to nr - 1 do
+        let allz = ref true in
+        for j = 0 to m - 1 do
+          if not (Num.eq_num mat.(r).(j) ws_zero) then allz := false done;
+        if !allz && not (Num.eq_num mat.(r).(m) ws_zero) then bad := true
+      done;
+      if !bad then (ws_rref_reason := "rowbad"; None) else begin
+        let vals' = Array.copy vals in
+        let piv = Array.make m false in
+        List.iter (fun (c,_) -> piv.(c) <- true) !pivots;
+        let st = Random.State.make [| 7919 + seed |] in
+        for j = 0 to m - 1 do
+          if not piv.(j) then begin
+            let i = us_arr.(j) in
+            let (lo, hi) = eff_bounds.(i) in
+            let kind =
+              match ws_dest_val_word_atom atoms.(i) with
+              | Some w -> ws_free_kind_word (ws_word_bits w)
+              | None ->
+                  (match ws_dest_bitval_atom atoms.(i) with
+                   | Some _ -> ws_free_kind_bit | None -> ws_free_kind_int) in
+            let v = ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational in
+            vals'.(i) <- Some v
+          end
+        done;
+        List.iter (fun (col,row) ->
+            let i = us_arr.(col) in
+            let rhs = ref mat.(row).(m) in
+            for j = 0 to m - 1 do
+              if not piv.(j) then begin
+                let c = mat.(row).(j) in
+                if not (Num.eq_num c ws_zero) then begin
+                  let jv =
+                    match vals'.(us_arr.(j)) with
+                    | Some v -> v | None -> failwith "WS_RREF_FREE" in
+                  rhs := Num.sub_num !rhs (Num.mult_num c jv)
+                end
+              end
+            done;
+            vals'.(i) <- Some !rhs) (List.rev !pivots);
+        let ok = ref true in
+        for i = 0 to natoms - 1 do
+          match vals'.(i) with
+          | None -> ok := false
+          | Some v ->
+              if not rational && not (Num.is_integer_num v) then ok := false;
+              let (lo,hi) = eff_bounds.(i) in
+              if (match lo with Some l -> Num.lt_num v l | None -> false) ||
+                 (match hi with Some h -> Num.gt_num v h | None -> false)
+              then ok := false
+        done;
+        if !ok then (ws_rref_reason := "ok"; Some vals') else (ws_rref_reason := "reject"; None)
+      end
+    end
+  end;;
+
+let ws_classify_assignment atoms vals ~row_contrib ~eff_bounds ~premise_terms
+    ~semantic_terms =
+  let natoms = Array.length atoms in
+  let complete = ref true in
+  for i = 0 to natoms - 1 do if vals.(i) = None then complete := false done;
+  ws_fail_info := "";
+  if not !complete then (ws_fail_info := "incomplete"; None) else
+  let find_idx = ws_make_term_index atoms in
+  let lookup = ws_lookup_with_index atoms vals find_idx in
+  let values = Array.map Option.get vals in
+  let all_int = ref true in
+  for i = 0 to natoms - 1 do
+    if not (Num.is_integer_num values.(i)) then all_int := false done;
+  let eq_zero_ok = ref true in
+  Array.iter (fun (c0, terms) ->
+      let s = List.fold_left (fun acc (i,k) ->
+          Num.add_num acc (Num.mult_num k values.(i))) c0 terms in
+      if not (Num.eq_num s ws_zero) then eq_zero_ok := false) row_contrib;
+  let bounds_ok_int = ref true in
+  for i = 0 to natoms - 1 do
+    let v = values.(i) in
+    let (lo,hi) = eff_bounds.(i) in
+    if (match lo with Some l -> Num.lt_num v l | None -> false) ||
+       (match hi with Some h -> Num.gt_num v h | None -> false) then
+      bounds_ok_int := false;
+    (match ws_dest_val_word_atom atoms.(i) with
+     | Some _ -> if not (Num.is_integer_num v) then bounds_ok_int := false
+     | None ->
+         (match ws_dest_bitval_atom atoms.(i) with
+          | Some _ ->
+              if not (Num.eq_num v ws_zero || Num.eq_num v ws_one) then
+                bounds_ok_int := false
+          | None -> ()))
+  done;
+  if not !all_int && !ws_fail_info = "" then ws_fail_info := "nonint";
+  if not !eq_zero_ok && !ws_fail_info = "" then ws_fail_info := "rows";
+  if not !bounds_ok_int && !ws_fail_info = "" then ws_fail_info := "bounds_int";
+  let premise_ok = ref true in
+  List.iter (fun t ->
+      match ws_eval_bool_lookup lookup t with
+      | Some true -> ()
+      | Some false ->
+          premise_ok := false;
+          if !ws_fail_info = "" then
+            ws_fail_info := "premise_false:" ^ ws_short_term t
+      | None ->
+          premise_ok := false;
+          if !ws_fail_info = "" then
+            ws_fail_info := "premise_none[" ^ !ws_eval_fail ^ "]:" ^ ws_short_term t) premise_terms;
+  let linear_ok_int = !eq_zero_ok && !bounds_ok_int && !all_int && !premise_ok in
+  if linear_ok_int then begin
+    let universe_frees = ws_universe_frees atoms in
+    let sem_ok = ref true in
+    List.iter (fun t ->
+        if !sem_ok && ws_term_relevant universe_frees t then
+          match ws_eval_bool_lookup lookup t with
+          | Some true -> ()
+          | _ -> sem_ok := false)
+      semantic_terms;
+    if !sem_ok then
+      for i = 0 to natoms - 1 do
+        if !sem_ok then begin
+          let v = values.(i) in
+          match ws_dest_val_word_atom atoms.(i) with
+          | Some w ->
+              (match ws_eval_word_lookup lookup w with
+               | Some ev -> if not (Num.eq_num ev v) then sem_ok := false
+               | None -> sem_ok := false)
+          | None ->
+              (match ws_dest_bitval_atom atoms.(i) with
+               | Some b ->
+                   (match ws_eval_bool_lookup lookup b with
+                    | Some bv ->
+                        let expected = if bv then ws_one else ws_zero in
+                        if not (Num.eq_num v expected) then sem_ok := false
+                    | None -> ())
+               | None -> ())
+        end
+      done;
+    if !sem_ok then Some ws_class_concrete else Some ws_class_integer
+  end else begin
+    let bounds_ok_rat = ref true in
+    for i = 0 to natoms - 1 do
+      let v = values.(i) in
+      let (lo,hi) = eff_bounds.(i) in
+      if (match lo with Some l -> Num.lt_num v l | None -> false) ||
+         (match hi with Some h -> Num.gt_num v h | None -> false) then
+        bounds_ok_rat := false
+    done;
+    if !eq_zero_ok && !bounds_ok_rat && !premise_ok then Some ws_class_rational
+    else None
+  end;;
+
+let ws_sample_batch
+    ~(atoms : term array)
+    ~(rows : ((term * Num.num) list * Num.num) list)
+    ~(bounds : (Num.num option * Num.num option) array)
+    ~(free_specs : (int * (int * int)) list)
+    ~(semantic_terms : term list)
+    ~(premise_terms : term list)
+    ~(n_samples : int)
+    ~(allow_rref : bool)
+    ~(rational_samples : int)
+    = try
+  let natoms = Array.length atoms in
+  let find_idx = ws_make_term_index atoms in
+  let row_contrib = Array.of_list (List.map (fun (xs,c) ->
+      let terms = List.filter_map (fun (a,k) ->
+          if Num.eq_num k ws_zero then None
+          else match find_idx a with
+            | Some i -> Some(i,k)
+            | None -> raise (Failure "WS_ROW_ATOM")) xs in
+      (c, terms)) rows) in
+  let nrows = Array.length row_contrib in
+  let atom_rows = Array.make natoms [] in
+  Array.iteri (fun ri (_, terms) ->
+      List.iter (fun (i,_) ->
+          atom_rows.(i) <- ri :: atom_rows.(i)) terms) row_contrib;
+  let eff_bounds = Array.init natoms (fun i ->
+      let (lo0, hi0) = bounds.(i) in
+      let (ld, hd) =
+        match ws_dest_val_word_atom atoms.(i) with
+        | Some w ->
+            let bits = ws_word_bits w in
+            (Some ws_zero, Some (ws_word_mask bits))
+        | None ->
+            (match ws_dest_bitval_atom atoms.(i) with
+             | Some _ -> (Some ws_zero, Some ws_one)
+             | None -> (None, None)) in
+      let maxlo a b =
+        match a, b with
+        | Some x, Some y -> Some(if Num.lt_num x y then y else x)
+        | Some x, None -> Some x | None, Some y -> Some y | None, None -> None in
+      let minhi a b =
+        match a, b with
+        | Some x, Some y -> Some(if Num.lt_num x y then x else y)
+        | Some x, None -> Some x | None, Some y -> Some y | None, None -> None in
+      (maxlo lo0 ld, minhi hi0 hd)) in
+  let is_bin = Array.make natoms false in
+  for i = 0 to natoms - 1 do
+    let (lo,hi) = eff_bounds.(i) in
+    if (match lo,hi with Some l, Some h -> Num.eq_num l ws_zero && Num.eq_num h ws_one | _ -> false) ||
+       (match ws_dest_bitval_atom atoms.(i) with Some _ -> true | None -> false)
+    then is_bin.(i) <- true
+  done;
+  let atom_valapp = Array.map (fun a ->
+      match ws_dest_val_word_atom a with
+      | Some w -> Some(ws_val_term_of_word w)
+      | None -> None) atoms in
+  let atom_bitval = Array.map (fun a ->
+      match ws_dest_bitval_atom a with
+      | Some b -> Some b
+      | None -> None) atoms in
+  let word_defs = ref [] and product_rules = ref [] in
+  List.iter (fun t ->
+      if is_eq t && ws_is_word_type (type_of (lhand t)) then begin
+        let (l,r) = dest_eq t in
+        let var_idx w =
+          if ws_is_word_leaf w then
+            match find_idx (ws_mk_val_atom w) with Some i -> Some i | None -> None
+          else None in
+        match var_idx l, var_idx r with
+        | Some idx, None when not (ws_is_word_leaf r) ->
+            word_defs := (idx, r) :: !word_defs
+        | None, Some idx when not (ws_is_word_leaf l) ->
+            word_defs := (idx, l) :: !word_defs
+        | _ -> ()
+      end else begin
+        match ws_parse_product_rule atoms find_idx t with
+        | Some pr -> product_rules := pr :: !product_rules
+        | None -> ()
+      end) semantic_terms;
+  let word_defs = List.rev !word_defs in
+  let product_rules = List.rev !product_rules in
+  let check_bounds i v =
+    let (lo,hi) = eff_bounds.(i) in
+    (match lo with Some l -> Num.le_num l v | None -> true) &&
+    (match hi with Some h -> Num.le_num v h | None -> true) in
+  let valid = ref [] in
+  let concrete = ref 0 and integer = ref 0 and rational = ref 0 in
+  let rej_bad = ref 0 and rej_partial = ref 0
+  and rej_verify = ref 0 and rej_semantic = ref 0 in
+  let note_result res =
+    if ws_result_class res = ws_class_concrete then (incr concrete; valid := res :: !valid)
+    else if ws_result_class res = ws_class_integer then (incr integer; valid := res :: !valid)
+    else (incr rational; valid := res :: !valid) in
+  let classify_vals vals =
+    ws_classify_assignment atoms vals ~row_contrib ~eff_bounds
+      ~premise_terms ~semantic_terms in
+  let make_result vals cls =
+    (cls, atoms, vals) in
+  let solve_sample seed attempt_rref =
+    let st = Random.State.make [| 7919 + seed |] in
+    let vals = Array.make natoms None in
+    for i = 0 to natoms - 1 do
+      let (lo,hi) = eff_bounds.(i) in
+      match lo, hi with
+      | Some l, Some h when Num.eq_num l h -> vals.(i) <- Some l
+      | _ -> ()
+    done;
+    let bad = ref false in
+    List.iteri (fun j (i, kind) ->
+        let (ktag, kbits) = kind in
+        let v =
+          match ktag with
+          | 0 ->
+              (try ws_gen_word_value ~seed ~j ~bits:kbits ~st
+               with Failure _ -> failwith "WS_SIM_BAD")
+          | 1 ->
+              (try ws_gen_bit_value ~seed ~j ~st
+               with Failure _ -> failwith "WS_SIM_BAD")
+          | _ -> Num.num_of_int ((seed * 5 + j * 7 + 3) mod 29) in
+        match vals.(i) with
+        | Some v0 when not (Num.eq_num v0 v) -> bad := true
+        | Some _ -> ()
+        | None ->
+            if check_bounds i v then vals.(i) <- Some v
+            else bad := true) free_specs;
+    if !bad then (ws_attempt_bad, vals, 0) else begin
+      let row_unk = Array.make nrows 0 in
+      Array.iteri (fun r (_, terms) ->
+          row_unk.(r) <- List.fold_left (fun acc (i,_) ->
+              if vals.(i) = None then acc + 1 else acc) 0 terms) row_contrib;
+      let q = Queue.create () in
+      Array.iteri (fun r n ->
+          if n > 0 && n <= 2 then Queue.add r q) row_unk;
+      let progressed = ref true in
+      let fuel = ref 0 in
+      let lookup () = ws_lookup_with_index atoms vals find_idx in
+      let assign_checked i v =
+        if vals.(i) = None then begin
+          if not (check_bounds i v) then failwith "WS_SIM_INVALID";
+          vals.(i) <- Some v;
+          progressed := true;
+          List.iter (fun r ->
+              let n = row_unk.(r) - 1 in
+              row_unk.(r) <- n;
+              if n > 0 && n <= 2 then Queue.add r q) atom_rows.(i)
+        end in
+      let run_word_evals () =
+        for i = 0 to natoms - 1 do
+          if vals.(i) = None then
+            match atom_valapp.(i) with
+            | Some valapp ->
+                (try
+                   match ws_eval_num_lookup (lookup ()) valapp with
+                   | Some v -> if check_bounds i v then assign_checked i v
+                   | None -> ()
+                 with Failure s ->
+                   if s = "WS_SIM_INVALID" then raise (Failure s) else ())
+            | None -> ()
+        done;
+        for i = 0 to natoms - 1 do
+          if vals.(i) = None then
+            match atom_bitval.(i) with
+            | Some b ->
+                (try
+                   match ws_eval_bool_lookup (lookup ()) b with
+                   | Some bv ->
+                       let v = if bv then ws_one else ws_zero in
+                       if check_bounds i v then assign_checked i v
+                   | None -> ()
+                 with Failure s ->
+                   if s = "WS_SIM_INVALID" then raise (Failure s) else ())
+            | None -> ()
+        done in
+      let run_sem_defs () =
+        List.iter (fun (idx, rhs) ->
+            if vals.(idx) = None then
+              try
+                match ws_eval_num_lookup (lookup ()) (ws_val_term_of_word rhs) with
+                | Some v -> if check_bounds idx v then assign_checked idx v
+                | None -> ()
+              with Failure s ->
+                if s = "WS_SIM_INVALID" then raise (Failure s) else ())
+          word_defs;
+        List.iter (fun (k, ih, il, iu, iv) ->
+            match vals.(iu), vals.(iv) with
+            | Some vu, Some vv when vals.(ih) = None || vals.(il) = None ->
+                let prod = Num.mult_num vu vv in
+                let qh = Num.quo_num prod k in
+                let ql = Num.mod_num prod k in
+                if vals.(ih) = None && check_bounds ih qh then assign_checked ih qh;
+                if vals.(il) = None && check_bounds il ql then assign_checked il ql
+            | _ -> ()) product_rules in
+      let run_progress () =
+        run_word_evals ();
+        run_sem_defs ();
+        while not (Queue.is_empty q) do
+          let r = Queue.pop q in
+          let (c0, terms) = row_contrib.(r) in
+          let nunk = row_unk.(r) in
+          if nunk > 0 && nunk <= 2 then begin
+            let known = ref c0 and unk = ref [] in
+            List.iter (fun (i,k) ->
+                match vals.(i) with
+                | Some v -> known := Num.add_num !known (Num.mult_num k v)
+                | None -> unk := (i,k) :: !unk) terms;
+            match List.rev !unk with
+            | [(i,k)] ->
+                let num = Num.minus_num !known in
+                (match ws_exact_div num k with
+                 | Some v when check_bounds i v -> assign_checked i v
+                 | _ -> failwith "WS_SIM_INVALID")
+            | [(i1,k1);(i2,k2)] ->
+                let solved = ref None in
+                let run_bin ib kb io ko =
+                  if is_bin.(ib) && !solved = None then begin
+                    let cands = ref [] in
+                    for bv = 0 to 1 do
+                      let bnum = Num.num_of_int bv in
+                      let num = Num.minus_num
+                          (Num.add_num !known (Num.mult_num kb bnum)) in
+                      match ws_exact_div num ko with
+                      | Some ov when check_bounds io ov && check_bounds ib bnum ->
+                          cands := (bnum,ov) :: !cands
+                      | _ -> ()
+                    done;
+                    match !cands with
+                    | [(bnum,ov)] -> solved := Some((ib,bnum),(io,ov))
+                    | _ -> ()
+                  end in
+                if !solved = None then run_bin i1 k1 i2 k2;
+                if !solved = None then run_bin i2 k2 i1 k1;
+                if !solved = None then begin
+                  let run_ratio ih kh il kl =
+                    let ak = Num.abs_num kh and al = Num.abs_num kl in
+                    if Num.gt_num ak ws_one && Num.eq_num al ws_one then begin
+                      let base =
+                        Num.floor_num (Num.quo_num (Num.minus_num !known) kh) in
+                      let found = ref [] in
+                      for d = -3 to 3 do
+                        let hv = Num.add_num base (Num.num_of_int d) in
+                        let num = Num.minus_num
+                            (Num.add_num !known (Num.mult_num kh hv)) in
+                        match ws_exact_div num kl with
+                        | Some lv when check_bounds ih hv && check_bounds il lv ->
+                            found := (hv,lv) :: !found
+                        | _ -> ()
+                      done;
+                      match !found with
+                      | [(hv,lv)] -> Some((ih,hv),(il,lv))
+                      | _ -> None
+                    end else None in
+                  (match run_ratio i1 k1 i2 k2 with
+                   | Some p -> solved := Some p | None -> ());
+                  if !solved = None then
+                    (match run_ratio i2 k2 i1 k1 with
+                     | Some p -> solved := Some p | None -> ())
+                end;
+                (match !solved with
+                 | Some((ia,va),(ib,vb)) ->
+                     assign_checked ia va; assign_checked ib vb
+                 | None -> ())
+            | _ -> ()
+          end
+        done in
+      (try
+         while !progressed do
+           incr fuel;
+           if !fuel > 800 then failwith "WS_SIM_FUEL";
+           progressed := false;
+           run_progress ()
+         done
+       with Failure s ->
+         if s = "WS_SIM_INVALID" || s = "WS_SIM_FUEL" then bad := true
+         else raise (Failure s));
+      if !bad then (ws_attempt_bad, vals, 0) else begin
+        let vals_final =
+          let complete = ref true in
+          for i = 0 to natoms - 1 do if vals.(i) = None then complete := false done;
+          if !complete then Some vals
+          else if attempt_rref && allow_rref then
+            ws_rref_complete atoms row_contrib eff_bounds vals
+              ~rational:false ~seed
+          else None in
+        match vals_final with
+        | None ->
+            (match classify_vals vals with
+             | Some _ -> (ws_attempt_verify, vals, 0)
+             | None -> (ws_attempt_partial, vals, 0))
+        | Some vf ->
+            (match classify_vals vf with
+             | Some cls -> (ws_attempt_valid, vf, cls)
+             | None -> (ws_attempt_verify, vf, 0))
+      end
+    end in
+  let attempts = ref 0 in
+  for seed = 0 to n_samples - 1 do
+    incr attempts;
+    (match solve_sample seed (seed >= 8) with
+     | (code, vf, cls) when code = ws_attempt_valid ->
+         note_result (make_result vf cls)
+     | (code, _, _) when code = ws_attempt_bad -> incr rej_bad
+     | (code, _, _) when code = ws_attempt_partial -> incr rej_partial
+     | _ -> incr rej_verify)
+  done;
+  (* A bounded rational-abstraction family from the same linear context. *)
+  if rational_samples > 0 then begin
+    for seed = 0 to rational_samples - 1 do
+      let vals = Array.make natoms None in
+      for i = 0 to natoms - 1 do
+        let (lo,hi) = eff_bounds.(i) in
+        match lo, hi with
+        | Some l, Some h when Num.eq_num l h -> vals.(i) <- Some l
+        | _ -> ()
+      done;
+      match ws_rref_complete atoms row_contrib eff_bounds vals
+              ~rational:true ~seed:(1000 + seed) with
+      | Some vf ->
+          (match classify_vals vf with
+           | Some cls -> note_result (make_result vf cls)
+           | None -> ())
+      | None -> ()
+    done
+  end;
+  (List.rev !valid, !concrete, !integer, !rational, !rej_bad, !rej_partial, !rej_verify, !rej_semantic, 1, !attempts)
+  with Failure _ -> ws_empty_batch;;
+
+(* END WS_SAMPLER_STANDALONE *)
 (* Generic word-operation linearisation, product-bound and quotient-error
    certificate helpers for the constant-multiply-mod close.  Nothing here
    names a task, register, atom or modulus literal: every rule is driven by
@@ -2206,6 +3209,25 @@ let cmr_q_order_legacy =
        with Not_found -> false);;
 let cmr_q_order_name () =
   if !cmr_q_order_legacy then "legacy" else "envelope";;
+
+(* T11.147.2: witness-directed candidate-strategy filtering.  Deterministic
+   validated samples can only deprioritise (defer) candidate-strategy pairs;
+   every deferred pair still runs as the deterministic fallback if the
+   prioritised pass does not close, and no proof obligation/branch is ever
+   skipped.  Setting TEKMERION_CMR_WITNESS=off restores the baseline order. *)
+let cmr_q_witness_enabled =
+  ref (try
+         let v = Sys.getenv "TEKMERION_CMR_WITNESS" in
+         not (v = "off" || v = "0" || v = "legacy" || v = "false")
+       with Not_found -> true);;
+let cmr_q_witness_name () =
+  if !cmr_q_witness_enabled then "on" else "off";;
+let cmr_q_witness_samples = 48;;
+let cmr_q_witness_rational_samples = 8;;
+let cmr_q_witness_class_name cls =
+  if cls = ws_class_concrete then "concrete"
+  else if cls = ws_class_integer then "integer"
+  else "rational";;
 
 (* Deterministic scheduling helpers (T11.148.1).  The envelope order is a list
    of strategy passes, each applied across every candidate before the next
@@ -4921,6 +5943,157 @@ let cmr_q_word_and_linearise atoms =
       | Some w when is_and w -> process w
       | _ -> ()) atoms;
   (!rows, !facts);;
+(* T11.147.2: deterministic witness sampling and candidate-strategy
+   refutation core (shared blockws).  A validated assignment may only
+   defer a candidate-strategy pair behind surviving pairs; it never skips a
+   proof obligation or branch.  The bounds callback is supplied by
+   the caller from the certified bound table; premise_terms are the certified
+   premise conclusions. *)
+let cmr_q_witness_collect_atoms terms initial =
+  let add acc a =
+    if List.exists (aconv a) acc then acc else acc @ [a] in
+  let rec walk acc t =
+    let acc =
+      match t with
+      | Comb(Const("int_of_num",_), _) when frees t <> [] -> add acc t
+      | _ -> acc in
+    if is_comb t then walk (walk acc (rator t)) (rand t)
+    else if is_abs t then walk acc (snd (dest_abs t))
+    else acc in
+  List.fold_left walk initial terms;;
+
+let cmr_q_witness_word_atom_acc add acc t =
+  let rec walk acc u =
+    let acc =
+      match u with
+      | Comb(Const("val",_), w) when ws_is_word_leaf w && is_var w ->
+          add acc (ws_mk_val_atom w)
+      | _ ->
+          if is_var u && ws_is_word_leaf u &&
+             (try ws_is_word_type (type_of u) with _ -> false)
+          then add acc (ws_mk_val_atom u) else acc in
+    if is_comb u then walk (walk acc (rator u)) (rand u)
+    else if is_abs u then walk acc (snd (dest_abs u))
+    else acc in
+  walk acc t;;
+
+let cmr_q_witness_filter pnum d_form candidates ~rows ~atoms ~free_atoms
+    ~bounds ~premise_terms ~sem_terms =
+  try
+    let add_atom acc a =
+      if List.exists (aconv a) acc then acc else acc @ [a] in
+    let base_atoms = List.fold_left add_atom [] atoms in
+    let row_atoms =
+      List.fold_left (fun acc (xs,_) ->
+          List.fold_left (fun acc (a,_) -> add_atom acc a) acc xs)
+        base_atoms rows in
+    let universe = cmr_q_witness_collect_atoms premise_terms row_atoms in
+    let universe =
+      List.fold_left (fun acc a -> add_atom acc a) universe free_atoms in
+    let word_eq_terms = List.filter (fun t ->
+        is_eq t &&
+        (try ws_is_word_type (type_of (lhand t)) with _ -> false))
+        sem_terms in
+    let word_input_atoms =
+      List.fold_left (fun acc t ->
+          cmr_q_witness_word_atom_acc add_atom acc t)
+        [] word_eq_terms in
+    let defined_word_atoms =
+      List.fold_left (fun acc t ->
+          if not (is_eq t) ||
+             not (try ws_is_word_type (type_of (lhand t)) with _ -> false)
+          then acc else
+          let (l,r) = dest_eq t in
+          let var_atom w =
+            if ws_is_word_leaf w && is_var w then Some(ws_mk_val_atom w)
+            else None in
+          match var_atom l, var_atom r with
+          | Some a, None when not (ws_is_word_leaf r) -> add_atom acc a
+          | None, Some a when not (ws_is_word_leaf l) -> add_atom acc a
+          | _ -> acc) [] word_eq_terms in
+    let universe =
+      List.fold_left (fun acc a -> add_atom acc a)
+        universe word_input_atoms in
+    let natoms = List.length universe in
+    if natoms = 0 || natoms > 512 then (ws_empty_batch, []) else begin
+      let atom_arr = Array.of_list universe in
+      let find_idx = ws_make_term_index atom_arr in
+      let bounds_arr = Array.map bounds atom_arr in
+      let free_specs = ref [] in
+      let seen_free = ref [] in
+      let add_free a =
+        if not (List.exists (aconv a) !seen_free) then begin
+          seen_free := a :: !seen_free;
+          match find_idx a with
+          | Some i ->
+              let kind =
+                match ws_dest_val_word_atom a with
+                | Some w -> ws_free_kind_word (ws_word_bits w)
+                | None ->
+                    (match ws_dest_bitval_atom a with
+                     | Some _ -> ws_free_kind_bit
+                     | None -> ws_free_kind_int) in
+              free_specs := !free_specs @ [(i, kind)]
+          | None -> ()
+        end in
+      List.iter add_free free_atoms;
+      List.iter (fun a ->
+          if not (List.exists (aconv a) defined_word_atoms) then
+            add_free a) word_input_atoms;
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg (Printf.sprintf
+           "WITNESS_CTX atoms=%d rows=%d free_specs=%d premises=%d sem=%d"
+           natoms (List.length rows) (List.length !free_specs)
+           (List.length premise_terms) (List.length sem_terms)));
+      let batch = ws_sample_batch
+          ~atoms:atom_arr
+          ~rows
+          ~bounds:bounds_arr
+          ~free_specs:!free_specs
+          ~semantic_terms:sem_terms
+          ~premise_terms
+          ~n_samples:cmr_q_witness_samples
+          ~allow_rref:true
+          ~rational_samples:cmr_q_witness_rational_samples in
+      (if cmr_dbg_enabled then begin
+         cmr_dbg_msg ("WITNESS_RREF reason=" ^ !ws_rref_reason);
+         cmr_dbg_msg ("WITNESS_FAIL info=" ^ !ws_fail_info)
+       end);
+      let cand_arr = Array.of_list candidates in
+      let ncand = Array.length cand_arr in
+      let r_forms = Array.map (fun (_,_,q_form) ->
+          bridge_lf_add d_form (bridge_lf_neg (bridge_lf_scale pnum q_form)))
+          cand_arr in
+      let refuted = Hashtbl.create 64 in
+      let record idx strat cls rval =
+        let key = (idx, strat) in
+        match Hashtbl.find_opt refuted key with
+        | None -> Hashtbl.replace refuted key (cls, rval)
+        | Some (old_cls, _) ->
+            if cls < old_cls then Hashtbl.replace refuted key (cls, rval) in
+      List.iter (fun sample ->
+          let vals = ws_result_vals sample in
+          let lookup = ws_lookup_with_index atom_arr vals find_idx in
+          for idx = 0 to ncand - 1 do
+            let form = r_forms.(idx) in
+            List.iter (fun strat ->
+                let (lo, hi) = cmr_q_strategy_envelope pnum strat in
+                try
+                  let rval = ws_eval_lf_lookup lookup form in
+                  if not (Num.le_num lo rval && Num.lt_num rval hi) then
+                    record idx strat (ws_result_class sample) rval
+                with Failure _ -> ()) cmr_q_strategy_names
+          done) (ws_batch_valid batch);
+      let refuted_list =
+        Hashtbl.fold (fun (idx,strat) (cls,rval) acc ->
+            (idx,strat,cls,rval) :: acc) refuted [] in
+      let refuted_list =
+        List.sort (fun (i1,s1,_,_) (i2,s2,_,_) ->
+            let c = compare i1 i2 in
+            if c <> 0 then c else compare s1 s2) refuted_list in
+      (batch, refuted_list)
+    end
+  with Failure _ -> (ws_empty_batch, []);;
 (* END CMR_QUOT_STANDALONE *)
 
 let cmr_val_hi_le atom w =
@@ -7432,9 +8605,30 @@ let cmr_q_quotient_candidates pnum rows =
       end) rows;
   !cands;;
 
+(* T11.147.2: integration wrapper around the shared witness filter core.
+   Uses the certified bound table and the exact premise theorem set of the
+   linear certificate search; refusal/failure yields no refutations and the
+   existing deterministic search order. *)
+let cmr_q_witness_build pnum d_form candidates rows extra_facts tbl
+    atoms free_atoms sem_terms =
+  if not !cmr_q_witness_enabled then (ws_empty_batch, []) else
+  try
+    let rows_forms = List.map snd rows in
+    let premise_terms =
+      List.map concl (cmr_q_all_cert_thms rows extra_facts tbl) in
+    let bounds a =
+      let (lo_opt, hi_opt) = cmr_tbl_find tbl a in
+      let lo = match lo_opt with
+        | Some (v,_) when Num.is_integer_num v -> Some v | _ -> None in
+      let hi = match hi_opt with
+        | Some (v,_) when Num.is_integer_num v -> Some v | _ -> None in
+      (lo, hi) in
+    cmr_q_witness_filter pnum d_form candidates ~rows:rows_forms
+      ~atoms ~free_atoms ~bounds ~premise_terms ~sem_terms
+  with Failure _ -> (ws_empty_batch, []);;
 let cmr_q_try_quotient_error pnum pterm operand dividend w_num
     d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
-    rows_in extra_facts tbl_in atoms_all free_atoms forced_in w =
+    rows_in extra_facts tbl_in atoms_all free_atoms forced_in sem_terms w =
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
   let q_start = if cmr_dbg_enabled then Sys.time () else 0.0 in
   let q_failed_obligations = ref 0 in
@@ -7562,6 +8756,32 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
       log_summary "EXACT_MULTIPLE_CLOSE";
       Some th
   | None ->
+  let witness_batch, witness_refuted =
+    if !cmr_q_witness_enabled then
+      cmr_q_witness_build pnum d_form candidates rows extra_facts tbl
+        atoms_all free_atoms sem_terms
+    else (ws_empty_batch, []) in
+  let witness_refuted_pair idx strat =
+    List.exists (fun (i,s,_,_) -> i = idx && s = strat) witness_refuted in
+  (if cmr_dbg_enabled then begin
+     let nref = List.length witness_refuted in
+     cmr_dbg_msg (Printf.sprintf
+       "WITNESS enabled=%s samples_valid=%d concrete=%d integer=%d rational=%d rejected_bad=%d rejected_partial=%d rejected_verify=%d rejected_semantic=%d candidates=%d pairs=%d refuted_pairs=%d"
+       (cmr_q_witness_name ())
+       (List.length (ws_batch_valid witness_batch))
+       (ws_batch_concrete witness_batch) (ws_batch_integer witness_batch)
+       (ws_batch_rational witness_batch)
+       (ws_batch_rejected_bad witness_batch)
+       (ws_batch_rejected_partial witness_batch)
+       (ws_batch_rejected_verify witness_batch)
+       (ws_batch_rejected_semantic witness_batch) (List.length candidates)
+       ((List.length candidates) * (List.length cmr_q_strategy_names)) nref);
+     List.iter (fun (idx,strat,cls,rval) ->
+         cmr_dbg_msg (Printf.sprintf
+           "WITNESS_REFUTE idx=%d strategy=%s class=%s residual=%s"
+           idx strat (cmr_q_witness_class_name cls) (Num.string_of_num rval)))
+       witness_refuted
+   end);
   let current_candidate = ref "" in
   let current_strategy = ref "" in
   let branch_trace = ref [] in
@@ -7834,8 +9054,43 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
     in
     passes cmr_q_envelope_pass_order in
   let result =
-    if !cmr_q_order_legacy then try_cands_legacy 0 candidates
-    else run_new_order () in
+    if not !cmr_q_witness_enabled then
+      (if !cmr_q_order_legacy then try_cands_legacy 0 candidates
+       else run_new_order ())
+    else begin
+      let base_plan =
+        if !cmr_q_order_legacy then cmr_q_legacy_plan candidates_len
+        else cmr_q_envelope_plan candidates_len in
+      let refuted_pairs = List.filter (fun (idx,strat) ->
+          witness_refuted_pair idx strat) base_plan in
+      let surviving = List.filter (fun (idx,strat) ->
+          not (witness_refuted_pair idx strat)) base_plan in
+      let witness_cand_arr = Array.of_list candidates in
+      let deferred_attempted = ref 0 in
+      let rec scan_plan plan =
+        match plan with
+        | [] -> None
+        | (idx,strat) :: rest ->
+            if idx < 0 || idx >= candidates_len || cand_dead.(idx)
+            then scan_plan rest
+            else
+              (match run_strategy idx witness_cand_arr.(idx) strat with
+               | Some th -> Some th
+               | None ->
+                   if witness_refuted_pair idx strat then
+                     incr deferred_attempted;
+                   scan_plan rest) in
+      let res =
+        match scan_plan surviving with
+        | Some _ as r -> r
+        | None -> scan_plan refuted_pairs in
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg (Printf.sprintf
+           "WITNESS_RESULT close=%s deferred_total=%d deferred_attempted=%d"
+           (match res with Some _ -> "closed" | None -> "exhausted")
+           (List.length refuted_pairs) !deferred_attempted));
+      res
+    end in
   (if cmr_dbg_enabled then
      (match result with
       | Some _ -> log_summary "QUOTIENT_STRATEGY_CLOSE"
@@ -7966,7 +9221,8 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         try
           cmr_q_try_quotient_error pnum pterm operand dividend w_num
             d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
-            rows_plus extra_facts tbl atoms free_atoms forced w
+            rows_plus extra_facts tbl atoms free_atoms forced
+            (List.map (fun (_,th) -> concl th) asl) w
         with Failure _ -> None in
       (match qerr_opt with
        | Some th ->
