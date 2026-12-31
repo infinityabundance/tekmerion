@@ -15375,7 +15375,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Correction ordering and branch closure.** Prefer none\u2192add/sub\u2192either across candidates with persistent bound caches, fallback, no routine literals; re-time ARM P256/P521; a..."
+      "title": "(P0) Ordering and branch closure.** Prefer none\u2192add/sub\u2192either across candidates with persistent caches and fallback; re-time ARM P256/P521; attribute success costs; test goal-d..."
     },
     {
       "acceptance_present": true,
@@ -15388,7 +15388,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) Equality elimination, premises and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce modulo certified equality basis, reconstruct multipliers, replay v..."
+      "title": "(P0) Equality elimination and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce mod equality basis, reconstruct multipliers, replay, preserve cuts, sparse p..."
     },
     {
       "acceptance_present": false,
