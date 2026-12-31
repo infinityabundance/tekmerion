@@ -669,7 +669,7 @@
   "row_origin_resolution_counts": {
     "classified-from-construction-receipt": 171,
     "matched-template": 113,
-    "unresolved": 7
+    "unresolved": 8
   },
   "schema": "tekmerion.template-provenance.v1",
   "scope": {
@@ -3997,15 +3997,15 @@
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
       "pre-lock-unknown": 165,
-      "unknown-needs-review": 7
+      "unknown-needs-review": 8
     },
     "row_origin_resolution_counts": {
       "classified-from-construction-receipt": 171,
       "matched-template": 113,
-      "unresolved": 7
+      "unresolved": 8
     },
     "row_unmatched_lock_relation_counts": {
-      "post-lock": 7,
+      "post-lock": 8,
       "pre-lock": 171
     },
     "templates_pre_lock_unknown": [

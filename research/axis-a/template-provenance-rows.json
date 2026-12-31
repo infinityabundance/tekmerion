@@ -344,22 +344,22 @@
     ]
   },
   "counts": {
-    "accepted_rows": 291,
+    "accepted_rows": 292,
     "rows_by_construction_lock_relation": {
-      "post-lock": 15,
+      "post-lock": 16,
       "pre-lock": 276
     },
     "rows_by_origin_resolution": {
       "classified-from-construction-receipt": 171,
       "matched-template": 113,
-      "unresolved": 7
+      "unresolved": 8
     },
     "rows_by_row_construction_exposure_class": {
       "development-exposed": 123,
-      "unknown": 168
+      "unknown": 169
     },
     "rows_by_self_contained_status": {
-      "self_contained": 258,
+      "self_contained": 259,
       "unbound": 33
     },
     "rows_by_template_origin_exposure_class": {
@@ -374,14 +374,14 @@
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
       "pre-lock-unknown": 165,
-      "unknown-needs-review": 7
+      "unknown-needs-review": 8
     },
     "rows_with_template_match": 113,
-    "rows_without_template_match": 178,
+    "rows_without_template_match": 179,
     "rows_without_template_match_by_origin_exposure": {
       "consulted-proof-derived": 24,
       "pre-lock-unknown": 147,
-      "unknown-needs-review": 7
+      "unknown-needs-review": 8
     },
     "templates_with_accepted_rows": 71
   },
@@ -9592,6 +9592,49 @@
       "unbound_identifiers": []
     },
     {
+      "answer_path": "research/axis-a/observations/x86__bignum_cmul_p521_alt__BIGNUM_CMUL_P521_ALT_CORRECT/answer.fed",
+      "answer_sha256": "e8a21359732d64568e6093ef9b0b945fdf5576487728947c08fc9300a2602a7b",
+      "arch": "x86",
+      "base": "bignum_cmul_p521_alt",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.construction.json",
+      "family": "p521_alt",
+      "independently_constructed_claim": false,
+      "op": "cmul",
+      "origin_classification": {
+        "build_date": "2026-12-26",
+        "evidence": [],
+        "exposure_class": "unknown-needs-review",
+        "human_proof_consulted": "unknown",
+        "introducing_commit": "unknown",
+        "introducing_commit_date": "unknown",
+        "lock_relation": "post-lock",
+        "notes": "No deterministic route mapping for construction receipt 'research/receipts/t11_139_admission_lifecycle.md'.",
+        "route_id": "unresolved",
+        "source_files": [],
+        "status": "unresolved",
+        "unresolved_reason": "no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md'"
+      },
+      "origin_resolution": "unresolved",
+      "row_construction_exposure_class": "unknown",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
+      "template_ids": [],
+      "template_origin_exposure_classes": [],
+      "template_origin_exposure_summary": "unknown-needs-review",
+      "template_origin_legacy_exposure_class": "unknown",
+      "template_tags": [],
+      "theorem": "BIGNUM_CMUL_P521_ALT_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
       "answer_path": "research/axis-a/observations/x86__bignum_copy__BIGNUM_COPY_CORRECT/answer.fed",
       "answer_sha256": "1230615fb6636c78af0ccb3a274cd8d893fdd9bf19e636c6a5a0bd90f46ee285",
       "arch": "x86",
@@ -18208,7 +18251,7 @@
   ],
   "schema": "tekmerion.template-provenance-rows.v1",
   "scope": {
-    "accepted_rows": 291,
+    "accepted_rows": 292,
     "lock": {
       "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
       "date": "2026-12-16",

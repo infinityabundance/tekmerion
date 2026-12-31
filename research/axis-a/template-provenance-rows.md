@@ -7,16 +7,16 @@ claimed independently constructed (`independently_constructed_claim=false`).
 
 ## Counts
 
-- accepted rows: **291**
+- accepted rows: **292**
 - rows with a scanned-template match: **113**
-- rows without a scanned-template match: **178**
-- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=113, `unresolved`=7
-- rows by construction-receipt lock relation: `post-lock`=15, `pre-lock`=276
-- unmatched rows by origin exposure: `consulted-proof-derived`=24, `pre-lock-unknown`=147, `unknown-needs-review`=7
-- rows by template-origin exposure summary: `consulted-proof-derived`=111, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=7
+- rows without a scanned-template match: **179**
+- rows by origin resolution: `classified-from-construction-receipt`=171, `matched-template`=113, `unresolved`=8
+- rows by construction-receipt lock relation: `post-lock`=16, `pre-lock`=276
+- unmatched rows by origin exposure: `consulted-proof-derived`=24, `pre-lock-unknown`=147, `unknown-needs-review`=8
+- rows by template-origin exposure summary: `consulted-proof-derived`=111, `mixed`=6, `post-lock-no-human-proof-recorded`=1, `pre-lock-local-source`=1, `pre-lock-unknown`=165, `unknown-needs-review`=8
 - rows by template-origin exposure class: `consulted-proof-derived`=116, `post-lock-no-human-proof-recorded`=3, `pre-lock-local-source`=2, `pre-lock-unknown`=169
-- rows by row construction exposure class: `development-exposed`=123, `unknown`=168
-- rows by self-containment status: `self_contained`=258, `unbound`=33
+- rows by row construction exposure class: `development-exposed`=123, `unknown`=169
+- rows by self-containment status: `self_contained`=259, `unbound`=33
 
 ## Post-lock rule boundary
 
@@ -180,6 +180,7 @@ claimed independently constructed (`independently_constructed_claim=false`).
 | `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
+| `x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT` | `unknown-needs-review` | — | `unknown` | `self_contained` | `unresolved` | no route mapping for receipt 'research/receipts/t11_139_admission_lifecycle.md' | — | `2026-12-26` | `post-lock` |
 | `x86.bignum_copy.BIGNUM_COPY_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::copy_tactic` | `c1e02cbf20497f75c99faf9f6a781904878686e5` | `2026-12-04` | `pre-lock` |
 | `x86.bignum_ctd.BIGNUM_CTD_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
 | `x86.bignum_ctz.BIGNUM_CTZ_CORRECT` | `pre-lock-unknown` | `pre-lock-unknown` | `unknown` | `self_contained` | `classified-from-construction-receipt` | `src/tools/emit.rs::scan_tactic` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `pre-lock` |
@@ -403,6 +404,7 @@ claimed independently constructed (`independently_constructed_claim=false`).
 | `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
+| `x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT` | `unresolved` | — | `unknown` | `unknown` | `research/receipts/t11_139_admission_lifecycle.md` | `2026-12-26` | `post-lock` | `unknown-needs-review` | unknown | — |
 | `x86.bignum_copy.BIGNUM_COPY_CORRECT` | `src/tools/emit.rs::copy_tactic` | `src/tools/emit.rs`, `src/tools/shape.rs` | `c1e02cbf20497f75c99faf9f6a781904878686e5` | `2026-12-04` | `research/receipts/xcii43-copy-compare.md` | `2026-12-04` | `pre-lock` | `pre-lock-unknown` | unknown | `research/receipts/xcii43-copy-compare.md`; `research/decisions/0002-constructor-development-without-human-proofs.md` |
 | `x86.bignum_ctd.BIGNUM_CTD_CORRECT` | `src/tools/emit.rs::scan_tactic` | `src/tools/emit.rs`, `src/tools/shape.rs` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `research/receipts/xcii55-scan-witnesses.md` | `2026-12-04` | `pre-lock` | `pre-lock-unknown` | unknown | `research/receipts/xcii55-scan-witnesses.md`; `research/decisions/0002-constructor-development-without-human-proofs.md` |
 | `x86.bignum_ctz.BIGNUM_CTZ_CORRECT` | `src/tools/emit.rs::scan_tactic` | `src/tools/emit.rs`, `src/tools/shape.rs` | `d48084d64680edbd8b01f5a37b19e27b1f67bbf2` | `2026-12-04` | `research/receipts/xcii55-scan-witnesses.md` | `2026-12-04` | `pre-lock` | `pre-lock-unknown` | unknown | `research/receipts/xcii55-scan-witnesses.md`; `research/decisions/0002-constructor-development-without-human-proofs.md` |

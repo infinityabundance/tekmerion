@@ -2,7 +2,7 @@
 
 Deterministic output of `tools/clean_provenance_status.py --write`; do not hand-edit.
 
-This is a **separate third headline** over the 291 official accepted rows. It is not the 291/898 historical accepted count, not the 258 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
+This is a **separate third headline** over the 292 official accepted rows. It is not the 292/898 historical accepted count, not the 259 strict self-contained accepted (+33 pending repair) status, and not an independent-construction claim.
 
 - headline: **1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)**
 - rule id: `post-lock-clean-provenance-self-contained-accepted`
@@ -12,14 +12,14 @@ This is a **separate third headline** over the 291 official accepted rows. It is
 
 ## Counts
 
-- official accepted rows: **291**
-- strict self-contained accepted: **258**
+- official accepted rows: **292**
+- strict self-contained accepted: **259**
 - strict pending repair: **33**
-- post-lock rows (exact commit boundary): **15**
+- post-lock rows (exact commit boundary): **16**
 - included third-headline rows: **1**
-- excluded post-lock rows: **14**
+- excluded post-lock rows: **15**
 - calendar-day sensitivity (2026-12-16): post-lock rows **5**, included **1**, excluded **4**
-- classified unmatched rows from template provenance: **171** (unresolved **7**)
+- classified unmatched rows from template provenance: **171** (unresolved **8**)
 
 ## Included rows (goal metric to grow)
 
@@ -38,6 +38,7 @@ This is a **separate third headline** over the 291 official accepted rows. It is
 | `x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT` | `unknown-needs-review` | `unknown` | `self_contained` | origin exposure summary is 'unknown-needs-review', not 'post-lock-no-human-proof-recorded'; origin exposure classes are [], not exclusively 'post-lock-no-human-proof-recorded'; origin legacy exposure is 'unknown', not 'candidate-clean'; row construction exposure is 'unknown' (not clean); construction record human_proof_consulted is '', not 'no...'; origin classification status is 'unresolved'; origin_classification exposure is 'unknown-needs-review'; origin_classification human_proof_consulted is 'unknown', not 'no...' |
 | `x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT` | `unknown-needs-review` | `unknown` | `self_contained` | origin exposure summary is 'unknown-needs-review', not 'post-lock-no-human-proof-recorded'; origin exposure classes are [], not exclusively 'post-lock-no-human-proof-recorded'; origin legacy exposure is 'unknown', not 'candidate-clean'; row construction exposure is 'unknown' (not clean); construction record human_proof_consulted is '', not 'no...'; origin classification status is 'unresolved'; origin_classification exposure is 'unknown-needs-review'; origin_classification human_proof_consulted is 'unknown', not 'no...' |
 | `x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT` | `unknown-needs-review` | `unknown` | `self_contained` | origin exposure summary is 'unknown-needs-review', not 'post-lock-no-human-proof-recorded'; origin exposure classes are [], not exclusively 'post-lock-no-human-proof-recorded'; origin legacy exposure is 'unknown', not 'candidate-clean'; row construction exposure is 'unknown' (not clean); construction record human_proof_consulted is '', not 'no...'; origin classification status is 'unresolved'; origin_classification exposure is 'unknown-needs-review'; origin_classification human_proof_consulted is 'unknown', not 'no...' |
+| `x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT` | `unknown-needs-review` | `unknown` | `self_contained` | origin exposure summary is 'unknown-needs-review', not 'post-lock-no-human-proof-recorded'; origin exposure classes are [], not exclusively 'post-lock-no-human-proof-recorded'; origin legacy exposure is 'unknown', not 'candidate-clean'; row construction exposure is 'unknown' (not clean); construction record human_proof_consulted is '', not 'no...'; origin classification status is 'unresolved'; origin_classification exposure is 'unknown-needs-review'; origin_classification human_proof_consulted is 'unknown', not 'no...' |
 | `x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT` | `mixed` | `development-exposed` | `self_contained` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
 | `x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT` | `mixed` | `development-exposed` | `self_contained` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'post-lock-no-human-proof-recorded'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; origin legacy exposure is 'development-exposed', not 'candidate-clean'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_LEMMAS legacy exposure is 'development-exposed'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION human_proof_consulted is 'yes', not 'no...'; template emit.rs::dynamic::MONT_SHIFT_CANCEL_SIMULATION legacy exposure is 'development-exposed' |
 | `x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT` | `mixed` | `development-exposed` | `self_contained` | origin exposure summary is 'mixed', not 'post-lock-no-human-proof-recorded'; origin exposure classes are ['consulted-proof-derived', 'pre-lock-unknown'], not exclusively 'post-lock-no-human-proof-recorded'; provenance includes consulted-proof-derived; provenance includes non-clean class pre-lock-unknown; origin legacy exposure is 'development-exposed', not 'candidate-clean'; construction record human_proof_consulted is '', not 'no...'; template emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE exposure is 'consulted-proof-derived', not 'post-lock-no-human-proof-recorded'; template emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE human_proof_consulted is 'inherited: XCII.712 records no new human proof file opened or read; the templates are ported closes reusing the consulted-proof-derived p384 mmlemma/swlemma convention', not 'no...'; template emit.rs::MONT_X86_AMONTSQR_P256_ALT_CLOSE legacy exposure is 'development-exposed'; template emit.rs::NEG_CF_REWRITE exposure is 'pre-lock-unknown', not 'post-lock-no-human-proof-recorded'; template emit.rs::NEG_CF_REWRITE human_proof_consulted is 'unknown', not 'no...'; template emit.rs::NEG_CF_REWRITE legacy exposure is 'unknown' |
@@ -61,29 +62,30 @@ Calendar-date excluded rows:
 
 ## Sources
 
-- `research/axis-a/coverage.csv` (`80a8a36ada45834d34d8c0ac5e24579752abe605e40eac4f3736435136561048`)
-- `research/axis-a/template-provenance-rows.json` (`5e0c8ac47c4709fc7273fc5848e0bbb9015b0f53285ea12c1e9366a15fd99f9c`)
-- `research/axis-a/template-provenance.json` (`7038bcea2d4ac58a509f3f7f8010aa1df47aba282ea849199dbcffb466405672`)
-- `research/axis-a/answer-self-containment.json` (`41e6ca5dbe8c850c32f4392edde0262312ffa5802d1b6e63e5ffdbe4d9361387`)
-- `research/axis-a/self-containment-admission-status.json` (`b1292400c0260c399f7b0c88d39b170108abe63f24745d737b74e934fe402fd2`)
+- `research/axis-a/coverage.csv` (`18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9`)
+- `research/axis-a/template-provenance-rows.json` (`a151b92378f8ac85e8440a375644ea16f452fa702652739eb6eebcc7e1cea4e4`)
+- `research/axis-a/template-provenance.json` (`64acb43a19a6db453657d60479864d1b809e8e37d07e59233241ac058c68cd84`)
+- `research/axis-a/answer-self-containment.json` (`fdf3adaaf6759dff754bca6fe9bebd98024beb4bf4696d9fa19c5b5438fbfe2f`)
+- `research/axis-a/self-containment-admission-status.json` (`9b96e36091cefa44dd9bb9f31f48061ccad7a7a9bfed1306fae95cd2a4315f5f`)
 - `research/decisions/0002-constructor-development-without-human-proofs.md` (`430459c0bdf82453fd640e1e264313b610ce7ad336cb5e44abc6eb506b7d9ec7`)
-- `research/axis-a/construction-records/arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` (`706dd76b5fcb8286ce4313113b33e80baed3b5ae5190402ab04b1ad9af8d3068`)
-- `research/axis-a/construction-records/arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json` (`6314705a093b0e8ca8f289658898762c89f0bb13900d76d6c26130f81b487dde`)
-- `research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json` (`c9915f9be387dc263966dd3c3dcd103236b7c68ea07a0e4abe16d7a8fc59fb4c`)
-- `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`2fd4304f33f3e7dd1ab3e4522f7fb4fbb47d2c5a548eedf903ca7ae6ae428076`)
-- `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` (`8e381749dea1cb1868e44da08aee97a6cdc92f644e3e6acf5f2845738eba9c74`)
-- `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` (`13c0fdb3da3cd9f63c43a467683759a56eee01381941d37f10908073747a8fe1`)
-- `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` (`5f770ea539996ed901771066ba36f563745e5892b7f6d31c17c819418cab746e`)
-- `research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json` (`8b3079bca9a30a20a9f11399d6ab376cfb1d59812e2829fd077a111d92b63795`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` (`9dd7701e6bb6795eaf7f92ecd3013c3bd4489c2bf1ea77e34ee6dd543de1c849`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` (`aa383926658ef1e94ee77df9c5266d9691802c1f7fee32056e2087a5c3d46854`)
-- `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` (`a420a387f6c30e7772cfb9e96025d68a7954b574e57384e30c30ce8be061c18f`)
-- `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` (`209fb6bb87c78e139a27838ff1049ba3fc4107c07bf20cdabe897558671f4e56`)
-- `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` (`2d503266a8ce7c9a3c6aa42665086ad37b7f43e018e46963a5d3c191ba3939d2`)
-- `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` (`7e159bec3f693dff754e5b895117747d731d18b0f2f8dd17521fe3c11881d6ca`)
-- `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`cbfb2ec86ab490fa946e42658327cf22d446e2c1a2a5f43d14ae4344df73d943`)
-- `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` (`5ae6df7a92a66fa310dfae1f8251f4349b9ba2321af11a6552e4a465a4ed047b`)
-- `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` (`d36814344252849f868ed74d448cccd95f2466bfb25ea8f573b95ab9f2a8be40`)
-- `research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json` (`a2577a9ba8d96fd7db1660d6c445d75c62b1e83199a4f52e80d588af18901aad`)
-- `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` (`cd351f3ed2b214c8d0677007a4b82af0d9eeb6cd066d556e88d7f11cea5e29ce`)
+- `research/axis-a/construction-records/arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` (`e0396fcff849c00a736d294b58ab98f915d4d9312b16bde7458c57773bab34d6`)
+- `research/axis-a/construction-records/arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json` (`64d4e6fcdadf481a1996df8f752b2f1032aa28a9182af0c68ef021d983d447d6`)
+- `research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json` (`e1e6272c186481688a528b9a7feb54660f20e6b0e774ab47c537b6a6903dff17`)
+- `research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`bdebb3eaa860015f4758823e0321b0160cdd0d3910368183cd4c47c92abfd038`)
+- `research/axis-a/construction-records/x86.bignum_cmadd.BIGNUM_CMADD_CORRECT.construction.json` (`7a1c9bf437e154d06f82840bdbc4289900c71986fa54d45cca3a179209a5522a`)
+- `research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json` (`b1b5eb7b9b8719b5ce101f18faffaaf082526bad179458bf01f7c2222f9ec5a8`)
+- `research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json` (`ba687822e6b56ccfc6314973975ceb8b68a59e0851dde2374242c5c02416e77c`)
+- `research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json` (`1a83403522df77428a5bb6f9bb2e66759380bac7ba03f741a0484ebf9faa10db`)
+- `research/axis-a/construction-records/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.construction.json` (`7df9a173acfb7dbc2a3b86a33aed333a17be38532db4f23d1d67738c62f652ae`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT.construction.json` (`656bb6e8713f561d25d5a1fbaed2d66902a78ecd8bf27a286397506e3aee571c`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json` (`e2926af4871f5dc1d80fb160f87aa45c9397f858702cce3f086203eb9c0a4385`)
+- `research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json` (`8b953472d037c4477f8950e15503ac812c8bff78b9705b53ea552c9573af58e2`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384.BIGNUM_DEMONT_P384_CORRECT.construction.json` (`a9dfa104f9d18de97e01e504dd2a96bb0029119f4b698e2cd85dfc030c813bc8`)
+- `research/axis-a/construction-records/x86.bignum_demont_p384_alt.BIGNUM_DEMONT_P384_ALT_CORRECT.construction.json` (`bcbf8291c41c29c39f040948e7f2b2d29aab41f0c85b7987e9ed615743ca5963`)
+- `research/axis-a/construction-records/x86.bignum_madd.BIGNUM_MADD_CORRECT.construction.json` (`2998e3d97ed6f8ac19f5c53ba74d3f3c801907d46072414021b3485dccbb355f`)
+- `research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json` (`9cfa4712346c2d0b348df7e2e5ae192a0d246c14c17a1108d8d9280985593e9d`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json` (`2f99b94318aaf302e53932343ff32c078a23b7ef6f0614107fee1f14ec9cfd0f`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json` (`32047b27a4c9b58e1bee7b7f210f5bbbae02aeb186e224989584750ae23789ff`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json` (`2e5cca867ea03fdc997d789034239ef80567cd14fa1e144e65fadef51b73212c`)
+- `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` (`a1123e53034f37388d75b5c79c5f6b3e2dd51fcb4bc17a74196e9082c6614a0f`)
 
