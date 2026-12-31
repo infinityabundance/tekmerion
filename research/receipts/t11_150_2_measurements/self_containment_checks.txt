@@ -1,0 +1,20 @@
+### self_containment_repair --write
+self_containment_repair: wrote research/axis-a/self-containment-pending-repair-plan.json (114041 bytes), research/axis-a/self-containment-pending-repair-plan.md (14561 bytes)
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="259 self-contained accepted + 33 pending repair" headline_updated=false
+rc=0
+### self_containment_repair --check
+self_containment_repair: pending=33 needs_emitter_change_and_refreeze=33 repairable=0 repaired=0 pending_after=33 strict_headline="259 self-contained accepted + 33 pending repair" headline_updated=false
+self_containment_repair: OK plan drift=false
+rc=0
+### self_containment_status
+self_containment_status: official_accepted=292 self_contained_accepted=259 pending_repair_unbound=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 strict_headline='259 self-contained accepted + 33 pending repair'
+rc=0
+### pending_repair_ledger --check
+pending_repair_ledger: OK pending_repair_rows=33 distinct_unbound_identifiers=12 unbound_identifier_occurrences=37 official_coverage=292/898 dry_run_unchanged=true
+rc=0
+### answer_self_containment --check
+answer_self_containment: OK accepted=292 self_contained=259 unbound_rows=33 distinct_unbound=12
+rc=0
+### clean_provenance_status --check
+clean_provenance_status: OK official_accepted=292 strict_self_contained=259 included=1 post_lock_rows=16 excluded=15 headline='1 post-lock clean-provenance self-contained accepted row(s) (x86.bignum_deamont_p256_alt.BIGNUM_DEAMONT_P256_ALT_CORRECT)'
+rc=0

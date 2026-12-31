@@ -11132,8 +11132,8 @@
         "sha256": "18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9"
       },
       "research/axis-a/current-emission.csv": {
-        "bytes": 218333,
-        "sha256": "7a6867d026bf9e229a3c9044e92e72ce960b1deabd0924ece8c23fe54084f368"
+        "bytes": 218149,
+        "sha256": "d9648d53a7e159af8b9268d81a34943612b77ae9ecd689e2606b69b6ec8b0a94"
       },
       "research/axis-a/disclosed-development-allowlist.json": {
         "bytes": 18223,
@@ -11152,8 +11152,8 @@
         "sha256": "939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916"
       },
       "research/axis-a/marginal-cost.json": {
-        "bytes": 543561,
-        "sha256": "5d05eabdff1f7e3719671117630bff3d943e4fd9367cc7fe3756d860ed9550e4"
+        "bytes": 543553,
+        "sha256": "3230413fa4229227a0efdfa298c36ae6fedac11ec3513f85319a7fc7c204d94a"
       },
       "research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json": {
         "bytes": 390,
@@ -13136,7 +13136,7 @@
       },
       "marginal_cost_index": {
         "path": "research/axis-a/marginal-cost.json",
-        "sha256": "5d05eabdff1f7e3719671117630bff3d943e4fd9367cc7fe3756d860ed9550e4"
+        "sha256": "3230413fa4229227a0efdfa298c36ae6fedac11ec3513f85319a7fc7c204d94a"
       },
       "measured_receipt_paths_sha256_verified": true,
       "measured_receipts_verified": 62,

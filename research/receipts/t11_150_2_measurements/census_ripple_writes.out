@@ -1,0 +1,13 @@
+### research_dashboard
+research_dashboard: wrote research/DASHBOARD.md (33734 bytes), research/dashboard.json (59243 bytes), updated research/CLAIMS.md metrics block; accepted=292/898 unsupported=606
+rc=0
+### coverage_frontier
+coverage_frontier: wrote research/axis-a/coverage-frontier.json research/axis-a/coverage-frontier.md research/axis-a/capability-dependency-graph.json research/axis-a/capability-portfolio.json
+coverage_frontier: total=898 accepted=292 unsupported=606 classified=606 capabilities=9
+coverage_frontier: top_leverage=bound_derivation score=46.255556 direct=601
+rc=0
+### marginal_cost
+marginal_cost: accepted=292/898 windows=10 measured_receipts=63 measured_kernel_sessions=2795 measured_elapsed_s=106201.075 construction_linked_rows=5 unmeasured_rows=287 construction_records=20
+marginal_cost: wrote research/axis-a/marginal-cost.json bytes=543553
+marginal_cost: wrote research/axis-a/marginal-cost.md bytes=58930
+rc=0

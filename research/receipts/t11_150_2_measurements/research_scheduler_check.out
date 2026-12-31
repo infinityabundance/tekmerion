@@ -1,0 +1,38 @@
+capability ranking (top 10):
+rank  capability                          R    ops  fam  arch    G       score  rare  verdict
+1     elliptic-curve-group-operations  197  7    45   2    630    62054.999938  false  no_recorded_failure
+2     montgomery-arithmetic            118  13   11   2    286    16873.999983  false  no_recorded_failure
+3     bignum-multiplication-and-squaring 52   6    12   2    144    3743.999996  false  empirical_negative_knowledge_only
+4     fixed-modulus-reduction          52   2    23   2    92     2391.999998  false  no_recorded_failure
+5     polynomial-and-lattice-arithmetic 44   2    22   2    88     1935.999998  false  no_recorded_failure
+6     modular-inversion-and-exponentiation 56   5    6    2    60     1679.999998  false  no_recorded_failure
+7     symmetric-cryptographic-permutations 23   2    9    2    36     414.000000  false  no_recorded_failure
+8     certified-quotient-witness-synthesis 12   4    4    2    32     192.000000  true  no_recorded_failure
+9     prime-field-scalar-multiplication 13   1    9    2    18     117.000000  false  no_recorded_failure
+10    square-root-and-quadratic-residue 24   2    2    2    8       96.000000  false  no_recorded_failure
+
+operation ranking (top 15):
+rank  cluster            R    fam  arch    G       score  rare  verdict
+1     mod                50   22   2    44     1099.999999  false  no_recorded_failure
+2     edwards25519       54   15   2    30     809.999999  false  no_recorded_failure
+3     p521               48   8    2    16     384.000000  false  no_recorded_failure
+4     montsqr            38   9    2    18     342.000000  false  no_recorded_failure
+5     p256               27   12   2    24     324.000000  false  no_recorded_failure
+6     mldsa              22   14   2    28     308.000000  false  no_recorded_failure
+7     montmul            36   8    2    16     288.000000  false  no_recorded_failure
+8     mlkem              22   12   2    24     264.000000  false  no_recorded_failure
+9     curve25519         20   12   2    24     240.000000  false  no_recorded_failure
+10    p384               20   8    2    16     160.000000  false  no_recorded_failure
+11    mul                19   8    2    16     152.000000  false  no_recorded_failure
+12    sqr                19   8    2    16     152.000000  false  no_recorded_failure
+13    inv                30   5    2    10     150.000000  false  no_recorded_failure
+14    sm2                16   8    2    16     128.000000  false  no_recorded_failure
+15    cmul               13   9    2    18     117.000000  false  no_recorded_failure
+
+totals: rows=898 unsupported=606 arm=331 x86=275 op_clusters=52 (op,family)_subclusters=231
+capability totals: capabilities=12 mapped_ops=51 unmapped_ops=1 mapped_tasks=605 unmapped_tasks=1 total=606 unsupported=606
+selection: shortlist=20 quota_slots=4 reserved_rare=4 rare_in_shortlist=4 satisfied=True
+failure store: events=10 links_established=5 negative=3 certified_impossibilities=0 inferred=0
+wrote research/assessments/xcii472-schedule.json
+sha256(research/assessments/xcii472-schedule.json) = ab2f12c5682687546db04615386a8370a6519d3e76f18c768e133f00cdec3f1e
+wrote research/assessments/xcii472-research-scheduler.md

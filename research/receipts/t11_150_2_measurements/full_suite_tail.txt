@@ -1,0 +1,8 @@
+    `--test tools_emit`
+    `--test tools_receipt`
+    `--test xcii218_sealed_targets`
+    `--test xcii263_generic_strict`
+    `--test xcii271_external_spec`
+    `--test xcii272_object_driven`
+    `--test xcii30_identity`
+cap.sh: group=3311558 rc=101 sampled_group_peak_rss_kb=4945368 max_process_vmhwm_kb=4801740 elapsed_s=1549.145

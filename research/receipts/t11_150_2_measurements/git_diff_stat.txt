@@ -1,0 +1,25 @@
+ research/CLAIMS.md                                 |   10 +-
+ research/DASHBOARD.md                              |    8 +-
+ research/assessments/xcii472-research-scheduler.md |  202 +-
+ research/assessments/xcii472-schedule.json         | 2941 +++++++++-----------
+ research/axis-a/coverage-by-family.csv             |    8 +-
+ research/axis-a/coverage-by-op.csv                 |    2 +-
+ research/axis-a/coverage-frontier-metamorphic.json |   16 +-
+ research/axis-a/coverage-frontier.json             |   10 +-
+ research/axis-a/coverage-frontier.md               |    4 +-
+ research/axis-a/current-emission.csv               |  584 ++--
+ research/axis-a/evidence-dimensions.csv            |  174 +-
+ research/axis-a/lifecycle-perf-receipt.json        |   10 +-
+ research/axis-a/lifecycle-perf-receipt.md          |    6 +-
+ research/axis-a/marginal-cost.json                 |   24 +-
+ research/axis-a/marginal-cost.md                   |    4 +-
+ .../math-dependency-compression-metrics.json       |    2 +-
+ research/axis-a/mathematical-memory-ledger.json    |    2 +-
+ research/axis-a/mathematical-memory-ledger.md      |    2 +-
+ research/axis-a/semantic-coverage-metrics.json     |    4 +-
+ research/axis-a/semantic-coverage-metrics.md       |    2 +-
+ research/dashboard.json                            |   47 +-
+ research/doctrine-laws-todo-baseline.json          |    2 +-
+ research/receipts/t11_131_9-parity-matrix.json     |    2 +-
+ research/rust-port-acceptance-matrix.json          |    4 +-
+ 24 files changed, 1841 insertions(+), 2229 deletions(-)

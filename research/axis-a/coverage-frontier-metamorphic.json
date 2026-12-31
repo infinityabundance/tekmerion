@@ -8,11 +8,11 @@
     "classifications": "a4e29a3a82e4a10065763bb42023a768e26b38b6bb4d885e38700f0354f284bf",
     "counts": "477d64449f49501fa2e9c3476dff110d97307f07e10640b176ace83847896b68",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "266aa16a301a14c454c9e679dcd4d839f7d7c49b0e6578eb23c8122b63ad82fb",
+    "development_projection": "f907d00cb2b9b6d4960621a15913396ea1f5ddbf7cb82d860381756cd070d3f0",
     "diagnostic_refinement": "17b54588d753607f5014e6b712eb4cfd27da98564abaf0e3ec27d882cc296bbb",
     "hypergraph_requirements": "516d3b157e5d1ca672c7ac609cae87127180b267cb0965a30b2badec743b66f7",
     "level3_hypergraph_portfolio": "c703e09213da26e22ae83551ebe44f8c8f5bfbb60b51eff17314156ec690645d",
-    "level4_calibrated_costs": "fe75d116c213d24acf6301180f1d955a260bc217d4e05acc7539f67656b5e536",
+    "level4_calibrated_costs": "5582fda419e4dad512f12d45b9e017586eca004b8b0bf2d0e369fd74dece7893",
     "leverage_ranking": "3c7a92baedff2ab293e54ef1034489c2fc033746272e16dc5c4ad3701c3780b9",
     "portfolio_selections": "33513774dc904b864d9008733340f16320b33f7d90d7f8b019a8bd442d3f3c26",
     "primitive_decomposition": "6871ba1a2091a0452e088d0e73237a15692920638148ba4114eda8963c34cf1b",
@@ -35,8 +35,8 @@
     "baseline": {
       "capability-dependency-graph.json": "55994d3a77e021121c7c1a0997fad93a6b2121fb5062b9ae84651436c404cc63",
       "capability-portfolio.json": "465cbbcebb1d1ef3f7c3e333db5ecad4b542d0344a7df24834017b8d438692d2",
-      "coverage-frontier.json": "765f4c9dbff2c4727aead5e8f049090ac8e2f9df77ce8cc5be4c42bc7d762eb7",
-      "coverage-frontier.md": "d81181ba32f06146e7a5cafd903cf34e9a49de1a59cb5d4c8762808a0d4560f0"
+      "coverage-frontier.json": "65cc6478bf9e37e55aee04982986295d37b2bfa50911e1e3c13d58609e27daea",
+      "coverage-frontier.md": "5fc1d6ec25082dde01d194c0bc46a7b1cca6c2206c643b0ba5bca671c93565c6"
     },
     "baseline_graph_equals_mutated": true,
     "baseline_markdown_equals_mutated": false,
@@ -44,8 +44,8 @@
     "mutated": {
       "capability-dependency-graph.json": "55994d3a77e021121c7c1a0997fad93a6b2121fb5062b9ae84651436c404cc63",
       "capability-portfolio.json": "465cbbcebb1d1ef3f7c3e333db5ecad4b542d0344a7df24834017b8d438692d2",
-      "coverage-frontier.json": "27ddb99a59c284690554e105a253062b056ee0d0981797b53cf97449df6fc9f7",
-      "coverage-frontier.md": "436bff90e9637916bde15f733e592130c96bcc7fbb393bf4380de17e53a0b9da"
+      "coverage-frontier.json": "634c56ee3483afa49d126d22214a24d1ddb419ed0d9d089156d4ae61a57fac8a",
+      "coverage-frontier.md": "28456f0bcce5a556012ee9ddb0b517067eaec655b04cc9b209a9d49af1727b3f"
     }
   },
   "hypergraph_requirements_identical": true,
@@ -60,11 +60,11 @@
     "classifications": "a4e29a3a82e4a10065763bb42023a768e26b38b6bb4d885e38700f0354f284bf",
     "counts": "477d64449f49501fa2e9c3476dff110d97307f07e10640b176ace83847896b68",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "266aa16a301a14c454c9e679dcd4d839f7d7c49b0e6578eb23c8122b63ad82fb",
+    "development_projection": "f907d00cb2b9b6d4960621a15913396ea1f5ddbf7cb82d860381756cd070d3f0",
     "diagnostic_refinement": "17b54588d753607f5014e6b712eb4cfd27da98564abaf0e3ec27d882cc296bbb",
     "hypergraph_requirements": "516d3b157e5d1ca672c7ac609cae87127180b267cb0965a30b2badec743b66f7",
     "level3_hypergraph_portfolio": "c703e09213da26e22ae83551ebe44f8c8f5bfbb60b51eff17314156ec690645d",
-    "level4_calibrated_costs": "fe75d116c213d24acf6301180f1d955a260bc217d4e05acc7539f67656b5e536",
+    "level4_calibrated_costs": "5582fda419e4dad512f12d45b9e017586eca004b8b0bf2d0e369fd74dece7893",
     "leverage_ranking": "3c7a92baedff2ab293e54ef1034489c2fc033746272e16dc5c4ad3701c3780b9",
     "portfolio_selections": "33513774dc904b864d9008733340f16320b33f7d90d7f8b019a8bd442d3f3c26",
     "primitive_decomposition": "6871ba1a2091a0452e088d0e73237a15692920638148ba4114eda8963c34cf1b",

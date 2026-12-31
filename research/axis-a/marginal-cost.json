@@ -411,7 +411,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p256",
@@ -436,7 +436,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p384",
@@ -461,7 +461,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p521",
@@ -2636,7 +2636,7 @@
       "construction_receipt_window": null,
       "construction_record_method": null,
       "construction_record_present": false,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": null,
       "family": "4_8",
@@ -2686,7 +2686,7 @@
       "construction_receipt_window": null,
       "construction_record_method": null,
       "construction_record_present": false,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": null,
       "family": "6_12",
@@ -3811,7 +3811,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p384_alt",
@@ -3836,7 +3836,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p521_alt",
@@ -6836,7 +6836,7 @@
       "construction_receipt_window": null,
       "construction_record_method": "emitter",
       "construction_record_present": true,
-      "emission_matches": "yes",
+      "emission_matches": "no",
       "emission_present": true,
       "exposure_class": "not-recorded",
       "family": "p384",
@@ -7708,12 +7708,12 @@
   "current_emission": {
     "accepted_tasks": 292,
     "matches": {
-      "no": 140,
-      "yes": 152
+      "no": 148,
+      "yes": 144
     },
     "path": "research/axis-a/current-emission.csv",
     "rows": 292,
-    "sha256": "7a6867d026bf9e229a3c9044e92e72ce960b1deabd0924ece8c23fe54084f368",
+    "sha256": "d9648d53a7e159af8b9268d81a34943612b77ae9ecd689e2606b69b6ec8b0a94",
     "tasks_equal_accepted_set": true
   },
   "current_summary": {
@@ -8095,7 +8095,7 @@
       "roles": [
         "current-emission-census"
       ],
-      "sha256": "7a6867d026bf9e229a3c9044e92e72ce960b1deabd0924ece8c23fe54084f368"
+      "sha256": "d9648d53a7e159af8b9268d81a34943612b77ae9ecd689e2606b69b6ec8b0a94"
     },
     {
       "commit": null,

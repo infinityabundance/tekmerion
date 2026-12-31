@@ -14,7 +14,7 @@ clz,2,2,0,0
 cmadd,2,1,0,1
 cmnegadd,2,0,0,2
 cmod,2,0,0,2
-cmul,20,3,0,17
+cmul,20,7,0,13
 coprime,2,0,0,2
 copy,3,2,0,1
 ctd,2,2,0,0

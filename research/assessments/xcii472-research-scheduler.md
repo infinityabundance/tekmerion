@@ -7,13 +7,13 @@
 ## Reproduce
 
 ```
-python3 dev/research_scheduler/schedule.py --hypergraph
+python3 dev/research_scheduler/schedule.py
 ```
 
 Content hash of `research/assessments/xcii472-schedule.json`:
 
 ```
-sha256(research/assessments/xcii472-schedule.json) = bc1caa05d2561c013bde475bb70401321c9920b9723239626a19368d07fee6df
+sha256(research/assessments/xcii472-schedule.json) = ab2f12c5682687546db04615386a8370a6519d3e76f18c768e133f00cdec3f1e
 ```
 
 ## 1. Formula and labels
@@ -36,15 +36,15 @@ S = P * G * R * V / (C + eps)
 | Quantity | Value | Source |
 |---|---:|---|
 | Coverage rows | 898 | `coverage.csv` |
-| Unsupported tasks | 642 | `coverage.csv` (`status=unsupported`) |
-| Official accepted | 256 | `coverage.csv` |
-| arm unsupported | 343 | `coverage.csv` |
-| x86 unsupported | 299 | `coverage.csv` |
+| Unsupported tasks | 606 | `coverage.csv` (`status=unsupported`) |
+| Official accepted | 292 | `coverage.csv` |
+| arm unsupported | 331 | `coverage.csv` |
+| x86 unsupported | 275 | `coverage.csv` |
 | op clusters | 52 | derived |
-| (op, family) subclusters | 248 | derived; sums to 642 tasks |
-| empty-family unsupported tasks | 57 | labelled `(unassigned)` |
+| (op, family) subclusters | 231 | derived; sums to 606 tasks |
+| empty-family unsupported tasks | 56 | labelled `(unassigned)` |
 
-The cluster task sum is **642**, equal to the unsupported total; `coverage-summary.json` is checked at load time and a mismatch is a refusal.
+The cluster task sum is **606**, equal to the unsupported total; `coverage-summary.json` is checked at load time and a mismatch is a refusal.
 
 ## 2b. Capability-level ranking (T11.87.4)
 
@@ -55,12 +55,12 @@ The capability map is declared in `dev/research_scheduler/capabilities.json` (sc
 | Capabilities | 12 |
 | Mapped operations | 51 |
 | Unmapped operations (explicit) | 1 |
-| Mapped tasks | 641 |
+| Mapped tasks | 605 |
 | Unmapped tasks | 1 |
-| Total tasks | 642 |
-| Unsupported tasks | 642 |
+| Total tasks | 606 |
+| Unsupported tasks | 606 |
 
-Reconciliation: mapped tasks **641** + unmapped tasks **1** = **642**, equal to the unsupported total **642** (checked at load time).
+Reconciliation: mapped tasks **605** + unmapped tasks **1** = **606**, equal to the unsupported total **606** (checked at load time).
 
 ### Declared capability map
 
@@ -85,15 +85,15 @@ Reconciliation: mapped tasks **641** + unmapped tasks **1** = **642**, equal to 
 | rank | capability | R | ops | families | archs | G | P | C | V | Score | rare | failure verdict |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
 | 1 | `elliptic-curve-group-operations` | 197 | 7 | 45 | 2 | 630 | 0.5 | 1.0 | 1.0 | 62054.999938 | false | no_recorded_failure |
-| 2 | `montgomery-arithmetic` | 136 | 13 | 12 | 2 | 312 | 0.5 | 1.0 | 1.0 | 21215.999979 | false | no_recorded_failure |
+| 2 | `montgomery-arithmetic` | 118 | 13 | 11 | 2 | 286 | 0.5 | 1.0 | 1.0 | 16873.999983 | false | no_recorded_failure |
 | 3 | `bignum-multiplication-and-squaring` | 52 | 6 | 12 | 2 | 144 | 0.5 | 1.0 | 1.0 | 3743.999996 | false | empirical_negative_knowledge_only |
-| 4 | `fixed-modulus-reduction` | 59 | 2 | 26 | 2 | 104 | 0.5 | 1.0 | 1.0 | 3067.999997 | false | no_recorded_failure |
+| 4 | `fixed-modulus-reduction` | 52 | 2 | 23 | 2 | 92 | 0.5 | 1.0 | 1.0 | 2391.999998 | false | no_recorded_failure |
 | 5 | `polynomial-and-lattice-arithmetic` | 44 | 2 | 22 | 2 | 88 | 0.5 | 1.0 | 1.0 | 1935.999998 | false | no_recorded_failure |
 | 6 | `modular-inversion-and-exponentiation` | 56 | 5 | 6 | 2 | 60 | 0.5 | 1.0 | 1.0 | 1679.999998 | false | no_recorded_failure |
 | 7 | `symmetric-cryptographic-permutations` | 23 | 2 | 9 | 2 | 36 | 0.5 | 1.0 | 1.0 | 414.000000 | false | no_recorded_failure |
-| 8 | `prime-field-scalar-multiplication` | 20 | 1 | 13 | 2 | 26 | 0.5 | 1.0 | 1.0 | 260.000000 | false | no_recorded_failure |
-| 9 | `certified-quotient-witness-synthesis` | 12 | 4 | 4 | 2 | 32 | 0.5 | 1.0 | 1.0 | 192.000000 | true | no_recorded_failure |
-| 10 | `constant-time-conditional-arithmetic` | 12 | 4 | 4 | 2 | 32 | 0.5 | 1.0 | 1.0 | 192.000000 | true | established_resolution_available |
+| 8 | `certified-quotient-witness-synthesis` | 12 | 4 | 4 | 2 | 32 | 0.5 | 1.0 | 1.0 | 192.000000 | true | no_recorded_failure |
+| 9 | `prime-field-scalar-multiplication` | 13 | 1 | 9 | 2 | 18 | 0.5 | 1.0 | 1.0 | 117.000000 | false | no_recorded_failure |
+| 10 | `square-root-and-quadratic-residue` | 24 | 2 | 2 | 2 | 8 | 0.5 | 1.0 | 1.0 | 96.000000 | false | no_recorded_failure |
 
 `G` at capability level is measured as `distinct_ops x distinct_families x distinct_architectures`; `R` is the blocked task count. `P`, `C`, `V` and `eps` are the same **uncalibrated_prior** values used by the operation ranking.
 
@@ -101,38 +101,38 @@ Reconciliation: mapped tasks **641** + unmapped tasks **1** = **642**, equal to 
 
 The same quota is reused: rare capabilities are those at or below **12** tasks (the lowest 25% by count; ties included: 3 capabilities). The shortlist is **12** with **20% = 2** reserved slot(s).
 
-Result: 1 rare slot(s) reserved; 3 rare capabilities in the shortlist; quota satisfied: **true**.
+Result: 2 rare slot(s) reserved; 3 rare capabilities in the shortlist; quota satisfied: **true**.
 
 | # | Capability | rank | R | G | score | rare | reason |
 |---:|---|---:|---:|---:|---:|---|---|
 | 1 | `elliptic-curve-group-operations` | 1 | 197 | 630 | 62054.999938 | false | score_rank |
-| 2 | `montgomery-arithmetic` | 2 | 136 | 312 | 21215.999979 | false | score_rank |
+| 2 | `montgomery-arithmetic` | 2 | 118 | 286 | 16873.999983 | false | score_rank |
 | 3 | `bignum-multiplication-and-squaring` | 3 | 52 | 144 | 3743.999996 | false | score_rank |
-| 4 | `fixed-modulus-reduction` | 4 | 59 | 104 | 3067.999997 | false | score_rank |
+| 4 | `fixed-modulus-reduction` | 4 | 52 | 92 | 2391.999998 | false | score_rank |
 | 5 | `polynomial-and-lattice-arithmetic` | 5 | 44 | 88 | 1935.999998 | false | score_rank |
 | 6 | `modular-inversion-and-exponentiation` | 6 | 56 | 60 | 1679.999998 | false | score_rank |
 | 7 | `symmetric-cryptographic-permutations` | 7 | 23 | 36 | 414.000000 | false | score_rank |
-| 8 | `prime-field-scalar-multiplication` | 8 | 20 | 26 | 260.000000 | false | score_rank |
-| 9 | `certified-quotient-witness-synthesis` | 9 | 12 | 32 | 192.000000 | true | score_rank |
-| 10 | `constant-time-conditional-arithmetic` | 10 | 12 | 32 | 192.000000 | true | score_rank |
-| 11 | `bitfield-scan-and-selection` | 12 | 6 | 6 | 18.000000 | true | exploration_quota |
-| 12 | `square-root-and-quadratic-residue` | 11 | 24 | 8 | 96.000000 | false | rank_fill |
+| 8 | `certified-quotient-witness-synthesis` | 8 | 12 | 32 | 192.000000 | true | score_rank |
+| 9 | `prime-field-scalar-multiplication` | 9 | 13 | 18 | 117.000000 | false | score_rank |
+| 10 | `square-root-and-quadratic-residue` | 10 | 24 | 8 | 96.000000 | false | score_rank |
+| 11 | `constant-time-conditional-arithmetic` | 11 | 8 | 24 | 96.000000 | true | exploration_quota |
+| 12 | `bitfield-scan-and-selection` | 12 | 6 | 6 | 18.000000 | true | exploration_quota |
 
 ### Full capability ranking (all 12 capabilities)
 
 | rank | capability | R | ops | families | architectures | arch_n | G | P | C | V | eps | Score | rare |
 |---:|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---:|---|
 | 1 | `elliptic-curve-group-operations` | 197 | 7 | 45 | arm, x86 | 2 | 630 | 0.5 | 1.0 | 1.0 | 1e-09 | 62054.999938 | false |
-| 2 | `montgomery-arithmetic` | 136 | 13 | 12 | arm, x86 | 2 | 312 | 0.5 | 1.0 | 1.0 | 1e-09 | 21215.999979 | false |
+| 2 | `montgomery-arithmetic` | 118 | 13 | 11 | arm, x86 | 2 | 286 | 0.5 | 1.0 | 1.0 | 1e-09 | 16873.999983 | false |
 | 3 | `bignum-multiplication-and-squaring` | 52 | 6 | 12 | arm, x86 | 2 | 144 | 0.5 | 1.0 | 1.0 | 1e-09 | 3743.999996 | false |
-| 4 | `fixed-modulus-reduction` | 59 | 2 | 26 | arm, x86 | 2 | 104 | 0.5 | 1.0 | 1.0 | 1e-09 | 3067.999997 | false |
+| 4 | `fixed-modulus-reduction` | 52 | 2 | 23 | arm, x86 | 2 | 92 | 0.5 | 1.0 | 1.0 | 1e-09 | 2391.999998 | false |
 | 5 | `polynomial-and-lattice-arithmetic` | 44 | 2 | 22 | arm, x86 | 2 | 88 | 0.5 | 1.0 | 1.0 | 1e-09 | 1935.999998 | false |
 | 6 | `modular-inversion-and-exponentiation` | 56 | 5 | 6 | arm, x86 | 2 | 60 | 0.5 | 1.0 | 1.0 | 1e-09 | 1679.999998 | false |
 | 7 | `symmetric-cryptographic-permutations` | 23 | 2 | 9 | arm, x86 | 2 | 36 | 0.5 | 1.0 | 1.0 | 1e-09 | 414.000000 | false |
-| 8 | `prime-field-scalar-multiplication` | 20 | 1 | 13 | arm, x86 | 2 | 26 | 0.5 | 1.0 | 1.0 | 1e-09 | 260.000000 | false |
-| 9 | `certified-quotient-witness-synthesis` | 12 | 4 | 4 | arm, x86 | 2 | 32 | 0.5 | 1.0 | 1.0 | 1e-09 | 192.000000 | true |
-| 10 | `constant-time-conditional-arithmetic` | 12 | 4 | 4 | arm, x86 | 2 | 32 | 0.5 | 1.0 | 1.0 | 1e-09 | 192.000000 | true |
-| 11 | `square-root-and-quadratic-residue` | 24 | 2 | 2 | arm, x86 | 2 | 8 | 0.5 | 1.0 | 1.0 | 1e-09 | 96.000000 | false |
+| 8 | `certified-quotient-witness-synthesis` | 12 | 4 | 4 | arm, x86 | 2 | 32 | 0.5 | 1.0 | 1.0 | 1e-09 | 192.000000 | true |
+| 9 | `prime-field-scalar-multiplication` | 13 | 1 | 9 | arm, x86 | 2 | 18 | 0.5 | 1.0 | 1.0 | 1e-09 | 117.000000 | false |
+| 10 | `square-root-and-quadratic-residue` | 24 | 2 | 2 | arm, x86 | 2 | 8 | 0.5 | 1.0 | 1.0 | 1e-09 | 96.000000 | false |
+| 11 | `constant-time-conditional-arithmetic` | 8 | 4 | 3 | arm, x86 | 2 | 24 | 0.5 | 1.0 | 1.0 | 1e-09 | 96.000000 | true |
 | 12 | `bitfield-scan-and-selection` | 6 | 3 | 1 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 18.000000 | true |
 
 Every capability row's `P`, `C`, `V` and `eps` carry the **uncalibrated_prior** label. `R`, `distinct_ops`, `family_spread`, `architecture_spread` and `G` are measured from `coverage.csv`. No capability is removed because of an empirical failure; `scheduler_inferred_impossibilities` is 0 for every capability.
@@ -147,22 +147,22 @@ Result: 4 rare slots were reserved; 4 rare clusters are in the shortlist; quota 
 
 | # | Cluster | rank | R | G | Score | rare | reason |
 |---:|---|---:|---:|---:|---:|---|---|
-| 1 | `mod` | 1 | 57 | 50 | 1424.999999 | false | score_rank |
+| 1 | `mod` | 1 | 50 | 44 | 1099.999999 | false | score_rank |
 | 2 | `edwards25519` | 2 | 54 | 30 | 809.999999 | false | score_rank |
-| 3 | `montsqr` | 3 | 40 | 20 | 400.000000 | false | score_rank |
-| 4 | `p521` | 4 | 48 | 16 | 384.000000 | false | score_rank |
+| 3 | `p521` | 3 | 48 | 16 | 384.000000 | false | score_rank |
+| 4 | `montsqr` | 4 | 38 | 18 | 342.000000 | false | score_rank |
 | 5 | `p256` | 5 | 27 | 24 | 324.000000 | false | score_rank |
 | 6 | `mldsa` | 6 | 22 | 28 | 308.000000 | false | score_rank |
 | 7 | `montmul` | 7 | 36 | 16 | 288.000000 | false | score_rank |
 | 8 | `mlkem` | 8 | 22 | 24 | 264.000000 | false | score_rank |
-| 9 | `cmul` | 9 | 20 | 26 | 260.000000 | false | score_rank |
-| 10 | `curve25519` | 10 | 20 | 24 | 240.000000 | false | score_rank |
-| 11 | `p384` | 11 | 20 | 16 | 160.000000 | false | score_rank |
-| 12 | `mul` | 12 | 19 | 16 | 152.000000 | false | score_rank |
-| 13 | `sqr` | 13 | 19 | 16 | 152.000000 | false | score_rank |
-| 14 | `inv` | 14 | 30 | 10 | 150.000000 | false | score_rank |
-| 15 | `sm2` | 15 | 16 | 16 | 128.000000 | false | score_rank |
-| 16 | `demont` | 16 | 14 | 16 | 112.000000 | false | score_rank |
+| 9 | `curve25519` | 9 | 20 | 24 | 240.000000 | false | score_rank |
+| 10 | `p384` | 10 | 20 | 16 | 160.000000 | false | score_rank |
+| 11 | `mul` | 11 | 19 | 16 | 152.000000 | false | score_rank |
+| 12 | `sqr` | 12 | 19 | 16 | 152.000000 | false | score_rank |
+| 13 | `inv` | 13 | 30 | 10 | 150.000000 | false | score_rank |
+| 14 | `sm2` | 14 | 16 | 16 | 128.000000 | false | score_rank |
+| 15 | `cmul` | 15 | 13 | 18 | 117.000000 | false | score_rank |
+| 16 | `secp256k1` | 16 | 12 | 12 | 72.000000 | false | score_rank |
 | 17 | `amontifier` | 33 | 2 | 2 | 2.000000 | true | exploration_quota |
 | 18 | `amontmul` | 34 | 2 | 2 | 2.000000 | true | exploration_quota |
 | 19 | `amontredc` | 35 | 2 | 2 | 2.000000 | true | exploration_quota |
@@ -172,80 +172,80 @@ Result: 4 rare slots were reserved; 4 rare clusters are in the shortlist; quota 
 
 | rank | Cluster | R | families | archs | G | P | C | V | Score | rare | failure verdict |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| 1 | `mod` | 57 | 25 | 2 | 50 | 0.5 | 1.0 | 1.0 | 1424.999999 | false | no_recorded_failure |
+| 1 | `mod` | 50 | 22 | 2 | 44 | 0.5 | 1.0 | 1.0 | 1099.999999 | false | no_recorded_failure |
 | 2 | `edwards25519` | 54 | 15 | 2 | 30 | 0.5 | 1.0 | 1.0 | 809.999999 | false | no_recorded_failure |
-| 3 | `montsqr` | 40 | 10 | 2 | 20 | 0.5 | 1.0 | 1.0 | 400.000000 | false | no_recorded_failure |
-| 4 | `p521` | 48 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 384.000000 | false | no_recorded_failure |
+| 3 | `p521` | 48 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 384.000000 | false | no_recorded_failure |
+| 4 | `montsqr` | 38 | 9 | 2 | 18 | 0.5 | 1.0 | 1.0 | 342.000000 | false | no_recorded_failure |
 | 5 | `p256` | 27 | 12 | 2 | 24 | 0.5 | 1.0 | 1.0 | 324.000000 | false | no_recorded_failure |
 | 6 | `mldsa` | 22 | 14 | 2 | 28 | 0.5 | 1.0 | 1.0 | 308.000000 | false | no_recorded_failure |
 | 7 | `montmul` | 36 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 288.000000 | false | no_recorded_failure |
 | 8 | `mlkem` | 22 | 12 | 2 | 24 | 0.5 | 1.0 | 1.0 | 264.000000 | false | no_recorded_failure |
-| 9 | `cmul` | 20 | 13 | 2 | 26 | 0.5 | 1.0 | 1.0 | 260.000000 | false | no_recorded_failure |
-| 10 | `curve25519` | 20 | 12 | 2 | 24 | 0.5 | 1.0 | 1.0 | 240.000000 | false | no_recorded_failure |
-| 11 | `p384` | 20 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 160.000000 | false | no_recorded_failure |
-| 12 | `mul` | 19 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 152.000000 | false | no_recorded_failure |
-| 13 | `sqr` | 19 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 152.000000 | false | no_recorded_failure |
-| 14 | `inv` | 30 | 5 | 2 | 10 | 0.5 | 1.0 | 1.0 | 150.000000 | false | no_recorded_failure |
-| 15 | `sm2` | 16 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 128.000000 | false | no_recorded_failure |
+| 9 | `curve25519` | 20 | 12 | 2 | 24 | 0.5 | 1.0 | 1.0 | 240.000000 | false | no_recorded_failure |
+| 10 | `p384` | 20 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 160.000000 | false | no_recorded_failure |
+| 11 | `mul` | 19 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 152.000000 | false | no_recorded_failure |
+| 12 | `sqr` | 19 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 152.000000 | false | no_recorded_failure |
+| 13 | `inv` | 30 | 5 | 2 | 10 | 0.5 | 1.0 | 1.0 | 150.000000 | false | no_recorded_failure |
+| 14 | `sm2` | 16 | 8 | 2 | 16 | 0.5 | 1.0 | 1.0 | 128.000000 | false | no_recorded_failure |
+| 15 | `cmul` | 13 | 9 | 2 | 18 | 0.5 | 1.0 | 1.0 | 117.000000 | false | no_recorded_failure |
 
 ## 4. Full ranking (all 52 op clusters)
 
 | rank | Cluster | R | families | architectures | arch_n | G | P | C | V | eps | Score | rare | labels |
 |---:|---|---:|---:|---|---:|---:|---:|---:|---:|---|---:|---|---|
-| 1 | `mod` | 57 | 25 | arm, x86 | 2 | 50 | 0.5 | 1.0 | 1.0 | 1e-09 | 1424.999999 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 1 | `mod` | 50 | 22 | arm, x86 | 2 | 44 | 0.5 | 1.0 | 1.0 | 1e-09 | 1099.999999 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 2 | `edwards25519` | 54 | 15 | arm, x86 | 2 | 30 | 0.5 | 1.0 | 1.0 | 1e-09 | 809.999999 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 3 | `montsqr` | 40 | 10 | arm, x86 | 2 | 20 | 0.5 | 1.0 | 1.0 | 1e-09 | 400.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 4 | `p521` | 48 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 384.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 3 | `p521` | 48 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 384.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 4 | `montsqr` | 38 | 9 | arm, x86 | 2 | 18 | 0.5 | 1.0 | 1.0 | 1e-09 | 342.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 5 | `p256` | 27 | 12 | arm, x86 | 2 | 24 | 0.5 | 1.0 | 1.0 | 1e-09 | 324.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 6 | `mldsa` | 22 | 14 | arm, x86 | 2 | 28 | 0.5 | 1.0 | 1.0 | 1e-09 | 308.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 7 | `montmul` | 36 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 288.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 8 | `mlkem` | 22 | 12 | arm, x86 | 2 | 24 | 0.5 | 1.0 | 1.0 | 1e-09 | 264.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 9 | `cmul` | 20 | 13 | arm, x86 | 2 | 26 | 0.5 | 1.0 | 1.0 | 1e-09 | 260.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 10 | `curve25519` | 20 | 12 | arm, x86 | 2 | 24 | 0.5 | 1.0 | 1.0 | 1e-09 | 240.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 11 | `p384` | 20 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 160.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 12 | `mul` | 19 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 152.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 13 | `sqr` | 19 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 152.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 14 | `inv` | 30 | 5 | arm, x86 | 2 | 10 | 0.5 | 1.0 | 1.0 | 1e-09 | 150.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 15 | `sm2` | 16 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 128.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 16 | `demont` | 14 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 112.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 17 | `tomont` | 13 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 104.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 18 | `deamont` | 12 | 7 | arm, x86 | 2 | 14 | 0.5 | 1.0 | 1.0 | 1e-09 | 84.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 19 | `secp256k1` | 12 | 6 | arm, x86 | 2 | 12 | 0.5 | 1.0 | 1.0 | 1e-09 | 72.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 20 | `sha3` | 10 | 7 | arm, x86 | 2 | 14 | 0.5 | 1.0 | 1.0 | 1e-09 | 70.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 21 | `montinv` | 18 | 3 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 54.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 22 | `invsqrt` | 12 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 24.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 23 | `sqrt` | 12 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 24.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 24 | `emontredc` | 7 | 3 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 21.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 25 | `optneg` | 6 | 3 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 18.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 26 | `aes` | 13 | 2 | arm | 1 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 13.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 27 | `kmul` | 6 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 12.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 28 | `cdiv` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 29 | `madd` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 30 | `word` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 31 | `ksqr` | 3 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 6.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 9 | `curve25519` | 20 | 12 | arm, x86 | 2 | 24 | 0.5 | 1.0 | 1.0 | 1e-09 | 240.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 10 | `p384` | 20 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 160.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 11 | `mul` | 19 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 152.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 12 | `sqr` | 19 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 152.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 13 | `inv` | 30 | 5 | arm, x86 | 2 | 10 | 0.5 | 1.0 | 1.0 | 1e-09 | 150.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 14 | `sm2` | 16 | 8 | arm, x86 | 2 | 16 | 0.5 | 1.0 | 1.0 | 1e-09 | 128.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 15 | `cmul` | 13 | 9 | arm, x86 | 2 | 18 | 0.5 | 1.0 | 1.0 | 1e-09 | 117.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 16 | `secp256k1` | 12 | 6 | arm, x86 | 2 | 12 | 0.5 | 1.0 | 1.0 | 1e-09 | 72.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 17 | `sha3` | 10 | 7 | arm, x86 | 2 | 14 | 0.5 | 1.0 | 1.0 | 1e-09 | 70.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 18 | `montinv` | 18 | 3 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 54.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 19 | `tomont` | 9 | 6 | arm, x86 | 2 | 12 | 0.5 | 1.0 | 1.0 | 1e-09 | 54.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 20 | `deamont` | 9 | 5 | arm, x86 | 2 | 10 | 0.5 | 1.0 | 1.0 | 1e-09 | 45.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 21 | `invsqrt` | 12 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 24.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 22 | `sqrt` | 12 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 24.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 23 | `emontredc` | 7 | 3 | arm, x86 | 2 | 6 | 0.5 | 1.0 | 1.0 | 1e-09 | 21.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 24 | `demont` | 5 | 4 | arm, x86 | 2 | 8 | 0.5 | 1.0 | 1.0 | 1e-09 | 20.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 25 | `aes` | 13 | 2 | arm | 1 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 13.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 26 | `kmul` | 6 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 12.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 27 | `cdiv` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 28 | `madd` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 29 | `word` | 4 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 8.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 30 | `ksqr` | 3 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 6.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 31 | `optneg` | 3 | 2 | arm, x86 | 2 | 4 | 0.5 | 1.0 | 1.0 | 1e-09 | 6.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 32 | `modinv` | 4 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 4.000000 | false | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 33 | `amontifier` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 34 | `amontmul` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 35 | `amontredc` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 36 | `amontsqr` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 37 | `bitfield` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 38 | `cmadd` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 39 | `cmnegadd` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 40 | `cmod` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 41 | `coprime` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 42 | `divmod10` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 43 | `modexp` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 44 | `modifier` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 45 | `montifier` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 46 | `montredc` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 47 | `mux16` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 48 | `negmodinv` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 49 | `normalize` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
-| 50 | `optsubadd` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 38 | `cmnegadd` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 39 | `cmod` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 40 | `coprime` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 41 | `divmod10` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 42 | `modexp` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 43 | `modifier` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 44 | `montifier` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 45 | `montredc` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 46 | `mux16` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 47 | `negmodinv` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 48 | `normalize` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 49 | `optsubadd` | 2 | 1 | arm, x86 | 2 | 2 | 0.5 | 1.0 | 1.0 | 1e-09 | 2.000000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
+| 50 | `cmadd` | 1 | 1 | arm | 1 | 1 | 0.5 | 1.0 | 1.0 | 1e-09 | 0.500000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 51 | `copy` | 1 | 1 | x86 | 1 | 1 | 0.5 | 1.0 | 1.0 | 1e-09 | 0.500000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 | 52 | `muladd10` | 1 | 1 | arm | 1 | 1 | 0.5 | 1.0 | 1.0 | 1e-09 | 0.500000 | true | P/C/V/eps **uncalibrated_prior**; G/R measured |
 
-The exact family lists and per-family task counts for every op cluster, plus the complete 248-entry `(op, family)` view, are in `research/assessments/xcii472-schedule.json` under `family_subclusters`; both views sum to 642 tasks.
+The exact family lists and per-family task counts for every op cluster, plus the complete 231-entry `(op, family)` view, are in `research/assessments/xcii472-schedule.json` under `family_subclusters`; both views sum to 606 tasks.
 
 Every row's `P`, `C`, `V` and `eps` carry the **uncalibrated_prior** label; `R` and `G` are measured from `coverage.csv`.
 
@@ -258,7 +258,7 @@ Empirical negative knowledge with `may_exclude_in_its_domain=false` is preserved
 | Cluster | R | events | negative | established resolved_by | verdict |
 |---|---:|---:|---:|---:|---|
 | `madd` | 4 | 7 | 1 | 0 | empirical_negative_knowledge_only |
-| `cmadd` | 2 | 3 | 2 | 2 | established_resolution_available |
+| `cmadd` | 1 | 3 | 2 | 2 | established_resolution_available |
 
 ### `madd`
 
@@ -275,9 +275,9 @@ Recorded failures are empirical negative knowledge only. may_exclude_in_its_doma
 ### `cmadd`
 
 An established resolved_by edge connects recorded events in this cluster. That is a recorded mechanism, not a coverage change.
-- event `0de24003b469fc87` (mathematical_residual, task status `unsupported`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456`
-- event `2f147c56a505cd0c` (semantic_gap, task status `unsupported`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456`
-- event `742c3fc71843f985` (mathematical_residual, task status `unsupported`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457`
+- event `0de24003b469fc87` (mathematical_residual, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii456`
+- event `2f147c56a505cd0c` (semantic_gap, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/lift-before-xcii456`
+- event `742c3fc71843f985` (mathematical_residual, task status `official_accepted`, logical status `not-refuted`) via `x86.bignum_cmadd.BIGNUM_CMADD_CORRECT/close-after-xcii457`
 - negative knowledge `262769c80deebfff`: a memory destination without a typed stored-limb address cannot be lifted into the carry recurrence (authority `empirical_strategy_failure`, may_exclude=False)
 - negative knowledge `92152724023468a4`: requiring a nested phase pair leaves disjoint sequential phases unassembled in the madd answer path (authority `empirical_strategy_failure`, may_exclude=False)
 - established `resolved_by` mechanism recorded: `2f147c56a505cd0c` -> `0de24003b469fc87`, `0de24003b469fc87` -> `742c3fc71843f985`
@@ -287,10 +287,10 @@ An established resolved_by edge connects recorded events in this cluster. That i
 | Input | sha256 | bytes |
 |---|---|---:|
 | `capability_map` | `38cee91ef80d8e7aee2ee605decc939df33187725adbd11f02eba163ebb140fb` | 10427 |
-| `coverage` | `91a805275a532235b97120e397c9f6da28df0f2301dc871bba95dac7c144be10` | 108426 |
-| `coverage_by_family` | `242ae2696c54cc1dc4e54dcc6e21f6a915335bb9780936a427d2afdb9276ea7b` | 2612 |
-| `coverage_by_op` | `97b73b5c10d38d81830a245abefbf1d25174a4843f4078cebbe5dcf0ba6080f4` | 1419 |
-| `coverage_summary` | `bd8501756760e675c47cf4b6a07c6a750eb08856d9d96633ec90f2066d280201` | 2863 |
+| `coverage` | `18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9` | 111377 |
+| `coverage_by_family` | `1721a13e596afaf5fc5427800636a1f554431560cf9b6356f871bf0edbdcded7` | 2614 |
+| `coverage_by_op` | `227f73c397dab60b9d93ee6582b5552bf1701a7cc7f040feee3626ef22f84b9d` | 1419 |
+| `coverage_summary` | `6e71bccfb7d1c780598b7e1eeefb50ba24a0e40c4ccd9af7612bbeeb07cecdc4` | 4198 |
 | `failure_index` | `e0e47d5144efcbc6be01c7c58f3cdf0c736652c21657cb45e1ee0a5e1e4e6907` | 15481 |
 | `failure_store` (records) | `f347f77322437754b956e5f5d103ad2988eb242a0ad18c2935328b757d569850` | 31 records |
 | `priors` | `1ae4fe4f73baf044ec5e6f0e3da3bcd11c16cc0aae9c604f705e436575ad7561` | 2151 |

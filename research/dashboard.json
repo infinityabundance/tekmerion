@@ -600,58 +600,35 @@
   },
   "emission": {
     "compiler_revision": {
-      "1d047a7da92e012dd72ec894a718745e87b470cc": 1,
-      "2a32823a493dd1efc9df9e1c57b0a3eab48cace8": 1,
-      "83093439213f477e33a13d83d16f44ca5cb3abdb": 1,
-      "94040458c8d954316bbb7b579aa35dbdd722d008": 1,
-      "a2157c1fc8a887d6718bed67a527f5fd5eb099bf": 1,
-      "fc1b23bc0aad570b493203bdbfa6d2934300fbc3": 1,
-      "ff065f88fafa0df4525535e44a15418679c4f013": 286
+      "2b2ab655e1e0f9c4a17f5dd03219b9f621933564": 292
     },
     "emission_path": {
       "standard": 292
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "mixed",
-        "emitters": {
-          "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879": 3,
-          "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359": 129
-        },
+        "emitter_sha256": "345e64c36355879afcf865176852f4e0e1a2e6a43b37b8bba3534c45ebccf593",
         "rows": 132
       },
       "x86": {
-        "emitter_sha256": "mixed",
-        "emitters": {
-          "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50": 157,
-          "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f": 3
-        },
+        "emitter_sha256": "cabd12cb9866741a915f95af68c9f9988613ab444f7d365092c79f99f9329cdd",
         "rows": 160
       }
     },
     "emitter_bytes_sha256": {
-      "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879": 3,
-      "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50": 157,
-      "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359": 129,
-      "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f": 3
+      "345e64c36355879afcf865176852f4e0e1a2e6a43b37b8bba3534c45ebccf593": 132,
+      "cabd12cb9866741a915f95af68c9f9988613ab444f7d365092c79f99f9329cdd": 160
     },
     "emitter_sha256": {
-      "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879": 3,
-      "81c54451f0075aefebb797e1a82849763b8ccc06e72ea64bc96d6d22f5174b50": 157,
-      "853514b5315feddc60c742a993533bff853ab7aafb3ef30fc6843ba50818a359": 129,
-      "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f": 3
+      "345e64c36355879afcf865176852f4e0e1a2e6a43b37b8bba3534c45ebccf593": 132,
+      "cabd12cb9866741a915f95af68c9f9988613ab444f7d365092c79f99f9329cdd": 160
     },
     "emitter_source_sha256": {
-      "0e6a85333ce60fcbfb277b45660c4f4706dd4ed4d8b34f1bbab9de6db9e44540": 1,
-      "14c7a8a12360ae814d0d95c1454246cc85d97cc4f676d50ec0e3f71f082bfe4e": 1,
-      "7951651df1fb34f43153a8ee2fd9a69a48ccfd38c8f841ef10f381c5f34cda69": 1,
-      "820a32930b990a803ffbaea7f403e0a695cb22d06558297bebe75aa5002b1b41": 1,
-      "a0c8d2cae8ecff645e628fb7d2889c9a41fabba152bf51d7c54e5d9e4ceca1aa": 1,
-      "f82990ba556554023205f5d91d1fe658dd63a21c26283e54b3b42f3ae9d70414": 287
+      "7931297bbc0c5176c36f63aab0b32f47f143a40f3f95ef93ff39a6eba4ad601a": 292
     },
     "matches": {
-      "no": 140,
-      "yes": 152
+      "no": 148,
+      "yes": 144
     },
     "rows": 292,
     "source": "research/axis-a/current-emission.csv"
@@ -665,8 +642,8 @@
         "yes": 292
       },
       "currently_reproducible": {
-        "no": 140,
-        "yes": 152
+        "no": 148,
+        "yes": 144
       },
       "dependency_closed": {
         "yes": 292

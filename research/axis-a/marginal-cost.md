@@ -41,7 +41,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 | `research/axis-a/construction-records/x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `d18bbc65b43b5a8fb97375b85dbc4ef73cf8f5e73c38bbaec8ee1b21325474de` |
 | `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | HEAD | HEAD (unpinned commit) | construction-record,construction-record-snapshot | `8849bbbdef02c4cc048a042733f6c8cd6c13af6bd5a01a8e9818e2d339832f7b` |
 | `research/axis-a/coverage.csv` | HEAD | HEAD (unpinned commit) | current-coverage | `18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9` |
-| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `7a6867d026bf9e229a3c9044e92e72ce960b1deabd0924ece8c23fe54084f368` |
+| `research/axis-a/current-emission.csv` | HEAD | HEAD (unpinned commit) | current-emission-census | `d9648d53a7e159af8b9268d81a34943612b77ae9ecd689e2606b69b6ec8b0a94` |
 | `research/axis-a/kernel-lemmas.json` | HEAD | HEAD (unpinned commit) | mathematical-primitive-inventory | `656f14e7e8427d88263be109a876084111d0da81dac8464836c2d409b74ce510` |
 | `research/dev-corpus/shared/mont_telescopes.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `bd4dc20186602c88f2494a91d74c015c771ef6f1938416c2df1c5aaf24242e54` |
 | `research/dev-corpus/shared/mont_width_lemmas.ml` | HEAD | HEAD (unpinned commit) | shared-library-file | `faccadf07330af1ff0ca891a8e16ab2f88b4e53876a145bccad765e65a9e79ff` |
@@ -198,7 +198,7 @@ Derived metric over committed repository files only. It makes no coverage, synth
 - Accepted rows with measured construction receipt: **5**; without: **287**
 - Accepted rows with construction record: **20**; without: **272**
 - Measured receipt footers: **63**; skipped marker blocks: **2**; kernel sessions: **2795**; elapsed_s: **106201.075**; max_session_s: **901.026**; nonzero_rc: **513**
-- Current emission rows: **292**; matches: {"no": 140, "yes": 152}; tasks equal accepted set: **true**
+- Current emission rows: **292**; matches: {"no": 148, "yes": 144}; tasks equal accepted set: **true**
 
 ## Release snapshots
 
