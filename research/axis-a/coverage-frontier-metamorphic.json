@@ -4,20 +4,20 @@
     "protected_input_digests"
   ],
   "baseline_section_hashes": {
-    "capability_dependency_graph": "dc8c09e037e20746a726a1cb4a8c5c830757cd95d2b703949bd5c808595b7fca",
-    "classifications": "18fd08ab9ef6616f5d622a166de244d9e475825547ed1f240f5a807b564a6271",
-    "counts": "94b62e0fca66f94c26f0b8d8f93c07a465ffcf6af07362d2771afdd5a38a124e",
+    "capability_dependency_graph": "190ad9e8e3f218b1dac3437f27302b219e1afc16f64f701ca8234f940a1ba09a",
+    "classifications": "64797e1bd43e0cfbd7616d6de8c86fe53f27aa303bf64b5e4cd3eba09d52f583",
+    "counts": "f104a06111043756cb3cdc07923e9801440b44df3e16e508fda94a732451df7c",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "44666ad06d9e599b12d24ccdf8589aeb42181003cfc63031473f70ae170c77fa",
-    "diagnostic_refinement": "5760d3f69abeee3ea24c99a36b9c4b563cd7600c5bb2eeb50860e90ffc658b7f",
-    "hypergraph_requirements": "9ede3fecce053e38a58580892aa9bcea921aa03368b6e9b511183467a10d7137",
-    "level3_hypergraph_portfolio": "e59a6d217e74cf22fa1df602b6b7885eb4368eb1a36cf7db76a77aebfd06730b",
-    "level4_calibrated_costs": "518c1f644b194f06deefe4dec22eb4ddbb9ef0efd7d463a8f8779897ac6e8e99",
-    "leverage_ranking": "8778a6f805b9e43a92f82ebdd41ca1b112a0e0499f03834b53588a3256964d83",
-    "portfolio_selections": "d85cf910eedec246da45ffe3e3c8627e89779314d0f761663cad63d5505a5f2d",
-    "primitive_decomposition": "f0c9469513edfb36a3c0472dd66d4b131ece4f99c9266ca393fd58667a14ae68",
-    "protected_aggregate": "0420f92861567d8b70da36f7bd6456aa9c545224bf7dac38fa75c751b7861ac2",
-    "selectable_items": "45cb730ff1565d35a8c7d26e1549ca073a5d261de248a21e38b4500cac0591fe"
+    "development_projection": "fdb480bd359f9858ad206cd8178eef64c5c1116b7cd1d83496a1383ff4e146e6",
+    "diagnostic_refinement": "fb4e90aad55045633ff2d823c35e1bd34095c3a9caa061c220d50eee3ee3f0b1",
+    "hypergraph_requirements": "e8c3477654be84c2e39ea3500f8146cceab1edbac5d51c6b174578ec53c1853d",
+    "level3_hypergraph_portfolio": "333f2211c960afb2d3badac4721ccafaf7e2e58bca01d1ad67199b758e13a353",
+    "level4_calibrated_costs": "50de4e07b54c63ccbd9df72043d0f2d23813f70955ee0c02187a77338ae5e684",
+    "leverage_ranking": "83a364fdedb9a70aa0a3b138625e115b2b23e0d09ca0d23a943fbcbad2297644",
+    "portfolio_selections": "7af0b2b95dcd6358e7c11fa2d196cd0ef2c5373496b1bf52a65c494b98af48a1",
+    "primitive_decomposition": "27cdd5880b9aae9a59b01f1759de5bd6926cb758354b4adfefc674095942d426",
+    "protected_aggregate": "9b3507609ec116f4f30ee2ae738a1ecff3186c18ca2b582692b19f214d30bff3",
+    "selectable_items": "3c22dc773ba28e7eb5053d2f2a809c62875d9fef38db9867fb810bc1f8b5afee"
   },
   "changed_sections": [
     "protected_aggregate"
@@ -33,19 +33,19 @@
   "generated_by": "tools/coverage_frontier_metamorphic.py",
   "generated_output_sha256": {
     "baseline": {
-      "capability-dependency-graph.json": "8f49710a73088737269055ab8d87a824f135f5de470676af98fc69ec1ebab5e1",
-      "capability-portfolio.json": "4ecfc52cb6991ece8bd06dba295937ec65e7f3c9cfa7c95c92124026c790bab6",
-      "coverage-frontier.json": "1858e15f1c3047bf1d78cb67f8a4b6f4d3b3970ba3dee813d748a6deb39de0b6",
-      "coverage-frontier.md": "c965a2beec26c8762bf97d76ce534f4e79d1575dec522ab0effa4dca3575dba1"
+      "capability-dependency-graph.json": "c2b719ffec356e2677c663a442cb8bab4483d75e7863b9f6dbc20c0308a3850a",
+      "capability-portfolio.json": "5e6db9adc7c3345ef335088e3fa4de28775c6b2457a237c9400fc44ba6d0d8c2",
+      "coverage-frontier.json": "d89e5838063a0a7150c65cd0f8f20fa4c7a7d3b99ce971ec0df1b2c59b80f241",
+      "coverage-frontier.md": "a6a16d2002c779ae45363381817b29f141fc7b19e36a4570465d36fd5517ee4d"
     },
     "baseline_graph_equals_mutated": true,
     "baseline_markdown_equals_mutated": false,
     "baseline_portfolio_equals_mutated": true,
     "mutated": {
-      "capability-dependency-graph.json": "8f49710a73088737269055ab8d87a824f135f5de470676af98fc69ec1ebab5e1",
-      "capability-portfolio.json": "4ecfc52cb6991ece8bd06dba295937ec65e7f3c9cfa7c95c92124026c790bab6",
-      "coverage-frontier.json": "b80dff3efb403e4b89288c10500aa86e2cac76b5ad18ce3c2f9c8859d3e437da",
-      "coverage-frontier.md": "982dead15b108adcc3a3b8a6d8a02fab14b77caaf8319fc142dd34f5928aee1b"
+      "capability-dependency-graph.json": "c2b719ffec356e2677c663a442cb8bab4483d75e7863b9f6dbc20c0308a3850a",
+      "capability-portfolio.json": "5e6db9adc7c3345ef335088e3fa4de28775c6b2457a237c9400fc44ba6d0d8c2",
+      "coverage-frontier.json": "fa0d5d250ec522c84fd530128f91c673c1e9a152c4cbec253e373540ea44359f",
+      "coverage-frontier.md": "b5c95ce2ddd6c0c7b6b405046648356938b095741c19b8e70fc6bfc1feda0d40"
     }
   },
   "hypergraph_requirements_identical": true,
@@ -56,20 +56,20 @@
     "Baseline/mutated fixture roots are temporary; hashes are over deterministic in-memory renderings and reports."
   ],
   "mutated_section_hashes": {
-    "capability_dependency_graph": "dc8c09e037e20746a726a1cb4a8c5c830757cd95d2b703949bd5c808595b7fca",
-    "classifications": "18fd08ab9ef6616f5d622a166de244d9e475825547ed1f240f5a807b564a6271",
-    "counts": "94b62e0fca66f94c26f0b8d8f93c07a465ffcf6af07362d2771afdd5a38a124e",
+    "capability_dependency_graph": "190ad9e8e3f218b1dac3437f27302b219e1afc16f64f701ca8234f940a1ba09a",
+    "classifications": "64797e1bd43e0cfbd7616d6de8c86fe53f27aa303bf64b5e4cd3eba09d52f583",
+    "counts": "f104a06111043756cb3cdc07923e9801440b44df3e16e508fda94a732451df7c",
     "definitions": "3b566c2d30479101df05ee9f38d3ad83eb353ef729f02abe0e4428a225ed68cf",
-    "development_projection": "44666ad06d9e599b12d24ccdf8589aeb42181003cfc63031473f70ae170c77fa",
-    "diagnostic_refinement": "5760d3f69abeee3ea24c99a36b9c4b563cd7600c5bb2eeb50860e90ffc658b7f",
-    "hypergraph_requirements": "9ede3fecce053e38a58580892aa9bcea921aa03368b6e9b511183467a10d7137",
-    "level3_hypergraph_portfolio": "e59a6d217e74cf22fa1df602b6b7885eb4368eb1a36cf7db76a77aebfd06730b",
-    "level4_calibrated_costs": "518c1f644b194f06deefe4dec22eb4ddbb9ef0efd7d463a8f8779897ac6e8e99",
-    "leverage_ranking": "8778a6f805b9e43a92f82ebdd41ca1b112a0e0499f03834b53588a3256964d83",
-    "portfolio_selections": "d85cf910eedec246da45ffe3e3c8627e89779314d0f761663cad63d5505a5f2d",
-    "primitive_decomposition": "f0c9469513edfb36a3c0472dd66d4b131ece4f99c9266ca393fd58667a14ae68",
-    "protected_aggregate": "887bbf18a949540e446ed558747f2bbfc67266c6c636a1487cddc44b46b761bf",
-    "selectable_items": "45cb730ff1565d35a8c7d26e1549ca073a5d261de248a21e38b4500cac0591fe"
+    "development_projection": "fdb480bd359f9858ad206cd8178eef64c5c1116b7cd1d83496a1383ff4e146e6",
+    "diagnostic_refinement": "fb4e90aad55045633ff2d823c35e1bd34095c3a9caa061c220d50eee3ee3f0b1",
+    "hypergraph_requirements": "e8c3477654be84c2e39ea3500f8146cceab1edbac5d51c6b174578ec53c1853d",
+    "level3_hypergraph_portfolio": "333f2211c960afb2d3badac4721ccafaf7e2e58bca01d1ad67199b758e13a353",
+    "level4_calibrated_costs": "50de4e07b54c63ccbd9df72043d0f2d23813f70955ee0c02187a77338ae5e684",
+    "leverage_ranking": "83a364fdedb9a70aa0a3b138625e115b2b23e0d09ca0d23a943fbcbad2297644",
+    "portfolio_selections": "7af0b2b95dcd6358e7c11fa2d196cd0ef2c5373496b1bf52a65c494b98af48a1",
+    "primitive_decomposition": "27cdd5880b9aae9a59b01f1759de5bd6926cb758354b4adfefc674095942d426",
+    "protected_aggregate": "f3e48199a6d825bf19cdcc111f84ecfc0d48312bada29b73d96113e301bfc184",
+    "selectable_items": "3c22dc773ba28e7eb5053d2f2a809c62875d9fef38db9867fb810bc1f8b5afee"
   },
   "mutation": {
     "development_inputs_held_fixed": true,

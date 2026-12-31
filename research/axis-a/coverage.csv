@@ -40,7 +40,7 @@
 "arm.bignum_cmod.BIGNUM_CMOD_CORRECT","arm","cmod","","unsupported","","",""
 "arm.bignum_cmul.BIGNUM_CMUL_CORRECT","arm","cmul","","unsupported","","",""
 "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT","arm","cmul","p25519","unsupported","","",""
-"arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT","arm","cmul","p256","unsupported","","",""
+"arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT","arm","cmul","p256","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
 "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT","arm","cmul","p256k1","unsupported","","",""
 "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT","arm","cmul","p384","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"
 "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT","arm","cmul","p521","official_accepted","solver-assisted","structural","generated:research/receipts/t11_139_admission_lifecycle.md"

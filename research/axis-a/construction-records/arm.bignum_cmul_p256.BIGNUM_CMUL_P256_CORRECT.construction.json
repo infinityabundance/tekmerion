@@ -1,0 +1,218 @@
+{
+  "answer_binding": {
+    "binds": "sealed_verdict_answer_sha256",
+    "differ": false,
+    "emitter_answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "harness_answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "note": "The frozen-emitter answer, the sealed capture answer and the admission certificate are the same bytes.",
+    "sealed_verdict_answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85"
+  },
+  "certificate": {
+    "answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "answer_source": "the frozen-emitter answer research/axis-a/observations/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/answer.fed (sha256 f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85, 717080 bytes), sealed by the kernel CheckedVerdict issued through the sanctioned admission capture",
+    "conclusion_sha256": "af1290b8c9feee76a2268b65bcace12827dfbb7d84c371e69c6ca94a76d3f3ad"
+  },
+  "claims": {
+    "emitter_reproduced": true,
+    "independently_constructed": false,
+    "statement": "specification-derived expected conclusion digest af1290b8c9feee76a2268b65bcace12827dfbb7d84c371e69c6ca94a76d3f3ad from .bench/problems.json#arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.query"
+  },
+  "emitter_reproduces": true,
+  "evidence": [
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+      "role": "owner ruling: locked proof tree not consulted, non-measured text provenance",
+      "sha256": "1b9b11939102de08fe5c66ea65c7d65220c318a1e0be4e485f06568917455005"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+      "role": "owner ruling: isolated official evaluator as external judge",
+      "sha256": "ff474e8f73b1723897eb0f82e5d8eea5191ff8e38d6d7944bd2e61df16c29c6b"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_138_admission_and_p384_regression.md",
+      "role": "T11.138 sanctioned admission checks and fresh kernel CheckedVerdict evidence",
+      "sha256": "bce87d59d7dc85a6c7efbe70bf69ded36183ba881a19fe0e55fa85f061713736"
+    },
+    {
+      "kind": "receipt",
+      "path": "research/receipts/t11_139_admission_lifecycle.md",
+      "role": "sanctioned admission lifecycle receipt that produced this construction record",
+      "sha256": "d79d2cbb219addff814a66d6bbcabd941c6f005ca317fc5e028344b5b09f36f6"
+    },
+    {
+      "kind": "artifact",
+      "path": ".bench/s2n-bignum/arm/p256/bignum_cmul_p256.o",
+      "role": "compiled object bytes checked by the sealed kernel capture",
+      "sha256": "6ffda0c362814c672d6112a4451283e746acd8a9ddb036d2e7201a33f1300488"
+    },
+    {
+      "kind": "other",
+      "path": "research/sealed/frozen.json",
+      "role": "frozen release emitter and kernel descriptor",
+      "sha256": "8bc9b4db7e57b26eb83779bbf1ca3367902b5cfebac14f927a131acd569edffb"
+    }
+  ],
+  "hand_choices": {
+    "chosen_at": "2026-12-26",
+    "chosen_by": {
+      "as_recorded": "autonomous frozen release emitter route; the sanctioned admission capture records hand_choice_count=0"
+    },
+    "count": 0,
+    "hand_authored_texts": [],
+    "items": [
+      {
+        "choice": "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+        "evidence": "decoded from the object and specification query; emitted answer bytes",
+        "id": "P0",
+        "index": 0,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread",
+        "evidence": "sealed capture manifest records upstream_proof unreachable=no read=no",
+        "id": "P1",
+        "index": 1,
+        "kind": "premise",
+        "state": "derived"
+      },
+      {
+        "choice": "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]",
+        "evidence": "fresh sealed kernel CheckedVerdict hyp=0 frees=0 mask=[1,2,3]",
+        "id": "T0",
+        "index": 0,
+        "kind": "terminal_stitch_fact",
+        "state": "derived"
+      }
+    ],
+    "manual_switch_hand_choices": 0,
+    "premises": [
+      "P0: the answer is emitted by the frozen release emitter from the compiled object ELF .text and the benchmark specification query",
+      "P1: the sealed capture adjudicates the emitted answer in the approved no-prefix kernel environment with the target upstream proof unreachable and unread"
+    ],
+    "routine_specific_hand_authored_texts": 0,
+    "still_hand_supplied": 0,
+    "summary": "The frozen release emitter constructs the answer from the compiled object and the specification query; no routine-specific hand-authored premise is supplied and no human proof was consulted.",
+    "terminal_stitch_facts": [
+      "T0: the assembled answer closes the located theorem with hyp=0, frees=0 and foundational axiom mask [1,2,3]"
+    ]
+  },
+  "human_proof_consulted": "no",
+  "independently_constructed": false,
+  "method": "emitter",
+  "object": {
+    "path": ".bench/s2n-bignum/arm/p256/bignum_cmul_p256.o",
+    "sha256": "6ffda0c362814c672d6112a4451283e746acd8a9ddb036d2e7201a33f1300488"
+  },
+  "schema": "tekmerion.construction-record/1",
+  "sealed_verdict": {
+    "adjudicator_rc": 0,
+    "answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "axiom_mask": [
+      1,
+      2,
+      3
+    ],
+    "conclusion_sha256": "af1290b8c9feee76a2268b65bcace12827dfbb7d84c371e69c6ca94a76d3f3ad",
+    "frees": 0,
+    "hyp": 0,
+    "kernel_rc": 0,
+    "object_sha256": "6ffda0c362814c672d6112a4451283e746acd8a9ddb036d2e7201a33f1300488",
+    "source": "research/receipts/t11_139_admission_lifecycle.md",
+    "status": "CHECKED",
+    "theorem": "BIGNUM_CMUL_P256_CORRECT"
+  },
+  "solver_label": "solver-assisted",
+  "statement": {
+    "expected_conclusion_sha256": "af1290b8c9feee76a2268b65bcace12827dfbb7d84c371e69c6ca94a76d3f3ad",
+    "frozen_sha256": "8a8d38f4668d74e12aec899b5ad687281efcd77df7ea996f04c330112b82b2e3",
+    "source": ".bench/problems.json#arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.query"
+  },
+  "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+  "template_provenance": {
+    "schema": "tekmerion.template-provenance-tag/1",
+    "map": "research/axis-a/template-provenance.json",
+    "map_sha256": "7038bcea2d4ac58a509f3f7f8010aa1df47aba282ea849199dbcffb466405672",
+    "templates": [
+      {
+        "id": "emit.rs::TEKMERION_ARM_SIMULATION",
+        "name": "TEKMERION_ARM_SIMULATION",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "7546ac20cfeb798f8f9d1fde17b80180ce8b0b87",
+        "introducing_commit_date": "2026-11-28",
+        "introducing_subject": "IX.103: Tekmerion-owned supersede state update (baseline untouched) - add 3,840,774, sub 4,787,318, neg 2,345,824; sim -44.7K/-43.8K/-34.9K",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [],
+        "source_sha256": "d158f174076f8499f64b54023b8a3d3f905003ee87fde90f689479e7207f04ab",
+        "evidence": [
+          {
+            "path": "src/tools/emit.rs",
+            "role": "TEKMERION_ARM_TACTIC doc comment: copy of arm/proofs/arm.ml:ARM_STEP_TAC with two substitutions"
+          },
+          {
+            "path": "research/receipts/ix103-supersede-state-update.md",
+            "role": "lines 15-19: TEKMERION_ARM_STEP_TAC mirrors the framework's ARM_STEP_TAC; TEKMERION_ARM_ACCSTEPS_TAC mirrors ARM_ACCSTEPS_TAC"
+          },
+          {
+            "path": "research/receipts/xxx-state-propagation-feasibility.md",
+            "role": "framework-derived state propagation feasibility record"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Tekmerion-owned ARM simulation tactic copied/mirrored from the upstream framework proof file arm/proofs/arm.ml (IX.103)."
+      },
+      {
+        "id": "emit.rs::TEKMERION_ARM_TACTIC",
+        "name": "TEKMERION_ARM_TACTIC",
+        "source": "src/tools/emit.rs",
+        "kind": "const",
+        "introducing_commit": "7546ac20cfeb798f8f9d1fde17b80180ce8b0b87",
+        "introducing_commit_date": "2026-11-28",
+        "introducing_subject": "IX.103: Tekmerion-owned supersede state update (baseline untouched) - add 3,840,774, sub 4,787,318, neg 2,345,824; sim -44.7K/-43.8K/-34.9K",
+        "exposure_class": "consulted-proof-derived",
+        "legacy_exposure_class": "development-exposed",
+        "human_proof_consulted": "yes",
+        "proof_local_helpers": [],
+        "source_sha256": "4d7dfcdaa97f036921752446818cb36e29b18ac363c122d9a5512eb0dffebc50",
+        "evidence": [
+          {
+            "path": "src/tools/emit.rs",
+            "role": "TEKMERION_ARM_TACTIC doc comment: copy of arm/proofs/arm.ml:ARM_STEP_TAC with two substitutions"
+          },
+          {
+            "path": "research/receipts/ix103-supersede-state-update.md",
+            "role": "lines 15-19: TEKMERION_ARM_STEP_TAC mirrors the framework's ARM_STEP_TAC; TEKMERION_ARM_ACCSTEPS_TAC mirrors ARM_ACCSTEPS_TAC"
+          },
+          {
+            "path": "research/receipts/xxx-state-propagation-feasibility.md",
+            "role": "framework-derived state propagation feasibility record"
+          },
+          {
+            "path": "research/decisions/0002-constructor-development-without-human-proofs.md",
+            "role": "standing rule: consulted-proof construction is permanently development-exposed; XCII.667 is the last consulted case"
+          }
+        ],
+        "notes": "Tekmerion-owned ARM simulation tactic copied/mirrored from the upstream framework proof file arm/proofs/arm.ml (IX.103)."
+      }
+    ],
+    "origin_exposure_classes": [
+      "consulted-proof-derived"
+    ],
+    "origin_exposure_summary": "consulted-proof-derived",
+    "legacy_template_exposure_class": "development-exposed",
+    "row_construction_exposure_class": "development-exposed",
+    "self_contained_claim_separate": true,
+    "independently_built_claim": false,
+    "notes": "Template-origin exposure carried into the construction level. Self-containment is a separate audit (research/axis-a/answer-self-containment.json). No row is claimed independently constructed; no coverage/admission change is made."
+  }
+}

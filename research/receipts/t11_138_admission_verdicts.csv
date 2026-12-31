@@ -1,2 +1,2 @@
 Problem,Verdict
-arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,OK
+arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT,OK

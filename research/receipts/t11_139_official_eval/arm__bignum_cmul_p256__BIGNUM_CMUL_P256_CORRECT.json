@@ -1,0 +1,53 @@
+{
+  "schema": "tekmerion.official-evaluator-receipt/v1",
+  "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+  "decision": {
+    "path": "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+    "sha256": "ff474e8f73b1723897eb0f82e5d8eea5191ff8e38d6d7944bd2e61df16c29c6b"
+  },
+  "evaluator": {
+    "root": ".bench/s2n-bignum-bench",
+    "files": [
+      {"name": "assess_answer.py", "sha256": "3f179149d17e2b92d15c427c185fbfb11b66f46ce8117ea2ba15491061484489", "path": ".bench/s2n-bignum-bench/assess_answer.py"},
+      {"name": "combine-answer-and-setup.py", "sha256": "b0896376417fd87a44466061722aefc601ac5b4b52a86eccf135c113784caaf8", "path": ".bench/s2n-bignum-bench/combine-answer-and-setup.py"},
+      {"name": "collect-problems.py", "sha256": "85c17fbe69c2a9c83de6d7d1906f46fe526a3dec61518f5db60d124cb9e77aca", "path": ".bench/s2n-bignum-bench/collect-problems.py"},
+      {"name": "collect-verdicts.py", "sha256": "3dfe47bcf8bdf872b6908f97fb5977bdb2889dc920c511bdafbafc48fefaf29c", "path": ".bench/s2n-bignum-bench/collect-verdicts.py"},
+      {"name": "answer_csv_format.py", "sha256": "de2278b0a06c6cc4a388c7b80289d428491e12ef78fd38f0c3594e006d4c9fe2", "path": ".bench/s2n-bignum-bench/answer_csv_format.py"}
+    ]
+  },
+  "problem": {
+    "path": ".bench/s2n-bignum-bench/problems.json",
+    "sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
+    "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+  },
+  "answer": {
+    "sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "bytes": 717080
+  },
+  "command": "bwrap --unshare-net --dev-bind / / --ro-bind /mnt/1tb_kingston/Tekmerion /mnt/1tb_kingston/Tekmerion --bind /mnt/1tb_kingston/Tekmerion/.bench /mnt/1tb_kingston/Tekmerion/.bench -- /mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 3000 8G -- /usr/bin/python3 combine-answer-and-setup.py /mnt/1tb_kingston/Tekmerion/.bench/t11_145_1_official_eval/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/work 1 ; bwrap --unshare-net --dev-bind / / --ro-bind /mnt/1tb_kingston/Tekmerion /mnt/1tb_kingston/Tekmerion --bind /mnt/1tb_kingston/Tekmerion/.bench /mnt/1tb_kingston/Tekmerion/.bench -- /mnt/1tb_kingston/Tekmerion/tools/cap.sh --timeout 3000 8G -- bash run-answers.sh /mnt/1tb_kingston/Tekmerion/.bench/s2n-bignum-bench/eval-20261231_010037 1",
+  "environment": {
+    "isolated": true,
+    "network": false,
+    "writes_to_repository": false,
+    "workdir": ".bench/t11_145_1_official_eval/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT",
+    "evaluator_cwd": ".bench/s2n-bignum-bench",
+    "network_isolation": "bwrap --unshare-net (verified by rc=0)",
+    "repository_mount": "bwrap --ro-bind on /mnt/1tb_kingston/Tekmerion; only git-ignored .bench bind-mounted writable",
+    "eval_dir": ".bench/s2n-bignum-bench/eval-20261231_010037",
+    "run": "one candidate at a time, linear 1",
+    "judge_file": "research/receipts/t11_139_official_eval/evidence/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/judge.txt",
+    "profile": "PROFILE arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT 110.647 OK"
+  },
+  "rc": 0,
+  "stdout_sha256": "f051af404bff9fbc20bc9ab86be5ecc528b0b5e4a64198d25b029226c5b37d0d",
+  "stderr_sha256": "a847812bc6a075eabdbf7304a763da4fe906f8bb05f4db58f9435a8b5800fd66",
+  "combine_stdout_sha256": "75ea67d675ab334df2cc974021bd4eee522b71bfcc9c753a97c00dcf1e4b8a96",
+  "combine_stderr_sha256": "b9ec594f11ace9e9ad5ca7ef7cbf4deda80d9643af6283affef3a8fce111f1b1",
+  "run_outlog_sha256": "29d4421195a48d38ca614e5f0792bfaae003cf4f8d854dd0fda1424422fee39d",
+  "judge": {
+    "content": "OK",
+    "path": "research/receipts/t11_139_official_eval/evidence/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/judge.txt",
+    "sha256": "565339bc4d33d72817b583024112eb7f5cdf3e5eef0252d6ec1b9c9a94e12bb3"
+  },
+  "verdict": "OK"
+}

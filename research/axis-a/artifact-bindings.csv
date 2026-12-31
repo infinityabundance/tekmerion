@@ -289,3 +289,4 @@ x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT,.bench/s2n-bignum/x86/p384
 x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT,.bench/s2n-bignum/x86/p384/bignum_tomont_p384.o,4db531ab86c688e26d19b0f9d72b1586c612ec0578ea50bacb49c54cd1663838,sha256sum .bench/s2n-bignum/x86/p384/bignum_tomont_p384.o
 arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT,.bench/s2n-bignum/arm/p521/bignum_cmul_p521.o,4b92fda4c04af836dccf73d3f092014452fa40ba93a63ec5d4e43a14a7c8923f,sha256sum .bench/s2n-bignum/arm/p521/bignum_cmul_p521.o
 arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT,.bench/s2n-bignum/arm/p384/bignum_cmul_p384.o,dcb54dd26f5beb67ebe35a2fcf2104edc78eb4ecd3178675c9e76bc61c27ca4e,sha256sum .bench/s2n-bignum/arm/p384/bignum_cmul_p384.o
+arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT,.bench/s2n-bignum/arm/p256/bignum_cmul_p256.o,6ffda0c362814c672d6112a4451283e746acd8a9ddb036d2e7201a33f1300488,sha256sum .bench/s2n-bignum/arm/p256/bignum_cmul_p256.o

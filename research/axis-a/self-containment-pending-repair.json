@@ -1,7 +1,7 @@
 {
  "coverage_mutated": false,
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee",
+ "coverage_sha256": "80a8a36ada45834d34d8c0ac5e24579752abe605e40eac4f3736435136561048",
  "dimension": "self_containment_pending_repair_ledger",
  "expected": {
   "distinct_unbound_identifiers": 12,
@@ -12,10 +12,10 @@
   "pending_repair_rows": 33,
   "unbound_identifier_occurrences": 37
  },
- "note": "Pending-repair ledger for unbound official_accepted rows. The official ledger remains 290/898 and no coverage cell or answer.fed file is edited; repairs require sanctioned emitter regeneration and admission.",
+ "note": "Pending-repair ledger for unbound official_accepted rows. The official ledger remains 291/898 and no coverage cell or answer.fed file is edited; repairs require sanctioned emitter regeneration and admission.",
  "official_coverage": {
-  "headline": "290/898",
-  "official_accepted_rows": 290,
+  "headline": "291/898",
+  "official_accepted_rows": 291,
   "total_rows": 898
  },
  "provenance_by_name": {
@@ -1169,7 +1169,7 @@
    },
    {
     "code": "historical-answer-bytes-and-ledger-immutable",
-    "detail": "The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (290/898) until a sanctioned repair admission updates them through the proper tooling.",
+    "detail": "The committed answer.fed files are historical evidence and coverage.csv is the OTS-anchored official ledger. Raw mutation is refused; pending rows remain official_accepted (291/898) until a sanctioned repair admission updates them through the proper tooling.",
     "evidence_refs": [
      "research/axis-a/coverage.csv"
     ]
@@ -5818,10 +5818,10 @@
  "schema": "tekmerion.self-containment-pending-repair.v1",
  "separate_from_official_coverage": true,
  "source_hashes": {
-  "research/axis-a/answer-self-containment.json": "e1d419d1a3d09af6f2961a410667c764232565626f8b2eb43b2744b629c8dcfd",
-  "research/axis-a/coverage.csv": "4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee",
+  "research/axis-a/answer-self-containment.json": "41e6ca5dbe8c850c32f4392edde0262312ffa5802d1b6e63e5ffdbe4d9361387",
+  "research/axis-a/coverage.csv": "80a8a36ada45834d34d8c0ac5e24579752abe605e40eac4f3736435136561048",
   "research/axis-a/evidence-refusals.csv": "5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887",
-  "research/axis-a/self-containment-admission-status.json": "ab6e082e5372f47e5a0776eb47884ad3761fd7435ab28946804ff1d9e2949436",
+  "research/axis-a/self-containment-admission-status.json": "b1292400c0260c399f7b0c88d39b170108abe63f24745d737b74e934fe402fd2",
   "src/tools/emit.rs": "e44f267011f8775e9765e67dc149130b0592022379443107f8acd7eb6ccb5983",
   "src/tools/shift_ir.rs": "ad4ee38b30b718ccdaf0441cc97e5a86ac082048195118e63b27b37703cc58f0",
   "tools/answer_self_containment_allowlist.json": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2"
@@ -6042,7 +6042,7 @@
    "mmlemma": 3,
    "swlemma": 5
   },
-  "official_accepted_rows": 290,
+  "official_accepted_rows": 291,
   "pending_repair_rows": 33,
   "repair_status_counts": {
    "pending_repair": 33

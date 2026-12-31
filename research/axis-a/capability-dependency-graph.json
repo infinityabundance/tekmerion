@@ -3,7 +3,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Parse the public statement / machine semantics and identify the operation, memory/ABI shape and postcondition structure.",
-      "direct_blocked_obligations": 94,
+      "direct_blocked_obligations": 93,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "semantic_decoding",
@@ -14,7 +14,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Recover the arithmetic structure (product lattice, Montgomery/curve/NTT recurrence, lane layout) from decoded semantics.",
-      "direct_blocked_obligations": 467,
+      "direct_blocked_obligations": 466,
       "heuristic_cost": 5,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "arithmetic_recognition",
@@ -27,7 +27,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive missing algebraic/arithmetic relationships (carry/borrow conservation, zero-carry, cancellation, quotient/correction relations) from machine semantics.",
-      "direct_blocked_obligations": 524,
+      "direct_blocked_obligations": 523,
       "heuristic_cost": 4,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "relationship_discovery",
@@ -40,7 +40,7 @@
     {
       "auxiliary_evidence_blockers": 0,
       "description": "Derive limb, range, overflow, canonicality, padding and guard bounds.",
-      "direct_blocked_obligations": 603,
+      "direct_blocked_obligations": 602,
       "heuristic_cost": 3,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "bound_derivation",
@@ -141,7 +141,6 @@
       "arm.bignum_cdiv_exact.BIGNUM_CDIV_EXACT_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -615,7 +614,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -2230,7 +2228,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -2766,7 +2763,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_coprime.BIGNUM_COPRIME_CORRECT",
@@ -2846,11 +2842,11 @@
   "counts": {
     "capability_dependency_edges": 11,
     "capability_nodes": 9,
-    "capability_obligation_edges": 2706,
-    "obligation_nodes": 608,
+    "capability_obligation_edges": 2702,
+    "obligation_nodes": 607,
     "primitive_decomposition_edges": 8,
     "primitive_nodes": 8,
-    "primitive_obligation_edges": 2959
+    "primitive_obligation_edges": 2955
   },
   "edges": [
     {
@@ -3005,7 +3001,7 @@
     },
     {
       "description": "Bound limb/digit/lane widths and positional weights under fixed or symbolic lengths.",
-      "direct_blocked_obligations": 595,
+      "direct_blocked_obligations": 594,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "weighted_limb_bounds",
@@ -3015,7 +3011,7 @@
     },
     {
       "description": "Bound nonlinear product/square/accumulator envelopes before reduction or combination.",
-      "direct_blocked_obligations": 569,
+      "direct_blocked_obligations": 568,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "nonlinear_product_envelopes",
@@ -3025,7 +3021,7 @@
     },
     {
       "description": "Maintain limb-wise carry/borrow propagation and no-overflow invariants across chains.",
-      "direct_blocked_obligations": 578,
+      "direct_blocked_obligations": 577,
       "heuristic_cost": 1,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "carry_chain_invariants",
@@ -3035,7 +3031,7 @@
     },
     {
       "description": "Bound quotient/remainder, inverse, square-root or reduction error terms.",
-      "direct_blocked_obligations": 516,
+      "direct_blocked_obligations": 515,
       "heuristic_cost": 2,
       "heuristic_cost_label": "heuristic_not_measured",
       "id": "quotient_error_bounds",
@@ -3176,7 +3172,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -4160,7 +4155,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -4945,7 +4939,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",
@@ -5479,7 +5472,6 @@
       "arm.bignum_cmod.BIGNUM_CMOD_CORRECT",
       "arm.bignum_cmul.BIGNUM_CMUL_CORRECT",
       "arm.bignum_cmul_p25519.BIGNUM_CMUL_P25519_CORRECT",
-      "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p256k1.BIGNUM_CMUL_P256K1_CORRECT",
       "arm.bignum_cmul_sm2.BIGNUM_CMUL_SM2_CORRECT",
       "arm.bignum_deamont_p256.BIGNUM_DEAMONT_P256_CORRECT",

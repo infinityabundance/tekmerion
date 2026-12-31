@@ -8037,6 +8037,33 @@
    "status": "PASS",
    "task": "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
    "wall_s_task_local": null
+  },
+{
+   "admission_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+   "answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+   "arch": "arm",
+   "axiom_mask_ids": [
+    1,
+    2,
+    3
+   ],
+   "axiom_mask_standard": true,
+   "benchmark_template": "ml_files/arm/bignum_cmul_p256.ml",
+   "capture_transcript_sha256": "9ecb1e7335ec61edf143ded2ccb8a60052b88aaac96b21a23f8ba5e29e465555",
+   "chunk": "t11_139_arm",
+   "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+   "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_cmul_p256.ml",
+   "estimate_xcii21_prove_s": null,
+   "extra_axiom_ids": [],
+   "identity": "sealed-capture-admission",
+   "method": "no-prefix sealed capture over the genuine X25 prelude; the upstream target proof is reachable=no read=no (not on the load path); the fresh CheckedVerdict reports hyp=0 frees=0 mask=[1,2,3]",
+   "nfrees": 0,
+   "nhyps": 0,
+   "session_axioms_count": 3,
+   "session_registry_size": 3,
+   "status": "PASS",
+   "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+   "wall_s_task_local": null
   }
  ],
  "supersedes": {
@@ -14581,6 +14608,46 @@
     "session_registry_size": 3,
     "status": "PASS",
     "task": "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+    "wall_s_task_local": null
+   }
+  ],
+  "tasks": 1
+ },
+ "t11_139_extension_7": {
+  "closed": 1,
+  "method": "each fresh CheckedVerdict is produced by the sanctioned admission sealed capture over the genuine X25 prelude; the upstream target proof is not on the load path (reachable=no read=no); rows are appended to top-level rows and mirrored here",
+  "note": "T11.139.14 sanctioned admission lifecycle under decisions 0042 and 0043; historical rows are byte-preserved",
+  "passes": 1,
+  "question": "Do the frozen-emitter answers for the sanctioned admission candidates close in the genuine no-prefix stamped kernel session with hyp=0, frees=0 and axiom mask [1,2,3]?",
+  "receipt": "research/receipts/t11_139_admission_lifecycle.md",
+  "repo_branch": "staging",
+  "repo_head": "a2157c1fc8a887d6718bed67a527f5fd5eb099bf",
+  "rows": [
+   {
+    "admission_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+    "answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+    "arch": "arm",
+    "axiom_mask_ids": [
+     1,
+     2,
+     3
+    ],
+    "axiom_mask_standard": true,
+    "benchmark_template": "ml_files/arm/bignum_cmul_p256.ml",
+    "capture_transcript_sha256": "9ecb1e7335ec61edf143ded2ccb8a60052b88aaac96b21a23f8ba5e29e465555",
+    "chunk": "t11_139_arm",
+    "construction": "generated:research/receipts/t11_139_admission_lifecycle.md",
+    "defining_upstream_file": ".bench/s2n-bignum/arm/proofs/bignum_cmul_p256.ml",
+    "estimate_xcii21_prove_s": null,
+    "extra_axiom_ids": [],
+    "identity": "sealed-capture-admission",
+    "method": "no-prefix sealed capture over the genuine X25 prelude; the upstream target proof is reachable=no read=no (not on the load path); the fresh CheckedVerdict reports hyp=0 frees=0 mask=[1,2,3]",
+    "nfrees": 0,
+    "nhyps": 0,
+    "session_axioms_count": 3,
+    "session_registry_size": 3,
+    "status": "PASS",
+    "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
     "wall_s_task_local": null
    }
   ],

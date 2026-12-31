@@ -3,14 +3,14 @@
  "allowlist_sha256": "567e01d81aa75ef599c55860bb9a809dea87ecf33d356f75cecaced123f562e2",
  "coverage_mutated": false,
  "coverage_path": "research/axis-a/coverage.csv",
- "coverage_sha256": "4bc35a4b62e0909343409653f07abeeb06cfb143846070d7159363cc334f71ee",
+ "coverage_sha256": "80a8a36ada45834d34d8c0ac5e24579752abe605e40eac4f3736435136561048",
  "dimension": "strict_self_containment_admission",
  "expected_classes": {
-  "official_accepted_rows": 290,
+  "official_accepted_rows": 291,
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 257
+  "self_contained_accepted": 258
  },
- "note": "Separate strict admission dimension. The official coverage ledger remains 290/898 and no coverage cell is modified by this report.",
+ "note": "Separate strict admission dimension. The official coverage ledger remains 291/898 and no coverage cell is modified by this report.",
  "rows": [
   {
    "answer_path": "research/axis-a/observations/arm__bignum_add__BIGNUM_ADD_CORRECT/answer.fed",
@@ -209,6 +209,18 @@
    "status": "self_contained",
    "strict_admission_eligible": true,
    "task": "arm.bignum_clz.BIGNUM_CLZ_CORRECT",
+   "unbound_count": 0,
+   "unbound_identifiers": []
+  },
+  {
+   "answer_path": "research/axis-a/observations/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/answer.fed",
+   "answer_sha256": "f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85",
+   "classification": "self_contained_accepted",
+   "pending_repair": false,
+   "query_path": "research/axis-a/observations/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT/statement.txt",
+   "status": "self_contained",
+   "strict_admission_eligible": true,
+   "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
    "unbound_count": 0,
    "unbound_identifiers": []
   },
@@ -3561,15 +3573,15 @@
   }
  ],
  "scanner_report_path": "research/axis-a/answer-self-containment.json",
- "scanner_report_sha256": "e1d419d1a3d09af6f2961a410667c764232565626f8b2eb43b2744b629c8dcfd",
+ "scanner_report_sha256": "41e6ca5dbe8c850c32f4392edde0262312ffa5802d1b6e63e5ffdbe4d9361387",
  "schema": "tekmerion.self-containment-admission-status.v1",
  "separate_from_official_coverage": true,
  "summary": {
   "distinct_unbound_identifiers": 12,
-  "official_accepted_rows": 290,
+  "official_accepted_rows": 291,
   "official_coverage": {
-   "headline": "290/898",
-   "official_accepted_rows": 290,
+   "headline": "291/898",
+   "official_accepted_rows": 291,
    "total_rows": 898
   },
   "pending_repair_tasks": [
@@ -3608,10 +3620,10 @@
    "x86.word_negmodinv.WORD_NEGMODINV_CORRECT"
   ],
   "pending_repair_unbound": 33,
-  "self_contained_accepted": 257,
-  "strict_admission_eligible_rows": 257,
+  "self_contained_accepted": 258,
+  "strict_admission_eligible_rows": 258,
   "strict_admission_ineligible_rows": 33,
-  "strict_headline": "257 self-contained accepted + 33 pending repair",
+  "strict_headline": "258 self-contained accepted + 33 pending repair",
   "unbound_identifier_occurrences": 37,
   "unbound_names": {
    "ADK_36_TAC": {
