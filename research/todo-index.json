@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 99,
-    "archive": 1691,
+    "active": 98,
+    "archive": 1692,
     "blocked": 100,
-    "done": 1691,
+    "done": 1692,
     "in_progress": 222,
-    "open": 2054,
+    "open": 2053,
     "open_backlog": 1955,
-    "todo": 1732,
+    "todo": 1731,
     "total": 3745
   },
   "duplicate_ids": [
@@ -15365,17 +15365,20 @@
       "title": "(P0) Assurance, evaluation readiness, retained research and publication.** Complete exact countermodel extraction/validation/cut-aware reuse/query deduplication; complete regist..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.148",
       "id": "T11.148.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_148_1_correction_ordering_and_equality_elimination.md",
+        "research/receipts/t11_148_1_measurements/"
+      ],
       "section": "T11.148 \u2014 Mentorship 2026-12-30",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Ordering and branch closure.** Prefer none\u2192add/sub\u2192either across candidates with persistent caches and fallback; re-time ARM P256/P521; attribute success costs; test goal-d..."
+      "source": "research/todo-archive/T11.148.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Correction ordering and branch closure (plus equality-elimination part).** **Done (2026-12-30; receipt `t11_148_1_correction_ordering_and_equality_elimination.md`):** `tool..."
     },
     {
       "acceptance_present": true,

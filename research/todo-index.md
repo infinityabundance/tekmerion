@@ -6,7 +6,7 @@ run `python3 tools/todo_index.py`.
 - active queue: `TODO.md`
 - open backlog: `research/todo-open/`
 - finished archive: `research/todo-archive/`
-- total items: 3745; open: 2054; done: 1691; active: 99; open backlog: 1955; archive: 1691
+- total items: 3745; open: 2053; done: 1692; active: 98; open backlog: 1955; archive: 1692
 
 | id | status | kind | section | source | receipt/evidence |
 |---|---|---|---|---|---|
@@ -1099,7 +1099,7 @@ run `python3 tools/todo_index.py`.
 | `T11.147.4` | todo | active | T11.147 — Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention) — (P0) Certified progress retention (T11.146.2).** Change the strategy interface so unsuccessful strategies return applicable certified progress (equalities, bounds, congruences,... | `TODO.md` |  |
 | `T11.147.5` | todo | active | T11.147 — Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention) — (P0) ARM TOMONT and shared semantics (T11.146.3).** Identify the exact missing simulator expression and resolve mixed-width semantic evaluation/`word_join`; transfer complement,... | `TODO.md` |  |
 | `T11.147.6` | todo | active | T11.147 — Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention) — (P0) Assurance, evaluation readiness, retained research and publication.** Complete exact countermodel extraction/validation/cut-aware reuse/query deduplication; complete regist... | `TODO.md` |  |
-| `T11.148.1` | todo | active | T11.148 — Mentorship 2026-12-30 — (P0) Ordering and branch closure.** Prefer none→add/sub→either across candidates with persistent caches and fallback; re-time ARM P256/P521; attribute success costs; test goal-d... | `TODO.md` |  |
+| `T11.148.1` | done | archive | T11.148 — Mentorship 2026-12-30 — (P0) Correction ordering and branch closure (plus equality-elimination part).** **Done (2026-12-30; receipt `t11_148_1_correction_ordering_and_equality_elimination.md`):** `tool... | `research/todo-archive/T11.148.md` | [research/receipts/t11_148_1_correction_ordering_and_equality_elimination.md](../research/receipts/t11_148_1_correction_ordering_and_equality_elimination.md), [research/receipts/t11_148_1_measurements/](../research/receipts/t11_148_1_measurements/) |
 | `T11.148.2` | todo | active | T11.148 — Mentorship 2026-12-30 — (P0) Equality elimination and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce mod equality basis, reconstruct multipliers, replay, preserve cuts, sparse p... | `TODO.md` |  |
 | `T11.15.1` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — Split the S3 experiment into **two reported categories**: (i) internally-developed variant generator (shares assumptions with the prover, weaker evidence) and (ii) **externally... | `research/todo-open/T11.md` |  |
 | `T11.15.2` | todo | open-backlog | T11. Reviews of 4 Dec 21:47 – 5 Dec 01:51, and the frontier assessment (binding) — The equivalence certificates that license an S3 variant must be **inaccessible to the synthesis engine**. Otherwise the certificate can supply the very mathematical structure th... | `research/todo-open/T11.md` |  |

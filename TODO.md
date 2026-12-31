@@ -13,9 +13,8 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 
 ## T11.148 — Mentorship 2026-12-30
 
-- [ ] **T11.148.1 (P0) Ordering and branch closure.** Prefer none→add/sub→either across candidates with persistent caches and fallback; re-time ARM P256/P521; attribute success costs; test goal-directed closure with fallback. *Acceptance:* impl+tests+measured results or exact blocker+receipt.
-  > Doctrine: objective=resource_efficient_reasoning; tbc_impact=unchanged
 - [ ] **T11.148.2 (P0) Equality elimination and remaining work.** Extend `cmr_eliminate` with exact provenance (reduce mod equality basis, reconstruct multipliers, replay, preserve cuts, sparse pivots, measure, reuse, fallback, transfer); compare premise configs on slow P521; consistent baselines/structured queries; seek x86 P521. Complete T11.147.2-.5 (mixed-width, sampling/filtering, TOMONT, countermodels, retention, fixed point, experiments, wrapper); assurance/291 census/clean suite; preserve 14, rehearse/supersede prereg/stop; retain Karatsuba/Lean; Python ban; docs. *Acceptance:* impl+tests+measurements+readiness+refs+receipt.
+  *Progress:* ordering none->add/sub->either (P256 68.2 s vs 131.7 legacy, 2 leaves) and equality elimination (36/0, 147/0); receipt `t11_148_1_correction_ordering_and_equality_elimination.md`.
   > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
 
 ## T11.147 — Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)
