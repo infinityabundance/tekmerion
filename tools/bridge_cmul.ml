@@ -509,6 +509,19 @@ let cmr_stat_elim_fillin_sum = ref 0;;
 let cmr_stat_elim_max_coeff_chars = ref 0;;
 let cmr_stat_elim_seconds = ref 0.0;;
 let cmr_stat_elim_replay_seconds = ref 0.0;;
+(* T11.149.1 typed-outcome, reduced-cut, countermodel and premise-cache
+   counters (same gating: updated only when CMUL stats are enabled). *)
+let cmr_stat_elim_rat_infeasible = ref 0;;
+let cmr_stat_elim_full_skipped = ref 0;;
+let cmr_stat_elim_inconclusive = ref 0;;
+let cmr_stat_elim_prem_cache_hits = ref 0;;
+let cmr_stat_elim_prem_cache_misses = ref 0;;
+let cmr_stat_elim_diag_work = ref 0;;
+let cmr_stat_elim_cm_checked = ref 0;;
+let cmr_stat_elim_cm_valid = ref 0;;
+let cmr_stat_elim_cm_invalid = ref 0;;
+let cmr_stat_elim_cut_reduced = ref 0;;
+let cmr_stat_elim_cut_full_fallback = ref 0;;
 let cmr_elim_stats_enabled =
   ref (try Sys.getenv "TEKMERION_CMR_ELIM_STATS" = "1"
        with Not_found -> false);;
@@ -545,7 +558,13 @@ let cmr_stat_reset () =
   cmr_stat_elim_cache_hits := 0; cmr_stat_elim_pivots := 0;
   cmr_stat_elim_rank_sum := 0; cmr_stat_elim_dependent_sum := 0;
   cmr_stat_elim_fillin_sum := 0; cmr_stat_elim_max_coeff_chars := 0;
-  cmr_stat_elim_seconds := 0.0; cmr_stat_elim_replay_seconds := 0.0;;
+  cmr_stat_elim_seconds := 0.0; cmr_stat_elim_replay_seconds := 0.0;
+  cmr_stat_elim_rat_infeasible := 0; cmr_stat_elim_full_skipped := 0;
+  cmr_stat_elim_inconclusive := 0; cmr_stat_elim_prem_cache_hits := 0;
+  cmr_stat_elim_prem_cache_misses := 0; cmr_stat_elim_diag_work := 0;
+  cmr_stat_elim_cm_checked := 0; cmr_stat_elim_cm_valid := 0;
+  cmr_stat_elim_cm_invalid := 0; cmr_stat_elim_cut_reduced := 0;
+  cmr_stat_elim_cut_full_fallback := 0;;
 let cmr_stat_emit_summary total_seconds alloc_words =
   if !cmr_stat_enabled then begin
     let word_bytes = Sys.word_size / 8 in
@@ -743,6 +762,199 @@ let cmr_cert_lp_feasible matrix rhs ncols =
     end
   end;;
 
+(* T11.149.1: typed Phase-I simplex outcome with bounded Farkas dual
+   extraction.  `cmr_cert_lp_feasible' above is kept verbatim because the
+   differential zero-skip selftest extracts it standalone.  The typed solver
+   distinguishes three outcomes (encoded as tagged tuples because HOL Light
+   parses the bridge under camlp5r, which rejects standard variant type
+   declarations):
+     - ("feasible", z, "")     : completed Phase-I, artificial sum zero;
+     - ("infeasible", eta, "") : completed Phase-I, positive artificial sum.
+       eta is an exact rational Farkas vector over the ORIGINAL rows with
+       eta^T A >= 0 and eta^T b < 0 (row sign normalisation undone), replayed
+       independently before being returned;
+     - ("inconclusive", [||], msg) : iteration budget, ratio-test, structural,
+       negative-solution or primal/dual replay failure.  Exhaustion and
+       reconstruction mismatches are never classified as infeasibility.
+   The certificate-search outcome uses the same tags in a 4-tuple
+   (tag, array, total_col, message): "found", "infeasible", "inconclusive". *)
+let cmr_lp_out_feasible z = ("feasible", z, "");;
+let cmr_lp_out_infeasible eta = ("infeasible", eta, "");;
+let cmr_lp_out_inconclusive msg = ("inconclusive", [||], msg);;
+let cmr_cert_out_found z tc = ("found", z, tc, "");;
+let cmr_cert_out_infeasible eta = ("infeasible", eta, 0, "");;
+let cmr_cert_out_inconclusive msg = ("inconclusive", [||], 0, msg);;
+
+let cmr_cert_lp_max_iterations = ref 20000;;
+
+let cmr_cert_lp_typed matrix rhs ncols =
+  let m = Array.length matrix in
+  if Array.length rhs <> m then
+    cmr_lp_out_inconclusive "CMR_CERT: simplex matrix/rhs row mismatch"
+  else if m = 0 then
+    cmr_lp_out_feasible (Array.make ncols cmr_zero)
+  else begin
+    let total = ncols + m in
+    let sign = Array.make m cmr_one in
+    let tab = Array.init m (fun i ->
+      let row = Array.make (total + 1) cmr_zero in
+      let neg = Num.lt_num rhs.(i) cmr_zero in
+      if neg then sign.(i) <- Num.minus_num cmr_one;
+      for j = 0 to ncols - 1 do
+        let v = matrix.(i).(j) in
+        row.(j) <- if neg then Num.minus_num v else v
+      done;
+      row.(ncols + i) <- cmr_one;
+      row.(total) <- if neg then Num.minus_num rhs.(i) else rhs.(i);
+      row) in
+    let basis = Array.init m (fun i -> ncols + i) in
+    let obj = Array.make total cmr_zero in
+    for j = 0 to ncols - 1 do
+      let s = ref cmr_zero in
+      for i = 0 to m - 1 do s := Num.add_num !s tab.(i).(j) done;
+      obj.(j) <- Num.minus_num !s
+    done;
+    let iterations = ref 0 in
+    let max_iterations = !cmr_cert_lp_max_iterations in
+    let stop = ref None in
+    let rec loop () =
+      if !stop = None then begin
+        let enter = ref (-1) in
+        if !iterations < 2000 then begin
+          let best = ref cmr_zero in
+          for j = 0 to total - 1 do
+            if Num.lt_num obj.(j) !best then begin
+              best := obj.(j); enter := j
+            end
+          done
+        end else begin
+          let j = ref 0 in
+          while !enter < 0 && !j < total do
+            if Num.lt_num obj.(!j) cmr_zero then enter := !j;
+            incr j
+          done
+        end;
+        if !enter >= 0 then begin
+          incr iterations;
+          if !iterations > max_iterations then
+            stop := Some "CMR_CERT: simplex iteration budget exceeded"
+          else begin
+            let e = !enter in
+            let leave = ref (-1) and best = ref cmr_zero in
+            for i = 0 to m - 1 do
+              let c = tab.(i).(e) in
+              if Num.lt_num cmr_zero c then begin
+                let theta = Num.div_num tab.(i).(total) c in
+                if !leave < 0 || Num.lt_num theta !best ||
+                   (Num.eq_num theta !best && basis.(i) < basis.(!leave)) then begin
+                  best := theta; leave := i
+                end
+              end
+            done;
+            if !leave < 0 then
+              stop := Some "CMR_CERT: simplex ratio-test failure"
+            else begin
+              let l = !leave in
+              let piv = tab.(l).(e) in
+              for q = 0 to total do
+                if not (Num.eq_num tab.(l).(q) cmr_zero) then
+                  tab.(l).(q) <- Num.div_num tab.(l).(q) piv
+              done;
+              let nz_all = ref [] and nz_obj = ref [] in
+              for q = total downto 0 do
+                if not (Num.eq_num tab.(l).(q) cmr_zero) then begin
+                  nz_all := q :: !nz_all;
+                  if q < total then nz_obj := q :: !nz_obj
+                end
+              done;
+              let nz_all = !nz_all and nz_obj = !nz_obj in
+              for i = 0 to m - 1 do
+                if i <> l then begin
+                  let fac = tab.(i).(e) in
+                  if not (Num.eq_num fac cmr_zero) then
+                    List.iter (fun q ->
+                        tab.(i).(q) <-
+                          Num.sub_num tab.(i).(q)
+                            (Num.mult_num fac tab.(l).(q)))
+                      nz_all
+                end
+              done;
+              let fac = obj.(e) in
+              if not (Num.eq_num fac cmr_zero) then
+                List.iter (fun q ->
+                    obj.(q) <-
+                      Num.sub_num obj.(q) (Num.mult_num fac tab.(l).(q)))
+                  nz_obj;
+              basis.(l) <- e;
+              loop ()
+            end
+          end
+        end
+      end in
+    loop ();
+    match !stop with
+    | Some msg -> cmr_lp_out_inconclusive msg
+    | None ->
+        let value = ref cmr_zero in
+        for i = 0 to m - 1 do
+          if basis.(i) >= ncols then
+            value := Num.add_num !value tab.(i).(total)
+        done;
+        if not (Num.eq_num !value cmr_zero) then begin
+          let eta = Array.init m (fun i ->
+              let y_tilde = Num.sub_num obj.(ncols + i) cmr_one in
+              Num.mult_num sign.(i) y_tilde) in
+          (* Independent dual replay over the original (un-normalised) data. *)
+          let dual_ok = ref true in
+          for j = 0 to ncols - 1 do
+            let s = ref cmr_zero in
+            for i = 0 to m - 1 do
+              let a = matrix.(i).(j) in
+              if not (Num.eq_num a cmr_zero) &&
+                 not (Num.eq_num eta.(i) cmr_zero) then
+                s := Num.add_num !s (Num.mult_num eta.(i) a)
+            done;
+            if Num.lt_num !s cmr_zero then dual_ok := false
+          done;
+          let eb = ref cmr_zero in
+          for i = 0 to m - 1 do
+            let b = rhs.(i) in
+            if not (Num.eq_num b cmr_zero) &&
+               not (Num.eq_num eta.(i) cmr_zero) then
+              eb := Num.add_num !eb (Num.mult_num eta.(i) b)
+          done;
+          if not !dual_ok || Num.le_num cmr_zero !eb then
+            cmr_lp_out_inconclusive "CMR_CERT: simplex dual replay mismatch"
+          else cmr_lp_out_infeasible eta
+        end else begin
+          let z = Array.make ncols cmr_zero in
+          for i = 0 to m - 1 do
+            if basis.(i) < ncols then z.(basis.(i)) <- tab.(i).(total)
+          done;
+          let bad = ref None in
+          for j = 0 to ncols - 1 do
+            if !bad = None && Num.lt_num z.(j) cmr_zero then
+              bad := Some "CMR_CERT: negative solution entry"
+          done;
+          for i = 0 to m - 1 do
+            if !bad = None then begin
+              let s = ref cmr_zero in
+              for j = 0 to ncols - 1 do
+                let a = matrix.(i).(j) in
+                if not (Num.eq_num a cmr_zero) &&
+                   not (Num.eq_num z.(j) cmr_zero) then
+                  s := Num.add_num !s (Num.mult_num a z.(j))
+              done;
+              if not (Num.eq_num !s rhs.(i)) then
+                bad := Some "CMR_CERT: simplex primal replay mismatch"
+            end
+          done;
+          match !bad with
+          | Some msg -> cmr_lp_out_inconclusive msg
+          | None -> cmr_lp_out_feasible z
+        end
+  end;;
+
 let cmr_cert_lf_le tm =
   match tm with
   | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` ->
@@ -817,6 +1029,73 @@ let cmr_cert_reduce_with_prov f prov basis =
               Num.sub_num x (Num.mult_num alpha pbf.(j))) p in
           (f',p')) (f,prov) basis;;
 
+(* T11.149.1: exact rational dual countermodel extraction and validation.
+   `eta' is a Farkas vector over LP rows with eta^T A >= 0, eta^T b < 0.
+   For an LP whose rows are atoms followed by the constant row with b = -1,
+   eta_last > 0 and `assignment = eta_atoms / eta_last' is an exact rational
+   assignment to the atoms satisfying every inequality form (>= 0), every
+   equality form (= 0, because both signs are columns) and the negated goal
+   form (>= 0), i.e. a rational countermodel.  It is validated independently
+   before any use and is never treated as integer/executable non-entailment. *)
+let cmr_cert_assign_lookup assign a =
+  match List.find_opt (fun (u,_) -> aconv u a) assign with
+  | Some(_,v) -> v
+  | None -> cmr_zero;;
+
+let cmr_cert_eval_lf assign f =
+  let (xs,c) = f in
+  List.fold_left (fun acc (a,k) ->
+      if Num.eq_num k cmr_zero then acc
+      else
+        Num.add_num acc
+          (Num.mult_num k (cmr_cert_assign_lookup assign a)))
+    c xs;;
+
+let cmr_cert_validate_assignment assign eq_forms ineq_forms n_form =
+  List.for_all (fun f ->
+      Num.eq_num (cmr_cert_eval_lf assign f) cmr_zero) eq_forms &&
+  List.for_all (fun f ->
+      Num.le_num cmr_zero (cmr_cert_eval_lf assign f)) ineq_forms &&
+  Num.le_num cmr_zero (cmr_cert_eval_lf assign n_form);;
+
+let cmr_cert_validate_reduced_assignment assign forms_arr goal_form =
+  Array.fold_left (fun ok f ->
+      ok && Num.le_num cmr_zero (cmr_cert_eval_lf assign f))
+    true forms_arr &&
+  Num.le_num cmr_zero (cmr_cert_eval_lf assign goal_form);;
+
+let cmr_cert_dual_assignment atoms_arr eta =
+  let m_atoms = Array.length atoms_arr in
+  if Array.length eta <> m_atoms + 1 then None
+  else begin
+    let t = eta.(m_atoms) in
+    if Num.le_num t cmr_zero then None
+    else
+      Some (List.init m_atoms (fun i ->
+          (atoms_arr.(i), Num.div_num eta.(i) t)))
+  end;;
+
+(* Lift a reduced-space assignment through the triangular equality basis
+   (`x = x0 + N y'): basis rows are processed in reverse, each normalised
+   pivot coefficient is 1, so the pivot is the unique remaining unknown. *)
+let cmr_cert_lift_assignment basis red_assign =
+  List.fold_left (fun assign (piv, bf, _) ->
+      let (xs, c) = bf in
+      let s = ref c in
+      List.iter (fun (a,k) ->
+          if not (aconv a piv) && not (Num.eq_num k cmr_zero) then
+            s := Num.add_num !s
+                (Num.mult_num k (cmr_cert_assign_lookup assign a))) xs;
+      (piv, Num.minus_num !s) :: assign)
+    red_assign (List.rev basis);;
+
+let cmr_cert_note_countermodel_validation ok =
+  if !cmr_stat_enabled then begin
+    incr cmr_stat_elim_cm_checked;
+    if ok then incr cmr_stat_elim_cm_valid
+    else incr cmr_stat_elim_cm_invalid
+  end;;
+
 let cmr_cert_eq_basis_cache_max = 64;;
 let cmr_cert_eq_basis_cache_size = ref 0;;
 let cmr_cert_eq_basis_cache :
@@ -881,9 +1160,22 @@ let cmr_cert_build_eq_basis eq_forms =
   done;
   ((if !inconsistent then 1 else 0), !basis, !rank, !dependent);;
 
+(* T11.149.1: bounded cache of reduced inequality premises and their
+   provenance arrays, keyed by the ordered equality and inequality term lists
+   with `aconv' collision verification.  Repeated queries under the same
+   unchanged context (only the negated goal changes) reuse the transformed
+   premises instead of re-reducing every inequality. *)
+let cmr_cert_red_prem_cache_max = 32;;
+let cmr_cert_red_prem_cache_size = ref 0;;
+let cmr_cert_red_prem_cache :
+    (int, (term list * term list * (((term * Num.num) list * Num.num) * Num.num array) array) list) Hashtbl.t =
+  Hashtbl.create 8;;
+
 let cmr_cert_eq_basis_cache_clear () =
   Hashtbl.clear cmr_cert_eq_basis_cache;
-  cmr_cert_eq_basis_cache_size := 0;;
+  cmr_cert_eq_basis_cache_size := 0;
+  Hashtbl.clear cmr_cert_red_prem_cache;
+  cmr_cert_red_prem_cache_size := 0;;
 
 let cmr_cert_get_eq_basis eq_terms eq_forms =
   let h = Hashtbl.hash_param 12 128 eq_terms in
@@ -907,6 +1199,31 @@ let cmr_cert_get_eq_basis eq_terms eq_forms =
         ((eq_terms, status, basis, rank, dependent) :: bucket');
       incr cmr_cert_eq_basis_cache_size;
       (status, basis, rank, dependent, false);;
+
+let cmr_cert_get_red_prem eq_terms ineq_terms eq_forms ineq_forms basis =
+  let n_eq = Array.length eq_forms in
+  let h = Hashtbl.hash_param 12 128 (eq_terms, ineq_terms) in
+  let bucket =
+    match Hashtbl.find_opt cmr_cert_red_prem_cache h with
+    | Some l -> l | None -> [] in
+  match List.find_opt (fun (et,it,_) ->
+      cmr_cert_term_list_aconv et eq_terms &&
+      cmr_cert_term_list_aconv it ineq_terms) bucket with
+  | Some(_,_,red) -> (red, true)
+  | None ->
+      let red = Array.map (fun f ->
+          let p0 = Array.make n_eq cmr_zero in
+          cmr_cert_reduce_with_prov f p0 basis) ineq_forms in
+      let bucket' =
+        if !cmr_cert_red_prem_cache_size >= cmr_cert_red_prem_cache_max then begin
+          Hashtbl.clear cmr_cert_red_prem_cache;
+          cmr_cert_red_prem_cache_size := 0;
+          []
+        end else bucket in
+      Hashtbl.replace cmr_cert_red_prem_cache h
+        ((eq_terms, ineq_terms, red) :: bucket');
+      incr cmr_cert_red_prem_cache_size;
+      (red, false);;
 
 let cmr_cert_nonneg hyps_terms g_tm =
   let zero_tm = bridge_int_lit cmr_zero in
@@ -963,7 +1280,6 @@ let cmr_cert_nonneg hyps_terms g_tm =
       let th1 = EQ_MP (ISPECL [a; b] INT_LT_DISCRETE) (ASSUME tm) in
       EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
   let solve_lp ineq_forms_arr =
-    try
     let n_all_ineq = Array.length ineq_forms_arr in
     let total_col = 2 * n_eq + n_all_ineq in
     let ncols = total_col + 1 in
@@ -996,20 +1312,24 @@ let cmr_cert_nonneg hyps_terms g_tm =
     let lp_elapsed () =
       if !cmr_stat_enabled then
         cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0) in
-    let z =
-      try
-        let z = match cmr_cert_lp_feasible matrix rhs ncols with
-          | Some z -> z
-          | None -> failwith "CMR_CERT_NOMATCH" in
-        lp_elapsed ();
-        z
-      with e ->
-        lp_elapsed ();
-        raise e in
-    let res = (z, total_col) in
-    res
-    with Failure s ->
-      raise (Failure s) in
+    let res =
+      try cmr_cert_lp_typed matrix rhs ncols
+      with e -> lp_elapsed (); raise e in
+    lp_elapsed ();
+    match res with
+    | ("feasible", z, _) -> cmr_cert_out_found z total_col
+    | ("infeasible", eta, _) ->
+        (* Independently validate the full-space rational countermodel. *)
+        let cm_ok =
+          match cmr_cert_dual_assignment atoms_arr eta with
+          | None -> false
+          | Some assign ->
+              cmr_cert_validate_assignment assign
+                (Array.to_list (Array.map (fun (_,_,f) -> f) eq_arr))
+                (Array.to_list ineq_forms_arr) n_form in
+        cmr_cert_note_countermodel_validation cm_ok;
+        cmr_cert_out_infeasible eta
+    | (_, _, msg) -> cmr_cert_out_inconclusive msg in
   (* Reduced rational LP for the equality-eliminated system: no equality
      columns, only the inequality multipliers and the negated-goal multiplier. *)
   let solve_reduced forms_arr goal_form =
@@ -1043,15 +1363,14 @@ let cmr_cert_nonneg hyps_terms g_tm =
     let lp_elapsed () =
       if !cmr_stat_enabled then
         cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0) in
-    try
-      let z = match cmr_cert_lp_feasible matrix rhs ncols with
-        | Some z -> z
-        | None -> failwith "CMR_CERT_NOMATCH" in
-      lp_elapsed ();
-      (z, total_col, m, ncols)
-    with e ->
-      lp_elapsed ();
-      raise e in
+    let res =
+      try cmr_cert_lp_typed matrix rhs ncols
+      with e -> lp_elapsed (); raise e in
+    lp_elapsed ();
+    match res with
+    | ("feasible", z, _) -> cmr_cert_out_found z total_col
+    | ("infeasible", eta, _) -> cmr_cert_out_infeasible eta
+    | (_, _, msg) -> cmr_cert_out_inconclusive msg in
   let cut_forms = ref [] in
   let proof_of_node_opt = ref (None : (int -> thm) option) in
   let base_count_ref = ref 0 in
@@ -1059,98 +1378,145 @@ let cmr_cert_nonneg hyps_terms g_tm =
   let replay_seconds_ref = ref 0.0 in
   let eq_forms_arr = Array.map (fun (_,_,f) -> f) eq_arr in
   let ineq_forms_only = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
+  let elim_info = ref None in
+  let eq_terms = List.map (fun (_,tm,_) -> tm) eqs in
+  let ineq_terms = List.map (fun (_,tm,_,_,_,_) -> tm) ineqs in
   let elim_attempt () =
-    let t_start = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
-    let orig_eq_nnz = Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
-        0 eq_forms_arr in
-    let orig_red_nnz =
-      Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
-        0 ineq_forms_only + cmr_cert_form_nnz n_form in
-    let coeff_before =
-      let m = cmr_cert_form_max_chars n_form in
-      let m = Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m eq_forms_arr in
-      Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m ineq_forms_only in
-    let rows_before = m_atoms + 1 in
-    let cols_before = 2 * n_eq + n_ineq + 1 in
+    let diag_on = !cmr_elim_stats_enabled in
+    let t_start = if diag_on then Sys.time () else 0.0 in
+    let rows_before = ref 0 and cols_before = ref 0 in
+    let orig_eq_nnz = ref 0 and orig_red_nnz = ref 0 in
+    let coeff_before = ref 0 in
+    (* T11.149.1: every diagnostic quantity (form sizes, fill-in,
+       provenance nonzeros, coefficient string lengths) is computed ONLY
+       when detailed elimination stats are enabled, not merely printed then. *)
+    if diag_on then begin
+      incr cmr_stat_elim_diag_work;
+      orig_eq_nnz := Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
+          0 eq_forms_arr;
+      orig_red_nnz :=
+        Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
+          0 ineq_forms_only + cmr_cert_form_nnz n_form;
+      coeff_before := (
+        let m0 = cmr_cert_form_max_chars n_form in
+        let m0 = Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m0 eq_forms_arr in
+        Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m0 ineq_forms_only);
+      rows_before := m_atoms + 1;
+      cols_before := 2 * n_eq + n_ineq + 1
+    end;
     let set_report status rank dependent cache_hit rows_after cols_after
         fill prov_nnz coeff_after elim_sec red_sec =
       if !cmr_elim_stats_enabled then
         elim_report := Some(status, n_eq, rank, dependent, cache_hit,
-          rows_before, rows_after, cols_before, cols_after, fill, prov_nnz,
-          coeff_before, coeff_after, elim_sec, red_sec) in
+          !rows_before, rows_after, !cols_before, cols_after, fill, prov_nnz,
+          !coeff_before, coeff_after, elim_sec, red_sec) in
     if !cmr_stat_enabled then incr cmr_stat_elim_attempts;
-    let eq_terms = List.map (fun (_,tm,_) -> tm) eqs in
     let (status, basis, rank, dependent, cache_hit) =
       cmr_cert_get_eq_basis eq_terms eq_forms_arr in
     if cache_hit && !cmr_stat_enabled then incr cmr_stat_elim_cache_hits;
     if status <> 0 then begin
-      let t = if !cmr_elim_stats_enabled then Sys.time () -. t_start else 0.0 in
+      let t = if diag_on then Sys.time () -. t_start else 0.0 in
       if !cmr_stat_enabled then begin
         incr cmr_stat_elim_inconsistent;
         cmr_stat_elim_seconds := !cmr_stat_elim_seconds +. t;
         cmr_stat_elim_rank_sum := !cmr_stat_elim_rank_sum + rank;
         cmr_stat_elim_dependent_sum := !cmr_stat_elim_dependent_sum + dependent
       end;
-      set_report "inconsistent" rank dependent cache_hit rows_before (n_ineq + 1)
-        0 0 coeff_before t 0.0;
-      None
+      set_report "inconsistent" rank dependent cache_hit
+        !rows_before (n_ineq + 1) 0 0 !coeff_before t 0.0;
+      cmr_cert_out_inconclusive "inconsistent equality basis"
     end else begin
-      let red_ineq = Array.map (fun f ->
-          let p0 = Array.make n_eq cmr_zero in
-          cmr_cert_reduce_with_prov f p0 basis) ineq_forms_only in
+      let (red_ineq, prem_hit) =
+        cmr_cert_get_red_prem eq_terms ineq_terms
+          eq_forms_arr ineq_forms_only basis in
+      if !cmr_stat_enabled then begin
+        if prem_hit then incr cmr_stat_elim_prem_cache_hits
+        else incr cmr_stat_elim_prem_cache_misses
+      end;
       let (nhat, nprov) =
         cmr_cert_reduce_with_prov n_form (Array.make n_eq cmr_zero) basis in
       let red_forms = Array.map fst red_ineq in
-      let atoms_after = setify (List.concat (List.map cmr_lf_atoms
-          (Array.to_list red_forms @ [nhat]))) in
-      let rows_after = List.length atoms_after + 1 in
-      let cols_after = n_ineq + 1 in
-      let basis_nnz = List.fold_left (fun s (_,bf,_) ->
-          s + cmr_cert_form_nnz bf) 0 basis in
-      let red_nnz = Array.fold_left (fun s f ->
-          s + cmr_cert_form_nnz f) (cmr_cert_form_nnz nhat) red_forms in
-      let fill = max 0 (basis_nnz + red_nnz - orig_eq_nnz - orig_red_nnz) in
-      let prov_nnz =
-        Array.fold_left (fun s (_,p) ->
-            Array.fold_left (fun s x ->
-                if Num.eq_num x cmr_zero then s else s + 1) s p)
-          0 red_ineq +
-        Array.fold_left (fun s x ->
-            if Num.eq_num x cmr_zero then s else s + 1) 0 nprov in
-      let coeff_after = ref (max (cmr_cert_form_max_chars nhat)
-          (Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f))
-             0 red_forms)) in
-      List.iter (fun (_,bf,p) ->
-          coeff_after := max !coeff_after (cmr_cert_form_max_chars bf);
-          Array.iter (fun x ->
-              coeff_after := max !coeff_after (cmr_cert_num_chars x)) p) basis;
-      let t_red = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
+      elim_info := Some (basis, red_ineq, nprov);
+      let rows_after = ref 0 and cols_after = ref 0 and fill = ref 0 in
+      let prov_nnz = ref 0 and coeff_after = ref 0 in
+      if diag_on then begin
+        incr cmr_stat_elim_diag_work;
+        let atoms_after = setify (List.concat (List.map cmr_lf_atoms
+            (Array.to_list red_forms @ [nhat]))) in
+        rows_after := List.length atoms_after + 1;
+        cols_after := n_ineq + 1;
+        let basis_nnz = List.fold_left (fun s (_,bf,_) ->
+            s + cmr_cert_form_nnz bf) 0 basis in
+        let red_nnz = Array.fold_left (fun s f ->
+            s + cmr_cert_form_nnz f) (cmr_cert_form_nnz nhat) red_forms in
+        fill := max 0 (basis_nnz + red_nnz - !orig_eq_nnz - !orig_red_nnz);
+        prov_nnz :=
+          Array.fold_left (fun s (_,p) ->
+              Array.fold_left (fun s x ->
+                  if Num.eq_num x cmr_zero then s else s + 1) s p)
+            0 red_ineq +
+          Array.fold_left (fun s x ->
+              if Num.eq_num x cmr_zero then s else s + 1) 0 nprov;
+        coeff_after := max (cmr_cert_form_max_chars nhat)
+            (Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f))
+               0 red_forms);
+        List.iter (fun (_,bf,p) ->
+            coeff_after := max !coeff_after (cmr_cert_form_max_chars bf);
+            Array.iter (fun x ->
+                coeff_after := max !coeff_after (cmr_cert_num_chars x)) p) basis
+      end;
+      let t_red = if diag_on then Sys.time () else 0.0 in
       let solve_res =
-        try Some (solve_reduced red_forms nhat)
-        with Failure _ -> None in
-      let t_after_solve = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
+        try solve_reduced red_forms nhat
+        with Failure s -> cmr_cert_out_inconclusive s in
+      let t_after_solve = if diag_on then Sys.time () else 0.0 in
       let record_metrics success = begin
-        let elim_sec = if !cmr_elim_stats_enabled then t_red -. t_start else 0.0 in
-        let red_sec = if !cmr_elim_stats_enabled then t_after_solve -. t_red else 0.0 in
+        let elim_sec = if diag_on then t_red -. t_start else 0.0 in
+        let red_sec = if diag_on then t_after_solve -. t_red else 0.0 in
         if !cmr_stat_enabled then begin
           if success then incr cmr_stat_elim_ok;
           cmr_stat_elim_seconds := !cmr_stat_elim_seconds +. elim_sec;
           cmr_stat_elim_rank_sum := !cmr_stat_elim_rank_sum + rank;
           cmr_stat_elim_pivots := !cmr_stat_elim_pivots + rank;
           cmr_stat_elim_dependent_sum := !cmr_stat_elim_dependent_sum + dependent;
-          cmr_stat_elim_fillin_sum := !cmr_stat_elim_fillin_sum + fill;
-          cmr_stat_elim_max_coeff_chars :=
-            max !cmr_stat_elim_max_coeff_chars !coeff_after
+          if diag_on then begin
+            cmr_stat_elim_fillin_sum := !cmr_stat_elim_fillin_sum + !fill;
+            cmr_stat_elim_max_coeff_chars :=
+              max !cmr_stat_elim_max_coeff_chars !coeff_after
+          end
         end;
         (elim_sec, red_sec)
       end in
       match solve_res with
-      | None ->
+      | ("infeasible", eta_red, _, _) ->
+          if !cmr_stat_enabled then incr cmr_stat_elim_rat_infeasible;
+          let atoms_red = setify (List.concat (List.map cmr_lf_atoms
+              (Array.to_list red_forms @ [nhat]))) in
+          let atoms_red_arr = Array.of_list atoms_red in
+          let cm_ok =
+            match cmr_cert_dual_assignment atoms_red_arr eta_red with
+            | None -> false
+            | Some red_assign ->
+                cmr_cert_validate_reduced_assignment
+                  red_assign red_forms nhat &&
+                (let full = cmr_cert_lift_assignment basis red_assign in
+                 cmr_cert_validate_assignment full
+                   (Array.to_list eq_forms_arr)
+                   (Array.to_list ineq_forms_only) n_form) in
+          cmr_cert_note_countermodel_validation cm_ok;
           let (elim_sec, red_sec) = record_metrics false in
           set_report "reduced_infeasible" rank dependent cache_hit
-            rows_after cols_after fill prov_nnz !coeff_after elim_sec red_sec;
-          None
-      | Some (zred, total_red, _, _) ->
+            !rows_after !cols_after !fill !prov_nnz !coeff_after
+            elim_sec red_sec;
+          cmr_cert_out_infeasible eta_red
+      | ("inconclusive", _, _, msg) ->
+          if !cmr_stat_enabled then incr cmr_stat_elim_inconclusive;
+          let (elim_sec, red_sec) = record_metrics false in
+          set_report "inconclusive_fallback" rank dependent cache_hit
+            !rows_after !cols_after !fill !prov_nnz !coeff_after
+            elim_sec red_sec;
+          cmr_cert_out_inconclusive msg
+      | (_, zred, total_red, _) ->
           let mu j = zred.(j) in
           let nu = zred.(total_red) in
           let lambda = Array.make n_eq cmr_zero in
@@ -1194,9 +1560,11 @@ let cmr_cert_nonneg hyps_terms g_tm =
             set_report
               (if not replay_ok then "mismatch_fallback"
                else "negative_multiplier_fallback")
-              rank dependent cache_hit rows_after cols_after fill prov_nnz
+              rank dependent cache_hit !rows_after !cols_after !fill !prov_nnz
               !coeff_after elim_sec red_sec;
-            None
+            cmr_cert_out_inconclusive
+              (if not replay_ok then "reduced certificate replay mismatch"
+               else "negative reduced multiplier")
           end else begin
             let total_col_orig = 2 * n_eq + n_ineq in
             let z = Array.make (total_col_orig + 1) cmr_zero in
@@ -1211,26 +1579,42 @@ let cmr_cert_nonneg hyps_terms g_tm =
               else z.(i) <- l
             done;
             let (elim_sec, red_sec) = record_metrics true in
-            set_report "success" rank dependent cache_hit rows_after cols_after
-              fill prov_nnz !coeff_after elim_sec red_sec;
-            Some (z, total_col_orig)
+            set_report "success" rank dependent cache_hit !rows_after !cols_after
+              !fill !prov_nnz !coeff_after elim_sec red_sec;
+            cmr_cert_out_found z total_col_orig
           end
     end in
   let elim_attempted = ref false in
   let elim_succeeded = ref false in
+  let base_from_elim_rat = ref false in
+  let full_base_outcome () =
+    match (try Some (solve_lp base_forms) with Failure _ -> None) with
+    | Some ("inconclusive", _, _, msg) -> failwith msg
+    | Some r -> r
+    | None -> failwith "CMR_CERT: full rational solve failed" in
   let z_and_col =
     let elim_res =
       if n_eq > 0 && !cmr_cert_eq_elim_enabled then begin
         elim_attempted := true;
-        (try elim_attempt () with Failure _ -> None)
+        (try Some (elim_attempt ())
+         with Failure s -> Some (cmr_cert_out_inconclusive s))
       end else None in
-    match elim_res with
-    | Some res -> elim_succeeded := true; Some res
-    | None ->
-        (try Some (solve_lp base_forms)
-         with Failure s when s = "CMR_CERT_NOMATCH" -> None) in
-  (if !elim_attempted && not !elim_succeeded && !cmr_stat_enabled then
-     incr cmr_stat_elim_fallback);
+    let base_outcome =
+      match elim_res with
+      | Some (("found", _, _, _) as r) ->
+          elim_succeeded := true; r
+      | Some (("infeasible", _, _, _) as r) ->
+          base_from_elim_rat := true; r
+      | Some (("inconclusive", _, _, _)) | None -> full_base_outcome () in
+    (if !elim_attempted && not !elim_succeeded && !cmr_stat_enabled then
+       incr cmr_stat_elim_fallback);
+    match base_outcome with
+    | ("found", z, total_col, _) -> Some (z, total_col)
+    | ("infeasible", _, _, _) ->
+        if !base_from_elim_rat && !cmr_stat_enabled then
+          incr cmr_stat_elim_full_skipped;
+        None
+    | (_, _, _, msg) -> failwith msg in
   let (z, total_col) =
     match z_and_col with
     | Some res -> res
@@ -1352,7 +1736,140 @@ let cmr_cert_nonneg hyps_terms g_tm =
         if cuts = [] then failwith "CMR_CERT_NOMATCH";
         let cut_arr = Array.of_list cuts in
         let all_forms = Array.append base_forms cut_arr in
-        let res = solve_lp all_forms in
+        let full_cut_solve () =
+          match solve_lp all_forms with
+          | ("found", z, tc, _) -> (z, tc)
+          | ("infeasible", _, _, _) -> failwith "CMR_CERT_NOMATCH"
+          | (_, _, _, msg) -> failwith msg in
+        (* T11.149.1: reduce each integer cut's rational certificate-search
+           representation through the same equality basis with provenance
+           `Chat_k = C_k + sum_j S_kj E_j', solve the reduced LP, reconstruct
+           the original equality multipliers and verify the exact original
+           replay before handing the certificate to the existing kernel proof
+           construction.  Cuts keep their original integer semantics: no
+           integer rounding is applied to rationally transformed forms. *)
+        let reduced_cut_opt =
+          match !elim_info with
+          | None -> None
+          | Some (basis, red_ineq, nprov) ->
+              let n_cut = Array.length cut_arr in
+              let red_cuts = Array.map (fun f ->
+                  let p0 = Array.make n_eq cmr_zero in
+                  cmr_cert_reduce_with_prov f p0 basis) cut_arr in
+              let red_ineq_forms = Array.map fst red_ineq in
+              let red_cut_forms = Array.map fst red_cuts in
+              let combined = Array.append red_ineq_forms red_cut_forms in
+              let (nhat, _) =
+                cmr_cert_reduce_with_prov n_form
+                  (Array.make n_eq cmr_zero) basis in
+              match solve_reduced combined nhat with
+              | ("infeasible", eta_red, _, _) ->
+                  let atoms_red = setify (List.concat (List.map cmr_lf_atoms
+                      (Array.to_list combined @ [nhat]))) in
+                  let atoms_red_arr = Array.of_list atoms_red in
+                  let cm_ok =
+                    match cmr_cert_dual_assignment atoms_red_arr eta_red with
+                    | None -> false
+                    | Some red_assign ->
+                        cmr_cert_validate_reduced_assignment
+                          red_assign combined nhat &&
+                        (let full = cmr_cert_lift_assignment basis red_assign in
+                         cmr_cert_validate_assignment full
+                           (Array.to_list eq_forms_arr)
+                           (Array.to_list
+                              (Array.append ineq_forms_only cut_arr))
+                           n_form) in
+                  cmr_cert_note_countermodel_validation cm_ok;
+                  failwith "CMR_CERT_NOMATCH"
+              | ("inconclusive", _, _, _) ->
+                  if !cmr_stat_enabled then
+                    incr cmr_stat_elim_cut_full_fallback;
+                  Some (full_cut_solve ())
+              | (_, zred, total_red, _) ->
+                  let mu j = zred.(j) in
+                  let gamma k = zred.(n_ineq + k) in
+                  let nu = zred.(total_red) in
+                  let lambda = Array.make n_eq cmr_zero in
+                  for j = 0 to n_ineq - 1 do
+                    let m = mu j in
+                    if not (Num.eq_num m cmr_zero) then begin
+                      let (_,p) = red_ineq.(j) in
+                      for k = 0 to n_eq - 1 do
+                        lambda.(k) <- Num.add_num lambda.(k)
+                            (Num.mult_num m p.(k))
+                      done
+                    end
+                  done;
+                  for k = 0 to n_cut - 1 do
+                    let g = gamma k in
+                    if not (Num.eq_num g cmr_zero) then begin
+                      let (_,p) = red_cuts.(k) in
+                      for j = 0 to n_eq - 1 do
+                        lambda.(j) <- Num.add_num lambda.(j)
+                            (Num.mult_num g p.(j))
+                      done
+                    end
+                  done;
+                  if not (Num.eq_num nu cmr_zero) then
+                    for k = 0 to n_eq - 1 do
+                      lambda.(k) <- Num.add_num lambda.(k)
+                          (Num.mult_num nu nprov.(k))
+                    done;
+                  let comb = ref ([], cmr_zero) in
+                  for i = 0 to n_eq - 1 do
+                    comb := bridge_lf_add !comb
+                        (bridge_lf_scale lambda.(i) eq_forms_arr.(i))
+                  done;
+                  for j = 0 to n_ineq - 1 do
+                    comb := bridge_lf_add !comb
+                        (bridge_lf_scale (mu j) ineq_forms_only.(j))
+                  done;
+                  for k = 0 to n_cut - 1 do
+                    comb := bridge_lf_add !comb
+                        (bridge_lf_scale (gamma k) cut_arr.(k))
+                  done;
+                  comb := bridge_lf_add !comb (bridge_lf_scale nu n_form);
+                  let replay_ok =
+                    fst !comb = [] &&
+                    Num.eq_num (snd !comb) (Num.minus_num cmr_one) in
+                  let nonneg_ok =
+                    (let ok = ref true in
+                     for j = 0 to n_ineq - 1 do
+                       if Num.lt_num (mu j) cmr_zero then ok := false
+                     done;
+                     for k = 0 to n_cut - 1 do
+                       if Num.lt_num (gamma k) cmr_zero then ok := false
+                     done;
+                     if Num.lt_num nu cmr_zero then ok := false;
+                     !ok) in
+                  if not replay_ok || not nonneg_ok then begin
+                    if !cmr_stat_enabled then
+                      incr cmr_stat_elim_cut_full_fallback;
+                    Some (full_cut_solve ())
+                  end else begin
+                    let total_col_orig = 2 * n_eq + n_ineq + n_cut in
+                    let z = Array.make (total_col_orig + 1) cmr_zero in
+                    for j = 0 to n_ineq - 1 do
+                      z.(2 * n_eq + j) <- mu j
+                    done;
+                    for k = 0 to n_cut - 1 do
+                      z.(2 * n_eq + n_ineq + k) <- gamma k
+                    done;
+                    z.(total_col_orig) <- nu;
+                    for i = 0 to n_eq - 1 do
+                      let l = lambda.(i) in
+                      if Num.lt_num l cmr_zero then
+                        z.(n_eq + i) <- Num.minus_num l
+                      else z.(i) <- l
+                    done;
+                    if !cmr_stat_enabled then
+                      incr cmr_stat_elim_cut_reduced;
+                    Some (z, total_col_orig)
+                  end in
+        let res =
+          match reduced_cut_opt with
+          | Some r -> r
+          | None -> full_cut_solve () in
         let proof_cache = ref [] in
         let rec proof_of_node idx =
           try List.assoc idx !proof_cache with Not_found ->

@@ -1,0 +1,36 @@
+cap.sh: preflight memory available_gb=13 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== tactic ===
+tactic=/tmp/t11_149_1_x86_p521_alt.tactic sha256=e8a21359732d64568e6093ef9b0b945fdf5576487728947c08fc9300a2602a7b bytes=738473
+tactic_fed=/tmp/t11_149_1_x86_p521_env/tactic.fed sha256=e8a21359732d64568e6093ef9b0b945fdf5576487728947c08fc9300a2602a7b
+=== capture exit rc=0 ===
+CMR_DBG OBLIGATION_FAIL atom=&(val a_0) strategy=none elapsed_s=0.071 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_none_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s77) strategy=add elapsed_s=0.050 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val (word_or sum_s44 (word 18446744073709551104))) strategy=add elapsed_s=0.088 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s75) strategy=add elapsed_s=0.090 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s38) strategy=add elapsed_s=0.055 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s73) strategy=add elapsed_s=0.086 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s34) strategy=add elapsed_s=0.107 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s71) strategy=add elapsed_s=0.080 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s29) strategy=add elapsed_s=0.090 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s69) strategy=add elapsed_s=0.070 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s24) strategy=add elapsed_s=0.086 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s67) strategy=add elapsed_s=0.070 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s19) strategy=add elapsed_s=0.087 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s65) strategy=add elapsed_s=0.065 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s14) strategy=add elapsed_s=0.123 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s63) strategy=add elapsed_s=0.058 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val sum_s9) strategy=add elapsed_s=0.108 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_r_ge (316 assumptions)
+CMR_DBG QUOT_BOUND_REUSE atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add side=upper result=failed reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_none_r_lt (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add elapsed_s=0.198 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_none_r_lt (316 assumptions)
+CMR_DBG QUOT_BOUND_REUSE atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add side=upper result=failed reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_none_r_lt (316 assumptions)
+CMR_DBG OBLIGATION_FAIL atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add elapsed_s=0.152 reason=CMR_CERT_NOMATCH: no explicit linear certificate for cmr_q_none_r_lt (316 assumptions)
+CMR_DBG BRANCH_CLOSE atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add branch=neg reason=FINISH_BRANCH
+CMR_DBG BRANCH_CLOSE atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add branch=pos reason=FINISH_BRANCH
+CMR_DBG QUOT_SUCCESS idx=18 atom=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) candidate=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) strategy=add branch=pos branches=neg,pos reason=FINISH_BRANCH elapsed_s=20.119
+CMR_DBG QUOT_SUMMARY close=QUOTIENT_STRATEGY_CLOSE elapsed_s=30.716 candidates=52 candidate_attempts=52 failed_obligations=70 failed_obligation_cpu_s=7.862 bound_reuse=0 bound_fail_reuse=2 success_index=18 success_candidate=&(val (word_subword (word_join sum_s45 sum_s44) (9,64))) success_strategy=add success_branches=neg,pos
+CMR_DBG CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH
+===RESIDUAL===
+===CLOSED===
+===END===
+cap.sh: group=659032 rc=0 sampled_group_peak_rss_kb=524144 max_process_vmhwm_kb=524144 elapsed_s=106.173
+cap.sh: group=656315 rc=0 sampled_group_peak_rss_kb=1041832 max_process_vmhwm_kb=1011964 elapsed_s=141.113
