@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 93,
-    "archive": 1689,
+    "active": 92,
+    "archive": 1690,
     "blocked": 100,
-    "done": 1689,
+    "done": 1690,
     "in_progress": 222,
-    "open": 2048,
+    "open": 2047,
     "open_backlog": 1955,
-    "todo": 1726,
+    "todo": 1725,
     "total": 3737
   },
   "duplicate_ids": [
@@ -15203,17 +15203,20 @@
       "title": "(P0) Evaluation readiness, retained research and literature/publication discipline.** Preserve the exact fourteen-target population and the previous preparation artifact; after..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.146",
       "id": "T11.146.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_139_official_eval/arm__bignum_cmul_p256__BIGNUM_CMUL_P256_CORRECT.json",
+        "research/receipts/t11_146_1_arm_p256_correction.md"
+      ],
       "section": "T11.146 \u2014 Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) ARM CMUL P256 conditional correction, general mask decomposition and certified bidirectional feedback.** Investigate and independently certify the quotient-error/conditiona..."
+      "source": "research/todo-archive/T11.146.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) ARM CMUL P256 conditional correction, general mask decomposition and certified bidirectional feedback.** **Done (2026-12-30; receipts `t11_146_1_arm_p256_correction.md`, de..."
     },
     {
       "acceptance_present": true,
