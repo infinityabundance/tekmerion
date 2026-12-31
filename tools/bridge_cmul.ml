@@ -494,6 +494,29 @@ let cmr_stat_lp_calls = ref 0;;
 let cmr_stat_lp_rows = ref 0;;
 let cmr_stat_lp_cols = ref 0;;
 let cmr_stat_lp_seconds = ref 0.0;;
+(* T11.148.1 equality-elimination instrumentation (gated by the same
+   TEKMERION_CMUL_STATS switch; detailed per-query metrics additionally need
+   TEKMERION_CMR_ELIM_STATS=1). *)
+let cmr_stat_elim_attempts = ref 0;;
+let cmr_stat_elim_ok = ref 0;;
+let cmr_stat_elim_inconsistent = ref 0;;
+let cmr_stat_elim_fallback = ref 0;;
+let cmr_stat_elim_cache_hits = ref 0;;
+let cmr_stat_elim_pivots = ref 0;;
+let cmr_stat_elim_rank_sum = ref 0;;
+let cmr_stat_elim_dependent_sum = ref 0;;
+let cmr_stat_elim_fillin_sum = ref 0;;
+let cmr_stat_elim_max_coeff_chars = ref 0;;
+let cmr_stat_elim_seconds = ref 0.0;;
+let cmr_stat_elim_replay_seconds = ref 0.0;;
+let cmr_elim_stats_enabled =
+  ref (try Sys.getenv "TEKMERION_CMR_ELIM_STATS" = "1"
+       with Not_found -> false);;
+let cmr_cert_eq_elim_enabled =
+  ref (try
+         let v = Sys.getenv "TEKMERION_CMR_EQ_ELIM" in
+         not (v = "off" || v = "legacy")
+       with Not_found -> true);;
 let cmr_stat_add_max r n =
   if !cmr_stat_enabled && n > !r then r := n;;
 let cmr_stat_reset () =
@@ -516,7 +539,13 @@ let cmr_stat_reset () =
   cmr_stat_cert_atoms := 0; cmr_stat_cert_rows := 0;
   cmr_stat_cert_cols := 0; cmr_stat_lp_calls := 0;
   cmr_stat_lp_rows := 0; cmr_stat_lp_cols := 0;
-  cmr_stat_lp_seconds := 0.0;;
+  cmr_stat_lp_seconds := 0.0;
+  cmr_stat_elim_attempts := 0; cmr_stat_elim_ok := 0;
+  cmr_stat_elim_inconsistent := 0; cmr_stat_elim_fallback := 0;
+  cmr_stat_elim_cache_hits := 0; cmr_stat_elim_pivots := 0;
+  cmr_stat_elim_rank_sum := 0; cmr_stat_elim_dependent_sum := 0;
+  cmr_stat_elim_fillin_sum := 0; cmr_stat_elim_max_coeff_chars := 0;
+  cmr_stat_elim_seconds := 0.0; cmr_stat_elim_replay_seconds := 0.0;;
 let cmr_stat_emit_summary total_seconds alloc_words =
   if !cmr_stat_enabled then begin
     let word_bytes = Sys.word_size / 8 in
@@ -537,7 +566,15 @@ let cmr_stat_emit_summary total_seconds alloc_words =
       !cmr_stat_cert_cols !cmr_stat_lp_calls !cmr_stat_lp_rows
       !cmr_stat_lp_cols !cmr_stat_q_prop_seconds !cmr_stat_q_select_seconds
       !cmr_stat_q_solver_seconds !cmr_stat_q_seconds total_seconds
-      (alloc_words *. float_of_int word_bytes)
+      (alloc_words *. float_of_int word_bytes);
+    Printf.eprintf
+      "CMR_EQ_ELIM_SUMMARY attempts=%d ok=%d inconsistent=%d fallback=%d cache_hits=%d pivots=%d rank_sum=%d dependent_sum=%d fillin_sum=%d max_coeff_chars=%d elim_seconds=%.6f replay_seconds=%.6f\n%!"
+      !cmr_stat_elim_attempts !cmr_stat_elim_ok
+      !cmr_stat_elim_inconsistent !cmr_stat_elim_fallback
+      !cmr_stat_elim_cache_hits !cmr_stat_elim_pivots
+      !cmr_stat_elim_rank_sum !cmr_stat_elim_dependent_sum
+      !cmr_stat_elim_fillin_sum !cmr_stat_elim_max_coeff_chars
+      !cmr_stat_elim_seconds !cmr_stat_elim_replay_seconds
   end;;
 
 (* Content-addressed memo for closed polynomial identities.  Every entry is
@@ -743,6 +780,134 @@ let cmr_cert_form_eq (xs,c) (ys,d) =
   List.for_all (fun (t,k) ->
       Num.eq_num k (bridge_lf_coeff t xs)) ys;;
 
+(* T11.148.1: provenance-carrying equality elimination for the rational
+   certificate search.  Every equality form E_j (= l - r) is kept as an exact
+   linear form; the echelon basis rows carry exact rational coefficients over
+   the original equality forms.  Reducing a form f produces fhat and a
+   coefficient array T such that `f = fhat - sum_j T_j * E_j' (equivalently
+   `fhat = f + sum_j T_j * E_j'), and the reduced LP certificate is expanded
+   back to an ordinary certificate over the original constraints before the
+   existing exact replay and kernel proof construction.  Nothing here is
+   trusted: the reconstructed certificate is replayed against the original
+   hypotheses and checked by the kernel.  Pivot choice prefers unit
+   coefficients, then smaller absolute coefficients, then atoms occurring in
+   fewer equality rows (deterministic, equality-only, so bases are reusable). *)
+
+let cmr_cert_num_chars k =
+  String.length (Num.string_of_num (Num.abs_num k));;
+
+let cmr_cert_form_nnz f = List.length (fst f);;
+
+let cmr_cert_form_max_chars f =
+  List.fold_left (fun m (_,k) -> max m (cmr_cert_num_chars k))
+    (cmr_cert_num_chars (snd f)) (fst f);;
+
+let cmr_cert_reduce_with_prov f prov basis =
+  List.fold_left (fun (f,p) (piv,bf,pbf) ->
+      let coeff = bridge_lf_coeff piv (fst f) in
+      if Num.eq_num coeff cmr_zero then (f,p)
+      else
+        let bpiv = bridge_lf_coeff piv (fst bf) in
+        if Num.eq_num bpiv cmr_zero then (f,p)
+        else
+          let alpha = Num.div_num coeff bpiv in
+          let f' = bridge_lf_add f
+              (bridge_lf_scale (Num.minus_num alpha) bf) in
+          let p' = Array.mapi (fun j x ->
+              Num.sub_num x (Num.mult_num alpha pbf.(j))) p in
+          (f',p')) (f,prov) basis;;
+
+let cmr_cert_eq_basis_cache_max = 64;;
+let cmr_cert_eq_basis_cache_size = ref 0;;
+let cmr_cert_eq_basis_cache :
+    (int, (term list * int * (term * ((term * Num.num) list * Num.num) * Num.num array) list * int * int) list) Hashtbl.t =
+  Hashtbl.create 16;;
+
+let rec cmr_cert_term_list_aconv xs ys =
+  match xs, ys with
+  | [], [] -> true
+  | x :: xs', y :: ys' -> aconv x y && cmr_cert_term_list_aconv xs' ys'
+  | _ -> false;;
+
+let cmr_cert_build_eq_basis eq_forms =
+  let n = Array.length eq_forms in
+  let all_atoms = setify (List.concat (List.map (fun f -> cmr_lf_atoms f)
+      (Array.to_list eq_forms))) in
+  let occ = List.map (fun a ->
+      let c = Array.fold_left (fun acc f ->
+          if Num.eq_num (bridge_lf_coeff a (fst f)) cmr_zero then acc
+          else acc + 1) 0 eq_forms in
+      (a, c)) all_atoms in
+  let occ_count a =
+    try snd (List.find (fun (u,_) -> aconv u a) occ) with Not_found -> 0 in
+  let pick_pivot f =
+    let atoms = List.filter (fun (_,k) ->
+        not (Num.eq_num k cmr_zero)) (fst f) in
+    let rec best cur = function
+      | [] -> cur
+      | (a,k) :: rest ->
+          let uk = Num.eq_num (Num.abs_num k) cmr_one in
+          let ak = Num.abs_num k in
+          let oc = occ_count a in
+          let better = match cur with
+            | None -> true
+            | Some(_,_,uk0,ak0,oc0) ->
+                if uk <> uk0 then uk
+                else if not (Num.eq_num ak ak0) then Num.lt_num ak ak0
+                else if oc <> oc0 then oc < oc0
+                else false in
+          best (if better then Some(a,k,uk,ak,oc) else cur) rest in
+    match best None atoms with
+    | None -> None
+    | Some(a,k,_,_,_) -> Some(a,k) in
+  let basis = ref [] in
+  let rank = ref 0 and dependent = ref 0 and inconsistent = ref false in
+  for i = 0 to n - 1 do
+    if not !inconsistent then begin
+      let prov0 = Array.make n cmr_zero in
+      prov0.(i) <- cmr_one;
+      let (f,p) = cmr_cert_reduce_with_prov eq_forms.(i) prov0 !basis in
+      match pick_pivot f with
+      | None ->
+          if Num.eq_num (snd f) cmr_zero then incr dependent
+          else inconsistent := true
+      | Some(a,coeff) ->
+          let inv = Num.div_num cmr_one coeff in
+          let bf = bridge_lf_scale inv f in
+          let pbf = Array.map (fun x -> Num.mult_num inv x) p in
+          basis := !basis @ [(a,bf,pbf)];
+          incr rank
+    end
+  done;
+  ((if !inconsistent then 1 else 0), !basis, !rank, !dependent);;
+
+let cmr_cert_eq_basis_cache_clear () =
+  Hashtbl.clear cmr_cert_eq_basis_cache;
+  cmr_cert_eq_basis_cache_size := 0;;
+
+let cmr_cert_get_eq_basis eq_terms eq_forms =
+  let h = Hashtbl.hash_param 12 128 eq_terms in
+  let bucket =
+    match Hashtbl.find_opt cmr_cert_eq_basis_cache h with
+    | Some l -> l | None -> [] in
+  match List.find_opt (fun (ts,_,_,_,_) ->
+      cmr_cert_term_list_aconv ts eq_terms) bucket with
+  | Some(_, status, basis, rank, dependent) ->
+      (status, basis, rank, dependent, true)
+  | None ->
+      let (status, basis, rank, dependent) =
+        cmr_cert_build_eq_basis eq_forms in
+      let bucket' =
+        if !cmr_cert_eq_basis_cache_size >= cmr_cert_eq_basis_cache_max then begin
+          Hashtbl.clear cmr_cert_eq_basis_cache;
+          cmr_cert_eq_basis_cache_size := 0;
+          []
+        end else bucket in
+      Hashtbl.replace cmr_cert_eq_basis_cache h
+        ((eq_terms, status, basis, rank, dependent) :: bucket');
+      incr cmr_cert_eq_basis_cache_size;
+      (status, basis, rank, dependent, false);;
+
 let cmr_cert_nonneg hyps_terms g_tm =
   let zero_tm = bridge_int_lit cmr_zero in
   let one_tm = bridge_int_lit cmr_one in
@@ -845,12 +1010,227 @@ let cmr_cert_nonneg hyps_terms g_tm =
     res
     with Failure s ->
       raise (Failure s) in
+  (* Reduced rational LP for the equality-eliminated system: no equality
+     columns, only the inequality multipliers and the negated-goal multiplier. *)
+  let solve_reduced forms_arr goal_form =
+    let n_all_ineq = Array.length forms_arr in
+    let total_col = n_all_ineq in
+    let ncols = total_col + 1 in
+    let atoms_red = setify (List.concat (List.map cmr_lf_atoms
+        (Array.to_list forms_arr @ [goal_form]))) in
+    let atoms_red_arr = Array.of_list atoms_red in
+    let m_atoms_red = Array.length atoms_red_arr in
+    let m = m_atoms_red + 1 in
+    let matrix = Array.init m (fun _ -> Array.make ncols cmr_zero) in
+    for r = 0 to m - 1 do
+      let row = matrix.(r) in
+      let coeff f =
+        if r < m_atoms_red then bridge_lf_coeff atoms_red_arr.(r) (fst f)
+        else snd f in
+      for j = 0 to n_all_ineq - 1 do
+        row.(j) <- coeff forms_arr.(j)
+      done;
+      row.(total_col) <- coeff goal_form
+    done;
+    let rhs = Array.init m (fun r ->
+        if r < m_atoms_red then cmr_zero else Num.minus_num cmr_one) in
+    if !cmr_stat_enabled then begin
+      incr cmr_stat_lp_calls;
+      cmr_stat_lp_rows := !cmr_stat_lp_rows + m;
+      cmr_stat_lp_cols := !cmr_stat_lp_cols + ncols
+    end;
+    let lp_t0 = if !cmr_stat_enabled then Sys.time () else 0.0 in
+    let lp_elapsed () =
+      if !cmr_stat_enabled then
+        cmr_stat_lp_seconds := !cmr_stat_lp_seconds +. (Sys.time () -. lp_t0) in
+    try
+      let z = match cmr_cert_lp_feasible matrix rhs ncols with
+        | Some z -> z
+        | None -> failwith "CMR_CERT_NOMATCH" in
+      lp_elapsed ();
+      (z, total_col, m, ncols)
+    with e ->
+      lp_elapsed ();
+      raise e in
   let cut_forms = ref [] in
   let proof_of_node_opt = ref (None : (int -> thm) option) in
   let base_count_ref = ref 0 in
+  let elim_report = ref None in
+  let replay_seconds_ref = ref 0.0 in
+  let eq_forms_arr = Array.map (fun (_,_,f) -> f) eq_arr in
+  let ineq_forms_only = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
+  let elim_attempt () =
+    let t_start = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
+    let orig_eq_nnz = Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
+        0 eq_forms_arr in
+    let orig_red_nnz =
+      Array.fold_left (fun s f -> s + cmr_cert_form_nnz f)
+        0 ineq_forms_only + cmr_cert_form_nnz n_form in
+    let coeff_before =
+      let m = cmr_cert_form_max_chars n_form in
+      let m = Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m eq_forms_arr in
+      Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f)) m ineq_forms_only in
+    let rows_before = m_atoms + 1 in
+    let cols_before = 2 * n_eq + n_ineq + 1 in
+    let set_report status rank dependent cache_hit rows_after cols_after
+        fill prov_nnz coeff_after elim_sec red_sec =
+      if !cmr_elim_stats_enabled then
+        elim_report := Some(status, n_eq, rank, dependent, cache_hit,
+          rows_before, rows_after, cols_before, cols_after, fill, prov_nnz,
+          coeff_before, coeff_after, elim_sec, red_sec) in
+    if !cmr_stat_enabled then incr cmr_stat_elim_attempts;
+    let eq_terms = List.map (fun (_,tm,_) -> tm) eqs in
+    let (status, basis, rank, dependent, cache_hit) =
+      cmr_cert_get_eq_basis eq_terms eq_forms_arr in
+    if cache_hit && !cmr_stat_enabled then incr cmr_stat_elim_cache_hits;
+    if status <> 0 then begin
+      let t = if !cmr_elim_stats_enabled then Sys.time () -. t_start else 0.0 in
+      if !cmr_stat_enabled then begin
+        incr cmr_stat_elim_inconsistent;
+        cmr_stat_elim_seconds := !cmr_stat_elim_seconds +. t;
+        cmr_stat_elim_rank_sum := !cmr_stat_elim_rank_sum + rank;
+        cmr_stat_elim_dependent_sum := !cmr_stat_elim_dependent_sum + dependent
+      end;
+      set_report "inconsistent" rank dependent cache_hit rows_before (n_ineq + 1)
+        0 0 coeff_before t 0.0;
+      None
+    end else begin
+      let red_ineq = Array.map (fun f ->
+          let p0 = Array.make n_eq cmr_zero in
+          cmr_cert_reduce_with_prov f p0 basis) ineq_forms_only in
+      let (nhat, nprov) =
+        cmr_cert_reduce_with_prov n_form (Array.make n_eq cmr_zero) basis in
+      let red_forms = Array.map fst red_ineq in
+      let atoms_after = setify (List.concat (List.map cmr_lf_atoms
+          (Array.to_list red_forms @ [nhat]))) in
+      let rows_after = List.length atoms_after + 1 in
+      let cols_after = n_ineq + 1 in
+      let basis_nnz = List.fold_left (fun s (_,bf,_) ->
+          s + cmr_cert_form_nnz bf) 0 basis in
+      let red_nnz = Array.fold_left (fun s f ->
+          s + cmr_cert_form_nnz f) (cmr_cert_form_nnz nhat) red_forms in
+      let fill = max 0 (basis_nnz + red_nnz - orig_eq_nnz - orig_red_nnz) in
+      let prov_nnz =
+        Array.fold_left (fun s (_,p) ->
+            Array.fold_left (fun s x ->
+                if Num.eq_num x cmr_zero then s else s + 1) s p)
+          0 red_ineq +
+        Array.fold_left (fun s x ->
+            if Num.eq_num x cmr_zero then s else s + 1) 0 nprov in
+      let coeff_after = ref (max (cmr_cert_form_max_chars nhat)
+          (Array.fold_left (fun m f -> max m (cmr_cert_form_max_chars f))
+             0 red_forms)) in
+      List.iter (fun (_,bf,p) ->
+          coeff_after := max !coeff_after (cmr_cert_form_max_chars bf);
+          Array.iter (fun x ->
+              coeff_after := max !coeff_after (cmr_cert_num_chars x)) p) basis;
+      let t_red = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
+      let solve_res =
+        try Some (solve_reduced red_forms nhat)
+        with Failure _ -> None in
+      let t_after_solve = if !cmr_elim_stats_enabled then Sys.time () else 0.0 in
+      let record_metrics success = begin
+        let elim_sec = if !cmr_elim_stats_enabled then t_red -. t_start else 0.0 in
+        let red_sec = if !cmr_elim_stats_enabled then t_after_solve -. t_red else 0.0 in
+        if !cmr_stat_enabled then begin
+          if success then incr cmr_stat_elim_ok;
+          cmr_stat_elim_seconds := !cmr_stat_elim_seconds +. elim_sec;
+          cmr_stat_elim_rank_sum := !cmr_stat_elim_rank_sum + rank;
+          cmr_stat_elim_pivots := !cmr_stat_elim_pivots + rank;
+          cmr_stat_elim_dependent_sum := !cmr_stat_elim_dependent_sum + dependent;
+          cmr_stat_elim_fillin_sum := !cmr_stat_elim_fillin_sum + fill;
+          cmr_stat_elim_max_coeff_chars :=
+            max !cmr_stat_elim_max_coeff_chars !coeff_after
+        end;
+        (elim_sec, red_sec)
+      end in
+      match solve_res with
+      | None ->
+          let (elim_sec, red_sec) = record_metrics false in
+          set_report "reduced_infeasible" rank dependent cache_hit
+            rows_after cols_after fill prov_nnz !coeff_after elim_sec red_sec;
+          None
+      | Some (zred, total_red, _, _) ->
+          let mu j = zred.(j) in
+          let nu = zred.(total_red) in
+          let lambda = Array.make n_eq cmr_zero in
+          for j = 0 to n_ineq - 1 do
+            let m = mu j in
+            if not (Num.eq_num m cmr_zero) then begin
+              let (_,p) = red_ineq.(j) in
+              for k = 0 to n_eq - 1 do
+                lambda.(k) <- Num.add_num lambda.(k)
+                    (Num.mult_num m p.(k))
+              done
+            end
+          done;
+          if not (Num.eq_num nu cmr_zero) then
+            for k = 0 to n_eq - 1 do
+              lambda.(k) <- Num.add_num lambda.(k)
+                  (Num.mult_num nu nprov.(k))
+            done;
+          let comb = ref ([], cmr_zero) in
+          for i = 0 to n_eq - 1 do
+            comb := bridge_lf_add !comb
+                (bridge_lf_scale lambda.(i) eq_forms_arr.(i))
+          done;
+          for j = 0 to n_ineq - 1 do
+            comb := bridge_lf_add !comb
+                (bridge_lf_scale (mu j) ineq_forms_only.(j))
+          done;
+          comb := bridge_lf_add !comb (bridge_lf_scale nu n_form);
+          let replay_ok =
+            fst !comb = [] &&
+            Num.eq_num (snd !comb) (Num.minus_num cmr_one) in
+          let nonneg_ok =
+            (let ok = ref true in
+             for j = 0 to n_ineq - 1 do
+               if Num.lt_num (mu j) cmr_zero then ok := false
+             done;
+             if Num.lt_num nu cmr_zero then ok := false;
+             !ok) in
+          if not replay_ok || not nonneg_ok then begin
+            let (elim_sec, red_sec) = record_metrics false in
+            set_report
+              (if not replay_ok then "mismatch_fallback"
+               else "negative_multiplier_fallback")
+              rank dependent cache_hit rows_after cols_after fill prov_nnz
+              !coeff_after elim_sec red_sec;
+            None
+          end else begin
+            let total_col_orig = 2 * n_eq + n_ineq in
+            let z = Array.make (total_col_orig + 1) cmr_zero in
+            for j = 0 to n_ineq - 1 do
+              z.(2 * n_eq + j) <- mu j
+            done;
+            z.(total_col_orig) <- nu;
+            for i = 0 to n_eq - 1 do
+              let l = lambda.(i) in
+              if Num.lt_num l cmr_zero then
+                z.(n_eq + i) <- Num.minus_num l
+              else z.(i) <- l
+            done;
+            let (elim_sec, red_sec) = record_metrics true in
+            set_report "success" rank dependent cache_hit rows_after cols_after
+              fill prov_nnz !coeff_after elim_sec red_sec;
+            Some (z, total_col_orig)
+          end
+    end in
+  let elim_attempted = ref false in
+  let elim_succeeded = ref false in
   let z_and_col =
-    try Some (solve_lp base_forms)
-    with Failure s when s = "CMR_CERT_NOMATCH" -> None in
+    let elim_res =
+      if n_eq > 0 && !cmr_cert_eq_elim_enabled then begin
+        elim_attempted := true;
+        (try elim_attempt () with Failure _ -> None)
+      end else None in
+    match elim_res with
+    | Some res -> elim_succeeded := true; Some res
+    | None ->
+        (try Some (solve_lp base_forms)
+         with Failure s when s = "CMR_CERT_NOMATCH" -> None) in
+  (if !elim_attempted && not !elim_succeeded && !cmr_stat_enabled then
+     incr cmr_stat_elim_fallback);
   let (z, total_col) =
     match z_and_col with
     | Some res -> res
@@ -1066,6 +1446,9 @@ let cmr_cert_nonneg hyps_terms g_tm =
   let mu_cut k = z.(2 * n_eq + n_ineq + k) in
   let nu = z.(total_col) in
   (* Exact rational replay of the certificate before any proof is built. *)
+  let replay_t0 =
+    if !cmr_elim_stats_enabled && !elim_report <> None then Sys.time ()
+    else 0.0 in
   let comb = ref ([], cmr_zero) in
   for i = 0 to n_eq - 1 do
     let (_,_,f) = eq_arr.(i) in
@@ -1082,6 +1465,13 @@ let cmr_cert_nonneg hyps_terms g_tm =
   if fst !comb <> [] ||
      not (Num.eq_num (snd !comb) (Num.minus_num cmr_one)) then
     failwith "CMR_CERT: rational certificate replay mismatch";
+  let replay_dt =
+    if !cmr_elim_stats_enabled && !elim_report <> None
+    then Sys.time () -. replay_t0 else 0.0 in
+  replay_seconds_ref := replay_dt;
+  if !cmr_stat_enabled && replay_dt > 0.0 then
+    cmr_stat_elim_replay_seconds :=
+      !cmr_stat_elim_replay_seconds +. replay_dt;
   let den_acc = ref cmr_one in
   let add_den q =
     den_acc := cmr_cert_lcm !den_acc
@@ -1192,6 +1582,17 @@ let cmr_cert_nonneg hyps_terms g_tm =
   let p_neg = BRIDGE_INT_LE zero_tm n_tm in
   let h_not_neg = NOT_INTRO (DISCH p_neg fth) in
   let h_goal = EQ_MP (SPEC g_tm CMR_NOT_NEG_GE) h_not_neg in
+  (if !cmr_elim_stats_enabled then
+     match !elim_report with
+     | None -> ()
+     | Some(status, eqn, rank, dependent, cache_hit, rows_before,
+            rows_after, cols_before, cols_after, fill, prov_nnz,
+            coeff_before, coeff_after, elim_sec, red_sec) ->
+         Printf.eprintf
+           "CMR_ELIM eqs=%d status=%s rank=%d dependent=%d pivots=%d cache_hit=%d rows_before=%d rows_after=%d cols_before=%d cols_after=%d fill_in=%d prov_nnz=%d coeff_chars_before=%d coeff_chars_after=%d elim_seconds=%.6f reduced_solve_seconds=%.6f replay_seconds=%.6f\n%!"
+           eqn status rank dependent rank (if cache_hit then 1 else 0)
+           rows_before rows_after cols_before cols_after fill prov_nnz
+           coeff_before coeff_after elim_sec red_sec !replay_seconds_ref);
   h_goal;;
 
 let cmr_linear_cert_prove ths goal =
@@ -1277,6 +1678,42 @@ let cmr_dbg_msg s =
    bounds explicitly; the descriptors are kept for diagnostics and tests so
    the intended envelope is never inferred from absent failure messages. *)
 let cmr_q_strategy_names = ["none"; "add"; "sub"; "either"];;
+
+(* T11.148.1: default-on envelope ordering.  Simpler correction envelopes
+   (`none` = [0,p), then `add`/`sub` = width 2p, then `either` = [-p,2p))
+   are tried across all quotient candidates before broader envelopes.  Setting
+   TEKMERION_CMR_ORDER=legacy restores the old per-candidate
+   add -> none -> sub -> either policy for controlled comparison. *)
+let cmr_q_order_legacy =
+  ref (try Sys.getenv "TEKMERION_CMR_ORDER" = "legacy"
+       with Not_found -> false);;
+let cmr_q_order_name () =
+  if !cmr_q_order_legacy then "legacy" else "envelope";;
+
+(* Deterministic scheduling helpers (T11.148.1).  The envelope order is a list
+   of strategy passes, each applied across every candidate before the next
+   pass; the legacy order is the old per-candidate
+   add -> none -> sub -> either sequence. *)
+let cmr_q_envelope_pass_order = ["none"; "add"; "sub"; "either"];;
+let cmr_q_legacy_strategy_order = ["add"; "none"; "sub"; "either"];;
+let cmr_q_strategy_envelope_rank name =
+  match name with
+  | "none" -> 0
+  | "add" | "sub" -> 1
+  | "either" -> 2
+  | _ -> failwith ("cmr_q_strategy_envelope_rank: unknown strategy " ^ name);;
+let cmr_q_envelope_plan n =
+  List.concat (List.map (fun strat ->
+      List.map (fun idx -> (idx, strat))
+        (List.init n (fun i -> i))) cmr_q_envelope_pass_order);;
+let cmr_q_legacy_plan n =
+  List.concat (List.map (fun idx ->
+      List.map (fun strat -> (idx, strat))
+        cmr_q_legacy_strategy_order) (List.init n (fun i -> i)));;
+(* Per-candidate bound caches are allocated once for the whole search and
+   looked up by candidate index, so they persist across envelope passes. *)
+let cmr_q_make_cand_caches n = Array.init n (fun _ -> ref []);;
+let cmr_q_cand_cache caches idx = caches.(idx);;
 
 let cmr_q_strategy_name name = name;;
 
@@ -6672,129 +7109,144 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                  | _ -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable"))
           end in
     close_rec [] rows tbl forced 4 in
-  let rec try_cands idx = function
+  let candidates_len = List.length candidates in
+  (* Per-candidate bound caches are hoisted out of the candidate visit so
+     they survive across envelope passes for the same candidate/context.
+     This preserves the T11.147 bound reuse when the outer order changes. *)
+  let cand_caches = cmr_q_make_cand_caches candidates_len in
+  let cand_seen = Array.make candidates_len false in
+  let cand_dead = Array.make candidates_len false in
+  let cand_strategies idx (q_atom, _, q_form) =
+    let cand_name = string_of_term q_atom in
+    if not cand_seen.(idx) then begin
+      cand_seen.(idx) <- true;
+      if cmr_dbg_enabled then begin
+        incr q_candidate_attempts;
+        cmr_dbg_msg (Printf.sprintf "TRY_CAND idx=%d atom=%s form=%s"
+          idx cand_name (cmr_dbg_form_string q_form))
+      end
+    end;
+    current_candidate := cand_name;
+    let bound_cache = cmr_q_cand_cache cand_caches idx in
+    let prove_bound side label goal =
+      match cmr_q_bound_memo_prove bound_cache goal (fun () ->
+          cmr_q_prove_all label rows extra_facts tbl goal) with
+      | ((Some th, _), reused) ->
+          (if reused && cmr_dbg_enabled then begin
+             incr q_bound_reuse;
+             cmr_dbg_msg (Printf.sprintf
+               "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=proved"
+               cand_name !current_strategy side)
+           end);
+          th
+      | ((None, s), reused) ->
+          (if reused && cmr_dbg_enabled then begin
+             incr q_bound_fail_reuse;
+             cmr_dbg_msg (Printf.sprintf
+               "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=failed reason=%s"
+               cand_name !current_strategy side s)
+           end);
+          raise (Failure s) in
+    let attempt name f =
+      if cmr_dbg_enabled then begin
+        current_strategy := name;
+        branch_trace := []
+      end;
+      let t0 = if cmr_dbg_enabled then Sys.time () else 0.0 in
+      try
+        let th = f () in
+        (if cmr_dbg_enabled then begin
+           let elapsed_s = Sys.time () -. t0 in
+           let dedup xs =
+             List.fold_left (fun acc x ->
+                 if List.mem x acc then acc else acc @ [x]) [] xs in
+           let branches =
+             if !branch_trace = [] then "none"
+             else String.concat ","
+                 (dedup (List.map fst !branch_trace)) in
+           let branch_reasons =
+             if !branch_trace = [] then "NONE"
+             else String.concat ","
+                 (dedup (List.map snd !branch_trace)) in
+           let last_branch =
+             match List.rev !branch_trace with
+             | (b, _) :: _ -> b
+             | [] -> "none" in
+           q_success_info := Some(idx, cand_name, name, branches);
+           cmr_q_dbg_quot_success idx cand_name name last_branch
+             branches branch_reasons elapsed_s
+         end);
+        Some th
+      with Failure s ->
+        (if cmr_dbg_enabled then begin
+           let elapsed_s = Sys.time () -. t0 in
+           incr q_failed_obligations;
+           q_failed_seconds := !q_failed_seconds +. elapsed_s;
+           cmr_dbg_msg (Printf.sprintf
+             "OBLIGATION_FAIL atom=%s strategy=%s elapsed_s=%.3f reason=%s"
+             cand_name name elapsed_s s)
+         end);
+        None in
+    let r_form = bridge_lf_add d_form
+        (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
+    let r_int_tm = bridge_lf_term r_form in
+    let q_neg_form = bridge_lf_add q_form ([], Num.minus_num cmr_one) in
+    let q_pos_form = bridge_lf_add q_form ([], cmr_one) in
+    let try_add () =
+      let r_ge = prove_bound "lower" "cmr_q_r_ge"
+          (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
+      let r_lt = prove_bound "upper" "cmr_q_r_lt"
+          (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
+      let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
+      let (neg_tm, pos_tm) = dest_disj (concl disj0) in
+      let imp_neg = branch_for "neg" [r_ge; r_lt] [neg_tm] q_neg_form in
+      let imp_pos = branch_for "pos" [r_ge; r_lt] [pos_tm] q_form in
+      DISJ_CASES disj0 imp_neg imp_pos in
+    let try_none () =
+      let r_ge = prove_bound "lower" "cmr_q_none_r_ge"
+          (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
+      let r_lt = prove_bound "upper" "cmr_q_none_r_lt"
+          (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
+      branch_for "none" [r_ge; r_lt] [] q_form in
+    let try_sub () =
+      let r_ge = prove_bound "lower" "cmr_q_sub_r_ge"
+          (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
+      let r_lt = prove_bound "upper" "cmr_q_sub_r_lt"
+          (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
+      let disj = SPECL [r_int_tm; p_int_tm] CMQ_INT_LT_OR_LE in
+      let (lt_tm, ge_tm) = dest_disj (concl disj) in
+      let imp_lt = branch_for "sub_lt" [r_ge; r_lt] [lt_tm] q_form in
+      let imp_ge = branch_for "sub_ge" [r_ge; r_lt] [ge_tm] q_pos_form in
+      DISJ_CASES disj imp_lt imp_ge in
+    let try_either () =
+      let r_ge = prove_bound "lower" "cmr_q_either_r_ge"
+          (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
+      let r_lt = prove_bound "upper" "cmr_q_either_r_lt"
+          (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
+      let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
+      let (neg_tm, pos_tm) = dest_disj (concl disj0) in
+      let imp_neg = branch_for "either_neg" [r_ge; r_lt]
+          [neg_tm] q_neg_form in
+      let imp_pos =
+        let disj2 = SPECL [r_int_tm; p_int_tm] CMQ_INT_LT_OR_LE in
+        let (lt_tm, ge_tm) = dest_disj (concl disj2) in
+        let imp_lt = branch_for "either_pos_lt" [r_ge; r_lt]
+            [pos_tm; lt_tm] q_form in
+        let imp_ge = branch_for "either_pos_ge" [r_ge; r_lt]
+            [pos_tm; ge_tm] q_pos_form in
+        DISJ_CASES disj2 imp_lt imp_ge in
+      DISJ_CASES disj0 imp_neg imp_pos in
+    (cand_name, attempt, try_add, try_none, try_sub, try_either) in
+  let rec try_cands_legacy idx = function
     | [] ->
         (if cmr_dbg_enabled then
            cmr_dbg_msg (Printf.sprintf "QUOT_CANDIDATES_EXHAUSTED candidates=%d" idx));
         None
-    | (q_atom, _, q_form) :: rest ->
-        let cand_name = string_of_term q_atom in
-        if cmr_dbg_enabled then begin
-          incr q_candidate_attempts;
-          current_candidate := cand_name;
-          cmr_dbg_msg (Printf.sprintf "TRY_CAND idx=%d atom=%s form=%s"
-            idx cand_name (cmr_dbg_form_string q_form))
-        end;
-        let bound_cache = ref [] in
-        let prove_bound side label goal =
-          match cmr_q_bound_memo_prove bound_cache goal (fun () ->
-              cmr_q_prove_all label rows extra_facts tbl goal) with
-          | ((Some th, _), reused) ->
-              (if reused && cmr_dbg_enabled then begin
-                 incr q_bound_reuse;
-                 cmr_dbg_msg (Printf.sprintf
-                   "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=proved"
-                   cand_name !current_strategy side)
-               end);
-              th
-          | ((None, s), reused) ->
-              (if reused && cmr_dbg_enabled then begin
-                 incr q_bound_fail_reuse;
-                 cmr_dbg_msg (Printf.sprintf
-                   "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=failed reason=%s"
-                   cand_name !current_strategy side s)
-               end);
-              raise (Failure s) in
-        let attempt name f =
-          if cmr_dbg_enabled then begin
-            current_strategy := name;
-            branch_trace := []
-          end;
-          let t0 = if cmr_dbg_enabled then Sys.time () else 0.0 in
-          try
-            let th = f () in
-            (if cmr_dbg_enabled then begin
-               let elapsed_s = Sys.time () -. t0 in
-               let dedup xs =
-                 List.fold_left (fun acc x ->
-                     if List.mem x acc then acc else acc @ [x]) [] xs in
-               let branches =
-                 if !branch_trace = [] then "none"
-                 else String.concat ","
-                     (dedup (List.map fst !branch_trace)) in
-               let branch_reasons =
-                 if !branch_trace = [] then "NONE"
-                 else String.concat ","
-                     (dedup (List.map snd !branch_trace)) in
-               let last_branch =
-                 match List.rev !branch_trace with
-                 | (b, _) :: _ -> b
-                 | [] -> "none" in
-               q_success_info := Some(idx, cand_name, name, branches);
-               cmr_q_dbg_quot_success idx cand_name name last_branch
-                 branches branch_reasons elapsed_s
-             end);
-            Some th
-          with Failure s ->
-            (if cmr_dbg_enabled then begin
-               let elapsed_s = Sys.time () -. t0 in
-               incr q_failed_obligations;
-               q_failed_seconds := !q_failed_seconds +. elapsed_s;
-               cmr_dbg_msg (Printf.sprintf
-                 "OBLIGATION_FAIL atom=%s strategy=%s elapsed_s=%.3f reason=%s"
-                 cand_name name elapsed_s s)
-             end);
-            None in
+    | ((q_atom, _, q_form) as cand) :: rest ->
+        if cand_dead.(idx) then try_cands_legacy (idx + 1) rest else
         (try
-           let r_form = bridge_lf_add d_form
-               (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
-           let r_int_tm = bridge_lf_term r_form in
-           let q_neg_form = bridge_lf_add q_form ([], Num.minus_num cmr_one) in
-           let q_pos_form = bridge_lf_add q_form ([], cmr_one) in
-           let try_add () =
-             let r_ge = prove_bound "lower" "cmr_q_r_ge"
-                 (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
-             let r_lt = prove_bound "upper" "cmr_q_r_lt"
-                 (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
-             let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
-             let (neg_tm, pos_tm) = dest_disj (concl disj0) in
-             let imp_neg = branch_for "neg" [r_ge; r_lt] [neg_tm] q_neg_form in
-             let imp_pos = branch_for "pos" [r_ge; r_lt] [pos_tm] q_form in
-             DISJ_CASES disj0 imp_neg imp_pos in
-           let try_none () =
-             let r_ge = prove_bound "lower" "cmr_q_none_r_ge"
-                 (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
-             let r_lt = prove_bound "upper" "cmr_q_none_r_lt"
-                 (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
-             branch_for "none" [r_ge; r_lt] [] q_form in
-           let try_sub () =
-             let r_ge = prove_bound "lower" "cmr_q_sub_r_ge"
-                 (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
-             let r_lt = prove_bound "upper" "cmr_q_sub_r_lt"
-                 (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
-             let disj = SPECL [r_int_tm; p_int_tm] CMQ_INT_LT_OR_LE in
-             let (lt_tm, ge_tm) = dest_disj (concl disj) in
-             let imp_lt = branch_for "sub_lt" [r_ge; r_lt] [lt_tm] q_form in
-             let imp_ge = branch_for "sub_ge" [r_ge; r_lt] [ge_tm] q_pos_form in
-             DISJ_CASES disj imp_lt imp_ge in
-           let try_either () =
-             let r_ge = prove_bound "lower" "cmr_q_either_r_ge"
-                 (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
-             let r_lt = prove_bound "upper" "cmr_q_either_r_lt"
-                 (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
-             let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
-             let (neg_tm, pos_tm) = dest_disj (concl disj0) in
-             let imp_neg = branch_for "either_neg" [r_ge; r_lt]
-                 [neg_tm] q_neg_form in
-             let imp_pos =
-               let disj2 = SPECL [r_int_tm; p_int_tm] CMQ_INT_LT_OR_LE in
-               let (lt_tm, ge_tm) = dest_disj (concl disj2) in
-               let imp_lt = branch_for "either_pos_lt" [r_ge; r_lt]
-                   [pos_tm; lt_tm] q_form in
-               let imp_ge = branch_for "either_pos_ge" [r_ge; r_lt]
-                   [pos_tm; ge_tm] q_pos_form in
-               DISJ_CASES disj2 imp_lt imp_ge in
-             DISJ_CASES disj0 imp_neg imp_pos in
+           let (cand_name, attempt, try_add, try_none, try_sub, try_either) =
+             cand_strategies idx cand in
            let res =
              match attempt "add" (fun () -> try_add ()) with
              | Some _ as r -> r
@@ -6812,14 +7264,61 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                    cmr_dbg_msg (Printf.sprintf
                      "QUOT_CAND_FAIL idx=%d atom=%s failed_obligations_total=%d"
                      idx cand_name !q_failed_obligations));
-                try_cands (idx + 1) rest)
+                try_cands_legacy (idx + 1) rest)
          with Failure s ->
            (if cmr_dbg_enabled then
               cmr_dbg_msg (Printf.sprintf
                 "OBLIGATION_FAIL atom=%s strategy=outer reason=%s"
-                cand_name s));
-           try_cands (idx + 1) rest) in
-  let result = try_cands 0 candidates in
+                (string_of_term q_atom) s));
+           cand_dead.(idx) <- true;
+           try_cands_legacy (idx + 1) rest) in
+  let run_strategy idx ((q_atom, _, _) as cand) strat =
+    if cand_dead.(idx) then None else
+    try
+      let (cand_name, attempt, try_add, try_none, try_sub, try_either) =
+        cand_strategies idx cand in
+      let res = match strat with
+        | "none" -> attempt "none" (fun () -> try_none ())
+        | "add" -> attempt "add" (fun () -> try_add ())
+        | "sub" -> attempt "sub" (fun () -> try_sub ())
+        | "either" -> attempt "either" (fun () -> try_either ())
+        | _ -> failwith ("cmr_q: unknown strategy " ^ strat) in
+      (match res with
+       | Some th -> Some th
+       | None ->
+           (if cmr_dbg_enabled && strat = "either" then
+              cmr_dbg_msg (Printf.sprintf
+                "QUOT_CAND_FAIL idx=%d atom=%s failed_obligations_total=%d"
+                idx cand_name !q_failed_obligations));
+           None)
+    with Failure s ->
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg (Printf.sprintf
+           "OBLIGATION_FAIL atom=%s strategy=outer reason=%s"
+           (string_of_term q_atom) s));
+      cand_dead.(idx) <- true;
+      None in
+  let run_new_order () =
+    let rec passes = function
+      | [] ->
+          (if cmr_dbg_enabled then
+             cmr_dbg_msg (Printf.sprintf "QUOT_CANDIDATES_EXHAUSTED candidates=%d"
+                            candidates_len));
+          None
+      | strat :: rest ->
+          let rec scan idx = function
+            | [] -> passes rest
+            | cand :: tail ->
+                (match run_strategy idx cand strat with
+                 | Some th -> Some th
+                 | None -> scan (idx + 1) tail)
+          in
+          scan 0 candidates
+    in
+    passes cmr_q_envelope_pass_order in
+  let result =
+    if !cmr_q_order_legacy then try_cands_legacy 0 candidates
+    else run_new_order () in
   (if cmr_dbg_enabled then
      (match result with
       | Some _ -> log_summary "QUOTIENT_STRATEGY_CLOSE"

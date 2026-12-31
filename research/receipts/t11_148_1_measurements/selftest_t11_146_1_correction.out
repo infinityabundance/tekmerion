@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=26 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: t11_146_1_correction_selftest (#   T11_146_1_CORRECTION_OK checks=60 failures=0 #   source_checks=7 kernel_checks=53)
+cap.sh: group=301326 rc=0 sampled_group_peak_rss_kb=268012 max_process_vmhwm_kb=243124 elapsed_s=65.689
