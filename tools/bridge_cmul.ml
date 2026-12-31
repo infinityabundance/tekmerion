@@ -7059,6 +7059,193 @@ let cmr_q_feedback_pass ?(pnum = cmr_zero) max_rounds max_new atoms rows extra_f
       ~atoms ~use_bounds:false cmr_q_prog_empty add in
   (cmr_q_prog_rows out, cmr_q_prog_extra out);;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.149.2: bounded goal-directed branch construction and attribution.      *)
+(*                                                                           *)
+(* The legacy branch route runs up to 80 residual endpoint-forcing queries   *)
+(* before it tests the final quotient-identity closure.  The goal-directed   *)
+(* route below first tests closure on the entered branch context (reusing    *)
+(* the certified progress/exchange machinery at the call site), then derives *)
+(* only the missing residual-bad endpoint facts, with deterministic bounds   *)
+(* on forcing queries and closure attempts, and returns FALLBACK whenever it *)
+(* does not close so the caller runs the unchanged legacy route from the     *)
+(* pre-goal state.  No task, modulus, register or atom is named; ordering is *)
+(* by bound width and the caller's deterministic atom order.  A derived      *)
+(* endpoint theorem is only ever an existing kernel theorem; the closure     *)
+(* decision is always made by the caller's kernel prover.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let cmr_q_goal_enabled_of_string s =
+  not (s = "legacy" || s = "off" || s = "0" || s = "false");;
+let cmr_q_goal_env_string () =
+  try Sys.getenv "TEKMERION_CMR_GOALDIRECT"
+  with Not_found ->
+    (try Sys.getenv "TEKMERION_CMR_GOAL" with Not_found -> "ondemand");;
+let cmr_q_goal_enabled =
+  ref (cmr_q_goal_enabled_of_string (cmr_q_goal_env_string ()));;
+let cmr_q_goal_name () = if !cmr_q_goal_enabled then "ondemand" else "legacy";;
+let cmr_q_goal_force_cap = 8;;
+let cmr_q_goal_closure_cap = 4;;
+
+(* Debug-gated attribution counters (T11.149.2).  Every increment and timing
+   is guarded by cmr_dbg_enabled; default runs emit and measure nothing. *)
+let cmr_q_attr_branch_force_s = ref 0.0;;
+let cmr_q_attr_goal_drive_s = ref 0.0;;
+let cmr_q_attr_endpoint_query_s = ref 0.0;;
+let cmr_q_attr_closure_s = ref 0.0;;
+let cmr_q_attr_branch_contexts = ref 0;;
+let cmr_q_attr_repeated_contexts = ref 0;;
+let cmr_q_attr_seen_ctx = ref ([] : string list);;
+let cmr_q_attr_endpoint_queries = ref 0;;
+let cmr_q_attr_goal_calls = ref 0;;
+let cmr_q_attr_goal_initial = ref 0;;
+let cmr_q_attr_goal_derived = ref 0;;
+let cmr_q_attr_goal_fallback = ref 0;;
+let cmr_q_attr_reset () =
+  cmr_q_attr_branch_force_s := 0.0;
+  cmr_q_attr_goal_drive_s := 0.0;
+  cmr_q_attr_endpoint_query_s := 0.0;
+  cmr_q_attr_closure_s := 0.0;
+  cmr_q_attr_branch_contexts := 0;
+  cmr_q_attr_repeated_contexts := 0;
+  cmr_q_attr_seen_ctx := [];
+  cmr_q_attr_endpoint_queries := 0;
+  cmr_q_attr_goal_calls := 0;
+  cmr_q_attr_goal_initial := 0;
+  cmr_q_attr_goal_derived := 0;
+  cmr_q_attr_goal_fallback := 0;;
+let cmr_q_timed_acc r f =
+  if not cmr_dbg_enabled then f ()
+  else begin
+    let t0 = Sys.time () in
+    try
+      let res = f () in
+      r := !r +. (Sys.time () -. t0);
+      res
+    with e ->
+      r := !r +. (Sys.time () -. t0);
+      raise e
+  end;;
+let cmr_q_dbg_attrib strategy elapsed_s =
+  if cmr_dbg_enabled then
+    cmr_dbg_msg (Printf.sprintf
+      "QUOT_ATTRIB strategy=%s elapsed_s=%.3f goal_mode=%s branch_force_s=%.3f goal_drive_s=%.3f closure_s=%.3f endpoint_query_s=%.3f branch_contexts=%d repeated_contexts=%d endpoint_queries=%d goal_calls=%d goal_initial=%d goal_derived=%d goal_fallbacks=%d"
+      strategy elapsed_s (cmr_q_goal_name ())
+      !cmr_q_attr_branch_force_s !cmr_q_attr_goal_drive_s
+      !cmr_q_attr_closure_s !cmr_q_attr_endpoint_query_s
+      !cmr_q_attr_branch_contexts !cmr_q_attr_repeated_contexts
+      !cmr_q_attr_endpoint_queries !cmr_q_attr_goal_calls
+      !cmr_q_attr_goal_initial !cmr_q_attr_goal_derived
+      !cmr_q_attr_goal_fallback);;
+
+let cmr_q_goal_add_forced rows _ _ eqth =
+  match cmr_q_lf_row_of_thm eqth with
+  | Some f when not (cmr_q_lf_is_zero f) -> rows @ [(eqth, f)]
+  | _ -> failwith "CMR_Q_GOAL: cannot linearise forced equality";;
+
+let cmr_q_goal_tbl_set_eq tbl a v eqth =
+  let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
+  let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
+  let prove_side goal =
+    try Some(cmr_q_mp_prove_with cmr_q_default_prove_imps
+               "cmr_q_goal_bound" [eqth] goal)
+    with Failure _ -> None in
+  let (lo0, hi0) = cmr_q_bnd_find tbl a in
+  let lo' = match prove_side lo_goal with
+    | Some th -> Some(v, th)
+    | None -> lo0 in
+  let hi' = match prove_side hi_goal with
+    | Some th -> Some(v, th)
+    | None -> hi0 in
+  cmr_q_bnd_set tbl a (lo', hi');;
+
+let cmr_q_goal_endpoint_values tbl a =
+  let (lo, hi) = cmr_q_bnd_find tbl a in
+  let vals = (match lo with Some(v,_) -> [v] | None -> []) @
+             (match hi with Some(v,_) -> [v] | None -> []) in
+  List.fold_left (fun acc v ->
+      if List.exists (Num.eq_num v) acc then acc else acc @ [v]) [] vals;;
+
+let cmr_q_goal_order_bad atoms_all tbl bad =
+  let idx_of a =
+    let rec go i = function
+      | [] -> 1000000
+      | b :: rest -> if aconv a b then i else go (i + 1) rest in
+    go 0 atoms_all in
+  let width_in a =
+    match cmr_q_bnd_find tbl a with
+    | Some(lv,_), Some(hv,_) -> Some(Num.sub_num hv lv)
+    | _ -> None in
+  let key a = match width_in a with
+    | Some w -> (0, w, idx_of a)
+    | None -> (1, cmr_zero, idx_of a) in
+  List.sort (fun a b ->
+      let (u1,w1,i1) = key a and (u2,w2,i2) = key b in
+      if u1 <> u2 then compare u1 u2
+      else let c = Num.compare_num w1 w2 in
+           if c <> 0 then c else compare i1 i2) bad;;
+
+(* Bounded closure-first/targeted-forcing driver.  [state] is opaque to the
+   driver; all proof construction and state updates are supplied callbacks so
+   the driver never invents a proof and can be kernel-checked in isolation.
+   Returns (status, state, closure_attempts, force_queries, close_option)
+   with status one of CLOSED_INITIAL, CLOSED_DERIVED, FALLBACK. *)
+let cmr_q_goal_branch_drive
+    ?(max_force = cmr_q_goal_force_cap)
+    ?(max_closures = cmr_q_goal_closure_cap)
+    ~target_atoms ~order_bad ~endpoint_values ~prove_eq ~add_forced ~try_close
+    state_in =
+  let closure_attempts = ref 0 in
+  let force_queries = ref 0 in
+  let attempt_close st =
+    incr closure_attempts;
+    try try_close st with Failure _ -> None in
+  match attempt_close state_in with
+  | Some res ->
+      ("CLOSED_INITIAL", state_in, !closure_attempts, 0, Some res)
+  | None ->
+      let rec loop st remaining =
+        if remaining <= 0 || !closure_attempts >= max_closures then
+          ("FALLBACK", st, !closure_attempts, !force_queries, None)
+        else begin
+          let bad = order_bad st (target_atoms st) in
+          match bad with
+          | [] -> ("FALLBACK", st, !closure_attempts, !force_queries, None)
+          | a :: _ ->
+              let vals = endpoint_values st a in
+              let rec try_vals used = function
+                | [] -> (None, used)
+                | v :: rest ->
+                    if used >= remaining then (None, used)
+                    else begin
+                      let r =
+                        try prove_eq st a v with Failure _ -> None in
+                      incr force_queries;
+                      let used' = used + 1 in
+                      match r with
+                      | Some eqth -> (Some(v, eqth), used')
+                      | None -> try_vals used' rest
+                    end in
+              let (res, used) = try_vals 0 vals in
+              match res with
+              | None ->
+                  ("FALLBACK", st, !closure_attempts, !force_queries, None)
+              | Some(v, eqth) ->
+                  (match
+                     (try Some(add_forced st a v eqth)
+                      with Failure _ -> None) with
+                   | None ->
+                       ("FALLBACK", st, !closure_attempts,
+                        !force_queries, None)
+                   | Some st' ->
+                       (match attempt_close st' with
+                        | Some out ->
+                            ("CLOSED_DERIVED", st', !closure_attempts,
+                             !force_queries, Some out)
+                        | None -> loop st' (remaining - used)))
+        end in
+      loop state_in max_force;;
+
 (* END CMR_QUOT_STANDALONE *)
 
 let cmr_val_hi_le atom w =
@@ -9131,9 +9318,12 @@ let cmr_q_force_endpoint_pass label rows extra_facts tbl a attempts_ref max_atte
         if !attempts_ref >= max_attempts then None
         else begin
           incr attempts_ref;
+          if cmr_dbg_enabled then incr cmr_q_attr_endpoint_queries;
           let goal = mk_eq(a, bridge_int_lit v) in
-          match (try Some(cmr_q_prove_all label rows extra_facts tbl goal)
-                 with Failure _ -> None) with
+          let r = cmr_q_timed_acc cmr_q_attr_endpoint_query_s (fun () ->
+              try Some(cmr_q_prove_all label rows extra_facts tbl goal)
+              with Failure _ -> None) in
+          match r with
           | Some eqth -> Some(v, eqth)
           | None -> go rest
         end in
@@ -9779,16 +9969,24 @@ let q_success_info = ref None in
   let branch_trace = ref [] in
   let branch_for tag extra_extra assumes q_branch_form =
     let rec close_rec extra_assumes rows_cur tbl_cur forced_cur depth =
-      let extra_b = extra_facts @ extra_extra @
+      let extra_b0 = extra_facts @ extra_extra @
           List.map (fun tm -> ASSUME tm) (assumes @ extra_assumes) in
-      let (rows_c, tbl_c, forced_c) =
-        if extra_assumes = [] && assumes = [] && extra_extra = [] then
-          (rows_cur, tbl_cur, forced_cur)
-        else
-          cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
-            atoms_all rows_cur extra_b tbl_cur forced_cur 80 in
       let cond_terms = assumes @ extra_assumes in
-      let (rows_c, extra_b, tbl_c, forced_c) =
+      let no_branch_ctx =
+        if extra_assumes = [] && assumes = [] && extra_extra = [] then true
+        else false in
+      (if cmr_dbg_enabled then begin
+         incr cmr_q_attr_branch_contexts;
+         let sig_ =
+           String.concat "|" (List.map string_of_term (assumes @ extra_assumes))
+           ^ "#" ^ string_of_int (List.length rows_cur)
+           ^ "#" ^ string_of_int (List.length forced_cur) in
+         if List.mem sig_ !cmr_q_attr_seen_ctx then
+           incr cmr_q_attr_repeated_contexts
+         else
+           cmr_q_attr_seen_ctx := sig_ :: !cmr_q_attr_seen_ctx
+       end);
+      let apply_progress rows_c extra_b tbl_c forced_c =
         let raw_additions =
           cmr_q_prog_diff ~pnum ~base_rows:rows ~base_extra:extra_facts
             ~base_bounds:tbl ~base_forced:forced
@@ -9817,56 +10015,137 @@ let q_success_info = ref None in
               (cmr_q_prog_conditionize cond_terms raw_additions);
           (rows_c, extra_b, tbl_c, forced_c)
         end in
-      let finish_or_contra () =
-        try Some(finish_branch tag extra_b rows_c tbl_c q_branch_form,
-                 "FINISH_BRANCH")
-        with Failure _ ->
-          (try
-             let fth = cmr_q_prove_all ("cmr_q_contra_" ^ tag)
-                 rows_c extra_b tbl_c `F` in
-             Some(CONTR w fth, "BRANCH_CONTRADICTION")
-           with Failure _ -> None) in
-      match finish_or_contra () with
-      | Some(th, reason) ->
-          (if cmr_dbg_enabled then begin
-             branch_trace := !branch_trace @ [(tag, reason)];
-             cmr_dbg_msg (Printf.sprintf
-               "BRANCH_CLOSE atom=%s strategy=%s branch=%s reason=%s"
-               !current_candidate !current_strategy tag reason)
-           end);
-          th
-      | None ->
-          if depth <= 0 then
-            failwith ("CMR_Q: branch " ^ tag ^ " unavailable")
-          else begin
-            let bad = cmr_q_residual_bad target_form free_atoms rows_c pnum in
-            let is_forced a = List.exists (fun (a',_,_) -> aconv a a') forced_c in
-            let is_assumed a = List.exists (fun tm ->
-                is_eq tm && aconv (lhand tm) a) extra_assumes in
-            let cands = List.filter (fun a ->
-                not (is_forced a) && not (is_assumed a)) bad in
-            let small_cands = List.filter (fun a ->
-                match cmr_tbl_find tbl_c a with
-                | Some(lv,_), Some(hv,_) ->
-                    Num.eq_num lv cmr_zero && Num.eq_num hv cmr_one
-                | _ -> false) cands in
-            match small_cands with
-            | [] -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable")
-            | a :: _ ->
-                let (lo, hi) = cmr_tbl_find tbl_c a in
-                (match lo, hi with
-                 | Some(lv, lth), Some(hv, hth) ->
-                     let ant = CONJ lth hth in
-                     let disj = MP (SPEC a CMQ_INT_BINARY_CASES) ant in
-                     let (t0, t1) = dest_disj (concl disj) in
-                     ignore (lv, hv);
-                     let th0 = close_rec (extra_assumes @ [t0])
-                         rows_c tbl_c forced_c (depth - 1) in
-                     let th1 = close_rec (extra_assumes @ [t1])
-                         rows_c tbl_c forced_c (depth - 1) in
-                     DISJ_CASES disj th0 th1
-                 | _ -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable"))
-          end in
+      let finish_or_contra_at extra_b rows_c tbl_c forced_c =
+        cmr_q_timed_acc cmr_q_attr_closure_s (fun () ->
+          try Some(finish_branch tag extra_b rows_c tbl_c q_branch_form,
+                   "FINISH_BRANCH")
+          with Failure _ ->
+            (try
+               let fth = cmr_q_prove_all ("cmr_q_contra_" ^ tag)
+                   rows_c extra_b tbl_c `F` in
+               Some(CONTR w fth, "BRANCH_CONTRADICTION")
+             with Failure _ -> None)) in
+      let finish_and_or_split extra_b rows_c tbl_c forced_c close_opt =
+        match close_opt with
+        | Some(th, reason) ->
+            (if cmr_dbg_enabled then begin
+               branch_trace := !branch_trace @ [(tag, reason)];
+               cmr_dbg_msg (Printf.sprintf
+                 "BRANCH_CLOSE atom=%s strategy=%s branch=%s reason=%s"
+                 !current_candidate !current_strategy tag reason)
+             end);
+            th
+        | None ->
+            if depth <= 0 then
+              failwith ("CMR_Q: branch " ^ tag ^ " unavailable")
+            else begin
+              let bad = cmr_q_residual_bad target_form free_atoms rows_c pnum in
+              let is_forced a = List.exists (fun (a',_,_) -> aconv a a') forced_c in
+              let is_assumed a = List.exists (fun tm ->
+                  is_eq tm && aconv (lhand tm) a) extra_assumes in
+              let cands = List.filter (fun a ->
+                  not (is_forced a) && not (is_assumed a)) bad in
+              let small_cands = List.filter (fun a ->
+                  match cmr_tbl_find tbl_c a with
+                  | Some(lv,_), Some(hv,_) ->
+                      Num.eq_num lv cmr_zero && Num.eq_num hv cmr_one
+                  | _ -> false) cands in
+              match small_cands with
+              | [] -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable")
+              | a :: _ ->
+                  let (lo, hi) = cmr_tbl_find tbl_c a in
+                  (match lo, hi with
+                   | Some(lv, lth), Some(hv, hth) ->
+                       let ant = CONJ lth hth in
+                       let disj = MP (SPEC a CMQ_INT_BINARY_CASES) ant in
+                       let (t0, t1) = dest_disj (concl disj) in
+                       ignore (lv, hv);
+                       let th0 = close_rec (extra_assumes @ [t0])
+                           rows_c tbl_c forced_c (depth - 1) in
+                       let th1 = close_rec (extra_assumes @ [t1])
+                           rows_c tbl_c forced_c (depth - 1) in
+                       DISJ_CASES disj th0 th1
+                   | _ -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable"))
+            end in
+      if no_branch_ctx then begin
+        let (rows_c, extra_b, tbl_c, forced_c) =
+          apply_progress rows_cur extra_b0 tbl_cur forced_cur in
+        finish_and_or_split extra_b rows_c tbl_c forced_c
+          (finish_or_contra_at extra_b rows_c tbl_c forced_c)
+      end else if not !cmr_q_goal_enabled then begin
+        let (rows_f, tbl_f, forced_f) =
+          cmr_q_timed_acc cmr_q_attr_branch_force_s (fun () ->
+            cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
+              atoms_all rows_cur extra_b0 tbl_cur forced_cur 80) in
+        let (rows_c, extra_b, tbl_c, forced_c) =
+          apply_progress rows_f extra_b0 tbl_f forced_f in
+        finish_and_or_split extra_b rows_c tbl_c forced_c
+          (finish_or_contra_at extra_b rows_c tbl_c forced_c)
+      end else begin
+        (* T11.149.2: goal-directed branch construction.  Attempt closure on
+           the entered branch context before any forcing; target only the
+           residual-bad atoms needed for residual cancellation; bounded by
+           deterministic forcing and closure caps; on non-closure restore the
+           pre-goal progress snapshot and run the unchanged legacy route. *)
+        let prog_snapshot = !prog_ref in
+        let (rows_g0, extra_g0, tbl_g0, forced_g0) =
+          apply_progress rows_cur extra_b0 tbl_cur forced_cur in
+        let target_atoms (r,_,_,f) =
+          let bad = cmr_q_residual_bad target_form free_atoms r pnum in
+          List.filter (fun a ->
+              not (List.exists (fun (a',_,_) -> aconv a a') f)) bad in
+        let order_bad (_,_,b,_) bad =
+          cmr_q_goal_order_bad atoms_all b bad in
+        let endpoint_values (_,_,b,_) a =
+          cmr_q_goal_endpoint_values b a in
+        let prove_eq (r,e,b,_) a v =
+          (if cmr_dbg_enabled then incr cmr_q_attr_endpoint_queries);
+          cmr_q_timed_acc cmr_q_attr_endpoint_query_s (fun () ->
+            try Some(cmr_q_prove_all ("cmr_q_" ^ tag) r e b
+                       (mk_eq(a, bridge_int_lit v)))
+            with Failure _ -> None) in
+        let add_forced (r,e,b,f) a v eqth =
+          apply_progress (cmr_q_goal_add_forced r a v eqth) e
+            (cmr_q_goal_tbl_set_eq b a v eqth) (f @ [(a,v,eqth)]) in
+        let try_close (r,e,b,f) =
+          finish_or_contra_at e r b f in
+        let t_drive = if cmr_dbg_enabled then Sys.time () else 0.0 in
+        let clo_before = !cmr_q_attr_closure_s in
+        let (status, st, clo_att, queries, close_opt) =
+          cmr_q_goal_branch_drive
+            ~target_atoms ~order_bad ~endpoint_values ~prove_eq
+            ~add_forced ~try_close
+            (rows_g0, extra_g0, tbl_g0, forced_g0) in
+        (if cmr_dbg_enabled then begin
+           let elapsed = Sys.time () -. t_drive in
+           let clo_in = !cmr_q_attr_closure_s -. clo_before in
+           cmr_q_attr_goal_drive_s := !cmr_q_attr_goal_drive_s +. elapsed;
+           cmr_q_attr_branch_force_s :=
+             !cmr_q_attr_branch_force_s +. max 0.0 (elapsed -. clo_in);
+           incr cmr_q_attr_goal_calls;
+           (match status with
+            | "CLOSED_INITIAL" -> incr cmr_q_attr_goal_initial
+            | "CLOSED_DERIVED" -> incr cmr_q_attr_goal_derived
+            | _ -> incr cmr_q_attr_goal_fallback);
+           cmr_dbg_msg (Printf.sprintf
+             "GOAL_BRANCH tag=%s mode=%s status=%s closures=%d queries=%d elapsed_s=%.3f"
+             tag (cmr_q_goal_name ()) status clo_att queries elapsed)
+         end);
+        let (rows_c, extra_b, tbl_c, forced_c) = st in
+        match status, close_opt with
+        | ("CLOSED_INITIAL" | "CLOSED_DERIVED"), Some res ->
+            finish_and_or_split extra_b rows_c tbl_c forced_c (Some res)
+        | _ ->
+            prog_ref := prog_snapshot;
+            let (rows_f, tbl_f, forced_f) =
+              cmr_q_timed_acc cmr_q_attr_branch_force_s (fun () ->
+                cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
+                  atoms_all rows_cur extra_b0 tbl_cur forced_cur 80) in
+            let (rows_c, extra_b, tbl_c, forced_c) =
+              apply_progress rows_f extra_b0 tbl_f forced_f in
+            finish_and_or_split extra_b rows_c tbl_c forced_c
+              (finish_or_contra_at extra_b rows_c tbl_c forced_c)
+      end in
     close_rec [] rows tbl forced 4 in
   let candidates_len = List.length candidates in
   (* Per-candidate bound caches are hoisted out of the candidate visit so
@@ -9909,7 +10188,8 @@ let q_success_info = ref None in
     let attempt name f =
       if cmr_dbg_enabled then begin
         current_strategy := name;
-        branch_trace := []
+        branch_trace := [];
+        cmr_q_attr_reset ()
       end;
       let t0 = if cmr_dbg_enabled then Sys.time () else 0.0 in
       try
@@ -9933,7 +10213,8 @@ let q_success_info = ref None in
              | [] -> "none" in
            q_success_info := Some(idx, cand_name, name, branches);
            cmr_q_dbg_quot_success idx cand_name name last_branch
-             branches branch_reasons elapsed_s
+             branches branch_reasons elapsed_s;
+           cmr_q_dbg_attrib name elapsed_s
          end);
         (Some th, !prog_ref)
       with Failure s ->

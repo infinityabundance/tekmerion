@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "9ed06d02a51f3cdd83e42a4c151096f1a8b4b9648b96abd237642fc81efe4a52",
+  "construction_source_closure_sha256": "d23c8a93851fb1346d4a7c082bf38e02c37513bbbae0c2546c1dfb74b8464f25",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -33,10 +33,10 @@
       "sha256": "c5724d0eb1e2ae737bddc0d75e2f8f6c3f6f4a175aa84f52528939cf8ecddf8e"
     },
     {
-      "bytes": 455789,
+      "bytes": 469072,
       "path": "tools/bridge_cmul.ml",
       "present": true,
-      "sha256": "131110efe82fff0cd3239884da396ea3b9ce88796248555aefb4d6873c7118aa"
+      "sha256": "8d461067b31e8e4d10891f604e3c92b25ddd2e2941f9939717a442b598627586"
     },
     {
       "bytes": 512229,
@@ -365,6 +365,8 @@
         "TEKMERION_CMR_ELIM_STATS",
         "TEKMERION_CMR_EQ_ELIM",
         "TEKMERION_CMR_EXCHANGE",
+        "TEKMERION_CMR_GOAL",
+        "TEKMERION_CMR_GOALDIRECT",
         "TEKMERION_CMR_ORDER",
         "TEKMERION_CMR_RETAIN",
         "TEKMERION_CMR_WITNESS",

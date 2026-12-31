@@ -14,7 +14,7 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 ## T11.149 — Mentorship 2026-12-30
 
 - [ ] **T11.149.1 (P0) Typed elimination outcomes, cut reduction, countermodel reuse and controls.** Distinguish CertificateFound/RationalInfeasible/Inconclusive (never treat exhaustion/reconstruction mismatch as infeasibility); lift and independently validate dual countermodels through the equality basis so established rational infeasibility avoids the full rational solve; reduce original Chvatal-Gomory cuts through the basis with provenance `lambda_j=sum mu_i T_ij+sum gamma_k S_kj+nu T_nj`; preserve integer-cut semantics, exact replay, kernel authority and full fallback. Gate diagnostic-only computations; amortise reduced premise bundles (not only bases). Run 2x2 ordering x elimination controls and countermodel-on/off on ARM/x86 CMUL and P521 with debug-disabled consistent CPU+wall baselines, lossless structured query records and premise-relevance comparisons; seek x86 P521 admission; complete T11.147.2-.5/T11.148.2 (sampling/ARM TOMONT, progress retention, fixed-point exchange, assurance/292 census/clean suite), 14-target readiness/prereg/stop, retained Karatsuba/Lean/reflective research, literature/docs/push. *Acceptance:* impl/tests/measurements+controlled results+artifacts+refs+receipt.
-  *Progress:* typed outcomes/cut reduction/countermodels 79/0; x86 p521_alt OK 51.096 s -> 292/898.
+  *Progress:* typed outcomes/cut reduction/countermodels 79/0; x86 p521_alt OK 51.096 s -> 292/898; goal-directed closure 61/0 (P521 strategy 8.845->3.957 s; P256 fallback +0.09 s; receipt `t11_149_2_goal_directed_branch_closure.md`).
   > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
 
 ## T11.148 — Mentorship 2026-12-30
@@ -42,7 +42,7 @@ Every ask in the 2026-12-30 mentorships (pinned `4109ede3`/`e79b2495`); each nee
 
 ## T11.146 — Mentorship 2026-12-30 fifth (ARM P256 correction/mask/feedback, certified progress retention, retained research and evaluation readiness)
 
-Every ask in the two 2026-12-30 further mentorships (pinned `196686f2`/`98ff8b3d`) is captured here; each closes only with a receipt and actual command output. Preserve the two admitted ARM CMUL results and the exact fourteen-target population; do not access protected targets.
+Every ask in the 2026-12-30 mentorships (pinned `196686f2`/`98ff8b3d`); each needs a receipt. Preserve the two admitted ARM CMUL results and the exact fourteen-target population; do not access protected targets.
 
 - [ ] **T11.146.2 (P0) Preserve certified mathematical progress across unsuccessful construction strategies.** Change the existing strategy interface so an unsuccessful strategy (`cmr_q_try_quotient_error` returning `None` before `solve_residual`) returns applicable certified progress (equalities, tighter bounds, congruences, dependency information, validated countermodels) rather than only `Theorem or None`; keep branch-local facts conditional and reuse only facts applicable in the receiving context; integrate with the existing snapshot, dependency-tracking, certificate-reuse and mathematical-liveness mechanisms without creating another subsystem; prove soundness/validity of transferred facts independently. *Acceptance:* implementation + soundness tests + measured retained-progress effect on actual constructions + receipt.
   > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
@@ -57,7 +57,7 @@ Every ask in the two 2026-12-30 further mentorships (pinned `196686f2`/`98ff8b3d
 
 ## T11.145 — Mentorship 2026-12-30 fourth (ARM P521 admission, certified compositional word semantics, forward-Montgomery discovery, semantic contracts)
 
-Every ask in the two 2026-12-30 further mentorships (pinned `0936fd21`/`57468dfd`) is captured here; each closes only with a receipt and actual command output. Preserve the exact fourteen-target evaluation population and do not access protected targets.
+Every ask in the 2026-12-30 mentorships (pinned `0936fd21`/`57468dfd`); each needs a receipt. Preserve the exact fourteen-target evaluation population and do not access protected targets.
 
 - [ ] **T11.145.3 (P0) Forward Montgomery discovery and ARM TOMONT P256.** Extend `FWD_WC_SIM_ATOM` diagnostics to identify the precise missing expression, operand widths and lookup failure; investigate the zero-valid-sample obstruction and the 32 residual binary condition atoms (recover certified dependencies, complementary relationships, modular conservation and relevance); add correct `word_join` support and fix the recursive evaluator's outer-width mask handling for mixed-width subwords/joins/extensions using exact-number intermediates where widths require; distinguish discovery-stage simulation failure from mathematical non-entailment so other certified strategies are not terminated solely on zero samples; preserve the split limit (do not raise it); apply existing implication-row, paired-mask, modular elimination and residual-directed mechanisms; seek actual ARM TOMONT construction/admission or exact obstruction. *Acceptance:* diagnostic/extension implementation + tests + actual ARM TOMONT result or exact obstruction + receipt.
   > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
