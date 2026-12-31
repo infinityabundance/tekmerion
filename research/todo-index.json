@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 98,
-    "archive": 1690,
+    "active": 97,
+    "archive": 1691,
     "blocked": 100,
-    "done": 1690,
+    "done": 1691,
     "in_progress": 222,
-    "open": 2053,
+    "open": 2052,
     "open_backlog": 1955,
-    "todo": 1731,
+    "todo": 1730,
     "total": 3743
   },
   "duplicate_ids": [
@@ -15284,17 +15284,20 @@
       "title": "(P0) Retained substantive research, mechanical execution restrictions and literature/publication discipline.** Advance compositional scalar Karatsuba, production autonomous disc..."
     },
     {
-      "acceptance_present": true,
-      "group": "TODO.md",
+      "acceptance_present": false,
+      "group": "T11.147",
       "id": "T11.147.1",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_147_1_p256_attribution_and_witness_filtering.md",
+        "research/receipts/t11_147_1_measurements/"
+      ],
       "section": "T11.147 \u2014 Mentorship 2026-12-30 sixth (witness-directed proof search, certified information exchange, ARM TOMONT, progress retention)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Correct the P256 causal attribution and add explicit success instrumentation.** Reconcile T11.146.1 with the committed debug trace: the first 11 quotient candidates produce..."
+      "source": "research/todo-archive/T11.147.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Correct the P256 causal attribution and add explicit success instrumentation.** **Done (2026-12-30; receipt `t11_147_1_p256_attribution_and_witness_filtering.md`):** `tools..."
     },
     {
       "acceptance_present": true,
