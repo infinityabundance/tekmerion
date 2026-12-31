@@ -1273,6 +1273,69 @@ let cmr_dbg_msg s =
     prerr_string ("CMR_DBG " ^ s ^ "\n"); flush stderr
   end;;
 
+(* Certified quotient-strategy range envelopes.  The strategies prove these
+   bounds explicitly; the descriptors are kept for diagnostics and tests so
+   the intended envelope is never inferred from absent failure messages. *)
+let cmr_q_strategy_names = ["none"; "add"; "sub"; "either"];;
+
+let cmr_q_strategy_name name = name;;
+
+let cmr_q_strategy_envelope pnum name =
+  match name with
+  | "none" -> (cmr_zero, pnum)
+  | "add" -> (Num.minus_num pnum, pnum)
+  | "sub" -> (cmr_zero, Num.mult_num (Num.num_of_int 2) pnum)
+  | "either" ->
+      (Num.minus_num pnum, Num.mult_num (Num.num_of_int 2) pnum)
+  | _ -> failwith ("cmr_q_strategy_envelope: unknown strategy " ^ name);;
+
+(* Bounded bound-obligation memoisation for the sequential quotient strategies.
+   Every strategy in the same unchanged context (identical rows, extra facts and
+   bound table) proves a lower and an upper bound on its residual; several of
+   those obligations are syntactically identical across strategies.  The cache
+   is keyed by the goal term and records proved theorems and failed attempts.
+   An entry is (Some th, "") for a proved bound and (None, reason) for a failed
+   attempt.  The cache never invents a proof and never changes a successful
+   theorem. *)
+let cmr_q_bound_memo_find cache goal =
+  let rec go = function
+    | [] -> None
+    | (g, e) :: rest -> if aconv g goal then Some e else go rest in
+  go !cache;;
+
+let cmr_q_bound_memo_store cache goal entry =
+  cache := (goal, entry) :: !cache;;
+
+let cmr_q_bound_memo_prove cache goal prove_fn =
+  match cmr_q_bound_memo_find cache goal with
+  | Some((Some th, _) as e) -> (e, true)
+  | Some((None, _) as e) -> (e, true)
+  | None ->
+      (try
+         let th = prove_fn () in
+         let e = (Some th, "") in
+         cmr_q_bound_memo_store cache goal e;
+         (e, false)
+       with Failure s ->
+         let e = (None, s) in
+         cmr_q_bound_memo_store cache goal e;
+         (e, false));;
+
+(* Explicit success-path logging helpers (gated by TEKMERION_CMR_DEBUG=1).
+   Keeping the formatting in named helpers makes the success instrumentation
+   directly testable without inferring success from absent failure lines. *)
+let cmr_q_dbg_quot_success idx cand_name name last_branch branches reasons elapsed_s =
+  if cmr_dbg_enabled then
+    cmr_dbg_msg (Printf.sprintf
+      "QUOT_SUCCESS idx=%d atom=%s candidate=%s strategy=%s branch=%s branches=%s reason=%s elapsed_s=%.3f"
+      idx cand_name cand_name name last_branch branches reasons elapsed_s);;
+
+let cmr_q_dbg_exact_close residual_string =
+  if cmr_dbg_enabled then
+    cmr_dbg_msg (Printf.sprintf
+      "QUOT_CLOSE candidate=EXACT strategy=exact branch=exact reason=EXACT_MULTIPLE_CLOSE quiet_residual=yes residual=%s"
+      residual_string);;
+
 (* Reduce `val(word n)` for a closed numeral n at the word's own width using
    the library identity `VAL_WORD`.  Self-contained: no bridge-only helper. *)
 let cmr_q_val_word_const_conv tm =
@@ -6419,6 +6482,13 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
     d_int_tm d_eq_int_th w_int_tm w_eq_int_th d_form w_form
     rows_in extra_facts tbl_in atoms_all free_atoms forced_in w =
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
+  let q_start = if cmr_dbg_enabled then Sys.time () else 0.0 in
+  let q_failed_obligations = ref 0 in
+  let q_failed_seconds = ref 0.0 in
+  let q_candidate_attempts = ref 0 in
+  let q_bound_reuse = ref 0 in
+  let q_bound_fail_reuse = ref 0 in
+  let q_success_info = ref None in
   let high_facts =
     try cmr_q_high_word_bound_facts "cmr_q_hw" pnum operand
         d_int_tm d_form rows_in extra_facts tbl_in
@@ -6433,6 +6503,8 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
     ^ " + " ^ Num.string_of_num c in
   let candidates = cmr_q_quotient_candidates pnum rows in
   if cmr_dbg_enabled then begin
+    cmr_dbg_msg (Printf.sprintf "QUOT_QUIET_DONE elapsed_s=%.3f rows=%d candidates=%d"
+      (Sys.time () -. q_start) (List.length rows) (List.length candidates));
     List.iteri (fun i (_,f) ->
         cmr_dbg_msg (Printf.sprintf "QUIET_ROW[%d] %s" i (cmr_dbg_form_string f))) rows;
     let res = cmr_q_residual_form target_form free_atoms rows in
@@ -6441,6 +6513,21 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
         cmr_dbg_msg (Printf.sprintf "QUOT_CAND[%d] atom=%s sign=%d form=%s"
           i (string_of_term a) sign (cmr_dbg_form_string f))) candidates
   end;
+  let log_summary close_reason =
+    if cmr_dbg_enabled then begin
+      let elapsed = Sys.time () -. q_start in
+      let success = match !q_success_info with
+        | None -> ""
+        | Some(idx, atom, strat, branches) ->
+            Printf.sprintf
+              " success_index=%d success_candidate=%s success_strategy=%s success_branches=%s"
+              idx atom strat branches in
+      cmr_dbg_msg (Printf.sprintf
+        "QUOT_SUMMARY close=%s elapsed_s=%.3f candidates=%d candidate_attempts=%d failed_obligations=%d failed_obligation_cpu_s=%.3f bound_reuse=%d bound_fail_reuse=%d%s"
+        close_reason elapsed (List.length candidates) !q_candidate_attempts
+        !q_failed_obligations !q_failed_seconds !q_bound_reuse !q_bound_fail_reuse
+        success)
+    end in
   let p_int_tm = mk_comb(`int_of_num:num->int`, pterm) in
   let two_int_tm = bridge_int_lit (Num.num_of_int 2) in
   let two_p_int_tm = mk_binop bridge_int_mul_tm two_int_tm p_int_tm in
@@ -6508,11 +6595,22 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
     try
       let residual = cmr_q_residual_form target_form free_atoms rows in
       let q_form = cmr_quotient pnum residual in
-      Some(finish_branch "exact" extra_facts rows tbl q_form)
-    with Failure _ -> None in
+      let th = finish_branch "exact" extra_facts rows tbl q_form in
+      cmr_q_dbg_exact_close (cmr_dbg_form_string residual);
+      Some th
+    with Failure s ->
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg (Printf.sprintf
+           "QUOT_EXACT_SKIP reason=%s quiet_residual=no" s);
+       None) in
   match exact_opt with
-  | Some th -> Some th
+  | Some th ->
+      log_summary "EXACT_MULTIPLE_CLOSE";
+      Some th
   | None ->
+  let current_candidate = ref "" in
+  let current_strategy = ref "" in
+  let branch_trace = ref [] in
   let branch_for tag extra_extra assumes q_branch_form =
     let rec close_rec extra_assumes rows_cur tbl_cur forced_cur depth =
       let extra_b = extra_facts @ extra_extra @
@@ -6524,15 +6622,23 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
           cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
             atoms_all rows_cur extra_b tbl_cur forced_cur 80 in
       let finish_or_contra () =
-        try Some(finish_branch tag extra_b rows_c tbl_c q_branch_form)
+        try Some(finish_branch tag extra_b rows_c tbl_c q_branch_form,
+                 "FINISH_BRANCH")
         with Failure _ ->
           (try
              let fth = cmr_q_prove_all ("cmr_q_contra_" ^ tag)
                  rows_c extra_b tbl_c `F` in
-             Some(CONTR w fth)
+             Some(CONTR w fth, "BRANCH_CONTRADICTION")
            with Failure _ -> None) in
       match finish_or_contra () with
-      | Some th -> th
+      | Some(th, reason) ->
+          (if cmr_dbg_enabled then begin
+             branch_trace := !branch_trace @ [(tag, reason)];
+             cmr_dbg_msg (Printf.sprintf
+               "BRANCH_CLOSE atom=%s strategy=%s branch=%s reason=%s"
+               !current_candidate !current_strategy tag reason)
+           end);
+          th
       | None ->
           if depth <= 0 then
             failwith ("CMR_Q: branch " ^ tag ^ " unavailable")
@@ -6566,21 +6672,79 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                  | _ -> failwith ("CMR_Q: branch " ^ tag ^ " unavailable"))
           end in
     close_rec [] rows tbl forced 4 in
-  let rec try_cands = function
-    | [] -> None
+  let rec try_cands idx = function
+    | [] ->
+        (if cmr_dbg_enabled then
+           cmr_dbg_msg (Printf.sprintf "QUOT_CANDIDATES_EXHAUSTED candidates=%d" idx));
+        None
     | (q_atom, _, q_form) :: rest ->
         let cand_name = string_of_term q_atom in
-        if cmr_dbg_enabled then
-          cmr_dbg_msg (Printf.sprintf "TRY_CAND atom=%s form=%s"
-            cand_name (cmr_dbg_form_string q_form));
+        if cmr_dbg_enabled then begin
+          incr q_candidate_attempts;
+          current_candidate := cand_name;
+          cmr_dbg_msg (Printf.sprintf "TRY_CAND idx=%d atom=%s form=%s"
+            idx cand_name (cmr_dbg_form_string q_form))
+        end;
+        let bound_cache = ref [] in
+        let prove_bound side label goal =
+          match cmr_q_bound_memo_prove bound_cache goal (fun () ->
+              cmr_q_prove_all label rows extra_facts tbl goal) with
+          | ((Some th, _), reused) ->
+              (if reused && cmr_dbg_enabled then begin
+                 incr q_bound_reuse;
+                 cmr_dbg_msg (Printf.sprintf
+                   "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=proved"
+                   cand_name !current_strategy side)
+               end);
+              th
+          | ((None, s), reused) ->
+              (if reused && cmr_dbg_enabled then begin
+                 incr q_bound_fail_reuse;
+                 cmr_dbg_msg (Printf.sprintf
+                   "QUOT_BOUND_REUSE atom=%s strategy=%s side=%s result=failed reason=%s"
+                   cand_name !current_strategy side s)
+               end);
+              raise (Failure s) in
         let attempt name f =
-          try Some(f ())
+          if cmr_dbg_enabled then begin
+            current_strategy := name;
+            branch_trace := []
+          end;
+          let t0 = if cmr_dbg_enabled then Sys.time () else 0.0 in
+          try
+            let th = f () in
+            (if cmr_dbg_enabled then begin
+               let elapsed_s = Sys.time () -. t0 in
+               let dedup xs =
+                 List.fold_left (fun acc x ->
+                     if List.mem x acc then acc else acc @ [x]) [] xs in
+               let branches =
+                 if !branch_trace = [] then "none"
+                 else String.concat ","
+                     (dedup (List.map fst !branch_trace)) in
+               let branch_reasons =
+                 if !branch_trace = [] then "NONE"
+                 else String.concat ","
+                     (dedup (List.map snd !branch_trace)) in
+               let last_branch =
+                 match List.rev !branch_trace with
+                 | (b, _) :: _ -> b
+                 | [] -> "none" in
+               q_success_info := Some(idx, cand_name, name, branches);
+               cmr_q_dbg_quot_success idx cand_name name last_branch
+                 branches branch_reasons elapsed_s
+             end);
+            Some th
           with Failure s ->
-            (if cmr_dbg_enabled then
+            (if cmr_dbg_enabled then begin
+               let elapsed_s = Sys.time () -. t0 in
+               incr q_failed_obligations;
+               q_failed_seconds := !q_failed_seconds +. elapsed_s;
                cmr_dbg_msg (Printf.sprintf
-                 "OBLIGATION_FAIL atom=%s strategy=%s reason=%s"
-                 cand_name name s);
-             None) in
+                 "OBLIGATION_FAIL atom=%s strategy=%s elapsed_s=%.3f reason=%s"
+                 cand_name name elapsed_s s)
+             end);
+            None in
         (try
            let r_form = bridge_lf_add d_form
                (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
@@ -6588,9 +6752,9 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
            let q_neg_form = bridge_lf_add q_form ([], Num.minus_num cmr_one) in
            let q_pos_form = bridge_lf_add q_form ([], cmr_one) in
            let try_add () =
-             let r_ge = cmr_q_prove_all "cmr_q_r_ge" rows extra_facts tbl
+             let r_ge = prove_bound "lower" "cmr_q_r_ge"
                  (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
-             let r_lt = cmr_q_prove_all "cmr_q_r_lt" rows extra_facts tbl
+             let r_lt = prove_bound "upper" "cmr_q_r_lt"
                  (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
              let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
              let (neg_tm, pos_tm) = dest_disj (concl disj0) in
@@ -6598,15 +6762,15 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
              let imp_pos = branch_for "pos" [r_ge; r_lt] [pos_tm] q_form in
              DISJ_CASES disj0 imp_neg imp_pos in
            let try_none () =
-             let r_ge = cmr_q_prove_all "cmr_q_none_r_ge" rows extra_facts tbl
+             let r_ge = prove_bound "lower" "cmr_q_none_r_ge"
                  (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
-             let r_lt = cmr_q_prove_all "cmr_q_none_r_lt" rows extra_facts tbl
+             let r_lt = prove_bound "upper" "cmr_q_none_r_lt"
                  (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
              branch_for "none" [r_ge; r_lt] [] q_form in
            let try_sub () =
-             let r_ge = cmr_q_prove_all "cmr_q_sub_r_ge" rows extra_facts tbl
+             let r_ge = prove_bound "lower" "cmr_q_sub_r_ge"
                  (BRIDGE_INT_LE (bridge_int_lit cmr_zero) r_int_tm) in
-             let r_lt = cmr_q_prove_all "cmr_q_sub_r_lt" rows extra_facts tbl
+             let r_lt = prove_bound "upper" "cmr_q_sub_r_lt"
                  (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
              let disj = SPECL [r_int_tm; p_int_tm] CMQ_INT_LT_OR_LE in
              let (lt_tm, ge_tm) = dest_disj (concl disj) in
@@ -6614,9 +6778,9 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
              let imp_ge = branch_for "sub_ge" [r_ge; r_lt] [ge_tm] q_pos_form in
              DISJ_CASES disj imp_lt imp_ge in
            let try_either () =
-             let r_ge = cmr_q_prove_all "cmr_q_either_r_ge" rows extra_facts tbl
+             let r_ge = prove_bound "lower" "cmr_q_either_r_ge"
                  (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
-             let r_lt = cmr_q_prove_all "cmr_q_either_r_lt" rows extra_facts tbl
+             let r_lt = prove_bound "upper" "cmr_q_either_r_lt"
                  (mk_binop `(<):int->int->bool` r_int_tm two_p_int_tm) in
              let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
              let (neg_tm, pos_tm) = dest_disj (concl disj0) in
@@ -6643,14 +6807,24 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                        | None -> attempt "either" (fun () -> try_either ()))) in
            (match res with
             | Some th -> Some th
-            | None -> try_cands rest)
+            | None ->
+                (if cmr_dbg_enabled then
+                   cmr_dbg_msg (Printf.sprintf
+                     "QUOT_CAND_FAIL idx=%d atom=%s failed_obligations_total=%d"
+                     idx cand_name !q_failed_obligations));
+                try_cands (idx + 1) rest)
          with Failure s ->
            (if cmr_dbg_enabled then
               cmr_dbg_msg (Printf.sprintf
                 "OBLIGATION_FAIL atom=%s strategy=outer reason=%s"
-                cand_name s);
-            try_cands rest)) in
-  try_cands candidates;;
+                cand_name s));
+           try_cands (idx + 1) rest) in
+  let result = try_cands 0 candidates in
+  (if cmr_dbg_enabled then
+     (match result with
+      | Some _ -> log_summary "QUOTIENT_STRATEGY_CLOSE"
+      | None -> log_summary "CANDIDATES_EXHAUSTED"));
+  result;;
 let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
   let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = cmr_expand_bignum_int w_num in
@@ -6779,8 +6953,13 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
             rows_plus extra_facts tbl atoms free_atoms forced w
         with Failure _ -> None in
       (match qerr_opt with
-       | Some th -> th
+       | Some th ->
+           (if cmr_dbg_enabled then
+              cmr_dbg_msg "CLOSE_PATH reason=QUOTIENT_ERROR_SEARCH");
+           th
        | None ->
+           (if cmr_dbg_enabled then
+              cmr_dbg_msg "CLOSE_PATH reason=OUTER_RESIDUAL_FALLBACK");
 
       let rec solve_residual rows_acc forced_acc tbl_acc =
         let row_forms = List.map snd rows_acc in
@@ -6874,13 +7053,19 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
       let th1 = MP base pos_th in
       let th2 = MP th1 want_num_eq_th in
       let th3 = MP th2 w_lt_num in
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg "OUTER_CLOSE reason=OUTER_EXACT_RESIDUAL");
       th3
 )    with
     | Failure s when s = "CMR_REAL_CONTRADICTION" ->
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg "OUTER_CLOSE reason=OUTER_CONTRADICTION");
       (match !cmr_contra_ref with
        | Some fth -> CONTR w fth
        | None -> failwith "CMR_REAL: lost contradiction proof")
     | Failure s when s = "CMR_REAL_BRANCH_CONTRADICTION" ->
+      (if cmr_dbg_enabled then
+         cmr_dbg_msg "OUTER_CLOSE reason=OUTER_BRANCH_CONTRADICTION");
       (match !branch_contra_ref with
        | Some fth -> CONTR w fth
        | None -> failwith "CMR_REAL: lost branch contradiction proof") in

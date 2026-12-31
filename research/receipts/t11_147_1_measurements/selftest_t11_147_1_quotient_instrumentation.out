@@ -1,0 +1,3 @@
+cap.sh: preflight memory available_gb=39 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: t11_147_1_quotient_instrumentation_selftest (#   T11_147_1_INSTRUMENT_BOUNDS_OK checks=35 failures=0 #   source_checks=22 kernel_checks=11 log_checks=2)
+cap.sh: group=4005934 rc=0 sampled_group_peak_rss_kb=265336 max_process_vmhwm_kb=240408 elapsed_s=65.912
