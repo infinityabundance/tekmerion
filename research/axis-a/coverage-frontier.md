@@ -240,12 +240,12 @@ The metamorphic noninterference proof for protected-population membership is gen
 | `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `8849bbbdef02c4cc048a042733f6c8cd6c13af6bd5a01a8e9818e2d339832f7b` | 6505 |
 | `research/axis-a/coverage-summary.json` | `6e71bccfb7d1c780598b7e1eeefb50ba24a0e40c4ccd9af7612bbeeb07cecdc4` | 4198 |
 | `research/axis-a/coverage.csv` | `18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9` | 111377 |
-| `research/axis-a/current-emission.csv` | `d9648d53a7e159af8b9268d81a34943612b77ae9ecd689e2606b69b6ec8b0a94` | 218149 |
+| `research/axis-a/current-emission.csv` | `0e0e251dcfcb40cde7ec582e91aeab185e928b537167d0092faa9381dcee6595` | 218149 |
 | `research/axis-a/disclosed-development-allowlist.json` | `0bf9f2b91413b1c89dc93e4ce172508635ba4e9371fe7566469766406df1eefc` | 18223 |
 | `research/axis-a/evidence-record-completeness.json` | `a32e7031b8cc7eea909b6077272b1bb7b91475a345f8d2962cb751ee140d821d` | 60135 |
 | `research/axis-a/evidence-refusals.csv` | `5d9d3941ce62690c8acbd33d162437f4caad575b6331d117fbe41b94caeb3887` | 12612 |
 | `research/axis-a/kernel-attempt-budget-table.json` | `939993c2f4c1349af44a1757d5663f19e972b9ed7100d7d17863422832a22916` | 34319 |
-| `research/axis-a/marginal-cost.json` | `3230413fa4229227a0efdfa298c36ae6fedac11ec3513f85319a7fc7c204d94a` | 543553 |
+| `research/axis-a/marginal-cost.json` | `e4fd3df15bc76f8622bb5c562bcfc999e8e50d7f50c69371adce95cfeb931a6b` | 543553 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_BIGENDIAN_4_CORRECT/refusal.json` | `3e147bdb79096c2ed5916f104681d8673f2131cbbbcbd73db3665216583b07e5` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_4__BIGNUM_TOBEBYTES_4_CORRECT/refusal.json` | `3793196c9b2b8c35f4de385b02c6820811335a457857046a4de2c11e4e627a51` | 390 |
 | `research/axis-a/observations/arm__bignum_bigendian_6__BIGNUM_BIGENDIAN_6_CORRECT/refusal.json` | `d191fbcd88292af2b0ff4eb521fb14c3f04de238deceaca841fcf93c91c8f69b` | 390 |

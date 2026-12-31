@@ -39,7 +39,7 @@
       },
       {
         "path": "src/tools/emit.rs",
-        "sha256": "78563963e5b2dc239ed482901a88092c4944642c83d81ce0adb085be60c507ba"
+        "sha256": "e44f267011f8775e9765e67dc149130b0592022379443107f8acd7eb6ccb5983"
       },
       {
         "path": "src/tools/dev_corpus_cmul.rs",

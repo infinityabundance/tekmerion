@@ -89,9 +89,9 @@ fn derived_metrics_have_honest_denominators_and_committed_report_matches() {
     );
 
     let metrics_doc = report.get("metrics").unwrap();
-    assert_eq!(metrics_doc.get_str("L_math"), Some("3.555556"));
+    assert_eq!(metrics_doc.get_str("L_math"), Some("3.604938"));
     let l_inputs = metrics_doc.get("L_math_inputs").unwrap();
-    assert_eq!(l_inputs.get_i64("N_supported_obligations"), Some(288));
+    assert_eq!(l_inputs.get_i64("N_supported_obligations"), Some(292));
     assert_eq!(
         l_inputs.get_i64("N_specialised_construction_rules"),
         Some(81)
@@ -111,12 +111,12 @@ fn derived_metrics_have_honest_denominators_and_committed_report_matches() {
     );
     assert_eq!(
         metrics_doc.get_str("obligations_per_primitive"),
-        Some("11.076923")
+        Some("11.230769")
     );
     let strict = metrics_doc.get("strictly_admissible_coverage").unwrap();
-    assert_eq!(strict.get_i64("strict_self_contained_accepted"), Some(255));
+    assert_eq!(strict.get_i64("strict_self_contained_accepted"), Some(259));
     assert_eq!(strict.get_i64("coverage_total"), Some(898));
-    assert_eq!(strict.get_str("percent_over_total"), Some("28.396437%"));
+    assert_eq!(strict.get_str("percent_over_total"), Some("28.841871%"));
     let private_corpus = metrics_doc.get("private_corpus_success").unwrap();
     assert_eq!(private_corpus.get_i64("num"), Some(5));
     assert_eq!(private_corpus.get_i64("den"), Some(5));
@@ -197,7 +197,7 @@ fn missing_renamed_or_inconsistent_inputs_fail_closed() {
     // Inconsistent summary is refused rather than silently blended.
     let summary = tmp.path.join("research/axis-a/coverage-summary.json");
     let text = fs::read_to_string(&summary).unwrap();
-    let mutated = text.replace("\"official_accepted\": 288", "\"official_accepted\": 289");
+    let mutated = text.replace("\"official_accepted\": 292", "\"official_accepted\": 293");
     assert_ne!(text, mutated);
     fs::write(&summary, mutated).unwrap();
     let err = metrics::build_report(&tmp.path).unwrap_err();

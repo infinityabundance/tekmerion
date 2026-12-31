@@ -1,1 +1,1 @@
-memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=f432dbf5424dfb6a5155d7584b1128a84cb40a83b0a14ebe883e0033d05ce233
+memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=dd1ba23e2d5e872e74dd492b51c0076e6a8a7b374f888ac1f3a8a1688102d99f

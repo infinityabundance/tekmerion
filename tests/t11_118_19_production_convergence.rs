@@ -954,16 +954,17 @@ fn protected_evaluation_is_blocked_by_private_validation_and_coverage_is_unchang
         assert_eq!(record.get_bool("answer_written"), Some(false));
         assert_eq!(record.get_bool("reserve_spend_applied"), Some(false));
     }
-    // Coverage is the committed 288/898 ledger (the nine decision-0042/0043-era
-    // admissions, including the T11.140.1 x86.bignum_cmul_p384_alt and the
-    // T11.142.5 x86.bignum_tomont_p384 admissions);
+    // Coverage is the committed 292/898 ledger (the thirteen decision-0042/0043-era
+    // admissions, including the T11.140.1 x86.bignum_cmul_p384_alt, the
+    // T11.142.5 x86.bignum_tomont_p384, the two T11.145, the T11.146 and the
+    // T11.149 admissions);
     // this task makes no additional kernel-checked admission claim.
     let coverage = read_committed_json("research/axis-a/coverage-summary.json");
     let accepted = coverage
         .get_u64("official_accepted")
         .expect("official_accepted");
     let total = coverage.get_u64("total").expect("total");
-    assert_eq!(accepted, 288);
+    assert_eq!(accepted, 292);
     assert_eq!(total, 898);
     println!(
         "T11_118_19_COVERAGE {{\"official_accepted\":{},\"total\":{},\"new_admissions\":0,\"protected_target_evaluation\":\"blocked: private production-path validation/rehearsal prerequisite only; no protected target was probed and no spend was performed\",\"remaining_coverage_blockers\":\"no new kernel-checked admission; montmul dev widths n4..n9 and madd n4 remain drifted/re-fused in the committed census (T11.137.3); cmul kernel close requires an HOL build not performed here\"}}",

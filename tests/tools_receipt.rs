@@ -151,7 +151,14 @@ use tekmerion::tools::{curve_check, dropin};
 /// top-level phrase and no `prove` call was added, so the curve_check statement
 /// count stays 120 with 0 hits and the instrumented phrase count stays 384; the
 /// library text and line numbers moved, and every inlined answer text moved.
-const BRIDGE_DIGEST: &str = "b3f01a773279bac5aec44a0010ba148f853f95d37221b13984de201bd2de4e3d";
+/// `c5724d0e…` (after T11.143.1's redundant second exact LP solve removal and
+/// gated LP timing instrumentation: `blc_cert_nonneg` refuses a failed search
+/// with no Chvatal-Gomory cuts before the second identical LP solve, the LP
+/// timing accumulation is exception-safe, and a default-off `TEKMERION_BLC_STATS`
+/// counter block (seven top-level phrases) is added inside
+/// `BRIDGE_LC_STANDALONE`; no proof behavior changes, the library text and every
+/// inlined answer text moved).
+const BRIDGE_DIGEST: &str = "c5724d0eb1e2ae737bddc0d75e2f8f6c3f6f4a175aa84f52528939cf8ecddf8e";
 
 fn manifest_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -401,10 +408,14 @@ fn instrument_reproduces_the_recorded_output() {
     // T11.141.1's zero-skipping is a body rewrite inside `blc_cert_lp_feasible`
     // (no new top-level phrase), so the phrase count stays 384 and only the
     // instrumented-output digest moved.
-    assert_eq!(phrases, 384);
+    // T11.143.1's gated LP timing instrumentation adds seven top-level phrases
+    // (`blc_stat_enabled`, the four counters, `blc_stat_reset` and
+    // `blc_stat_add_elapsed`), so 384 -> 391 and the instrumented-output digest
+    // moved.
+    assert_eq!(phrases, 391);
     assert_eq!(
         sha256(out.as_bytes()),
-        "d6d8f80496c218e28c4685adadba7f86087c108ec37e13aedab5e2fca3fdce13"
+        "7affd29272ec864a027f9fb26a03346591c53820a6ff28c8fb826a4c1610c788"
     );
 }
 
@@ -489,7 +500,11 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // T11.141.1's zero-skipping adds no top-level phrase to bridge.ml (it is a
     // body rewrite inside `blc_cert_lp_feasible`), so the part count stays 428
     // and every inlined answer digest moved because the library text moved.
-    assert_eq!(parts.len(), 428);
+    // T11.143.1's gated LP timing instrumentation adds seven top-level phrases
+    // (`blc_stat_enabled`, the four counters, `blc_stat_reset` and
+    // `blc_stat_add_elapsed`), so the part count is 428 -> 435 and every inlined
+    // answer digest moved; the emitted tactics are unchanged.
+    assert_eq!(parts.len(), 435);
     // IX.63 boundary. These were the Python-era digests and no longer hold:
     //   add-ref   39fd3d64c65063410c02f0a879d505632b4d82042ac3a64f26c137426e23264f
     //   sub       b36a7fd0274396d72bdbe87f6cd8810888ad308bfe415e952f9bfed015c9e176
@@ -633,22 +648,25 @@ fn inline_answer_reproduces_all_four_recorded_digests() {
     // LV boundary.  The folded additive residue close appends twenty-two
     // top-level phrases to bridge.ml, so the part count is 390 and every digest
     // moved; the four tactics are byte-identical.
+    // T11.143.1 boundary.  The gated LP timing instrumentation appends seven
+    // top-level phrases to bridge.ml (428 -> 435), so every inlined answer digest
+    // moved; the emitted tactics are byte-identical.
     for (mode, digest) in [
         (
             "add-ref",
-            "3a61659cda69e3b06f1405a44d8433c249ec80b72f0f802099ac41713024e8c8",
+            "75147bb232a270448d47a43e2d05328f70151140b3ad7d29c7739b994fb27af4",
         ),
         (
             "sub",
-            "ff57f314f698bbc1ac152c14aad9ab1573e2535f623effa63702a1db1618b296",
+            "07e73633f201e8e2cac2c5904f7fe19fec69470c8f9587071f5525f5720a1408",
         ),
         (
             "neg",
-            "fc82bbf4f1a3fd575a2b70f1addef9e4bee28786d0b47b1d3ffde54e4f9df700",
+            "1c670d5d7b0f26802039095a1de5726a6eafc2e2e64c0d021102165abbf00991",
         ),
         (
             "add-p384",
-            "fabec0e93b3b978d80ba5ba405e490d1d7e97bf182f368ee267b8f5f219f72f2",
+            "3b96abb1064114c8334e9204b20dfe3fce6d5eb4bcd3bd75dba7fdccffe3bf07",
         ),
     ] {
         let body = inline_answer::render(&parts, mode).unwrap();

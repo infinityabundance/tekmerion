@@ -1,6 +1,14 @@
-rows 288
+rows 292
 dimensions_checked 2592
 policy_differences_recorded 0
 allowed_transitions 0
   refuse arm.bignum_add.BIGNUM_ADD_CORRECT:currently_admissible:yes->no:no-policy-difference
-policy_regressions 1
+  refuse arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT:missing-regenerated-row
+  refuse arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT:missing-regenerated-row
+  refuse arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT:missing-regenerated-row
+  refuse arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT:currently_reproducible:no->yes:no-policy-difference
+  refuse arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT:currently_reproducible:no->yes:no-policy-difference
+  refuse x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT:currently_reproducible:no->yes:no-policy-difference
+  refuse x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT:missing-regenerated-row
+  refuse x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT:currently_reproducible:no->yes:no-policy-difference
+policy_regressions 9

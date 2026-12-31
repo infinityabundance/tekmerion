@@ -58,7 +58,7 @@ fn sample_is_deterministic_and_covers_the_255_population() {
     assert_eq!(sample.get("sample_size").and_then(J::as_i64), Some(48));
     assert_eq!(
         j_i64(&sample, &["population", "eligible_self_contained_accepted"]),
-        255
+        259
     );
     assert_eq!(
         j_i64(&sample, &["population", "excluded_pending_repair_unbound"]),
@@ -108,7 +108,7 @@ fn sample_is_deterministic_and_covers_the_255_population() {
         .iter()
         .map(|item| item.get("sample").and_then(J::as_i64).unwrap_or(0))
         .sum();
-    assert_eq!(pop_sum, 255);
+    assert_eq!(pop_sum, 259);
     assert_eq!(sample_sum, 48);
     for item in strata {
         let n = item.get("sample").and_then(J::as_i64).unwrap_or(0);
@@ -438,7 +438,7 @@ fn committed_results_keep_every_survivor_and_aggregate() {
     assert_eq!(j_i64(agg, &["instruction", "rows_refused_or_blocked"]), 41);
     assert_eq!(
         j_path(agg, &["instruction", "refusal_classes"]),
-        &parse_j(r#"{"concrete-model-unsupported": 15, "unsupported-arch-concrete-model": 26}"#)
+        &parse_j(r#"{"concrete-model-unsupported": 16, "unsupported-arch-concrete-model": 25}"#)
     );
     assert_eq!(j_i64(agg, &["statement", "refused"]), 96);
     assert_eq!(j_i64(agg, &["statement", "accepted_defects"]), 0);

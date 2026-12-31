@@ -7,8 +7,8 @@
       "mutants_generated": 500,
       "mutation_score": "481/500",
       "refusal_classes": {
-        "concrete-model-unsupported": 15,
-        "unsupported-arch-concrete-model": 26
+        "concrete-model-unsupported": 16,
+        "unsupported-arch-concrete-model": 25
       },
       "rows_evaluated": 7,
       "rows_refused_or_blocked": 41,
@@ -33,6 +33,12 @@
       "reason": "concrete-model-unsupported",
       "scope": "instruction",
       "task": "arm.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+      "detail": "unsupported-instruction: line 16: mnemonic 'extr' not modelled",
+      "reason": "concrete-model-unsupported",
+      "scope": "instruction",
+      "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
     },
     {
       "detail": "unsupported-instruction: line 3: mnemonic 'lsl' not modelled",
@@ -128,7 +134,7 @@
       "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
       "reason": "unsupported-arch-concrete-model",
       "scope": "instruction",
-      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
+      "task": "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT"
     },
     {
       "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
@@ -153,12 +159,6 @@
       "reason": "unsupported-arch-concrete-model",
       "scope": "instruction",
       "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
-    },
-    {
-      "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
-      "reason": "unsupported-arch-concrete-model",
-      "scope": "instruction",
-      "task": "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT"
     },
     {
       "detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
@@ -284,16 +284,16 @@
     "Survivors are kept as explicit defect-ledger entries; the bounded oracle does not prove equivalence."
   ],
   "population": {
-    "coverage_sha256": "fdc493e6fea76ef45158550d60781093be2334d427c7cb09a8a992357da56609",
+    "coverage_sha256": "18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9",
     "coverage_source": "research/axis-a/coverage.csv",
-    "eligible_self_contained_accepted": 255,
+    "eligible_self_contained_accepted": 259,
     "excluded_pending_repair_unbound": 33,
     "excluded_reason": "strict_admission_eligible is false; pending_repair_unbound rows are never sampled",
-    "expected_statements_sha256": "df890be06595fe50347a8115a361422a1100216abc6e6c7f4996855f494baab3",
+    "expected_statements_sha256": "d6731c4021542c84b09fc71022496d326fd33c4f52f824cc09be94063a03586d",
     "expected_statements_source": "research/axis-a/expected-statements.csv",
     "source": "research/axis-a/self-containment-admission-status.json",
-    "source_sha256": "b279685469078777793cfc99de310bc67f676e263c47f0e82a4ce42a2683c3ee",
-    "total_admission_rows": 288
+    "source_sha256": "9b96e36091cefa44dd9bb9f31f48061ccad7a7a9bfed1306fae95cd2a4315f5f",
+    "total_admission_rows": 292
   },
   "rows": [
     {
@@ -345,6 +345,31 @@
       "statement_status": "evaluated",
       "stratum": "arm|endian|mixed|generated",
       "task": "arm.bignum_bigendian_4.BIGNUM_FROMBEBYTES_4_CORRECT"
+    },
+    {
+      "arch": "arm",
+      "construction_kind": "generated",
+      "family": "p256",
+      "inclusion_probability": "1/3",
+      "instruction_blocked_evaluation": 0,
+      "instruction_killed": 0,
+      "instruction_mutants": 0,
+      "instruction_refusal_detail": "unsupported-instruction: line 16: mnemonic 'extr' not modelled",
+      "instruction_refusal_reason": "concrete-model-unsupported",
+      "instruction_score": "blocked",
+      "instruction_status": "refused",
+      "instruction_survived": 0,
+      "op": "cmul",
+      "op_class": "other",
+      "provenance": "structural",
+      "statement_accepted_defects": 0,
+      "statement_mutants": 2,
+      "statement_refusal_reason": null,
+      "statement_refusal_score": "2/2",
+      "statement_refused": 2,
+      "statement_status": "evaluated",
+      "stratum": "arm|other|structural|generated",
+      "task": "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
     },
     {
       "arch": "arm",
@@ -874,8 +899,8 @@
     {
       "arch": "x86",
       "construction_kind": "generated",
-      "family": "p384_alt",
-      "inclusion_probability": "1/7",
+      "family": "p521_alt",
+      "inclusion_probability": "1/8",
       "instruction_blocked_evaluation": 0,
       "instruction_killed": 0,
       "instruction_mutants": 0,
@@ -894,7 +919,7 @@
       "statement_refused": 2,
       "statement_status": "evaluated",
       "stratum": "x86|other|structural|generated",
-      "task": "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
+      "task": "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT"
     },
     {
       "arch": "x86",
@@ -995,31 +1020,6 @@
       "statement_status": "evaluated",
       "stratum": "x86|mulmont|mixed|generated",
       "task": "x86.bignum_demont_sm2.BIGNUM_DEMONT_SM2_CORRECT"
-    },
-    {
-      "arch": "x86",
-      "construction_kind": "generated",
-      "family": "p256k1",
-      "inclusion_probability": "5/27",
-      "instruction_blocked_evaluation": 0,
-      "instruction_killed": 0,
-      "instruction_mutants": 0,
-      "instruction_refusal_detail": "concrete_counterexample models arm only; x86 row is refused, not counted as killed",
-      "instruction_refusal_reason": "unsupported-arch-concrete-model",
-      "instruction_score": "blocked",
-      "instruction_status": "refused",
-      "instruction_survived": 0,
-      "op": "double",
-      "op_class": "addsub",
-      "provenance": "structural",
-      "statement_accepted_defects": 0,
-      "statement_mutants": 2,
-      "statement_refusal_reason": null,
-      "statement_refusal_score": "2/2",
-      "statement_refused": 2,
-      "statement_status": "evaluated",
-      "stratum": "x86|addsub|structural|generated",
-      "task": "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT"
     },
     {
       "arch": "x86",
@@ -1350,7 +1350,7 @@
       "arch": "x86",
       "construction_kind": "generated",
       "family": "",
-      "inclusion_probability": "5/27",
+      "inclusion_probability": "4/27",
       "instruction_blocked_evaluation": 0,
       "instruction_killed": 0,
       "instruction_mutants": 0,
@@ -1425,7 +1425,7 @@
       "arch": "x86",
       "construction_kind": "generated",
       "family": "p256",
-      "inclusion_probability": "5/27",
+      "inclusion_probability": "4/27",
       "instruction_blocked_evaluation": 0,
       "instruction_killed": 0,
       "instruction_mutants": 0,
@@ -1450,7 +1450,7 @@
       "arch": "x86",
       "construction_kind": "generated",
       "family": "sm2",
-      "inclusion_probability": "5/27",
+      "inclusion_probability": "4/27",
       "instruction_blocked_evaluation": 0,
       "instruction_killed": 0,
       "instruction_mutants": 0,
@@ -1475,7 +1475,7 @@
       "arch": "x86",
       "construction_kind": "generated",
       "family": "sm2_alt",
-      "inclusion_probability": "5/27",
+      "inclusion_probability": "4/27",
       "instruction_blocked_evaluation": 0,
       "instruction_killed": 0,
       "instruction_mutants": 0,
@@ -1642,6 +1642,15 @@
       "stratum": "arm|mux|structural|generated"
     },
     {
+      "inclusion_probability": "1/3",
+      "population": 3,
+      "sample": 1,
+      "selected": [
+        "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT"
+      ],
+      "stratum": "arm|other|structural|generated"
+    },
+    {
       "inclusion_probability": "1/6",
       "population": 6,
       "sample": 1,
@@ -1697,11 +1706,10 @@
       "stratum": "x86|addsub|ported|transplanted"
     },
     {
-      "inclusion_probability": "5/27",
+      "inclusion_probability": "4/27",
       "population": 27,
-      "sample": 5,
+      "sample": 4,
       "selected": [
-        "x86.bignum_double_p256k1.BIGNUM_DOUBLE_P256K1_CORRECT",
         "x86.bignum_optsub.BIGNUM_OPTSUB_CORRECT",
         "x86.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
         "x86.bignum_triple_sm2.BIGNUM_TRIPLE_SM2_CORRECT",
@@ -1803,11 +1811,11 @@
       "stratum": "x86|mux|structural|generated"
     },
     {
-      "inclusion_probability": "1/7",
-      "population": 7,
+      "inclusion_probability": "1/8",
+      "population": 8,
       "sample": 1,
       "selected": [
-        "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT"
+        "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT"
       ],
       "stratum": "x86|other|structural|generated"
     },
@@ -1839,7 +1847,7 @@
       "stratum": "x86|word|structural|generated"
     }
   ],
-  "stratum_count": 36,
+  "stratum_count": 37,
   "survivors": [
     {
       "category": "stp+stp",

@@ -94,6 +94,7 @@
   arm.bignum_montsqr_p384_alt.BIGNUM_MONTSQR_P384_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_montsqr_p521_alt.BIGNUM_MONTSQR_P521_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT statement: unknown path-unrecorded
+  arm.bignum_mul_4_8.BIGNUM_MUL_4_8_CORRECT certificate: no digest-mismatch:recorded=dc2031410cfdea4de7e5f3c05dee2ae9a279ea5e274aa13a3c57ef91059e0f6e:actual=7be4e8b5c8fb7dd51c4fd97cbe117481df6cc6fbddb46e9bbee0d0657b8f4b9f
   arm.bignum_mul_4_8_alt.BIGNUM_MUL_4_8_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_mul_6_12.BIGNUM_MUL_6_12_CORRECT statement: unknown path-unrecorded
   arm.bignum_mul_6_12_alt.BIGNUM_MUL_6_12_ALT_CORRECT statement: unknown path-unrecorded
@@ -131,8 +132,10 @@
   arm.bignum_shl_small.BIGNUM_SHL_SMALL_CORRECT statement: unknown path-unrecorded
   arm.bignum_shr_small.BIGNUM_SHR_SMALL_CORRECT statement: unknown path-unrecorded
   arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT statement: unknown path-unrecorded
+  arm.bignum_sqr_4_8.BIGNUM_SQR_4_8_CORRECT certificate: no digest-mismatch:recorded=9519526e3496102482cd7a37bcea4e7840edb2e8c66bfe64551ba9707ca3ccb4:actual=7f738fcdcc242d18add932609c51f2a7c9041ba8582f65fb2439937c460658fa
   arm.bignum_sqr_4_8_alt.BIGNUM_SQR_4_8_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT statement: unknown path-unrecorded
+  arm.bignum_sqr_6_12.BIGNUM_SQR_6_12_CORRECT certificate: no digest-mismatch:recorded=b3b926675c489f63c786922ba8cb4dd537a0ed39ba804774e58cb28199c37678:actual=896cbab6a496d1997ab55d582a63aa233fe577de29736270bc53d24bcb1eef00
   arm.bignum_sqr_6_12_alt.BIGNUM_SQR_6_12_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_sqr_8_16_alt.BIGNUM_SQR_8_16_ALT_CORRECT statement: unknown path-unrecorded
   arm.bignum_sqr_p256k1_alt.BIGNUM_SQR_P256K1_ALT_CORRECT statement: unknown path-unrecorded
@@ -379,9 +382,19 @@
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT statement: unknown path-unrecorded
   x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT certificate: no digest-mismatch:recorded=145240ef50c1ed115744782c9556656eceb60f87b342b1980074743c51fccd55:actual=68cb20aff8d62da878424217f319922e3b264783a963084ee8777861b508b791
   x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT statement: unknown path-unrecorded
+  x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT certificate: no digest-mismatch:recorded=e4e36eaf3453dba109ddfcc5a13dd2d22a479ca709e5fca2bd141043d1998d88:actual=e53141b945e170b11242d04d4a5aef703c3d9dc9a3d4ff24e40b293a4040a49e
   x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT statement: unknown path-unrecorded
-rows 288
-authenticity_artifact: yes=288 no=0 unknown=0
-authenticity_statement: yes=0 no=0 unknown=288
-authenticity_certificate: yes=194 no=94 unknown=0
-authenticity: yes=0 no=94 unknown=194
+  x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT certificate: no digest-mismatch:recorded=ff0aa6f7940babaf7fd173fe889d286e42ef7cf7f8209bb48694005a92a36d79:actual=4678ca922101da8f79d683001e032b84cb55ab9c67bbb58ff9906c39b3fc1e06
+  arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT statement: unknown path-unrecorded
+  arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT certificate: no digest-mismatch:recorded=7237c2da8652211f0a9215ddb8d2be77b6103cf210747756f25361967d3fe22e:actual=4dab08ab9c0be694bec8d558b688105a656d49da41361638a1e41ee9d92e3870
+  arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT statement: unknown path-unrecorded
+  arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT certificate: no digest-mismatch:recorded=a6a2570b8b9068e83bb33881559bee245990f82b9dac5a34c15811cdd7305927:actual=3457bfb3430025eff6a3e67954aa90b9b01aa9618ca508021c4612c29b088266
+  arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT statement: unknown path-unrecorded
+  arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT certificate: no digest-mismatch:recorded=f28c7a298ac24c4dd1a2ea5f35dba0ad0b89a64d71f59954b657b556e1008d85:actual=682286a8ed94779eadadff03ac16fd87fc051ba6d6ccb850cb4627b0f3a8f07c
+  x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT statement: unknown path-unrecorded
+  x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT certificate: no digest-mismatch:recorded=e8a21359732d64568e6093ef9b0b945fdf5576487728947c08fc9300a2602a7b:actual=84303fab0f7893d86955388bd46de73af5f843a2c92c9e49d3e21822b28f94f3
+rows 292
+authenticity_artifact: yes=292 no=0 unknown=0
+authenticity_statement: yes=0 no=0 unknown=292
+authenticity_certificate: yes=189 no=103 unknown=0
+authenticity: yes=0 no=103 unknown=189

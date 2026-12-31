@@ -1,0 +1,5 @@
+test test_python_runtime_gate_real_repository_is_clean ... FAILED
+test real_matrix_matches_inventory_acceptance_oracles_benchmark_and_schema ... FAILED
+test frozen_support_modules_are_retained_verified_and_not_deleted ... FAILED
+test real_matrix_is_schema_valid_deterministic_and_matches_inventory ... FAILED
+test native_production_paths_run_without_python_on_path ... FAILED

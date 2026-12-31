@@ -36,8 +36,11 @@ use tekmerion::tools::{emit, guard};
 // T11.141.1 mathematically equivalent zero-skipping change to tools/bridge.ml
 // (sha256 b3f01a77...): no top-level phrase or `prove` was added, so the
 // emitted tactic is unchanged and only the inlined bridge library text moved.
-const ARM_ADD_ANCHOR_SHA: &str = "6122cd2d44184cd5835e5d0b87f368e550fd960d20dd30addd22882933106855";
-const ARM_ADD_ANCHOR_BYTES: usize = 412974;
+// Re-recorded again after the T11.143.1 LP timing instrumentation added seven
+// top-level phrases to tools/bridge.ml (sha256 c5724d0e...): the emitted tactic
+// is unchanged and only the inlined bridge library text moved.
+const ARM_ADD_ANCHOR_SHA: &str = "8e05d2a46adf543be724969074d98a49b222b36772cca11e9c21d9a1390260ff";
+const ARM_ADD_ANCHOR_BYTES: usize = 414124;
 
 /// Serialise every read or write of the process environment in this binary.
 static ENV_LOCK: Mutex<()> = Mutex::new(());

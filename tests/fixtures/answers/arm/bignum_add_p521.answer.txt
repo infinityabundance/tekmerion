@@ -2692,6 +2692,28 @@ let blc_int_arith_guard_limit = 8
 in
 let blc_pos_le k = ISPEC (mk_numeral k) INT_POS
 in
+(* T11.143.1 measurement instrumentation.  Default-off and deterministic:
+   enabled only by TEKMERION_BLC_STATS=1 (or directly by a test).  Every
+   counter update is gated, so production runs do no extra arithmetic. *)
+let blc_stat_enabled =
+  ref (try Sys.getenv "TEKMERION_BLC_STATS" = "1" with Not_found -> false)
+in
+let blc_stat_lp_calls = ref 0
+in
+let blc_stat_lp_ok = ref 0
+in
+let blc_stat_lp_fail = ref 0
+in
+let blc_stat_lp_seconds = ref 0.0
+in
+let blc_stat_reset () =
+  blc_stat_lp_calls := 0; blc_stat_lp_ok := 0;
+  blc_stat_lp_fail := 0; blc_stat_lp_seconds := 0.0
+in
+let blc_stat_add_elapsed t0 =
+  if !blc_stat_enabled then
+    blc_stat_lp_seconds := !blc_stat_lp_seconds +. (Sys.time () -. t0)
+in
 (* ------------------------------------------------------------------------- *)
 (* Failed-proof transient heap reclaim (T11.124.2).                          *)
 (*                                                                           *)
@@ -3071,9 +3093,20 @@ let blc_cert_nonneg hyps_terms g_tm =
     done;
     let rhs = Array.init m (fun r ->
       if r < m_atoms then num_0 else Num.minus_num num_1) in
-    let z = match blc_cert_lp_feasible matrix rhs ncols with
-      | Some z -> z
-      | None -> failwith "BLC_CERT_NOMATCH" in
+    if !blc_stat_enabled then incr blc_stat_lp_calls;
+    let lp_t0 = if !blc_stat_enabled then Sys.time () else 0.0 in
+    let z =
+      try
+        let z = match blc_cert_lp_feasible matrix rhs ncols with
+          | Some z -> z
+          | None -> failwith "BLC_CERT_NOMATCH" in
+        if !blc_stat_enabled then incr blc_stat_lp_ok;
+        blc_stat_add_elapsed lp_t0;
+        z
+      with e ->
+        if !blc_stat_enabled then incr blc_stat_lp_fail;
+        blc_stat_add_elapsed lp_t0;
+        raise e in
     let res = (z, total_col) in
     res
     with Failure s ->
@@ -3202,6 +3235,7 @@ let blc_cert_nonneg hyps_terms g_tm =
         done;
         let cuts = List.rev !cuts_rev in
         cut_forms := cuts;
+        if cuts = [] then failwith "BLC_CERT_NOMATCH";
         let cut_arr = Array.of_list cuts in
         let all_forms = Array.append base_forms cut_arr in
         let res = solve_lp all_forms in

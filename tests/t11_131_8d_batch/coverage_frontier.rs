@@ -741,7 +741,7 @@ fn level2_diagnostic_refinement_and_provenance() {
     );
     assert_eq!(
         pv_arr(level2, &["sources", "construction_record_sources"]).len(),
-        21
+        25
     );
     let has_rule = pv_arr(&report, &["obligations"]).iter().any(|o| {
         pv_arr(o, &["refinement_provenance"])
@@ -835,9 +835,9 @@ fn level2_diagnostic_refinement_and_provenance() {
 fn primitive_decomposition_invariants_and_rules() {
     let report = report();
     let prim = obj_get(&report, "primitive_decomposition");
-    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(605));
-    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(605));
-    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(605));
+    assert_eq!(prim.get_i64("baseline_parent_obligations"), Some(601));
+    assert_eq!(prim.get_i64("refined_parent_obligations"), Some(601));
+    assert_eq!(prim.get_i64("obligations_with_primitives"), Some(601));
     assert_eq!(
         pv_path(prim, &["rollup"])
             .get_bool("union_of_primitive_obligations_equals_refined_parent_obligations"),
@@ -1316,7 +1316,7 @@ fn level4_calibration_provenance_and_ambiguity() {
     assert_eq!(excluded, 0);
     assert_eq!(
         pv_i64(level4, &["sources", "construction_records", "records"]),
-        21
+        25
     );
     assert_eq!(
         pv_i64(level4, &["sources", "kernel_attempt_budget_table", "rows"]),

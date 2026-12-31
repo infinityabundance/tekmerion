@@ -128,7 +128,7 @@ Latest bounded capture measurements (inner capture line):
 | `research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json` | `8849bbbdef02c4cc048a042733f6c8cd6c13af6bd5a01a8e9818e2d339832f7b` | 6505 | construction-record |
 | `research/axis-a/coverage-summary.json` | `6e71bccfb7d1c780598b7e1eeefb50ba24a0e40c4ccd9af7612bbeeb07cecdc4` | 4198 | coverage-summary |
 | `research/axis-a/coverage.csv` | `18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9` | 111377 | coverage-ledger |
-| `research/axis-a/marginal-cost.json` | `3230413fa4229227a0efdfa298c36ae6fedac11ec3513f85319a7fc7c204d94a` | 543553 | marginal-cost |
+| `research/axis-a/marginal-cost.json` | `e4fd3df15bc76f8622bb5c562bcfc999e8e50d7f50c69371adce95cfeb931a6b` | 543553 | marginal-cost |
 | `research/axis-a/observations/*/observation.json` | `d2c24d8040ea387908e5284747d92eef7b9709e280374c41dae6e7cb663bfd42` | 3496954 | bound-observation-verdicts |
 | `research/receipts/t11_138_mulx_adcx_and_amontsqr.md` | `89485e1e3a7bd7ee0f5a19505c754febe513593209b400141afb6e5595c64239` | 22411 | fwd-missing-doc |
 | `research/receipts/t11_138_mulx_adcx_and_amontsqr_measurements/emit_tomont_p256.out` | `14a9b45bab7c2163754b5011c355b2373a0f9eaabe6830b9fcca5207e008a246` | 949 | emit-log,evidence-transcript |

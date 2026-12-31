@@ -1,16 +1,16 @@
 {
   "freeze_state": {
     "frozen_json": "research/sealed/frozen.json",
-    "frozen_json_sha256": "bb8b7bdca490d0bfd9f32eaacd4d7377fb32674c57f10a5ce92e2f1b61c460c5",
+    "frozen_json_sha256": "dd90eb063d16e6a3c90b64fcc3fc3574eacdc4c616b4cb51cf21ef836de33101",
     "git_revision": "728a2650c397e6cd9bc7d12e1ee389b46bdc453b",
     "checks": [
       {
         "label": "emit",
         "path": "target/release/emit",
-        "expected_sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75",
-        "live_sha256": "8e1a911ef616c60dc8d9e5337d84fe3a8346f1fe0d9dfb25f7713813da2dbd75",
-        "expected_bytes": 9474824,
-        "live_bytes": 9474824,
+        "expected_sha256": "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879",
+        "live_sha256": "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879",
+        "expected_bytes": 9828960,
+        "live_bytes": 9828960,
         "match": true
       },
       {

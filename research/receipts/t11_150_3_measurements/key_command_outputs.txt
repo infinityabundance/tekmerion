@@ -1,0 +1,47 @@
+### target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=292/898, unsupported=606; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+rc=0
+
+### target/debug/fixture_refresh --root . --check
+fixture_refresh: OK target=tests/fixtures/t11_131_2a/failure_store_verify.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_2b/generation_ed.csv
+fixture_refresh: OK target=tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii708_report.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+rc=0
+
+### target/debug/template_provenance --root . --check
+template_provenance: CENSUS ERROR current-emission.csv emitter_source_sha256 is stale: recorded=['7931297bbc0c5176c36f63aab0b32f47f143a40f3f95ef93ff39a6eba4ad601a'] current=01dedbca6cc1e79ff5c3ed1843e0206dee44e6ab8da1d062ca7e2d6bf670d31f
+rc=1 (census stale: recorded=7931297b current=01dedbca)
+
+### target/debug/port_parity --root . --check
+PORT_PARITY_CHECK_OK rows=322 byte_identical=58 json_bytes=1026034 markdown_bytes=70569
+rc=0
+
+### target/debug/port_acceptance --root . --check
+PORT_ACCEPTANCE_CHECK_OK rows=322 ported=29 retired=293 pending=0 json_bytes=1162802 markdown_bytes=56278
+rc=0
+
+### target/debug/python_runtime_gate --root . --list-exceptions
+PYTHON_RUNTIME_GATE_OK files=109 lines=18036 exceptions=0
+rc=0
+
+### target/debug/port_inventory --root . --check
+PORT_INVENTORY_CHECK_OK files=322 bytes=9163054 lines=222794 json_bytes=621498 markdown_bytes=51582
+rc=0
+
+### target/debug/memory_ledger adjudicate --ledger research/axis-a/mathematical-memory-ledger.json
+memory_ledger: adjudicate=ok ledger_sha256=1168dc582ce4efbf8e3c08952afaf70b21e02db1d4054f6b7ba339ae5fedda56 workloads=5
+rc=0
+
+### target/debug/cross_family_transfer --check-prereg research/receipts/t11_118_20_preregistration.json
+cross_family_transfer: preregistration OK
+rc=0

@@ -114,7 +114,7 @@ fn repair_plan_is_deterministic_and_accounts_all_33_rows() {
     assert_eq!(j_str_of(&first, "task"), scr::TASK);
     assert_eq!(
         j_str_of(j_get(&first, "official_coverage"), "headline"),
-        "288/898"
+        "292/898"
     );
     let summary = j_get(&first, "summary");
     assert_eq!(j_int_of(summary, "pending_repair_rows"), 33);
@@ -616,7 +616,7 @@ fn probe_cli_identifies_repairable_candidates_without_marking_repaired() {
     assert!(stdout.contains("pending_after=33"), "{stdout}");
     assert!(stdout.contains("headline_updated=false"), "{stdout}");
     assert!(
-        stdout.contains("255 self-contained accepted + 33 pending repair"),
+        stdout.contains("259 self-contained accepted + 33 pending repair"),
         "{stdout}"
     );
 }
@@ -705,7 +705,7 @@ fn strict_headline_is_unchanged_and_reported_honestly() {
     let status_headline = j_str_of(status_summary, "strict_headline");
     assert_eq!(
         status_headline,
-        "255 self-contained accepted + 33 pending repair"
+        "259 self-contained accepted + 33 pending repair"
     );
     assert_eq!(j_str_of(&plan, "strict_headline"), status_headline);
     assert!(j_bool_of(&plan, "strict_headline_honest"));
@@ -717,10 +717,10 @@ fn strict_headline_is_unchanged_and_reported_honestly() {
     assert!(!j_bool_of(update, "changed"));
     assert!(j_bool_of(update, "honest"));
     let statement = j_str_of(update, "statement");
-    assert!(statement.contains("not raised toward 288"), "{statement}");
+    assert!(statement.contains("not raised toward 292"), "{statement}");
 
     let strict = j_get(&plan, "strict_admission");
-    assert_eq!(j_int_of(strict, "self_contained_accepted"), 255);
+    assert_eq!(j_int_of(strict, "self_contained_accepted"), 259);
     assert_eq!(j_int_of(strict, "pending_repair_unbound"), 33);
     assert_eq!(j_int_of(strict, "repaired_by_sanctioned_tooling"), 0);
     assert_eq!(
@@ -729,7 +729,7 @@ fn strict_headline_is_unchanged_and_reported_honestly() {
     );
     let clean = j_get(&plan, "clean_provenance");
     assert!(j_bool_of(clean, "separate_from_strict_self_containment"));
-    assert_eq!(j_int_of(clean, "strict_self_contained_accepted"), 255);
+    assert_eq!(j_int_of(clean, "strict_self_contained_accepted"), 259);
     assert_eq!(j_int_of(clean, "strict_pending_repair"), 33);
     assert_eq!(j_int_of(clean, "included_rows"), 1);
     assert_eq!(j_int_of(strict, "pending_after_repair"), 33);

@@ -84,7 +84,11 @@ pub const ENV_VARS: &[&str] = &[
 
 /// Variables the **OCaml bridge** (`tools/*.ml`, invoked by the emitter) reads.
 /// Asserted against `tools/bridge.ml` by `declared_bridge_vars_match_the_bridge`.
-pub const BRIDGE_ENV_VARS: &[&str] = &["TEKMERION_SLICE_CONTROL", "TEKMERION_SLICE_DEBUG"];
+pub const BRIDGE_ENV_VARS: &[&str] = &[
+    "TEKMERION_BLC_STATS",
+    "TEKMERION_SLICE_CONTROL",
+    "TEKMERION_SLICE_DEBUG",
+];
 
 /// Variables the **fixture recorder test** reads. Asserted against `tests/` by
 /// `declared_test_vars_match_the_recorder`.
@@ -104,6 +108,7 @@ pub const ALL_ENV_VARS: &[&str] = &[
     "TEKMERION_ASCII",
     "TEKMERION_BIN",
     "TEKMERION_BIN_DIR",
+    "TEKMERION_BLC_STATS",
     "TEKMERION_BREAK_ACC",
     "TEKMERION_BREAK_CERT",
     "TEKMERION_BREAK_P3",

@@ -15,7 +15,7 @@ use tekmerion::tools::research_dashboard as rd;
 
 use crate::support::*;
 
-const COPY_FILES: [&str; 42] = [
+const COPY_FILES: [&str; 46] = [
     "research/axis-a/coverage-summary.json",
     "research/axis-a/coverage.csv",
     "research/axis-a/answer-self-containment.json",
@@ -53,6 +53,10 @@ const COPY_FILES: [&str; 42] = [
     "research/axis-a/construction-records/x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json",
+    "research/axis-a/construction-records/x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.construction.json",
+    "research/axis-a/construction-records/arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json",
+    "research/axis-a/construction-records/arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json",
+    "research/axis-a/construction-records/arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json",
     "research/axis-a/construction-records/schema.json",
     "TODO.md",
     "research/DASHBOARD.md",

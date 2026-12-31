@@ -19,14 +19,15 @@ fn repo() -> PathBuf {
 /// historical; the ledger records the row `official_accepted` again.
 const SEALED_256: &str = "x86.bignum_madd.BIGNUM_MADD_CORRECT";
 
-/// The eight rows admitted by the decision 0042/0043 lifecycle
+/// The thirteen rows admitted by the decision 0042/0043 lifecycle
 /// (`research/receipts/t11_139_admission_lifecycle.md`; the three T11.139.35
-/// rows through the sanctioned admission transaction and the T11.140.1 row
+/// rows through the sanctioned admission transaction, the T11.140.1 row, the
+/// T11.142.5 row, the two T11.145 rows, the T11.146 row and the T11.149 row
 /// through the same decision-0043 official-evaluator route). Their provenance
 /// is recorded as `structural` and their text provenance is decision 0042
 /// `locked_not_consulted` (not measured); they are outside the historical
 /// XCII.22 measured token-LCS census and the historical XCII.22 audit.
-const DECISION_0042_ADMITTED: [&str; 9] = [
+const DECISION_0042_ADMITTED: [&str; 13] = [
     "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
     "x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
     "x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
@@ -36,6 +37,10 @@ const DECISION_0042_ADMITTED: [&str; 9] = [
     "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
     "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
     "x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT",
+    "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
+    "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
+    "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
+    "x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT",
 ];
 
 fn is_decision_0042_admitted(task: &str) -> bool {
@@ -77,9 +82,10 @@ fn accepted_count_matches_the_verdict_csvs() {
         .filter(|r| r[4] == "superseded")
         .map(|r| r[0].clone())
         .collect();
-    // 288 = the 279 prior rows plus the nine decision-0042/0043-era admitted
-    // rows (official evaluator OK receipts under research/receipts/t11_139_official_eval/).
-    assert_eq!(ledger_ok.len(), 288, "exactly 288 official_accepted rows");
+    // 292 = the 279 prior rows plus the thirteen decision-0042/0043-era
+    // admitted rows (including T11.145/T11.146/T11.149 admissions; official
+    // evaluator OK receipts under research/receipts/t11_139_official_eval/).
+    assert_eq!(ledger_ok.len(), 292, "exactly 292 official_accepted rows");
 
     // The accepted set is the union of every frozen official-eval receipt.
     // XCII.81 superseded the two `bignum_madd` rows; XCII.246 re-admitted the
@@ -187,13 +193,13 @@ fn accepted_count_matches_the_verdict_csvs() {
         csv_ok.insert(task.to_string());
     }
     assert_eq!(
-        official_eval_ok, 9,
-        "nine decision-0043 official-evaluator receipts"
+        official_eval_ok, 13,
+        "thirteen decision-0043 official-evaluator receipts"
     );
     assert_eq!(
         csv_ok.len(),
-        288,
-        "the verdict CSVs plus decision-0043 receipts have 288 OK rows in total (279 historical + 9 admitted)"
+        292,
+        "the verdict CSVs plus decision-0043 receipts have 292 OK rows in total (279 historical + 13 admitted)"
     );
     // XCII.403 reinstated x86.bignum_madd (sealed CheckedVerdict), so the
     // superseded set is now empty; the historical XCII.81 event remains in
@@ -240,10 +246,14 @@ fn machine_readable_summary_agrees() {
     // x86 deamont reserve2 p256_alt, p384 and p384_alt closes (279), the
     // decision-0042/0043 admission lifecycle adds the four AMONTSQR/tomont
     // rows (283), the T11.139.35 admission transaction adds the
+    // admission transaction adds the
     // tomont_p256_alt and two cmul_p256 rows (286), the T11.140.1
-    // admission adds x86.bignum_cmul_p384_alt (287), and the T11.142.5
-    // admission adds x86.bignum_tomont_p384 (288).
-    let accepted = 288.0;
+    // admission adds x86.bignum_cmul_p384_alt (287), the T11.142.5
+    // admission adds x86.bignum_tomont_p384 (288), the two T11.145
+    // admissions add arm.bignum_cmul_p521 and arm.bignum_cmul_p384 (290),
+    // the T11.146 admission adds arm.bignum_cmul_p256 (291), and the T11.149
+    // admission adds x86.bignum_cmul_p521_alt (292).
+    let accepted = 292.0;
     let failed = 0.0;
     let superseded = 0.0;
     assert_eq!(num("total"), total, "summary total");
@@ -625,8 +635,8 @@ fn every_accepted_task_carries_a_solver_label() {
     );
     assert_eq!(
         free.len() + assisted,
-        288,
-        "all 288 accepted rows are labelled"
+        292,
+        "all 292 accepted rows are labelled"
     );
 }
 
@@ -1004,8 +1014,10 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // row x86.bignum_cmul_p384_alt is `generated:`: 241 -> 242, population
     // 285 -> 286 (the sealed x86 bignum_madd row stays outside this prior
     // census).  The T11.142.5 admitted row x86.bignum_tomont_p384 is
-    // `generated:`: 242 -> 243, population 286 -> 287.
-    assert_eq!(generated, 243, "generated construction count");
+    // `generated:`: 242 -> 243, population 286 -> 287.  The two T11.145
+    // admitted rows, the T11.146 admitted row and the T11.149 admitted row are
+    // all `generated:`: 243 -> 247, population 287 -> 291.
+    assert_eq!(generated, 247, "generated construction count");
     assert_eq!(transplanted, 44, "transplanted construction count");
     assert_eq!(
         unrecorded, 0,
@@ -1013,8 +1025,8 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     );
     assert_eq!(
         generated + transplanted + unrecorded,
-        287,
-        "the construction census is the prior 278-row population plus the nine decision-0042/0043-era admitted rows"
+        291,
+        "the construction census is the prior 278-row population plus the thirteen decision-0042/0043-era admitted rows"
     );
 
     // The README's structural headline is the *generated* text-structural set.
@@ -1031,9 +1043,11 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // 127 -> 131; the three T11.139.35 admitted rows move it 131 -> 134; the
     // T11.140.1 admitted row x86.bignum_cmul_p384_alt moves it 134 -> 135.
     // The T11.142.5 admitted row x86.bignum_tomont_p384 moves it 135 -> 136.
+    // The two T11.145 admitted rows, the T11.146 admitted row and the T11.149
+    // admitted row are generated and recorded `structural`: 136 -> 140.
     // This assertion is what keeps a port from inflating the structural claim.
     assert_eq!(
-        structural_generated, 136,
+        structural_generated, 140,
         "generated text-structural answers (the README headline)"
     );
     assert_eq!(
@@ -1045,7 +1059,7 @@ fn accepted_rows_carry_a_derived_construction_and_the_headline_excludes_ports() 
     // The README must carry the generated headline, not the raw measured class.
     let readme = fs::read_to_string(repo().join("README.md")).expect("README.md");
     assert!(
-        readme.contains("136 / 898"),
-        "README must state the generated structural headline (136 / 898)"
+        readme.contains("140 / 898"),
+        "README must state the generated structural headline (140 / 898)"
     );
 }

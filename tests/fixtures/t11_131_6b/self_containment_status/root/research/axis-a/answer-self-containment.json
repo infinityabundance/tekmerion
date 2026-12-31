@@ -1,6 +1,6 @@
 {
   "allowlist_sha256": "fe7a25195d2c5cc79acec911d837c9b069b7c2f3d4ec5ef3e552fe27a127bbd5",
-  "coverage_sha256": "5f69ed8b01f03fca1ce203af627900abc57f0ded40431b24e1a339e031aeca62",
+  "coverage_sha256": "52ca32a638f78b5c5f5df66a5a2b857971158abee046687ca900dd89802bfd56",
   "rows": [
     {
       "answer_path": "answers/arm.t000.T000_CORRECT.answer",
@@ -2758,14 +2758,50 @@
       "task": "arm.t287.T287_CORRECT",
       "unbound_count": 0,
       "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t288.T288_CORRECT.answer",
+      "answer_sha256": "8a9ba21aac52b02f2141be9f82a4c03574d721d5971e3e2b94841adfa2c60206",
+      "query_path": "queries/arm.t288.T288_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t288.T288_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t289.T289_CORRECT.answer",
+      "answer_sha256": "a5f5ec67d6399e63a2c8b02ab52af3eb709f2a6c1ad570a9a62a83ca339a8469",
+      "query_path": "queries/arm.t289.T289_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t289.T289_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t290.T290_CORRECT.answer",
+      "answer_sha256": "7fc46aabb97789b0374794d55aa4b79b7f3769c66013e203b2991c44b1f8c069",
+      "query_path": "queries/arm.t290.T290_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t290.T290_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "answers/arm.t291.T291_CORRECT.answer",
+      "answer_sha256": "572f822c39016f01ec845bc6fbb51cf51e06546e8ff8a5e2034f2f71bf05c2c6",
+      "query_path": "queries/arm.t291.T291_CORRECT.txt",
+      "status": "self_contained",
+      "task": "arm.t291.T291_CORRECT",
+      "unbound_count": 0,
+      "unbound_identifiers": []
     }
   ],
   "schema": "tekmerion.answer-self-containment.v1",
   "summary": {
-    "accepted_rows": 288,
+    "accepted_rows": 292,
     "distinct_unbound_identifiers": 5,
-    "scanned_rows": 288,
-    "self_contained_rows": 255,
+    "scanned_rows": 292,
+    "self_contained_rows": 259,
     "unbound_identifier_occurrences": 96,
     "unbound_names": {
       "unbound_1": {

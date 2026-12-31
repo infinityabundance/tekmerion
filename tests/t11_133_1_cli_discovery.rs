@@ -184,7 +184,7 @@ fn t11_133_1_capabilities_manifest_is_complete_versioned_and_schema_valid() {
         assert!(string_field(item, "role").is_some());
     }
 
-    // Real committed mathematical data (coverage 898/288/610, families 47, ops 89).
+    // Real committed mathematical data (coverage 898/292/606, families 47, ops 89).
     let domains = doc.get("domains").expect("domains");
     assert_eq!(
         domains
@@ -198,7 +198,7 @@ fn t11_133_1_capabilities_manifest_is_complete_versioned_and_schema_valid() {
             .get("coverage_ledger")
             .and_then(|c| c.get("official_accepted"))
             .and_then(Json::as_u64),
-        Some(288)
+        Some(292)
     );
     assert_eq!(
         domains
@@ -1159,13 +1159,13 @@ fn t11_133_2_command_surface_check_status_inspect_and_diff_are_real() {
     let coverage = status_doc.get("coverage").expect("coverage");
     assert_eq!(bool_field(coverage, "available"), Some(true));
     assert_eq!(u64_field(coverage, "total"), Some(898));
-    assert_eq!(u64_field(coverage, "official_accepted"), Some(288));
-    assert_eq!(u64_field(coverage, "unsupported"), Some(610));
+    assert_eq!(u64_field(coverage, "official_accepted"), Some(292));
+    assert_eq!(u64_field(coverage, "unsupported"), Some(606));
     assert_eq!(bool_field(coverage, "baseline_matches_current"), Some(true));
     let status_human = run(&["status", "--state-dir", state.to_str().unwrap()], &[]);
     assert_eq!(status_human.code, 0);
     assert!(status_human.stdout.contains("tekmerion status"));
-    assert!(status_human.stdout.contains("coverage: 288/898"));
+    assert!(status_human.stdout.contains("coverage: 292/898"));
 
     // `inspect`: run id reuses runs inspect.
     let runs = run(
