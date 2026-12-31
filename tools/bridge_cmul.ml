@@ -1264,6 +1264,15 @@ let cmr_prove_imps label ths goal =
 
 let cmr_q_pow2 k = Num.power_num (Num.num_of_int 2) (Num.num_of_int k);;
 
+(* Opt-in diagnostic logging (TEKMERION_CMR_DEBUG=1).  Default off; only
+   prints terms, candidates and failed obligations, never affects proofs. *)
+let cmr_dbg_enabled =
+  (try Sys.getenv "TEKMERION_CMR_DEBUG" = "1" with Not_found -> false);;
+let cmr_dbg_msg s =
+  if cmr_dbg_enabled then begin
+    prerr_string ("CMR_DBG " ^ s ^ "\n"); flush stderr
+  end;;
+
 (* Reduce `val(word n)` for a closed numeral n at the word's own width using
    the library identity `VAL_WORD`.  Self-contained: no bridge-only helper. *)
 let cmr_q_val_word_const_conv tm =
@@ -2284,6 +2293,488 @@ let CMQ_VAL_WORD_JOIN_INT = prove
         `val((word_join:(M)word->(N)word->(P)word) v w) =
          2 EXP dimindex(:N) * val v + val w`))));;
 
+let CMQ_VAL_DIV_MOD_RUN = prove
+ (`!(x:N word) s l. s + l <= dimindex(:N) ==>
+     (val x DIV 2 EXP s) MOD 2 EXP l =
+     nsum {i | s <= i /\ i < s + l} (\i. 2 EXP (i - s) * bitval(bit i x))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_DIV_ALT] THEN
+  SUBGOAL_THEN
+   `nsum {i | i < dimindex(:N) - s} (\i. 2 EXP i * bitval(bit (i + s) (x:N word))) MOD 2 EXP l =
+    nsum {i | i < dimindex(:N) - s /\ i < l} (\i. 2 EXP i * bitval(bit (i + s) (x:N word)))`
+   SUBST1_TAC THENL
+   [ SIMP_TAC[BINARY_DIGITSUM_MOD; FINITE_NUMSEG_LT; IN_ELIM_THM] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `{i:num | s <= i /\ i < s + l} =
+    IMAGE (\i:num. i + s) {i:num | i < dimindex(:N) - s /\ i < l}`
+   SUBST1_TAC THENL
+   [ REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE] THEN
+     X_GEN_TAC `j:num` THEN EQ_TAC THENL
+      [ STRIP_TAC THEN EXISTS_TAC `j - s` THEN ASM_ARITH_TAC ;
+        DISCH_THEN(X_CHOOSE_THEN `i:num` STRIP_ASSUME_TAC) THEN ASM_ARITH_TAC ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `nsum (IMAGE (\i:num. i + s) {i:num | i < dimindex(:N) - s /\ i < l})
+         (\j:num. 2 EXP (j - s) * bitval(bit j (x:N word))) =
+    nsum {i:num | i < dimindex(:N) - s /\ i < l}
+         ((\j:num. 2 EXP (j - s) * bitval(bit j (x:N word))) o (\i:num. i + s))`
+   SUBST1_TAC THENL
+   [ MATCH_MP_TAC NSUM_IMAGE THEN
+     REWRITE_TAC[IN_ELIM_THM] THEN
+     REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC ;
+     ALL_TAC ] THEN
+  REWRITE_TAC[o_DEF; ADD_SUB] THEN
+  MATCH_MP_TAC NSUM_EQ THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[]);;
+
+let CMQ_LE_EXP2 = prove
+ (`!l:num. 1 <= 2 EXP l`,
+  INDUCT_TAC THEN REWRITE_TAC[EXP] THENL
+   [ ARITH_TAC ; ASM_ARITH_TAC ]);;
+
+let CMQ_SUM_POW2_LT = prove
+ (`!l:num. nsum {i | i < l} (\i. 2 EXP i) = 2 EXP l - 1`,
+  INDUCT_TAC THENL
+   [ REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP; ARITH] ;
+     REWRITE_TAC[NSUM_CLAUSES_NUMSEG_LT; EXP] THEN
+     ASM_REWRITE_TAC[] THEN
+     SUBGOAL_THEN `1 <= 2 EXP l` ASSUME_TAC THENL
+      [ MATCH_ACCEPT_TAC (SPEC `l:num` CMQ_LE_EXP2) ; ARITH_TAC ] ]);;
+
+let CMQ_RUN_MASK_SUM = prove
+ (`!(s:num) l. nsum {i | s <= i /\ i < s + l} (\i. 2 EXP i) =
+              2 EXP s * (2 EXP l - 1)`,
+  REPEAT GEN_TAC THEN
+  SUBGOAL_THEN `{i:num | s <= i /\ i < s + l} =
+                IMAGE (\i:num. s + i) {i:num | i < l}` SUBST1_TAC THENL
+   [ REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE] THEN
+     X_GEN_TAC `j:num` THEN EQ_TAC THENL
+      [ STRIP_TAC THEN EXISTS_TAC `j - s` THEN ASM_ARITH_TAC ;
+        DISCH_THEN(X_CHOOSE_THEN `i:num` STRIP_ASSUME_TAC) THEN ASM_ARITH_TAC ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `nsum (IMAGE (\i:num. s + i) {i:num | i < l}) (\j:num. 2 EXP j) =
+    nsum {i:num | i < l} ((\j:num. 2 EXP j) o (\i:num. s + i))`
+   SUBST1_TAC THENL
+   [ MATCH_MP_TAC NSUM_IMAGE THEN
+     REWRITE_TAC[IN_ELIM_THM] THEN
+     REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_ARITH_TAC ;
+     ALL_TAC ] THEN
+  REWRITE_TAC[o_DEF; EXP_ADD; NSUM_LMUL; CMQ_SUM_POW2_LT]);;
+
+let CMQ_VAL_BITS_OF_WORD = prove
+ (`!(x:N word). val x = nsum (bits_of_word x) (\i:num. 2 EXP i)`,
+  GEN_TAC THEN
+  SUBGOAL_THEN `bits_of_word (x:N word) SUBSET {i | i < dimindex(:N)}`
+    ASSUME_TAC THENL [ MATCH_ACCEPT_TAC BITS_OF_WORD_SUBSET_NUMSEG ; ALL_TAC ] THEN
+  REWRITE_TAC[val_def] THEN
+
+  MATCH_MP_TAC NSUM_EQ_SUPERSET THEN
+  ASM_REWRITE_TAC[FINITE_BITS_OF_WORD] THEN
+  CONJ_TAC THENL
+   [ X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_BITS_OF_WORD] THEN DISCH_TAC THEN
+     ASM_REWRITE_TAC[bitval; MULT_CLAUSES] ;
+     X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_ELIM_THM; IN_BITS_OF_WORD] THEN
+     DISCH_TAC THEN ASM_REWRITE_TAC[bitval; MULT_CLAUSES] ]);;
+
+let CMQ_RUN_INTERVAL_DISJOINT = prove
+ (`!(s:num) ls u lu i.
+     (s + ls <= u \/ u + lu <= s) /\
+     s <= i /\ i < s + ls /\ u <= i /\ i < u + lu ==> F`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+    (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+      (CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC)))) THEN
+  ASM_CASES_TAC `s + ls <= u` THENL
+   [ ASM_ARITH_TAC ;
+     SUBGOAL_THEN `u + lu <= s` ASSUME_TAC THENL
+      [ ASM_MESON_TAC[] ; ASM_ARITH_TAC ] ]);;
+
+let CMQ_RUN_IMAGE_SUM = prove
+ (`!(R:num->bool) (len:num->num) (b:num->num).
+     (!a c:num. a IN R /\ c IN R /\
+        {i:num | a <= i /\ i < a + len a} =
+        {i:num | c <= i /\ i < c + len c} ==> a = c)
+     ==> nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s} b) =
+         nsum (IMAGE (\s:num. {i:num | s <= i /\ i < s + len s}) R)
+              (\t:num->bool. nsum t b)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC NSUM_EQ_GENERAL THEN
+  EXISTS_TAC `\s:num. {i:num | s <= i /\ i < s + len s}` THEN
+  CONJ_TAC THENL
+   [ REWRITE_TAC[IN_IMAGE; EXISTS_UNIQUE_THM] THEN
+     REPEAT GEN_TAC THEN
+     DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+     CONJ_TAC THENL
+      [ EXISTS_TAC `x:num` THEN ASM_REWRITE_TAC[] ;
+        REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_MESON_TAC[] ] ;
+     REWRITE_TAC[IN_IMAGE] THEN REPEAT GEN_TAC THEN DISCH_TAC THEN
+     ASM_MESON_TAC[] ]);;
+
+let CMQ_RUN_UNION_SET = prove
+ (`!(R:num->bool) (len:num->num).
+     {i:num | ?s. s IN R /\ s <= i /\ i < s + len s} =
+     UNIONS (IMAGE (\s:num. {i:num | s <= i /\ i < s + len s}) R)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ] THEN
+  CONJ_TAC THEN
+  REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_UNIONS; IN_IMAGE] THENL
+   [ X_GEN_TAC `i:num` THEN
+     DISCH_THEN(X_CHOOSE_THEN `s:num` STRIP_ASSUME_TAC) THEN
+     EXISTS_TAC `{j:num | s <= j /\ j < s + len s}` THEN
+     CONJ_TAC THENL
+      [ EXISTS_TAC `s:num` THEN
+        CONJ_TAC THENL
+         [ (CONV_TAC (RAND_CONV BETA_CONV) ORELSE ALL_TAC) THEN REFL_TAC ;
+           ASM_REWRITE_TAC[] ] ;
+        REWRITE_TAC[IN_ELIM_THM] THEN ASM_REWRITE_TAC[] ] ;
+     X_GEN_TAC `i:num` THEN
+     DISCH_THEN(X_CHOOSE_THEN `t:num->bool`
+       (CONJUNCTS_THEN2
+         (X_CHOOSE_THEN `s:num`
+            (CONJUNCTS_THEN2 (LABEL_TAC "HFEQ") (LABEL_TAC "HSR")))
+         (LABEL_TAC "HIT"))) THEN
+     EXISTS_TAC `s:num` THEN
+     SUBGOAL_THEN `i IN {j:num | s <= j /\ j < s + len s}` (LABEL_TAC "HIF") THENL
+      [ USE_THEN "HIT" (fun hit -> USE_THEN "HFEQ" (fun h ->
+          let h' = CONV_RULE (DEPTH_CONV BETA_CONV) h in
+          ACCEPT_TAC (REWRITE_RULE[h'] hit))) ;
+        ALL_TAC ] THEN
+     USE_THEN "HIF" (fun h -> STRIP_ASSUME_TAC (REWRITE_RULE[IN_ELIM_THM] h)) THEN
+     ASM_MESON_TAC[] ]);;
+
+let CMQ_RUN_BITS_SUM = prove
+ (`!(R:num->bool) (len:num->num) (b:num->num).
+     FINITE R /\
+     (!s. s IN R ==> 0 < len s) /\
+     (!s t. s IN R /\ t IN R /\ ~(s = t) ==>
+            s + len s <= t \/ t + len t <= s)
+     ==> nsum {i | ?s. s IN R /\ s <= i /\ i < s + len s} b =
+         nsum R (\s. nsum {i | s <= i /\ i < s + len s} b)`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "HFIN")
+    (CONJUNCTS_THEN2 (LABEL_TAC "HPOS") (LABEL_TAC "HDISJ"))) THEN
+  SUBGOAL_THEN
+   `!a c:num. a IN R /\ c IN R /\
+      {i:num | a <= i /\ i < a + len a} =
+      {i:num | c <= i /\ i < c + len c} ==> a = c`
+   (LABEL_TAC "HINJ") THENL
+   [ REPEAT GEN_TAC THEN
+     DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "HAR")
+       (CONJUNCTS_THEN2 (LABEL_TAC "HCR") (LABEL_TAC "HEQ"))) THEN
+     USE_THEN "HPOS" (fun hp ->
+       USE_THEN "HAR" (fun har ->
+         SUBGOAL_THEN `0 < len (a:num)` (LABEL_TAC "HPA") THENL
+          [ MATCH_MP_TAC hp THEN ACCEPT_TAC har ; ALL_TAC ])) THEN
+     USE_THEN "HPOS" (fun hp ->
+       USE_THEN "HCR" (fun hcr ->
+         SUBGOAL_THEN `0 < len (c:num)` (LABEL_TAC "HPC") THENL
+          [ MATCH_MP_TAC hp THEN ACCEPT_TAC hcr ; ALL_TAC ])) THEN
+     SUBGOAL_THEN `a IN {i:num | a <= i /\ i < a + len a}`
+       (LABEL_TAC "HINA") THENL
+      [ REWRITE_TAC[IN_ELIM_THM] THEN USE_THEN "HPA" (fun h -> ASM_ARITH_TAC) ; ALL_TAC ] THEN
+     USE_THEN "HEQ" (fun heq ->
+       SUBGOAL_THEN `a IN {i:num | c <= i /\ i < c + len c}`
+         (LABEL_TAC "HINAC") THENL
+        [ USE_THEN "HINA" (fun h -> ACCEPT_TAC (REWRITE_RULE[heq] h)) ;
+          ALL_TAC ]) THEN
+     USE_THEN "HINAC" (fun h ->
+       SUBGOAL_THEN `c <= a` (LABEL_TAC "HLE1") THENL
+        [ ACCEPT_TAC (CONJUNCT1 (REWRITE_RULE[IN_ELIM_THM] h)) ; ALL_TAC ]) THEN
+     SUBGOAL_THEN `c IN {i:num | c <= i /\ i < c + len c}`
+       (LABEL_TAC "HINC") THENL
+      [ REWRITE_TAC[IN_ELIM_THM] THEN USE_THEN "HPC" (fun h -> ASM_ARITH_TAC) ; ALL_TAC ] THEN
+     USE_THEN "HEQ" (fun heq ->
+       SUBGOAL_THEN `c IN {i:num | a <= i /\ i < a + len a}`
+         (LABEL_TAC "HINCA") THENL
+        [ USE_THEN "HINC" (fun h -> ACCEPT_TAC (REWRITE_RULE[SYM heq] h)) ;
+          ALL_TAC ]) THEN
+     USE_THEN "HINCA" (fun h ->
+       SUBGOAL_THEN `a <= c` (LABEL_TAC "HLE2") THENL
+        [ ACCEPT_TAC (CONJUNCT1 (REWRITE_RULE[IN_ELIM_THM] h)) ; ALL_TAC ]) THEN
+     USE_THEN "HLE1" (fun h1 -> USE_THEN "HLE2" (fun h2 -> ASM_ARITH_TAC)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s} b) =
+    nsum (IMAGE (\s:num. {i:num | s <= i /\ i < s + len s}) R)
+         (\t:num->bool. nsum t b)`
+   (LABEL_TAC "HCONG") THENL
+   [ MATCH_MP_TAC CMQ_RUN_IMAGE_SUM THEN
+     USE_THEN "HINJ" (fun h -> MATCH_ACCEPT_TAC h) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `{i:num | ?s. s IN R /\ s <= i /\ i < s + len s} =
+    UNIONS (IMAGE (\s:num. {i:num | s <= i /\ i < s + len s}) R)`
+   (LABEL_TAC "HUNION") THENL
+   [ MATCH_ACCEPT_TAC CMQ_RUN_UNION_SET ;
+     ALL_TAC ] THEN
+  USE_THEN "HUNION" (fun hu ->
+    USE_THEN "HCONG" (fun hc -> REWRITE_TAC[hu; hc])) THEN
+  MATCH_MP_TAC NSUM_UNIONS_NONZERO THEN
+  REPEAT CONJ_TAC THENL
+   [ MATCH_MP_TAC FINITE_IMAGE THEN USE_THEN "HFIN" ACCEPT_TAC ;
+     X_GEN_TAC `t:num->bool` THEN REWRITE_TAC[IN_IMAGE] THEN
+     DISCH_THEN(X_CHOOSE_THEN `s:num` STRIP_ASSUME_TAC) THEN
+     ASM_REWRITE_TAC[] THEN
+     CONV_TAC (RAND_CONV (DEPTH_CONV BETA_CONV)) THEN
+     MATCH_MP_TAC FINITE_SUBSET THEN
+     EXISTS_TAC `{i:num | i < s + len s}` THEN
+     CONJ_TAC THENL
+      [ MATCH_ACCEPT_TAC FINITE_NUMSEG_LT ;
+        REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN ARITH_TAC ] ;
+     REPEAT GEN_TAC THEN REWRITE_TAC[IN_IMAGE] THEN
+     DISCH_THEN(CONJUNCTS_THEN2
+       (X_CHOOSE_THEN `s:num`
+          (CONJUNCTS_THEN2 (LABEL_TAC "HBSe") (LABEL_TAC "HBSR")))
+       (CONJUNCTS_THEN2
+         (X_CHOOSE_THEN `u:num`
+            (CONJUNCTS_THEN2 (LABEL_TAC "HBUe") (LABEL_TAC "HBUR")))
+         (CONJUNCTS_THEN2 (LABEL_TAC "HNE")
+           (CONJUNCTS_THEN2 (LABEL_TAC "HXt1") (LABEL_TAC "HXt2"))))) THEN
+     RULE_ASSUM_TAC (CONV_RULE (DEPTH_CONV BETA_CONV)) THEN
+     SUBGOAL_THEN `~((s:num) = (u:num))` (LABEL_TAC "HNSU") THENL
+      [ ASM_MESON_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `x IN {i:num | s <= i /\ i < s + len s}` (LABEL_TAC "HXBs") THENL
+      [ ASM_MESON_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `x IN {i:num | u <= i /\ i < u + len u}` (LABEL_TAC "HXBu") THENL
+      [ ASM_MESON_TAC[] ; ALL_TAC ] THEN
+     USE_THEN "HXBs" (fun h -> STRIP_ASSUME_TAC (REWRITE_RULE[IN_ELIM_THM] h)) THEN
+     USE_THEN "HXBu" (fun h -> STRIP_ASSUME_TAC (REWRITE_RULE[IN_ELIM_THM] h)) THEN
+     USE_THEN "HDISJ" (fun hd ->
+       USE_THEN "HBSR" (fun hsr -> USE_THEN "HBUR" (fun hur ->
+         USE_THEN "HNSU" (fun hnsu ->
+           SUBGOAL_THEN `(s:num) + len s <= u \/ u + len u <= s` (LABEL_TAC "HDSU") THENL
+            [ MATCH_MP_TAC hd THEN
+              CONJ_TAC THENL
+               [ ACCEPT_TAC hsr ;
+                 CONJ_TAC THENL [ ACCEPT_TAC hur ; ACCEPT_TAC hnsu ] ] ;
+              ALL_TAC ])))) THEN
+     SUBGOAL_THEN `F` (LABEL_TAC "HFF") THENL
+      [ MATCH_MP_TAC CMQ_RUN_INTERVAL_DISJOINT THEN ASM_MESON_TAC[] ;
+        ALL_TAC ] THEN
+     ASM_MESON_TAC[] ]);;
+let CMQ_SUBSET_INTER_COMM = prove
+ (`!(s:num->bool) (t:num->bool). s SUBSET t ==> t INTER s = s`,
+  REWRITE_TAC[EXTENSION; SUBSET; IN_INTER] THEN MESON_TAC[]);;
+let CMQ_VAL_WORD_AND_MASK_RUNS = prove
+ (`!(x:N word) (R:num->bool) (len:num->num).
+     FINITE R /\
+     (!s. s IN R ==> 0 < len s) /\
+     (!s. s IN R ==> s + len s <= dimindex(:N)) /\
+     (!s t. s IN R /\ t IN R /\ ~(s = t) ==>
+            s + len s <= t \/ t + len t <= s)
+     ==> val(word_and (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word) (x:N word)) =
+         nsum R (\s:num. 2 EXP s * ((val (x:N word) DIV 2 EXP s) MOD 2 EXP (len s)))`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "HFIN")
+    (CONJUNCTS_THEN2 (LABEL_TAC "HPOS")
+      (CONJUNCTS_THEN2 (LABEL_TAC "HBND") (LABEL_TAC "HDISJ")))) THEN
+  SUBGOAL_THEN
+   `nsum R (\s:num. 2 EXP s * (2 EXP len s - 1)) =
+    nsum {i:num | ?s. s IN R /\ s <= i /\ i < s + len s} (\i:num. 2 EXP i)`
+   (LABEL_TAC "HMASK") THENL
+   [ SUBGOAL_THEN
+      `nsum R (\s:num. 2 EXP s * (2 EXP len s - 1)) =
+       nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s} (\i:num. 2 EXP i))`
+      (LABEL_TAC "HINNER") THENL
+      [ MATCH_MP_TAC NSUM_EQ THEN
+        X_GEN_TAC `s:num` THEN DISCH_TAC THEN
+        REWRITE_TAC[CMQ_RUN_MASK_SUM] THEN REFL_TAC ;
+        ALL_TAC ] THEN
+     SUBGOAL_THEN
+      `nsum {i:num | ?s. s IN R /\ s <= i /\ i < s + len s} (\i:num. 2 EXP i) =
+       nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s} (\i:num. 2 EXP i))`
+      (LABEL_TAC "HSPLIT") THENL
+      [ MATCH_MP_TAC CMQ_RUN_BITS_SUM THEN
+        CONJ_TAC THENL
+         [ USE_THEN "HFIN" (fun h -> ACCEPT_TAC h) ;
+           CONJ_TAC THENL
+            [ USE_THEN "HPOS" (fun h -> ACCEPT_TAC h) ;
+              USE_THEN "HDISJ" (fun h -> ACCEPT_TAC h) ] ] ;
+        ALL_TAC ] THEN
+     USE_THEN "HINNER" (fun hi ->
+       USE_THEN "HSPLIT" (fun hs -> REWRITE_TAC[hi; hs] THEN REFL_TAC)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `{i:num | ?s. s IN R /\ s <= i /\ i < s + len s} SUBSET {i:num | i < dimindex(:N)}`
+   (LABEL_TAC "HSUB") THENL
+   [ REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
+     X_GEN_TAC `i:num` THEN
+     DISCH_THEN(X_CHOOSE_THEN `s:num`
+       (CONJUNCTS_THEN2 (LABEL_TAC "HSR")
+         (CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC))) THEN
+     USE_THEN "HBND" (fun hb -> USE_THEN "HSR" (fun hsr ->
+       SUBGOAL_THEN `s + len s <= dimindex(:N)` (LABEL_TAC "HBN") THENL
+        [ MATCH_MP_TAC hb THEN ACCEPT_TAC hsr ; ALL_TAC ])) THEN
+     ASM_ARITH_TAC ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN `FINITE {i:num | ?s. s IN R /\ s <= i /\ i < s + len s}`
+    (LABEL_TAC "HFINS") THENL
+   [ MATCH_MP_TAC FINITE_SUBSET THEN
+     EXISTS_TAC `{i:num | i < dimindex(:N)}` THEN
+     CONJ_TAC THENL
+      [ MATCH_ACCEPT_TAC FINITE_NUMSEG_LT ;
+        USE_THEN "HSUB" (fun h -> ACCEPT_TAC h) ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `bits_of_word (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word) =
+    {i:num | ?s. s IN R /\ s <= i /\ i < s + len s}`
+   (LABEL_TAC "HBITS") THENL
+   [ USE_THEN "HMASK" (fun hm -> REWRITE_TAC[BITS_OF_WORD_WORD; hm]) THEN
+     USE_THEN "HFINS" (fun hf ->
+       REWRITE_TAC[MATCH_MP BITS_OF_NUM_NSUM hf]) THEN
+     USE_THEN "HSUB" (fun h ->
+       ACCEPT_TAC (MATCH_MP CMQ_SUBSET_INTER_COMM h)) ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `val(word_and (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word) (x:N word)) =
+    nsum {i:num | ?s. s IN R /\ s <= i /\ i < s + len s}
+         (\i:num. 2 EXP i * bitval(bit i (x:N word)))`
+   (LABEL_TAC "HVAL") THENL
+   [ REWRITE_TAC[CMQ_VAL_BITS_OF_WORD] THEN
+     SUBGOAL_THEN
+      `bits_of_word (word_and (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word) (x:N word)) =
+       {i:num | ?s. s IN R /\ s <= i /\ i < s + len s} INTER bits_of_word (x:N word)`
+      (LABEL_TAC "HBW") THENL
+      [ REWRITE_TAC[BITS_OF_WORD_AND] THEN
+        USE_THEN "HBITS" (fun hb -> REWRITE_TAC[hb]) ;
+        ALL_TAC ] THEN
+     USE_THEN "HBW" (fun hbw -> REWRITE_TAC[hbw]) THEN
+     CONV_TAC SYM_CONV THEN
+     MATCH_MP_TAC NSUM_EQ_SUPERSET THEN
+     REPEAT CONJ_TAC THENL
+      [ MATCH_MP_TAC FINITE_SUBSET THEN
+        EXISTS_TAC `{i:num | ?s. s IN R /\ s <= i /\ i < s + len s}` THEN
+        CONJ_TAC THENL
+         [ USE_THEN "HFINS" (fun h -> ACCEPT_TAC h) ;
+           REWRITE_TAC[SUBSET; IN_INTER] THEN MESON_TAC[] ] ;
+        REWRITE_TAC[SUBSET; IN_INTER] THEN MESON_TAC[] ;
+        X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_INTER; IN_BITS_OF_WORD] THEN
+        STRIP_TAC THEN ASM_SIMP_TAC[bitval; MULT_CLAUSES] ;
+        X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_INTER; IN_BITS_OF_WORD] THEN
+        STRIP_TAC THEN
+        SUBGOAL_THEN `~bit i (x:N word)` ASSUME_TAC THENL
+         [ ASM_MESON_TAC[] ;
+           ASM_SIMP_TAC[bitval; MULT_CLAUSES] ] ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `nsum {i:num | ?s. s IN R /\ s <= i /\ i < s + len s}
+         (\i:num. 2 EXP i * bitval(bit i (x:N word))) =
+    nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s}
+           (\i:num. 2 EXP i * bitval(bit i (x:N word))))`
+   (LABEL_TAC "HSPLIT2") THENL
+   [ MATCH_MP_TAC CMQ_RUN_BITS_SUM THEN
+     CONJ_TAC THENL
+      [ USE_THEN "HFIN" (fun h -> ACCEPT_TAC h) ;
+        CONJ_TAC THENL
+         [ USE_THEN "HPOS" (fun h -> ACCEPT_TAC h) ;
+           USE_THEN "HDISJ" (fun h -> ACCEPT_TAC h) ] ] ;
+     ALL_TAC ] THEN
+  SUBGOAL_THEN
+   `nsum R (\s:num. nsum {i:num | s <= i /\ i < s + len s}
+              (\i:num. 2 EXP i * bitval(bit i (x:N word)))) =
+    nsum R (\s:num. 2 EXP s * ((val (x:N word) DIV 2 EXP s) MOD 2 EXP (len s)))`
+   (LABEL_TAC "HFINAL") THENL
+   [ MATCH_MP_TAC NSUM_EQ THEN
+     X_GEN_TAC `s:num` THEN DISCH_THEN(LABEL_TAC "HSR") THEN
+     USE_THEN "HBND" (fun hb -> USE_THEN "HSR" (fun hsr ->
+       SUBGOAL_THEN `s + len s <= dimindex(:N)` (LABEL_TAC "HBN") THENL
+        [ MATCH_MP_TAC hb THEN ACCEPT_TAC hsr ; ALL_TAC ])) THEN
+     SUBGOAL_THEN
+      `(val (x:N word) DIV 2 EXP s) MOD 2 EXP (len s) =
+       nsum {i:num | s <= i /\ i < s + len s}
+            (\i:num. 2 EXP (i - s) * bitval(bit i (x:N word)))`
+      (LABEL_TAC "HQM") THENL
+      [ MATCH_MP_TAC CMQ_VAL_DIV_MOD_RUN THEN USE_THEN "HBN" (fun h -> ACCEPT_TAC h) ;
+        ALL_TAC ] THEN
+     USE_THEN "HQM" (fun hqm -> REWRITE_TAC[hqm]) THEN
+     REWRITE_TAC[GSYM NSUM_LMUL] THEN
+     MATCH_MP_TAC NSUM_EQ THEN
+     X_GEN_TAC `i:num` THEN
+     DISCH_THEN(MP_TAC o REWRITE_RULE[IN_ELIM_THM]) THEN
+     STRIP_TAC THEN
+     SUBGOAL_THEN `s + (i - s) = i` ASSUME_TAC THENL
+      [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+     SUBGOAL_THEN `2 EXP i = 2 EXP s * 2 EXP (i - s)` (LABEL_TAC "HEXP") THENL
+      [ REWRITE_TAC[GSYM EXP_ADD] THEN AP_TERM_TAC THEN ASM_ARITH_TAC ;
+        ALL_TAC ] THEN
+     USE_THEN "HEXP" (fun hexp ->
+       REWRITE_TAC[hexp; MULT_ASSOC] THEN REFL_TAC) ;
+     ALL_TAC ] THEN
+  USE_THEN "HVAL" (fun hv ->
+    USE_THEN "HSPLIT2" (fun hs ->
+      USE_THEN "HFINAL" (fun hf -> REWRITE_TAC[hv; hs; hf] THEN REFL_TAC))));;
+
+let CMQ_VAL_RUN_SUBWORD = prove
+ (`!(x:N word) s l. s + l <= dimindex(:N) ==>
+     (val x DIV 2 EXP s) MOD 2 EXP l =
+     val(word_subword x (s,l):N word)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SUBWORD] THEN
+  SUBGOAL_THEN `MIN l (dimindex(:N)) = l` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_ARITH_TAC ;
+     REFL_TAC ]);;
+
+let CMQ_VAL_RUN_USHR = prove
+ (`!(x:N word) s l. s + l = dimindex(:N) ==>
+     (val x DIV 2 EXP s) MOD 2 EXP l = val(word_ushr x s)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `l = dimindex(:N) - s` SUBST1_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  SUBGOAL_THEN `s <= dimindex(:N)` ASSUME_TAC THENL
+   [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+  REWRITE_TAC[VAL_WORD_USHR] THEN
+  MATCH_MP_TAC MOD_LT THEN
+  MP_TAC (ISPECL [`x:N word`; `s:num`] CMQ_VAL_USHR_HI) THEN
+  ASM_SIMP_TAC[VAL_WORD_USHR]);;
+
+let CMQ_VAL_SUBWORD_USHR = prove
+ (`!(x:N word) s. s <= dimindex(:N) ==>
+     val(word_subword x (s, dimindex(:N) - s):N word) =
+     val(word_ushr x s)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[VAL_WORD_SUBWORD; VAL_WORD_USHR] THEN
+  SUBGOAL_THEN `MIN (dimindex(:N) - s) (dimindex(:N)) =
+                dimindex(:N) - s` SUBST1_TAC THENL
+   [ REWRITE_TAC[MIN] THEN ASM_ARITH_TAC ; ALL_TAC ] THEN
+  MATCH_MP_TAC MOD_LT THEN
+  MP_TAC (ISPECL [`x:N word`; `s:num`] CMQ_VAL_USHR_HI) THEN
+  ASM_SIMP_TAC[VAL_WORD_USHR]);;
+
+let CMQ_WORD_EQ_OF_VAL = prove
+ (`!(x:N word) n. val x = n ==> x = word n`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `word(val (x:N word)) = x` ASSUME_TAC THENL
+   [ ACCEPT_TAC (ISPEC `x:N word` WORD_VAL) ; ALL_TAC ] THEN
+  SUBGOAL_THEN `word n = word(val (x:N word))` ASSUME_TAC THENL
+   [ AP_TERM_TAC THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+  ASM_MESON_TAC[]);;
+
+let CMQ_VAL_WORD_AND_MASK_RUNS_SYM = prove
+ (`!(x:N word) (R:num->bool) (len:num->num).
+     FINITE R /\
+     (!s. s IN R ==> 0 < len s) /\
+     (!s. s IN R ==> s + len s <= dimindex(:N)) /\
+     (!s t. s IN R /\ t IN R /\ ~(s = t) ==>
+            s + len s <= t \/ t + len t <= s)
+     ==> val(word_and (x:N word)
+                      (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word)) =
+         nsum R (\s:num. 2 EXP s * ((val (x:N word) DIV 2 EXP s) MOD 2 EXP (len s)))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `word_and (x:N word)
+             (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word) =
+    word_and (word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word)
+             (x:N word)` SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPECL
+       [`x:N word`;
+        `word(nsum R (\s:num. 2 EXP s * (2 EXP len s - 1))) : N word`]
+       WORD_AND_SYM) ;
+     ALL_TAC ] THEN
+  MP_TAC (ISPECL [`x:N word`; `R:num->bool`; `len:num->num`]
+                   CMQ_VAL_WORD_AND_MASK_RUNS) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN FIRST_ASSUM ACCEPT_TAC);;
 (* Certified constant folding of closed word expressions.  A closed
    subterm is reduced when its size is bounded, using the kernel word
    reduction conversion; every step is a proved equality. *)
@@ -2346,8 +2837,407 @@ let cmr_q_word_eq_to_int th =
   let bits = bridge_word_width (type_of l) in
   MP (ISPECL [l; r] (INST_TYPE [bridge_finty bits, `:N`] CMQ_VAL_EQ_INT)) th;;
 
+(* T11.146.1: general kernel-certified decomposition of an arbitrary constant
+   bit mask into disjoint contiguous runs.  The zero-hypothesis lemmas are
+   CMQ_VAL_WORD_AND_MASK_RUNS and its symmetric form; the runtime builder
+   specialises them to concrete runs and rewrites the run values to shared
+   `word_subword` / `word_ushr` atoms (never a fresh independent variable for
+   an already-shared shift or low subword).  Every produced row is a kernel
+   theorem of the integer equality `&(val(word_and mask x)) = sum_i c_i *
+   &(val(shared_i))`; no task, register, modulus or mask literal is named. *)
+let cmr_q_const_ty name ty =
+  mk_const(name, List.map (fun tv -> (ty, tv)) (tyvars (get_const_type name)));;
+
+let cmr_q_mask_runs m bits =
+  let two = Num.num_of_int 2 in
+  if Num.lt_num m cmr_zero then None else
+  let rec go i rem cur acc =
+    if i >= bits then
+      Some(List.rev (match cur with Some(s,l) -> (s,l)::acc | None -> acc))
+    else if Num.eq_num rem cmr_zero then
+      Some(List.rev (match cur with Some(s,l) -> (s,l)::acc | None -> acc))
+    else
+      let q = Num.quo_num rem two in
+      let r = Num.mod_num rem two in
+      if Num.eq_num r cmr_one then
+        (match cur with
+         | Some(s,l) -> go (i+1) q (Some(s,l+1)) acc
+         | None -> go (i+1) q (Some(i,1)) acc)
+      else
+        let acc = match cur with Some(s,l) -> (s,l)::acc | None -> acc in
+        go (i+1) q None acc in
+  match go 0 m None [] with
+  | Some rs when rs <> [] -> Some rs
+  | _ -> None;;
+
+let cmr_q_mask_runs_to_terms x bits s l =
+  let wty = bridge_finty bits in
+  mk_comb(mk_comb(cmr_q_const_ty "word_subword" wty, x),
+          mk_pair(mk_numeral (Num.num_of_int s),
+                  mk_numeral (Num.num_of_int l)));;
+
+let cmr_q_word_ushr_tm x bits s =
+  let wty = bridge_finty bits in
+  mk_comb(mk_comb(cmr_q_const_ty "word_ushr" wty, x),
+          mk_numeral (Num.num_of_int s));;
+
+let cmr_q_val_num_tm w =
+  let bits = bridge_word_width (type_of w) in
+  mk_comb(cmr_q_const_ty "val" (bridge_finty bits), w);;
+
+let rec cmr_q_strip_conj t =
+  if is_binop `(/\):bool->bool->bool` t then
+    let (a,b) = dest_binop `(/\):bool->bool->bool` t in
+    cmr_q_strip_conj a @ cmr_q_strip_conj b
+  else [t];;
+
+let cmr_q_find_app_const name tm =
+  let rec go t =
+    if is_comb t && is_const (rator t) &&
+       fst (dest_const (rator t)) = name then Some t
+    else if is_comb t then
+      (match go (rator t) with Some _ as r -> r | None -> go (rand t))
+    else if is_abs t then go (snd (dest_abs t))
+    else None in
+  go tm;;
+
+let cmr_q_mk_in_num x s =
+  let c = cmr_q_const_ty "IN" `:num` in
+  mk_comb(mk_comb(c, x), s);;
+
+let cmr_q_nsum_clauses_num =
+  INST_TYPE (List.map (fun tv -> (`:num`, tv))
+    (type_vars_in_term (concl NSUM_CLAUSES))) NSUM_CLAUSES;;
+
+let cmr_q_mk_set_num terms = mk_setenum(terms, `:num`);;
+
+(* Expand `nsum s f` over an explicit finite set enumeration without the
+   unbounded simplifier: apply NSUM_CLAUSES one insertion at a time, proving
+   finiteness and non-membership of the head by kernel ground arithmetic. *)
+let rec cmr_q_nsum_expand f s =
+  match dest_setenum s with
+  | [] ->
+      CONV_RULE (DEPTH_CONV BETA_CONV)
+        (SPEC f (CONJUNCT1 cmr_q_nsum_clauses_num))
+  | x :: rest_terms ->
+      let rest = cmr_q_mk_set_num rest_terms in
+      let ex_rest = cmr_q_nsum_expand f rest in
+      let fin_const = cmr_q_const_ty "FINITE" `:num` in
+      let fin = prove(mk_comb(fin_const, rest),
+                      REWRITE_TAC[FINITE_INSERT; FINITE_EMPTY]) in
+      let nin = prove(mk_neg(cmr_q_mk_in_num x rest),
+                      REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN
+                      CONV_TAC (DEPTH_CONV BETA_CONV) THEN
+                      TRY (CONV_TAC NUM_REDUCE_CONV) THEN
+                      TRY ARITH_TAC) in
+      let step =
+        MP (SPECL [x; f; rest] (CONJUNCT2 cmr_q_nsum_clauses_num)) fin in
+      let step = REWRITE_RULE [EQF_INTRO nin; COND_CLAUSES] step in
+      REWRITE_RULE [ex_rest] step;;
+
+(* Convert `&(num_term)` into its integer linear form as a proved equality,
+   using the additive/multiplicative numeral distribution in the kernel. *)
+let rec cmr_q_num_int_th tm =
+  match tm with
+  | Comb(Comb(Const("+",_),a),b) when type_of a = `:num` ->
+      let (ta, ia) = cmr_q_num_int_th a in
+      let (tb, ib) = cmr_q_num_int_th b in
+      let h = SYM (ISPECL [a;b] INT_OF_NUM_ADD) in
+      let combo = MK_COMB(AP_TERM bridge_int_add_tm ta, tb) in
+      (TRANS h combo, mk_binop bridge_int_add_tm ia ib)
+  | Comb(Comb(Const("*",_),a),b) when type_of a = `:num` ->
+      let (ta, ia) = cmr_q_num_int_th a in
+      let (tb, ib) = cmr_q_num_int_th b in
+      let h = SYM (ISPECL [a;b] INT_OF_NUM_MUL) in
+      let combo = MK_COMB(AP_TERM bridge_int_mul_tm ta, tb) in
+      (TRANS h combo, mk_binop bridge_int_mul_tm ia ib)
+  | _ ->
+      let t = mk_comb(`int_of_num:num->int`, tm) in
+      (REFL t, t);;
+
+(* Build the certified integer row for a constant multi-run mask AND atom.
+   Returns (row theorem, run list) or None when the shape is not applicable. *)
+let cmr_q_mask_runs_row atom x mask_num const_left =
+  try
+    let bits = bridge_word_width (type_of x) in
+    let mask_low = Num.mod_num mask_num (cmr_q_pow2 bits) in
+    if not (Num.eq_num mask_low mask_num) then failwith "high mask bits";
+    let runs = match cmr_q_mask_runs mask_low bits with
+      | Some rs -> rs | None -> failwith "no runs" in
+    let ty = bridge_finty bits in
+    let num_tm k = mk_numeral (Num.num_of_int k) in
+    let starts = List.map fst runs in
+    let r_tm = mk_fset (List.map num_tm starts) in
+    let sv = mk_var("cmr_run_s", `:num`) in
+    let len_body = List.fold_right (fun (s,l) acc ->
+        mk_cond(mk_eq(sv, num_tm s), num_tm l, acc)) runs (num_tm 0) in
+    let len_tm = mk_abs(sv, len_body) in
+    let lem = if const_left then CMQ_VAL_WORD_AND_MASK_RUNS
+              else CMQ_VAL_WORD_AND_MASK_RUNS_SYM in
+    let inst_th = SPECL [x; r_tm; len_tm] (INST_TYPE [ty, `:N`] lem) in
+    let (ant_t, concl_t) = dest_imp (concl inst_th) in
+    let (lhs_t, rhs_t) = dest_eq concl_t in
+    let len_eqs = List.map (fun (s,l) ->
+        prove(mk_eq(mk_comb(len_tm, num_tm s), num_tm l),
+          CONV_TAC (DEPTH_CONV BETA_CONV) THEN
+          REWRITE_TAC[COND_CLAUSES] THEN
+          CONV_TAC NUM_REDUCE_CONV)) runs in
+    let dim_tm = match cmr_q_find_app_const "dimindex" ant_t with
+      | Some t -> t | None -> failwith "dimindex" in
+    let dim_eq = prove(mk_eq(dim_tm, num_tm bits),
+        CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV)) in
+    let side_goals = cmr_q_strip_conj ant_t in
+    let rec solve_disj_tac (asl,w) =
+      let disjs = List.filter (fun (_,th) -> is_disj (concl th)) asl in
+      match disjs with
+      | (_,h) :: _ ->
+          (DISJ_CASES_TAC h THENL [solve_disj_tac; solve_disj_tac]) (asl,w)
+      | [] ->
+          let eqs = List.filter (fun (_,th) ->
+              is_eq (concl th) && is_var (lhs (concl th))) asl in
+          (match eqs with
+           | (_,h) :: _ -> (SUBST_ALL_TAC h THEN solve_disj_tac) (asl,w)
+           | [] ->
+               (ASM_REWRITE_TAC (len_eqs @ [dim_eq; COND_CLAUSES]) THEN
+                TRY (CONV_TAC (DEPTH_CONV BETA_CONV)) THEN
+                TRY ARITH_TAC THEN ASM_REWRITE_TAC[] THEN
+                TRY ARITH_TAC THEN TRY (ASM_MESON_TAC[])) (asl,w)) in
+    let side_tac i =
+      if i = 0 then REWRITE_TAC[FINITE_INSERT; FINITE_EMPTY]
+      else REPEAT GEN_TAC THEN REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN
+           REPEAT STRIP_TAC THEN solve_disj_tac in
+    let side_ths = List.mapi (fun i g -> prove(g, side_tac i)) side_goals in
+    let ant_th = end_itlist CONJ side_ths in
+    let num_eq_th = MP inst_th ant_th in
+    let w_and = rand lhs_t in
+    let mask_tm =
+      let word_arg =
+        match w_and with
+        | Comb(Comb(Const("word_and",_), a), b) ->
+            if const_left then a else b
+        | _ -> failwith "word_and" in
+      (match word_arg with
+       | Comb(Const("word",_), n) -> n
+       | _ -> failwith "word mask") in
+    let mask_eq_th = prove(mk_eq(mask_tm, mk_numeral mask_low),
+        SIMP_TAC[NSUM_CLAUSES; FINITE_EMPTY; FINITE_INSERT; IN_INSERT;
+                 NOT_IN_EMPTY; COND_CLAUSES; BETA_THM] THEN
+        REWRITE_TAC len_eqs THEN CONV_TAC NUM_REDUCE_CONV) in
+    let shared_word (s,l) =
+      if s = 0 then cmr_q_mask_runs_to_terms x bits s l
+      else if s + l = bits then cmr_q_word_ushr_tm x bits s
+      else cmr_q_mask_runs_to_terms x bits s l in
+    let run_eqs = List.map (fun (s,l) ->
+        let lem =
+          if s > 0 && s + l = bits then CMQ_VAL_RUN_USHR
+          else CMQ_VAL_RUN_SUBWORD in
+        let si = SPECL [x; num_tm s; num_tm l]
+            (INST_TYPE [ty, `:N`] lem) in
+        let (a,_) = dest_imp (concl si) in
+        MP si (cmr_q_prove_num_side a)) runs in
+    let (rhs_nsum_app, rhs_f_lam) = dest_comb rhs_t in
+    let (_, rhs_r_arg) = dest_comb rhs_nsum_app in
+    let ex_t = cmr_q_nsum_expand rhs_f_lam rhs_r_arg in
+    let eq_rws = List.concat (List.map (fun s ->
+        List.map (fun t ->
+          if s = t then EQT_INTRO (REFL (num_tm s))
+          else EQF_INTRO (prove(mk_neg(mk_eq(num_tm s, num_tm t)),
+                                CONV_TAC NUM_REDUCE_CONV))) starts) starts) in
+    let pow_rws = List.map (fun s ->
+        prove(mk_eq(mk_binop `(EXP):num->num->num` (num_tm 2) (num_tm s),
+                    mk_numeral (cmr_q_pow2 s)),
+              CONV_TAC NUM_REDUCE_CONV)) starts in
+    let terms = List.map (fun (s,l) ->
+        mk_binop `(*):num->num->num`
+          (mk_numeral (cmr_q_pow2 s))
+          (cmr_q_val_num_tm (shared_word (s,l)))) runs in
+    let rhs_sum = List.fold_right (fun t acc ->
+        mk_binop `(+):num->num->num` t acc) terms (num_tm 0) in
+    let rhs_expand_th = prove(mk_eq(rhs_t, rhs_sum),
+        REWRITE_TAC [ex_t] THEN
+        REWRITE_TAC (eq_rws @ [COND_CLAUSES]) THEN
+        REWRITE_TAC run_eqs THEN
+        REWRITE_TAC pow_rws THEN
+        REFL_TAC) in
+    let num_eq2 = TRANS
+        (CONV_RULE (LAND_CONV (REWRITE_CONV [mask_eq_th])) num_eq_th)
+        rhs_expand_th in
+    let int_th0 = AP_TERM `int_of_num:num->int` num_eq2 in
+    let (rhs_int_th, _) = cmr_q_num_int_th rhs_sum in
+    let int_th = TRANS int_th0 rhs_int_th in
+    if aconv (lhand (concl int_th)) atom then Some(int_th, runs)
+    else None
+  with _ -> None;;
 (* Linearise generic word operations into int equalities and tight bounds.
    Returns (equality theorems, (atom, side, value, bound theorem) list). *)
+(* T11.146.1: bounded certified BIDIRECTIONAL propagation between integer
+   value equalities and word equalities.  Every derived theorem is obtained
+   only by kernel inference from the supplied certified theorems; branch-local
+   hypotheses on supplied theorems are carried through automatically by MP /
+   MK_COMB / TRANS.  The loop is deterministic and bounded in rounds, new
+   facts and a fixed atom scan order. *)
+let cmr_q_lf_of_eq_th th =
+  let t = concl th in
+  if is_eq t && type_of (lhand t) = `:int` then
+    match bridge_lf_of_term (lhand t), bridge_lf_of_term (rand t) with
+    | Some l, Some r -> Some(bridge_lf_add l (bridge_lf_neg r))
+    | _ -> None
+  else None;;
+
+let cmr_q_lf_is_zero (xs,c) = xs = [] && Num.eq_num c cmr_zero;;
+
+(* Recognise `&(val w) = &n` (either orientation) and return the certified
+   number equality `val w = n`, preserving the source theorem's hypotheses. *)
+let cmr_q_int_val_eq_info th =
+  let parse th0 =
+    let t = concl th0 in
+    if is_eq t && type_of (lhand t) = `:int` then
+      let (l,r) = dest_eq t in
+      match l, r with
+      | Comb(Const("int_of_num",_), (Comb(Const("val",_), w) as vt)),
+        Comb(Const("int_of_num",_), n) when type_of n = `:num` ->
+          Some(w, vt, n, th0)
+      | _ -> None
+    else None in
+  match parse th with
+  | Some _ as x -> x
+  | None -> if is_eq (concl th) then parse (SYM th) else None;;
+
+let cmr_q_val_eq_to_word_eq th =
+  match cmr_q_int_val_eq_info th with
+  | None -> None
+  | Some(w, vt, n_tm, eq_th) ->
+      let bits = bridge_word_width (type_of w) in
+      let val_eq = EQ_MP (ISPECL [vt; n_tm] INT_OF_NUM_EQ) eq_th in
+      let lem = INST_TYPE [bridge_finty bits, `:N`] CMQ_WORD_EQ_OF_VAL in
+      let w_eq = MP (SPECL [w; n_tm] lem) val_eq in
+      Some(w, n_tm, w_eq);;
+
+(* Recognise a word equality with one side a closed `word n` and the other a
+   non-closed word term; return it oriented as `w = word n`. *)
+let cmr_q_word_eq_info th =
+  let info th0 =
+    let t = concl th0 in
+    if is_eq t then
+      let (l,r) = dest_eq t in
+      let is_word tm =
+        try ignore(bridge_word_width (type_of tm)); true with _ -> false in
+      let is_closed_word_const tm =
+        match tm with
+        | Comb(Const("word",_), n) -> frees n = []
+        | _ -> false in
+      if is_word l && is_word r && frees l <> [] && is_closed_word_const r then
+        Some(l, r, th0)
+      else if is_word l && is_word r && frees r <> [] &&
+              is_closed_word_const l then
+        Some(r, l, SYM th0)
+      else None
+    else None in
+  match info th with
+  | Some _ as x -> x
+  | None -> if is_eq (concl th) then info (SYM th) else None;;
+
+let cmr_q_replace_word_term lhs rhs eq_th tm =
+  let rec go t =
+    if aconv t lhs then (eq_th, rhs)
+    else if is_comb t then
+      let (thf, f') = go (rator t) in
+      let (tha, a') = go (rand t) in
+      let t' = mk_comb(f', a') in
+      if aconv t' t then (REFL t, t)
+      else (MK_COMB(thf, tha), t')
+    else if is_abs t then
+      let (v,b) = dest_abs t in
+      let (thb, b') = go b in
+      if aconv b' b then (REFL t, t)
+      else (ABS v thb, mk_abs(v,b'))
+    else (REFL t, t) in
+  go tm;;
+
+let cmr_q_fold_atom_with_rule atom w lhs rhs rule_th =
+  let (weq, w') = cmr_q_replace_word_term lhs rhs rule_th w in
+  if aconv w' w then None
+  else if frees w' <> [] then None
+  else
+    let fold = cmr_q_word_const_fold_conv w' in
+    let weq_full = TRANS weq fold in
+    let bits = bridge_word_width (type_of w) in
+    let val_fn = cmr_q_const_ty "val" (bridge_finty bits) in
+    let hint = AP_TERM `int_of_num:num->int`
+        (AP_TERM val_fn weq_full) in
+    let hint_n = cmr_q_norm_th hint in
+    if aconv (lhand (concl hint_n)) atom then
+      match bridge_lf_of_term (rand (concl hint_n)) with
+      | Some([], _) -> Some hint_n
+      | _ -> None
+    else None;;
+
+let cmr_q_word_eq_to_int_val_eq th =
+  match cmr_q_word_eq_info th with
+  | Some(w, rhs_word, eqth) when frees rhs_word = [] ->
+      let bits = bridge_word_width (type_of w) in
+      let val_fn = cmr_q_const_ty "val" (bridge_finty bits) in
+      let hint = AP_TERM `int_of_num:num->int`
+          (AP_TERM val_fn eqth) in
+      let hint_n = cmr_q_norm_th hint in
+      (match bridge_lf_of_term (rand (concl hint_n)) with
+       | Some([], _) -> Some hint_n
+       | _ -> None)
+  | _ -> None;;
+
+let cmr_q_feedback_pass max_rounds max_new atoms rows extra_facts =
+  let rows_ref = ref rows and extra_ref = ref extra_facts in
+  let added = ref 0 in
+  let present th =
+    let c = concl th in
+    List.exists (fun th' -> aconv (concl th') c)
+      (List.map fst !rows_ref @ !extra_ref) in
+  let add_word th =
+    if !added < max_new && not (present th) then begin
+      extra_ref := !extra_ref @ [th]; incr added; true
+    end else false in
+  let add_int th =
+    if !added < max_new && not (present th) then
+      match cmr_q_lf_of_eq_th th with
+      | Some f when not (cmr_q_lf_is_zero f) ->
+          rows_ref := !rows_ref @ [(th, f)]; incr added; true
+      | _ -> false
+    else false in
+  let rec round k =
+    if k >= max_rounds || !added >= max_new then ()
+    else begin
+      let before = !added in
+      let all0 = List.map fst !rows_ref @ !extra_ref in
+      List.iter (fun th ->
+          match cmr_q_val_eq_to_word_eq th with
+          | Some(_, _, weq) -> ignore(add_word weq)
+          | None -> ()) all0;
+      let all1 = List.map fst !rows_ref @ !extra_ref in
+      List.iter (fun th ->
+          match cmr_q_word_eq_to_int_val_eq th with
+          | Some ieq -> ignore(add_int ieq)
+          | None -> ()) all1;
+      let all2 = List.map fst !rows_ref @ !extra_ref in
+      let rules = List.fold_left (fun acc th ->
+          match cmr_q_word_eq_info th with
+          | Some(lhs, rhs, eqth)
+              when frees rhs = [] && frees lhs <> [] ->
+              if List.exists (fun (l,r,_) -> aconv l lhs && aconv r rhs) acc
+              then acc else acc @ [(lhs, rhs, eqth)]
+          | _ -> acc) [] all2 in
+      List.iter (fun atom ->
+          match cmr_q_dest_val_atom atom with
+          | Some w when frees w <> [] ->
+              List.iter (fun (lhs, rhs, rule_th) ->
+                  match cmr_q_fold_atom_with_rule atom w lhs rhs rule_th with
+                  | Some eqth -> ignore(add_int eqth)
+                  | None -> ()) rules
+          | _ -> ()) atoms;
+      if !added = before then ()
+      else round (k + 1)
+    end in
+  round 0;
+  (!rows_ref, !extra_ref);;
 let cmr_q_linearise_word_ops atoms word_eq_thms =
   let rows = ref [] and bounds = ref [] in
   let add_row th =
@@ -2426,22 +3316,35 @@ let cmr_q_linearise_word_ops atoms word_eq_thms =
     end in
   let bits_of w = bridge_word_width (type_of w) in
   let mask_row atom x maskw m const_left =
-    match cmr_q_elim_mask_exponent m (bits_of x) with
-    | None -> ()
-    | Some k ->
-        (try
-           let ktm = mk_numeral (Num.num_of_int k) in
-           let lem = if const_left then CMQ_VAL_MASK_LOW_HALF
-                     else CMQ_VAL_MASK_LOW_HALF_SYM in
-           let th = cmr_q_norm_word_th (cmr_q_imp_inst (bits_of x) lem [x; ktm]) in
-           if is_eq (concl th) then begin
-             let (lhs, _) = dest_eq (concl th) in
-             if aconv lhs atom then begin
-               add_row th;
-               register_split x ktm
-             end
-           end
-         with _ -> ()) in
+    let handled = ref false in
+    (match cmr_q_elim_mask_exponent m (bits_of x) with
+     | None -> ()
+     | Some k ->
+         (try
+            let ktm = mk_numeral (Num.num_of_int k) in
+            let lem = if const_left then CMQ_VAL_MASK_LOW_HALF
+                      else CMQ_VAL_MASK_LOW_HALF_SYM in
+            let th = cmr_q_norm_word_th (cmr_q_imp_inst (bits_of x) lem [x; ktm]) in
+            if is_eq (concl th) then begin
+              let (lhs, _) = dest_eq (concl th) in
+              if aconv lhs atom then begin
+                add_row th;
+                register_split x ktm;
+                handled := true
+              end
+            end
+          with _ -> ()));
+    if not !handled then
+      (match cmr_q_mask_runs_row atom x m const_left with
+       | Some(th, runs) ->
+           add_row th;
+           List.iter (fun (s,l) ->
+               if s = 0 && l > 0 && l <= bits_of x then
+                 register_split x (mk_numeral (Num.num_of_int l))
+               else if s > 0 && s + l = bits_of x then
+                 register_split x (mk_numeral (Num.num_of_int s))
+             ) runs
+       | None -> ()) in
   let or_mask_spec w1 w2 =
     let bits = bits_of w1 in
     if bits_of w2 <> bits then None
@@ -5433,7 +6336,8 @@ let cmr_q_folded_val_atom a =
 let cmr_q_quotient_candidates pnum rows =
   let cands = ref [] in
   let add_form a sign form =
-    if not (List.exists (fun (_,_,f') -> cmr_q_lf_same form f') !cands) then
+    if List.length !cands < 64 &&
+       not (List.exists (fun (_,_,f') -> cmr_q_lf_same form f') !cands) then
       cands := !cands @ [(a, sign, form)] in
   let add a sign =
     let form = if sign > 0 then ([(a,cmr_one)], cmr_zero)
@@ -5490,6 +6394,24 @@ let cmr_q_quotient_candidates pnum rows =
                 add_off a cmr_zero;
                 add_off a off
               end) val_info
+      end;
+      (* Generic structural quotient probe: any row containing a coefficient
+         equal to the word base 2^bits of its word-valued atoms can expose a
+         quotient-like word value with unit coefficient.  No atom name,
+         modulus or routine literal is inspected; order is deterministic. *)
+      let val_info_all = List.filter_map (fun (a,k) ->
+          match cmr_q_dest_val_atom a with
+          | Some w -> Some(a, k, bridge_word_width (type_of w))
+          | None -> None) xs in
+      if val_info_all <> [] then begin
+        let max_bits_all = List.fold_left (fun m (_,_,b) -> max m b) 0 val_info_all in
+        let big_all = cmr_q_pow2 max_bits_all in
+        let has_big_all = List.exists (fun (_,k) ->
+            Num.eq_num (Num.abs_num k) big_all) xs in
+        if has_big_all && max_bits_all > 0 then
+          List.iter (fun (a,k,_) ->
+              if Num.eq_num (Num.abs_num k) cmr_one then
+                add_off a cmr_zero) val_info_all
       end) rows;
   !cands;;
 
@@ -5505,7 +6427,20 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
   let (rows, tbl, forced) =
     cmr_q_quiet_pass "cmr_q_quiet" target_form free_atoms pnum atoms_all
       rows_in extra_facts tbl_in forced_in 48 in
+  let cmr_dbg_form_string (xs,c) =
+    String.concat " + "
+      (List.map (fun (a,k) -> Num.string_of_num k ^ "*" ^ string_of_term a) xs)
+    ^ " + " ^ Num.string_of_num c in
   let candidates = cmr_q_quotient_candidates pnum rows in
+  if cmr_dbg_enabled then begin
+    List.iteri (fun i (_,f) ->
+        cmr_dbg_msg (Printf.sprintf "QUIET_ROW[%d] %s" i (cmr_dbg_form_string f))) rows;
+    let res = cmr_q_residual_form target_form free_atoms rows in
+    cmr_dbg_msg ("QUIET_RESIDUAL " ^ cmr_dbg_form_string res);
+    List.iteri (fun i (a, sign, f) ->
+        cmr_dbg_msg (Printf.sprintf "QUOT_CAND[%d] atom=%s sign=%d form=%s"
+          i (string_of_term a) sign (cmr_dbg_form_string f))) candidates
+  end;
   let p_int_tm = mk_comb(`int_of_num:num->int`, pterm) in
   let two_int_tm = bridge_int_lit (Num.num_of_int 2) in
   let two_p_int_tm = mk_binop bridge_int_mul_tm two_int_tm p_int_tm in
@@ -5583,7 +6518,8 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
       let extra_b = extra_facts @ extra_extra @
           List.map (fun tm -> ASSUME tm) (assumes @ extra_assumes) in
       let (rows_c, tbl_c, forced_c) =
-        if extra_assumes = [] then (rows_cur, tbl_cur, forced_cur)
+        if extra_assumes = [] && assumes = [] && extra_extra = [] then
+          (rows_cur, tbl_cur, forced_cur)
         else
           cmr_q_branch_force ("cmr_q_" ^ tag) target_form free_atoms pnum
             atoms_all rows_cur extra_b tbl_cur forced_cur 80 in
@@ -5633,6 +6569,18 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
   let rec try_cands = function
     | [] -> None
     | (q_atom, _, q_form) :: rest ->
+        let cand_name = string_of_term q_atom in
+        if cmr_dbg_enabled then
+          cmr_dbg_msg (Printf.sprintf "TRY_CAND atom=%s form=%s"
+            cand_name (cmr_dbg_form_string q_form));
+        let attempt name f =
+          try Some(f ())
+          with Failure s ->
+            (if cmr_dbg_enabled then
+               cmr_dbg_msg (Printf.sprintf
+                 "OBLIGATION_FAIL atom=%s strategy=%s reason=%s"
+                 cand_name name s);
+             None) in
         (try
            let r_form = bridge_lf_add d_form
                (bridge_lf_neg (bridge_lf_scale pnum q_form)) in
@@ -5644,11 +6592,10 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                  (BRIDGE_INT_LE (bridge_int_lit (Num.minus_num pnum)) r_int_tm) in
              let r_lt = cmr_q_prove_all "cmr_q_r_lt" rows extra_facts tbl
                  (mk_binop `(<):int->int->bool` r_int_tm (bridge_int_lit pnum)) in
-             ignore (r_ge, r_lt);
              let disj0 = SPEC r_int_tm CMQ_INT_LT_LE_CASES in
              let (neg_tm, pos_tm) = dest_disj (concl disj0) in
-             let imp_neg = branch_for "neg" [] [neg_tm] q_neg_form in
-             let imp_pos = branch_for "pos" [] [pos_tm] q_form in
+             let imp_neg = branch_for "neg" [r_ge; r_lt] [neg_tm] q_neg_form in
+             let imp_pos = branch_for "pos" [r_ge; r_lt] [pos_tm] q_form in
              DISJ_CASES disj0 imp_neg imp_pos in
            let try_none () =
              let r_ge = cmr_q_prove_all "cmr_q_none_r_ge" rows extra_facts tbl
@@ -5685,15 +6632,24 @@ let cmr_q_try_quotient_error pnum pterm operand dividend w_num
                DISJ_CASES disj2 imp_lt imp_ge in
              DISJ_CASES disj0 imp_neg imp_pos in
            let res =
-             try Some(try_add ()) with Failure _ ->
-             try Some(try_none ()) with Failure _ ->
-             try Some(try_sub ()) with Failure _ ->
-             try Some(try_either ()) with Failure _ ->
-               None in
+             match attempt "add" (fun () -> try_add ()) with
+             | Some _ as r -> r
+             | None ->
+                 (match attempt "none" (fun () -> try_none ()) with
+                  | Some _ as r -> r
+                  | None ->
+                      (match attempt "sub" (fun () -> try_sub ()) with
+                       | Some _ as r -> r
+                       | None -> attempt "either" (fun () -> try_either ()))) in
            (match res with
             | Some th -> Some th
             | None -> try_cands rest)
-         with Failure _ -> try_cands rest) in
+         with Failure s ->
+           (if cmr_dbg_enabled then
+              cmr_dbg_msg (Printf.sprintf
+                "OBLIGATION_FAIL atom=%s strategy=outer reason=%s"
+                cand_name s);
+            try_cands rest)) in
   try_cands candidates;;
 let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
   let (dividend, pterm, pnum, w_num) = cmr_parse_close_goal w in
@@ -5706,6 +6662,17 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
     | Some f -> f
     | None -> failwith "CMR_REAL: cannot linearise dividend" in
   let rows0 = cmr_initial_rows asl in
+  let cmr_dbg_form_string (xs,c) =
+    String.concat " + "
+      (List.map (fun (a,k) -> Num.string_of_num k ^ "*" ^ string_of_term a) xs)
+    ^ " + " ^ Num.string_of_num c in
+  if cmr_dbg_enabled then begin
+    cmr_dbg_msg ("GOAL " ^ string_of_term w);
+    List.iteri (fun i (_,th) ->
+        cmr_dbg_msg (Printf.sprintf "ASL[%d] %s" i (string_of_term (concl th)))) asl;
+    List.iteri (fun i (_,f) ->
+        cmr_dbg_msg (Printf.sprintf "ROW0[%d] %s" i (cmr_dbg_form_string f))) rows0
+  end;
   let extra_base = List.filter_map (fun (_,th) -> cmr_arith_fact_of_th th) asl in
   let prod_facts = cmr_q_derive_product_bounds (List.map snd asl) in
   let atoms_pre = setify (cmr_collect_atoms rows0 @ cmr_lf_atoms w_form @ cmr_lf_atoms d_form) in
@@ -5732,6 +6699,15 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
                       cmr_lf_atoms d_form @
                       List.map (fun (a,_,_,_) -> a) word_bounds @
                       extra_atoms) in
+  let rows_pre_feedback = rows in
+  let (rows, extra_facts) =
+    cmr_q_feedback_pass 3 12 atoms rows extra_facts in
+  let extra_atoms = setify (List.concat (List.map (fun th ->
+      cmr_lf_atom_terms (concl th)) extra_facts)) in
+  let atoms = setify (cmr_collect_atoms rows @ cmr_lf_atoms w_form @
+                      cmr_lf_atoms d_form @
+                      List.map (fun (a,_,_,_) -> a) word_bounds @
+                      extra_atoms) in
   let target_form = bridge_lf_add d_form (bridge_lf_neg w_form) in
   let tbl0 = cmr_initial_tbl atoms in
   let tbl0 = List.fold_left (fun tb (atom, bth) ->
@@ -5744,6 +6720,28 @@ let cmr_close_branch_tac operand bounds : tactic = fun (asl,w) ->
         let (lo,_) = cmr_tbl_find tbl0 atom in
         cmr_tbl_set tbl0 atom (lo, Some(Num.sub_num pnum cmr_one, bth))
     | None -> failwith "BRIDGE_CMUL_TAC: guard bound `a < p` not found in int context" in
+  let tbl0 = List.fold_left (fun tb (th, (xs,c)) ->
+      if List.exists (fun (th',_) -> aconv (concl th') (concl th))
+           rows_pre_feedback then tb
+      else
+        match xs with
+        | [(a,k)] when Num.eq_num (Num.abs_num k) cmr_one ->
+            let v = Num.div_num (Num.minus_num c) k in
+            if Num.is_integer_num v then
+              (try
+                 let goal = mk_eq(a, bridge_int_lit v) in
+                 let imp = cmr_prove_imps "cmr_q_feedback_tbl" [th] goal in
+                 let eqth = MP imp th in
+                 let lo_goal = BRIDGE_INT_LE (bridge_int_lit v) a in
+                 let hi_goal = BRIDGE_INT_LE a (bridge_int_lit v) in
+                 let lo_th = MP (cmr_prove_imps "cmr_q_feedback_lo"
+                     [eqth] lo_goal) eqth in
+                 let hi_th = MP (cmr_prove_imps "cmr_q_feedback_hi"
+                     [eqth] hi_goal) eqth in
+                 cmr_tbl_set tb a (Some(v,lo_th), Some(v,hi_th))
+               with _ -> tb)
+            else tb
+        | _ -> tb) tbl0 rows in
   let ia_opt = cmr_find_atom_by_num atoms operand in
   let input_atoms = match ia_opt with
     | Some ia ->
