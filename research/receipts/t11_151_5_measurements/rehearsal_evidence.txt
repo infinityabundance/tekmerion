@@ -1,0 +1,13 @@
+cmd: sha256sum research/receipts/t11_118_18-entrypoint-rehearsal.json research/receipts/t11_151_4_measurements/full_suite_clean.log.gz
+2a36b8cbe589e85aaecc72cf81c93094ac9be56c7764e626595fd54fbe299d65  research/receipts/t11_118_18-entrypoint-rehearsal.json
+8cab85f3b717565e86113db53a1b83691a5463347467e88ba168c653c4188874  research/receipts/t11_151_4_measurements/full_suite_clean.log.gz
+cmd: jq -r .records[] |
+  [.witness_task,.arch,.frozen_sha256,.emitter_sha256,.returncode,.observed_route,.expected_route,.protected_target_probed,.reserve_spend_applied] | @tsv research/receipts/t11_118_18-entrypoint-rehearsal.json
+arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT	arm	66d1ca5f6ac14311cd0d9afaceeb5bb842b7bb3657763b9a9e4ac8ffa1aab01d	1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879	0	forward-mont	forward-mont	false	false
+arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT	arm	66d1ca5f6ac14311cd0d9afaceeb5bb842b7bb3657763b9a9e4ac8ffa1aab01d	1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879	0	forward-mont	forward-mont	false	false
+cmd: jq record count and frozen/emitter consistency vs current
+2
+2
+2
+cmd: gzip -dc full_suite_clean.log.gz | rg test result: ok. 4820
+(end)

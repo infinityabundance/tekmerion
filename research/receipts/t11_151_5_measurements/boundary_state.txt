@@ -1,0 +1,30 @@
+cmd: sha256sum research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json research/axis-a/proof-consultations.jsonl research/axis-a/coverage.csv research/preregistrations/t11_143_5_14_target_heldout_preregistration.md research/sealed/frozen.json
+8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3  research/axis-a/sealed-reserve.json
+c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431  research/axis-a/sealed-reserve-spent.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl
+18d4e91e7bb8d131552cb9961a85e71071f55a6ea07e9a88708f43703fa9c1c9  research/axis-a/coverage.csv
+bf65e397e79e65c61daffe7e98d52f5babb26707eca31963f58a397fca25dd7b  research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+66d1ca5f6ac14311cd0d9afaceeb5bb842b7bb3657763b9a9e4ac8ffa1aab01d  research/sealed/frozen.json
+cmd: wc -c research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json research/axis-a/coverage.csv research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+  7158 research/axis-a/sealed-reserve.json
+ 11538 research/axis-a/sealed-reserve-spent.json
+111377 research/axis-a/coverage.csv
+ 22532 research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+152605 total
+cmd: jq {size,n:(.tasks|length)} research/axis-a/sealed-reserve.json
+{
+  "size": 31,
+  "n": 31
+}
+cmd: jq {n:(.spent|length)} research/axis-a/sealed-reserve-spent.json
+{
+  "n": 9
+}
+cmd: jq -r .tasks | sort | .[] seal-reserve | sha256sum
+1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197  -
+cmd: wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+cmd: git status --porcelain -- research/sealed/frozen.json research/axis-a/coverage.csv research/axis-a/sealed-reserve.json research/axis-a/sealed-reserve-spent.json research/axis-a/proof-consultations.jsonl research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+cmd: git log -1 --format=%H %cI %s -- research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+522d0307829c7099587f063149de647b575b1c36 2026-12-30T16:53:20Z T11.143: prepare 14-target held-out preregistration
+(end)

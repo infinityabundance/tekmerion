@@ -1,0 +1,15 @@
+cmd: wc -c research/preregistrations/t11_151_5_14_target_heldout_preregistration.md research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+ 49971 research/preregistrations/t11_151_5_14_target_heldout_preregistration.md
+ 82880 research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+132851 total
+cmd: sha256sum research/preregistrations/t11_151_5_14_target_heldout_preregistration.md research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+6f79221a4ee9267b5432f7787ddc82231226bb3b61b74b9bcc020cd1b4c871c8  research/preregistrations/t11_151_5_14_target_heldout_preregistration.md
+546821e6bc02a17abb4eed9ec699590a92926a0d863721dc8e367966393c67cf  research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+cmd: head -1 research/preregistrations/t11_151_5_14_target_heldout_preregistration.md
+# T11.151.5 — Superseding fixed-batch held-out generalisation preregistration: 14 clean-by-record CMUL/TOMONT targets
+cmd: jq -j .markdown research/preregistrations/t11_151_5_14_target_heldout_preregistration.json > research/receipts/t11_151_5_measurements/extracted_markdown_check.md; diff -u research/preregistrations/t11_151_5_14_target_heldout_preregistration.md research/receipts/t11_151_5_measurements/extracted_markdown_check.md
+markdown_roundtrip_diff_rc=0
+cmd: jq -e . research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+json_jq_rc=0
+cmd: jq -r .targets[].task research/preregistrations/t11_151_5_14_target_heldout_preregistration.json | wc -l
+14

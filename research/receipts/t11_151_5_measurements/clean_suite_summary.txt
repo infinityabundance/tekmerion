@@ -1,0 +1,3 @@
+cmd: gzip -dc research/receipts/t11_151_4_measurements/full_suite_clean.log.gz | rg ^test.result. | awk sum
+passed_sum=4820 failed_sum=0 ignored_sum=9 lines=584
+(end)
