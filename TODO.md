@@ -16,7 +16,7 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 Preserve clean 4820/0/9 suite, 292 census and fourteen-target boundaries; no protected access.
 
 - [ ] **T11.151.1 (P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Add links: simplify `word_or x (word 0)` to `x` before unknown collection; replace the `q=0` split by borrow `val(0-q)=2^64*b-q` (b=1 iff q>0), `0<val(0-q)` as next borrow, lifting plain-number inequalities to integer; add `word_ushr` high/low split via `FWD_VAL_DIVMOD_SUBWORD`. Do the four steps in order: per q prove `-p<=2^64*in-q*p<p` given `in<p`, split sign/b, force carries then pairs (`carry_s32-carry_s24`) then mask, save `out=2^64*in-q*p(+p)` and `out<p` for the next step; reject no-real-input cases; close overflow (`csetm`) and `in>=p`. Stop completion/recovery for this row. Add bound-aware integral `ws_rref_complete` (`x=x0+Nz`, `l-x0<=Nz<=u-x0`, rational feasibility, divisibility/integrality, sparse Hermite/Smith); project onto the 32 binary atoms (projected rank/nulls/conditional/modular); tighten witness classification (empty premise/semantic terms not concrete); wire countermodel refinement; assurance (semantics identity, 16 repairs, 17 helpers, census/suite); readiness (prereg/refreeze/rehearsal/stop); foundational research. *Acceptance:* all above + tests + measurements + TOMONT closure/admission or exact blocker + receipt.
-  *Progress:* three links + real-input filter 54/0; TOMONT 35 atoms split-limit (stepwise open); receipt `t11_151_1_arm_tomont_missing_links_and_stepwise_closure.md`.
+  *Progress:* links 54/0, stepwise closure 47/0; ARM tomont_p256 `===CLOSED===` 0 subgoals 705 s; receipt `t11_151_2_arm_tomont_stepwise_closure.md`.
   > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
 
 ## T11.150 — Mentorship 2026-12-31 (ARM TOMONT completion, partial-assignment relationships, discovery, assurance, readiness)
@@ -306,7 +306,7 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   an invalid result must not be accepted because it enters through a different
   path. *Acceptance:* path-matrix tests/tool/report + release/issuance hook and
   receipt; pushed/mirrored.
-  *Progress:* native `adversarial_path_matrix` exercises 12 categories x 6 paths (cold, warm/reused, snapshot-restored, canonicalised, parallel, API-mediated) = 72/72 refused; `research/axis-a/adversarial-path-matrix.{json,md}`. Release-gate hook refuses missing/disabled/tampered paths (3 tests); API route via `claim.assess`; broader coverage is a named limitation.
+  *Progress:* native `adversarial_path_matrix` exercises 12 categories x 6 paths = 72/72 refused; `research/axis-a/adversarial-path-matrix.{json,md}`. Release-gate hook refuses missing/disabled/tampered paths (3 tests); API route via `claim.assess`; broader coverage is a limitation.
 
 - [ ] **T11.120.16 (P0) Keep executable Rust–Lean refinement (G3), verdict
   integrity and independent evaluation continuously advanced (continuous

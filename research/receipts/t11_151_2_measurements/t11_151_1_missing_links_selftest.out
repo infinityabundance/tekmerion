@@ -1,0 +1,5 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=73 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+#   T11_151_1_MISSING_LINKS_KERNEL checks=24 failures=0
+OK: t11_151_1_missing_links_selftest (source_checks=30 kernel_checks=24 total=54 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=290520 max_process_vmhwm_kb=267516 elapsed_s=65.959

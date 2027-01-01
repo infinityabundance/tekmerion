@@ -9829,6 +9829,63 @@ let fwd_log_relevance goal classes =
     end
   end;;
 
+(* Per-attempt record of derived step groups: mask word atom, step atoms   *)
+(* (mask word, constant-AND atoms), and the two carry-atom records.  Used  *)
+(* by `fwd_prove_w_lt_p' to select the final reduction step's carry pair   *)
+(* for the output `< modulus' sign-split proof.                            *)
+let fwd_stepwise_groups :
+    (term * term list *
+     (term * thm * thm * int list * thm option) *
+     (term * thm * thm * int list * thm option)) list ref = ref [];;
+
+(* Per-attempt certified per-step output `< modulus' inequalities: each     *)
+(* completed reduction step contributes one kernel theorem reused as a    *)
+(* premise by later steps and by the final output bound proof.            *)
+let fwd_stepwise_ineqs : thm list ref = ref [];;
+
+(* Initial decoded rows of the current close attempt: the step-wise       *)
+(* arithmetic proofs use these local rows (plus rows the step-wise stage  *)
+(* itself adds) instead of the much larger solver-derived row set.        *)
+let fwd_stepwise_base_rows : (thm * ((term * Num.num) list * Num.num)) list ref = ref [];;
+
+(* A binary atom record: (atom, lower-bound theorem, upper-bound theorem,   *)
+(* allowed 0/1 values, optional fixed-value equality theorem).  The four    *)
+(* carry cases are discharged with `FWD_INT_BINARY_CASES`/`DISJ_CASES` and *)
+(* each leaf is proved through the guarded implication prover.             *)
+let fwd_stepwise_prove_binary_goal goal info1 info2 prem_ths fast_ths =
+  let (c1, lo1, hi1, s1, f1) = info1 in
+  let (c2, lo2, hi2, s2, f2) = info2 in
+  let fix_ths = (match f1 with Some th -> [th] | None -> []) @
+                (match f2 with Some th -> [th] | None -> []) in
+  let leaf v1 v2 =
+    let e1 = if List.length s1 = 2
+      then [ASSUME (mk_eq(c1, bridge_int_lit (Num.num_of_int v1)))] else [] in
+    let e2 = if List.length s2 = 2
+      then [ASSUME (mk_eq(c2, bridge_int_lit (Num.num_of_int v2)))] else [] in
+    let slow = prem_ths @ fix_ths @ e1 @ e2 in
+    let fast = fast_ths @ fix_ths @ e1 @ e2 in
+    let attempt ths =
+      let imp = fwd_prove_imps "fwd_stepwise_fact" ths goal in
+      List.fold_left (fun acc h -> MP acc h) imp ths in
+    if fast_ths = [] then attempt slow
+    else try attempt fast with Failure _ -> attempt slow in
+  let cases a lo hi = MP (SPEC a FWD_INT_BINARY_CASES) (CONJ lo hi) in
+  match s1, s2 with
+  | [v1], [v2] -> leaf v1 v2
+  | [v1], [v20; v21] ->
+      let d2 = cases c2 lo2 hi2 in
+      DISJ_CASES d2 (leaf v1 v20) (leaf v1 v21)
+  | [v10; v11], [v2] ->
+      let d1 = cases c1 lo1 hi1 in
+      DISJ_CASES d1 (leaf v10 v2) (leaf v11 v2)
+  | [v10; v11], [v20; v21] ->
+      let d2 = cases c2 lo2 hi2 in
+      let b0 = DISJ_CASES d2 (leaf v10 v20) (leaf v10 v21) in
+      let b1 = DISJ_CASES d2 (leaf v11 v20) (leaf v11 v21) in
+      let d1 = cases c1 lo1 hi1 in
+      DISJ_CASES d1 b0 b1
+  | _, _ -> failwith "FWD_STEPWISE_SIGN_SHAPE";;
+
 let fwd_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
   let rec pick i =
     let v = mk_var("fwd_w"^string_of_int i, `:int`) in
@@ -10055,6 +10112,40 @@ let fwd_prove_w_lt_p rows tbl atoms forbidden w_int_tm pnum =
             let h1 = ASSUME (mk_eq(contra_atom, bridge_int_lit fwd_one)) in
             Some (DISJ_CASES disj (MP r0 h0) (MP r1 h1))
         | _ -> None in
+  (* Direct sign-split certificate for `out < modulus' from the current  *)
+  (* rows and bounds using the derived step groups' carry pairs.  The    *)
+  (* group whose atoms co-occur with the output atoms in the rows is    *)
+  (* tried first; every leaf goes through the guarded prover.            *)
+  let direct_lt () =
+    let goal = BRIDGE_INT_LT w_int_tm (bridge_int_lit pnum) in
+    let row_prem = List.map fst rows in
+    let bound_prem = List.concat (List.map (fun (_, (lo, hi)) ->
+        (match lo with Some (_, th) -> [th] | None -> []) @
+        (match hi with Some (_, th) -> [th] | None -> [])) tbl) in
+    let prem = row_prem @ bound_prem @ !fwd_stepwise_ineqs in
+    let gatom = match bridge_lf_of_term w_int_tm with
+      | Some (xs, _) -> List.map fst xs
+      | None -> [] in
+    let score (m, entries, _, _) =
+      let atoms_g = m :: entries in
+      List.fold_left (fun acc row ->
+          let ats = fwd_row_atoms row in
+          if List.exists (fun a -> List.exists (aconv a) gatom) ats &&
+             List.exists (fun a -> List.exists (aconv a) atoms_g) ats
+          then acc + 1 else acc) 0 rows in
+    let pairs = List.stable_sort (fun x y ->
+        let sx = score x and sy = score y in
+        if sx = sy then 0 else if sx > sy then -1 else 1) !fwd_stepwise_groups in
+    let rec go = function
+      | [] -> None
+      | (_, _, i1, i2) :: rest ->
+          (try Some (fwd_stepwise_prove_binary_goal goal i1 i2 prem [])
+           with Failure _ -> go rest) in
+    go pairs in
+  match direct_lt () with
+  | Some th -> fwd_stat_add "w_lt_direct_split_hit" 1; th
+  | None ->
+  fwd_stat_add "w_lt_direct_split_miss" 1;
   let fth = match lookahead_close () with
     | Some th -> fwd_stat_add "w_lt_lookahead_hit" 1; th
     | None ->
@@ -12108,6 +12199,533 @@ let fwd_wc_infer_stage rows tbl atoms free_atoms undecided residual modulus ~bud
   with Failure s ->
     fwd_wc_cap ("stage:" ^ s) (List.length rows);
     fwd_wc_debug ("stage: " ^ s); ([], []);;
+(* ------------------------------------------------------------------------- *)
+(* T11.151.2: generic program-order step-wise reduction-fact construction.   *)
+(*                                                                           *)
+(* A reduction step computes a carry-driven all-ones mask word `w` whose     *)
+(* value is `(2^W - 1) * (c1 - c2)` for two certified 0/1 carry atoms       *)
+(* `c1`, `c2`, constant-mask AND atoms `word_and (word K) w` whose values   *)
+(* are `K * (c1 - c2)`, and a carry atom `c40` with `c40 = c1 - c2`.  Each  *)
+(* fact is proved in the kernel by exhausting the four 0/1 cases of the      *)
+(* carry pair (certified width-one bounds and `FWD_INT_BINARY_CASES`),       *)
+(* discharging the cases with `DISJ_CASES`, and instantiating the proved     *)
+(* `FWD_VAL_AND_MASK_D`/`_SYM` mask link for the AND facts.  Candidate      *)
+(* tuples are discovered structurally from the linear row graph: the mask    *)
+(* word is the inner word of a constant word-AND atom, `c1` is a width-one   *)
+(* bitval atom adjacent to the mask word with coefficient magnitude `2^W`,   *)
+(* `c2` is reached through the carry row's word-valued siblings, and `c40`  *)
+(* is adjacent to a constant-AND atom with coefficient magnitude `2^W`.      *)
+(* Every arithmetic certificate goes through the guarded implication prover  *)
+(* (`fwd_prove_imps`); no target, modulus, register, literal or atom name is  *)
+(* special-cased, every dimension is capped, and any failed candidate stays *)
+(* fail-closed with no row added.                                            *)
+(* ------------------------------------------------------------------------- *)
+let fwd_stepwise_max_groups = 16;;
+let fwd_stepwise_max_c1 = 4;;
+let fwd_stepwise_max_c2 = 8;;
+let fwd_stepwise_max_c40 = 8;;
+let fwd_stepwise_max_pairs = 12;;
+
+(* Program-order discovery of a reduction step's correction output words.  *)
+(* Starting at the mask word atom, the correction sequence is a carry       *)
+(* chain of simple add/adc rows; each row relates one carry-out bitval     *)
+(* (coefficient 2^width) and a result word-value atom to the operands.      *)
+(* Candidate rows are discovered from the linear row graph only: no atom,   *)
+(* register, modulus or routine name is inspected, dimensions are bounded,   *)
+(* and any failed discovery stays fail-closed.                              *)
+let fwd_stepwise_chain ~rows_forms ~m =
+  let bits =
+    match fwd_dest_val_word_atom m with
+    | Some w -> bridge_word_width (type_of w)
+    | None -> failwith "FWD_STEPWISE_CHAIN" in
+  let bb = fwd_pow2 bits in
+  let absn = Num.abs_num in
+  let is_val a = fwd_dest_val_word_atom a <> None in
+  let is_bit a = fwd_dest_bitval_atom a <> None in
+  let coeff a (xs,_) = bridge_lf_coeff a xs in
+  let signof k = if Num.lt_num fwd_zero k then fwd_one else Num.minus_num fwd_one in
+  let is_one k = Num.eq_num (absn k) fwd_one in
+  let is_big k = Num.eq_num (absn k) bb in
+  let simple (xs,_) =
+    List.length xs <= 8 &&
+    List.for_all (fun (_,k) -> Num.le_num (absn k) bb) xs &&
+    (let bs = List.filter (fun (a,k) -> is_bit a && (is_big k || is_one k)) xs in
+     List.length bs >= 1 && List.length bs <= 2 &&
+     List.length (List.filter (fun (a,k) -> is_bit a && is_big k) xs) = 1) in
+  let carry_out (xs,_) =
+    match List.filter (fun (a,k) -> is_bit a && is_big k) xs with
+    | [(a,k)] -> Some (a, signof k)
+    | _ -> None in
+  let pick_min l =
+    let sorted = List.stable_sort (fun (_,_,_,n1,_) (_,_,_,n2,_) -> compare n1 n2) l in
+    match sorted with x :: _ -> Some x | [] -> None in
+  let low_cands = List.filter_map (fun f ->
+      let (xs,_) = f in
+      if not (simple f) then None else
+      match carry_out f with
+      | None -> None
+      | Some (cout,s) ->
+          if not (Num.eq_num (coeff m f) (Num.minus_num s)) then None
+          else begin
+            let results = List.filter (fun (a,k) ->
+                is_val a && not (aconv a m) && Num.eq_num k s) xs in
+            match results with
+            | [(res,_)] -> Some (res, cout, s, List.length xs, f)
+            | _ -> None
+          end) rows_forms in
+  match pick_min low_cands with
+  | None -> None
+  | Some (low, cout0, _, _, row0) ->
+      let chain_rows = ref [row0] in
+      let rec follow carry prev acc fuel =
+        if fuel <= 0 then Some (List.rev acc)
+        else begin
+          let cands = List.filter_map (fun f ->
+              let (xs,_) = f in
+              if not (simple f) then None else
+              if not (is_one (coeff carry f)) then None else
+              match carry_out f with
+              | None -> None
+              | Some (cout,s) ->
+                  if aconv carry cout then None else begin
+                    let results = List.filter (fun (a,k) ->
+                        is_val a && not (aconv a m) &&
+                        not (List.exists (aconv a) prev) && Num.eq_num k s) xs in
+                    match results with
+                    | [(res,_)] -> Some (res, cout, s, List.length xs, f)
+                    | _ -> None
+                  end) rows_forms in
+          match pick_min cands with
+          | None -> Some (List.rev acc)
+          | Some (res, cout, _, _, row) ->
+              chain_rows := !chain_rows @ [row];
+              follow cout (res :: prev) (res :: acc) (fuel - 1)
+        end in
+      (match follow cout0 [low] [low] 8 with
+       | Some outs -> Some (outs, !chain_rows, bits, bb)
+       | None -> None);;
+
+(* Topological program order of the discovered step groups.  A group h     *)
+(* precedes a group g when one of h's output words is reachable backwards   *)
+(* through defining add/adc rows from the operands of g's mask/correction   *)
+(* rows.  Cycles or missing edges fall back to the original stable order.   *)
+let fwd_stepwise_group_order ~rows_forms ~tbl ~infos =
+  let fixed_bound a =
+    match fwd_tbl_find tbl a with
+    | Some (lv, _), Some (hv, _) -> Num.eq_num lv hv
+    | _ -> false in
+  let reachable (m, outs, chain_rows, bb) =
+    let vis = ref [] in
+    let queue = Queue.create () in
+    let add a =
+      if not (List.exists (aconv a) !vis) then begin
+        vis := !vis @ [a];
+        Queue.add a queue
+      end in
+    let is_and a =
+      match fwd_dest_val_word_atom a with
+      | Some w -> fwd_mask_word_and_parts w <> None
+      | None -> false in
+    let is_operand a =
+      fwd_dest_val_word_atom a <> None && not (is_and a) &&
+      not (fixed_bound a) && not (aconv a m) &&
+      not (List.exists (aconv a) outs) in
+    let collect (xs,_) =
+      List.iter (fun (a,k) ->
+          if is_operand a && Num.eq_num (Num.abs_num k) fwd_one then add a) xs in
+    List.iter collect chain_rows;
+    List.iter (fun f ->
+        let (xs,_) = f in
+        if List.length xs <= 8 &&
+           List.exists (fun (a,k) ->
+               aconv a m && Num.eq_num (Num.abs_num k) fwd_one) xs &&
+           List.exists (fun (a,k) ->
+               fwd_dest_bitval_atom a <> None &&
+               Num.eq_num (Num.abs_num k) bb) xs
+        then collect f) rows_forms;
+    let steps = ref 0 in
+    while not (Queue.is_empty queue) && !steps < 300 do
+      incr steps;
+      let a = Queue.pop queue in
+      List.iter (fun f ->
+          let (xs,_) = f in
+          if List.length xs <= 8 &&
+             List.for_all (fun (_,k) -> Num.le_num (Num.abs_num k) bb) xs then
+            match List.filter (fun (b,k) ->
+                fwd_dest_bitval_atom b <> None && Num.eq_num (Num.abs_num k) bb) xs with
+            | [(_,kb)] ->
+                let s = if Num.lt_num fwd_zero kb then fwd_one else Num.minus_num fwd_one in
+                if Num.eq_num (bridge_lf_coeff a xs) s then
+                  List.iter (fun (b,k) ->
+                      if is_operand b && not (aconv b a) &&
+                         Num.eq_num k (Num.minus_num s) then add b) xs
+            | _ -> ()) rows_forms
+    done;
+    !vis in
+  let n = List.length infos in
+  let arr = Array.of_list infos in
+  let reach = Array.map reachable arr in
+  let outs = Array.map (fun (_,ou,_,_) -> ou) arr in
+  let deps = Array.make n [] in
+  for i = 0 to n - 1 do
+    let r = reach.(i) in
+    for j = 0 to n - 1 do
+      if i <> j && List.exists (fun a -> List.exists (aconv a) r) outs.(j) then
+        deps.(i) <- j :: deps.(i)
+    done
+  done;
+  let finished = Array.make n false in
+  let order = ref [] in
+  for _ = 1 to n do
+    let found = ref (-1) in
+    for i = 0 to n - 1 do
+      if !found < 0 && not finished.(i) &&
+         List.for_all (fun j -> finished.(j)) deps.(i) then
+        found := i
+    done;
+    if !found >= 0 then begin
+      finished.(!found) <- true;
+      order := !found :: !order
+    end
+  done;
+  for i = 0 to n - 1 do
+    if not finished.(i) then begin
+      finished.(i) <- true;
+      order := i :: !order
+    end
+  done;
+  List.rev !order;;
+
+let fwd_stepwise_out_term ~bits outs =
+  let rec go k acc = function
+    | [] -> acc
+    | a :: rest ->
+        let w = bridge_int_lit (fwd_pow2 (bits * k)) in
+        let term = mk_binop bridge_int_mul_tm w a in
+        let acc = match acc with
+          | None -> Some term
+          | Some t -> Some (mk_binop bridge_int_add_tm t term) in
+        go (k + 1) acc rest in
+  match go 0 None outs with
+  | Some t -> t
+  | None -> failwith "FWD_STEPWISE_OUT_TERM";;
+
+let fwd_stepwise_mask_rows ~pnum ~atoms ~rows_acc ~tbl =
+  let added = ref [] in
+  let stat label = fwd_stat_add ("stepwise_" ^ label) 1 in
+  let all_rows =
+    ref (if !fwd_stepwise_base_rows <> [] then !fwd_stepwise_base_rows else rows_acc) in
+  let tbl_ref = ref tbl in
+  let rows_forms0 = List.map snd !all_rows in
+  let bound_ths_of tb =
+    List.concat (List.map (fun (_, (lo, hi)) ->
+        (match lo with Some(_, th) -> [th] | None -> []) @
+        (match hi with Some(_, th) -> [th] | None -> [])) tb) in
+  let bound_ths_ref = ref (bound_ths_of tbl) in
+  let refresh_bounds () =
+    bound_ths_ref := bound_ths_of !tbl_ref in
+  let fixed_bound a =
+    match fwd_tbl_find !tbl_ref a with
+    | Some (lv, _), Some (hv, _) -> Num.eq_num lv hv
+    | _ -> false in
+  let atom_bound_ths a =
+    let (lo, hi) = fwd_tbl_find !tbl_ref a in
+    (match lo with Some (_, th) -> [th] | None -> []) @
+    (match hi with Some (_, th) -> [th] | None -> []) in
+  let current_prem () =
+    List.map fst !all_rows @ !bound_ths_ref @ !fwd_stepwise_ineqs in
+  let bin_cache = ref [] in
+  let bin_info a =
+    match List.find_opt (fun (b, _) -> aconv a b) !bin_cache with
+    | Some (_, r) -> r
+    | None ->
+        let r =
+          match fwd_dest_bitval_atom a with
+          | None -> None
+          | Some _ ->
+              (match fwd_tbl_find !tbl_ref a with
+               | Some (lv, lth), Some (hv, hth)
+                 when Num.eq_num lv fwd_zero && Num.eq_num hv fwd_one ->
+                   Some (a, lth, hth, [0; 1], None)
+               | Some (lv, lth), Some (hv, hth)
+                 when Num.eq_num lv hv &&
+                      (Num.eq_num lv fwd_zero || Num.eq_num lv fwd_one) ->
+                   let v = Num.int_of_num lv in
+                   let fix =
+                     try Some (fwd_prove_imps_mp "fwd_stepwise_fixed" [lth; hth]
+                                 (mk_eq(a, bridge_int_lit lv)))
+                     with Failure _ -> None in
+                   (match fix with
+                    | Some th -> Some (a, lth, hth, [v], Some th)
+                    | None -> None)
+               | _ -> None) in
+        bin_cache := (a, r) :: !bin_cache;
+        r in
+  let form_present f =
+    List.exists (fun (_, g) -> fwd_elim_forms_proportional g f) !all_rows in
+  let add_row th =
+    match fwd_elim_row_form th with
+    | Some form when not (fwd_lf_zero form) && not (form_present form) ->
+        added := !added @ [(th, form)];
+        all_rows := !all_rows @ [(th, form)];
+        Some (th, form)
+    | _ -> None in
+  let and_entries = List.filter_map (fun a ->
+      match fwd_dest_val_word_atom a with
+      | Some w ->
+          (match fwd_mask_word_and_parts w with
+           | Some (k, w0, left) -> Some (a, k, w0, left)
+           | None -> None)
+      | None -> None) atoms in
+  let rec group_entries groups = function
+    | [] -> groups
+    | (a, k, w0, left) :: rest ->
+        let rec add = function
+          | [] -> [(w0, [(a, k, left)])]
+          | (w1, entries) :: gs when aconv w0 w1 ->
+              (w1, (a, k, left) :: entries) :: gs
+          | g :: gs -> g :: add gs in
+        group_entries (add groups) rest in
+  let groups = group_entries [] and_entries in
+  let groups = List.filter (fun (w0, _) ->
+      try let _ = bridge_word_width (type_of w0) in true
+      with _ -> false) groups in
+  let rec take n l =
+    if n <= 0 then [] else match l with [] -> [] | x :: r -> x :: take (n - 1) r in
+  if List.length groups > fwd_stepwise_max_groups then
+    fwd_wc_cap "fwd_stepwise_max_groups" (List.length groups);
+  let groups = take fwd_stepwise_max_groups groups in
+  let group_infos = List.filter_map (fun (w0, entries) ->
+      try
+        let bits = bridge_word_width (type_of w0) in
+        let m = fwd_mk_int_val_atom w0 in
+        if not (List.exists (aconv m) atoms) then (stat "mask_atom_absent"; None)
+        else begin
+          let chain =
+            try fwd_stepwise_chain ~rows_forms:rows_forms0 ~m
+            with Failure _ -> None in
+          let (outs, chain_rows, B) =
+            match chain with
+            | Some (outs, chain_rows, _, bb) -> (outs, chain_rows, bb)
+            | None -> ([], [], fwd_pow2 bits) in
+          Some (w0, entries, m, bits, B, outs, chain_rows)
+        end
+      with Failure _ -> stat "group_failed"; None) groups in
+  let order_infos = List.map (fun (_, _, m, _, bb, outs, chain_rows) ->
+      (m, outs, chain_rows, bb)) group_infos in
+  let order = fwd_stepwise_group_order ~rows_forms:rows_forms0 ~tbl
+      ~infos:order_infos in
+  let abs_num k = Num.abs_num k in
+  let sort_pref l =
+    List.stable_sort (fun (_, p1) (_, p2) ->
+        if Num.eq_num p1 p2 then 0 else if Num.gt_num p1 p2 then -1 else 1) l in
+  let add_cand_pref acc a pref =
+    if List.exists (fun (x, _) -> aconv x a) acc then
+      List.map (fun (x, p) ->
+          if aconv x a then (x, if Num.lt_num p pref then pref else p) else (x, p)) acc
+    else acc @ [(a, pref)] in
+  List.iter (fun gi ->
+      let (w0, entries, m, bits, B, outs, chain_rows0) = List.nth group_infos gi in
+      try
+        let bm1 = Num.sub_num B fwd_one in
+        let rows_forms = List.map snd !all_rows in
+        let coeff_of a f = abs_num (bridge_lf_coeff a (fst f)) in
+        let rows_with_m =
+          List.filter (fun f -> Num.eq_num (coeff_of m f) fwd_one) rows_forms in
+        if rows_with_m = [] then stat "no_mask_rows"
+        else begin
+          let c1_pref a =
+            List.exists (fun f ->
+                let (xs, _) = f in
+                Num.eq_num (abs_num (bridge_lf_coeff m xs)) fwd_one &&
+                Num.eq_num (abs_num (bridge_lf_coeff a xs)) B &&
+                List.exists (fun (b, k) ->
+                    not (aconv b a) && not (aconv b m) &&
+                    bin_info b <> None && not (Num.eq_num k fwd_zero) &&
+                    not (Num.eq_num (abs_num k) B)) xs) rows_forms in
+          let c1_cands =
+            List.fold_left (fun acc f ->
+                let (xs, _) = f in
+                if Num.eq_num (abs_num (bridge_lf_coeff m xs)) fwd_one then
+                  List.fold_left (fun acc (a, k) ->
+                      if aconv a m then acc
+                      else if Num.eq_num (abs_num k) B && bin_info a <> None &&
+                              not (List.exists (aconv a) acc)
+                      then acc @ [a] else acc) acc xs
+                else acc) [] rows_forms in
+          let c1_cands =
+            sort_pref (List.map (fun a ->
+                (a, if c1_pref a then fwd_one else fwd_zero)) c1_cands) in
+          if List.length c1_cands > fwd_stepwise_max_c1 then
+            fwd_wc_cap "fwd_stepwise_max_c1" (List.length c1_cands);
+          let done_group = ref false in
+          List.iter (fun (c1, _) ->
+              if not !done_group then begin
+                match bin_info c1 with
+                | None -> ()
+                | Some inf1 ->
+                    let carry_rows = List.filter (fun f ->
+                        let (xs, _) = f in
+                        Num.eq_num (abs_num (bridge_lf_coeff m xs)) fwd_one &&
+                        Num.eq_num (abs_num (bridge_lf_coeff c1 xs)) B) rows_forms in
+                    let c2_raw =
+                      List.fold_left (fun acc f ->
+                          let (xs, _) = f in
+                          let kc1 = bridge_lf_coeff c1 xs in
+                          if Num.eq_num (abs_num (bridge_lf_coeff m xs)) fwd_one &&
+                             Num.eq_num (abs_num kc1) B then
+                            List.fold_left (fun acc (u, ku) ->
+                                if aconv u m || bin_info u <> None ||
+                                   not (Num.eq_num (abs_num ku) fwd_one) ||
+                                   fwd_dest_val_word_atom u = None then acc
+                                else begin
+                                  let pref =
+                                    if Num.lt_num fwd_zero (Num.mult_num ku kc1)
+                                    then fwd_one else fwd_zero in
+                                  List.fold_left (fun acc f2 ->
+                                      let (xs2, _) = f2 in
+                                      if Num.eq_num (abs_num (bridge_lf_coeff u xs2)) fwd_one then
+                                        List.fold_left (fun acc (b, kb) ->
+                                            if aconv b c1 || aconv b m || bin_info b = None then acc
+                                            else if Num.eq_num (abs_num kb) B then
+                                              add_cand_pref acc b pref
+                                            else acc) acc xs2
+                                      else acc) acc rows_forms
+                                end) acc xs
+                          else acc) [] carry_rows in
+                    let c2_cands = sort_pref c2_raw in
+                    if List.length c2_cands > fwd_stepwise_max_c2 then
+                      fwd_wc_cap "fwd_stepwise_max_c2" (List.length c2_cands);
+                    let pairs_tried = ref 0 in
+                    List.iter (fun (c2, _) ->
+                        if not !done_group && !pairs_tried < fwd_stepwise_max_pairs then begin
+                          match bin_info c2 with
+                          | None -> ()
+                          | Some inf2 ->
+                              incr pairs_tried;
+                              let mask_goal =
+                                mk_eq(m, mk_binop bridge_int_mul_tm (bridge_int_lit bm1)
+                                    (mk_binop `(-):int->int->int` c1 c2)) in
+                              let mask_form =
+                                ([(m, fwd_one); (c1, Num.minus_num bm1); (c2, bm1)], fwd_zero) in
+                              let mask_fast =
+                                atom_bound_ths m @ atom_bound_ths c1 @ atom_bound_ths c2 in
+                              if not (form_present mask_form) then
+                                (try
+                                   let mask_th =
+                                     fwd_stepwise_prove_binary_goal mask_goal inf1 inf2
+                                       (current_prem ()) mask_fast in
+                                   done_group := true;
+                                   stat "mask_proved";
+                                   fwd_stepwise_groups := !fwd_stepwise_groups @
+                                     [(m, List.map (fun (aK, _, _) -> aK) entries, inf1, inf2)];
+                                   ignore (add_row mask_th);
+                                   List.iter (fun (aK, K, left0) ->
+                                       try
+                                         if not (Num.le_num fwd_zero K && Num.lt_num K B) then
+                                           stat "and_k_range"
+                                         else begin
+                                           let wK = match fwd_dest_val_word_atom aK with
+                                             | Some w -> w
+                                             | None -> failwith "FWD_STEPWISE_AND_SHAPE" in
+                                           let (K', w0', left') = match fwd_mask_word_and_parts wK with
+                                             | Some r -> r
+                                             | None -> failwith "FWD_STEPWISE_AND_SHAPE" in
+                                           if not (aconv w0 w0' && Num.eq_num K K') then
+                                             stat "and_shape"
+                                           else begin
+                                             let cb1 = match fwd_dest_bitval_atom c1 with
+                                               | Some b -> b
+                                               | None -> failwith "FWD_STEPWISE_AND_SHAPE" in
+                                             let cb2 = match fwd_dest_bitval_atom c2 with
+                                               | Some b -> b
+                                               | None -> failwith "FWD_STEPWISE_AND_SHAPE" in
+                                             let lem0 = if left' then FWD_VAL_AND_MASK_D
+                                               else FWD_VAL_AND_MASK_D_SYM in
+                                             let inst = fwd_mask_norm_th
+                                                 (ISPECL [cb1; cb2; w0; mk_numeral K]
+                                                    (INST_TYPE [bridge_finty bits, `:N`] lem0)) in
+                                             let (ant, _) = dest_imp (concl inst) in
+                                             let (side, hyp_eq) = dest_conj ant in
+                                             let mask_lem =
+                                               fwd_prove_imps_mp "fwd_stepwise_mask_bridge"
+                                                 [mask_th] hyp_eq in
+                                             let side_th = fwd_prove_num_side side in
+                                             let and_th = MP inst (CONJ side_th mask_lem) in
+                                             (match add_row and_th with
+                                              | Some row -> ignore row; stat "and_proved"
+                                              | None -> ())
+                                           end
+                                         end
+                                       with Failure _ -> stat "and_failed") entries;
+                                   let c40_raw =
+                                     List.fold_left (fun acc (aK, K, left0) ->
+                                         List.fold_left (fun acc f ->
+                                             let (xs, _) = f in
+                                             if Num.eq_num (abs_num (bridge_lf_coeff aK xs)) fwd_one then
+                                               List.fold_left (fun acc (b, kb) ->
+                                                   if aconv b c1 || aconv b c2 || bin_info b = None then acc
+                                                   else if Num.eq_num (abs_num kb) B then
+                                                     add_cand_pref acc b K
+                                                   else acc) acc xs
+                                             else acc) acc rows_forms) [] entries in
+                                   let c40_cands = sort_pref c40_raw in
+                                   if List.length c40_cands > fwd_stepwise_max_c40 then
+                                     fwd_wc_cap "fwd_stepwise_max_c40" (List.length c40_cands);
+                                   let gc_done = ref false in
+                                   let gc_prem = current_prem () in
+                                   List.iter (fun (c40, _) ->
+                                       if not !gc_done then
+                                         match bin_info c40 with
+                                         | None -> ()
+                                         | Some inf4 ->
+                                             let gc_goal = mk_eq(c40, mk_binop `(-):int->int->int` c1 c2) in
+                                             let gc_form =
+                                               ([(c40, fwd_one); (c1, Num.minus_num fwd_one); (c2, fwd_one)], fwd_zero) in
+                                             let gc_fast =
+                                               atom_bound_ths c40 @ atom_bound_ths c1 @ atom_bound_ths c2 in
+                                             if not (form_present gc_form) then
+                                               (try
+                                                  let gc_th =
+                                                    fwd_stepwise_prove_binary_goal gc_goal inf1 inf4
+                                                      gc_prem gc_fast in
+                                                  gc_done := true;
+                                                  stat "c40_proved";
+                                                  ignore (add_row gc_th)
+                                                with Failure _ -> stat "c40_failed")) c40_cands;
+                                   (* Propagate the new row set and certify the step's *)
+                                   (* output value `< modulus` as a reusable inequality *)
+                                   (* premise for later steps.                          *)
+                                   (try
+                                      tbl_ref :=
+                                        fwd_propagate_checked_or !all_rows !tbl_ref !tbl_ref;
+                                      refresh_bounds ();
+                                      bin_cache := []
+                                    with Failure s when s = "FWD_REAL_CONTRADICTION" ->
+                                      raise (Failure s)
+                                       | Failure _ -> ());
+                                   (match outs with
+                                    | [] -> stat "out_lt_no_chain"
+                                    | _ ->
+                                        (try
+                                           let out_tm = fwd_stepwise_out_term ~bits outs in
+                                           let out_goal =
+                                             BRIDGE_INT_LT out_tm (bridge_int_lit pnum) in
+                                           let out_th =
+                                             fwd_stepwise_prove_binary_goal out_goal
+                                               inf1 inf2 (current_prem ()) [] in
+                                           fwd_stepwise_ineqs := !fwd_stepwise_ineqs @ [out_th];
+                                           stat "out_lt_proved"
+                                         with Failure _ -> stat "out_lt_failed"))
+                                 with Failure _ -> stat "mask_failed")
+                        end) c2_cands
+              end) c1_cands
+        end
+      with Failure _ -> stat "group_failed") order;
+  fwd_stat_call "stepwise" 0.0 (List.length !added);
+  if !added <> [] then
+    fwd_wc_debug (Printf.sprintf "stepwise rows=%d" (List.length !added));
+  !added;;
 let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let (rterm, rnum, operand, pterm, pnum, w_num) = fwd_parse_close_goal w in
   let (w_int_tm, w_eq_int_th) = fwd_expand_bignum_int w_num in
@@ -12131,6 +12749,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
   let rec prove_depth extra =
     split_req := None;
     fwd_contra_ref := None;
+    fwd_stepwise_groups := [];
+    fwd_stepwise_ineqs := [];
+    fwd_stepwise_base_rows := [];
     fwd_timeout_reset ();
     fwd_dump_case_atoms := fwd_dump_case_atoms_of_extra extra;
     let final_th =
@@ -12273,10 +12894,11 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
       let elim_base_residual = ref None in
       let root_branch = (extra = []) in
       let root_dump_written = ref false in
+      let stepwise_tried = ref false in
       let rel_cong_logged = ref false in
       let rec solve_residual rows_acc forced_acc tbl_acc =
         fwd_extra_ineq_ths :=
-          ineq_ths @ List.map fst !fwd_implication_rows;
+          ineq_ths @ List.map fst !fwd_implication_rows @ !fwd_stepwise_ineqs;
         let state_rows = ref rows_acc in
         let state_forced = ref forced_acc in
         let state_tbl = ref tbl_acc in
@@ -12419,6 +13041,22 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           let rows_acc = state_rows in
           let forced_acc = state_forced in
           let tbl_ref = state_tbl in
+          let try_stepwise () =
+            if !stepwise_tried then None
+            else begin
+              stepwise_tried := true;
+              let new_rows =
+                try fwd_stepwise_mask_rows ~pnum ~atoms ~rows_acc:!rows_acc ~tbl:!tbl_ref
+                with Failure _ -> [] in
+              if new_rows = [] then None
+              else begin
+                rows_acc := !rows_acc @ new_rows;
+                let tb_prop =
+                  fwd_propagate_checked_or !rows_acc !tbl_ref !tbl_ref in
+                let tb' = try_tight_bounds !rows_acc tb_prop in
+                Some (solve_residual !rows_acc !forced_acc tb')
+              end
+            end in
           (let bad_now = List.map fst bad in
            state_bad := bad_now;
            state_split := bad_now;
@@ -12723,6 +13361,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                      (List.length bad_atoms) (List.length split_cands) split_over_limit);
                    match fwd_split_plan fwd_split_limit bad_atoms with
                    | ("refuse", _, n) ->
+                       (match try_stepwise () with
+                        | Some res -> res
+                        | None ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
@@ -12738,8 +13379,11 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                     ~residual ~tag:"split_refuse";
                                   failwith ((Printf.sprintf
                                     "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                                    n fwd_split_limit) ^ fwd_wc_cap_string ()))))
+                                    n fwd_split_limit) ^ fwd_wc_cap_string ())))))
                    | _ when split_over_limit ->
+                       (match try_stepwise () with
+                        | Some res -> res
+                        | None ->
                        (match try_probe_restart () with
                         | Some res -> res
                         | None ->
@@ -12754,7 +13398,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
                                     ~tag:"split_refuse";
                                   failwith ((Printf.sprintf
                                     "FWD_SPLIT_LIMIT: refusing to split %d residual binary atoms (limit %d)"
-                                    (List.length split_cands) fwd_split_limit) ^ fwd_wc_cap_string ()))))
+                                    (List.length split_cands) fwd_split_limit) ^ fwd_wc_cap_string ())))))
                    | _ ->
                        (match cond_tactic_split () with
                         | Some c -> raise_cond_split c
@@ -12788,6 +13432,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
           end
         end
         end in
+      fwd_stepwise_base_rows := rows_plus;
       let (rows_plus, residual, forced_all, tbl_solved) = solve_residual rows_plus forced tbl in
       fwd_wc_debug "pd: solved";
       (match fwd_linear_rows_contradiction rows_plus with
@@ -12930,6 +13575,9 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
    lifetime is exactly the attempt. *)
 let fwd_close_branch_tac : tactic = fun (asl,w) ->
   fwd_clear_attempt_refs ();
+  fwd_stepwise_groups := [];
+  fwd_stepwise_ineqs := [];
+  fwd_stepwise_base_rows := [];
   bridge_clear_attempt_caches ();
   fwd_wc_hint_reset ();
   fwd_cond_b_atoms := [];
@@ -12941,6 +13589,9 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
   match fwd_close_branch_tac_body (asl,w) with
   | result ->
       fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_stepwise_groups := [];
+      fwd_stepwise_ineqs := [];
+      fwd_stepwise_base_rows := [];
       fwd_wc_hint_reset ();
       fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_branch_condition_atoms := [];
@@ -12948,6 +13599,9 @@ let fwd_close_branch_tac : tactic = fun (asl,w) ->
       fwd_timeout_clear (); fwd_stat_emit "branch_ok"; result
   | exception exn ->
       fwd_clear_attempt_refs (); bridge_clear_attempt_caches ();
+      fwd_stepwise_groups := [];
+      fwd_stepwise_ineqs := [];
+      fwd_stepwise_base_rows := [];
       fwd_wc_hint_reset ();
       fwd_cond_b_atoms := []; fwd_cond_b_map := [];
       fwd_branch_condition_atoms := [];
