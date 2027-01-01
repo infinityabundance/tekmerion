@@ -16,7 +16,7 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 Preserve clean 4820/0/9 suite, 292 census and fourteen-target boundaries; no protected access.
 
 - [ ] **T11.151.1 (P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Add links: simplify `word_or x (word 0)` to `x` before unknown collection; replace the `q=0` split by borrow `val(0-q)=2^64*b-q` (b=1 iff q>0), `0<val(0-q)` as next borrow, lifting plain-number inequalities to integer; add `word_ushr` high/low split via `FWD_VAL_DIVMOD_SUBWORD`. Do the four steps in order: per q prove `-p<=2^64*in-q*p<p` given `in<p`, split sign/b, force carries then pairs (`carry_s32-carry_s24`) then mask, save `out=2^64*in-q*p(+p)` and `out<p` for the next step; reject no-real-input cases; close overflow (`csetm`) and `in>=p`. Stop completion/recovery for this row. Add bound-aware integral `ws_rref_complete` (`x=x0+Nz`, `l-x0<=Nz<=u-x0`, rational feasibility, divisibility/integrality, sparse Hermite/Smith); project onto the 32 binary atoms (projected rank/nulls/conditional/modular); tighten witness classification (empty premise/semantic terms not concrete); wire countermodel refinement; assurance (semantics identity, 16 repairs, 17 helpers, census/suite); readiness (prereg/refreeze/rehearsal/stop); foundational research. *Acceptance:* all above + tests + measurements + TOMONT closure/admission or exact blocker + receipt.
-  *Progress:* links 54/0, stepwise closure 47/0; ARM tomont_p256 `===CLOSED===` 0 subgoals 705 s; official evaluator empty judge at 120 s (not admitted; `t11_151_2_official_eval_timeout.md`); receipt `t11_151_2_arm_tomont_stepwise_closure.md`.
+  *Progress:* links 54/0, stepwise 47/0, eq-elim/perf 12/0 (385 s vs 705 s); tomont_p256 CLOSED 0 subgoals; official empty judge 120 s (not admitted; `t11_151_2_official_eval_timeout.md`); receipt `t11_151_3_arm_tomont_p256_performance.md`.
   > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
 
 ## T11.150 — Mentorship 2026-12-31 (ARM TOMONT completion, partial-assignment relationships, discovery, assurance, readiness)
@@ -399,7 +399,7 @@ resource exhaustion is never treated as mathematical refutation.
   current engine, independently checkable, and eligible for evidence reuse,
   with automatic drift detection and exact per-row reasons. *Acceptance:*
   deterministic tool/check/tests/report/receipt; pushed/mirrored.
-  **Progress:** `src/tools/dev_row_freeze_census.rs` (schema `/2`) adds per-row compatibility dimensions with exact reasons, construction-record/sealed-manifest inputs and source digests; tests `tests/t11_121_122_semantics_targets_plan.rs`, receipt `t11_121_122_semantics_targets_plan.md`. Only 5 construction records give original-engine/independent-verdict evidence; others `unknown`. Open.
+  **Progress:** `src/tools/dev_row_freeze_census.rs` (schema `/2`) adds per-row compatibility dimensions with exact reasons, construction-record/sealed-manifest inputs and source digests; tests `tests/t11_121_122_semantics_targets_plan.rs`, receipt `t11_121_122_semantics_targets_plan.md`. Only 5 construction records give independent-verdict evidence; others `unknown`. Open.
 
 - [ ] **T11.121.7 (P1) Expand the concrete semantic model beyond 6/48 sampled
   rows.** Extend the instruction/concrete model to support more ARM/x86

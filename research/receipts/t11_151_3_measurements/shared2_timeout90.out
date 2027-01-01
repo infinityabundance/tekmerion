@@ -1,0 +1,27 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=38 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+=== emitter ===
+$ emit --task arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT --mode answer --out /mnt/1tb_kingston/Tekmerion/.bench/t11_151_3_shared2/emitted.tactic
+ROUTE_SELECTION basis=conclusion class=forward-mont
+ROUTE_REASON reason=forward-mont limbs=4 last=123
+ROUTE_REASON reason=dependency-assembly-nonempty-fallback kept=88 total=391
+wrote /mnt/1tb_kingston/Tekmerion/.bench/t11_151_3_shared2/emitted.tactic mode=answer task=arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT accumulate=[6, 7, 8, 9, 16, 18, 23, 24, 26, 27, 29, 30, 31, 32, 33, 36, 37, 40, 43, 45, 50, 51, 53, 54, 56, 57, 58, 59, 60, 63, 64, 67, 70, 72, 77, 78, 80, 81, 83, 84, 85, 86, 87, 90, 91, 94, 97, 99, 104, 105, 107, 108, 110, 111, 112, 113, 114, 117, 118, 121] bytes=1086724
+emitted tactic: /mnt/1tb_kingston/Tekmerion/.bench/t11_151_3_shared2/emitted.tactic bytes=1086724 sha256=9632f507861200bb8154cc58b9ae0cda69e40dae19cdf4babfa67b6e1c330f60
+manifest=library closure=complete hashed=6 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_library=complete
+manifest=kernel closure=complete hashed=4 unhashed=0 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_kernel=complete
+manifest=execution closure=open hashed=13 unhashed=3 missing=0
+note: completeness is relative to declared components, not proof of exhaustive system dependency closure
+MANIFEST_execution=open
+unhashed=findlib-stdlib-interfaces:/mnt/1tb_kingston/Tekmerion/.bench/hol-light/_opam/lib/ocaml
+unhashed=system-linker:/usr/bin/ld
+unhashed=system-libc
+CAPTURE_PROBLEM_ID=9c8e06abf6d6070753578495eae9a8adb32ab8933e06bd8dd21f6832112345ba
+CAPTURE_ATTEMPT_ID=4c37ea73255c5800ad7e071f9feffea1acb6f83f1e0d89cd17c79724097d20fd
+=== capture exit rc=124 ===
+CAPTURE_OUTCOME={"outcome":"ProcessFailed","problem":"9c8e06abf6d6070753578495eae9a8adb32ab8933e06bd8dd21f6832112345ba","attempt":"4c37ea73255c5800ad7e071f9feffea1acb6f83f1e0d89cd17c79724097d20fd","reason":"capture exited 124"}
+EMITTED_SUBGOALS=unknown reason=the capture process failed (ProcessFailed)
+cap.sh: group=27 rc=22 sampled_group_peak_rss_kb=1070452 max_process_vmhwm_kb=1045400 elapsed_s=124.191

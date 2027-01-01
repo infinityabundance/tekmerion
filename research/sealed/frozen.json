@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "daabcb7d84257544f5da89246ef2127f1464590310319c1f19d71f5c57d562ab",
+  "construction_source_closure_sha256": "2bb2b3ccbce0b1827d52251dee0b6a3e4bf8cf6b6893287825b152bc6b312567",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81"
     },
     {
-      "bytes": 608446,
+      "bytes": 663786,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "d8fadc75f416e8f5efe3163f5352f9dae7b87f26a081f3b3057aed5117d971bc"
+      "sha256": "3b08f06218f843f8d31effe272a82667ed1059514cefc8ef11011f852fd2213f"
     },
     {
       "bytes": 8362,
@@ -291,6 +291,7 @@
       "fwd_binary_probe_cap": 24,
       "fwd_binary_probe_fuel": 6,
       "fwd_binary_probe_rows": 24,
+      "fwd_cert_eq_cache_max": 1024,
       "fwd_cert_int_atom_limit": 1024,
       "fwd_cert_int_fact_limit": 4096,
       "fwd_cert_int_round_limit": 100,
@@ -340,6 +341,7 @@
       "fwd_parity_max_relations": 256,
       "fwd_pi_cache_max": 4096,
       "fwd_pi_fail_max": 4096,
+      "fwd_pi_red_cache_max": 4096,
       "fwd_solve_linear_cache_max": 32,
       "fwd_split_limit": 4,
       "fwd_stepwise_max_c1": 4,
@@ -347,6 +349,8 @@
       "fwd_stepwise_max_c40": 8,
       "fwd_stepwise_max_groups": 16,
       "fwd_stepwise_max_pairs": 12,
+      "fwd_subset_tier_cap": 48,
+      "fwd_subset_tier_cap_large": 192,
       "fwd_wc_cong_bits": 64,
       "fwd_wc_lookahead_max_atoms": 4,
       "fwd_wc_lookahead_max_tries": 128,

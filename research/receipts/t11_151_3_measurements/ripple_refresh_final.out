@@ -1,0 +1,299 @@
+# T11.151.3 native refreeze tail / rehearsal refresh / ripple chain / fixture refresh / verification
+# Tree: /mnt/1tb_kingston/Tekmerion branch=staging (no commit, no push)
+# bridge_fwd_mont.ml sha256=3b08f06218f843f8d31effe272a82667ed1059514cefc8ef11011f852fd2213f
+# bridge_cmul.ml     sha256=b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81
+
+===== STEP 1: resources =====
+$ free -g
+              total        used        free      shared  buff/cache   available
+Mem:             125          86          17           4          25          38
+Swap:            125          90          34
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1p1    1.3T  1.2T   86G  94% /mnt/1tb_kingston
+
+===== STEP 2: frozen-artifact store and template provenance =====
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/frozen_artifact store --manifest research/sealed/frozen.json
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=38 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+store: emit digest=1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879 uncompressed=9828960 stored=3146592 path=research/sealed/artifacts/sha256/1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879.xz
+store: emit_x86 digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f uncompressed=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+store=ok stored=2 total_store_bytes=132201908 budget_bytes=20971520
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=196916 max_process_vmhwm_kb=146248 elapsed_s=3.331
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 900 2G -- target/debug/template_provenance --root . --refresh-evidence research/sealed/frozen.json
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=38 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence research/sealed/frozen.json sha256=a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=13
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.053
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 900 2G -- target/debug/template_provenance --root . --write
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=38 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=0
+template_provenance: wrote research/axis-a/template-provenance.json (205198 bytes), research/axis-a/template-provenance.md (114064 bytes), research/axis-a/template-provenance-rows.json (899539 bytes), research/axis-a/template-provenance-rows.md (168622 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=292 rows_matched=113 rows_classified=171 rows_unresolved=8
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=166820 max_process_vmhwm_kb=145448 elapsed_s=21.619
+RC=0
+$ sha256sum research/sealed/frozen.json
+a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9  research/sealed/frozen.json
+(unchanged from expected a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9)
+
+===== STEP 3: fixture frozen-digest replacement =====
+$ sed -i 's/ec1c45084dd1dff9813d694872d4a62f9153332bf3a5cd5f493f4fde652fb5bf/a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9/g' tests/fixtures/t11_131_7h/xcii703.json tests/fixtures/t11_131_7h/cli_refusals.json
+$ grep -c ec1c4508 tests/fixtures/t11_131_7h/xcii703.json tests/fixtures/t11_131_7h/cli_refusals.json
+tests/fixtures/t11_131_7h/xcii703.json:0
+tests/fixtures/t11_131_7h/cli_refusals.json:0
+$ grep -c a6bd282f tests/fixtures/t11_131_7h/xcii703.json tests/fixtures/t11_131_7h/cli_refusals.json
+tests/fixtures/t11_131_7h/xcii703.json:1
+tests/fixtures/t11_131_7h/cli_refusals.json:3
+
+===== STEP 4: plan-only rehearsals =====
+# Under the python-free launch sandbox, the rehearsal's nested bwrap is disabled
+# (--disable-userns), exactly as documented in
+# research/receipts/t11_139_quotient_envelope_implementation.md section 7.2:
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/reserve_entrypoint_reachability rehearse ... --out /tmp/t11_151_3_reh/p384.json
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=39 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+reserve_entrypoint_reachability: refused: plan-only entry point refused: jail-rc=1
+cap.sh: group=27 rc=1 sampled_group_peak_rss_kb=9300 max_process_vmhwm_kb=4564 elapsed_s=0.039
+RC1=1
+(and identically for p521: refused: plan-only entry point refused: jail-rc=1, RC2=1)
+# Therefore, following the established receipted procedure (t11_141_2_retime_refreeze.md
+# section 3.4, t11_142_5_admission_and_repair.md), the two rehearsals were run under
+# tools/cap.sh directly (they execute no interpreter):
+$ tools/cap.sh --timeout 300 2G -- target/debug/reserve_entrypoint_reachability rehearse --root . --task arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT --arch arm --op tomont --object research/dev-corpus/tomont-real/bignum_tomont_real_p384.o --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt --out /tmp/t11_151_3_reh/p384.json
+cap.sh: preflight memory available_gb=38 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+wrote /tmp/t11_151_3_reh/p384.json
+cap.sh: group=1384816 rc=0 sampled_group_peak_rss_kb=8188 max_process_vmhwm_kb=4556 elapsed_s=0.058
+RC1=0
+$ tools/cap.sh --timeout 300 2G -- target/debug/reserve_entrypoint_reachability rehearse --root . --task arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT --arch arm --op tomont --object research/dev-corpus/tomont-real/bignum_tomont_real_p521.o --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt --out /tmp/t11_151_3_reh/p521.json
+cap.sh: preflight memory available_gb=38 requested_cap_kb=2097152 required_available_kb=6291456 safety_factor=3 verdict=allow override=0
+wrote /tmp/t11_151_3_reh/p521.json
+cap.sh: group=1384946 rc=0 sampled_group_peak_rss_kb=8196 max_process_vmhwm_kb=4560 elapsed_s=0.055
+RC2=0
+$ jq -s '{schema: .[0].schema, records: (.[0].records + .[1].records)}' /tmp/t11_151_3_reh/p384.json /tmp/t11_151_3_reh/p521.json > research/receipts/t11_118_18-entrypoint-rehearsal.json
+$ jq '{schema, n: (.records|length), witness_task: [.records[].witness_task], frozen_sha256: [.records[].frozen_sha256], emitter_sha256: [.records[].emitter_sha256], jail_sha256: [.records[].jail_sha256], returncode: [.records[].returncode]}' research/receipts/t11_118_18-entrypoint-rehearsal.json
+{
+  "schema": "tekmerion.reserve-entrypoint-rehearsal/v1",
+  "n": 2,
+  "witness_task": [
+    "arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT",
+    "arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT"
+  ],
+  "frozen_sha256": [
+    "a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9",
+    "a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9"
+  ],
+  "emitter_sha256": [
+    "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879",
+    "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879"
+  ],
+  "jail_sha256": [
+    "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c",
+    "7f2a16d291a978b1c0113d4059dbf5f70891ff53b30db199ff252ab3f8fedf8c"
+  ],
+  "returncode": [0, 0]
+}
+$ git --no-pager diff HEAD -- research/receipts/t11_118_18-entrypoint-rehearsal.json
+# Only two kinds of change, both expected:
+#  - command[]./tmp/sealed-plan-gate-<pid>-0 paths: 3046126/3046198 -> 1384816/1384946
+#  - frozen_sha256: 6c8111f1f09da5b1734af4a1f2b148c7ebc8b11e4e814afa19ecb3f74f0db4ff -> a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9 (both records)
+# All other hashes (emitter, jail, object, query, stdout, stderr) unchanged.
+
+===== STEP 5: ripple chain (first run, pre-refresh) =====
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 3600 4G -- bash research/receipts/t11_142_1_measurements/ripple/ripple_chain.sh
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=38 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+target/debug/fixture_refresh --root . --check -> RC=0
+target/debug/port_inventory --root . --write -> RC=0
+target/debug/port_acceptance --root . --write -> RC=0
+target/debug/port_parity --root . --write -> RC=0
+target/debug/todo_index --root . -> RC=0
+target/debug/clean_provenance_status --root . --write -> RC=0
+target/debug/math_dependency_metrics --root . --write -> RC=0
+target/debug/pending_repair_ledger --root . --write -> RC=0
+target/debug/self_containment_repair --root . --write -> RC=0
+target/debug/research_dashboard --root . -> RC=0
+target/debug/doctrine_progress --root . -> RC=0
+target/debug/coverage_frontier --root . -> RC=0
+target/debug/coverage_frontier_metamorphic --root . --write -> RC=0
+target/debug/rate_confidence_report --write -> RC=0
+target/debug/answer_self_containment --root . --write -> RC=0
+target/debug/marginal_cost --root . -> RC=0
+target/debug/lifecycle_perf_receipt --root . -> RC=0
+target/debug/coverage_frontier --root . -> RC=0
+target/debug/coverage_frontier_metamorphic --root . --write -> RC=0
+target/debug/math_dependency_metrics --root . --write -> RC=0
+target/debug/performance_ambitions_report --root . -> RC=0
+target/debug/experiment_xcii708_report -> RC=0
+target/debug/experiment_xcii713_report -> RC=0
+target/debug/coverage_frontier --root . -> RC=0
+target/debug/coverage_frontier_metamorphic --root . --write -> RC=0
+target/debug/math_dependency_metrics --root . --write -> RC=0
+CHAIN_DONE
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=92432 max_process_vmhwm_kb=52948 elapsed_s=16.688
+
+===== STEP 6: live outputs and fixture refresh =====
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/lifecycle_perf_receipt --root .
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/performance_ambitions_report --root .
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes)
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.md (45402 bytes)
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md --root .
+memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=b90c40e001c40e63bca47877d6f21de624cd5d1904f6ea71bdaa06fff370c68a
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 600 2G -- target/debug/evidence_dimensions --historical-audit --out /tmp/gen_ed.csv --evidence-keys-out /tmp/gen_keys.csv
+wrote /tmp/gen_ed.csv
+wrote /tmp/gen_keys.csv
+rows 292
+observation_denominator 259 admitted, 33 refused, of 292 (benchmark 259/292, extra 0/0)
+current_emission_rows 292
+policy_differences 20 rows 33 negative-preservation
+construction_records 20 invalid 0
+historically_accepted: yes=279 no=13 unknown=0
+valid_proof: yes=292 no=0 unknown=0
+currently_reproducible: yes=144 no=148 unknown=0
+dependency_closed: yes=292 no=0 unknown=0
+artifact_bound: yes=292 no=0 unknown=0
+independently_constructed: yes=0 no=64 unknown=228
+statement_bound: yes=292 no=0 unknown=0
+revoked: yes=0 no=292 unknown=0
+currently_admissible: yes=272 no=20 unknown=0
+evidence_key: available=0 unavailable=292
+proof_key: available=0 unavailable=292
+construction_key: available=0 unavailable=292
+observation_key: available=0 unavailable=292
+collection_key: unknown reason=unavailable-observation-key n=292 type=ordered-log
+evidence_key_admitted 0 refused 292
+inventory_policy undeclared
+statement_unknown 0: -
+certificate_unavailable 148 transplanted 44 sets_equal=False subset_of_transplanted=False
+bound_observations: used=0 unavailable=0 current_artifact_superseded=0
+freeze_authenticity: yes
+bindings: statement=292/292 executable=292/292 certificate=144/292 semantics=0/292 dependencies=292/292 target_manifest=292/292 kernel=0/292 engine=0/292 configuration=0/292 ledger=292/292 observation=292/292 transcript=13/292 verdict=292/292
+RC=0
+$ cmp /tmp/gen_keys.csv tests/fixtures/t11_131_2b/generation_keys.csv
+keys_identical=yes   (sha256 1f54ca4f494c97a26eb1618f6a9afc6a4ec7081f342766f76a1be1ec082dac90, unchanged)
+$ cp /tmp/gen_ed.csv tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+$ cp /tmp/gen_ed.csv tests/fixtures/t11_131_2b/generation_ed.csv
+# both identical: sha256 993d5b1e38bee9301fc2ca7bc6365a2aa088a2854caa9b256d85594c828e1a9f, 293 lines
+# diff vs previous fixture: 26 lines, only embedded construction-record sha256 values (strict evidence pins)
+# Fixture snapshots regenerated exactly as tests/t11_131_3_measurement_tools.rs computes them:
+#  - lifecycle_perf_receipt: --out-json/--out-md vs repo_root; --validate/--check unchanged
+#    (only research/axis-a/marginal-cost.json digest 8ffb39b9... -> 4c320a05... moved)
+#  - performance_ambitions_report: out.json/out.md (only lifecycle-perf-receipt.json digest a6c8cd55... -> eb7db057... moved)
+#  - memory_ledger: ledger build over measurement_a/b (ledger embeds lifecycle-perf-receipt.json digest,
+#    sha256 eabcb3b5... -> 18a1e436...); check/adjudicate re-run against the refreshed ledger; taxonomy and
+#    all gate snapshots unchanged.
+# Mirrors under tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/** updated as the manifest sources.
+$ target/debug/fixture_refresh --root . --apply
+UPDATED targets (2nd apply): tests/fixtures/t11_131_3/memory_ledger/check.stdout (867ca3e6...),
+tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout (80b9dd7d...);
+1st apply updated: memory_ledger ledger.expected.json (18a1e436...), ledger.expected.md (f2f272a9...),
+build.stdout (01666625...), performance_ambitions_report out.json (d40843e0...), out.md (83c7fe21...)
+$ target/debug/fixture_refresh --root . --check
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+RC=0
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 3600 4G -- bash research/receipts/t11_142_1_measurements/ripple/ripple_chain.sh
+... (all 26 commands RC=0; identical printed list as step 5)
+CHAIN_DONE
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=91600 max_process_vmhwm_kb=53016 elapsed_s=16.655
+ripple_chain.log: 26 RC lines, all "RC=0", ends "CHAIN_DONE"
+$ cargo test --offline -j1 --no-fail-fast (10 test binaries; python-free sandbox + cap_cargo 8G)
+CARGO_TEST_RC=0
+  tests/t11_127_construction_boundary.rs        5 passed; 0 failed
+  tests/t11_131_2b_evidence_dimensions.rs      12 passed; 0 failed
+  tests/t11_131_3_measurement_tools.rs         13 passed; 0 failed
+  tests/t11_131_4_evidence_benchmark_tools.rs  15 passed; 0 failed
+  tests/t11_131_7h_experiments_batch3.rs       11 passed; 0 failed
+  tests/t11_131_8d_python_test_batch.rs       195 passed; 0 failed
+  tests/t11_131_8f_python_test_batch.rs       236 passed; 0 failed
+  tests/t11_136_4_ots_snapshots.rs              2 passed; 0 failed
+  tests/t11_136_7_fixture_refresh.rs            4 passed; 0 failed
+  tests/t11_138_wc_caps_lookahead_pairs.rs      3 passed; 0 failed
+No stale snapshots remained; no further fixture was changed.
+
+===== STEP 7: final verification =====
+$ target/debug/freeze_sealed_engine --verify
+RC=0
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json
+
+$ sha256sum research/sealed/frozen.json
+RC=0
+a6bd282f9c5bf42582613229199a327e0caf673db649d74bbcb22dbd5878a6c9  research/sealed/frozen.json
+
+$ target/debug/research_dashboard --root . --check
+RC=0
+research_dashboard: OK (accepted=292/898, unsupported=606; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)
+
+$ target/debug/fixture_refresh --root . --check
+RC=0
+fixture_refresh: OK target=tests/fixtures/t11_131_2a/failure_store_verify.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_2b/generation_ed.csv
+fixture_refresh: OK target=tests/fixtures/t11_131_4/benchmark/expected_script_sha256.txt
+fixture_refresh: OK target=tests/fixtures/t11_131_6a/sealed/attempt2_prereg/expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_7h/xcii708_report.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/build.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/check.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+fixture_refresh: OK target=tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json
+
+$ target/debug/template_provenance --root . --check
+RC=0
+template_provenance: OK templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=292 rows_matched=113 rows_classified=171 rows_unresolved=8 tags=ok schema=ok records=ok census=ok
+
+$ target/debug/todo_lint --root .
+RC=0
+todo_lint: OK TODO.md=99974 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open
+
+$ target/debug/t11_128 doctrine-laws --root . --check
+RC=0
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=19 todo_items=98 grandfathered=98 new_declared=0 problems=0
+
+$ target/debug/receipt_lint research/receipts
+RC=0
+receipt_lint: 49 receipt(s) carry an appended correction (historical claims acknowledged)
+receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts
+
+===== FILES REFRESHED (sha256) =====
+64f915e4f0b82e4eb30c1c014cef5d69001794ef623dce9e83a8328e21f2a9cc  tests/fixtures/t11_131_7h/xcii703.json
+92138ca67c7ae09cb7e5b73a74d705fb532fffc893a409e4f4b790dc6035920c  tests/fixtures/t11_131_7h/cli_refusals.json
+993d5b1e38bee9301fc2ca7bc6365a2aa088a2854caa9b256d85594c828e1a9f  tests/fixtures/t11_131_2b/generation_ed.csv
+993d5b1e38bee9301fc2ca7bc6365a2aa088a2854caa9b256d85594c828e1a9f  tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv
+eb7db057e6287cfa03cca24db655d0f1ab876b0805ea95980bdd07030bbbd5fb  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.json
+0296d85279a44c4b483ddcc5cdbe1ef073f1aec00e8b85d285e7c2104f698b91  tests/fixtures/t11_131_3/lifecycle_perf_receipt/out.md
+d40843e0f7c3ebfebc1432e5e7a82b4e839601c83fd96dcc5a75b5ab7c360db2  tests/fixtures/t11_131_3/performance_ambitions_report/out.json
+83c7fe21ec2181b11f36479ed3e00abfbb497ab4de4ddc510db3852cf5caa42c  tests/fixtures/t11_131_3/performance_ambitions_report/out.md
+18a1e436deac6345dcc6910a687aefa0ea2aae7c2008501b9778da93a865d565  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.json
+f2f272a9c8b92a510298dc1e12cf9b56855a3681c131d19a7bb8494e99054e52  tests/fixtures/t11_131_3/memory_ledger/ledger.expected.md
+01666625bfdff7ddf8ac3573384b45f45d35d45a8cbab38ddf5cfbb2596974d2  tests/fixtures/t11_131_3/memory_ledger/build.stdout
+867ca3e6b864e39049897eb7332de45595c598d867837f6b05d9e93469c064a9  tests/fixtures/t11_131_3/memory_ledger/check.stdout
+80b9dd7d96b3628b9911926df1d28885d1122224301a292f1336aa3fa0e48597  tests/fixtures/t11_131_3/memory_ledger/adjudicate.stdout
+d40843e0f7c3ebfebc1432e5e7a82b4e839601c83fd96dcc5a75b5ab7c360db2  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.json
+83c7fe21ec2181b11f36479ed3e00abfbb497ab4de4ddc510db3852cf5caa42c  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/performance_ambitions_report/out.md
+18a1e436deac6345dcc6910a687aefa0ea2aae7c2008501b9778da93a865d565  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.json
+f2f272a9c8b92a510298dc1e12cf9b56855a3681c131d19a7bb8494e99054e52  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/ledger.expected.md
+01666625bfdff7ddf8ac3573384b45f45d35d45a8cbab38ddf5cfbb2596974d2  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/build.stdout
+867ca3e6b864e39049897eb7332de45595c598d867837f6b05d9e93469c064a9  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/check.stdout
+80b9dd7d96b3628b9911926df1d28885d1122224301a292f1336aa3fa0e48597  tests/fixtures/t11_136_4_6_10_refresh_sources/t11_131_3/memory_ledger/adjudicate.stdout
+(unchanged) 1f54ca4f494c97a26eb1618f6a9afc6a4ec7081f342766f76a1be1ec082dac90  tests/fixtures/t11_131_2b/generation_keys.csv
