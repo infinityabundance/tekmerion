@@ -398,3 +398,24 @@ receipt_lint_rc=0
 - **No spend:** No sealed reserve spend, reserve edit, spent-manifest edit, proof consultation, official evaluation, `admit_candidates` run, emission, kernel capture or target execution occurred. `reserve_spend = false`, `protected_probe_performed = false`.
 - **No Python:** No Python interpreter or `.py` file was invoked or edited in this preparation. `python_invoked = false`.
 - **Stop condition:** the superseding preregistration is **prepared, NOT authorised/executed**. **STOP and await explicit owner authorisation** before any protected execution, preflight, emission, capture, official evaluation or sealed spend. Repository publication is handled by the orchestrator.
+
+## 11. Orchestrator publication validation
+
+After the orchestrator's documentation updates (TODO/README/CHANGELOG) and the doc-ripple fixture refresh, the capped single-threaded debug-disabled full suite was re-run directly with `tools/cap_cargo.sh` on the published tree (4G cap; `free -g` available 21 GiB, `cap.sh` preflight `available_gb=22`):
+
+```text
+cap.sh: group=3239854 rc=0 sampled_group_peak_rss_kb=1425060 max_process_vmhwm_kb=1453644 elapsed_s=1200.995
+test result lines: 584
+totals: passed=4820 failed=0 ignored=9
+```
+
+`research/receipts/t11_151_5_measurements/full_suite_clean.log.gz`
+(115,465 bytes, SHA-256
+`033ec807616026549a1d30c4cb83014ef2e508f50dff8de6efa2cbbb4e4f7099`).
+`fixture_refresh --root . --check` `OK entries=12`;
+`template_provenance --root . --check` `census=ok`; `research_dashboard --root .
+--check` OK (`accepted=292/898`); `semantic_coverage_metrics --root . --check`
+OK (`accepted=292 strict_self_contained=259`); `todo_lint` OK (99,980
+bytes); `doctrine-laws --check` `problems=0`; `receipt_lint` 0 offenders.
+The ten fixture/doc-sensitive test binaries pass (12, 13, 15, 11, 195, 236,
+2, 4, 3, 3 tests; all 0 failed).
