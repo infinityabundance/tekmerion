@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "2bb2b3ccbce0b1827d52251dee0b6a3e4bf8cf6b6893287825b152bc6b312567",
+  "construction_source_closure_sha256": "81fd67e43312a814c985ace8e2799d472c610311dccc9db3c7afcd372d96062c",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81"
     },
     {
-      "bytes": 663786,
+      "bytes": 682631,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "3b08f06218f843f8d31effe272a82667ed1059514cefc8ef11011f852fd2213f"
+      "sha256": "80ef7a8a8270215f4a3d6901dc681b60ae2ce65330376e1e19a17772bfce3829"
     },
     {
       "bytes": 8362,
@@ -297,6 +297,8 @@
       "fwd_cert_int_round_limit": 100,
       "fwd_cert_int_row_limit": 1024,
       "fwd_cert_interval_round_limit": 100,
+      "fwd_cert_lp_memo_max": 4096,
+      "fwd_cert_lp_sig_max": 4096,
       "fwd_chain_max_added": 64,
       "fwd_chain_max_chains": 64,
       "fwd_chain_max_length": 64,

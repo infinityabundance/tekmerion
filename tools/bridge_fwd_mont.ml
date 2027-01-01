@@ -354,6 +354,14 @@ let fwd_stat_add name n =
     c := !c + n
   end;;
 
+let fwd_stat_timed name f =
+  if fwd_stat_enabled then begin
+    let t0 = Sys.time () in
+    let r = f () in
+    fwd_stat_call name (Sys.time () -. t0) 0;
+    r
+  end else f ();;
+
 let fwd_stat_branches = ref 0;;
 let fwd_branch_seq = ref 0;;
 let fwd_stat_branch_dups = ref 0;;
@@ -542,7 +550,21 @@ let FWD_INT_LT_SUC_LE = prove
 (* BEGIN FWD_LP_STANDALONE *)
 let fwd_cert_lcm a b =
   if Num.eq_num a fwd_zero || Num.eq_num b fwd_zero then fwd_zero
-  else Num.div_num (Num.mult_num a b) (gcd_num a b);;
+  else begin
+    let (an, ad) = numdom a and (bn, bd) = numdom b in
+    if Num.eq_num ad fwd_one && Num.eq_num bd fwd_one then begin
+      let ai = Num.big_int_of_num an and bi = Num.big_int_of_num bn in
+      let g = Big_int.gcd_big_int (Big_int.abs_big_int ai)
+                (Big_int.abs_big_int bi) in
+      Num.num_of_big_int
+        (Big_int.mult_big_int
+           (Big_int.div_big_int ai g) bi)
+    end else
+      Num.div_num (Num.mult_num a b) (gcd_num a b)
+  end;;
+
+let fwd_cert_int_den_one q =
+  let (_, d) = numdom q in Num.eq_num d fwd_one;;
 
 (* Exact rational Phase-I simplex for `A z = b, z >= 0', with Bland's rule.   *)
 (* Returns the feasible nonnegative solution or `None' (infeasible).        *)
@@ -686,6 +708,15 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
     failwith "FWD_CERT: simplex matrix/rhs row mismatch";
   if m = 0 then Some (Array.make ncols fwd_zero) else begin
     let total = ncols + m in
+    let st = fwd_stat_enabled in
+    let sc name dt = if st then fwd_stat_call name dt 0 in
+    let sa name v = if st then fwd_stat_add name v in
+    let t0 = if st then Sys.time () else 0.0 in
+    let mark name =
+      if st then begin
+        let now = Sys.time () in
+        sc name (now -. t0)
+      end in
     let is_zero x = Num.sign_num x = 0 in
     let is_one x = Num.eq_num x fwd_one in
     let is_minus_one x = Num.eq_num x (Num.minus_num fwd_one) in
@@ -706,6 +737,7 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
       for i = 0 to m - 1 do s := Num.add_num !s tab.(i).(j) done;
       obj.(j) <- Num.minus_num !s
     done;
+    mark "lp_setup";
     let iterations = ref 0 in
     let max_iterations = 20000 in
     let feasible_basis () =
@@ -718,8 +750,12 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
       done;
       !ok in
     let rec loop () =
-      if feasible_basis () then ()
+      let tf = if st then Sys.time () else 0.0 in
+      let fb = feasible_basis () in
+      if st then sc "lp_feasible_check" (Sys.time () -. tf);
+      if fb then ()
       else begin
+      let te = if st then Sys.time () else 0.0 in
       let enter = ref (-1) in
       if !iterations < 2000 then begin
         let best = ref fwd_zero in
@@ -736,11 +772,13 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
           incr j
         done
       end;
+      if st then sc "lp_enter_scan" (Sys.time () -. te);
       if !enter >= 0 then begin
         incr iterations;
         if !iterations > max_iterations then
           failwith "FWD_CERT: simplex iteration budget exceeded";
         let e = !enter in
+        let tr = if st then Sys.time () else 0.0 in
         let leave = ref (-1) in
         let best_rhs = ref fwd_zero and best_c = ref fwd_one in
         for i = 0 to m - 1 do
@@ -759,9 +797,11 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
             end
           end
         done;
+        if st then sc "lp_ratio_test" (Sys.time () -. tr);
         if !leave < 0 then
           failwith "FWD_CERT: simplex ratio-test failure";
         let l = !leave in
+        let tp = if st then Sys.time () else 0.0 in
         let piv = tab.(l).(e) in
         if not (is_one piv) then begin
           for q = 0 to total do
@@ -778,10 +818,17 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
         done;
         let nz_all = !nz_all and nz_obj = !nz_obj in
         let rowl = Array.copy tab.(l) in
+        if st then begin
+          sc "lp_pivot_norm" (Sys.time () -. tp);
+          sa "lp_pivot_nz" (List.length nz_all)
+        end;
+        let tu = if st then Sys.time () else 0.0 in
+        let upd_rows = ref 0 and upd_cells = ref 0 in
         for i = 0 to m - 1 do
           if i <> l then begin
             let fac = tab.(i).(e) in
             if not (is_zero fac) then begin
+              if st then begin incr upd_rows; upd_cells := !upd_cells + List.length nz_all end;
               if is_one fac then
                 List.iter (fun q ->
                     tab.(i).(q) <- Num.sub_num tab.(i).(q) rowl.(q))
@@ -798,6 +845,12 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
             end
           end
         done;
+        if st then begin
+          sc "lp_row_update" (Sys.time () -. tu);
+          sa "lp_updated_rows" !upd_rows;
+          sa "lp_updated_cells" !upd_cells
+        end;
+        let to0 = if st then Sys.time () else 0.0 in
         let fac = obj.(e) in
         if not (is_zero fac) then begin
           if is_one fac then
@@ -811,15 +864,26 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
                 obj.(q) <- Num.sub_num obj.(q) (Num.mult_num fac rowl.(q)))
               nz_obj
         end;
+        if st then sc "lp_obj_update" (Sys.time () -. to0);
         basis.(l) <- e;
         loop ()
       end
       end in
     loop ();
+    if st then begin
+      sa "lp_pivot_count" !iterations;
+      let k = !iterations in
+      sa (if k <= 10 then "lp_hist_le10"
+          else if k <= 50 then "lp_hist_le50"
+          else if k <= 100 then "lp_hist_le100"
+          else if k <= 500 then "lp_hist_le500"
+          else "lp_hist_gt500") 1
+    end;
     fwd_stat_call "lp_calls" 0.0 1;
     fwd_stat_call "lp_iterations" 0.0 !iterations;
     fwd_stat_call "lp_rows" 0.0 m;
     fwd_stat_call "lp_cols" 0.0 ncols;
+    let tfin = if st then Sys.time () else 0.0 in
     let value = ref fwd_zero in
     for i = 0 to m - 1 do
       if basis.(i) >= ncols then value := Num.add_num !value tab.(i).(total)
@@ -835,6 +899,8 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
         if Num.sign_num z.(j) < 0 then
           failwith "FWD_CERT: negative solution entry"
       done;
+      if st then sc "lp_final_value" (Sys.time () -. tfin);
+      let trep = if st then Sys.time () else 0.0 in
       for i = 0 to m - 1 do
         let s = ref fwd_zero in
         for j = 0 to ncols - 1 do
@@ -845,9 +911,308 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
         if not (Num.eq_num !s rhs.(i)) then
           failwith "FWD_CERT: simplex primal replay mismatch"
       done;
+      if st then sc "lp_primal_replay" (Sys.time () -. trep);
       Some z
     end
   end;;
+
+(* Exact fraction-free Phase-I simplex using per-row positive integer
+   denominators.  Each tableau row i is stored as reduced integer
+   numerators A_i over a denominator d_i = lcm of the entry denominators
+   (value = A_i / d_i), the zero structure is tracked explicitly, rows
+   with a zero pivot-column entry are untouched, and every updated row is
+   divided by its exact common gcd.  Pivot choices (entering column,
+   ratio test, tie-breaking, iteration cap) are identical to
+   `fwd_cert_lp_feasible_fast', so the solution agrees exactly while the
+   inner loop avoids rational gcd normalisation per field operation.
+   All divisions are remainder-checked; any inconsistency, growth-cap or
+   iteration-cap raises and the wrapper deterministically falls back to
+   the rational implementation `fwd_cert_lp_feasible_fast'. *)
+let fwd_cert_lp_feasible_free_core matrix rhs ncols =
+  let m = Array.length matrix in
+  if Array.length rhs <> m then
+    failwith "FWD_CERT: simplex matrix/rhs row mismatch";
+  if m = 0 then Some (Array.make ncols fwd_zero) else begin
+    let total = ncols + m in
+    let zbi = Big_int.zero_big_int in
+    let obi = Big_int.unit_big_int in
+    let max_limbs = 8192 in
+    let st = fwd_stat_enabled in
+    let sc name dt = if st then fwd_stat_call name dt 0 in
+    let sa name v = if st then fwd_stat_add name v in
+    let isz x = Big_int.eq_big_int x zbi in
+    let isone x = Big_int.eq_big_int x obi in
+    let gcd_bi = Big_int.gcd_big_int in
+    let to_big v =
+      let (_, d) = numdom v in
+      if not (Num.eq_num d fwd_one) then
+        raise (Failure "FWD_CERT_LP_FREE_UNSUPPORTED");
+      Num.big_int_of_num v in
+    let rec exdiv a b =
+      if Big_int.sign_big_int b < 0 then
+        exdiv (Big_int.minus_big_int a) (Big_int.minus_big_int b)
+      else begin
+        let (q, r) = Big_int.quomod_big_int a b in
+        if not (isz r) then raise (Failure "FWD_CERT_LP_FREE_INEXACT");
+        q
+      end in
+    let t0 = if st then Sys.time () else 0.0 in
+    let tab = Array.init m (fun _ -> Array.make (total + 1) zbi) in
+    let supp = Array.make m [] in
+    let den = Array.make m obi in
+    let basis = Array.init m (fun i -> ncols + i) in
+    let colsum = Array.make ncols zbi in
+    for i = 0 to m - 1 do
+      let neg = Num.sign_num rhs.(i) < 0 in
+      let acc = ref [] in
+      for j = 0 to ncols - 1 do
+        let v = matrix.(i).(j) in
+        if Num.sign_num v <> 0 then begin
+          let b = to_big v in
+          let b' = if neg then Big_int.minus_big_int b else b in
+          tab.(i).(j) <- b';
+          colsum.(j) <- Big_int.add_big_int colsum.(j) b';
+          acc := j :: !acc
+        end
+      done;
+      tab.(i).(ncols + i) <- obi;
+      acc := (ncols + i) :: !acc;
+      let rv = rhs.(i) in
+      if Num.sign_num rv <> 0 then begin
+        let rb = to_big rv in
+        tab.(i).(total) <- (if neg then Big_int.minus_big_int rb else rb);
+        acc := total :: !acc
+      end;
+      supp.(i) <- List.rev !acc
+    done;
+    let obj = Array.make total zbi in
+    let obj_acc = ref [] in
+    for j = ncols - 1 downto 0 do
+      let v = Big_int.minus_big_int colsum.(j) in
+      obj.(j) <- v;
+      if not (isz v) then obj_acc := j :: !obj_acc
+    done;
+    let obj_supp = ref !obj_acc in
+    let den_obj = ref obi in
+    if st then sc "lp_setup" (Sys.time () -. t0);
+    let iterations = ref 0 in
+    let max_iterations = 20000 in
+    let feasible_basis () =
+      let ok = ref true in
+      let i = ref 0 in
+      while !ok && !i < m do
+        if basis.(!i) >= ncols && not (isz tab.(!i).(total)) then ok := false;
+        incr i
+      done;
+      !ok in
+    let merge_supp a b =
+      let rec go acc a b = match a, b with
+        | [], l -> List.rev_append acc l
+        | l, [] -> List.rev_append acc l
+        | x :: xs, y :: ys ->
+            if x < y then go (x :: acc) xs b
+            else if y < x then go (y :: acc) a ys
+            else go (x :: acc) xs ys in
+      go [] a b in
+    let reduce_time = ref 0.0 and gcd_calls = ref 0 in
+    let reduce_row rowi s denv =
+      let tr = if st then Sys.time () else 0.0 in
+      let g = ref denv in
+      let rec fold = function
+        | [] -> ()
+        | q :: rest ->
+            if not (isone !g) then begin
+              if st then incr gcd_calls;
+              g := gcd_bi !g (Big_int.abs_big_int rowi.(q));
+              if not (isone !g) then fold rest
+            end in
+      fold s;
+      let res =
+        if isone !g then (s, denv)
+        else begin
+          List.iter (fun q -> rowi.(q) <- exdiv rowi.(q) !g) s;
+          (s, exdiv denv !g)
+        end in
+      if st then reduce_time := !reduce_time +. (Sys.time () -. tr);
+      res in
+    let rec loop () =
+      let tf = if st then Sys.time () else 0.0 in
+      let fb = feasible_basis () in
+      if st then sc "lp_feasible_check" (Sys.time () -. tf);
+      if fb then ()
+      else begin
+        let te = if st then Sys.time () else 0.0 in
+        let enter = ref (-1) in
+        if !iterations < 2000 then begin
+          let best = ref zbi in
+          for j = 0 to total - 1 do
+            if Big_int.compare_big_int obj.(j) !best < 0 then begin
+              best := obj.(j); enter := j
+            end
+          done
+        end else begin
+          let j = ref 0 in
+          while !enter < 0 && !j < total do
+            if not (isz obj.(!j)) && Big_int.sign_big_int obj.(!j) < 0
+            then enter := !j;
+            incr j
+          done
+        end;
+        if st then sc "lp_enter_scan" (Sys.time () -. te);
+        if !enter >= 0 then begin
+          incr iterations;
+          if !iterations > max_iterations then
+            failwith "FWD_CERT: simplex iteration budget exceeded";
+          let e = !enter in
+          let tr = if st then Sys.time () else 0.0 in
+          let leave = ref (-1) in
+          let best_rhs = ref zbi and best_c = ref obi in
+          for i = 0 to m - 1 do
+            let c = tab.(i).(e) in
+            if Big_int.sign_big_int c > 0 then begin
+              let r = tab.(i).(total) in
+              if !leave < 0 then begin
+                leave := i; best_rhs := r; best_c := c
+              end else begin
+                let lhs = Big_int.mult_big_int r !best_c in
+                let rhs_cmp = Big_int.mult_big_int !best_rhs c in
+                let cmp = Big_int.compare_big_int lhs rhs_cmp in
+                if cmp < 0 || (cmp = 0 && basis.(i) < basis.(!leave)) then begin
+                  leave := i; best_rhs := r; best_c := c
+                end
+              end
+            end
+          done;
+          if st then sc "lp_ratio_test" (Sys.time () -. tr);
+          if !leave < 0 then
+            failwith "FWD_CERT: simplex ratio-test failure";
+          let l = !leave in
+          let tp = if st then Sys.time () else 0.0 in
+          let pnum = tab.(l).(e) in
+          if Big_int.sign_big_int pnum <= 0 then
+            raise (Failure "FWD_CERT_LP_FREE_PIVSIGN");
+          if Big_int.num_digits_big_int pnum > max_limbs then
+            raise (Failure "FWD_CERT_LP_FREE_GROWTH");
+          let rowl = tab.(l) in
+          let nz_all = supp.(l) in
+          let nz_obj = List.filter (fun q -> q < total) nz_all in
+          let a_oe = obj.(e) in
+          if st then begin
+            sc "lp_pivot_norm" (Sys.time () -. tp);
+            sa "lp_pivot_nz" (List.length nz_all)
+          end;
+          let tu = if st then Sys.time () else 0.0 in
+          let upd_rows = ref 0 and upd_cells = ref 0 in
+          for i = 0 to m - 1 do
+            if i <> l then begin
+              let a_ie = tab.(i).(e) in
+              if not (isz a_ie) then begin
+                if st then incr upd_rows;
+                let rowi = tab.(i) in
+                let uni = merge_supp supp.(i) nz_all in
+                if st then upd_cells := !upd_cells + List.length uni;
+                let newacc = ref [] in
+                List.iter (fun q ->
+                    let v = Big_int.sub_big_int
+                        (Big_int.mult_big_int rowi.(q) pnum)
+                        (Big_int.mult_big_int a_ie rowl.(q)) in
+                    rowi.(q) <- v;
+                    if not (isz v) then newacc := q :: !newacc) uni;
+                let s = List.rev !newacc in
+                let raw_den = Big_int.mult_big_int den.(i) pnum in
+                let (s', d') = reduce_row rowi s raw_den in
+                if Big_int.num_digits_big_int d' > max_limbs then
+                  raise (Failure "FWD_CERT_LP_FREE_GROWTH");
+                supp.(i) <- s'; den.(i) <- d'
+              end
+            end
+          done;
+          if not (isz a_oe) then begin
+            let uni = merge_supp !obj_supp nz_obj in
+            let newacc = ref [] in
+            List.iter (fun q ->
+                let v = Big_int.sub_big_int
+                    (Big_int.mult_big_int obj.(q) pnum)
+                    (Big_int.mult_big_int a_oe rowl.(q)) in
+                obj.(q) <- v;
+                if not (isz v) then newacc := q :: !newacc) uni;
+            let s = List.rev !newacc in
+            let raw_den = Big_int.mult_big_int !den_obj pnum in
+            let (s', d') = reduce_row obj s raw_den in
+            if Big_int.num_digits_big_int d' > max_limbs then
+              raise (Failure "FWD_CERT_LP_FREE_GROWTH");
+            obj_supp := s'; den_obj := d'
+          end;
+          if st then begin
+            sc "lp_row_update" (Sys.time () -. tu);
+            sa "lp_updated_rows" !upd_rows;
+            sa "lp_updated_cells" !upd_cells
+          end;
+          den.(l) <- pnum;
+          basis.(l) <- e;
+          loop ()
+        end
+      end in
+    loop ();
+    if st then begin
+      sa "lp_pivot_count" !iterations;
+      sa "lp_gcd_calls" !gcd_calls;
+      sc "lp_reduce_total" !reduce_time;
+      let k = !iterations in
+      sa (if k <= 10 then "lp_hist_le10"
+          else if k <= 50 then "lp_hist_le50"
+          else if k <= 100 then "lp_hist_le100"
+          else if k <= 500 then "lp_hist_le500"
+          else "lp_hist_gt500") 1
+    end;
+    fwd_stat_call "lp_calls" 0.0 1;
+    fwd_stat_call "lp_iterations" 0.0 !iterations;
+    fwd_stat_call "lp_rows" 0.0 m;
+    fwd_stat_call "lp_cols" 0.0 ncols;
+    fwd_stat_call "lp_free_calls" 0.0 1;
+    let tfin = if st then Sys.time () else 0.0 in
+    let value = ref zbi in
+    for i = 0 to m - 1 do
+      if basis.(i) >= ncols then
+        value := Big_int.add_big_int !value tab.(i).(total)
+    done;
+    if not (isz !value) then (
+      fwd_stat_call "lp_infeasible" 0.0 1;
+      None) else begin
+      let z = Array.make ncols fwd_zero in
+      for i = 0 to m - 1 do
+        if basis.(i) < ncols then begin
+          let v = tab.(i).(total) in
+          if Big_int.sign_big_int v < 0 then
+            failwith "FWD_CERT: negative solution entry";
+          if not (isz v) then
+            z.(basis.(i)) <-
+              Num.div_num (Num.num_of_big_int v)
+                (Num.num_of_big_int den.(i))
+        end
+      done;
+      if st then sc "lp_final_value" (Sys.time () -. tfin);
+      let trep = if st then Sys.time () else 0.0 in
+      for i = 0 to m - 1 do
+        let s = ref fwd_zero in
+        for j = 0 to ncols - 1 do
+          let a = matrix.(i).(j) in
+          if Num.sign_num a <> 0 && Num.sign_num z.(j) <> 0 then
+            s := Num.add_num !s (Num.mult_num a z.(j))
+        done;
+        if not (Num.eq_num !s rhs.(i)) then
+          failwith "FWD_CERT: simplex primal replay mismatch"
+      done;
+      if st then sc "lp_primal_replay" (Sys.time () -. trep);
+      Some z
+    end
+  end;;
+
+let fwd_cert_lp_feasible_int matrix rhs ncols =
+  try fwd_cert_lp_feasible_free_core matrix rhs ncols
+  with Failure s when s <> "FWD_CERT: simplex matrix/rhs row mismatch" ->
+    fwd_stat_add "lp_free_fallback" 1;
+    fwd_cert_lp_feasible_fast matrix rhs ncols;;
 (* END FWD_LP_STANDALONE *)
 
 
@@ -1156,9 +1521,41 @@ let fwd_cert_eq_cache_reset () =
   Hashtbl.clear fwd_cert_eq_cache;
   fwd_cert_eq_cache_size := 0;;
 
+(* Stats-gated bounded census of canonical certificate LP problems, used to
+   detect duplicate matrices and shared constraint matrices. *)
+let fwd_cert_lp_sig_max = 4096;;
+let fwd_cert_lp_sig_tbl : (int, string list) Hashtbl.t = Hashtbl.create 64;;
+let fwd_cert_lp_sig_size = ref 0;;
+let fwd_cert_lp_ng_tbl : (int, string list) Hashtbl.t = Hashtbl.create 64;;
+let fwd_cert_lp_ng_size = ref 0;;
+let fwd_cert_lp_sig_note tbl size name sig_str =
+  let h = Hashtbl.hash_param 8 256 sig_str in
+  let entries = match Hashtbl.find_opt tbl h with Some e -> e | None -> [] in
+  if List.mem sig_str entries then fwd_stat_add name 1
+  else begin
+    if !size >= fwd_cert_lp_sig_max then begin
+      Hashtbl.clear tbl; size := 0
+    end;
+    let entries = match Hashtbl.find_opt tbl h with Some e -> e | None -> [] in
+    Hashtbl.replace tbl h (sig_str :: entries);
+    incr size;
+    fwd_stat_add (name ^ "_distinct") 1
+  end;;
+
+(* Bounded exact memo of identical canonical LP problems.  The key is the
+   exact ordered list of canonical integer columns together with the row
+   count, so a hit has a byte-identical matrix and rhs and reuses the
+   exact solution vector without changing its semantics. *)
+let fwd_cert_lp_memo_max = 4096;;
+let fwd_cert_lp_memo : (int, (string * Num.num array) list) Hashtbl.t =
+  Hashtbl.create 64;;
+let fwd_cert_lp_memo_size = ref 0;;
+
 (* Build a kernel-checked proof of `0 <= g_tm' from the antecedent terms,    *)
 (* returning a theorem whose hypotheses are a subset of `hyps_terms'.        *)
 let fwd_cert_nonneg hyps_terms g_tm =
+  let st = fwd_stat_enabled in
+  let t_parse = if st then Sys.time () else 0.0 in
   let zero_tm = bridge_int_lit fwd_zero in
   let one_tm = bridge_int_lit fwd_one in
   let sub_tm = `(-):int->int->int` in
@@ -1180,6 +1577,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
            | None -> ())
       | _ -> ()) hyps_terms;
   let eqs = List.rev !eqs and ineqs = List.rev !ineqs in
+  if st then fwd_stat_call "cert_parse" (Sys.time () -. t_parse) 0;
   let g_form = match bridge_lf_of_term g_tm with
     | Some f -> f
     | None -> failwith "FWD_CERT: goal is not linear" in
@@ -1294,14 +1692,18 @@ let fwd_cert_nonneg hyps_terms g_tm =
     incr fwd_cert_eq_cache_size;
     (eq_rows, eq_pivots) in
   let (eq_rows, eq_pivots) =
-    match Hashtbl.find_opt fwd_cert_eq_cache eq_hash with
-    | Some entries ->
-        (match List.find_opt (fun (k, _, _) ->
-             List.length k = List.length eq_key && List.for_all2 aconv k eq_key)
-           entries with
-         | Some (_, r, p) -> (r, p)
-         | None -> compute_eq_prep ())
-    | None -> compute_eq_prep () in
+    let t_eq = if st then Sys.time () else 0.0 in
+    let r =
+      match Hashtbl.find_opt fwd_cert_eq_cache eq_hash with
+      | Some entries ->
+          (match List.find_opt (fun (k, _, _) ->
+               List.length k = List.length eq_key && List.for_all2 aconv k eq_key)
+             entries with
+           | Some (_, r, p) -> (r, p)
+           | None -> compute_eq_prep ())
+      | None -> compute_eq_prep () in
+    if st then fwd_stat_call "cert_eq_prep" (Sys.time () -. t_eq) 0;
+    r in
   let eq_pivot_tbl : (int, (term * ((term * Num.num) list * Num.num)) list)
       Hashtbl.t = Hashtbl.create 32 in
   List.iter (fun (a, e) ->
@@ -1345,6 +1747,14 @@ let fwd_cert_nonneg hyps_terms g_tm =
       EQ_MP (SYM (ISPECL [b; a1] INT_SUB_LE)) th1 in
   let solve_lp ineq_forms_arr =
     let lp_t0 = Sys.time () in
+    let st = fwd_stat_enabled in
+    let sub_t = ref (if st then Sys.time () else 0.0) in
+    let sub name =
+      if st then begin
+        let now = Sys.time () in
+        fwd_stat_call ("cert_lp_" ^ name) (now -. !sub_t) 0;
+        sub_t := now
+      end in
     let lp_elapsed tag =
       fwd_stat_call tag (Sys.time () -. lp_t0) 0 in
     try
@@ -1352,6 +1762,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
     let total_col = 2 * n_eq + n_all_ineq in
     let u_forms = Array.map subst_form ineq_forms_arr in
     let n_form_sub = subst_form n_form in
+    sub "subst";
     let atoms = setify (List.concat (List.map fwd_lf_atoms
         (n_form_sub :: Array.to_list u_forms))) in
     let atoms_arr = Array.of_list atoms in
@@ -1384,6 +1795,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
       let cc = snd f in
       if not (Num.eq_num cc fwd_zero) then acc := (m_atoms, cc) :: !acc;
       List.sort (fun (r1, _) (r2, _) -> compare r1 r2) !acc in
+    sub "atoms";
     (* Canonicalise a sparse column under positive rational scaling and merge
        proportional columns.  Scaling a nonnegative variable changes no
        feasibility property; the inverse scale maps the solved weight back. *)
@@ -1422,24 +1834,70 @@ let fwd_cert_nonneg hyps_terms g_tm =
       | Some (key, canon, scale_back) ->
           if not (Hashtbl.mem cols_tbl key) then begin
             Hashtbl.add cols_tbl key ();
-            cols_rev := (canon, orig, scale_back) :: !cols_rev
+            cols_rev := (key, canon, orig, scale_back) :: !cols_rev
           end in
+    let sp_ineq = Array.init n_all_ineq (fun j -> sparse_of_form u_forms.(j)) in
+    let sp_goal = sparse_of_form n_form_sub in
+    sub "sparse";
     for j = 0 to n_all_ineq - 1 do
-      add_col (2 * n_eq + j) (sparse_of_form u_forms.(j))
+      add_col (2 * n_eq + j) sp_ineq.(j)
     done;
-    add_col total_col (sparse_of_form n_form_sub);
-    let canon_cols = Array.of_list (List.rev !cols_rev) in
+    add_col total_col sp_goal;
+    let canon_cols =
+      Array.of_list
+        (List.sort (fun (k1, _, _, _) (k2, _, _, _) -> compare k1 k2)
+           (List.rev !cols_rev)) in
     let ncols = Array.length canon_cols in
+    sub "canon";
+    if st then begin
+      let pairs = Array.to_list (Array.map (fun (k, _, orig, _) -> (k, orig)) canon_cols) in
+      let sig_all = Printf.sprintf "%d/%d:" m ncols ^
+          String.concat "|" (List.map fst pairs) in
+      let sig_ng = Printf.sprintf "%d:" m ^
+          String.concat "|" (List.map fst
+            (List.filter (fun (_, orig) -> orig <> total_col) pairs)) in
+      fwd_cert_lp_sig_note fwd_cert_lp_sig_tbl fwd_cert_lp_sig_size
+        "cert_lp_dup" sig_all;
+      fwd_cert_lp_sig_note fwd_cert_lp_ng_tbl fwd_cert_lp_ng_size
+        "cert_lp_same_constraints" sig_ng
+    end;
+    let memo_key = Printf.sprintf "%d/%d:" m ncols ^
+        String.concat "|" (Array.to_list (Array.map (fun (k,_,_,_) -> k) canon_cols)) in
     let matrix = Array.init m (fun _ -> Array.make ncols fwd_zero) in
-    Array.iteri (fun j (sp, _, _) ->
+    Array.iteri (fun j (_, sp, _, _) ->
         List.iter (fun (r, v) -> matrix.(r).(j) <- v) sp) canon_cols;
     let rhs = Array.init m (fun r ->
       if r < m_atoms then fwd_zero else Num.minus_num fwd_one) in
-    let y = match fwd_cert_lp_feasible_fast matrix rhs ncols with
-      | Some y -> y
-      | None -> failwith "FWD_CERT_NOMATCH" in
+    sub "matrix";
+    let memo_hit =
+      let h = Hashtbl.hash_param 8 256 memo_key in
+      match Hashtbl.find_opt fwd_cert_lp_memo h with
+      | None -> None
+      | Some entries ->
+          (match List.find_opt (fun (k, _) -> String.equal k memo_key) entries with
+           | Some (_, y) -> Some y
+           | None -> None) in
+    let y =
+      match memo_hit with
+      | Some y ->
+          fwd_stat_add "cert_lp_memo_hit" 1;
+          sub "solver";
+          y
+      | None ->
+          let y = match fwd_cert_lp_feasible_int matrix rhs ncols with
+            | Some y -> sub "solver"; y
+            | None -> sub "solver"; failwith "FWD_CERT_NOMATCH" in
+          if !fwd_cert_lp_memo_size >= fwd_cert_lp_memo_max then begin
+            Hashtbl.clear fwd_cert_lp_memo; fwd_cert_lp_memo_size := 0
+          end;
+          let h = Hashtbl.hash_param 8 256 memo_key in
+          let entries = match Hashtbl.find_opt fwd_cert_lp_memo h with
+            | Some e -> e | None -> [] in
+          Hashtbl.replace fwd_cert_lp_memo h ((memo_key, y) :: entries);
+          incr fwd_cert_lp_memo_size;
+          y in
     let z = Array.make (total_col + 1) fwd_zero in
-    Array.iteri (fun j (_, orig, scale_back) ->
+    Array.iteri (fun j (_, _, orig, scale_back) ->
         let w = y.(j) in
         if not (Num.eq_num w fwd_zero) then
           z.(orig) <- Num.mult_num w scale_back) canon_cols;
@@ -1466,6 +1924,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
         if not (Num.eq_num v fwd_zero) then
           if Num.gt_num v fwd_zero then z.(i) <- v
           else z.(n_eq + i) <- Num.minus_num v) lam;
+    sub "recon";
     let res = (z, total_col) in
     lp_elapsed "cert_lp_ok";
     res
@@ -1690,6 +2149,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
         fwd_stat_call "cert_cg" (Sys.time () -. cg_t0) 0;
         res in
   let n_cut = List.length !cut_forms in
+  let proof_t0 = if st then Sys.time () else 0.0 in
   let lam i = Num.sub_num z.(i) z.(n_eq + i) in
   let mu j = z.(2 * n_eq + j) in
   let mu_cut k = z.(2 * n_eq + n_ineq + k) in
@@ -1713,20 +2173,26 @@ let fwd_cert_nonneg hyps_terms g_tm =
     failwith "FWD_CERT: rational certificate replay mismatch";
   let den_acc = ref fwd_one in
   let add_den q =
-    den_acc := fwd_cert_lcm !den_acc
-      (Num.abs_num (snd (numdom q))) in
+    if Num.sign_num q <> 0 && not (fwd_cert_int_den_one q) then begin
+      let (_, d) = numdom q in
+      den_acc := fwd_cert_lcm !den_acc (Num.abs_num d)
+    end in
   for i = 0 to n_eq - 1 do add_den (lam i) done;
   for j = 0 to n_ineq - 1 do add_den (mu j) done;
   for k = 0 to n_cut - 1 do add_den (mu_cut k) done;
   add_den nu;
   let D = !den_acc in
-  if not (Num.is_integer_num D) || Num.le_num D fwd_zero then
+  if not (fwd_cert_int_den_one D) || Num.le_num D fwd_zero then
     failwith "FWD_CERT: invalid cleared denominator";
   let int_w q =
-    let w = Num.mult_num q D in
-    if not (Num.is_integer_num w) then
-      failwith "FWD_CERT: non-integral cleared weight";
-    w in
+    if Num.sign_num q = 0 then fwd_zero
+    else begin
+      let w = Num.mult_num q D in
+      if not (fwd_cert_int_den_one w) then
+        failwith "FWD_CERT: non-integral cleared weight";
+      w
+    end in
+  let t_pieces = if st then Sys.time () else 0.0 in
   (* Equality combination `EL = ER'. *)
   let eq_pieces = List.filter_map (fun i ->
       let (_,tm,_) = eq_arr.(i) in
@@ -1788,6 +2254,12 @@ let fwd_cert_nonneg hyps_terms g_tm =
     end
   end;
   let le_pieces = List.rev !le_pieces in
+  if st then fwd_stat_call "cert_proof_pieces" (Sys.time () -. t_pieces) 0;
+  let ring_timed tm =
+    let tr = if st then Sys.time () else 0.0 in
+    let h = fwd_prove_int_ring tm in
+    if st then fwd_stat_call "cert_proof_ring" (Sys.time () -. tr) 0;
+    h in
   let (h_le_sum, i_sum_tm) =
     match le_pieces with
     | [] -> (ISPEC zero_tm INT_LE_REFL, zero_tm)
@@ -1799,7 +2271,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
   let h_isum_eq =
     match eq_combo_opt with
     | None ->
-        fwd_prove_int_ring (mk_eq(i_sum_tm, minus_D_tm))
+        ring_timed (mk_eq(i_sum_tm, minus_D_tm))
     | Some eq_combo ->
         let el = lhand (concl eq_combo)
         and er = rand (concl eq_combo) in
@@ -1809,7 +2281,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
           TRANS (MK_COMB(AP_TERM bridge_int_add_tm h_eq0, REFL i_sum_tm))
                 (ISPEC i_sum_tm INT_ADD_LID) in
         let h_id =
-          fwd_prove_int_ring (mk_eq(mk_binop bridge_int_add_tm eq_delta i_sum_tm,
+          ring_timed (mk_eq(mk_binop bridge_int_add_tm eq_delta i_sum_tm,
                       minus_D_tm)) in
         TRANS (SYM h_add_zero) h_id in
   let h_le_false = EQ_MP (AP_TERM le_zero_tm h_isum_eq) h_le_sum in
@@ -1821,6 +2293,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
   let p_neg = BRIDGE_INT_LE zero_tm n_tm in
   let h_not_neg = NOT_INTRO (DISCH p_neg fth) in
   let h_goal = EQ_MP (SPEC g_tm FWD_NOT_NEG_GE) h_not_neg in
+  if st then fwd_stat_call "cert_proof" (Sys.time () -. proof_t0) 0;
   h_goal;;
 (* Optional reduced-premise certificate: the hypotheses actually used by    *)
 (* the replayed linear certificate, with the hyp-free implication over     *)
@@ -7217,24 +7690,25 @@ let fwd_cross_pair_infer_rows_raw ?(max_pairs = fwd_cross_pair_max_pairs)
         | _ -> false in
       let residue_of a =
         let k = bridge_lf_coeff a (fst residual) in
-        if not (Num.is_integer_num k) || Num.eq_num k fwd_zero then None
+        if not (fwd_cert_int_den_one k) || Num.eq_num k fwd_zero then None
         else Some (fwd_mod_norm k modulus) in
       let candidates = List.filter (fun a ->
           is_binary_01 a &&
           (match residue_of a with Some _ -> true | None -> false)) bad_atoms in
       let ordered = fwd_pair_order_atoms tbl candidates in
+      let ordered_r = Array.of_list
+          (List.map (fun a -> (a, residue_of a)) ordered) in
       let derived = ref [] in
       let pairs_checked = ref 0 in
-      let n = List.length ordered in
+      let n = Array.length ordered_r in
       let rec i_loop i =
         if i < n && !pairs_checked < max_pairs &&
            List.length !derived < max_derived then begin
-          let a = List.nth ordered i in
+          let (a, ra) = ordered_r.(i) in
           let rec j_loop j =
             if j < n && !pairs_checked < max_pairs &&
                List.length !derived < max_derived then begin
-              let b = List.nth ordered j in
-              let ra = residue_of a and rb = residue_of b in
+              let (b, rb) = ordered_r.(j) in
               let same_residue = match ra, rb with
                 | Some x, Some y -> Num.eq_num x y
                 | _ -> true in
@@ -13304,33 +13778,32 @@ let fwd_wc_infer_stage rows tbl atoms free_atoms undecided residual modulus ~bud
       fwd_wc_timed "wc_mod_pairs" (fun () ->
       let residue a =
         let k = bridge_lf_coeff a (fst residual) in
-        if not (Num.is_integer_num k) then None
+        if not (fwd_cert_int_den_one k) then None
         else Some (fwd_mod_norm k modulus) in
       let cand = List.fold_left (fun acc a ->
           if List.exists (aconv a) acc then acc else acc @ [a]) [] undecided in
-      let cand = List.filter (fun a ->
-          fwd_wc_atom_is_binary !local_tbl a &&
-          (match residue a with Some _ -> true | None -> false)) cand in
+      let cand = List.filter_map (fun a ->
+          if fwd_wc_atom_is_binary !local_tbl a then
+            match residue a with Some r -> Some (a, r) | None -> None
+          else None) cand in
       let tried = ref 0 and proven = ref 0 in
       let rec over = function
         | [] -> ()
-        | a :: rest ->
-            List.iter (fun b ->
+        | (a, ra) :: rest ->
+            List.iter (fun (b, rb) ->
                 if !remaining > 0 then begin
                   if !tried >= fwd_wc_mod_pair_attempts then
                     fwd_wc_cap "fwd_wc_mod_pair_attempts" !tried
                   else
-                    match residue a, residue b with
-                    | Some ra, Some rb
-                      when Num.eq_num ra rb ||
-                           Num.eq_num (fwd_mod_norm (Num.add_num ra rb) modulus)
-                             fwd_zero ->
-                        incr tried;
-                        (match fwd_wc_prove_pair !work_rows !local_tbl a b with
-                         | Some (th, form) ->
-                             if add_sim_row th "wc_mod_pair" then incr proven
-                         | None -> ())
-                    | _ -> ()
+                    if Num.eq_num ra rb ||
+                       Num.eq_num (fwd_mod_norm (Num.add_num ra rb) modulus)
+                         fwd_zero then begin
+                      incr tried;
+                      (match fwd_wc_prove_pair !work_rows !local_tbl a b with
+                       | Some (th, form) ->
+                           if add_sim_row th "wc_mod_pair" then incr proven
+                       | None -> ())
+                    end
                 end else fwd_wc_cap "wc_stage_budget" budget) rest;
             over rest in
       over cand;
