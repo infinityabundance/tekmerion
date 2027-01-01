@@ -11003,9 +11003,7 @@
       "id": "T11.121.7",
       "kind": "active",
       "original_id_present": true,
-      "receipts": [
-        "research/receipts/t11_121_122_semantics_targets_plan.md"
-      ],
+      "receipts": [],
       "section": "T11.121 \u2014 Resource-corrected continuation, memory diagnosis and bounded-live-state programme (review intake 2026-12-19)",
       "source": "TODO.md",
       "status": "todo",

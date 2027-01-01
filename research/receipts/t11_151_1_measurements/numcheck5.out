@@ -1,0 +1,14 @@
+p              in<p=false c18=1 c16=0 c32=1 c24=1 d=0 m:true m1:true m3:true c40:true out:true rlt:false outlt:false
+p+1            in<p=false c18=1 c16=0 c32=1 c24=1 d=0 m:true m1:true m3:true c40:true out:true rlt:false outlt:false
+p-1            in<p=true  c18=1 c16=0 c32=1 c24=1 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+2^255          in<p=true  c18=0 c16=0 c32=1 c24=0 d=1 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+max            in<p=false c18=1 c16=1 c32=1 c24=1 d=0 m:false m1:false m3:false c40:true out:false rlt:false outlt:false
+hi             in<p=false c18=1 c16=0 c32=1 c24=1 d=0 m:false m1:false m3:true c40:true out:false rlt:false outlt:true
+rand1          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand2          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand3          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand4          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand5          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand6          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand7          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true
+rand8          in<p=true  c18=0 c16=0 c32=0 c24=0 d=0 m:true m1:true m3:true c40:true out:true rlt:true outlt:true

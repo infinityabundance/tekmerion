@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "c531e75917184d9a82e804cf9d98132b1de7da0cf216f6f44b85fda25f5caa45",
+  "construction_source_closure_sha256": "63aa8c42002d2d3e25478e5bfca2de692df883c446c8a98e46752dae07b8492e",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81"
     },
     {
-      "bytes": 545514,
+      "bytes": 575049,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "e7e1925ca8370111dbd013438b69fc4b1eb0a91cfa89af8fdc1a79fe9b7575b8"
+      "sha256": "823306b65f85b6b2367ba02e7f8cfc3ea7be0ebaa8ee297d4803216d3c4a8bf8"
     },
     {
       "bytes": 8362,

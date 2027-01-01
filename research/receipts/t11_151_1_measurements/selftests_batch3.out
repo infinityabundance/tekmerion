@@ -1,0 +1,15 @@
+=== t11_147_1_quotient_instrumentation_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: t11_147_1_quotient_instrumentation_selftest (#   T11_147_1_INSTRUMENT_BOUNDS_OK checks=35 failures=0 #   source_checks=22 kernel_checks=11 log_checks=2)
+cap.sh: group=1257711 rc=0 sampled_group_peak_rss_kb=271792 max_process_vmhwm_kb=248532 elapsed_s=66.549
+exit=0
+=== bridge_fwd_cert_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=448 failures=0)
+cap.sh: group=1263158 rc=0 sampled_group_peak_rss_kb=357732 max_process_vmhwm_kb=334504 elapsed_s=73.622
+exit=0
+=== bridge_cmul_quot_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=170 failures=0)
+cap.sh: group=1269262 rc=0 sampled_group_peak_rss_kb=280908 max_process_vmhwm_kb=257604 elapsed_s=67.508
+exit=0

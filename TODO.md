@@ -13,9 +13,10 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 
 ## T11.151 — Mentorship 2026-12-31 (ARM TOMONT missing equations, bound-aware completion, projection, assurance, readiness)
 
-Preserve the clean 4820/0/9 suite and 292-task census; preserve fourteen-target boundaries; no protected access.
+Preserve clean 4820/0/9 suite, 292 census and fourteen-target boundaries; no protected access.
 
 - [ ] **T11.151.1 (P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Add links: simplify `word_or x (word 0)` to `x` before unknown collection; replace the `q=0` split by borrow `val(0-q)=2^64*b-q` (b=1 iff q>0), `0<val(0-q)` as next borrow, lifting plain-number inequalities to integer; add `word_ushr` high/low split via `FWD_VAL_DIVMOD_SUBWORD`. Do the four steps in order: per q prove `-p<=2^64*in-q*p<p` given `in<p`, split sign/b, force carries then pairs (`carry_s32-carry_s24`) then mask, save `out=2^64*in-q*p(+p)` and `out<p` for the next step; reject no-real-input cases; close overflow (`csetm`) and `in>=p`. Stop completion/recovery for this row. Add bound-aware integral `ws_rref_complete` (`x=x0+Nz`, `l-x0<=Nz<=u-x0`, rational feasibility, divisibility/integrality, sparse Hermite/Smith); project onto the 32 binary atoms (projected rank/nulls/conditional/modular); tighten witness classification (empty premise/semantic terms not concrete); wire countermodel refinement; assurance (semantics identity, 16 repairs, 17 helpers, census/suite); readiness (prereg/refreeze/rehearsal/stop); foundational research. *Acceptance:* all above + tests + measurements + TOMONT closure/admission or exact blocker + receipt.
+  *Progress:* three links + real-input filter 54/0; TOMONT 35 atoms split-limit (stepwise open); receipt `t11_151_1_arm_tomont_missing_links_and_stepwise_closure.md`.
   > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
 
 ## T11.150 — Mentorship 2026-12-31 (ARM TOMONT completion, partial-assignment relationships, discovery, assurance, readiness)
@@ -236,7 +237,7 @@ All 2026-12-19 review asks are captured, closed with evidence, pushed and mirror
   exact blockers, toward 279; pending until repaired. *Acceptance:*
   plan/tooling/tests, repairs or exact blockers, honest headline, relabelled
   plan, `.bench/` audit, refreeze, receipt.
-  *Progress (`t11_120_8_*.md`):* 33 pending, 0 repairable (strict 246; clean-provenance 1 separate); 16 byte-order rows 16/16 kernel `CheckedVerdict`, refreeze + fixture refresh, evaluator rehearsal 16/16 `OK`; admission **blocked** (stale census decision 0034; locked `arm/proofs/base.ml` decision 0002); 17 rows remain (8 p384 lemmas, 2 p521, 2 p256k1, 1 Karatsuba, 2 shift, 2 negmodinv).
+  *Progress (`t11_120_8_*.md`):* 33 pending, 0 repairable; 16 byte-order rows kernel `CheckedVerdict` + rehearsal 16/16 `OK`; admission **blocked** (stale census decision 0034; locked `arm/proofs/base.ml` decision 0002); 17 rows remain (8 p384, 2 p521, 2 p256k1, 1 Karatsuba, 2 shift, 2 negmodinv).
 
 - [ ] **T11.120.9 (P0) Production snapshot trust boundary, provenance closure
   and dependency-directed invalidation (review priorities 2 & 7; formalizes
@@ -406,7 +407,7 @@ resource exhaustion is never treated as mathematical refutation.
   falsification gain leverage; keep unsupported rows explicit and honest.
   *Acceptance:* supported-set expansion, score table/tests/receipt;
   pushed/mirrored.
-  **Progress:** ARM straight-line model expanded (`ldrb`/`strb`, shifts, `extr`, `umull`, `cset`/`csetm`, `cneg`/`cinv`, `mvn`, `clz`, shifted add/sub, indexed/writeback memory, SP base) with `sqr`/`sqrmod`/`half` templates and a `concrete_model_coverage` before/after report; branch/loop and x86 remain refusals. Receipt `research/receipts/t11_121_122_semantics_targets_plan.md`; checkbox open.
+  **Progress:** ARM straight-line model expanded (`ldrb`/`strb`, shifts, `extr`, `umull`, `cset`/`csetm`, `cneg`/`cinv`, `mvn`, `clz`, shifted add/sub, indexed/writeback memory, SP base) with `sqr`/`sqrmod`/`half` templates and `concrete_model_coverage`; branch/loop and x86 remain refusals. Receipt `t11_121_122_semantics_targets_plan.md`; open.
 
 - [ ] **T11.121.8 (P0) Production snapshot integration as a research objective.**
   The prototype restore/cold ratio (~0.99) demonstrates no speedup yet and no

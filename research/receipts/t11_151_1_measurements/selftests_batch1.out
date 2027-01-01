@@ -1,0 +1,27 @@
+=== t11_150_1_shared_completion_selftest ===
+cap.sh: preflight memory available_gb=67 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: t11_150_1_shared_completion_selftest (#   T11_150_1_COMPLETION_OK checks=103 failures=0 #   source_checks=35 kernel_checks=68)
+cap.sh: group=1184461 rc=0 sampled_group_peak_rss_kb=288808 max_process_vmhwm_kb=263368 elapsed_s=131.423
+exit=0
+=== t11_149_2_goal_directed_branch_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: t11_149_2_goal_directed_branch_selftest (#   T11_149_2_GOAL_OK checks=61 failures=0 #   source_checks=23 kernel_checks=38)
+cap.sh: group=1195862 rc=0 sampled_group_peak_rss_kb=278640 max_process_vmhwm_kb=253404 elapsed_s=132.559
+exit=0
+=== t11_149_3_structured_query_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+T11_149_3_CASE records=5 seq=5 outcome_classes=certificate_found,rational_infeasible,inconclusive
+OK: t11_149_3_structured_query_selftest (#   T11_149_3_QUERY_OK checks=63 failures=0 #   source_checks=16 kernel_checks=47)
+cap.sh: group=1207373 rc=0 sampled_group_peak_rss_kb=265976 max_process_vmhwm_kb=242680 elapsed_s=63.600
+exit=0
+=== t11_147_4_progress_retention_selftest ===
+cap.sh: preflight memory available_gb=68 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+T11_147_4_MEASURE name=retained rows=3 extra=0 bounds=1 bound_sides=2 forced=1 congr=1 applied=3 deferred=0 stale=0
+T11_147_4_MEASURE name=dep_cap max_new=1 derived=1 total=2
+#                                                                                                                                                                                                                                                             T11_147_4_MEASURE name=fixed rows=6 extra=1 bounds=6 bound_sides=12 forced=1 congr=1 word_fold=1/1 int_to_word=1/1 int_bound=1/2 int_congruence=1
+T11_147_4_MEASURE name=retained rows=3 extra=0 bounds=1 bound_sides=2 forced=1 congr=1 applied=3 deferred=0 stale=0
+T11_147_4_MEASURE name=dep_cap max_new=1 derived=1 total=2
+#                                                                                                                                                                                                                                                             T11_147_4_MEASURE name=fixed rows=6 extra=1 bounds=6 bound_sides=12 forced=1 congr=1 word_fold=1/1 int_to_word=1/1 int_bound=1/2 int_congruence=1
+OK: t11_147_4_progress_retention_selftest (#   T11_147_4_PROGRESS_OK checks=72 failures=0 #   source_checks=20 kernel_checks=52)
+cap.sh: group=1212607 rc=0 sampled_group_peak_rss_kb=281860 max_process_vmhwm_kb=256368 elapsed_s=132.545
+exit=0

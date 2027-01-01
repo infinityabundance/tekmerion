@@ -1,0 +1,18 @@
+p-1      c18=1 c32=1 c24=1 d=0 c33=0 c27=0 c31=1 c23=0 c37=0 c40=0 c16=0
+p-2      c18=1 c32=1 c24=1 d=0 c33=0 c27=0 c31=1 c23=0 c37=0 c40=0 c16=0
+2^255    c18=0 c32=1 c24=0 d=1 c33=1 c27=0 c31=1 c23=0 c37=0 c40=1 c16=0
+ceil     c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=1
+one      c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+zero     c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+x3hi1    c18=1 c32=1 c24=1 d=0 c33=0 c27=0 c31=1 c23=1 c37=0 c40=0 c16=1
+x3hi2    c18=1 c32=1 c24=1 d=0 c33=0 c27=0 c31=1 c23=1 c37=0 c40=0 c16=1
+r1       c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+r2       c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+r3       c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+r4       c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+r5       c18=0 c32=0 c24=0 d=0 c33=0 c27=0 c31=0 c23=0 c37=0 c40=0 c16=0
+r1       in<p=true  d=0 c27=0 vv=rhs:true vv=rhs-B3c27:true vv-r-B5d=0
+r2       in<p=true  d=0 c27=0 vv=rhs:true vv=rhs-B3c27:true vv-r-B5d=0
+r3       in<p=true  d=0 c27=0 vv=rhs:true vv=rhs-B3c27:true vv-r-B5d=0
+p-1      in<p=true  d=0 c27=0 vv=rhs:true vv=rhs-B3c27:true vv-r-B5d=0
+2^255    in<p=true  d=1 c27=0 vv=rhs:true vv=rhs-B3c27:true vv-r-B5d=0

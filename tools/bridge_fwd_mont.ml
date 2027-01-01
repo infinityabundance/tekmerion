@@ -3929,6 +3929,226 @@ let FWD_SELECT_WORD_EQ = prove
      ASM_REWRITE_TAC[WORD_SUB_LZERO; WORD_NEG_1; WORD_NEG_0; WORD_AND_NOT0;
                      WORD_AND_0; WORD_NOT_NOT; WORD_OR_0] ]);;
 
+(* T11.151.1: generic word_or / mask / borrow links.  Every lemma below is
+   width-generic and structural; no target, modulus, register, atom literal
+   or routine name is inspected.  `word_or x (word 0)` collapses to `x`, the
+   all-ones mask written by CSETM collapses through `word_not(word 0)` and
+   the borrow bit of `word_sub (word 0) v` is the canonical integer comparison
+   `0 < val v` (so the next borrow `0 < val(word_sub (word 0) v)` is the same
+   atom).  The borrow-value equation mirrors the constant-multiply solver's
+   `CMQ_VAL_WORD_SUB_BORROW`; the auxiliary word value atom it mentions
+   receives its default word bounds from the solver bounds table, which is
+   what ties the borrow bit to the positivity of the subtrahend. *)
+let FWD_WORD_OR_ZERO_L = CONJUNCT1 WORD_OR_0;;
+let FWD_WORD_OR_ZERO_R = CONJUNCT2 WORD_OR_0;;
+let FWD_WORD_OR_NOT0_L = CONJUNCT1 WORD_OR_NOT0;;
+let FWD_WORD_OR_NOT0_R = CONJUNCT2 WORD_OR_NOT0;;
+
+let FWD_VAL_ZERO_NS = prove
+ (`!(x:N word). (0 < val x) <=> ~(x = word 0)`,
+  GEN_TAC THEN REWRITE_TAC[LT_NZ; VAL_EQ_0]);;
+
+let FWD_VAL_WORD_NEG_POS = prove
+ (`!(x:N word). (0 < val(word_neg x)) <=> (0 < val x)`,
+  GEN_TAC THEN REWRITE_TAC[VAL_WORD_NEG_CASES] THEN
+  SUBGOAL_THEN `val (x:N word) < 2 EXP dimindex(:N)` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (ISPEC `x:N word` VAL_BOUND) ; ALL_TAC ] THEN
+  ASM_CASES_TAC `val (x:N word) = 0` THENL
+   [ ASM_REWRITE_TAC[] ;
+     SUBGOAL_THEN `0 < val (x:N word)` ASSUME_TAC THENL
+      [ REWRITE_TAC[LT_NZ] THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `0 < 2 EXP dimindex(:N) - val (x:N word)` ASSUME_TAC THENL
+      [ ASM_ARITH_TAC ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[COND_CLAUSES] ]);;
+
+let FWD_VAL_WORD_SUB_ZERO_POS = prove
+ (`!(x:N word). (0 < val(word_sub (word 0) x)) <=> (0 < val x)`,
+  GEN_TAC THEN REWRITE_TAC[WORD_SUB_LZERO] THEN
+  MATCH_ACCEPT_TAC (ISPEC `x:N word` FWD_VAL_WORD_NEG_POS));;
+
+let FWD_INT_VAL_WORD_SUB_ZERO_POS = prove
+ (`!(x:N word).
+     ((&0:int) < &(val(word_sub (word 0) x))) <=> ((&0:int) < &(val x))`,
+  GEN_TAC THEN REWRITE_TAC[INT_OF_NUM_LT; WORD_SUB_LZERO] THEN
+  REWRITE_TAC[FWD_VAL_WORD_NEG_POS] THEN REFL_TAC);;
+
+let FWD_WORD_ALLONES_NOT0 = prove
+ (`(word (2 EXP dimindex(:N) - 1):N word) = word_not(word 0)`,
+  REWRITE_TAC[GSYM VAL_EQ; VAL_WORD; VAL_WORD_0; VAL_WORD_NOT; SUB_0] THEN
+  MATCH_MP_TAC MOD_LT THEN
+  MP_TAC (SPEC `dimindex(:N)` FWD_ONE_LE_EXP2) THEN
+  DISCH_TAC THEN ASM_ARITH_TAC);;
+
+let FWD_WORD_OR_ALLONES_L = prove
+ (`!x:N word. word_or x (word (2 EXP dimindex(:N) - 1)) =
+              word (2 EXP dimindex(:N) - 1)`,
+  GEN_TAC THEN REWRITE_TAC[FWD_WORD_ALLONES_NOT0] THEN
+  MATCH_ACCEPT_TAC (ISPEC `x:N word` FWD_WORD_OR_NOT0_L));;
+
+let FWD_WORD_OR_ALLONES_R = prove
+ (`!x:N word. word_or (word (2 EXP dimindex(:N) - 1)) x =
+              word (2 EXP dimindex(:N) - 1)`,
+  GEN_TAC THEN REWRITE_TAC[FWD_WORD_ALLONES_NOT0] THEN
+  MATCH_ACCEPT_TAC (ISPEC `x:N word` FWD_WORD_OR_NOT0_R));;
+
+let FWD_CSETM_MASK = prove
+ (`!c:bool.
+     (if ~c then (word 0:N word) else word_not(word 0)) =
+     word_neg(word(bitval c))`,
+  GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_0; WORD_NEG_1;
+                  NOT_CLAUSES; COND_CLAUSES]);;
+
+let FWD_CSETM_MASK2 = prove
+ (`!c:bool.
+     (if c then word_not(word 0) else (word 0:N word)) =
+     word_neg(word(bitval c))`,
+  GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_0; WORD_NEG_1;
+                  NOT_CLAUSES; COND_CLAUSES]);;
+
+let FWD_WORD_OR_MASK = prove
+ (`!c:bool (x:N word).
+     word_or x (word_neg(word(bitval c))) =
+     if c then word_not(word 0) else x`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_1; WORD_NEG_0;
+                  FWD_WORD_OR_ZERO_L; FWD_WORD_OR_NOT0_L]);;
+
+let FWD_WORD_OR_MASK_SYM = prove
+ (`!c:bool (x:N word).
+     word_or (word_neg(word(bitval c))) x =
+     if c then word_not(word 0) else x`,
+  REPEAT GEN_TAC THEN BOOL_CASES_TAC `c:bool` THEN
+  ASM_REWRITE_TAC[BITVAL_CLAUSES; WORD_NEG_1; WORD_NEG_0;
+                  FWD_WORD_OR_ZERO_R; FWD_WORD_OR_NOT0_R]);;
+
+(* Borrow-value equations for the word subtraction from zero, in the real
+   and integer fragments, and the general subtraction borrow equation with the
+   canonical integer comparison `&(val a) < &(val b)`.  The latter is the
+   forward-Montgomery analogue of CMQ_VAL_WORD_SUB_BORROW. *)
+let FWD_REAL_VAL_WORD_SUB_ZERO_BORROW = prove
+ (`!(x:N word).
+     &(val(word_sub (word 0) x)):real =
+       &2 pow dimindex(:N) * &(bitval(0 < val x)) - &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[WORD_SUB_LZERO; REAL_VAL_WORD_NEG] THEN
+  SUBGOAL_THEN `(~(x = word 0)) <=> (0 < val (x:N word))` ASSUME_TAC THENL
+   [ MATCH_ACCEPT_TAC (SYM (ISPEC `x:N word` FWD_VAL_ZERO_NS)) ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[] THEN REFL_TAC);;
+
+let FWD_INT_VAL_WORD_SUB_ZERO_BORROW = prove
+ (`!(x:N word).
+     &(val(word_sub (word 0) x)):int =
+       &2 pow dimindex(:N) * &(bitval((&0:int) < &(val x):int)) - &(val x)`,
+  GEN_TAC THEN REWRITE_TAC[WORD_SUB_LZERO; INT_VAL_WORD_NEG] THEN
+  SUBGOAL_THEN `(~(x = word 0)) <=> ((&0:int) < &(val (x:N word)))` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_OF_NUM_LT; FWD_VAL_ZERO_NS] THEN REFL_TAC ; ALL_TAC ] THEN
+  ASM_REWRITE_TAC[] THEN REFL_TAC);;
+
+let FWD_INT_VAL_WORD_SUB_BORROW = prove
+ (`!(a:N word) (b:N word).
+     &(val(word_sub a b)):int =
+       &(val a) - &(val b) +
+       &2 pow dimindex(:N) * &(bitval((&(val a):int) < &(val b):int))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[INT_VAL_WORD_SUB_CASES] THEN
+  ASM_CASES_TAC `&(val (b:N word)) <= &(val (a:N word)):int` THENL
+   [ SUBGOAL_THEN `~((&(val (a:N word)):int) < &(val (b:N word)))`
+       ASSUME_TAC THENL
+      [ ASM_MESON_TAC[INT_NOT_LT] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `bitval((&(val (a:N word)):int) < &(val (b:N word))) = 0`
+       SUBST1_TAC THENL
+      [ MATCH_MP_TAC FWD_BITVAL_FALSE THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[INT_MUL_RZERO; INT_ADD_RID; COND_CLAUSES] THEN
+     REFL_TAC ;
+     SUBGOAL_THEN `((&(val (a:N word)):int) < &(val (b:N word)))`
+       ASSUME_TAC THENL
+      [ ASM_MESON_TAC[INT_NOT_LE] ; ALL_TAC ] THEN
+     SUBGOAL_THEN `bitval((&(val (a:N word)):int) < &(val (b:N word))) = 1`
+       SUBST1_TAC THENL
+      [ MATCH_MP_TAC FWD_BITVAL_TRUE THEN ASM_REWRITE_TAC[] ; ALL_TAC ] THEN
+     ASM_REWRITE_TAC[COND_CLAUSES; INT_MUL_RID] THEN INT_ARITH_TAC ]);;
+
+(* Generic all-ones constant conversion: any `word (2^width - 1)` becomes
+   `word_not(word 0)` at its own type, so the width-independent rules above
+   apply without any concrete width literal in the source. *)
+let FWD_WORD_ALLONES_STEP_CONV tm =
+  match tm with
+  | Comb(Const("word",_), n) ->
+      let bits = bridge_word_width (type_of tm) in
+      let v = dest_numeral n in
+      if not (Num.eq_num v (Num.sub_num (fwd_pow2 bits) fwd_one)) then
+        failwith "FWD_ALLONES: not all ones";
+      let th = INST_TYPE [bridge_finty bits, `:N`] FWD_WORD_ALLONES_NOT0 in
+      let l = lhand (concl th) in
+      let arg = rand l in
+      let red = prove(mk_eq(arg, n),
+        CONV_TAC (DEPTH_CONV DIMINDEX_CONV THENC NUM_REDUCE_CONV)) in
+      let th = CONV_RULE (LAND_CONV (RAND_CONV (fun _ -> red))) th in
+      if aconv (lhand (concl th)) tm then th
+      else failwith "FWD_ALLONES: shape mismatch"
+  | _ -> failwith "FWD_ALLONES: not a word constant";;
+let FWD_WORD_ALLONES_CONV : conv = DEPTH_CONV FWD_WORD_ALLONES_STEP_CONV;;
+
+let FWD_MISSING_LINKS_RULES =
+  [FWD_WORD_OR_ZERO_L; FWD_WORD_OR_ZERO_R;
+   FWD_WORD_OR_NOT0_L; FWD_WORD_OR_NOT0_R;
+   FWD_CSETM_MASK; FWD_CSETM_MASK2;
+   FWD_WORD_OR_MASK; FWD_WORD_OR_MASK_SYM;
+   FWD_VAL_WORD_SUB_ZERO_POS; FWD_INT_VAL_WORD_SUB_ZERO_POS];;
+
+let FWD_MISSING_LINKS_CONV : conv =
+  let rw = REWRITE_CONV FWD_MISSING_LINKS_RULES in
+  let rec go n tm =
+    if n <= 0 then REFL tm else
+    let th1 = FWD_WORD_ALLONES_CONV tm in
+    let tm1 = rand (concl th1) in
+    let th2 = rw tm1 in
+    let tm2 = rand (concl th2) in
+    let th = TRANS th1 th2 in
+    if aconv tm2 tm then th else TRANS th (go (n - 1) tm2) in
+  fun tm -> go 6 tm;;
+
+let fwd_missing_links_th th = CONV_RULE FWD_MISSING_LINKS_CONV th;;
+
+(* Protected expansion of `INT_VAL_WORD_SUB_CASES`: a word subtraction from
+   zero is kept as its value atom so the borrow row (with the auxiliary word
+   bounds) can be installed during linearisation.  Other subtractions keep
+   the existing conditional expansion unchanged. *)
+let FWD_INT_VAL_WORD_SUB_CASES_PROTECT_CONV : conv =
+  fun tm ->
+    match tm with
+    | Comb(Const("int_of_num",_),
+           Comb(Const("val",_), Comb(Comb(Const("word_sub",_), a), b))) ->
+        (match a with
+         | Comb(Const("word",_), n)
+           when (try Num.eq_num (dest_numeral n) fwd_zero with _ -> false) ->
+             (* Must fail, not REFL: DEPTH_CONV's REPEATQC re-applies a
+                conversion that succeeds without changing the term, so a
+                REFL result would recurse forever.  Failure leaves the
+                protected atom untouched. *)
+             failwith "FWD_SUB_PROTECT: protected zero subtraction"
+         | _ ->
+             let bits = bridge_word_width (type_of a) in
+             let th = INST_TYPE [bridge_finty bits, `:N`] INT_VAL_WORD_SUB_CASES in
+             let th = SPECL [a; b] th in
+             if aconv (lhand (concl th)) tm then th
+             else failwith "FWD_SUB_PROTECT: shape")
+    | _ -> failwith "FWD_SUB_PROTECT: not a word_sub value";;
+
+(* Lift a plain-number `<=`/`<` assumption into its integer form so a branch
+   condition spelled over numerals is never dropped by fwd_ineq_ths. *)
+let fwd_lift_num_ineq_th (th:thm) : thm option =
+  match concl th with
+  | Comb(Comb(Const("int_le",_), a), b) when type_of a = `:int` -> Some th
+  | Comb(Comb(Const("int_lt",_), a), b) when type_of a = `:int` -> Some th
+  | Comb(Comb(Const("<=",_), a), b) when type_of a = `:num` ->
+      let lem = ISPECL [a; b] INT_OF_NUM_LE in
+      Some (EQ_MP (SYM lem) th)
+  | Comb(Comb(Const("<",_), a), b) when type_of a = `:num` ->
+      let lem = ISPECL [a; b] INT_OF_NUM_LT in
+      Some (EQ_MP (SYM lem) th)
+  | _ -> None;;
+
 (* Limb-wise select lemma, proved once by induction on the limb list:
    selecting every limb by the same binary flag selects the same whole list.
    The statement is word-list level and generic over the limb width. *)
@@ -7077,6 +7297,254 @@ let fwd_wc_measure_print label stats =
       (sz rel_sizes) nrat (List.length rels)
   end;;
 
+(* T11.151.1: kernel-checked word-AND mask link.  When a word's integer
+   value is the all-ones word value scaled by the difference of two bits
+   (bitval c1 - bitval c2), the value of `word_and (word K) w` for a
+   constant mask K is K times that difference.  This is the general
+   "mask row" link: the AND atoms that a CSETM/correction mask produces are
+   tied to the carry pair that drives the mask word.  Width-generic; no
+   target, modulus, register, atom literal or routine name is inspected. *)
+let FWD_VAL_WORD_AND_OF_VAL = prove
+ (`!K:num (w:N word). K < 2 EXP dimindex(:N) ==>
+     (val w = 0 ==> &(val(word_and (word K:N word) w)):int = &0) /\
+     (val w = 2 EXP dimindex(:N) - 1 ==> &(val(word_and (word K:N word) w)):int = &K)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN CONJ_TAC THEN DISCH_TAC THENL
+   [ SUBGOAL_THEN `(w:N word) = word 0` SUBST1_TAC THENL
+      [ MATCH_ACCEPT_TAC (EQ_MP (SPEC `w:N word` VAL_EQ_0)
+          (ASSUME `val (w:N word) = 0`)) ; ALL_TAC ] THEN
+     REWRITE_TAC[WORD_AND_0; VAL_WORD_0] THEN CONV_TAC INT_REDUCE_CONV ;
+     SUBGOAL_THEN `(w:N word) = word_not(word 0)` SUBST1_TAC THENL
+      [ REWRITE_TAC[GSYM VAL_EQ] THEN
+        ASM_REWRITE_TAC[VAL_WORD_NOT; VAL_WORD_0; SUB_0] ; ALL_TAC ] THEN
+     REWRITE_TAC[CONJUNCT1 WORD_AND_NOT0] THEN ASM_SIMP_TAC[VAL_WORD_EQ] ]);;
+
+let FWD_MASK_D_RWS = [INT_SUB_REFL; INT_SUB_RZERO; INT_SUB_LZERO;
+                      INT_MUL_RZERO; INT_MUL_RID; INT_MUL_LID;
+                      INT_MUL_LNEG; INT_MUL_RNEG; INT_NEG_0];;
+
+let fwd_mask_d_case_core : tactic = fun (asl,w) ->
+  let find_assum pred =
+    snd (List.find (fun (_,h) -> pred (concl h)) asl) in
+  let bitval_th b =
+    try EQ_MP (SYM (ISPEC b FWD_BITVAL_INT_EQ_ONE))
+          (find_assum (fun t -> aconv t b))
+    with Not_found ->
+      EQ_MP (SYM (ISPEC b FWD_BITVAL_INT_EQ_ZERO))
+        (find_assum (fun t -> aconv t (mk_neg b))) in
+  let c1t = mk_var("c1", `:bool`) and c2t = mk_var("c2", `:bool`) in
+  let t1 = bitval_th c1t and t2 = bitval_th c2t in
+  let kt = mk_var("K", `:num`) and wt = mk_var("w", `:N word`) in
+  let side_th = find_assum (fun t ->
+      match t with
+      | Comb(Comb(Const("<",_), k), _) -> aconv k kt
+      | _ -> false) in
+  let val_th = find_assum (fun t ->
+      match t with
+      | Comb(Comb(Const("=",_),
+            Comb(Const("int_of_num",_), Comb(Const("val",_), x))), _) ->
+          aconv x wt
+      | _ -> false) in
+  let val_th' = REWRITE_RULE (t1 :: t2 :: FWD_MASK_D_RWS) val_th in
+  let (lhs,rhs) = dest_eq (concl val_th') in
+  let val_tm = rand lhs in
+  let is_zero =
+    try let n = rand rhs in Num.eq_num (dest_numeral n) (Num.num_of_int 0)
+    with _ -> false in
+  if is_zero then begin
+    let numt = rand rhs in
+    let num_eq =
+      EQ_MP (ISPECL [val_tm; numt] INT_OF_NUM_EQ) val_th' in
+    let th = MP (CONJUNCT1
+        (MP (SPECL [kt; wt] FWD_VAL_WORD_AND_OF_VAL) side_th)) num_eq in
+    ACCEPT_TAC th (asl,w)
+  end else begin
+    let has_neg_rhs =
+      (match rhs with Comb(Const("int_neg",_),_) -> true | _ -> false) in
+    if has_neg_rhs then begin
+      let int_assums =
+        List.filter_map (fun (_,h) ->
+            let c = concl h in
+            match c with
+            | Comb(Comb(Const("int_le",_),a),b) when type_of a = `:int` -> Some h
+            | Comb(Comb(Const("int_lt",_),a),b) when type_of a = `:int` -> Some h
+            | _ when is_eq c && type_of (lhand c) = `:int` -> Some h
+            | _ -> None) asl in
+      let ths = val_th' :: List.filter (fun h ->
+          not (aconv (concl h) (concl val_th'))) int_assums in
+      let imp = fwd_prove_imps "fwd_mask_d_case" ths w in
+      let th = List.fold_left (fun acc h -> MP acc h) imp ths in
+      ACCEPT_TAC th (asl,w)
+    end
+    else begin
+      let numt = rand rhs in
+      let num_eq =
+        EQ_MP (ISPECL [val_tm; numt] INT_OF_NUM_EQ) val_th' in
+      let th = MP (CONJUNCT2
+          (MP (SPECL [kt; wt] FWD_VAL_WORD_AND_OF_VAL) side_th)) num_eq in
+      ACCEPT_TAC th (asl,w)
+    end
+  end;;
+
+let FWD_VAL_AND_MASK_D = prove
+ (`!(c1:bool) (c2:bool) (w:N word) (K:num).
+     K < 2 EXP dimindex(:N) /\
+     &(val w):int = &(2 EXP dimindex(:N) - 1) * (&(bitval c1) - &(bitval c2))
+     ==> &(val(word_and (word K:N word) w)):int =
+         &K * (&(bitval c1) - &(bitval c2))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `&0 <= &(val (w:N word)):int` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_OF_NUM_LE; LE_0] ; ALL_TAC ] THEN
+  SUBGOAL_THEN `&0 < &(2 EXP dimindex(:N) - 1):int` ASSUME_TAC THENL
+   [ REWRITE_TAC[INT_OF_NUM_LT] THEN
+     SUBGOAL_THEN `2 <= 2 EXP dimindex(:N)` MP_TAC THENL
+      [ MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `2 EXP 1` THEN
+        REWRITE_TAC[EXP_1; LE_EXP; DIMINDEX_GE_1] THEN ARITH_TAC ;
+        DISCH_TAC THEN ASM_ARITH_TAC ] ;
+     ALL_TAC ] THEN
+  ASM_CASES_TAC `c1:bool` THEN ASM_CASES_TAC `c2:bool` THEN
+  ASM_SIMP_TAC[BITVAL_CLAUSES; INT_SUB_REFL; INT_SUB_RZERO; INT_SUB_LZERO;
+               INT_MUL_RZERO; INT_MUL_RID; INT_MUL_LID;
+               INT_MUL_LNEG; INT_MUL_RNEG; INT_NEG_0] THEN
+  fwd_mask_d_case_core);;
+
+let FWD_VAL_AND_MASK_D_SYM = prove
+ (`!(c1:bool) (c2:bool) (w:N word) (K:num).
+     K < 2 EXP dimindex(:N) /\
+     &(val w):int = &(2 EXP dimindex(:N) - 1) * (&(bitval c1) - &(bitval c2))
+     ==> &(val(word_and w (word K:N word))):int =
+         &K * (&(bitval c1) - &(bitval c2))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(word_and w (word K:N word)) = word_and (word K:N word) w`
+    SUBST1_TAC THENL
+   [ MATCH_ACCEPT_TAC (SPECL [`w:N word`; `word K:N word`] WORD_AND_SYM) ;
+     ALL_TAC ] THEN
+  MATCH_MP_TAC FWD_VAL_AND_MASK_D THEN ASM_REWRITE_TAC[]);;
+
+(* T11.151.1: real-input case filter.  Before a split case is solved, its
+   decoded equations and certified atom bounds are sampled with concrete
+   integer values: fixed atoms are propagated, single-unknown rows are
+   solved exactly, and the remaining bounded atoms take deterministic
+   pseudo-random values.  A case whose equations admit no concrete
+   assignment reports "case equations match no real run" (fail-closed) so
+   no lemma is emitted from an impossible branch.  Purely structural over
+   the linear rows and bounds; no names, targets or literals are read. *)
+let fwd_case_real_fit ~(samples:int) ~(seed:int)
+    (rows : ((term * Num.num) list * Num.num) list)
+    (bounds : (term * (Num.num option * Num.num option)) list) : bool =
+  if samples <= 0 then true else
+  let atom_eq a b = aconv a b in
+  let bound_of a =
+    try snd (List.find (fun (u,_) -> atom_eq u a) bounds)
+    with Not_found -> (None, None) in
+  let atoms =
+    List.fold_left (fun acc (xs,_) ->
+        List.fold_left (fun acc (a,_) ->
+            if List.exists (atom_eq a) acc then acc else a :: acc) acc xs)
+      (List.map fst bounds) rows in
+  let atoms = List.rev atoms in
+  let fixed_init =
+    List.fold_left (fun acc (a,(lo,hi)) ->
+        match lo, hi with
+        | Some l, Some h when Num.eq_num l h -> (a, l) :: acc
+        | _ -> acc) [] bounds in
+  let state = ref None in
+  let assign' env a v =
+    match List.find_opt (fun (u,_) -> atom_eq u a) env with
+    | Some (_,v0) -> if Num.eq_num v v0 then Some env else None
+    | None -> Some ((a, v) :: env) in
+  let try_propagate env =
+    let env = ref env in
+    let ok = ref true in
+    let rounds = ref 0 in
+    let changed = ref true in
+    while !ok && !changed && !rounds < 64 do
+      incr rounds; changed := false;
+      List.iter (fun (xs, c) ->
+          if !ok then begin
+            let sum = ref c in
+            let unk = ref None in
+            let bad = ref false in
+            List.iter (fun (a, k) ->
+                if not !bad then
+                  match List.find_opt (fun (u,_) -> atom_eq u a) !env with
+                  | Some (_, v) -> sum := Num.add_num !sum (Num.mult_num k v)
+                  | None ->
+                      (match !unk with
+                       | None -> unk := Some (a, k)
+                       | Some _ -> bad := true)) xs;
+            if not !bad then
+              match !unk with
+              | None ->
+                  if not (Num.eq_num !sum fwd_zero) then ok := false
+              | Some (a, k) ->
+                  if Num.eq_num k fwd_zero then
+                    (if not (Num.eq_num !sum fwd_zero) then ok := false)
+                  else begin
+                    let target = Num.minus_num !sum in
+                    let q = Num.div_num target k in
+                    let exact =
+                      Num.is_integer_num q &&
+                      Num.eq_num (Num.mult_num q k) target in
+                    if not exact then ok := false
+                    else begin
+                      let (lo, hi) = bound_of a in
+                      let inb =
+                        (match lo with Some l -> Num.le_num l q | None -> true) &&
+                        (match hi with Some h -> Num.le_num q h | None -> true) in
+                      if not inb then ok := false
+                      else
+                        match assign' !env a q with
+                        | Some env' -> env := env'; changed := true
+                        | None -> ok := false
+                    end
+                  end
+          end) rows
+    done;
+    if !ok then Some !env else None in
+  let rec assign_free env s count idx =
+    match idx with
+    | [] -> Some env
+    | a :: rest ->
+        if List.exists (fun (u,_) -> atom_eq u a) env then assign_free env s (count + 1) rest
+        else begin
+          let (lo, hi) = bound_of a in
+          let pick s =
+            let is_lo_0 =
+              match lo with Some l -> Num.eq_num l fwd_zero | None -> false in
+            let is_hi_1 =
+              match hi with Some h -> Num.eq_num h fwd_one | None -> false in
+            if is_lo_0 && is_hi_1 then Num.num_of_int (s mod 2)
+            else match lo, hi with
+              | Some l, Some h ->
+                  if Num.lt_num h l then l
+                  else
+                    let span = Num.add_num (Num.sub_num h l) fwd_one in
+                    let r = Num.num_of_int (abs (s * 1103515245 + 12345)) in
+                    Num.add_num l (Num.mod_num r span)
+              | Some l, None -> Num.add_num l (Num.num_of_int (abs s mod 8))
+              | None, Some h -> let cand = Num.sub_num h (Num.num_of_int (abs s mod 8)) in if Num.lt_num cand fwd_zero then fwd_zero else cand
+              | None, None -> Num.num_of_int (abs s mod 8) in
+          let v = pick (seed + 101 * s + 17 * count) in
+          match assign' env a v with
+          | Some env1 ->
+              (match try_propagate env1 with
+               | Some env2 -> assign_free env2 s (count + 1) rest
+               | None -> None)
+          | None -> None
+        end
+  in
+  let rec loop s =
+    if s >= samples then false
+    else begin
+      match try_propagate fixed_init with
+      | None -> false
+      | Some env0 ->
+          (match assign_free env0 s 0 atoms with
+           | Some _ -> true
+           | None -> loop (s + 1))
+    end in
+  loop 0;;
+
 (* END FWD_WORD_STANDALONE *)
 
 let FWD_OF_NUM_ADD = prove
@@ -7385,13 +7853,7 @@ let fwd_bool_fact_rows asl =
     | _ -> None) asl;;
 
 let fwd_ineq_ths asl =
-  List.filter_map (fun (_,th) ->
-    match concl th with
-    | Comb(Comb(Const("int_le",_),a),b) when type_of a = fwd_int_ty ->
-        Some th
-    | Comb(Comb(Const("int_lt",_),a),b) when type_of a = fwd_int_ty ->
-        Some th
-    | _ -> None) asl;;
+  List.filter_map (fun (_,th) -> fwd_lift_num_ineq_th th) asl;;
 
 let fwd_collect_atoms rows =
   setify (List.concat (List.map (fun (_,(xs,_)) -> List.map fst xs) rows));;
@@ -8451,6 +8913,40 @@ let fwd_tighten_bounds atoms shl_bounds tbl =
     | None -> ()) atoms;
   !tbl;;
 
+(* T11.151.1: explicit tight upper bound for every `word_subword x (0,k)`
+   value atom.  The bound is the proved `FWD_VAL_SUBWORD_HI` statement
+   replayed in the kernel through the linear certificate engine, so no
+   new axiom is introduced; only the width/offset/length numerals of the
+   atom itself are inspected.  This closes the missing 2^k-1 bound that
+   left the integer certificate for the quotient remainder search without
+   the integer cut it needs. *)
+let fwd_tighten_subword_bounds atoms tbl =
+  List.fold_left (fun tbl a ->
+    match fwd_dest_val_word_atom a with
+    | Some w ->
+        (match fwd_dest_word_subword w with
+         | Some(x,ki,li) ->
+             (try
+                let bits = bridge_word_width (type_of x) in
+                let kv = dest_numeral ki and lv = dest_numeral li in
+                if Num.eq_num kv fwd_zero &&
+                   Num.le_num lv (Num.num_of_int bits) then begin
+                  let th0 = fwd_norm_word_th
+                      (fwd_imp_inst bits FWD_VAL_SUBWORD_HI [x;li]) in
+                  let lim = Num.sub_num (fwd_pow2 (Num.int_of_num lv)) fwd_one in
+                  let goal = BRIDGE_INT_LE a (bridge_int_lit lim) in
+                  let th = fwd_prove_imps_mp "fwd_subword_bound" [th0] goal in
+                  let (lo,hi) = fwd_tbl_find tbl a in
+                  let better = match hi with
+                    | Some(hv,_) -> Num.lt_num lim hv
+                    | None -> true in
+                  if better then fwd_tbl_set tbl a (lo, Some(lim, th))
+                  else tbl
+                end else tbl
+              with Failure _ -> tbl)
+         | None -> tbl)
+    | None -> tbl) tbl atoms;;
+
 (* Resolve deferred `word_sub (word 0) V' requests once all decoded and
    word-operation rows are available.  The lower bound on V is derived by
    the same exact integer interval propagation; refusal stores the offending
@@ -8663,6 +9159,116 @@ let fwd_derive_mask_pairs base_rows rows_plus tbl mask_records =
       fwd_disable_mask_pairs;
   res;;
 
+(* T11.151.1: borrow rows for every word subtraction term, generated from
+   the reproduced word values and the canonical integer comparison
+   `&(val a) < &(val b)`; the lhs word value atom receives its default word
+   bounds from the bounds table, which ties the borrow bit to positivity of
+   the subtrahend exactly as `CMQ_VAL_WORD_SUB_BORROW` does for the
+   constant-multiply solver.  The pass is structural and bounded by the atom
+   set; no target, modulus, literal or atom name is inspected. *)
+let fwd_word_sub_borrow_row x y =
+  if type_of x <> type_of y then failwith "FWD_SUB_ROW_TYPE";
+  let bits = bridge_word_width (type_of x) in
+  let th = INST_TYPE [bridge_finty bits, `:N`] FWD_INT_VAL_WORD_SUB_BORROW in
+  let th = SPECL [x; y] th in
+  let th = fwd_norm_word_th th in
+  let th = REWRITE_RULE [VAL_WORD_0; VAL_WORD_BITVAL] th in
+  let rec pos n th =
+    if n <= 0 then th else
+    let th' = REWRITE_RULE [FWD_INT_VAL_WORD_SUB_ZERO_POS] th in
+    if aconv (concl th') (concl th) then th else pos (n - 1) th' in
+  let th = pos 4 th in
+  fwd_norm_th th;;
+
+let fwd_mk_word_sub_tm x y =
+  let bits = bridge_word_width (type_of x) in
+  mk_comb(mk_comb(mk_const("word_sub", [bridge_finty bits, `:N`]), x), y);;
+
+let fwd_mk_word_zero_tm bits =
+  mk_comb(mk_const("word", [bridge_finty bits, `:N`]),
+          mk_numeral (Num.num_of_int 0));;
+
+let fwd_word_sub_rows atoms =
+  let seen = ref [] in
+  let out = ref [] in
+  let add_pair x y =
+    if not (List.exists (fun (x', y') -> aconv x x' && aconv y y') !seen) then begin
+      seen := (x, y) :: !seen;
+      (try
+         let th = fwd_word_sub_borrow_row x y in
+         match bridge_lf_row_of_thm th with
+         | Some f when not (fwd_lf_zero f) -> out := (th, f) :: !out
+         | _ -> ()
+       with Failure _ -> ())
+    end in
+  let rec walk w =
+    match w with
+    | Comb(Comb(Const("word_sub",_), x), y) -> add_pair x y; walk x; walk y
+    | Comb(f, a) -> walk f; walk a
+    | _ -> () in
+  let zero_int_tm = mk_comb(`int_of_num:num->int`,
+                              mk_numeral (Num.num_of_int 0)) in
+  List.iter (fun a ->
+    match fwd_dest_val_word_atom a with
+    | Some w -> walk w
+    | None ->
+        (match a with
+         | Comb(Const("int_of_num",_),
+                Comb(Const("bitval",_),
+                     Comb(Comb(Const("int_lt",_), z),
+                          Comb(Const("int_of_num",_),
+                               Comb(Const("val",_), x))))) ->
+             (try
+                if aconv z zero_int_tm then begin
+                  let bits = bridge_word_width (type_of x) in
+                  add_pair (fwd_mk_word_zero_tm bits) x;
+                  walk x
+                end
+              with Failure _ -> ())
+         | _ -> ())) atoms;
+  List.rev !out;;
+
+(* T11.151.1: high/low split for every word_ushr unknown, including the ones
+   introduced by earlier derived rows (for example the subword-join split of
+   `extr`).  Each new word_ushr atom receives its `FWD_VAL_DIVMOD_SUBWORD`
+   row; the introduced low-half subword atom is bounded by the ordinary
+   fwd_tighten_bounds pass. *)
+let fwd_word_ushr_closure seen0 atoms rows =
+  let rows = ref rows in
+  let atoms = ref atoms in
+  let seen = ref seen0 in
+  let changed = ref true in
+  let rounds = ref 0 in
+  while !changed && !rounds < 4 do
+    incr rounds; changed := false;
+    let cur = setify (fwd_collect_atoms !rows @ !atoms) in
+    let fresh = List.filter (fun a ->
+        not (List.exists (aconv a) !seen)) cur in
+    List.iter (fun a -> seen := a :: !seen) fresh;
+    List.iter (fun a ->
+      match fwd_dest_val_word_atom a with
+      | Some w ->
+          (match fwd_dest_word_shift "word_ushr" w with
+           | Some (x, k) ->
+               (try
+                  let kv = dest_numeral k in
+                  let bits = bridge_word_width (type_of x) in
+                  if Num.le_num kv (Num.num_of_int bits) then begin
+                    let th = fwd_norm_word_th
+                        (fwd_imp_inst bits FWD_VAL_DIVMOD_SUBWORD [x; k]) in
+                    match bridge_lf_row_of_thm th with
+                    | Some f when not (fwd_lf_zero f) ->
+                        rows := !rows @ [(th, f)];
+                        changed := true
+                    | _ -> ()
+                  end
+                with Failure _ -> ())
+           | None -> ())
+      | None -> ()) fresh;
+    if !changed then atoms := setify (fwd_collect_atoms !rows @ !atoms)
+  done;
+  (!rows, setify (fwd_collect_atoms !rows @ !atoms));;
+
 let fwd_linearise_decoded rows atoms tbl0 =
   ignore tbl0;
   let base_rows = rows in
@@ -8681,12 +9287,18 @@ let fwd_linearise_decoded rows atoms tbl0 =
     fwd_word_and_xor_linearise atoms mask_records binary_records in
   let rows = rows @ wx_rows in
   let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms_before_wo = atoms in
   let (wo_rows, shl_bounds, refused2, neg_reqs) =
     fwd_word_ops_linearise atoms in
   let rows = rows @ wo_rows in
   let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let (rows, atoms) =
+    fwd_word_ushr_closure atoms_before_wo atoms rows in
   let (rows, neg_refused) =
     fwd_resolve_neg_words atoms rows shl_bounds neg_reqs in
+  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let sub_rows = fwd_word_sub_rows atoms in
+  let rows = rows @ sub_rows in
   let atoms = setify (fwd_collect_atoms rows @ atoms) in
   (* T11.127.7: recognise limb selects through the proved select lemma and
      compress maximal carry/borrow chains with telescope rows.  Both passes
@@ -8701,6 +9313,7 @@ let fwd_linearise_decoded rows atoms tbl0 =
   fwd_linear_select_flags := sel_flags;
   let tbl_words = fwd_initial_tbl atoms in
   let tbl_tight = fwd_tighten_bounds atoms shl_bounds tbl_words in
+  let tbl_tight = fwd_tighten_subword_bounds atoms tbl_tight in
   let tbl_final = fwd_propagate_checked rows tbl_tight in
   (base_rows, rows, atoms, tbl_final, mask_records,
    refused1 @ refused2 @ neg_refused);;
@@ -11537,6 +12150,23 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
         let (base_rows, rows, atoms, tbl0, mask_records, refused_ops) =
           fwd_linearise_decoded rows atoms tbl0 in
         let tbl = fwd_propagate_checked rows tbl0 in
+      (* T11.151.1: real-input case filter.  For a non-root split case, the
+         decoded case equations and certified atom bounds are sampled with
+         concrete integer values before any certificate is attempted.  If
+         no concrete assignment fits, the case is refused fail-closed with
+         the exact message `case equations match no real run` (no lemma is
+         emitted from an impossible case). *)
+      let _ =
+        if extra <> [] then begin
+          let bnds = List.map (fun a ->
+              let (lo,hi) = fwd_tbl_find tbl a in
+              (a, ((match lo with Some(v,_) -> Some v | None -> None),
+                   (match hi with Some(v,_) -> Some v | None -> None)))) atoms in
+          let rr = List.map snd rows in
+          if not (fwd_case_real_fit ~samples:32 ~seed:1 rr bnds) then
+            failwith ("FWD_CASE_REAL_FILTER: case equations match no real run" ^
+                      fwd_wc_cap_string ())
+        end in
       let cond_atoms = fwd_condition_atoms_for_state asl_cur w in
       fwd_branch_condition_atoms := cond_atoms;
       fwd_implication_rows := [];
@@ -12348,9 +12978,31 @@ let fwd_all_condition_terms asl w =
   List.fold_left (fun acc c ->
       if List.exists (aconv c) acc then acc else acc @ [c]) [] conds;;
 
+(* T11.151.1: same normalisation as BRIDGE_ALG_NORM_ASSUM, except that
+   `INT_VAL_WORD_SUB_CASES` is protected for subtractions from zero so the
+   word value atom is kept for the borrow-row pass; other subtractions keep
+   the pre-existing conditional expansion. *)
+let FWD_ALG_NORM_ASSUM_PROTECT (th:thm) : thm =
+  let th = REWRITE_RULE[WORD_ULT; WORD_ULE; VAL_WORD_0; VAL_WORD_BITVAL;
+                        GSYM VAL_EQ_0] th in
+  let th = CONV_RULE BRIDGE_BIT_MSB_CONV th in
+  let th = CONV_RULE NUM_TO_INT_CONV th in
+  let th = CONV_RULE BRIDGE_VAL_JOIN_DEPTH_CONV th in
+  let th = CONV_RULE BRIDGE_VAL_WORD_CONV th in
+  let th = REWRITE_RULE[INT_VAL_WORD_ADD_CASES] th in
+  let th = CONV_RULE (DEPTH_CONV FWD_INT_VAL_WORD_SUB_CASES_PROTECT_CONV) th in
+  let th = CONV_RULE BRIDGE_VAL_JOIN_DEPTH_CONV th in
+  let th = REWRITE_RULE[VAL_WORD_0; VAL_WORD_BITVAL] th in
+  let th = CONV_RULE BRIDGE_VAL_WORD_CONV th in
+  let th = CONV_RULE (DEPTH_CONV DIMINDEX_CONV) th in
+  let th = CONV_RULE NUM_TO_INT_CONV th in
+  CONV_RULE INT_REDUCE_CONV th;;
+
 let rec fwd_decoded_after_flag_tac : tactic = fun (asl,w) ->
   try
-    (RULE_ASSUM_TAC BRIDGE_ALG_NORM_ASSUM THEN
+    (RULE_ASSUM_TAC fwd_missing_links_th THEN
+     CONV_TAC FWD_MISSING_LINKS_CONV THEN
+     RULE_ASSUM_TAC FWD_ALG_NORM_ASSUM_PROTECT THEN
      BRIDGE_DECIDE_BITVALS_TAC THEN
      RULE_ASSUM_TAC (CONV_RULE REAL_TO_INT_CONV) THEN
      RULE_ASSUM_TAC fwd_norm_th THEN
