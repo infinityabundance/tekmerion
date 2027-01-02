@@ -1,0 +1,3 @@
+arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT	"unsupported"
+x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT	"unsupported"
+x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT	"unsupported"

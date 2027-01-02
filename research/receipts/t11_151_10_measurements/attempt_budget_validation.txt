@@ -1,0 +1,3 @@
+cmd: target/debug/attempt_budget validate-preregistration --preregistration research/preregistrations/t11_151_10_14_target_heldout_preregistration.json
+{"budget":1,"ok":true,"problems":[],"sources":["attempt_budget"]}
+attempt_budget_rc=0

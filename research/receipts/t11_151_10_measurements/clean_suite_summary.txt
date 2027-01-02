@@ -1,0 +1,1 @@
+passed_sum=4820 failed_sum=0 ignored_sum=9 lines=584

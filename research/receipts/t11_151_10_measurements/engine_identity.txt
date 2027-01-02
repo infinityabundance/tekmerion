@@ -1,0 +1,99 @@
+cmd: sha256sum research/sealed/frozen.json target/release/emit target/release/emit_x86
+15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0  research/sealed/frozen.json
+1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879  target/release/emit
+bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f  target/release/emit_x86
+cmd: wc -c research/sealed/frozen.json target/release/emit target/release/emit_x86
+   19495 research/sealed/frozen.json
+ 9828960 target/release/emit
+ 9615824 target/release/emit_x86
+19464279 total
+cmd: jq selected fields research/sealed/frozen.json
+{
+  "schema": "sealed-engine-freeze/v2",
+  "engine_profile": "release",
+  "manifest_sha256": "4437f90f50a3da63f2cbb14eda5271525b4227666126eb151303b62ed0908605",
+  "construction_source_count": 19,
+  "construction_source_closure_sha256": "e42d79bd56685cc92912bb44eb8363ea2595407ccb5b5d1d3f196f5eeedf7160",
+  "dependency_count": 11,
+  "engine_binaries": [
+    {
+      "bytes": 9828960,
+      "name": "emit",
+      "path": "target/release/emit",
+      "present": true,
+      "profile": "release",
+      "sha256": "1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879"
+    },
+    {
+      "bytes": 9615824,
+      "name": "emit_x86",
+      "path": "target/release/emit_x86",
+      "present": true,
+      "profile": "release",
+      "sha256": "bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f"
+    }
+  ],
+  "resource_conditions": {
+    "capture_emitted_memory_cap_default": "16G",
+    "capture_emitted_timeout_default_s": 2400,
+    "cargo_build_jobs": 1,
+    "cargo_memory_cap_default": "16G",
+    "cargo_timeout_default_s": 1200,
+    "proof_capture_timeout_default_s": 1800,
+    "proof_memory_cap_default": "16G",
+    "rust_test_threads": 1,
+    "single_heavy_session_lock": true,
+    "sources": {
+      "cap": {
+        "bytes": 28878,
+        "path": "tools/cap.sh",
+        "present": true,
+        "sha256": "d3e0a26f92a0a71ed40af6a9a062cbc93cf5e46fd8a23bf450b4f9842ac09cc1"
+      },
+      "cap_cargo": {
+        "bytes": 2965,
+        "path": "tools/cap_cargo.sh",
+        "present": true,
+        "sha256": "c775ca7be6206dd092fbc98ab4910ad9f5a865c27ca80b505a89250ef9cc51ae"
+      },
+      "cap_cargo_direct": {
+        "bytes": 2149,
+        "path": "tools/cap_cargo_direct.sh",
+        "present": true,
+        "sha256": "4770407ea1ada30c22a6cc42a75c8d5ac23c83bb6171493ec734f612789a819f"
+      },
+      "capture_emitted": {
+        "bytes": 17853,
+        "path": "tools/capture_emitted.sh",
+        "present": true,
+        "sha256": "444ba8652f5e72a5775ec8639351ff6a453b0d84d4549224c818101edb36dd28"
+      },
+      "sealed_capture": {
+        "bytes": 37110,
+        "path": "tools/sealed_capture.sh",
+        "present": true,
+        "sha256": "ab25daa1cf79d1b709b3ce0b6d783782e73b11f2946e5d4a9e16546ec8b669f0"
+      }
+    },
+    "worker_policy": "sequential_one_heavy_session"
+  }
+}
+cmd: engine_binaries equality check vs disk
+target/release/emit declared=[9828960 1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879] actual=[9828960 1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879] match=true
+target/release/emit_x86 declared=[9615824 bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f] actual=[9615824 bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f] match=true
+cmd: git log -1 --format=%H %cI %s -- research/sealed/frozen.json
+b68cd9f5b2f88d6b5e3b079c7ec2e7a58735afae 2027-01-02T14:27:12Z T11.151.9: official evaluator OK for arm tomont_p256 and ledger ripple
+cmd: git rev-parse HEAD
+b68cd9f5b2f88d6b5e3b079c7ec2e7a58735afae
+cmd: git log -1 HEAD
+b68cd9f5b2f88d6b5e3b079c7ec2e7a58735afae 2027-01-02T14:27:12Z T11.151.9: official evaluator OK for arm tomont_p256 and ledger ripple
+cmd: git status --porcelain -- research/sealed/frozen.json target/release/emit target/release/emit_x86
+cmd: sha256sum tools/bridge_fwd_mont.ml tools/bridge_cmul.ml
+8332f36766b48aa4bcacf800fdb09bfa7637f7f823b4139a4290002c90784a6b  tools/bridge_fwd_mont.ml
+b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81  tools/bridge_cmul.ml
+cmd: jq embedded freeze provenance fields
+{
+  "freeze_written_commit": null,
+  "generated_at_utc": null
+}
+(end)

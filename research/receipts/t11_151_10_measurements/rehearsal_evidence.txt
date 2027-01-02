@@ -1,0 +1,19 @@
+cmd: sha256sum research/receipts/t11_118_18-entrypoint-rehearsal.json research/receipts/t11_151_9_measurements/full_suite_clean.log.gz
+9b93236e819251afcd75676e9e3010dfb575b46b8241051a5b70bbe6d2d29948  research/receipts/t11_118_18-entrypoint-rehearsal.json
+e52baed2055babcad64f0d9fd4ef7ca4e450c5fd23ccf88fba623321bf4bf949  research/receipts/t11_151_9_measurements/full_suite_clean.log.gz
+cmd: wc -c rehearsal and suite log
+  4259 research/receipts/t11_118_18-entrypoint-rehearsal.json
+115470 research/receipts/t11_151_9_measurements/full_suite_clean.log.gz
+119729 total
+cmd: jq rehearsal records
+arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT	arm	15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0	1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879	0	forward-mont	forward-mont	false	false
+arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT	arm	15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0	1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879	0	forward-mont	forward-mont	false	false
+cmd: jq rehearsal record count and frozen/emitter consistency vs current
+2
+2
+2
+arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT	true	true	true	true	true
+arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT	true	true	true	true	true
+cmd: gzip full suite test result sum
+passed_sum=4820 failed_sum=0 ignored_sum=9 lines=584
+(end)

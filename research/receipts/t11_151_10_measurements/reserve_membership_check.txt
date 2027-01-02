@@ -1,0 +1,8 @@
+cmd: check 14 clean-by-record targets absent from sealed-reserve.json and sealed-reserve-spent.json
+in_reserve_matches=0
+in_spent_matches=0
+excluded3_in_reserve:
+in_reserve: arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT
+in_reserve: x86.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT
+in_reserve: x86.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT
+(end)

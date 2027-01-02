@@ -1,0 +1,29 @@
+wrote /tmp/t11_151_10_evidence_dimensions.csv
+wrote /tmp/t11_151_10_evidence_keys.csv
+rows 293
+observation_denominator 260 admitted, 33 refused, of 293 (benchmark 260/293, extra 0/0)
+current_emission_rows 293
+policy_differences 21 rows 35 negative-preservation
+construction_records 21 invalid 0
+historically_accepted: yes=279 no=14 unknown=0
+valid_proof: yes=293 no=0 unknown=0
+currently_reproducible: yes=145 no=148 unknown=0
+dependency_closed: yes=293 no=0 unknown=0
+artifact_bound: yes=293 no=0 unknown=0
+independently_constructed: yes=0 no=65 unknown=228
+statement_bound: yes=293 no=0 unknown=0
+revoked: yes=0 no=293 unknown=0
+currently_admissible: yes=272 no=21 unknown=0
+evidence_key: available=0 unavailable=293
+proof_key: available=0 unavailable=293
+construction_key: available=0 unavailable=293
+observation_key: available=0 unavailable=293
+collection_key: unknown reason=unavailable-observation-key n=293 type=ordered-log
+evidence_key_admitted 0 refused 293
+inventory_policy undeclared
+statement_unknown 0: -
+certificate_unavailable 148 transplanted 44 sets_equal=False subset_of_transplanted=False
+bound_observations: used=0 unavailable=0 current_artifact_superseded=0
+freeze_authenticity: yes
+bindings: statement=293/293 executable=293/293 certificate=145/293 semantics=0/293 dependencies=293/293 target_manifest=293/293 kernel=0/293 engine=0/293 configuration=0/293 ledger=293/293 observation=293/293 transcript=14/293 verdict=293/293
+tool_rc=0

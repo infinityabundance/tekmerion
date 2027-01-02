@@ -1,0 +1,51 @@
+cmd: sha256sum protected boundaries and preregistration files
+8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3  research/axis-a/sealed-reserve.json
+c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431  research/axis-a/sealed-reserve-spent.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  research/axis-a/proof-consultations.jsonl
+dab0bee75e4a2dd93765ee7e9ecb68fdca8c1699dfdae1a37577b2ab30eab326  research/axis-a/coverage.csv
+bf65e397e79e65c61daffe7e98d52f5babb26707eca31963f58a397fca25dd7b  research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+6f79221a4ee9267b5432f7787ddc82231226bb3b61b74b9bcc020cd1b4c871c8  research/preregistrations/t11_151_5_14_target_heldout_preregistration.md
+546821e6bc02a17abb4eed9ec699590a92926a0d863721dc8e367966393c67cf  research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0  research/sealed/frozen.json
+fa0da32f34f1e70919808259bc57e9cb0018c2952f8d1075d880e59bba4a2555  research/receipts/t11_151_5_superseding_14_target_preregistration.md
+cmd: wc -c protected boundaries and preregistration files
+  7158 research/axis-a/sealed-reserve.json
+ 11538 research/axis-a/sealed-reserve-spent.json
+111466 research/axis-a/coverage.csv
+ 22532 research/preregistrations/t11_143_5_14_target_heldout_preregistration.md
+ 49971 research/preregistrations/t11_151_5_14_target_heldout_preregistration.md
+ 82880 research/preregistrations/t11_151_5_14_target_heldout_preregistration.json
+ 19495 research/sealed/frozen.json
+ 35639 research/receipts/t11_151_5_superseding_14_target_preregistration.md
+340679 total
+cmd: jq {size,n:(.tasks|length)} research/axis-a/sealed-reserve.json
+{
+  "size": 31,
+  "n": 31
+}
+cmd: jq {n:(.spent|length)} research/axis-a/sealed-reserve-spent.json
+{
+  "n": 9
+}
+cmd: jq -r '.tasks | sort | .[]' research/axis-a/sealed-reserve.json | sha256sum
+1f95f310170508428b84eb3e6b09dab1947a158174d9857f25b5a9f46e7e0197  -
+cmd: wc -l research/axis-a/proof-consultations.jsonl
+0 research/axis-a/proof-consultations.jsonl
+cmd: git status --porcelain -- boundary and preregistration paths
+cmd: git log -1 --format=%H %cI %s -- preregistration paths
+522d0307829c7099587f063149de647b575b1c36 2026-12-30T16:53:20Z T11.143: prepare 14-target held-out preregistration
+d8b4dc01bf9eb61530eb7017b1bf5d038d50d79f 2027-01-01T22:19:31Z T11.151.5: superseding fourteen-target held-out preregistration
+d8b4dc01bf9eb61530eb7017b1bf5d038d50d79f 2027-01-01T22:19:31Z T11.151.5: superseding fourteen-target held-out preregistration
+cmd: git log -1 --format=%H %cI %s -- frozen.json coverage.csv
+b68cd9f5b2f88d6b5e3b079c7ec2e7a58735afae 2027-01-02T14:27:12Z T11.151.9: official evaluator OK for arm tomont_p256 and ledger ripple
+b68cd9f5b2f88d6b5e3b079c7ec2e7a58735afae 2027-01-02T14:27:12Z T11.151.9: official evaluator OK for arm tomont_p256 and ledger ripple
+cmd: recorded-vs-actual digest comparison
+research/axis-a/sealed-reserve.json expected=8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3 actual=8f82dd710c9eb336d0a16c74410dfbf6b231239dbc11fcfacf6072c119bf5fa3 match=true
+research/axis-a/sealed-reserve-spent.json expected=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431 actual=c6d65b639453c6e5c013cb6b49bfdf491b76444aa1ef3396d18da9263dce2431 match=true
+research/axis-a/proof-consultations.jsonl expected=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 actual=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 match=true
+research/preregistrations/t11_143_5_14_target_heldout_preregistration.md expected=bf65e397e79e65c61daffe7e98d52f5babb26707eca31963f58a397fca25dd7b actual=bf65e397e79e65c61daffe7e98d52f5babb26707eca31963f58a397fca25dd7b match=true
+research/preregistrations/t11_151_5_14_target_heldout_preregistration.md expected=6f79221a4ee9267b5432f7787ddc82231226bb3b61b74b9bcc020cd1b4c871c8 actual=6f79221a4ee9267b5432f7787ddc82231226bb3b61b74b9bcc020cd1b4c871c8 match=true
+research/preregistrations/t11_151_5_14_target_heldout_preregistration.json expected=546821e6bc02a17abb4eed9ec699590a92926a0d863721dc8e367966393c67cf actual=546821e6bc02a17abb4eed9ec699590a92926a0d863721dc8e367966393c67cf match=true
+research/sealed/frozen.json expected=15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0 actual=15625fbf80ff070942ddd73d203c4276d6f03f3a504757c99ee03b130724fbc0 match=true
+research/axis-a/coverage.csv expected=dab0bee75e4a2dd93765ee7e9ecb68fdca8c1699dfdae1a37577b2ab30eab326 actual=dab0bee75e4a2dd93765ee7e9ecb68fdca8c1699dfdae1a37577b2ab30eab326 match=true
+(end)
