@@ -27,8 +27,10 @@
  *   (g) determinism across repeated calls with the same seed;
  *   plus explicit hook contract checks (feasible and proven-infeasible),
  *   resource-cap honesty (a capped instance is not reported as infeasible
- *   bounds), real kernel checks of completed equations, and unchanged
- *   concrete/rational classification by ws_classify_assignment.
+ *   bounds), real kernel checks of completed equations, and the T11.152.3
+ *   evidence-gated classification contract: empty evidence yields the honest
+ *   `ws_class_integer' abstraction, while supplied validated premise and
+ *   semantic terms yield `ws_class_concrete' for the same assignments.
  *)
 
 open Hol_lib;;
@@ -48,6 +50,7 @@ let finty bits = mk_finty (Num.num_of_int bits);;
 let stamp_ok th =
   List.for_all (fun s -> List.mem s [1;2;3]) (stamp_of th);;
 let lit k = bridge_int_lit k;;
+let le a b = BRIDGE_INT_LE a b;;
 let eqi a b = mk_eq(a,b);;
 let add_tm = `(+):int->int->int`;;
 let mul_tm = `(*):int->int->int`;;
@@ -122,6 +125,9 @@ let kernel_rows_ok rows va =
 let classify atoms rows bounds va =
   ws_classify_assignment atoms va ~row_contrib:rows ~eff_bounds:bounds
     ~premise_terms:[] ~semantic_terms:[];;
+let classify_ev atoms rows bounds va premise semantic =
+  ws_classify_assignment atoms va ~row_contrib:rows ~eff_bounds:bounds
+    ~premise_terms:premise ~semantic_terms:semantic;;
 
 (* Compare the cached pair against the shared function for the production
    retry sequence (default heuristic then zero-free retry), and verify cache
@@ -199,7 +205,10 @@ let () =
          Num.eq_num (Num.add_num (getv vf 1) (getv vf 2)) (num 5) &&
          !ws_rref_reason = "ok" &&
          kernel_rows_ok rows vf &&
-         classify atoms rows bounds vf = Some ws_class_concrete
+         classify atoms rows bounds vf = Some ws_class_integer &&
+         classify_ev atoms rows bounds vf
+           [le (lit (num 0)) y] [le (lit (num 1)) x]
+           = Some ws_class_concrete
      | None -> false);
   (* Non-trivial rational LP with two coupled pivots and two free variables. *)
   let atoms2 = [|x; y; z; w|] in
@@ -224,7 +233,10 @@ let () =
          Num.eq_num (getv vf 3) (num 1) &&
          !ws_rref_reason = "ok" &&
          kernel_rows_ok rows2 vf &&
-         classify atoms2 rows2 bounds2 vf = Some ws_class_concrete
+         classify atoms2 rows2 bounds2 vf = Some ws_class_integer &&
+         classify_ev atoms2 rows2 bounds2 vf
+           [le (lit (num 0)) x] [le (lit (num 1)) x]
+           = Some ws_class_concrete
      | None -> false);
 ;;
 
@@ -267,7 +279,10 @@ let () =
          Num.eq_num (getv vf 1) (num 1) &&
          !ws_rref_reason = "ok" &&
          kernel_rows_ok rows vf &&
-         classify atoms rows bounds vf = Some ws_class_concrete
+         classify atoms rows bounds vf = Some ws_class_integer &&
+         classify_ev atoms rows bounds vf
+           [le (lit (num 0)) y] [le (lit (num 1)) y]
+           = Some ws_class_concrete
      | None -> false);
   (* 2x + 2y = 1 has a rational solution (x+y=1/2) but no integer point:
      the gcd/divisibility test proves integral infeasibility. *)

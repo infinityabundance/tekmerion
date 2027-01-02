@@ -120,9 +120,9 @@ let () =
           Num.eq_num (getv vf 2) (num 3));
        let cls = ws_classify_assignment atoms vf ~row_contrib:rows
            ~eff_bounds:bounds ~premise_terms:[] ~semantic_terms:[] in
-       ok "completion: independently validated by shared classifier"
-         (cls = Some ws_class_concrete || cls = Some ws_class_integer ||
-          cls = Some ws_class_rational);
+       (* T11.152.3: empty evidence yields the honest integral abstraction. *)
+       ok "completion: independently validated integer abstraction"
+         (cls = Some ws_class_integer);
        ok "completion: row equations kernel-check on completed values"
          (row_sum_zero rows vf &&
           (let th1 = prove(eqi (mkadd (lit (num 1)) (lit (num 3))) (lit (num 4)),
@@ -157,11 +157,17 @@ let () =
   let int_rows = [| row (-2) [(0,2)] |] in
   match ws_rref_complete atoms int_rows none_b vals ~rational:false ~seed:0 with
   | Some vf ->
-      ok "strict: integral solution accepted"
+      let cls_empty = ws_classify_assignment atoms vf ~row_contrib:int_rows
+          ~eff_bounds:none_b ~premise_terms:[] ~semantic_terms:[] in
+      let cls_ev = ws_classify_assignment atoms vf ~row_contrib:int_rows
+          ~eff_bounds:none_b
+          ~premise_terms:[le (lit (num 0)) x]
+          ~semantic_terms:[le (lit (num 1)) x] in
+      ok "strict: integral solution accepted (empty evidence abstraction)"
         (Num.eq_num (getv vf 0) (num 1) &&
-         ws_classify_assignment atoms vf ~row_contrib:int_rows
-           ~eff_bounds:none_b ~premise_terms:[] ~semantic_terms:[]
-         = Some ws_class_concrete)
+         cls_empty = Some ws_class_integer);
+      ok "strict: validated semantic+premise evidence yields concrete"
+        (cls_ev = Some ws_class_concrete)
   | None -> ok "strict: integral solution accepted" false
 ;;
 
@@ -184,21 +190,33 @@ let () =
        ok "word: completion assigns operands and word result"
          (Num.eq_num (getv vf 1) (num 3) &&
           Num.eq_num (getv vf 2) (num 5));
-       ok "word: concrete execution witness classification"
-         (ws_classify_assignment atoms vf ~row_contrib:rows_ok
-            ~eff_bounds:bounds ~premise_terms:[] ~semantic_terms:[]
-          = Some ws_class_concrete));
+       let cls_empty = ws_classify_assignment atoms vf ~row_contrib:rows_ok
+           ~eff_bounds:bounds ~premise_terms:[] ~semantic_terms:[] in
+       let cls_ev = ws_classify_assignment atoms vf ~row_contrib:rows_ok
+           ~eff_bounds:bounds
+           ~premise_terms:[le (lit (num 0)) xa]
+           ~semantic_terms:[le (lit (num 2)) xa] in
+       ok "word: empty evidence classification is integer abstraction"
+         (cls_empty = Some ws_class_integer);
+       ok "word: validated semantic+premise evidence classifies concrete"
+         (cls_ev = Some ws_class_concrete));
   let rows_mismatch = [| row (-5) [(0,1);(1,1)];
                          row (-6) [(2,1)] |] in
   (match ws_rref_complete atoms rows_mismatch bounds vals
            ~rational:false ~seed:0 with
    | None -> ok "word: semantic mismatch distinguished as integer abstraction" false
    | Some vf ->
-       ok "word: semantic mismatch is not a concrete witness"
+       let cls_empty = ws_classify_assignment atoms vf
+           ~row_contrib:rows_mismatch ~eff_bounds:bounds
+           ~premise_terms:[] ~semantic_terms:[] in
+       let cls_ev = ws_classify_assignment atoms vf
+           ~row_contrib:rows_mismatch ~eff_bounds:bounds
+           ~premise_terms:[le (lit (num 0)) xa]
+           ~semantic_terms:[le (lit (num 2)) xa] in
+       ok "word: semantic mismatch is integer abstraction with or without evidence"
          (Num.eq_num (getv vf 2) (num 6) &&
-          ws_classify_assignment atoms vf ~row_contrib:rows_mismatch
-            ~eff_bounds:bounds ~premise_terms:[] ~semantic_terms:[]
-          = Some ws_class_integer))
+          cls_empty = Some ws_class_integer &&
+          cls_ev = Some ws_class_integer))
 ;;
 
 (* ------------------------------------------------------------------------- *)

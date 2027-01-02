@@ -1,0 +1,2495 @@
+cap_cargo: CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1
+cap.sh: preflight memory available_gb=46 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+   Compiling tekmerion v0.5.7 (/mnt/1tb_kingston/Tekmerion)
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4949:26
+     |
+4949 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+     = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+     |
+4949 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4949 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unnecessary parentheses around closure body
+    --> src/tools/cli_quality.rs:4952:26
+     |
+4952 |             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+     |                          ^                                     ^
+     |
+help: remove these parentheses
+     |
+4952 -             .map(|value| ((1.0 - value).clamp(0.0, 1.0) * 100.0))
+4952 +             .map(|value| (1.0 - value).clamp(0.0, 1.0) * 100.0)
+     |
+
+warning: unused import: `RegexOptions`
+  --> src/tools/coverage_frontier.rs:12:46
+   |
+12 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `BTreeMap`
+ --> src/tools/coverage_frontier_metamorphic.rs:8:24
+  |
+8 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/cross_family_transfer.rs:32:23
+   |
+32 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `MASK64`
+ --> src/tools/dev_corpus_cmul.rs:9:73
+  |
+9 |     parse_arm_disassembly, parse_x86_disassembly, ArmMachine, Ins, Rng, MASK64,
+  |                                                                         ^^^^^^
+
+warning: unused import: `MASK64`
+  --> src/tools/dev_corpus_cmul_real.rs:10:87
+   |
+10 |     histogram, histogram_ins, json_histogram, parse_x86_disassembly, x86_layout, Ins, MASK64,
+   |                                                                                       ^^^^^^
+
+warning: unused imports: `big_mod_mul` and `json_histogram`
+  --> src/tools/dev_corpus_mod.rs:9:77
+   |
+ 9 |     big_decimal, big_from_u64, big_hex, big_is_odd, big_limbs_u64, big_mod, big_mod_mul, big_pow2,
+   |                                                                             ^^^^^^^^^^^
+10 |     emit, json_histogram, parse_x86_disassembly, x86_layout, Ins, Rng,
+   |           ^^^^^^^^^^^^^^
+
+warning: unused import: `Failure`
+ --> src/tools/dev_dsfb_discovery_demo.rs:4:22
+  |
+4 | use dsfb::{Coverage, Failure, Rule};
+  |                      ^^^^^^^
+
+warning: unused import: `crate::tools::dev_todo_tracker_parser as census_parser`
+ --> src/tools/dev_todo_tracker_review.rs:7:5
+  |
+7 | use crate::tools::dev_todo_tracker_parser as census_parser;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> src/tools/failed_construction_benchmark.rs:12:17
+   |
+12 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                 ^^^^^^^
+
+warning: unused import: `py_round`
+  --> src/tools/failed_construction_benchmark.rs:15:59
+   |
+15 | use crate::tools::measurement_util::{self, py_float_repr, py_round, PValue};
+   |                                                           ^^^^^^^^
+
+warning: unused import: `BTreeMap`
+ --> src/tools/frozen_artifact.rs:5:24
+  |
+5 | use std::collections::{BTreeMap, BTreeSet};
+  |                        ^^^^^^^^
+
+warning: unused import: `HashMap`
+ --> src/tools/lemma_cache.rs:4:44
+  |
+4 | use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+  |                                            ^^^^^^^
+
+warning: unused import: `crate::tools::measurement_util::py_round`
+  --> src/tools/mutation_harness.rs:15:5
+   |
+15 | use crate::tools::measurement_util::py_round;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Json`
+  --> src/tools/profile_sealed_check.rs:17:32
+   |
+17 | use crate::tools::json::{self, Json};
+   |                                ^^^^
+
+warning: unused import: `FileTypeExt`
+  --> src/tools/proof_access.rs:14:25
+   |
+14 | use std::os::unix::fs::{FileTypeExt, PermissionsExt};
+   |                         ^^^^^^^^^^^
+
+warning: unused import: `RoleResult`
+  --> src/tools/redteam_corpus.rs:13:44
+   |
+13 | use crate::tools::claim_assessment::{self, RoleResult};
+   |                                            ^^^^^^^^^^
+
+warning: unused import: `std::process::Command`
+  --> src/tools/redteam_pipeline.rs:10:5
+   |
+10 | use std::process::Command;
+   |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `BTreeMap`
+  --> src/tools/reserve_entrypoint_reachability.rs:28:24
+   |
+28 | use std::collections::{BTreeMap, BTreeSet};
+   |                        ^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/reserve_scope.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `SystemTime` and `UNIX_EPOCH`
+  --> src/tools/sealed_clean_batch.rs:11:26
+   |
+11 | use std::time::{Instant, SystemTime, UNIX_EPOCH};
+   |                          ^^^^^^^^^^  ^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/sealed_manifest_build.rs:4:23
+  |
+4 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_manifests.rs:13:23
+   |
+13 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `crate::tools::evidence_util as eu`
+  --> src/tools/sealed_manifests.rs:16:5
+   |
+16 | use crate::tools::evidence_util as eu;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PolicyRefusal`
+  --> src/tools/sealed_perf_gate.rs:15:53
+   |
+15 | use crate::tools::acceleration_policy::{self as ap, PolicyRefusal};
+   |                                                     ^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/sealed_prereg.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/self_containment_status.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+  --> src/tools/self_containment_status.rs:14:5
+   |
+14 | use crate::tools::sha256;
+   |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `parse_peak_rss` and `py_bool_j`
+  --> src/tools/tiered_exact_arith_bench.rs:11:57
+   |
+11 |     find_in_path, get_path, get_path_clone, parse_json, parse_peak_rss, path_string, py_bool_j,
+   |                                                         ^^^^^^^^^^^^^^               ^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/tiered_exact_arith_bench.rs:15:29
+   |
+15 | use crate::tools::py_json::{self, J};
+   |                             ^^^^
+
+warning: unused import: `PathBuf`
+  --> src/tools/xcii669_sweep.rs:10:23
+   |
+10 | use std::path::{Path, PathBuf};
+   |                       ^^^^^^^
+
+warning: unused import: `count_ledger_lines`
+  --> src/tools/xcii672_part_b.rs:16:5
+   |
+16 |     count_ledger_lines, get_bool, get_i64, get_or_null, get_str, get_truthy, ledger_path,
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::tools::sha256`
+ --> src/tools/xcii672_sweep.rs:9:5
+  |
+9 | use crate::tools::sha256;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `get_truthy`
+  --> src/tools/xcii672_sweep.rs:13:77
+   |
+13 |     classify_count_madd, count_ledger_lines, get_i64, get_or_null, get_str, get_truthy,
+   |                                                                             ^^^^^^^^^^
+
+warning: unused import: `RegexOptions`
+  --> src/tools/xcii695_reports.rs:16:46
+   |
+16 | use crate::tools::measurement_regex::{Regex, RegexOptions};
+   |                                              ^^^^^^^^^^^^
+
+warning: unused import: `self`
+  --> src/tools/xcii695_reports.rs:18:29
+   |
+18 | use crate::tools::py_json::{self, ParseOptions, J};
+   |                             ^^^^
+
+warning: unused import: `std::collections::BTreeMap`
+ --> src/tools/xcii708_report.rs:5:5
+  |
+5 | use std::collections::BTreeMap;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `PathBuf`
+ --> src/tools/xcii708_report.rs:7:23
+  |
+7 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `std::io::Write`
+ --> src/tools/xcii_widened_generator.rs:6:5
+  |
+6 | use std::io::Write;
+  |     ^^^^^^^^^^^^^^
+
+warning: unused import: `Stdio`
+ --> src/tools/xcii_widened_generator.rs:9:29
+  |
+9 | use std::process::{Command, Stdio};
+  |                             ^^^^^
+
+warning: unnecessary parentheses around `if` condition
+   --> src/tools/xcii_widened_generator.rs:242:20
+    |
+242 |                 if (key == "object_sha256" || key == "object_sha") {
+    |                    ^                                             ^
+    |
+help: remove these parentheses
+    |
+242 -                 if (key == "object_sha256" || key == "object_sha") {
+242 +                 if key == "object_sha256" || key == "object_sha" {
+    |
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4957:29
+     |
+4957 |     fn provider_from_blocks(mut blocks: Vec<Vec<u8>>) -> impl FnMut() -> EsResult<Option<Vec<u8>>> {
+     |                             ----^^^^^^
+     |                             |
+     |                             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout_sha`
+    --> src/tools/admission_lifecycle.rs:1128:14
+     |
+1128 |     let Some(stdout_sha) = stdout_sha.filter(|s| is_hex64(s.as_str())) else {
+     |              ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout_sha`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stderr_sha`
+    --> src/tools/admission_lifecycle.rs:1131:14
+     |
+1131 |     let Some(stderr_sha) = stderr_sha.filter(|s| is_hex64(s.as_str())) else {
+     |              ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_stderr_sha`
+
+warning: unused variable: `row`
+    --> src/tools/admit_candidates.rs:1626:17
+     |
+1626 |     if let Some(row) = expected_row {
+     |                 ^^^ help: if this is intentional, prefix it with an underscore: `_row`
+
+warning: value assigned to `answer_text` is never read
+    --> src/tools/admit_candidates.rs:1809:27
+     |
+1809 |     let mut answer_text = String::new();
+     |                           ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+1814 |                 answer_text = text;
+     |                 ----------- `answer_text` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `evaluator_summary` is never read
+    --> src/tools/admit_candidates.rs:2627:37
+     |
+2627 |         let mut evaluator_summary = Json::Null;
+     |                                     ^^^^^^^^^^ this value is reassigned later and never used
+...
+2632 |                 evaluator_summary = Json::object([
+     |                 ----------------- `evaluator_summary` is overwritten here before the previous value is read
+
+warning: value assigned to `exit` is never read
+    --> src/tools/admit_candidates.rs:3824:13
+     |
+3824 |             exit = 1;
+     |             ^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: value assigned to `status` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:186:26
+    |
+186 |         let mut status = "unresolved";
+    |                          ^^^^^^^^^^^^ this value is reassigned later and never used
+...
+191 |             status = "unresolved";
+    |             --------------------- `status` is overwritten here before the previous value is read
+
+warning: value assigned to `reason` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:187:26
+    |
+187 |         let mut reason = "no supporting evidence".to_string();
+    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+192 |             reason = "answer span binding invalidated; claim cannot be established".to_string();
+    |             ------ `reason` is overwritten here before the previous value is read
+
+warning: value assigned to `basis` is never read
+   --> src/tools/ai_consumer/proof_answer.rs:188:25
+    |
+188 |         let mut basis = "no machine-checkable evidence".to_string();
+    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+193 |             basis = "binding invalid".to_string();
+    |             ----- `basis` is overwritten here before the previous value is read
+
+warning: unused variable: `code`
+   --> src/tools/answer_self_containment.rs:809:23
+    |
+809 |                 .map(|code| {
+    |                       ^^^^ help: if this is intentional, prefix it with an underscore: `_code`
+
+warning: unused variable: `is_one`
+    --> src/tools/arith_derive/relationship_discovery.rs:1645:21
+     |
+1645 |                 let is_one = |value: &Fraction| fraction_cmp(value, &one) == Ordering::Equal;
+     |                     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_one`
+
+warning: unused variable: `is_neg_one`
+    --> src/tools/arith_derive/relationship_discovery.rs:1646:21
+     |
+1646 |                 let is_neg_one =
+     |                     ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_is_neg_one`
+
+warning: unused variable: `index`
+   --> src/tools/assumption_closure.rs:257:9
+    |
+257 |     for index in 0..eq_count {
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_index`
+
+warning: variable does not need to be mutable
+   --> src/tools/assurance_continuity.rs:688:9
+    |
+688 |     let mut record = |code: &str, codes: &mut BTreeSet<String>| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/assurance_continuity.rs:1273:9
+     |
+1273 |     let mut push_tamper = |name: &str,
+     |         ----^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/assurance_gate.rs:1309:9
+     |
+1309 |     let mut record_failure = |condition: &'static str,
+     |         ----^^^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:4303:9
+     |
+4303 |     let mut add_fixed_row = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:5094:9
+     |
+5094 |     let mut free = prepared.free_atoms;
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:6264:9
+     |
+6264 |     let mut maybe_add = |rows: &mut Vec<Row>,
+     |         ----^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/branch_explain.rs:7599:13
+     |
+7599 |         let mut names: BTreeMap<i64, String> = parsed
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `step`
+   --> src/tools/checker_refinement.rs:905:13
+    |
+905 |         let step = Step::bitblast(0, cnf.digest(), lrat.digest(), Term::Bool(true));
+    |             ^^^^ help: if this is intentional, prefix it with an underscore: `_step`
+
+warning: variable does not need to be mutable
+    --> src/tools/cli_contract.rs:1078:17
+     |
+1078 |             let mut summary = pick_keys(
+     |                 ----^^^^^^^
+     |                 |
+     |                 help: remove this `mut`
+
+warning: unused variable: `non_tty_passed`
+    --> src/tools/cli_quality.rs:5473:9
+     |
+5473 |     let non_tty_passed = measurement
+     |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_non_tty_passed`
+
+warning: unused variable: `cancellation_cases_passed`
+    --> src/tools/cli_quality.rs:5488:9
+     |
+5488 |     let cancellation_cases_passed = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_passed`
+
+warning: unused variable: `cancellation_cases_total`
+    --> src/tools/cli_quality.rs:5493:9
+     |
+5493 |     let cancellation_cases_total = measurement
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cancellation_cases_total`
+
+warning: value assigned to `base` is never read
+   --> src/tools/concrete_counterexample.rs:388:20
+    |
+388 |     let mut base = 0usize;
+    |                    ^^^^^^ this value is reassigned later and never used
+...
+440 |         base = parse_base_reg(inner)?;
+    |         ----------------------------- `base` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/coverage_frontier.rs:3697:9
+     |
+3697 |     let mut by_cap: Vec<(String, PValue)> = capability_order()
+     |         ----^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/cross_family_transfer.rs:1886:58
+     |
+1886 |         let (symbol, theorem, task, source, query, arch, mut ins, executed, layout) =
+     |                                                          ----^^^
+     |                                                          |
+     |                                                          help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/cross_family_transfer.rs:2217:13
+     |
+2217 |         let mut child = std::process::Command::new(bin)
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `out_path`
+    --> src/tools/current_evidence.rs:1946:17
+     |
+1946 |     if let Some(out_path) = &out {
+     |                 ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_out_path`
+
+warning: unused variable: `other`
+    --> src/tools/dev_assurance_lifecycle_lifecycle.rs:1360:13
+     |
+1360 |             other => {
+     |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_other`
+
+warning: unused variable: `carry_in`
+   --> src/tools/dev_corpus_common.rs:696:53
+    |
+696 |     fn set_add_flags(&mut self, lhs: u64, rhs: u64, carry_in: u64, res: u64, full: u128) {
+    |                                                     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_carry_in`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_research_scheduler_schedule.rs:4210:13
+     |
+4210 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/dev_todo_tracker_tracker.rs:685:9
+    |
+685 |     let mut finish = |token: &mut String, matched: &mut bool| {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3648:9
+     |
+3648 |     let mut take_value = |index: &mut usize, argv: &[String], name: &str| -> Result<String, i32> {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/dev_todo_tracker_tracker.rs:3664:13
+     |
+3664 |         let mut value = |name: &str, index: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_bound.rs:521:9
+    |
+521 |     let mut engine_doc = if engine_doc_readable {
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_dimensions.rs:509:24
+    |
+509 | pub fn check_admission(ctx: &eu::EvidenceContext, path: &str) -> i32 {
+    |                        ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_intelligence.rs:716:9
+    |
+716 |     let mut new_obligations;
+    |         ----^^^^^^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_intelligence.rs:2797:9
+     |
+2797 |     let mut exceptions: Vec<Json> = Vec::new();
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `artifact`
+    --> src/tools/evidence_intelligence.rs:5586:5
+     |
+5586 |     artifact: ResolvedArtifact,
+     |     ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_artifact`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_policy.rs:158:5
+    |
+158 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: unused variable: `ctx`
+   --> src/tools/evidence_recompute.rs:544:5
+    |
+544 |     ctx: &eu::EvidenceContext,
+    |     ^^^ help: if this is intentional, prefix it with an underscore: `_ctx`
+
+warning: variable does not need to be mutable
+   --> src/tools/evidence_recompute.rs:854:9
+    |
+854 |     let mut record = match json::parse_exact(&raw) {
+    |         ----^^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/evidence_store.rs:4139:9
+     |
+4139 |     let mut process_line = |line: &[u8], acc: &mut SummaryAccumulator| -> EsResult<()> {
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/failed_construction_benchmark.rs:2021:13
+     |
+2021 |         let mut take_value = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `task_total`
+   --> src/tools/failure_explain.rs:755:22
+    |
+755 |     let (task_items, task_total) = task_items_json(&matched_rows, &explicit_tasks);
+    |                      ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_task_total`
+
+warning: unused variable: `target_source`
+   --> src/tools/failure_explain.rs:769:9
+    |
+769 |     let target_source = if let Some(row) = matched_rows.first() {
+    |         ^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_target_source`
+
+warning: variable does not need to be mutable
+    --> src/tools/failure_memory.rs:1449:9
+     |
+1449 |     let mut flags = Vec::new();
+     |         ----^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: value assigned to `outcome` is never read
+   --> src/tools/flight_recorder.rs:944:23
+    |
+944 |     let mut outcome = "timeout".to_string();
+    |                       ^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+981 |             outcome = "timeout".to_string();
+    |             ------- `outcome` is overwritten here before the previous value is read
+
+warning: value assigned to `outcome_exit_code` is never read
+   --> src/tools/flight_recorder.rs:945:33
+    |
+945 |     let mut outcome_exit_code = 8i32;
+    |                                 ^^^^ this value is reassigned later and never used
+...
+982 |             outcome_exit_code = 8;
+    |             --------------------- `outcome_exit_code` is overwritten here before the previous value is read
+
+warning: value assigned to `meta` is never read
+   --> src/tools/flight_recorder.rs:946:20
+    |
+946 |     let mut meta = start_meta.clone();
+    |                    ^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+947 |     loop {
+948 |         meta = store.read_meta(&paths).map_err(internal)?;
+    |         ---- `meta` is overwritten here before the previous value is read
+
+warning: value assigned to `cache_misses` is never read
+    --> src/tools/lemma_cache.rs:1755:17
+     |
+1755 |                 cache_misses += 1;
+     |                 ^^^^^^^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: unused variable: `right_branch`
+    --> src/tools/math_state_snapshot.rs:4813:9
+     |
+4813 |     let right_branch = make_branch_with("right_change", j_obj(vec![("side", j_str("right"))]))?;
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_right_branch`
+
+warning: unused variable: `ok`
+   --> src/tools/measurement_regex.rs:747:21
+    |
+747 |                 let ok = self.match_node(body, text, pos, &mut trial, &mut |_end, c| {
+    |                     ^^ help: if this is intentional, prefix it with an underscore: `_ok`
+
+warning: variable does not need to be mutable
+   --> src/tools/memory_efficiency/arithmetic.rs:775:13
+    |
+775 |         let mut dense = self.to_dense();
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `n`
+   --> src/tools/memory_efficiency/arithmetic.rs:779:13
+    |
+779 |         let n = dense.rows;
+    |             ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `n`
+   --> src/tools/memory_efficiency/liveness.rs:506:9
+    |
+506 |     let n = graph.nodes.len();
+    |         ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `node_index`
+   --> src/tools/memory_efficiency/liveness.rs:922:10
+    |
+922 |     for (node_index, node) in graph.nodes.iter().enumerate() {
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_node_index`
+
+warning: unused variable: `xy`
+   --> src/tools/memory_efficiency/shared_kernel.rs:820:9
+    |
+820 |     let xy = eq_of(x.clone(), y.clone());
+    |         ^^ help: if this is intentional, prefix it with an underscore: `_xy`
+
+warning: unused variable: `retained_growth`
+    --> src/tools/memory_ledger.rs:1891:9
+     |
+1891 |     let retained_growth = accounting
+     |         ^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_retained_growth`
+
+warning: unused variable: `released_sum`
+    --> src/tools/memory_ledger.rs:1895:9
+     |
+1895 |     let released_sum = accounting
+     |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_released_sum`
+
+warning: variable does not need to be mutable
+    --> src/tools/memory_ledger.rs:6293:13
+     |
+6293 |         let mut take_value = |i: &mut usize| -> Result<String, i32> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `status` is never read
+   --> src/tools/montmul_classify.rs:492:22
+    |
+492 |     let mut status = None;
+    |                      ^^^^ this value is reassigned later and never used
+...
+496 |                 status = Some(s);
+    |                 ---------------- `status` is overwritten here before the previous value is read
+
+warning: unused variable: `rdx`
+  --> src/tools/n25519_reduce_replay.rs:24:15
+   |
+24 |     let (rax, rdx) = mul64(rbx, N1);
+   |               ^^^ help: if this is intentional, prefix it with an underscore: `_rdx`
+
+warning: unused variable: `carry`
+  --> src/tools/n25519_reduce_replay.rs:25:9
+   |
+25 |     let carry = if (rcx as u128 + rax as u128) >> 64 != 0 {
+   |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_carry`
+
+warning: unused variable: `x735_samples_opt`
+    --> src/tools/performance_ambitions_report.rs:1041:9
+     |
+1041 |     let x735_samples_opt = get_path(
+     |         ^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_opt`
+
+warning: unused variable: `x735_samples_base`
+    --> src/tools/performance_ambitions_report.rs:1049:9
+     |
+1049 |     let x735_samples_base = get_path(
+     |         ^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_x735_samples_base`
+
+warning: value assigned to `row` is never read
+  --> src/tools/product_lattice_wiring.rs:80:22
+   |
+80 |               Ok(_) => J::obj([
+   |  ______________________^
+81 | |                 ("path", J::str(rel.clone())),
+82 | |                 ("status", J::str("recognized")),
+83 | |             ]),
+   | |______________^ this value is reassigned later and never used
+84 |               Err(_) => J::obj([("path", J::str(rel.clone())), ("status", J::str("refused"))]),
+   |                         ---------------------------------------------------------------------- `row` is overwritten here before the previous value is read
+
+warning: value assigned to `row` is never read
+   --> src/tools/product_lattice_wiring.rs:84:23
+    |
+ 84 |             Err(_) => J::obj([("path", J::str(rel.clone())), ("status", J::str("refused"))]),
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+276 |                 row = J::obj(members);
+    |                 --- `row` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/profile_sealed_check.rs:1273:13
+     |
+1273 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unreachable pattern
+   --> src/tools/proof_access.rs:333:31
+    |
+333 |         Some(libc::ENOTSUP) | Some(libc::EOPNOTSUPP) | Some(libc::EINVAL)
+    |         -------------------   ^^^^^^^^^^^^^^^^^^^^^^ no value can reach this
+    |         |
+    |         matches all the relevant values
+    |
+    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src/tools/reserve_entrypoint_reachability.rs:783:9
+    |
+783 |     let mut take = |argv: &[String], i: &mut usize, flag: &str| -> Result<String, String> {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: unused variable: `classification_doc`
+    --> src/tools/reserve_populations.rs:2481:10
+     |
+2481 |     let (classification_doc, classification_raw, class_rows) = load_classification(root, &tasks)?;
+     |          ^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_classification_doc`
+
+warning: variable does not need to be mutable
+    --> src/tools/sampled_mutation.rs:1440:13
+     |
+1440 |         let mut output_addr = z_base;
+     |             ----^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_bench.rs:1279:9
+     |
+1279 |     let mut take = |i: usize, argv: &[String], flag: &str| -> Result<String, String> {
+     |         ----^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:1851:9
+     |
+1851 |     let mut object_arg = if !args.object.is_empty() {
+     |         ----^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_clean_capture.rs:2035:9
+     |
+2035 |     let mut object_const;
+     |         ----^^^^^^^^^^^^
+     |         |
+     |         help: remove this `mut`
+
+warning: unused variable: `cold_bin_sha`
+    --> src/tools/sealed_clean_capture.rs:2341:29
+     |
+2341 | ...                   cold_bin_sha: &str|
+     |                       ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_bin_sha`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_fork_selftest.rs:273:9
+    |
+273 |     let mut check =
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: value assigned to `perr` is never read
+    --> src/tools/sealed_clean_fork_selftest.rs:1044:24
+     |
+1044 |         let mut perr = Vec::new();
+     |                        ^^^^^^^^^^ this value is reassigned later and never used
+...
+1061 |                 perr = o.stderr;
+     |                 ---- `perr` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_image.rs:745:9
+    |
+745 |     let mut fail = |reason: &str| -> i32 {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_clean_parallel_selftest.rs:286:9
+    |
+286 |     let mut check =
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/sealed_engine_freeze.rs:157:9
+    |
+157 |     let mut flush = |current: &mut Option<(Option<String>, Option<String>)>,
+    |         ----^^^^^
+    |         |
+    |         help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/sealed_perf_gate.rs:3414:13
+     |
+3414 |         let mut committed_detail;
+     |             ----^^^^^^^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unused variable: `cold_base`
+    --> src/tools/sealed_perf_gate.rs:3289:38
+     |
+3289 |         if let (Some(cold_opt), Some(cold_base), Some(opt_doc), Some(base_doc)) =
+     |                                      ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_cold_base`
+
+warning: value assigned to `pos` is never read
+   --> src/tools/sealed_population3_select.rs:160:17
+    |
+160 |                 pos += 1;
+    |                 ^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `frozen_map`
+   --> src/tools/sealed_prereg.rs:699:10
+    |
+699 |     let (frozen_map, frozen_engines_pv) = frozen_engine_map(&frozen)?;
+    |          ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_frozen_map`
+
+warning: unused variable: `here`
+   --> src/tools/sealed_select.rs:433:9
+    |
+433 |     let here = root.join("research/sealed/reserve2");
+    |         ^^^^ help: if this is intentional, prefix it with an underscore: `_here`
+
+warning: unused variable: `spent_raw`
+   --> src/tools/sealed_spend.rs:172:9
+    |
+172 |     let spent_raw = read_bytes_checked(&spent_path).map_err(SpendError::fail)?;
+    |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_spent_raw`
+
+warning: value assigned to `capture_text` is never read
+   --> src/tools/self_containment_replay.rs:666:28
+    |
+666 |     let mut capture_text = String::new();
+    |                            ^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+681 |                 capture_text = String::from_utf8_lossy(&raw_bytes).into_owned();
+    |                 ------------ `capture_text` is overwritten here before the previous value is read
+
+warning: variable does not need to be mutable
+    --> src/tools/self_containment_replay.rs:2612:13
+     |
+2612 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/session_budget.rs:100:13
+    |
+100 |         let mut power = exp - frac_len;
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `field`
+   --> src/tools/variant_target_manifest.rs:483:9
+    |
+483 |     let field = format!("{what}_sha256");
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_field`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:832:17
+    |
+832 |             let mut verdict_path_out: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:833:17
+    |
+833 |             let mut verdict_sha: Option<String>;
+    |                 ----^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/variant_target_manifest.rs:834:17
+    |
+834 |             let mut verdict_object_sha: Option<String>;
+    |                 ----^^^^^^^^^^^^^^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii669_sweep.rs:1101:13
+     |
+1101 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_part_b.rs:564:13
+    |
+564 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii672_sweep.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, String> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `root`
+   --> src/tools/xcii695_reports.rs:556:20
+    |
+556 | fn generate_tactic(root: &Path, template: &str, n: usize, variant: &str) -> Result<String, String> {
+    |                    ^^^^ help: if this is intentional, prefix it with an underscore: `_root`
+
+warning: unused variable: `base_labels`
+    --> src/tools/xcii6_generator.rs:1632:18
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                  ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_labels`
+
+warning: unused variable: `base_targets`
+    --> src/tools/xcii6_generator.rs:1632:31
+     |
+1632 |             let (base_labels, base_targets) = base_labels_targets.clone();
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_base_targets`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_generator.rs:2023:13
+     |
+2023 |         let mut take_value = |i: &mut usize| -> GResult<String> {
+     |             ----^^^^^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii6_sweep.rs:1075:13
+     |
+1075 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:283:13
+    |
+283 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src/tools/xcii710_reports.rs:584:13
+    |
+584 |         let mut take = |i: &mut usize| -> Result<String, i32> {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `staged_obj`
+    --> src/tools/xcii_widened_generator.rs:2775:13
+     |
+2775 |         let staged_obj = paths.s2n_obj_dir.join(format!(
+     |             ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_staged_obj`
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_generator.rs:3215:13
+     |
+3215 |         let mut take = |i: &mut usize| -> WResult<String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `global_seen` is never read
+    --> src/tools/xcii_widened_generator.rs:3548:5
+     |
+3548 |     global_seen = global_seen_for_ops;
+     |     ^^^^^^^^^^^
+     |
+     = help: maybe it is overwritten before being read?
+
+warning: variable does not need to be mutable
+    --> src/tools/xcii_widened_sweep.rs:1492:13
+     |
+1492 |         let mut take = |i: &mut usize| -> Result<String, String> {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: type `X86EntryInfo` is more private than the item `dev_corpus_mont::selfcheck_x86`
+    --> src/tools/dev_corpus_mont.rs:1906:1
+     |
+1906 | / pub fn selfcheck_x86(
+1907 | |     entries: &[X86EntryInfo],
+1908 | |     out_dir: &Path,
+1909 | |     workdir: &Path,
+1910 | |     trials: usize,
+1911 | | ) -> i32 {
+     | |________^ function `dev_corpus_mont::selfcheck_x86` is reachable at visibility `pub`
+     |
+note: but type `X86EntryInfo` is only usable at visibility `pub(self)`
+    --> src/tools/dev_corpus_mont.rs:1898:1
+     |
+1898 | struct X86EntryInfo {
+     | ^^^^^^^^^^^^^^^^^^^
+     = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `priority_order_ledger::Entry` is more private than the item `priority_order_ledger::validate_evidence`
+   --> src/tools/priority_order_ledger.rs:262:1
+    |
+262 | pub fn validate_evidence(root: &Path, entries: &[Entry]) -> Result<(), String> {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `priority_order_ledger::validate_evidence` is reachable at visibility `pub`
+    |
+note: but type `priority_order_ledger::Entry` is only usable at visibility `pub(self)`
+   --> src/tools/priority_order_ledger.rs:22:1
+    |
+ 22 | struct Entry {
+    | ^^^^^^^^^^^^
+
+warning: type `rate_stats::Checkpoint` is more private than the item `NormalizedRule::checkpoints`
+   --> src/tools/rate_stats.rs:731:5
+    |
+731 |     pub checkpoints: Vec<Checkpoint>,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `NormalizedRule::checkpoints` is reachable at visibility `pub`
+    |
+note: but type `rate_stats::Checkpoint` is only usable at visibility `pub(self)`
+   --> src/tools/rate_stats.rs:546:1
+    |
+546 | struct Checkpoint {
+    | ^^^^^^^^^^^^^^^^^
+
+warning: field `capture_elapsed_s` is never read
+    --> src/tools/admit_candidates.rs:1492:5
+     |
+1470 | struct StagedCandidate {
+     |        --------------- field in this struct
+...
+1492 |     capture_elapsed_s: f64,
+     |     ^^^^^^^^^^^^^^^^^
+     |
+     = note: `StagedCandidate` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `staged_expected_rows`, `staged_artifact_rows`, and `admitted_tasks` are never read
+    --> src/tools/admit_candidates.rs:1514:5
+     |
+1501 | struct PreparedUpdate {
+     |        -------------- fields in this struct
+...
+1514 |     staged_expected_rows: usize,
+     |     ^^^^^^^^^^^^^^^^^^^^
+1515 |     staged_artifact_rows: usize,
+     |     ^^^^^^^^^^^^^^^^^^^^
+1516 |     admitted_tasks: Vec<String>,
+     |     ^^^^^^^^^^^^^^
+
+warning: multiple fields are never read
+    --> src/tools/admit_candidates.rs:1521:5
+     |
+1519 | struct CandidateOutcome {
+     |        ---------------- fields in this struct
+1520 |     task: String,
+1521 |     arch: String,
+     |     ^^^^
+...
+1525 |     staged_expected_row: Option<String>,
+     |     ^^^^^^^^^^^^^^^^^^^
+1526 |     staged_artifact_row: Option<String>,
+     |     ^^^^^^^^^^^^^^^^^^^
+1527 |     coverage_line: Option<String>,
+     |     ^^^^^^^^^^^^^
+1528 |     answer_bytes: Option<Vec<u8>>,
+     |     ^^^^^^^^^^^^
+1529 |     statement_bytes: Option<Vec<u8>>,
+     |     ^^^^^^^^^^^^^^^
+1530 |     answer_sha: Option<String>,
+     |     ^^^^^^^^^^
+
+warning: function `build_update_ops` is never used
+    --> src/tools/admit_candidates.rs:3125:4
+     |
+3125 | fn build_update_ops(
+     |    ^^^^^^^^^^^^^^^^
+
+warning: field `elapsed_ms` is never read
+   --> src/tools/agent_usability.rs:223:5
+    |
+218 | struct CliCall {
+    |        ------- field in this struct
+...
+223 |     elapsed_ms: f64,
+    |     ^^^^^^^^^^
+
+warning: field `repo` is never read
+   --> src/tools/agent_usability.rs:227:5
+    |
+226 | struct CliRunner<'a> {
+    |        --------- field in this struct
+227 |     repo: &'a Path,
+    |     ^^^^
+
+warning: function `event_count_field` is never used
+   --> src/tools/agent_usability.rs:427:4
+    |
+427 | fn event_count_field(doc: &Json) -> Option<u64> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: fields `evidence_json`, `certificate_sha256`, `theorem_digest`, and `verified_proposition` are never read
+  --> src/tools/ai_consumer/checkpoint.rs:45:5
+   |
+37 | struct StepEval {
+   |        -------- fields in this struct
+...
+45 |     evidence_json: Vec<Json>,
+   |     ^^^^^^^^^^^^^
+46 |     certificate_sha256: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^
+47 |     theorem_digest: Option<String>,
+   |     ^^^^^^^^^^^^^^
+48 |     verified_proposition: Option<String>,
+   |     ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `StepEval` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: field `invalid_evidence` is never read
+  --> src/tools/ai_consumer/reconciliation.rs:21:5
+   |
+15 | struct Derivation {
+   |        ---------- field in this struct
+...
+21 |     invalid_evidence: bool,
+   |     ^^^^^^^^^^^^^^^^
+   |
+   = note: `Derivation` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: function `word_boundary_before` is never used
+   --> src/tools/answer_self_containment.rs:149:4
+    |
+149 | fn word_boundary_before(chars: &[char], index: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `word_boundary_after` is never used
+   --> src/tools/answer_self_containment.rs:158:4
+    |
+158 | fn word_boundary_after(chars: &[char], index_after: usize) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: function `py_str_j` is never used
+  --> src/tools/attempt_budget.rs:88:4
+   |
+88 | fn py_str_j(value: Option<&J>) -> String {
+   |    ^^^^^^^^
+
+warning: field `criterion_binary_met` is never read
+    --> src/tools/branch_explain.rs:5081:5
+     |
+5077 | struct RoundOutcome {
+     |        ------------ field in this struct
+...
+5081 |     criterion_binary_met: bool,
+     |     ^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `RoundOutcome` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: function `artifact_ref_entry` is never used
+    --> src/tools/cli_contract.rs:1744:4
+     |
+1744 | fn artifact_ref_entry(
+     |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `stats_json` is never used
+   --> src/tools/cli_quality.rs:193:4
+    |
+193 | fn stats_json(values: &[f64]) -> Json {
+    |    ^^^^^^^^^^
+
+warning: method `scale` is never used
+   --> src/tools/conditional_select.rs:395:8
+    |
+377 | impl BinaryAffine {
+    | ----------------- method in this implementation
+...
+395 |     fn scale(&self, factor: &BigInt) -> BinaryAffine {
+    |        ^^^^^
+
+warning: function `insert_product_term` is never used
+   --> src/tools/conditional_select.rs:533:4
+    |
+533 | fn insert_product_term(target: &mut FormalLinear, weight: &FormalLinear, form: &FormalLinear) {
+    |    ^^^^^^^^^^^^^^^^^^^
+
+warning: method `token` is never used
+   --> src/tools/constraint_propagation.rs:214:8
+    |
+213 | impl QuotientPart {
+    | ----------------- method in this implementation
+214 |     fn token(self) -> &'static str {
+    |        ^^^^^
+
+warning: function `q6_dec` is never used
+   --> src/tools/coverage_frontier.rs:342:4
+    |
+342 | fn q6_dec(f: Frac) -> PValue {
+    |    ^^^^^^
+
+warning: function `frac_from_pv_num` is never used
+   --> src/tools/coverage_frontier.rs:350:4
+    |
+350 | fn frac_from_pv_num(v: &PValue) -> Option<Frac> {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: fields `label` and `max_session` are never read
+    --> src/tools/coverage_frontier.rs:1700:5
+     |
+1698 | struct ReceiptBlock {
+     |        ------------ fields in this struct
+1699 |     line: i64,
+1700 |     label: Option<String>,
+     |     ^^^^^
+...
+1703 |     max_session: Frac,
+     |     ^^^^^^^^^^^
+
+warning: fields `eliminations` and `fill_in` are never read
+   --> src/tools/cross_family_transfer.rs:766:5
+    |
+762 | struct CacheEntry {
+    |        ---------- fields in this struct
+...
+766 |     eliminations: u64,
+    |     ^^^^^^^^^^^^
+767 |     fill_in: u64,
+    |     ^^^^^^^
+    |
+    = note: `CacheEntry` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `get_obj_members` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:221:4
+    |
+221 | fn get_obj_members(value: &J) -> Option<&[(String, J)]> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `j_null_or_str` is never used
+   --> src/tools/dev_assurance_lifecycle_lifecycle.rs:225:4
+    |
+225 | fn j_null_or_str(value: Option<&J>) -> J {
+    |    ^^^^^^^^^^^^^
+
+warning: function `is_ident_start_c` is never used
+   --> src/tools/dev_corpus_generators.rs:778:4
+    |
+778 | fn is_ident_start_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: function `is_ident_char_c` is never used
+   --> src/tools/dev_corpus_generators.rs:781:4
+    |
+781 | fn is_ident_char_c(ch: u8) -> bool {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `get_obj_keys` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:124:4
+    |
+124 | fn get_obj_keys(obj: &J, key: &str) -> Vec<String> {
+    |    ^^^^^^^^^^^^
+
+warning: function `is_string_list` is never used
+   --> src/tools/dev_research_scheduler_schedule.rs:135:4
+    |
+135 | fn is_string_list(value: &J) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1077:18
+     |
+1077 |         Checkbox(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1077 -         Checkbox(usize),
+1077 +         Checkbox(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1078:18
+     |
+1078 |         Numbered(usize),
+     |         -------- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1078 -         Numbered(usize),
+1078 +         Numbered(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/dev_todo_tracker_parser.rs:1079:15
+     |
+1079 |         Prose(usize),
+     |         ----- ^^^^^
+     |         |
+     |         field in this variant
+     |
+     = note: `Source` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+1079 -         Prose(usize),
+1079 +         Prose(()),
+     |
+
+warning: function `starts_word_ci` is never used
+   --> src/tools/dev_todo_tracker_review.rs:133:4
+    |
+133 | fn starts_word_ci(text: &str, word: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: function `get_or` is never used
+   --> src/tools/dev_todo_tracker_tracker.rs:909:4
+    |
+909 | fn get_or<'a>(old: &'a Row, key: &str, default: &'a J) -> J {
+    |    ^^^^^^
+
+warning: function `item_to_row` is never used
+    --> src/tools/dev_todo_tracker_tracker.rs:1198:4
+     |
+1198 | fn item_to_row(item: &Item) -> Row {
+     |    ^^^^^^^^^^^
+
+warning: function `hex_option` is never used
+   --> src/tools/evidence_bound.rs:251:4
+    |
+251 | fn hex_option(value: Option<&String>) -> bool {
+    |    ^^^^^^^^^^
+
+warning: function `option_string_eq_opt_str` is never used
+   --> src/tools/evidence_bound.rs:275:4
+    |
+275 | fn option_string_eq_opt_str(a: Option<&String>, b: Option<&str>) -> bool {
+    |    ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `option_string_repr` is never used
+   --> src/tools/evidence_bound.rs:283:4
+    |
+283 | fn option_string_repr(a: Option<&String>) -> String {
+    |    ^^^^^^^^^^^^^^^^^^
+
+warning: function `read_csv_map_json` is never used
+   --> src/tools/evidence_dimensions.rs:476:4
+    |
+476 | fn read_csv_map_json(path: &Path) -> BTreeMap<String, Json> {
+    |    ^^^^^^^^^^^^^^^^^
+
+warning: function `file_identity` is never used
+   --> src/tools/evidence_intelligence.rs:113:4
+    |
+113 | fn file_identity(repo: &Path, path: &Path, bytes: &[u8]) -> Json {
+    |    ^^^^^^^^^^^^^
+
+warning: function `value_as_f64` is never used
+   --> src/tools/evidence_intelligence.rs:130:4
+    |
+130 | fn value_as_f64(value: Option<&Json>) -> Option<f64> {
+    |    ^^^^^^^^^^^^
+
+warning: function `diff_coverage` is never used
+   --> src/tools/evidence_intelligence.rs:475:4
+    |
+475 | fn diff_coverage(
+    |    ^^^^^^^^^^^^^
+
+warning: function `component_reasons_ok` is never used
+  --> src/tools/evidence_selftest.rs:98:4
+   |
+98 | fn component_reasons_ok(value: Option<&Json>) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: field `avg_bits` is never read
+   --> src/tools/evidence_store.rs:437:5
+    |
+435 | pub struct GearChunker {
+    |            ----------- field in this struct
+436 |     min_bytes: usize,
+437 |     avg_bits: u32,
+    |     ^^^^^^^^
+
+warning: function `iter_file_chunks` is never used
+   --> src/tools/evidence_store.rs:513:4
+    |
+513 | fn iter_file_chunks(
+    |    ^^^^^^^^^^^^^^^^
+
+warning: type alias `BlockProvider` is never used
+    --> src/tools/evidence_store.rs:2846:6
+     |
+2846 | type BlockProvider<'a> = &'a mut dyn FnMut() -> EsResult<Option<Vec<u8>>>;
+     |      ^^^^^^^^^^^^^
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3877:10
+     |
+3877 |     Bool(bool),
+     |     ---- ^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3877 -     Bool(bool),
+3877 +     Bool(()),
+     |
+
+warning: field `0` is never read
+    --> src/tools/evidence_store.rs:3879:9
+     |
+3879 |     Str(String),
+     |     --- ^^^^^^
+     |     |
+     |     field in this variant
+     |
+     = note: `JVal` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+     |
+3879 -     Str(String),
+3879 +     Str(()),
+     |
+
+warning: function `read_events_required` is never used
+   --> src/tools/flight_recorder.rs:488:4
+    |
+488 | fn read_events_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_result_required` is never used
+   --> src/tools/flight_recorder.rs:495:4
+    |
+495 | fn read_result_required(
+    |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `BITS_PER_LIMB` is never used
+  --> src/tools/go_addmulvvw_dims_check.rs:14:7
+   |
+14 | const BITS_PER_LIMB: i64 = 64;
+   |       ^^^^^^^^^^^^^
+
+warning: function `require` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:128:4
+    |
+128 | fn require(condition: bool, message: &str) -> Result<(), String> {
+    |    ^^^^^^^
+
+warning: function `file_entry` is never used
+   --> src/tools/lifecycle_perf_receipt.rs:318:4
+    |
+318 | fn file_entry(root: &Path, rel: &str) -> Result<PValue, String> {
+    |    ^^^^^^^^^^
+
+warning: method `vars_set` is never used
+   --> src/tools/linear_bound_cert.rs:588:8
+    |
+587 | impl BoundSystem {
+    | ---------------- method in this implementation
+588 |     fn vars_set(&self) -> BTreeSet<String> {
+    |        ^^^^^^^^
+
+warning: function `count_of` is never used
+   --> src/tools/marginal_cost.rs:330:4
+    |
+330 | fn count_of(entries: &[(String, i64)], key: &str) -> i64 {
+    |    ^^^^^^^^
+
+warning: function `get_key` is never used
+   --> src/tools/math_state_snapshot.rs:233:4
+    |
+233 | fn get_key<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+    |    ^^^^^^^
+
+warning: function `get_str` is never used
+   --> src/tools/math_state_snapshot.rs:241:4
+    |
+241 | fn get_str<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^
+
+warning: function `get_u64_in` is never used
+    --> src/tools/memory_efficiency/bench.rs:1114:4
+     |
+1114 | fn get_u64_in(value: &Json, path: &[&str]) -> Option<u64> {
+     |    ^^^^^^^^^^
+
+warning: method `to_i_pv` is never used
+   --> src/tools/memory_ledger.rs:414:8
+    |
+374 | impl Num {
+    | -------- method in this implementation
+...
+414 |     fn to_i_pv(self) -> PValue {
+    |        ^^^^^^^
+
+warning: function `get_num_default` is never used
+   --> src/tools/memory_ledger.rs:463:4
+    |
+463 | fn get_num_default(value: &PValue, key: &str, default: i64) -> Num {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `ref_js_v` is never used
+  --> src/tools/modular_arith.rs:71:4
+   |
+71 | fn ref_js_v(code: &str, detail: J) -> R<()> {
+   |    ^^^^^^^^
+
+warning: field `max_terms` is never read
+   --> src/tools/modular_arith.rs:583:5
+    |
+578 | struct SolinasIdentity {
+    |        --------------- field in this struct
+...
+583 |     max_terms: u64,
+    |     ^^^^^^^^^
+
+warning: fields `p` and `base` are never read
+   --> src/tools/modular_arith.rs:658:5
+    |
+657 | struct BarrettParams {
+    |        ------------- fields in this struct
+658 |     p: BigInt,
+    |     ^
+659 |     base: BigInt,
+    |     ^^^^
+
+warning: fields `p` and `radix_bits` are never read
+   --> src/tools/modular_arith.rs:774:5
+    |
+773 | struct MontgomeryIdentity {
+    |        ------------------ fields in this struct
+774 |     p: BigInt,
+    |     ^
+775 |     radix_bits: u64,
+    |     ^^^^^^^^^^
+
+warning: function `parse_common` is never used
+    --> src/tools/mutation_harness.rs:2748:4
+     |
+2748 | fn parse_common(args: &[String], start: usize, root: &Path) -> Result<(CommonArgs, usize), String> {
+     |    ^^^^^^^^^^^^
+
+warning: function `str_field` is never used
+   --> src/tools/pending_repair_ledger.rs:257:4
+    |
+257 | fn str_field<'a>(value: &'a J, key: &str) -> Option<&'a str> {
+    |    ^^^^^^^^^
+
+warning: function `str_array` is never used
+   --> src/tools/pending_repair_ledger.rs:261:4
+    |
+261 | fn str_array(value: Option<&J>) -> Vec<String> {
+    |    ^^^^^^^^^
+
+warning: function `field_string` is never used
+   --> src/tools/pending_repair_ledger.rs:268:4
+    |
+268 | fn field_string(value: &J, key: &str) -> String {
+    |    ^^^^^^^^^^^^
+
+warning: function `bool_lower` is never used
+   --> src/tools/performance_ambitions_report.rs:445:4
+    |
+445 | fn bool_lower(value: &PValue) -> String {
+    |    ^^^^^^^^^^
+
+warning: struct `DocData` is never constructed
+   --> src/tools/performance_ambitions_report.rs:478:8
+    |
+478 | struct DocData {
+    |        ^^^^^^^
+
+warning: fields `path`, `native_module`, and `native_binary` are never read
+   --> src/tools/port_parity.rs:620:5
+    |
+619 | struct OracleInfo {
+    |        ---------- fields in this struct
+620 |     path: String,
+    |     ^^^^
+...
+624 |     native_module: String,
+    |     ^^^^^^^^^^^^^
+625 |     native_binary: String,
+    |     ^^^^^^^^^^^^^
+
+warning: fields `arch`, `mnemonic`, and `raw` are never read
+   --> src/tools/product_lattice.rs:114:5
+    |
+112 | struct Op {
+    |        -- fields in this struct
+113 |     index: usize,
+114 |     arch: String,
+    |     ^^^^
+115 |     mnemonic: String,
+    |     ^^^^^^^^
+116 |     raw: String,
+    |     ^^^
+    |
+    = note: `Op` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `source` is never read
+   --> src/tools/product_lattice.rs:152:5
+    |
+151 | pub struct DecodedProgram {
+    |            -------------- field in this struct
+152 |     source: String,
+    |     ^^^^^^
+    |
+    = note: `DecodedProgram` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `is_x86_reg` is never used
+   --> src/tools/product_lattice.rs:285:4
+    |
+285 | fn is_x86_reg(low: &str) -> bool {
+    |    ^^^^^^^^^^
+
+warning: field `order` is never read
+   --> src/tools/product_lattice.rs:878:5
+    |
+876 | struct ProductEvent {
+    |        ------------ field in this struct
+877 |     event_id: usize,
+878 |     order: usize,
+    |     ^^^^^
+    |
+    = note: `ProductEvent` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: field `family` is never read
+   --> src/tools/product_lattice.rs:889:5
+    |
+888 | struct StoreRecord {
+    |        ----------- field in this struct
+889 |     family: String,
+    |     ^^^^^^
+    |
+    = note: `StoreRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `good_event_text` is never used
+   --> src/tools/redteam_corpus.rs:298:4
+    |
+298 | fn good_event_text() -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `expect_entry_problems` is never used
+   --> src/tools/redteam_corpus.rs:310:4
+    |
+310 | fn expect_entry_problems(suite: &mut Suite, name: &str, text: &str, token: &str, category: &str) {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `count_map` is never used
+   --> src/tools/research_dashboard.rs:116:4
+    |
+116 | fn count_map(counter: &[(String, i64)]) -> BTreeMap<String, i64> {
+    |    ^^^^^^^^^
+
+warning: function `read_json_file` is never used
+   --> src/tools/reserve_populations.rs:179:4
+    |
+179 | fn read_json_file(
+    |    ^^^^^^^^^^^^^^
+
+warning: function `pv_bool` is never used
+   --> src/tools/reserve_populations.rs:215:4
+    |
+215 | fn pv_bool(value: bool) -> PValue {
+    |    ^^^^^^^
+
+warning: function `write_canonical` is never used
+    --> src/tools/sampled_mutation.rs:3745:4
+     |
+3745 | fn write_canonical(path: &Path, value: &J) -> Result<(), Refusal> {
+     |    ^^^^^^^^^^^^^^^
+
+warning: function `rec_from_j` is never used
+   --> src/tools/sealed_clean_batch.rs:734:4
+    |
+734 | fn rec_from_j(value: &J) -> Rec {
+    |    ^^^^^^^^^^
+
+warning: field `cold_pid` is never read
+    --> src/tools/sealed_clean_capture.rs:2332:9
+     |
+2329 |     struct ExecuteOutcome {
+     |            -------------- field in this struct
+...
+2332 |         cold_pid: String,
+     |         ^^^^^^^^
+
+warning: function `remove_all` is never used
+   --> src/tools/sealed_clean_fork_selftest.rs:197:4
+    |
+197 | fn remove_all(path: &Path) {
+    |    ^^^^^^^^^^
+
+warning: associated function `from_i64` is never used
+   --> src/tools/sealed_report.rs:193:8
+    |
+186 | impl Dec {
+    | -------- associated function in this implementation
+...
+193 |     fn from_i64(n: i64) -> Dec {
+    |        ^^^^^^^^
+
+warning: fields `total_dur` and `mean_dur` are never read
+   --> src/tools/sealed_report.rs:328:5
+    |
+326 | struct PopAgg {
+    |        ------ fields in this struct
+327 |     j: J,
+328 |     total_dur: Dec,
+    |     ^^^^^^^^^
+329 |     mean_dur: Dec,
+    |     ^^^^^^^^
+
+warning: function `get_obj` is never used
+    --> src/tools/sealed_report.rs:1686:4
+     |
+1686 | fn get_obj<'a>(value: &'a J, key: &str) -> Option<&'a J> {
+     |    ^^^^^^^
+
+warning: function `pv_get_none` is never used
+  --> src/tools/self_containment_replay.rs:82:4
+   |
+82 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+   |    ^^^^^^^^^^^
+
+warning: function `section_str_eq` is never used
+   --> src/tools/self_containment_replay.rs:192:4
+    |
+192 | fn section_str_eq(value: Option<&PValue>, key: &str, expected: &str) -> bool {
+    |    ^^^^^^^^^^^^^^
+
+warning: method `mul_pow10` is never used
+   --> src/tools/session_budget.rs:124:8
+    |
+ 33 | impl Dec {
+    | -------- method in this implementation
+...
+124 |     fn mul_pow10(&mut self, n: usize) {
+    |        ^^^^^^^^^
+
+warning: function `pv_obj_bool` is never used
+    --> src/tools/template_provenance.rs:2579:4
+     |
+2579 | fn pv_obj_bool(value: &PValue, key: &str) -> Option<bool> {
+     |    ^^^^^^^^^^^
+
+warning: function `pv_get_none` is never used
+    --> src/tools/template_provenance.rs:4447:4
+     |
+4447 | fn pv_get_none<'a>(value: &'a PValue, key: &str) -> Option<&'a PValue> {
+     |    ^^^^^^^^^^^
+
+warning: function `copy_path_dir` is never used
+    --> src/tools/template_provenance.rs:4472:4
+     |
+4472 | fn copy_path_dir(root: &Path, rel: &str) -> Result<(), String> {
+     |    ^^^^^^^^^^^^^
+
+warning: field `theorem` is never read
+  --> src/tools/variant_manifest.rs:66:5
+   |
+63 | struct VerdictRecord {
+   |        ------------- field in this struct
+...
+66 |     theorem: String,
+   |     ^^^^^^^
+   |
+   = note: `VerdictRecord` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: struct `Digest` is never constructed
+   --> src/tools/variant_manifest.rs:718:8
+    |
+718 | struct Digest(String, i64);
+    |        ^^^^^^
+
+warning: method `with_field` is never used
+   --> src/tools/variant_target_manifest.rs:100:8
+    |
+ 82 | impl Refusal {
+    | ------------ method in this implementation
+...
+100 |     fn with_field(mut self, field: &str) -> Refusal {
+    |        ^^^^^^^^^^
+
+warning: function `truthy` is never used
+   --> src/tools/variant_target_manifest.rs:154:4
+    |
+154 | fn truthy(value: Option<&PValue>) -> bool {
+    |    ^^^^^^
+
+warning: method `with_record_id` is never used
+    --> src/tools/variant_target_manifest.rs:1876:8
+     |
+1875 | impl Refusal {
+     | ------------ method in this implementation
+1876 |     fn with_record_id(mut self, report: &PValue) -> Refusal {
+     |        ^^^^^^^^^^^^^^
+
+warning: function `py_bool_str` is never used
+   --> src/tools/xcii695_reports.rs:108:4
+    |
+108 | fn py_bool_str(value: bool) -> &'static str {
+    |    ^^^^^^^^^^^
+
+warning: function `parse_u64_field` is never used
+   --> src/tools/xcii695_reports.rs:149:4
+    |
+149 | fn parse_u64_field(line: &str, name: &str) -> Option<i64> {
+    |    ^^^^^^^^^^^^^^^
+
+warning: fields `cap_line` and `verdict_line` are never read
+   --> src/tools/xcii695_reports.rs:296:5
+    |
+294 | struct ProfLog {
+    |        ------- fields in this struct
+295 |     phases: Vec<ProfPhase>,
+296 |     cap_line: Option<String>,
+    |     ^^^^^^^^
+297 |     verdict_line: Option<String>,
+    |     ^^^^^^^^^^^^
+
+warning: field `path` is never read
+   --> src/tools/xcii695_reports.rs:386:5
+    |
+384 | struct RunRecord {
+    |        --------- field in this struct
+385 |     present: bool,
+386 |     path: String,
+    |     ^^^^
+
+warning: field `n` is never read
+    --> src/tools/xcii695_reports.rs:1117:5
+     |
+1116 | struct ReceiptRow {
+     |        ---------- field in this struct
+1117 |     n: i64,
+     |     ^
+
+warning: function `py_float_str` is never used
+  --> src/tools/xcii708_report.rs:95:4
+   |
+95 | fn py_float_str(value: f64) -> String {
+   |    ^^^^^^^^^^^^
+
+warning: function `get_i64` is never used
+  --> src/tools/xcii710_reports.rs:29:4
+   |
+29 | fn get_i64(value: &J, key: &str) -> Option<i64> {
+   |    ^^^^^^^
+
+warning: function `get_bool` is never used
+   --> src/tools/xcii_widened_generator.rs:198:4
+    |
+198 | fn get_bool(obj: &J, key: &str) -> Option<bool> {
+    |    ^^^^^^^^
+
+warning: function `count_set` is never used
+   --> src/tools/xcii_widened_sweep.rs:709:4
+    |
+709 | fn count_set(counts: &mut Vec<(String, i64)>, key: &str, value: i64) {
+    |    ^^^^^^^^^
+
+warning: function `JArr_or` should have a snake case name
+    --> src/tools/redteam_pipeline.rs:2610:4
+     |
+2610 | fn JArr_or(items: Vec<J>) -> J {
+     |    ^^^^^^^ help: convert the identifier to snake case: `jarr_or`
+     |
+     = note: `#[warn(non_snake_case)]` (part of `#[warn(nonstandard_style)]`) on by default
+
+warning: `tekmerion` (lib test) generated 265 warnings (run `cargo fix --lib -p tekmerion --tests` to apply 135 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 43.29s
+     Running unittests src/lib.rs (target/debug/deps/tekmerion-a77b32dd8cbd48d0)
+
+running 481 tests
+test tools::arith_derive::accumulator::tests::a_non_unit_denominator_is_refused_for_fallback ... ok
+test tools::arith_derive::accumulator::tests::an_outside_fragment_component_is_refused_for_fallback ... ok
+test tools::arith_derive::accumulator::tests::the_identity_has_the_constant_solver_coefficients ... ok
+test tools::arith_derive::accumulator::tests::the_linear_certificate_finder_solves_the_production_system ... ok
+test tools::arith_derive::branch::tests::a_branch_after_inc_is_refused_by_name ... ok
+test tools::arith_derive::branch::tests::a_branch_with_no_producer_is_refused_by_name ... ok
+test tools::arith_derive::branch::tests::a_candidate_without_evidence_is_refused ... ok
+test tools::arith_derive::branch::tests::a_checked_branch_binds_the_five_items ... ok
+test tools::arith_derive::branch::tests::a_compare_that_does_not_write_the_read_flag_is_refused ... ok
+test tools::arith_derive::branch::tests::a_self_compare_cannot_take_the_inequality_edge ... ok
+test tools::arith_derive::branch::tests::a_self_compare_may_fall_through_the_inequality_edge ... ok
+test tools::arith_derive::branch::tests::a_sub_jbe_pair_yields_the_general_branch_fact ... ok
+test tools::arith_derive::branch::tests::a_tampered_statement_digest_is_refused ... ok
+test tools::arith_derive::branch::tests::a_test_jne_pair_yields_a_relation_fact ... ok
+test tools::arith_derive::branch::tests::an_undefined_comparison_is_refused ... ok
+test tools::arith_derive::branch::tests::an_unmodelled_instruction_before_the_branch_is_refused_by_name ... ok
+test tools::arith_derive::branch::tests::evidence_about_another_predicate_is_refused ... ok
+test tools::arith_derive::branch::tests::no_candidate_splits_into_two_paths ... ok
+test tools::arith_derive::branch::tests::non_compare_and_non_conditional_forms_are_refused ... ok
+test tools::arith_derive::branch::tests::not_taken_edge_continues_on_the_complement ... ok
+test tools::arith_derive::branch::tests::taken_edge_continues_on_the_predicate ... ok
+test tools::arith_derive::branch::tests::the_branch_target_resolves_without_an_architecture_name ... ok
+test tools::arith_derive::branch::tests::the_compare_frame_exposes_the_flag_and_operand_facts ... ok
+test tools::arith_derive::branch::tests::the_compare_frame_refuses_a_non_conditional_branch ... ok
+test tools::arith_derive::branch::tests::the_scan_skips_flag_neutral_instructions ... ok
+test tools::arith_derive::branch::tests::the_stream_yields_one_outcome_per_conditional_branch ... ok
+test tools::arith_derive::branch::tests::the_x86_and_arm_certificates_name_the_same_relation ... ok
+test tools::arith_derive::branch::tests::width_suffixed_mnemonics_resolve ... ok
+test tools::arith_derive::carry_graph::tests::arm_shared_adapter_certifies_decoded_demont_chain ... ok
+test tools::arith_derive::carry_graph::tests::certifier_refuses_cf_and_of_clobbers ... ok
+test tools::arith_derive::carry_graph::tests::combine_refuses_intervening_flag_clobber ... ok
+test tools::arith_derive::carry_graph::tests::combine_refuses_missing_and_reused_destination ... ok
+test tools::arith_derive::carry_graph::tests::combine_refuses_when_one_chain_is_uncertified ... ok
+test tools::arith_derive::carry_graph::tests::concrete_dev_adx_and_lg_are_single_chain_or_legacy ... ok
+test tools::arith_derive::carry_graph::tests::concrete_p256_demont_decoded_graph ... ok
+test tools::arith_derive::carry_graph::tests::flag_identity_comes_from_the_model_not_the_mnemonic ... ok
+test tools::arith_derive::carry_graph::tests::ordering_is_deterministic_and_combine_reports_obligations ... ok
+test tools::arith_derive::carry_graph::tests::two_independent_chains_certify_and_combine ... ok
+test tools::arith_derive::carry_graph::tests::width_mismatch_and_32_vs_64_are_distinguished ... ok
+test tools::arith_derive::certification::tests::a_fully_matching_checked_object_is_admitted_and_retained ... ok
+test tools::arith_derive::certification::tests::a_kernel_witness_for_another_relation_is_refused ... ok
+test tools::arith_derive::certification::tests::a_machine_semantic_certificate_counts_as_an_accepted_proof ... ok
+test tools::arith_derive::certification::tests::a_publicly_constructed_label_is_only_a_candidate ... ok
+test tools::arith_derive::certification::tests::a_recorded_kernel_witness_promotes_to_a_certified_derivation ... ok
+test tools::arith_derive::certification::tests::a_relation_bound_candidate_is_still_only_a_candidate ... ok
+test tools::arith_derive::certification::tests::a_relation_only_candidate_adopts_the_verified_object ... ok
+test tools::arith_derive::certification::tests::a_rust_only_replay_is_below_certified ... ok
+test tools::arith_derive::certification::tests::a_tampered_kernel_digest_is_refused ... ok
+test tools::arith_derive::certification::tests::a_witness_cannot_be_reused_for_a_different_certificate ... ok
+test tools::arith_derive::certification::tests::a_witness_for_one_certificate_cannot_promote_a_label_claiming_another ... ok
+test tools::arith_derive::certification::tests::a_witness_for_one_context_cannot_promote_a_label_claiming_another ... ok
+test tools::arith_derive::certification::tests::a_witness_for_one_relation_cannot_promote_another ... ok
+test tools::arith_derive::certification::tests::a_witness_from_the_wrong_checker_is_refused ... ok
+test tools::arith_derive::certification::tests::an_admission_witness_is_checked_at_promotion ... ok
+test tools::arith_derive::certification::tests::an_admitted_theorem_counts_as_both ... ok
+test tools::arith_derive::certification::tests::an_algebraic_certified_derivation_counts_as_a_discovery_but_not_a_proof ... ok
+test tools::arith_derive::certification::tests::an_unbound_candidate_cannot_be_promoted ... ok
+test tools::arith_derive::certification::tests::an_unknown_kernel_theorem_is_refused ... ok
+test tools::arith_derive::certification::tests::candidate_is_below_replayed_is_below_certified_is_below_machine_semantic_is_below_admitted ... ok
+test tools::arith_derive::certification::tests::relation_digest_does_not_move_with_term_order_or_debug ... ok
+test tools::arith_derive::certification::tests::relation_digest_is_pinned_to_the_canonical_encoding ... ok
+test tools::arith_derive::certification::tests::relation_digests_are_canonical_and_distinguishing ... ok
+test tools::arith_derive::certification::tests::the_certification_ladder_accumulates_evidence_without_a_checker_mismatch ... ok
+test tools::arith_derive::certification::tests::the_committed_conservation_digests_match_the_embedded_constants ... ok
+test tools::arith_derive::certification::tests::the_metrics_are_distinct_dimensions ... ok
+test tools::arith_derive::certification::tests::tokens_round_trip ... ok
+test tools::arith_derive::cmadd::substitution_tests::body_accepts_unit_lea_and_neg_add_borrow_encoding_only ... ok
+test tools::arith_derive::cmadd::substitution_tests::induction_updates_include_unit_lea_and_deduplicate ... ok
+test tools::arith_derive::cmadd::substitution_tests::normalizers_are_selected_only_for_decoded_equivalent_forms ... ok
+test tools::arith_derive::cmadd::substitution_tests::preamble_accepts_test_and_equivalent_self_and_only ... ok
+test tools::arith_derive::cmadd_frame::tests::frame_operator_refuses_unsupported_or_ambiguous_registers ... ok
+test tools::arith_derive::cmadd_frame::tests::original_roles_render_the_committed_kept_read_frame_byte_for_byte ... ok
+test tools::arith_derive::cmadd_frame::tests::tactic_token_frame_ignores_labels_and_extracts_exact_registers ... ok
+test tools::arith_derive::cmadd_frame::tests::widened_roles_are_derived_from_decoded_roles_and_effects ... ok
+test tools::arith_derive::cmadd_primitives::tests::every_primitive_is_a_standalone_let_phrase ... ok
+test tools::arith_derive::cmadd_primitives::tests::named_constants_are_the_primitive_texts ... ok
+test tools::arith_derive::cmadd_primitives::tests::primitives_can_be_recombined_and_rendered_in_order ... ok
+test tools::arith_derive::cmadd_primitives::tests::the_composed_library_matches_the_verified_answer_region ... ok
+test tools::arith_derive::cmadd_primitives::tests::the_parameterized_capture_operator_renders_and_refuses_bad_parameters ... ok
+test tools::arith_derive::coarsen::tests::the_lattice_prefixes_are_ordered ... ok
+test tools::arith_derive::compact_certificate::tests::boundary_word_and_side_conditions_are_checked ... ok
+test tools::arith_derive::compact_certificate::tests::carry_mismatch_is_refused ... ok
+test tools::arith_derive::compact_certificate::tests::missing_link_is_refused ... ok
+test tools::arith_derive::compact_certificate::tests::modulus_relation_mismatch_is_refused ... ok
+test tools::arith_derive::compact_certificate::tests::overbroad_link_is_refused ... ok
+test tools::arith_derive::compact_certificate::tests::serialization_detects_tamper_and_is_deterministic ... ok
+test tools::arith_derive::compact_certificate::tests::sparse_checker_retains_one_boundary_and_no_theorem_list ... ok
+test tools::arith_derive::compact_certificate::tests::structural_certificate_data_exercises_widths_10_to_16 ... ok
+test tools::arith_derive::compact_certificate::tests::synthetic_certificates_check_for_widths_4_to_9 ... ok
+test tools::arith_derive::compact_certificate::tests::weight_mismatch_is_refused ... ok
+test tools::arith_derive::destination::tests::the_coarse_signature_ignores_register_names ... ok
+test tools::arith_derive::eliminate::tests::a_bound_clobbered_inside_the_loop_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_bound_clobbered_inside_the_outer_loop_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_clobbered_pointer_base_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_cmp_operand_swap_with_the_inverted_branch_is_refused ... ok
+test tools::arith_derive::eliminate::tests::a_counter_stepped_outside_the_tail_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_flat_copy_body_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_malformed_unrolled_copy_is_refused ... ok
+test tools::arith_derive::eliminate::tests::a_missing_loop_back_branch_refuses_the_muladd_const_plan ... ok
+test tools::arith_derive::eliminate::tests::a_missing_pointer_induction_refuses_the_x86_rmw_role ... ok
+test tools::arith_derive::eliminate::tests::a_modulus_aliasing_the_destination_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_mov_only_body_refuses_the_muladd_const_plan ... ok
+test tools::arith_derive::eliminate::tests::a_mov_prefix_and_an_immediate_add_are_recognised ... ok
+test tools::arith_derive::eliminate::tests::a_mov_to_the_base_only_operand_is_not_an_rmw_add ... ok
+test tools::arith_derive::eliminate::tests::a_non_below_loop_branch_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_non_rdx_rax_low_half_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_partial_width_limb_load_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_partial_width_limb_store_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_partially_unrolled_muladd_body_is_accepted ... ok
+test tools::arith_derive::eliminate::tests::a_register_permutation_of_the_montredc_stream_is_accepted ... ok
+test tools::arith_derive::eliminate::tests::a_register_permutation_of_the_muladd_stream_is_accepted ... ok
+test tools::arith_derive::eliminate::tests::a_reused_counter_label_is_recovered_from_the_outer_loop_induction ... ok
+test tools::arith_derive::eliminate::tests::a_reused_counter_register_selects_the_nested_loop_pair ... ok
+test tools::arith_derive::eliminate::tests::a_reused_counter_register_without_nesting_is_refused ... ok
+test tools::arith_derive::eliminate::tests::a_second_destination_store_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_second_memory_write_refuses_the_x86_rmw_role ... ok
+test tools::arith_derive::eliminate::tests::a_separate_add_is_recognised_as_the_x86_pointer_post_increment ... ok
+test tools::arith_derive::eliminate::tests::a_stream_without_the_outer_loop_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_stream_without_the_shifted_store_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_w_width_limb_access_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_adc_consumer_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_carry_source_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_outer_branch_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_shift_amount_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_stride_limb_access_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::a_wrong_stride_limb_load_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::an_arm_stream_with_a_base_only_store_still_refuses_the_indexed_store ... ok
+test tools::arith_derive::eliminate::tests::an_independent_mov_rescheduled_across_the_counter_clear_is_accepted ... ok
+test tools::arith_derive::eliminate::tests::an_indexed_arm_store_is_not_the_x86_rmw_role ... ok
+test tools::arith_derive::eliminate::tests::an_inner_index_sum_that_misses_the_destination_is_refused ... ok
+test tools::arith_derive::eliminate::tests::an_intervening_write_breaks_the_two_operand_chain ... ok
+test tools::arith_derive::eliminate::tests::an_intervening_write_to_the_montgomery_inverse_refuses_the_plan ... ok
+test tools::arith_derive::eliminate::tests::an_intervening_write_to_the_multiplier_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::an_inverted_inner_branch_refuses_the_montredc_plan ... ok
+test tools::arith_derive::eliminate::tests::an_off_by_one_loop_bound_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::an_x86_pure_write_does_not_read_its_destination ... ok
+test tools::arith_derive::eliminate::tests::an_x86_two_operand_alu_form_reads_its_destination ... ok
+test tools::arith_derive::eliminate::tests::consuming_rax_as_the_high_word_refuses_the_muladd_plan ... ok
+test tools::arith_derive::eliminate::tests::the_arm_indexed_store_derives_a_zero_positional_offset ... ok
+test tools::arith_derive::eliminate::tests::the_arm_inner_loads_are_not_parsed_as_x86_memory ... ok
+test tools::arith_derive::eliminate::tests::the_arm_montredc_object_decodes_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_arm_repeated_source_still_marks_the_destination_read ... ok
+test tools::arith_derive::eliminate::tests::the_jb_alias_jc_is_accepted_by_the_muladd_decoder ... ok
+test tools::arith_derive::eliminate::tests::the_montredc_equivalent_carry_clear_branch_form_is_accepted ... ok
+test tools::arith_derive::eliminate::tests::the_montredc_plan_is_decoded_from_the_step_stream ... ok
+test tools::arith_derive::eliminate::tests::the_muladd_answer_gate_accepts_the_single_store_footprint ... ok
+test tools::arith_derive::eliminate::tests::the_muladd_answer_gate_refuses_a_second_destination_store ... ok
+test tools::arith_derive::eliminate::tests::the_muladd_answer_gate_refuses_an_unexpected_memory_write ... ok
+test tools::arith_derive::eliminate::tests::the_muladd_const_plan_is_decoded_from_the_step_stream ... ok
+test tools::arith_derive::eliminate::tests::the_muladd_decoder_refuses_a_stride_mismatch ... ok
+test tools::arith_derive::eliminate::tests::the_multiplier_is_read_from_the_seeding_mov ... ok
+test tools::arith_derive::eliminate::tests::the_two_operand_address_sequence_builds_the_same_lea_pointer ... ok
+test tools::arith_derive::eliminate::tests::the_two_operand_substitution_object_derives_the_diagonal_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_base_only_inner_load_has_no_index ... ok
+test tools::arith_derive::eliminate::tests::the_x86_indexed_inner_load_exposes_its_base_index_and_scale ... ok
+test tools::arith_derive::eliminate::tests::the_x86_madd_decodes_the_three_word_accumulator_and_its_carried_pair_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_madd_object_decodes_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_madd_object_derives_the_offset_diagonal_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_madd_object_reaches_past_the_store_stage_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_madd_object_recognises_the_two_inner_loads_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_memory_parser_ignores_displacement_and_rejects_other_forms ... ok
+test tools::arith_derive::eliminate::tests::the_x86_muladd10_object_decodes_if_the_bench_is_present ... ok
+test tools::arith_derive::eliminate::tests::the_x86_pointer_stride_rmw_footprint_is_decoded ... ok
+test tools::arith_derive::eliminate::tests::the_x86_zeroing_idiom_is_a_pure_write_for_the_carried_scan ... ok
+test tools::arith_derive::exit_frame::tests::a_never_written_register_is_stable_to_the_final_state ... ok
+test tools::arith_derive::exit_frame::tests::a_register_first_written_at_step_four_is_stable_to_s4 ... ok
+test tools::arith_derive::exit_frame::tests::a_register_first_written_by_the_first_step_has_no_fact ... ok
+test tools::arith_derive::exit_frame::tests::a_two_operand_imul_is_not_a_two_word_product ... ok
+test tools::arith_derive::exit_frame::tests::an_empty_exit_range_is_refused ... ok
+test tools::arith_derive::exit_frame::tests::an_unsupported_exit_instruction_is_a_named_refusal ... ok
+test tools::arith_derive::exit_frame::tests::mentioned_registers_reads_memory_operand_bases_and_indices ... ok
+test tools::arith_derive::exit_frame::tests::stability_facts_cover_both_unchanged_and_written_registers ... ok
+test tools::arith_derive::exit_frame::tests::the_reference_exit_writes_and_leaves_the_expected_registers ... ok
+test tools::arith_derive::exit_frame::tests::the_reference_product_is_the_decoded_mulq ... ok
+test tools::arith_derive::exit_frame::tests::the_store_and_shifts_are_located_structurally ... ok
+test tools::arith_derive::exit_frame::tests::the_store_step_is_derived_from_its_decoded_index ... ok
+test tools::arith_derive::flags::tests::adc_reads_and_writes_cf_and_also_writes_of ... ok
+test tools::arith_derive::flags::tests::add_sub_neg_write_of_as_well_as_cf ... ok
+test tools::arith_derive::flags::tests::branch_conditions_decode_and_negate ... ok
+test tools::arith_derive::flags::tests::inc_dec_write_of_and_leave_cf_alone ... ok
+test tools::arith_derive::flags::tests::logical_forms_clear_cf_and_of ... ok
+test tools::arith_derive::flags::tests::memory_operands_have_structural_identity ... ok
+test tools::arith_derive::flags::tests::mulx_touches_no_flags_and_mul_defines_cf_of ... ok
+test tools::arith_derive::flags::tests::operand_widths_are_decoded_and_not_fixed_at_64 ... ok
+test tools::arith_derive::flags::tests::shifts_define_cf_and_leave_of_undefined ... ok
+test tools::arith_derive::flags::tests::unknown_and_width_suffixed_mnemonics ... ok
+test tools::arith_derive::fold::tests::a_clobber_on_an_arm_that_cannot_reach_the_use_is_not_a_clobber ... ok
+test tools::arith_derive::fold::tests::a_clobbered_exponent_is_refused ... ok
+test tools::arith_derive::fold::tests::a_cofactor_without_a_preservation_certificate_is_refused ... ok
+test tools::arith_derive::fold::tests::a_common_positional_factor_is_normalised ... ok
+test tools::arith_derive::fold::tests::a_conditional_clobber_reachable_from_the_use_is_refused ... ok
+test tools::arith_derive::fold::tests::a_destination_array_mismatch_is_refused ... ok
+test tools::arith_derive::fold::tests::a_fold_substitutes_into_a_composed_outer_body ... ok
+test tools::arith_derive::fold::tests::a_forward_shifted_store_is_refused ... ok
+test tools::arith_derive::fold::tests::a_general_ratio_carried_pair_uses_the_weighted_correction ... ok
+test tools::arith_derive::fold::tests::a_loop_variant_value_is_refused_as_a_coefficient ... ok
+test tools::arith_derive::fold::tests::a_misroled_store_pair_is_refused ... ok
+test tools::arith_derive::fold::tests::a_non_constant_cofactor_is_refused ... ok
+test tools::arith_derive::fold::tests::a_positional_product_factors_out_its_invariant_cofactor ... ok
+test tools::arith_derive::fold::tests::a_product_without_a_variant_factor_is_refused ... ok
+test tools::arith_derive::fold::tests::a_ratio_b_carry_pair_telescopes_geometrically ... ok
+test tools::arith_derive::fold::tests::a_second_shared_boundary_from_one_equation_is_not_eliminated ... ok
+test tools::arith_derive::fold::tests::a_shift_that_does_not_carry_is_refused ... ok
+test tools::arith_derive::fold::tests::a_store_reload_pair_is_summed_positionally ... ok
+test tools::arith_derive::fold::tests::a_top_word_store_on_another_array_is_refused ... ok
+test tools::arith_derive::fold::tests::a_true_carried_value_still_telescopes ... ok
+test tools::arith_derive::fold::tests::a_unit_carried_pair_is_not_the_plain_difference ... ok
+test tools::arith_derive::fold::tests::a_unit_carried_pair_with_unit_radix_is_the_plain_difference ... ok
+test tools::arith_derive::fold::tests::a_variant_cofactor_is_refused ... ok
+test tools::arith_derive::fold::tests::an_index_clobbered_before_the_access_is_refused ... ok
+test tools::arith_derive::fold::tests::an_outer_body_that_does_not_read_the_fold_exit_is_refused ... ok
+test tools::arith_derive::fold::tests::an_outer_sum_without_a_contribution_is_refused ... ok
+test tools::arith_derive::fold::tests::an_unclosable_top_carry_is_named ... ok
+test tools::arith_derive::fold::tests::an_undecoded_factor_is_refused ... ok
+test tools::arith_derive::fold::tests::the_conditional_source_block_composes_both_paths ... ok
+test tools::arith_derive::fold::tests::the_conditional_source_block_is_encoded ... ok
+test tools::arith_derive::fold::tests::the_discovered_fold_is_labelled_at_its_construction_site ... ok
+test tools::arith_derive::fold::tests::the_guarded_source_prefix_is_a_positional_sum ... ok
+test tools::arith_derive::fold::tests::the_inner_exit_elimination_names_the_cross_weighting_block ... ok
+test tools::arith_derive::fold::tests::the_loop_carried_frame_identifies_the_next_pass_reload ... ok
+test tools::arith_derive::fold::tests::the_modulus_is_a_coefficient_indeterminate ... ok
+test tools::arith_derive::fold::tests::the_multiplier_is_invariant_across_the_inner_loop ... ok
+test tools::arith_derive::fold::tests::the_outer_ratio_b_sum_forms_n_times_q ... ok
+test tools::arith_derive::fold::tests::the_positional_correspondence_is_decoded ... ok
+test tools::arith_derive::fold::tests::the_scoped_power_aligns_the_weighted_exit_for_exact_elimination ... ok
+test tools::arith_derive::fold::tests::the_shift_frame_derives_the_ratio_b_store_equation ... ok
+test tools::arith_derive::fold::tests::the_top_carry_is_closed_where_a_relation_licenses_it ... ok
+test tools::arith_derive::fold::tests::the_top_word_store_cancels_the_outer_exit_term ... ok
+test tools::arith_derive::fold::tests::the_top_word_store_completes_the_successor ... ok
+test tools::arith_derive::fold::tests::two_independent_moduli_do_not_collapse ... ok
+test tools::arith_derive::fold::tests::two_named_parameters_do_not_collapse ... ok
+test tools::arith_derive::fold::tests::univariate_projections_refuse_a_multivariate_coefficient ... ok
+test tools::arith_derive::frame::tests::a_non_affine_counter_is_refused_by_name ... ok
+test tools::arith_derive::frame::tests::a_non_unit_counter_is_refused_by_name ... ok
+test tools::arith_derive::frame::tests::a_store_whose_base_does_not_advance_is_refused_by_name ... ok
+test tools::arith_derive::frame::tests::an_overwritten_argument_register_is_not_an_invariant ... ok
+test tools::arith_derive::frame::tests::the_counter_advances_by_one_in_the_prologue ... ok
+test tools::arith_derive::frame::tests::the_destination_pointer_advances_by_the_decoded_stride ... ok
+test tools::arith_derive::frame::tests::the_pointer_successor_is_derived_with_the_store_frame ... ok
+test tools::arith_derive::frame::tests::the_pointer_successor_renders_a_checkable_fact ... ok
+test tools::arith_derive::frame::tests::the_store_frame_is_the_decoded_rmw_address ... ok
+test tools::arith_derive::induction::tests::a_missing_obligation_is_refused ... ok
+test tools::arith_derive::induction::tests::a_permuted_context_still_routes_to_the_exit ... ok
+test tools::arith_derive::induction::tests::an_ambiguous_obligation_is_refused ... ok
+test tools::arith_derive::induction::tests::an_unidentifiable_proof_state_is_refused ... ok
+test tools::arith_derive::induction::tests::the_padown_contract_names_the_exit_last ... ok
+test tools::arith_derive::induction::tests::the_proof_state_identifies_each_premise_by_content ... ok
+test tools::arith_derive::inner_addend::tests::a_lea_naming_memory_is_not_a_load_into_the_accumulator ... ok
+test tools::arith_derive::inner_addend::tests::a_load_into_the_accumulator_carries_a_memory_addend ... ok
+test tools::arith_derive::inner_addend::tests::a_load_that_still_stores_at_the_end_is_loads_destination ... ok
+test tools::arith_derive::inner_addend::tests::a_loop_with_neither_access_is_refused_by_name ... ok
+test tools::arith_derive::inner_addend::tests::a_read_modify_write_store_emits_the_accumulator ... ok
+test tools::arith_derive::inner_addend::tests::a_source_operand_load_does_not_count_as_the_destination ... ok
+test tools::arith_derive::inner_addend::tests::a_store_of_the_accumulator_at_the_end_has_no_addend ... ok
+test tools::arith_derive::inner_addend::tests::adding_a_source_operand_accumulates_from_the_source_frame ... ok
+test tools::arith_derive::inner_addend::tests::adding_the_destination_limb_accumulates_from_the_destination_frame ... ok
+test tools::arith_derive::inner_addend::tests::an_out_of_range_instruction_index_is_refused_by_name ... ok
+test tools::arith_derive::inner_addend::tests::an_overwriting_store_is_not_a_stores_at_end_shape ... ok
+test tools::arith_derive::inner_addend::tests::an_overwriting_store_replaces_the_limb ... ok
+test tools::arith_derive::inner_addend::tests::an_unmodelled_instruction_is_refused_by_name ... ok
+test tools::arith_derive::inner_addend::tests::moving_from_the_destination_introduces_rather_than_accumulates ... ok
+test tools::arith_derive::inner_addend::tests::no_accumulator_is_refused_by_name ... ok
+test tools::arith_derive::inner_addend::tests::the_five_forms_have_distinct_classifications ... ok
+test tools::arith_derive::library_fact::tests::the_prologue_fold_fact_records_its_kernel_statement_and_provenance ... ok
+test tools::arith_derive::lift::copy_propagation_tests::a_copy_chain_resolves_to_the_original_source ... ok
+test tools::arith_derive::lift::copy_propagation_tests::a_copy_resolves_later_reads_through_its_source ... ok
+test tools::arith_derive::lift::copy_propagation_tests::a_self_move_or_memory_move_is_not_an_alias ... ok
+test tools::arith_derive::lift::copy_propagation_tests::a_write_to_the_copy_destination_breaks_the_alias ... ok
+test tools::arith_derive::lift::copy_propagation_tests::copy_propagate_steps_leaves_an_overwritten_destination_alone ... ok
+test tools::arith_derive::lift::copy_propagation_tests::copy_propagate_steps_rewrites_a_read_after_a_move ... ok
+test tools::arith_derive::lift::positive_carry_tests::a_live_carry_flag_on_the_neg_or_non_add_consumer_is_refused ... ok
+test tools::arith_derive::lift::positive_carry_tests::neg_of_a_materialised_mask_folds_into_the_next_add_as_a_positive_carry ... ok
+test tools::arith_derive::linear_certificate::tests::a_budget_stop_is_a_typed_refusal_and_not_an_in_span_none ... ok
+test tools::arith_derive::linear_certificate::tests::a_carry_atom_witness_is_classified_as_insufficient_carry_representation ... ok
+test tools::arith_derive::linear_certificate::tests::a_fractional_solution_is_cleared_by_its_denominator ... ok
+test tools::arith_derive::linear_certificate::tests::a_product_atom_witness_is_classified_as_a_missing_accumulator_bound ... ok
+test tools::arith_derive::linear_certificate::tests::a_scaled_certificate_renders_its_form_and_conclusion ... ok
+test tools::arith_derive::linear_certificate::tests::a_target_outside_the_span_is_refused ... ok
+test tools::arith_derive::linear_certificate::tests::an_in_span_target_yields_no_obstruction_and_keeps_the_certificate ... ok
+test tools::arith_derive::linear_certificate::tests::an_obstruction_without_semantic_evidence_stays_unclassified ... ok
+test tools::arith_derive::linear_certificate::tests::an_out_of_span_target_yields_a_missing_state_relation_witness ... ok
+test tools::arith_derive::linear_certificate::tests::bit_length_counts_the_top_bit ... ok
+test tools::arith_derive::linear_certificate::tests::certificate_reproduces_the_target_exactly ... ok
+test tools::arith_derive::linear_certificate::tests::coefficient_bounds_are_checked_before_a_multiplication ... ok
+test tools::arith_derive::linear_certificate::tests::dropping_the_terminal_carry_atom_drops_out_of_span ... ok
+test tools::arith_derive::linear_certificate::tests::dropping_the_terminal_carry_atom_yields_an_exact_obstruction_witness ... ok
+test tools::arith_derive::linear_certificate::tests::explicit_context_distinguishes_composition_and_nonlinear_categories ... ok
+test tools::arith_derive::linear_certificate::tests::per_round_identity_of_the_special_form_fold_is_certified ... ok
+test tools::arith_derive::linear_certificate::tests::render_combination_uses_binary_minus_and_numerals ... ok
+test tools::arith_derive::linear_certificate::tests::shift_atom_completes_a_target_that_was_out_of_span ... ok
+test tools::arith_derive::linear_certificate::tests::telescoped_recurrence_has_an_integer_certificate ... ok
+test tools::arith_derive::linear_certificate::tests::the_atom_budget_admits_at_the_limit_and_refuses_past_it ... ok
+test tools::arith_derive::linear_certificate::tests::the_coefficient_bit_budget_admits_at_the_limit_and_refuses_past_it ... ok
+test tools::arith_derive::linear_certificate::tests::the_elimination_budget_admits_at_the_limit_and_refuses_past_it ... ok
+test tools::arith_derive::linear_certificate::tests::the_fill_in_budget_admits_at_the_limit_and_refuses_past_it ... ok
+test tools::arith_derive::linear_certificate::tests::the_montmul_product_reduction_telescope_is_an_integer_certificate ... ok
+test tools::arith_derive::linear_certificate::tests::the_montmul_system_stays_within_default_budgets_at_widths_4_to_9 ... ok
+test tools::arith_derive::linear_certificate::tests::the_montmul_system_without_the_net_top_rows_has_an_exact_missing_relation_witness ... ok
+test tools::arith_derive::linear_certificate::tests::the_required_two_fact_fixture_is_certified ... ok
+test tools::arith_derive::linear_certificate::tests::the_row_budget_admits_at_the_limit_and_refuses_past_it ... ok
+test tools::arith_derive::linear_certificate::tests::the_shift_fixture_before_the_shift_fact_has_an_exact_witness ... ok
+test tools::arith_derive::linear_certificate::tests::zero_is_an_integer ... ok
+test tools::arith_derive::literal_word::tests::a_hex_literal_is_normalised ... ok
+test tools::arith_derive::literal_word::tests::a_literal_zero_normalises_to_its_residue ... ok
+test tools::arith_derive::literal_word::tests::a_mismatched_annotation_is_refused ... ok
+test tools::arith_derive::literal_word::tests::a_nonzero_literal_keeps_its_numeral ... ok
+test tools::arith_derive::literal_word::tests::a_variable_word_is_left_alone ... ok
+test tools::arith_derive::literal_word::tests::an_unknown_architecture_is_refused_by_name ... ok
+test tools::arith_derive::literal_word::tests::an_unsupported_width_is_refused_by_name ... ok
+test tools::arith_derive::literal_word::tests::the_architecture_width_is_checked ... ok
+test tools::arith_derive::literal_word::tests::the_tactic_pins_the_width ... ok
+test tools::arith_derive::mont_calculus::tests::all_seven_operations_have_typed_arithmetic_and_tokens ... ok
+test tools::arith_derive::mont_calculus::tests::construction_refuses_missing_roles_with_named_reasons ... ok
+test tools::arith_derive::mont_calculus::tests::contract_validation_refuses_inconsistent_obligations ... ok
+test tools::arith_derive::mont_calculus::tests::decoded_roles_are_generic_and_carry_no_literal_keys ... ok
+test tools::arith_derive::mont_calculus::tests::output_contracts_are_independent_and_enumerate_obligations ... ok
+test tools::arith_derive::mont_calculus::tests::paired_operations_share_one_arithmetic_core_and_differ_only_in_contract ... ok
+test tools::arith_derive::mont_calculus::tests::shared_core_builds_all_seven_operations_at_two_widths ... ok
+test tools::arith_derive::mont_calculus::tests::square_uses_one_role_and_refuses_a_distinct_operand ... ok
+test tools::arith_derive::mont_calculus::tests::unguarded_recipe_is_selected_from_the_contract_only ... ok
+test tools::arith_derive::mont_calculus::tests::unguarded_recipe_renders_the_pinned_templates ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::all_primitives_are_named_classified_and_free_of_literal_keys ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::conditional_recipe_rebuilds_the_exact_previous_template ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::conditional_selection_primitives_render_their_exact_expected_text ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::congruence_closure_primitives_render_their_exact_expected_text ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::correction_bound_primitives_render_their_exact_expected_text ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::mask_algebra_primitives_render_their_exact_expected_text ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::mask_recipe_rebuilds_the_exact_previous_template ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::primitive_text_digests_are_pinned ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::recipe_steps_segment_the_template_exactly ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::rendering_substitutes_decoded_bindings_and_matches_history ... ok
+test tools::arith_derive::mont_unguarded_primitives::tests::weighted_carry_chain_primitives_render_their_exact_expected_text ... ok
+test tools::arith_derive::montgomery::tests::a_wrong_entry_cancellation_is_refused ... ok
+test tools::arith_derive::montgomery::tests::forcing_exact_truncation_does_not_reproduce_the_absorbed_relation ... ok
+test tools::arith_derive::montgomery::tests::the_combined_accumulator_defines_the_destination_plus_high_carry ... ok
+test tools::arith_derive::montgomery::tests::the_combined_pass_is_a_ratio_b_front ... ok
+test tools::arith_derive::montgomery::tests::the_first_limb_composes_positionally_with_the_inner_fold ... ok
+test tools::arith_derive::montgomery::tests::the_guarded_source_is_zero_on_the_taken_path ... ok
+test tools::arith_derive::montgomery::tests::the_inverse_precondition_gives_the_truncated_entry_cancellation ... ok
+test tools::arith_derive::montgomery::tests::the_named_small_radix_cases_replay_symbolically ... ok
+test tools::arith_derive::montgomery::tests::the_old_entry_carry_is_refused_without_the_exact_truncation_premise ... ok
+test tools::arith_derive::montgomery::tests::the_prologue_limb_absorbs_into_the_inner_fold_and_promotes_to_a_certified_derivation ... ok
+test tools::arith_derive::montgomery::tests::the_small_radix_grid_is_blind_to_a_radix_polynomial_the_symbolic_layer_refuses ... ok
+test tools::arith_derive::montgomery::tests::the_source_term_is_placed_by_the_outer_weighted_sum_not_the_absorbed_pass ... ok
+test tools::arith_derive::montgomery::tests::the_telescope_check_refuses_the_old_entry_carry_target ... ok
+test tools::arith_derive::montgomery::tests::the_transition_check_refuses_a_contribution_over_an_unassigned_quantity ... ok
+test tools::arith_derive::montgomery::tests::the_transport_telescopes_with_the_general_weighted_recurrence ... ok
+test tools::arith_derive::montgomery::tests::the_truncated_entry_carry_holds_exhaustively_at_small_radix ... ok
+test tools::arith_derive::montgomery::tests::without_prologue_absorption_the_entry_carry_survives_and_is_not_the_absorbed_relation ... ok
+test tools::arith_derive::multiflag::tests::a_clobbered_live_chain_is_refused ... ok
+test tools::arith_derive::multiflag::tests::adc_writes_cf_and_of ... ok
+test tools::arith_derive::multiflag::tests::add_sub_neg_write_of ... ok
+test tools::arith_derive::multiflag::tests::adox_add_adox_is_not_one_uninterrupted_of_chain ... ok
+test tools::arith_derive::multiflag::tests::inc_dec_write_of_and_break_an_of_chain ... ok
+test tools::arith_derive::multiflag::tests::memory_operands_keep_structural_identity_in_the_lift ... ok
+test tools::arith_derive::multiflag::tests::nonzeroing_xor_clears_flags_and_updates_destination ... ok
+test tools::arith_derive::multiflag::tests::one_flag_chain_has_no_of_term ... ok
+test tools::arith_derive::multiflag::tests::thirty_two_bit_operands_compose_at_32_bits ... ok
+test tools::arith_derive::multiflag::tests::two_flag_chains_compose_into_one_carry ... ok
+test tools::arith_derive::multiflag::tests::unsupported_instruction_is_refused ... ok
+test tools::arith_derive::multiflag::tests::zeroing_xor_defines_destination_zero ... ok
+test tools::arith_derive::normal_forms::tests::correction_classes_format_deterministically ... ok
+test tools::arith_derive::normal_forms::tests::exact_relation_certifier_accepts_a_consequence_and_refuses_pointwise_model ... ok
+test tools::arith_derive::normal_forms::tests::mask_meanings_render_and_validate_both_polarities ... ok
+test tools::arith_derive::normal_forms::tests::pseudo_mersenne_derivation_is_bounded_and_refuses_powers_of_two ... ok
+test tools::arith_derive::pass_close::tests::the_closing_is_compiled_in_and_fail_closed ... ok
+test tools::arith_derive::pass_close::tests::the_diagnostic_closing_is_the_wrapped_original ... ok
+test tools::arith_derive::pass_close::tests::the_splice_replaces_the_final_close_paren ... ok
+test tools::arith_derive::pass_close_primitives::tests::every_primitive_is_a_standalone_let_proof ... ok
+test tools::arith_derive::pass_close_primitives::tests::named_constants_are_the_primitive_texts ... ok
+test tools::arith_derive::pass_close_primitives::tests::primitives_can_be_recombined_and_rendered_in_order ... ok
+test tools::arith_derive::pass_close_primitives::tests::the_tactic_pins_the_exact_primitive_text ... ok
+test tools::arith_derive::pass_conservation::tests::a_flag_writing_step_still_breaks_the_shift_chain ... ok
+test tools::arith_derive::pass_conservation::tests::a_missing_shift_adc_is_a_named_refusal ... ok
+test tools::arith_derive::pass_conservation::tests::an_interleaved_copy_does_not_hide_the_two_adc_shifts ... ok
+test tools::arith_derive::pass_conservation::tests::the_arm_shape_is_refused_by_the_register_only_gate ... ok
+test tools::arith_derive::pass_conservation::tests::the_lemmas_name_no_routine_or_register ... ok
+test tools::arith_derive::pass_conservation::tests::the_reference_store_chain_is_derived ... ok
+test tools::arith_derive::positional::reindex_tests::an_unsupported_offset_is_refused ... ok
+test tools::arith_derive::positional::reindex_tests::the_minus_one_offset_reindexes_the_positional_sum ... ok
+test tools::arith_derive::positional::reindex_tests::the_minus_one_offset_shifts_a_bare_counter_index ... ok
+test tools::arith_derive::positional::reindex_tests::the_zero_offset_renders_the_bare_counter ... ok
+test tools::arith_derive::positional::xcii340_tests::a_lea_and_a_plain_move_are_not_the_two_operand_rewrite ... ok
+test tools::arith_derive::positional::xcii340_tests::a_mov_zero_immediate_zeroes_the_entry_words ... ok
+test tools::arith_derive::positional::xcii340_tests::a_move_of_a_nonzero_immediate_does_not_satisfy_the_gate ... ok
+test tools::arith_derive::positional::xcii340_tests::a_move_of_a_zero_immediate_satisfies_the_gate ... ok
+test tools::arith_derive::positional::xcii340_tests::a_self_xor_does_not_satisfy_the_move_immediate_gate ... ok
+test tools::arith_derive::positional::xcii340_tests::an_x86_self_xor_zeroes_the_entry_words ... ok
+test tools::arith_derive::positional::xcii340_tests::only_the_substituted_zeroing_is_the_xor_only_shape ... ok
+test tools::arith_derive::positional::xcii340_tests::reserved_binders_are_not_shadowed ... ok
+test tools::arith_derive::positional::xcii340_tests::the_entry_word_registers_resolve_through_the_role_map ... ok
+test tools::arith_derive::positional::xcii340_tests::the_inner_index_relation_accepts_both_orientations ... ok
+test tools::arith_derive::positional::xcii340_tests::the_self_xor_gate_matches_only_the_self_xor_prologue ... ok
+test tools::arith_derive::positional::xcii340_tests::the_two_operand_address_rewrite_is_decoded ... ok
+test tools::arith_derive::positional::xcii340_tests::the_x86_diagonal_is_reindexed_to_the_binder_and_not_shifted_again ... ok
+test tools::arith_derive::positional::xcii340_tests::the_x86_product_operands_map_to_their_arrays ... ok
+test tools::arith_derive::positional::xcii436_tests::a_move_zeroed_loop_head_still_derives_the_pointer_components ... ok
+test tools::arith_derive::positional::xcii436_tests::a_two_operand_address_build_with_a_move_zeroed_loop_head_derives_the_components ... ok
+test tools::arith_derive::positional::xcii436_tests::an_undecodable_x86_pointer_setup_is_refused ... ok
+test tools::arith_derive::positional::xcii436_tests::the_substituted_two_operand_address_build_derives_the_lea_components ... ok
+test tools::arith_derive::positional::xcii436_tests::the_x86_pointer_components_are_derived_from_the_decoded_address_modes ... ok
+test tools::arith_derive::positional::xcii436_tests::the_x86_pointer_derivation_follows_the_decoded_registers ... ok
+test tools::arith_derive::product_lattice_bridge::tests::lattice_kind_selects_only_montmul_or_montsqr ... ok
+test tools::arith_derive::relational_ct::tests::branch_on_secret_flag_is_refused_and_public_flag_discharges ... ok
+test tools::arith_derive::relational_ct::tests::certificate_is_deterministic_and_renders_discharges ... ok
+test tools::arith_derive::relational_ct::tests::empty_obligations_are_refused_and_never_inferred ... ok
+test tools::arith_derive::relational_ct::tests::explicit_missing_obligation_is_refused ... ok
+test tools::arith_derive::relational_ct::tests::missing_named_latency_assumption_is_refused_and_present_one_renders ... ok
+test tools::arith_derive::relational_ct::tests::public_loop_branch_is_admitted_and_secret_loop_bound_is_refused ... ok
+test tools::arith_derive::relational_ct::tests::secret_branch_register_and_secret_flag_select_are_refused ... ok
+test tools::arith_derive::relational_ct::tests::secret_csel_selection_is_admitted_only_with_explicit_obligation ... ok
+test tools::arith_derive::relational_ct::tests::secret_dependent_address_is_refused ... ok
+test tools::arith_derive::relational_ct::tests::secret_x86_cmov_selection_is_admitted_only_with_explicit_obligation ... ok
+test tools::arith_derive::relational_ct::tests::state_pair_validation_refuses_empty_and_conflicting_fields ... ok
+test tools::arith_derive::relational_ct::tests::unclassified_operand_is_missing_relational_semantics ... ok
+test tools::arith_derive::relational_ct::tests::variable_latency_and_unclassified_latency_are_refused ... ok
+test tools::arith_derive::relational_ir::tests::carry_recurrence_lowers_and_round_trips ... ok
+test tools::arith_derive::relational_ir::tests::loop_invariant_carries_a_canonical_relation_set ... ok
+test tools::arith_derive::relational_ir::tests::malformed_inputs_are_typed_refusals ... ok
+test tools::arith_derive::relational_ir::tests::memory_frame_condition_renders_and_refuses_linear_lowering ... ok
+test tools::arith_derive::relational_ir::tests::modular_congruence_lowers_and_round_trips ... ok
+test tools::arith_derive::relational_ir::tests::product_accumulator_lowers_and_round_trips ... ok
+test tools::arith_derive::relational_ir::tests::weighted_limb_sum_lowers_and_round_trips ... ok
+test tools::arith_derive::scalar_calculus::tests::carry_telescope_composes_consecutive_linked_steps ... ok
+test tools::arith_derive::scalar_calculus::tests::carry_telescope_refuses_mismatched_links_and_exponents ... ok
+test tools::arith_derive::scalar_calculus::tests::conditional_correction_encodes_keep_and_subtract_branches ... ok
+test tools::arith_derive::scalar_calculus::tests::limb_split_and_weighted_reconstruction_agree ... ok
+test tools::arith_derive::scalar_calculus::tests::local_relation_lowers_and_evaluates_across_widths ... ok
+test tools::arith_derive::scalar_calculus::tests::local_relation_refuses_invalid_roles_and_overflow ... ok
+test tools::arith_derive::scalar_calculus::tests::positional_limb_sum_round_trips_weighted_limb_sum ... ok
+test tools::arith_derive::scalar_calculus::tests::quotient_remainder_lowers_and_checks_instances ... ok
+test tools::arith_derive::scalar_calculus::tests::widths_validate_and_refuse_zero_or_too_large ... ok
+test tools::arith_derive::signed_product::tests::mask_constant_matches_the_width_power_of_two_minus_one ... ok
+test tools::arith_derive::signed_product::tests::polynomial_normalisation_checks_the_ring_identities ... ok
+test tools::arith_derive::signed_product::tests::signed_monomial_rendering_and_matching_are_deterministic ... ok
+test tools::arith_derive::solve::tests::a_missing_monomial_is_a_certificate ... ok
+test tools::arith_derive::solve::tests::an_inexact_division_is_unsupported_not_inconsistent ... ok
+test tools::arith_derive::solve::tests::the_complete_solver_recovers_the_integer_counterexample ... ok
+test tools::arith_derive::solve::tests::zero_budget_is_budget_exhausted ... ok
+test tools::arith_derive::state_transition::tests::composition_is_deterministic_and_records_discharged_obligations ... ok
+test tools::arith_derive::state_transition::tests::composition_refuses_nonlinear_control_flow_and_unmodelled_steps ... ok
+test tools::arith_derive::state_transition::tests::zeroing_decoder_accepts_both_idioms_and_canonicalises_aliases ... ok
+test tools::arith_derive::state_transition::tests::zeroing_decoder_refuses_malformed_candidates ... ok
+test tools::arith_derive::structured_answer::tests::answer_composition_is_structured_and_fails_closed ... ok
+test tools::arith_derive::structured_answer::tests::exception_handler_and_bridge_refuse_unsafe_inputs ... ok
+test tools::arith_derive::structured_answer::tests::register_lists_render_from_typed_roles ... ok
+test tools::arith_derive::structured_answer::tests::span_operator_selects_committed_and_span_specific_with_refusal ... ok
+test tools::arith_derive::tests::a_chain_without_a_carry_is_refused ... ok
+test tools::arith_derive::tests::a_pending_in_proof_witness_is_distinguishable_from_a_checked_by_kernel_witness ... ok
+test tools::arith_derive::tests::a_polynomial_larger_than_i64_round_trips_through_the_certificate ... ok
+test tools::arith_derive::tests::an_adcs_lifts_to_the_add_recurrence ... ok
+test tools::arith_derive::tests::an_established_carry_names_its_discharge_and_omits_c_0 ... ok
+test tools::arith_derive::tests::b_squared_is_two_to_the_128 ... ok
+test tools::arith_derive::tests::conflicting_forms_are_refused ... ok
+test tools::arith_derive::tests::the_composed_coefficient_b_minus_one_is_exact ... ok
+test tools::arith_derive::tests::the_square_of_two_to_the_thirty_two_is_exact ... ok
+test tools::arith_derive::tests::unestablished_retains_c_0 ... ok
+test tools::arith_derive::v4_contract::tests::constant_multiply_is_a_typed_refusal_not_a_relabel ... ok
+test tools::arith_derive::v4_contract::tests::demont_guard_shapes_map_to_guarded_and_unguarded_operations ... ok
+test tools::arith_derive::v4_contract::tests::supported_forward_class_derives_tomont_preset_contract ... ok
+test tools::arith_derive::v4_contract::tests::unknown_class_and_bad_reduction_refuse ... ok
+test tools::arith_derive::weighted_sum::tests::a_non_unit_index_step_is_refused ... ok
+test tools::arith_derive::weighted_sum::tests::a_nonzero_initial_index_and_a_non_unit_step_are_kept_apart ... ok
+test tools::arith_derive::weighted_sum::tests::a_residual_without_the_weighted_shape_refuses ... ok
+test tools::arith_derive::weighted_sum::tests::a_varying_coefficient_is_refused_until_discharged ... ok
+test tools::arith_derive::weighted_sum::tests::a_weighted_sum_separates_prefix_length_from_terminal_extent ... ok
+test tools::arith_derive::weighted_sum::tests::a_wrongly_claimed_sign_is_refused ... ok
+test tools::arith_derive::weighted_sum::tests::competing_weighted_monomials_are_refused ... ok
+test tools::arith_derive::weighted_sum::tests::the_accumulator_invariant_has_the_proposed_shape ... ok
+test tools::arith_derive::weighted_sum::tests::the_boundary_shape_is_read_from_the_residual ... ok
+test tools::arith_derive::weighted_sum::tests::the_cancellation_certificate_rejects_a_changed_scalar ... ok
+test tools::arith_derive::weighted_sum::tests::the_factor_tri_state_gates_certified_extraction ... ok
+test tools::arith_derive::weighted_sum::tests::the_ghost_telescopes_to_the_weighted_partial_sum ... ok
+test tools::arith_derive::weighted_sum::tests::the_introduction_preserves_the_residual_scalar ... ok
+test tools::arith_derive::weighted_sum::tests::the_introduction_reads_the_coefficient_from_the_residual ... ok
+test tools::arith_derive::weighted_sum::tests::the_potential_sign_is_pinned_by_the_certificate ... ok
+test tools::arith_derive::weighted_sum::tests::the_refinement_exposes_the_remaining_residual ... ok
+test tools::arith_derive::weighted_sum::tests::the_shift_invariant_is_weighted_value_minus_n_q ... ok
+test tools::arith_derive::weighted_sum::tests::the_weighted_sum_coarsening_replays_exactly ... ok
+test tools::arith_derive::weighted_sum::tests::the_weighted_sum_ghost_steps_by_the_weighted_contribution ... ok
+test tools::arith_derive::weighted_sum::tests::the_weighted_sum_ghost_unfolds_to_the_positional_sum ... ok
+
+test result: ok. 481 passed; 0 failed; 0 ignored; 0 measured; 924 filtered out; finished in 20.75s
+
+cap.sh: group=1634791 rc=0 sampled_group_peak_rss_kb=4953568 max_process_vmhwm_kb=4980260 elapsed_s=64.056

@@ -211,9 +211,26 @@ let () =
     (Some cmr_zero, Some mask32) |] in
   let v_atoms = [|xa; ya; adda|] in
   let rowc = [||] in
+  (* T11.152.3: concrete requires independently validated non-empty premise
+     and semantic evidence; empty evidence yields an honest abstraction. *)
   let classify vals =
     ws_classify_assignment v_atoms vals ~row_contrib:rowc
       ~eff_bounds:cbounds ~premise_terms:[] ~semantic_terms:[] in
+  let classify_ev vals =
+    ws_classify_assignment v_atoms vals ~row_contrib:rowc
+      ~eff_bounds:cbounds
+      ~premise_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_zero) xa]
+      ~semantic_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_one) xa] in
+  let classify_sem_false vals =
+    ws_classify_assignment v_atoms vals ~row_contrib:rowc
+      ~eff_bounds:cbounds
+      ~premise_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_zero) xa]
+      ~semantic_terms:[BRIDGE_INT_LE (bridge_int_lit (num 10)) xa] in
+  let classify_prem_false vals =
+    ws_classify_assignment v_atoms vals ~row_contrib:rowc
+      ~eff_bounds:cbounds
+      ~premise_terms:[BRIDGE_INT_LE (bridge_int_lit (num 10)) xa]
+      ~semantic_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_one) xa] in
   let concrete_vals =
     [|Some (num 3); Some (num 5); Some (num 8)|] in
   let integer_vals =
@@ -223,10 +240,18 @@ let () =
     [|Some half; Some cmr_zero; Some cmr_one|] in
   let invalid_vals =
     [|Some (Num.minus_num cmr_one); Some cmr_zero; Some cmr_zero|] in
-  ok "classify: concrete witness"
-    (classify concrete_vals = Some ws_class_concrete);
-  ok "classify: integer abstraction (linear ok, word semantics mismatched)"
-    (classify integer_vals = Some ws_class_integer);
+  ok "classify: empty evidence integral assignment is integer abstraction"
+    (classify concrete_vals = Some ws_class_integer &&
+     classify concrete_vals <> Some ws_class_concrete);
+  ok "classify: validated semantic+premise evidence yields concrete witness"
+    (classify_ev concrete_vals = Some ws_class_concrete);
+  ok "classify: word-semantics mismatch is integer abstraction even with evidence"
+    (classify integer_vals = Some ws_class_integer &&
+     classify_ev integer_vals = Some ws_class_integer);
+  ok "classify: false semantic term downgrades concrete to integer abstraction"
+    (classify_sem_false concrete_vals = Some ws_class_integer);
+  ok "classify: false premise term is rejected"
+    (classify_prem_false concrete_vals = None);
   ok "classify: rational abstraction"
     (classify rational_vals = Some ws_class_rational);
   ok "classify: out-of-bounds assignment rejected"
@@ -281,6 +306,12 @@ let () =
     cmr_q_witness_filter pnum ([(ba, num 1)], cmr_zero) cand
       ~rows:[] ~atoms:[ba] ~free_atoms:[ba]
       ~bounds:(fun _ -> (None, None))
+      ~premise_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_zero) ba]
+      ~sem_terms:[BRIDGE_INT_LE (bridge_int_lit cmr_zero) ba] in
+  let run_filter_empty pnum =
+    cmr_q_witness_filter pnum ([(ba, num 1)], cmr_zero) cand
+      ~rows:[] ~atoms:[ba] ~free_atoms:[ba]
+      ~bounds:(fun _ -> (None, None))
       ~premise_terms:[] ~sem_terms:[] in
   let b1, ref1 = run_filter (num 1) in
   Printf.printf
@@ -295,6 +326,12 @@ let () =
   let b2, ref2 = run_filter (num 2) in
   ok "filter: p=2 with 0/1 samples refutes nothing"
     (ref2 = [] && List.length (ws_batch_valid b2) >= 2);
+  let _, ref_empty = run_filter_empty (num 1) in
+  ok "filter: empty evidence refutations stay integer abstraction"
+    (ref_empty <> [] &&
+     List.exists (fun (i,s,cls,_) ->
+         i = 0 && s = "none" && cls = ws_class_integer) ref_empty &&
+     List.for_all (fun (_,_,cls,_) -> cls <> ws_class_concrete) ref_empty);
 
   let off_expected = env_is "T11_147_2_EXPECT_WITNESS_OFF" in
   ok "toggle: TEKMERION_CMR_WITNESS default on / off honoured"

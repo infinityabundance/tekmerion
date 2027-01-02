@@ -141,9 +141,16 @@ pub use compact_certificate::{
 };
 pub use configs::*;
 pub use conjecture_refinement::{
-    refine_failed_candidate, refine_refused_decision, AcceptedRefinement, ConditionalGuard,
-    CounterexampleWitness, RefinementAttempt, RefinementAttemptOutcome, RefinementAxis,
-    RefinementBudget, RefinementCandidate, RefinementRecord, RefinementRefusal, RefinementTrigger,
+    countermodel_refinement_causal_control, refine_failed_candidate,
+    refine_failed_candidate_controlled, refine_refused_decision,
+    refine_refused_decision_controlled, refine_refused_dispositions_with_countermodels,
+    run_countermodel_refinement_workload, synthesize_exact_countermodel, AcceptedRefinement,
+    CandidateAxisComparison, CausalControlComparison, CausalControlDelta, CausalControlMetrics,
+    ConditionalGuard, CounterexampleGuidance, CounterexampleWitness, CountermodelRefinementRecord,
+    CountermodelRefinementWorkload, CountermodelSearchBudget, CountermodelStatus,
+    ExactCountermodel, RefinementAttempt, RefinementAttemptOutcome, RefinementAxis,
+    RefinementBudget, RefinementCandidate, RefinementDiagnostics, RefinementRecord,
+    RefinementRefusal, RefinementStatus, RefinementTrigger,
 };
 pub use construct::*;
 pub use defect::*;

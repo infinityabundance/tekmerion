@@ -3022,6 +3022,20 @@ let ws_attempt_valid = 3;;
 (* Results and batches are plain tuples so the inlined bridge source has no
    top-level type declaration (the emitter wraps it in a let-expression). *)
 let ws_result_class r = let (c,_,_) = r in c;;
+(* T11.152.3 witness-classification contract: `ws_class_concrete' is an     *)
+(* evidence-gated class.  The classifier returns it ONLY when the caller     *)
+(* supplied independently validated specification and semantic evidence:     *)
+(* `premise_terms' is non-empty and every entry evaluates true, and          *)
+(* `semantic_terms' is non-empty and every relevant entry evaluates true,    *)
+(* in addition to integral values, satisfied equations/bounds and consistent *)
+(* word/bit atom semantics.  Empty evidence lists (or a failed premise term) *)
+(* never yield concrete: an integral assignment satisfying equations and     *)
+(* bounds is classified `ws_class_integer' (linear/bound abstraction) and a  *)
+(* rational-feasible non-integral assignment `ws_class_rational'; a failed   *)
+(* premise term is refused (None) and a failed semantic term downgrades a    *)
+(* concrete candidate to `ws_class_integer'.  Concrete therefore means       *)
+(* independently validated semantics + specification premises, not merely    *)
+(* word-semantics consistency.                                               *)
 let ws_result_atoms r = let (_,a,_) = r in a;;
 let ws_result_vals r = let (_,_,v) = r in v;;
 let ws_batch_valid b = let (x,_,_,_,_,_,_,_,_,_) = b in x;;
@@ -4895,6 +4909,8 @@ let ws_classify_assignment atoms vals ~row_contrib ~eff_bounds ~premise_terms
           premise_ok := false;
           if !ws_fail_info = "" then
             ws_fail_info := "premise_none[" ^ !ws_eval_fail ^ "]:" ^ ws_short_term t) premise_terms;
+  (* T11.152.3: concrete requires non-empty independently validated evidence. *)
+  let evidence_ok = premise_terms <> [] && semantic_terms <> [] in
   let linear_ok_int = !eq_zero_ok && !bounds_ok_int && !all_int && !premise_ok in
   if linear_ok_int then begin
     let universe_frees = ws_universe_frees atoms in
@@ -4925,7 +4941,8 @@ let ws_classify_assignment atoms vals ~row_contrib ~eff_bounds ~premise_terms
                | None -> ())
         end
       done;
-    if !sem_ok then Some ws_class_concrete else Some ws_class_integer
+    if !sem_ok && evidence_ok then Some ws_class_concrete
+    else Some ws_class_integer
   end else begin
     let bounds_ok_rat = ref true in
     for i = 0 to natoms - 1 do

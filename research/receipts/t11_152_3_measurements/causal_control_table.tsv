@@ -1,0 +1,15 @@
+metric\tguided\tunguided\tdelta
+workload_size	5	5	
+candidates_refused	5	5	
+countermodels_validated	4	4	
+countermodel_synthesis_refusals	1	1	
+candidates_attempted	27	29	-2
+guard_candidates_total	5	5	0
+guard_candidates_excluded_by_witness	3	0	3
+accepted_refinements	3	3	0
+accepted_word_congruence	1	1	
+accepted_carry_difference	1	1	
+accepted_conditional	1	1	
+fail_closed_refusals	1	1	0
+exact_verifier_calls	33	36	-3
+exact_certificate_searches	1	2	-1

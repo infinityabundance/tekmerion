@@ -1,0 +1,49 @@
+Command pattern (all 23 runs): free -g | head -2 && tools/python_free_launch.sh -- tools/cap.sh --timeout 1200 4G -- bash tests/<name>.sh
+All 23 runs exited rc=0, failures=0, and preflight verdict=allow with available memory 50-60 GB.
+
+OK: t11_152_3_witness_classification_selftest (#     T11_152_3_WITNESS_CLASS_KERNEL checks=23 failures=0 source_checks=24 total_checks=47)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=309964 max_process_vmhwm_kb=286672 elapsed_s=68.097
+OK: t11_152_2_goal_projected_discovery_selftest (#     T11_152_2_GOAL_PROJECTED_KERNEL checks=35 failures=0 source_checks=67 total_checks=102)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=310052 max_process_vmhwm_kb=286840 elapsed_s=67.793
+OK: t11_152_1_bound_aware_completion_selftest (#     T11_152_1_BOUND_KERNEL checks=53 failures=0 source_checks=72 total_checks=125)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=311468 max_process_vmhwm_kb=288268 elapsed_s=68.155
+OK: t11_151_1_missing_links_selftest (source_checks=30 kernel_checks=24 total=54 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=310084 max_process_vmhwm_kb=286832 elapsed_s=67.619
+OK: t11_151_2_stepwise_closure_selftest (source_checks=25 kernel_checks=22 total=47 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=309808 max_process_vmhwm_kb=286780 elapsed_s=67.436
+OK: t11_151_3_eq_elimination_selftest (#   T11_151_3_EQ_ELIM_OK checks=12 failures=0 source_checks=13)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=309824 max_process_vmhwm_kb=286572 elapsed_s=67.403
+OK: t11_151_4_exact_lp_selftest (#   T11_151_4_EXACT_LP_OK checks=363 failures=0 source_checks=22)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=8816 max_process_vmhwm_kb=4440 elapsed_s=0.281
+OK: t11_151_6_optimization_selftest (#   T11_151_6_OPT_OK checks=1059 failures=0 source_checks=37)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=309816 max_process_vmhwm_kb=286720 elapsed_s=67.909
+OK: t11_151_7_optimization_selftest (#         T11_151_7_OPT_OK checks=31 failures=0 source_checks=32)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=310596 max_process_vmhwm_kb=287492 elapsed_s=67.641
+OK: t11_151_8_optimization_selftest (#   T11_151_8_OPT_OK checks=36 failures=0 source_checks=28)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=309844 max_process_vmhwm_kb=286816 elapsed_s=67.915
+OK: bridge_fwd_cert_selftest (#   BRIDGE_FWD_CERT_OK checks=448 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=311328 max_process_vmhwm_kb=352108 elapsed_s=70.247
+OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=170 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=286564 max_process_vmhwm_kb=263448 elapsed_s=69.022
+OK: t11_150_1_shared_completion_selftest (#   T11_150_1_COMPLETION_OK checks=107 failures=0 #   source_checks=35 kernel_checks=72)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=314828 max_process_vmhwm_kb=288644 elapsed_s=135.151
+OK: t11_149_2_goal_directed_branch_selftest (#   T11_149_2_GOAL_OK checks=61 failures=0 #   source_checks=23 kernel_checks=38)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=286428 max_process_vmhwm_kb=258588 elapsed_s=134.183
+OK: t11_149_3_structured_query_selftest (#   T11_149_3_QUERY_OK checks=63 failures=0 #   source_checks=16 kernel_checks=47)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=258304 max_process_vmhwm_kb=235112 elapsed_s=64.130
+OK: t11_147_4_progress_retention_selftest (#   T11_147_4_PROGRESS_OK checks=72 failures=0 #   source_checks=20 kernel_checks=52)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=291072 max_process_vmhwm_kb=263160 elapsed_s=134.407
+OK: t11_147_2_witness_filtering_selftest (#   T11_147_2_WITNESS_OK checks=97 failures=0 #   source_checks=25 kernel_checks=72)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=290204 max_process_vmhwm_kb=262264 elapsed_s=133.928
+OK: t11_149_1_typed_outcomes_cut_reduction_selftest (#   T11_149_1_TYPED_OK checks=79 failures=0 #   source_checks=12 kernel_checks=67)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=261344 max_process_vmhwm_kb=238228 elapsed_s=66.805
+OK: t11_148_2_equality_elimination_selftest (#   T11_148_2_EQ_ELIM_OK checks=147 failures=0 #   source_checks=10 kernel_checks=137)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=261352 max_process_vmhwm_kb=238292 elapsed_s=67.698
+OK: t11_148_1_ordering_selftest (#   T11_148_1_ORDER_OK checks=36 failures=0 #   source_checks=14 kernel_checks=22)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=288028 max_process_vmhwm_kb=260216 elapsed_s=135.903
+OK: t11_147_1_quotient_instrumentation_selftest (#   T11_147_1_INSTRUMENT_BOUNDS_OK checks=35 failures=0 #   source_checks=22 kernel_checks=11 log_checks=2)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=282164 max_process_vmhwm_kb=259076 elapsed_s=67.120
+OK: simplex_zero_skip_selftest (#   SIMPLEX_ZERO_SKIP_OK checks=384 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=11568 max_process_vmhwm_kb=4436 elapsed_s=0.437
+OK: t11_143_1_redundant_solve_selftest (#     #   T11_143_1_REDUNDANT_SOLVE_OK checks=71 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=296536 max_process_vmhwm_kb=273288 elapsed_s=69.414

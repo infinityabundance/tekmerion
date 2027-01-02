@@ -71,9 +71,10 @@ use super::linear_certificate::{
     find_certificate_with_budgets, Budgets, Fraction, LinearForm, ObstructionRefusal,
 };
 use super::relationship_discovery::{
-    generate_candidates_from_semantics, CandidateDecisionRecord, CandidateOutcome, CandidateStatus,
-    CarryBoundCertificate, DiscoveredRelationships, MachineSemantics, RelationshipCandidate,
-    RelationshipClass, RelationshipRefusal, VerificationEvidence, VerificationOutcome,
+    discover_relationships_with_budgets, generate_candidates_from_semantics,
+    CandidateDecisionRecord, CandidateOutcome, CandidateStatus, CarryBoundCertificate,
+    DiscoveredRelationships, MachineSemantics, RelationshipCandidate, RelationshipClass,
+    RelationshipRefusal, VerificationEvidence, VerificationOutcome,
 };
 
 /// Hard ceiling on a refinement word width in bits.
@@ -88,6 +89,11 @@ const MAX_AUX_ATOMS_HARD: usize = 64;
 const MAX_GUARDS_HARD: usize = 64;
 /// Hard ceiling on the total number of generated candidates.
 const MAX_CANDIDATES_HARD: usize = 4096;
+/// Hard ceiling on the free-parameter magnitude tried by exact countermodel
+/// synthesis.
+const MAX_COUNTERMODEL_FREE_ABS_HARD: u64 = 1024;
+/// Stable provenance tag for synthesized exact countermodels.
+const COUNTERMODEL_SOURCE: &str = "exact-countermodel-synthesis:bounded-rational-rref";
 
 /// A bounded concrete counterexample supplied by an untrusted simulation.
 ///
@@ -129,6 +135,97 @@ impl CounterexampleWitness {
     pub fn value(&self, atom: &str) -> Option<&ExactInt> {
         self.values.get(atom)
     }
+}
+
+/// Explicit deterministic bounds for bounded exact countermodel synthesis.
+///
+/// The search runs exact rational elimination over the supplied semantics
+/// facts, then enumerates integer values for the free parameters within
+/// `max_free_abs` in a fixed deterministic order, stopping after `max_trials`
+/// assignments.  It fails closed when no bounded model is found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CountermodelSearchBudget {
+    /// Magnitude bound for each free parameter tried by the search.
+    pub max_free_abs: u64,
+    /// Hard cap on free-parameter assignments evaluated.
+    pub max_trials: u64,
+}
+
+impl Default for CountermodelSearchBudget {
+    fn default() -> Self {
+        CountermodelSearchBudget {
+            max_free_abs: 4,
+            max_trials: 4096,
+        }
+    }
+}
+
+impl CountermodelSearchBudget {
+    /// Replace the free-parameter magnitude bound (builder style).
+    pub fn with_max_free_abs(mut self, max_free_abs: u64) -> CountermodelSearchBudget {
+        self.max_free_abs = max_free_abs;
+        self
+    }
+
+    /// Replace the trial cap (builder style).
+    pub fn with_max_trials(mut self, max_trials: u64) -> CountermodelSearchBudget {
+        self.max_trials = max_trials;
+        self
+    }
+}
+
+/// Whether refinement is guided by the validated counterexample witness.
+///
+/// `Unguided` keeps the same exact-verifier acceptance and validation rules
+/// but disables the witness's ordering of carry orientations and its pruning
+/// of guards that hold at the witness.  It exists as the causal-control
+/// baseline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CounterexampleGuidance {
+    /// Witness-guided ordering and guard pruning enabled.
+    Guided,
+    /// Witness guidance disabled (canonical ordering, all guards eligible).
+    Unguided,
+}
+
+impl CounterexampleGuidance {
+    /// Stable lower-case identifier.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CounterexampleGuidance::Guided => "guided",
+            CounterexampleGuidance::Unguided => "unguided",
+        }
+    }
+}
+
+/// Exact work counters for one controlled refinement call.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RefinementDiagnostics {
+    /// Calls to the exact `MachineSemantics` candidate verifier.
+    pub exact_verifier_calls: usize,
+    /// Direct exact linear certificate searches (guard consistency checks).
+    pub exact_certificate_searches: usize,
+    /// Refinement candidates evaluated by the exact verifier.
+    pub candidates_attempted: usize,
+    /// Deduplicated guard candidates considered by the family builder.
+    pub guard_candidates_total: usize,
+    /// Guard candidates excluded because they hold at the witness (guided only).
+    pub guard_candidates_excluded_by_witness: usize,
+}
+
+/// An independently validated exact countermodel for a refused conjecture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExactCountermodel {
+    /// The validated bounded concrete witness (outside trust).
+    pub witness: CounterexampleWitness,
+    /// Number of supplied semantics facts validated at the witness.
+    pub facts_validated: usize,
+    /// Number of supplied nonnegativity witnesses validated at the witness.
+    pub nonnegativity_validated: usize,
+    /// Number of required atoms assigned by the witness.
+    pub required_atoms: usize,
+    /// Exact nonzero residual of the failed relation at the witness.
+    pub failed_relation_residual: Fraction,
 }
 
 /// Explicit deterministic bounds for counterexample-directed refinement.
@@ -412,6 +509,149 @@ pub struct RefinementRecord {
     pub accepted: AcceptedRefinement,
 }
 
+/// Outcome of bounded exact countermodel synthesis for one refused candidate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CountermodelStatus {
+    /// A concrete countermodel was independently validated against every
+    /// supplied fact, nonnegativity witness and the failed relation.
+    Validated(ExactCountermodel),
+    /// Synthesis failed closed with a typed refusal.
+    Refused(RefinementRefusal),
+}
+
+/// Outcome of refining one refused candidate through the discovery adapter.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RefinementStatus {
+    /// Refinement accepted with exact `VerificationEvidence`.
+    Accepted(RefinementRecord),
+    /// Refinement failed closed with a typed refusal.
+    Refused(RefinementRefusal),
+    /// Refinement was not attempted because no countermodel was validated.
+    Skipped,
+}
+
+/// Structured production record for one refused candidate.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CountermodelRefinementRecord {
+    /// Deterministic workload label.
+    pub workload: String,
+    /// Candidate index in the workload's supplied candidate list.
+    pub candidate_index: usize,
+    /// The refused candidate.
+    pub candidate: RelationshipCandidate,
+    /// Deterministic rendering of the candidate.
+    pub candidate_rendered: String,
+    /// Exact verifier refusal recorded by discovery.
+    pub refusal: RelationshipRefusal,
+    /// Countermodel synthesis outcome.
+    pub countermodel: CountermodelStatus,
+    /// Refinement outcome (only attempted after validated countermodel).
+    pub refinement: RefinementStatus,
+    /// Exact work counters from the controlled refinement call.
+    pub diagnostics: RefinementDiagnostics,
+    /// Guidance mode used for this record.
+    pub guidance: CounterexampleGuidance,
+}
+
+/// Fixed deterministic workload of refused candidates for controlled
+/// comparison.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CountermodelRefinementWorkload {
+    /// Stable workload label.
+    pub label: String,
+    /// Exact machine semantics / invariant facts.
+    pub semantics: MachineSemantics,
+    /// Obstruction target relation.
+    pub target: LinearForm,
+    /// Supplied candidate list (refused candidates are refined).
+    pub candidates: Vec<RelationshipCandidate>,
+}
+
+/// Aggregate work and outcome counters for one causal-control arm.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CausalControlMetrics {
+    /// Number of refused candidates processed.
+    pub workload_size: usize,
+    /// Number of refused candidates observed in discovery.
+    pub candidates_refused: usize,
+    /// Number of exact countermodels independently validated.
+    pub countermodels_validated: usize,
+    /// Number of countermodel synthesis failures (fail closed).
+    pub countermodel_synthesis_refusals: usize,
+    /// Total refinement candidates evaluated by the exact verifier.
+    pub candidates_attempted: usize,
+    /// Total deduplicated guard candidates considered.
+    pub guard_candidates_total: usize,
+    /// Guard candidates excluded because they hold at the witness.
+    pub guard_candidates_excluded_by_witness: usize,
+    /// Accepted refinements across all refused candidates.
+    pub accepted_refinements: usize,
+    /// Accepted refinements on the word-congruence axis.
+    pub accepted_word_congruence: usize,
+    /// Accepted refinements on the carry-difference axis.
+    pub accepted_carry_difference: usize,
+    /// Accepted refinements on the conditional axis.
+    pub accepted_conditional: usize,
+    /// Refinements that failed closed after a validated countermodel.
+    pub fail_closed_refusals: usize,
+    /// Exact `MachineSemantics` verifier calls.
+    pub exact_verifier_calls: usize,
+    /// Direct exact linear certificate searches for guard consistency.
+    pub exact_certificate_searches: usize,
+}
+
+/// Signed causal-attribution deltas (`guided - unguided`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CausalControlDelta {
+    /// Difference in attempted refinement candidates.
+    pub candidates_attempted: i64,
+    /// Difference in deduplicated guard candidates considered.
+    pub guard_candidates_total: i64,
+    /// Difference in witness-excluded guard candidates.
+    pub guard_candidates_excluded_by_witness: i64,
+    /// Difference in accepted refinements.
+    pub accepted_refinements: i64,
+    /// Difference in fail-closed refinement refusals.
+    pub fail_closed_refusals: i64,
+    /// Difference in exact verifier calls.
+    pub exact_verifier_calls: i64,
+    /// Difference in exact certificate searches.
+    pub exact_certificate_searches: i64,
+}
+
+/// Per-candidate axis selection under the two guidance arms.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CandidateAxisComparison {
+    /// Workload label.
+    pub workload: String,
+    /// Candidate index.
+    pub candidate_index: usize,
+    /// Accepted axis under guided refinement, if any.
+    pub guided_axis: Option<String>,
+    /// Accepted axis under unguided refinement, if any.
+    pub unguided_axis: Option<String>,
+}
+
+/// Deterministic causal-control comparison of guided vs unguided refinement
+/// over one fixed workload of refused candidates.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CausalControlComparison {
+    /// Number of workloads in the comparison.
+    pub workload_count: usize,
+    /// Indexed records under guided refinement.
+    pub guided_records: Vec<CountermodelRefinementRecord>,
+    /// Indexed records under unguided refinement.
+    pub unguided_records: Vec<CountermodelRefinementRecord>,
+    /// Aggregate metrics under guided refinement.
+    pub guided: CausalControlMetrics,
+    /// Aggregate metrics under unguided refinement.
+    pub unguided: CausalControlMetrics,
+    /// Signed deltas (`guided - unguided`).
+    pub delta: CausalControlDelta,
+    /// Per-candidate accepted-axis comparison.
+    pub per_candidate_axes: Vec<CandidateAxisComparison>,
+}
+
 /// Why a counterexample-directed refinement failed closed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RefinementRefusal {
@@ -472,6 +712,12 @@ pub enum RefinementRefusal {
         /// Candidate index.
         candidate_index: usize,
     },
+    /// Bounded exact countermodel synthesis found no validated model satisfying
+    /// the supplied semantics and refuting the conjecture.
+    CountermodelNotFound {
+        /// Stable diagnostic detail.
+        detail: String,
+    },
     /// The bounded candidate family was exhausted without an exact
     /// certification; carries the remaining refusal and the attempts made.
     NoWeakerRelationCertified {
@@ -521,6 +767,9 @@ impl fmt::Display for RefinementRefusal {
             ),
             RefinementRefusal::UnknownCandidate { candidate_index } => {
                 write!(f, "no candidate disposition with index {candidate_index}")
+            }
+            RefinementRefusal::CountermodelNotFound { detail } => {
+                write!(f, "exact countermodel synthesis failed closed: {detail}")
             }
             RefinementRefusal::NoWeakerRelationCertified {
                 attempts,
@@ -757,6 +1006,325 @@ fn validate_counterexample(
     Ok(())
 }
 
+/// Validate the bounded deterministic countermodel search budget.
+fn validate_countermodel_search_budget(
+    budget: &CountermodelSearchBudget,
+) -> Result<(), RefinementRefusal> {
+    if budget.max_trials == 0 {
+        return Err(RefinementRefusal::InvalidBudget {
+            detail: "countermodel max_trials must be positive".to_string(),
+        });
+    }
+    if budget.max_free_abs > MAX_COUNTERMODEL_FREE_ABS_HARD {
+        return Err(RefinementRefusal::InvalidBudget {
+            detail: format!(
+                "countermodel max_free_abs {} exceeds the hard ceiling {MAX_COUNTERMODEL_FREE_ABS_HARD}",
+                budget.max_free_abs
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Exact rational row-reduced model space of the supplied linear facts.
+struct RationalModelSpace {
+    atoms: Vec<String>,
+    pivot_cols: Vec<usize>,
+    rows: Vec<Vec<Fraction>>,
+    rhs: Vec<Fraction>,
+    free_cols: Vec<usize>,
+}
+
+/// Build the exact rational RREF of `facts` over `atoms`.
+///
+/// Pivot selection prefers the smallest exact coefficient complexity (unit
+/// coefficients first), breaking ties deterministically by atom column then
+/// row, so the free-parameter basis keeps integer lattice directions where
+/// possible.  Returns an error string when the facts are inconsistent.
+fn build_rational_model_space(
+    facts: &[LinearForm],
+    atoms: &[String],
+) -> Result<RationalModelSpace, String> {
+    let n = atoms.len();
+    let index: BTreeMap<&str, usize> = atoms
+        .iter()
+        .enumerate()
+        .map(|(i, atom)| (atom.as_str(), i))
+        .collect();
+    let mut rows: Vec<Vec<Fraction>> = Vec::with_capacity(facts.len());
+    let mut rhs: Vec<Fraction> = Vec::with_capacity(facts.len());
+    for fact in facts {
+        let mut row = vec![Fraction::zero(); n];
+        for atom in fact.atoms() {
+            if let Some(&column) = index.get(atom.as_str()) {
+                row[column] = fact.coefficient(atom);
+            }
+        }
+        rows.push(row);
+        rhs.push(fact.constant().neg());
+    }
+    let m = rows.len();
+    let mut used_col = vec![false; n];
+    let mut pivot_cols: Vec<usize> = Vec::new();
+    let mut pivot_row = 0usize;
+    while pivot_row < m && pivot_row < n {
+        let mut best: Option<(usize, usize, u64)> = None;
+        for row in pivot_row..m {
+            for col in 0..n {
+                if used_col[col] {
+                    continue;
+                }
+                let coeff = &rows[row][col];
+                if coeff.is_zero() {
+                    continue;
+                }
+                let bits =
+                    coeff.numerator().abs().bit_length() + coeff.denominator().abs().bit_length();
+                let better = match best {
+                    None => true,
+                    Some((best_row, best_col, best_bits)) => {
+                        (bits, col, row) < (best_bits, best_col, best_row)
+                    }
+                };
+                if better {
+                    best = Some((row, col, bits));
+                }
+            }
+        }
+        let Some((row, col, _)) = best else {
+            break;
+        };
+        if row != pivot_row {
+            rows.swap(row, pivot_row);
+            rhs.swap(row, pivot_row);
+        }
+        let pivot = rows[pivot_row][col].clone();
+        for entry in rows[pivot_row].iter_mut() {
+            *entry = entry.div(&pivot).expect("nonzero pivot");
+        }
+        rhs[pivot_row] = rhs[pivot_row].div(&pivot).expect("nonzero pivot");
+        for other in 0..m {
+            if other == pivot_row {
+                continue;
+            }
+            let factor = rows[other][col].clone();
+            if factor.is_zero() {
+                continue;
+            }
+            for column in 0..n {
+                let term = factor.mul(&rows[pivot_row][column]);
+                rows[other][column] = rows[other][column].sub(&term);
+            }
+            let term = factor.mul(&rhs[pivot_row]);
+            rhs[other] = rhs[other].sub(&term);
+        }
+        used_col[col] = true;
+        pivot_cols.push(col);
+        pivot_row += 1;
+    }
+    for row in pivot_row..m {
+        if !rhs[row].is_zero() {
+            return Err(
+                "supplied semantics facts are inconsistent (a zero row has nonzero RHS)"
+                    .to_string(),
+            );
+        }
+    }
+    rows.truncate(pivot_row);
+    rhs.truncate(pivot_row);
+    let free_cols: Vec<usize> = (0..n).filter(|col| !used_col[*col]).collect();
+    Ok(RationalModelSpace {
+        atoms: atoms.to_vec(),
+        pivot_cols,
+        rows,
+        rhs,
+        free_cols,
+    })
+}
+
+/// Evaluate one exact integer assignment at the free parameters.
+///
+/// Returns the full atom assignment, the nonzero residual of the failed
+/// relation and the maximum magnitude bit length, or `None` when a pivot is
+/// non-integral, the witness bound is exceeded, or the relation is satisfied.
+fn model_values_at_free(
+    space: &RationalModelSpace,
+    free_values: &[ExactInt],
+    failed_relation: &LinearForm,
+    max_witness_bits: u32,
+) -> Option<(BTreeMap<String, ExactInt>, Fraction, u32)> {
+    let n = space.atoms.len();
+    let mut rational_values = vec![Fraction::zero(); n];
+    for (position, &column) in space.free_cols.iter().enumerate() {
+        rational_values[column] = Fraction::from_exact_int(free_values[position].clone());
+    }
+    for (row_index, &pivot_column) in space.pivot_cols.iter().enumerate() {
+        let mut value = space.rhs[row_index].clone();
+        for (position, &free_column) in space.free_cols.iter().enumerate() {
+            let coeff = &space.rows[row_index][free_column];
+            if !coeff.is_zero() {
+                let term = coeff.mul(&Fraction::from_exact_int(free_values[position].clone()));
+                value = value.sub(&term);
+            }
+        }
+        rational_values[pivot_column] = value;
+    }
+    let mut values: BTreeMap<String, ExactInt> = BTreeMap::new();
+    let mut max_bits = 0u32;
+    for (column, atom) in space.atoms.iter().enumerate() {
+        let integer = rational_values[column].to_integer()?;
+        let bits = integer.abs().bit_length();
+        if bits > max_witness_bits as u64 {
+            return None;
+        }
+        if bits > max_bits as u64 {
+            max_bits = bits as u32;
+        }
+        values.insert(atom.clone(), integer);
+    }
+    let residual = evaluate_form(failed_relation, &values)?;
+    if residual.is_zero() {
+        return None;
+    }
+    Some((values, residual, max_bits))
+}
+
+/// Deterministically enumerate free-parameter integer assignments up to the
+/// trial cap, returning the first probe hit.
+fn enumerate_free_parameters<T, F>(
+    choices: &[i64],
+    depth: usize,
+    current: &mut Vec<ExactInt>,
+    trials: &mut u64,
+    max_trials: u64,
+    probe: &mut F,
+) -> Option<T>
+where
+    F: FnMut(&[ExactInt]) -> Option<T>,
+{
+    if *trials >= max_trials {
+        return None;
+    }
+    if depth == 0 {
+        *trials += 1;
+        return probe(current);
+    }
+    for &choice in choices {
+        current.push(ExactInt::from_i64(choice));
+        let found =
+            enumerate_free_parameters(choices, depth - 1, current, trials, max_trials, probe);
+        current.pop();
+        if found.is_some() {
+            return found;
+        }
+        if *trials >= max_trials {
+            return None;
+        }
+    }
+    None
+}
+
+/// Synthesize and independently validate a bounded exact countermodel for a
+/// refused candidate.
+///
+/// The model is constructed by exact rational row reduction of the supplied
+/// semantics facts plus deterministic bounded enumeration of integer free
+/// parameters.  Every candidate model is independently validated by
+/// [`validate_counterexample`] against every supplied fact, every supplied
+/// nonnegativity witness, the declared value bound and the negated failed
+/// relation before it is returned.  The witness remains outside trust: it may
+/// guide refinement but never certifies a relation.
+pub fn synthesize_exact_countermodel(
+    failed: &RelationshipCandidate,
+    semantics: &MachineSemantics,
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    search_budget: &CountermodelSearchBudget,
+) -> Result<ExactCountermodel, RefinementRefusal> {
+    validate_countermodel_search_budget(search_budget)?;
+    validate_budget(refinement_budget)?;
+    let relation =
+        failed
+            .linear_relation()
+            .map_err(|refusal| RefinementRefusal::UnsupportedConjecture {
+                class: failed.class(),
+                detail: format!(
+                    "the candidate could not be translated to a linear relation ({refusal})"
+                ),
+            })?;
+    match semantics.verify_candidate(failed, budgets) {
+        Err(err) => return Err(RefinementRefusal::Verification(err)),
+        Ok(VerificationOutcome::Certified { .. }) => {
+            return Err(RefinementRefusal::ConjectureNotRefused {
+                relation: failed.render(),
+            });
+        }
+        Ok(VerificationOutcome::Refused(_)) => {}
+    }
+    let mut atom_set: BTreeSet<String> = BTreeSet::new();
+    for fact in &semantics.facts {
+        for atom in fact.atoms() {
+            atom_set.insert(atom.clone());
+        }
+    }
+    for witness in &semantics.nonnegativity {
+        atom_set.insert(witness.atom.clone());
+    }
+    for atom in relation.atoms() {
+        atom_set.insert(atom.clone());
+    }
+    let atoms: Vec<String> = atom_set.into_iter().collect();
+    let space = build_rational_model_space(&semantics.facts, &atoms)
+        .map_err(|detail| RefinementRefusal::CountermodelNotFound { detail })?;
+    let max_abs = search_budget
+        .max_free_abs
+        .min(MAX_COUNTERMODEL_FREE_ABS_HARD) as i64;
+    let mut choices: Vec<i64> = vec![0];
+    for k in 1..=max_abs {
+        choices.push(k);
+        choices.push(-k);
+    }
+    let mut current: Vec<ExactInt> = Vec::new();
+    let mut trials: u64 = 0;
+    let mut probe = |free_values: &[ExactInt]| -> Option<ExactCountermodel> {
+        let (values, residual, max_bits) = model_values_at_free(
+            &space,
+            free_values,
+            &relation,
+            refinement_budget.max_witness_bits,
+        )?;
+        let declared_bits = max_bits.max(1);
+        let witness = CounterexampleWitness::new(COUNTERMODEL_SOURCE, declared_bits, values);
+        match validate_counterexample(&relation, semantics, &witness, refinement_budget) {
+            Ok(()) => Some(ExactCountermodel {
+                witness,
+                facts_validated: semantics.facts.len(),
+                nonnegativity_validated: semantics.nonnegativity.len(),
+                required_atoms: atoms.len(),
+                failed_relation_residual: residual,
+            }),
+            Err(_) => None,
+        }
+    };
+    enumerate_free_parameters(
+        &choices,
+        space.free_cols.len(),
+        &mut current,
+        &mut trials,
+        search_budget.max_trials,
+        &mut probe,
+    )
+    .ok_or_else(|| RefinementRefusal::CountermodelNotFound {
+        detail: format!(
+            "bounded exact countermodel search ({} trial(s), max_free_abs={}, free_parameters={}) found no validated model refuting `{}`",
+            trials,
+            search_budget.max_free_abs,
+            space.free_cols.len(),
+            failed.render()
+        ),
+    })
+}
+
 /// Bounded candidate-family builder that records truncation deterministically.
 struct FamilyBuilder {
     candidates: Vec<RefinementCandidate>,
@@ -799,6 +1367,8 @@ fn build_candidate_family(
     semantics: &MachineSemantics,
     witness: &CounterexampleWitness,
     budget: &RefinementBudget,
+    guidance: CounterexampleGuidance,
+    diagnostics: &mut RefinementDiagnostics,
 ) -> (Vec<RefinementCandidate>, bool) {
     let mut builder = FamilyBuilder::new(budget.max_candidates);
 
@@ -891,7 +1461,12 @@ fn build_candidate_family(
             .unwrap_or_else(ExactInt::zero),
     );
     let witness_diff = witness_x.sub(&witness_y);
-    let orientations = if witness_diff.numerator().is_negative() {
+    let orientations = if guidance == CounterexampleGuidance::Unguided {
+        [
+            (shape.x.clone(), shape.y.clone()),
+            (shape.y.clone(), shape.x.clone()),
+        ]
+    } else if witness_diff.numerator().is_negative() {
         [
             (shape.y.clone(), shape.x.clone()),
             (shape.x.clone(), shape.y.clone()),
@@ -973,13 +1548,21 @@ fn build_candidate_family(
             dedup_guards.push(spec);
         }
     }
+    diagnostics.guard_candidates_total += dedup_guards.len();
     let mut eligible_guards: Vec<(String, Fraction, String)> = Vec::new();
     for spec in dedup_guards {
         let guard_form = guard_form(&spec.0, &spec.1);
-        match evaluate_form(&guard_form, &witness.values) {
-            Some(residual) if residual.is_zero() => continue,
-            _ => eligible_guards.push(spec),
+        let holds_at_witness = matches!(
+            evaluate_form(&guard_form, &witness.values),
+            Some(residual) if residual.is_zero()
+        );
+        if holds_at_witness {
+            if guidance == CounterexampleGuidance::Guided {
+                diagnostics.guard_candidates_excluded_by_witness += 1;
+                continue;
+            }
         }
+        eligible_guards.push(spec);
     }
     if eligible_guards.len() > budget.max_guards {
         eligible_guards.truncate(budget.max_guards);
@@ -1014,6 +1597,7 @@ fn verify_refinement_candidate(
     candidate: &RefinementCandidate,
     semantics: &MachineSemantics,
     budgets: &Budgets,
+    diagnostics: &mut RefinementDiagnostics,
 ) -> Result<RefinementAttemptOutcome, RefinementRefusal> {
     match candidate {
         RefinementCandidate::WordCongruence {
@@ -1029,7 +1613,7 @@ fn verify_refinement_candidate(
                 modulus,
                 quotient_atom: Some(quotient_atom.clone()),
             };
-            match verify_exact(semantics, &congruence, budgets)? {
+            match verify_exact(semantics, &congruence, budgets, diagnostics)? {
                 VerificationOutcome::Certified {
                     relation,
                     verification,
@@ -1059,26 +1643,28 @@ fn verify_refinement_candidate(
                 modulus,
                 quotient_atom: Some(carry_atom.clone()),
             };
-            let (relation, verification) = match verify_exact(semantics, &difference, budgets)? {
-                VerificationOutcome::Certified {
-                    relation,
-                    verification,
-                } => (relation, verification),
-                VerificationOutcome::Refused(refusal) => {
-                    return Ok(RefinementAttemptOutcome::Refused(refusal));
-                }
-            };
+            let (relation, verification) =
+                match verify_exact(semantics, &difference, budgets, diagnostics)? {
+                    VerificationOutcome::Certified {
+                        relation,
+                        verification,
+                    } => (relation, verification),
+                    VerificationOutcome::Refused(refusal) => {
+                        return Ok(RefinementAttemptOutcome::Refused(refusal));
+                    }
+                };
             let bound_candidate = RelationshipCandidate::CarryBound {
                 atom: carry_atom.clone(),
                 upper: upper.clone(),
                 residue_atom: residue_atom.clone(),
             };
-            let bound_verification = match verify_exact(semantics, &bound_candidate, budgets)? {
-                VerificationOutcome::Certified { verification, .. } => verification,
-                VerificationOutcome::Refused(refusal) => {
-                    return Ok(RefinementAttemptOutcome::Refused(refusal));
-                }
-            };
+            let bound_verification =
+                match verify_exact(semantics, &bound_candidate, budgets, diagnostics)? {
+                    VerificationOutcome::Certified { verification, .. } => verification,
+                    VerificationOutcome::Refused(refusal) => {
+                        return Ok(RefinementAttemptOutcome::Refused(refusal));
+                    }
+                };
             let carry_bound = match bound_verification {
                 VerificationEvidence::CertifiedCarryBound(certificate) => *certificate,
                 _ => {
@@ -1111,7 +1697,7 @@ fn verify_refinement_candidate(
             };
             // A guard that is unnecessary or inconsistent must never turn into
             // a vacuous certificate.
-            match verify_exact(semantics, &conclusion, budgets)? {
+            match verify_exact(semantics, &conclusion, budgets, diagnostics)? {
                 VerificationOutcome::Certified { .. } => {
                     return Ok(RefinementAttemptOutcome::Refused(
                         RelationshipRefusal::InvalidCandidate {
@@ -1139,6 +1725,7 @@ fn verify_refinement_candidate(
             let mut guarded_facts = semantics.facts.clone();
             guarded_facts.push(assumption.clone());
             let inconsistency_target = LinearForm::zero().with_constant(Fraction::one());
+            diagnostics.exact_certificate_searches += 1;
             let contradiction =
                 match find_certificate_with_budgets(&guarded_facts, &inconsistency_target, budgets)
                 {
@@ -1162,7 +1749,7 @@ fn verify_refinement_candidate(
                 nonnegativity: semantics.nonnegativity.clone(),
             };
             let guarded_facts_count = guarded_semantics.facts.len();
-            match verify_exact(&guarded_semantics, &conclusion, budgets)? {
+            match verify_exact(&guarded_semantics, &conclusion, budgets, diagnostics)? {
                 VerificationOutcome::Certified {
                     relation,
                     verification,
@@ -1190,7 +1777,9 @@ fn verify_exact(
     semantics: &MachineSemantics,
     candidate: &RelationshipCandidate,
     budgets: &Budgets,
+    diagnostics: &mut RefinementDiagnostics,
 ) -> Result<VerificationOutcome, RefinementRefusal> {
+    diagnostics.exact_verifier_calls += 1;
     semantics
         .verify_candidate(candidate, budgets)
         .map_err(RefinementRefusal::Verification)
@@ -1205,10 +1794,12 @@ fn refine_failed_candidate_internal(
     budgets: &Budgets,
     refinement_budget: &RefinementBudget,
     trigger: RefinementTrigger,
+    guidance: CounterexampleGuidance,
+    diagnostics: &mut RefinementDiagnostics,
 ) -> Result<RefinementRecord, RefinementRefusal> {
     validate_budget(refinement_budget)?;
     let shape = extract_difference_shape(failed)?;
-    match verify_exact(semantics, failed, budgets)? {
+    match verify_exact(semantics, failed, budgets, diagnostics)? {
         VerificationOutcome::Certified { .. } => {
             return Err(RefinementRefusal::ConjectureNotRefused {
                 relation: failed.render(),
@@ -1229,12 +1820,19 @@ fn refine_failed_candidate_internal(
         counterexample,
         refinement_budget,
     )?;
-    let (candidates, budget_exhausted) =
-        build_candidate_family(&shape, semantics, counterexample, refinement_budget);
+    let (candidates, budget_exhausted) = build_candidate_family(
+        &shape,
+        semantics,
+        counterexample,
+        refinement_budget,
+        guidance,
+        diagnostics,
+    );
     let mut attempts: Vec<RefinementAttempt> = Vec::new();
     let mut last_refusal: Option<RelationshipRefusal> = None;
     for (candidate_index, candidate) in candidates.iter().enumerate() {
-        match verify_refinement_candidate(candidate, semantics, budgets)? {
+        diagnostics.candidates_attempted += 1;
+        match verify_refinement_candidate(candidate, semantics, budgets, diagnostics)? {
             RefinementAttemptOutcome::Certified {
                 relation,
                 verification,
@@ -1304,7 +1902,35 @@ pub fn refine_failed_candidate(
     budgets: &Budgets,
     refinement_budget: &RefinementBudget,
 ) -> Result<RefinementRecord, RefinementRefusal> {
-    refine_failed_candidate_internal(
+    refine_failed_candidate_controlled(
+        failed,
+        failed_refusal,
+        counterexample,
+        semantics,
+        budgets,
+        refinement_budget,
+        CounterexampleGuidance::Guided,
+    )
+    .0
+}
+
+/// Counterexample-directed refinement with explicit guidance mode and exact
+/// work counters.
+#[allow(clippy::too_many_arguments)]
+pub fn refine_failed_candidate_controlled(
+    failed: &RelationshipCandidate,
+    failed_refusal: &RelationshipRefusal,
+    counterexample: &CounterexampleWitness,
+    semantics: &MachineSemantics,
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    guidance: CounterexampleGuidance,
+) -> (
+    Result<RefinementRecord, RefinementRefusal>,
+    RefinementDiagnostics,
+) {
+    let mut diagnostics = RefinementDiagnostics::default();
+    let result = refine_failed_candidate_internal(
         failed,
         failed_refusal,
         counterexample,
@@ -1314,7 +1940,10 @@ pub fn refine_failed_candidate(
         RefinementTrigger::Direct {
             refusal: failed_refusal.clone(),
         },
-    )
+        guidance,
+        &mut diagnostics,
+    );
+    (result, diagnostics)
 }
 
 impl MachineSemantics {
@@ -1349,7 +1978,30 @@ impl CandidateDecisionRecord {
         budgets: &Budgets,
         refinement_budget: &RefinementBudget,
     ) -> Result<RefinementRecord, RefinementRefusal> {
-        match &self.outcome {
+        self.refine_refused_controlled(
+            counterexample,
+            semantics,
+            budgets,
+            refinement_budget,
+            CounterexampleGuidance::Guided,
+        )
+        .0
+    }
+
+    /// Refine this record's candidate with explicit guidance and counters.
+    pub fn refine_refused_controlled(
+        &self,
+        counterexample: &CounterexampleWitness,
+        semantics: &MachineSemantics,
+        budgets: &Budgets,
+        refinement_budget: &RefinementBudget,
+        guidance: CounterexampleGuidance,
+    ) -> (
+        Result<RefinementRecord, RefinementRefusal>,
+        RefinementDiagnostics,
+    ) {
+        let mut diagnostics = RefinementDiagnostics::default();
+        let result = match &self.outcome {
             CandidateOutcome::Refused(refusal) => refine_failed_candidate_internal(
                 &self.candidate,
                 refusal,
@@ -1361,11 +2013,14 @@ impl CandidateDecisionRecord {
                     candidate_index: self.candidate_index,
                     refusal: refusal.clone(),
                 },
+                guidance,
+                &mut diagnostics,
             ),
             _ => Err(RefinementRefusal::DecisionNotRefused {
                 candidate_index: self.candidate_index,
             }),
-        }
+        };
+        (result, diagnostics)
     }
 }
 
@@ -1378,6 +2033,27 @@ pub fn refine_refused_decision(
     refinement_budget: &RefinementBudget,
 ) -> Result<RefinementRecord, RefinementRefusal> {
     decision.refine_refused(counterexample, semantics, budgets, refinement_budget)
+}
+
+/// Refine a refused decision record with explicit guidance mode and counters.
+pub fn refine_refused_decision_controlled(
+    decision: &CandidateDecisionRecord,
+    counterexample: &CounterexampleWitness,
+    semantics: &MachineSemantics,
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    guidance: CounterexampleGuidance,
+) -> (
+    Result<RefinementRecord, RefinementRefusal>,
+    RefinementDiagnostics,
+) {
+    decision.refine_refused_controlled(
+        counterexample,
+        semantics,
+        budgets,
+        refinement_budget,
+        guidance,
+    )
 }
 
 impl DiscoveredRelationships {
@@ -1395,12 +2071,46 @@ impl DiscoveredRelationships {
         budgets: &Budgets,
         refinement_budget: &RefinementBudget,
     ) -> Result<RefinementRecord, RefinementRefusal> {
-        let disposition = self
+        self.refine_refused_candidate_controlled(
+            candidate_index,
+            counterexample,
+            semantics,
+            budgets,
+            refinement_budget,
+            CounterexampleGuidance::Guided,
+        )
+        .0
+    }
+
+    /// Refine the refused terminal disposition of `candidate_index` with
+    /// explicit guidance mode and exact work counters.
+    pub fn refine_refused_candidate_controlled(
+        &self,
+        candidate_index: usize,
+        counterexample: &CounterexampleWitness,
+        semantics: &MachineSemantics,
+        budgets: &Budgets,
+        refinement_budget: &RefinementBudget,
+        guidance: CounterexampleGuidance,
+    ) -> (
+        Result<RefinementRecord, RefinementRefusal>,
+        RefinementDiagnostics,
+    ) {
+        let mut diagnostics = RefinementDiagnostics::default();
+        let disposition = match self
             .candidate_dispositions
             .iter()
             .find(|disposition| disposition.candidate_index == candidate_index)
-            .ok_or(RefinementRefusal::UnknownCandidate { candidate_index })?;
-        match &disposition.status {
+        {
+            Some(disposition) => disposition,
+            None => {
+                return (
+                    Err(RefinementRefusal::UnknownCandidate { candidate_index }),
+                    diagnostics,
+                );
+            }
+        };
+        let result = match &disposition.status {
             CandidateStatus::Refused(refusal) => refine_failed_candidate_internal(
                 &disposition.candidate,
                 refusal,
@@ -1412,10 +2122,236 @@ impl DiscoveredRelationships {
                     candidate_index,
                     refusal: refusal.clone(),
                 },
+                guidance,
+                &mut diagnostics,
             ),
             _ => Err(RefinementRefusal::DecisionNotRefused { candidate_index }),
+        };
+        (result, diagnostics)
+    }
+}
+
+/// Production wiring: refine every refused candidate disposition of a
+/// discovery run using a synthesized, independently validated exact
+/// countermodel.
+///
+/// The countermodel is never a premise of a certificate: it is validated
+/// against every supplied fact, nonnegativity witness and the failed relation,
+/// then supplied only as guidance to the existing discovery/refinement
+/// adapter.  Every accepted refinement carries the exact
+/// [`VerificationEvidence`] produced by `MachineSemantics`.
+#[allow(clippy::too_many_arguments)]
+pub fn refine_refused_dispositions_with_countermodels(
+    workload: &str,
+    discovered: &DiscoveredRelationships,
+    semantics: &MachineSemantics,
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    search_budget: &CountermodelSearchBudget,
+    guidance: CounterexampleGuidance,
+) -> Vec<CountermodelRefinementRecord> {
+    let mut records: Vec<CountermodelRefinementRecord> = Vec::new();
+    for disposition in &discovered.candidate_dispositions {
+        let refusal = match &disposition.status {
+            CandidateStatus::Refused(refusal) => refusal.clone(),
+            _ => continue,
+        };
+        let countermodel = match synthesize_exact_countermodel(
+            &disposition.candidate,
+            semantics,
+            budgets,
+            refinement_budget,
+            search_budget,
+        ) {
+            Ok(model) => CountermodelStatus::Validated(model),
+            Err(err) => CountermodelStatus::Refused(err),
+        };
+        let mut diagnostics = RefinementDiagnostics::default();
+        let refinement = match &countermodel {
+            CountermodelStatus::Validated(model) => {
+                let (result, diag) = discovered.refine_refused_candidate_controlled(
+                    disposition.candidate_index,
+                    &model.witness,
+                    semantics,
+                    budgets,
+                    refinement_budget,
+                    guidance,
+                );
+                diagnostics = diag;
+                match result {
+                    Ok(record) => RefinementStatus::Accepted(record),
+                    Err(err) => RefinementStatus::Refused(err),
+                }
+            }
+            CountermodelStatus::Refused(_) => RefinementStatus::Skipped,
+        };
+        records.push(CountermodelRefinementRecord {
+            workload: workload.to_string(),
+            candidate_index: disposition.candidate_index,
+            candidate: disposition.candidate.clone(),
+            candidate_rendered: disposition.candidate.render(),
+            refusal,
+            countermodel,
+            refinement,
+            diagnostics,
+            guidance,
+        });
+    }
+    records
+}
+
+/// Run discovery and validated-countermodel refinement over one fixed workload.
+pub fn run_countermodel_refinement_workload(
+    workload: &CountermodelRefinementWorkload,
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    search_budget: &CountermodelSearchBudget,
+    guidance: CounterexampleGuidance,
+) -> Result<Vec<CountermodelRefinementRecord>, RefinementRefusal> {
+    let discovered = discover_relationships_with_budgets(
+        &workload.semantics.facts,
+        &workload.target,
+        &workload.candidates,
+        &workload.semantics,
+        budgets,
+    )
+    .map_err(RefinementRefusal::Verification)?;
+    match discovered {
+        Some(discovered) => Ok(refine_refused_dispositions_with_countermodels(
+            &workload.label,
+            &discovered,
+            &workload.semantics,
+            budgets,
+            refinement_budget,
+            search_budget,
+            guidance,
+        )),
+        None => Ok(Vec::new()),
+    }
+}
+
+fn causal_metrics_from_records(records: &[CountermodelRefinementRecord]) -> CausalControlMetrics {
+    let mut metrics = CausalControlMetrics::default();
+    metrics.workload_size = records.len();
+    for record in records {
+        metrics.candidates_refused += 1;
+        match &record.countermodel {
+            CountermodelStatus::Validated(_) => metrics.countermodels_validated += 1,
+            CountermodelStatus::Refused(_) => metrics.countermodel_synthesis_refusals += 1,
+        }
+        metrics.candidates_attempted += record.diagnostics.candidates_attempted;
+        metrics.guard_candidates_total += record.diagnostics.guard_candidates_total;
+        metrics.guard_candidates_excluded_by_witness +=
+            record.diagnostics.guard_candidates_excluded_by_witness;
+        metrics.exact_verifier_calls += record.diagnostics.exact_verifier_calls;
+        metrics.exact_certificate_searches += record.diagnostics.exact_certificate_searches;
+        match &record.refinement {
+            RefinementStatus::Accepted(refinement) => {
+                metrics.accepted_refinements += 1;
+                match refinement.accepted.axis {
+                    RefinementAxis::WordCongruence => metrics.accepted_word_congruence += 1,
+                    RefinementAxis::CarryDifference => metrics.accepted_carry_difference += 1,
+                    RefinementAxis::Conditional => metrics.accepted_conditional += 1,
+                }
+            }
+            RefinementStatus::Refused(_) => metrics.fail_closed_refusals += 1,
+            RefinementStatus::Skipped => {}
         }
     }
+    metrics
+}
+
+fn signed_usize_diff(left: usize, right: usize) -> i64 {
+    left as i64 - right as i64
+}
+
+/// Deterministic causal-control comparison of validated-countermodel-guided
+/// refinement against the unguided baseline over a fixed workload.
+///
+/// Both arms run the same exact discovery, synthesis, validation and exact
+/// verification; only witness-guided carry orientation ordering and guard
+/// pruning differ.  The returned records and deltas are reproducible.
+pub fn countermodel_refinement_causal_control(
+    workloads: &[CountermodelRefinementWorkload],
+    budgets: &Budgets,
+    refinement_budget: &RefinementBudget,
+    search_budget: &CountermodelSearchBudget,
+) -> Result<CausalControlComparison, RefinementRefusal> {
+    let mut guided_records: Vec<CountermodelRefinementRecord> = Vec::new();
+    let mut unguided_records: Vec<CountermodelRefinementRecord> = Vec::new();
+    for workload in workloads {
+        guided_records.extend(run_countermodel_refinement_workload(
+            workload,
+            budgets,
+            refinement_budget,
+            search_budget,
+            CounterexampleGuidance::Guided,
+        )?);
+        unguided_records.extend(run_countermodel_refinement_workload(
+            workload,
+            budgets,
+            refinement_budget,
+            search_budget,
+            CounterexampleGuidance::Unguided,
+        )?);
+    }
+    let guided = causal_metrics_from_records(&guided_records);
+    let unguided = causal_metrics_from_records(&unguided_records);
+    let delta = CausalControlDelta {
+        candidates_attempted: signed_usize_diff(
+            guided.candidates_attempted,
+            unguided.candidates_attempted,
+        ),
+        guard_candidates_total: signed_usize_diff(
+            guided.guard_candidates_total,
+            unguided.guard_candidates_total,
+        ),
+        guard_candidates_excluded_by_witness: signed_usize_diff(
+            guided.guard_candidates_excluded_by_witness,
+            unguided.guard_candidates_excluded_by_witness,
+        ),
+        accepted_refinements: signed_usize_diff(
+            guided.accepted_refinements,
+            unguided.accepted_refinements,
+        ),
+        fail_closed_refusals: signed_usize_diff(
+            guided.fail_closed_refusals,
+            unguided.fail_closed_refusals,
+        ),
+        exact_verifier_calls: signed_usize_diff(
+            guided.exact_verifier_calls,
+            unguided.exact_verifier_calls,
+        ),
+        exact_certificate_searches: signed_usize_diff(
+            guided.exact_certificate_searches,
+            unguided.exact_certificate_searches,
+        ),
+    };
+    let accepted_axis = |record: &CountermodelRefinementRecord| match &record.refinement {
+        RefinementStatus::Accepted(refinement) => {
+            Some(refinement.accepted.axis.as_str().to_string())
+        }
+        _ => None,
+    };
+    let per_candidate_axes: Vec<CandidateAxisComparison> = guided_records
+        .iter()
+        .zip(unguided_records.iter())
+        .map(|(guided_record, unguided_record)| CandidateAxisComparison {
+            workload: guided_record.workload.clone(),
+            candidate_index: guided_record.candidate_index,
+            guided_axis: accepted_axis(guided_record),
+            unguided_axis: accepted_axis(unguided_record),
+        })
+        .collect();
+    Ok(CausalControlComparison {
+        workload_count: workloads.len(),
+        guided_records,
+        unguided_records,
+        guided,
+        unguided,
+        delta,
+        per_candidate_axes,
+    })
 }
 
 fn power_of_two(bits: u32) -> Fraction {

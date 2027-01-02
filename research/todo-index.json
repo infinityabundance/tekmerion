@@ -1,13 +1,13 @@
 {
   "counts": {
-    "active": 101,
-    "archive": 1697,
+    "active": 100,
+    "archive": 1698,
     "blocked": 100,
-    "done": 1697,
+    "done": 1698,
     "in_progress": 222,
-    "open": 2056,
+    "open": 2055,
     "open_backlog": 1955,
-    "todo": 1734,
+    "todo": 1733,
     "total": 3753
   },
   "duplicate_ids": [
@@ -15534,16 +15534,19 @@
     },
     {
       "acceptance_present": false,
-      "group": "TODO.md",
+      "group": "T11.152",
       "id": "T11.152.3",
-      "kind": "active",
+      "kind": "archive",
       "original_id_present": true,
-      "receipts": [],
+      "receipts": [
+        "research/receipts/t11_152_3_classification_and_conjecture_refinement.md",
+        "research/receipts/t11_152_3_measurements/"
+      ],
       "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
-      "source": "TODO.md",
-      "status": "todo",
-      "status_char": " ",
-      "title": "(P0) Witness classification and conjecture refinement.** Concrete classification requires independently validated semantic/specification premises (empty premise/semantic lists a..."
+      "source": "research/todo-archive/T11.152.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Witness classification and conjecture refinement.** **Done (2027-01-02; receipt `t11_152_3_classification_and_conjecture_refinement.md`):** shared `WS_SAMPLER_STANDALONE` b..."
     },
     {
       "acceptance_present": false,
