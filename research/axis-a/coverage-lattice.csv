@@ -592,7 +592,6 @@ x86.bignum_sqrt_p25519.LOCAL_NSQR_P25519_CORRECT,x86,sqrt,p25519,carry-conservat
 x86.bignum_sqrt_p25519_alt.BIGNUM_SQRT_P25519_ALT_CORRECT,x86,sqrt,p25519_alt,carry-conservation;padding;product-channel;positional-weight;nested-induction;modular-reduction;range,,26
 x86.bignum_sqrt_p25519_alt.LOCAL_MUL_P25519_CORRECT,x86,sqrt,p25519_alt,carry-conservation;padding;product-channel;positional-weight;nested-induction;modular-reduction;range,,26
 x86.bignum_sqrt_p25519_alt.LOCAL_NSQR_P25519_CORRECT,x86,sqrt,p25519_alt,carry-conservation;padding;product-channel;positional-weight;nested-induction;modular-reduction;range,,26
-arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT,arm,tomont,p256,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 arm.bignum_tomont_p256k1.BIGNUM_TOMONT_P256K1_CORRECT,arm,tomont,p256k1,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 arm.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT,arm,tomont,p384,carry-conservation;product-channel;positional-weight;modular-reduction;quotient-witness;range,,24
 arm.bignum_tomont_p521.BIGNUM_TOMONT_P521_CORRECT,arm,tomont,p521,carry-conservation;padding;product-channel;positional-weight;modular-reduction;quotient-witness;range,,26

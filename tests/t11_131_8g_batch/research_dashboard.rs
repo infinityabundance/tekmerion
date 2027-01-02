@@ -15,7 +15,7 @@ use tekmerion::tools::research_dashboard as rd;
 
 use crate::support::*;
 
-const COPY_FILES: [&str; 46] = [
+const COPY_FILES: [&str; 47] = [
     "research/axis-a/coverage-summary.json",
     "research/axis-a/coverage.csv",
     "research/axis-a/answer-self-containment.json",
@@ -45,6 +45,7 @@ const COPY_FILES: [&str; 46] = [
     "research/axis-a/construction-records/x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
+    "research/axis-a/construction-records/arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
     "research/axis-a/construction-records/x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json",

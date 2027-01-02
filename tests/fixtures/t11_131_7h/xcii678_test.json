@@ -95,7 +95,7 @@
     "x86.bignum_deamont_p384.BIGNUM_DEAMONT_P384_CORRECT",
     "x86.bignum_deamont_p384_alt.BIGNUM_DEAMONT_P384_ALT_CORRECT"
   ],
-  "fresh_sha256": "537380a6d9a52399edf9d32781a7ffb56108f4273baa48793dbcdf5c514ad8d6",
+  "fresh_sha256": "a1a52e4e269edf7bb192095451ac791724280d488190d6b06ded9e6c45d78d73",
   "problems_sha256": "74f314445fa5f579d18b03e73c167ea0ca56e0581e26add8a11d8d077f7ea8d4",
   "reserve_sha256": "8699a2a0dada0c3c667a85049fec9c265cfe9186e2dfbe9a7dcdc8604fe1dcf7"
 }

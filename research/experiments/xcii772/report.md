@@ -1,7 +1,7 @@
 # Sampled mutation report — T11.119.8 (XCII.772)
 
 - Seed: `T11.119.8:xcii772:seed-v1`
-- Population: 259 self-contained accepted rows (excluded pending-repair/unbound: 33)
+- Population: 260 self-contained accepted rows (excluded pending-repair/unbound: 33)
 - Sample size: 48 across 37 strata
 - Instruction mutants: killed 481, survived 19, blocked evaluations 0, denominator 500, score 481/500
 - Statement mutants: refused 96, accepted defects 0, blocked evaluations 0, denominator 96, refusal score 96/96
@@ -26,7 +26,7 @@
 | `arm|mulmont|structural|transplanted` | 1 | 1 | 1/1 |
 | `arm|mux|mixed|generated` | 2 | 1 | 1/2 |
 | `arm|mux|structural|generated` | 1 | 1 | 1/1 |
-| `arm|other|structural|generated` | 3 | 1 | 1/3 |
+| `arm|other|structural|generated` | 4 | 1 | 1/4 |
 | `arm|word|mixed|generated` | 6 | 1 | 1/6 |
 | `arm|word|ported|generated` | 9 | 1 | 1/9 |
 | `arm|word|structural|generated` | 6 | 1 | 1/6 |

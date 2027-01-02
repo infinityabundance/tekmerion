@@ -27,12 +27,13 @@
   },
   "clean_provenance": {
     "count": 1,
-    "excluded_post_lock_rows": 15,
+    "excluded_post_lock_rows": 16,
     "excluded_tasks": [
       "arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT",
       "arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT",
       "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT",
+      "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT",
       "x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT",
       "x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT",
@@ -74,7 +75,7 @@
       }
     ],
     "independently_constructed_claim": false,
-    "post_lock_rows_exact_boundary": 16,
+    "post_lock_rows_exact_boundary": 17,
     "rule_definition": "A row counts for the third headline iff it is official_accepted in research/axis-a/coverage.csv; its committed construction-receipt commit is strictly after the decision-0002 lock commit timestamp (2026-12-16T10:42:19Z, commit 84b59dba7e3a9e0da6092d7e91d288789f340dd4); its origin exposure summary and every origin/template exposure class are exactly post-lock-no-human-proof-recorded (no consulted-proof-derived, mixed, pre-lock-* or unknown-needs-review class; every matched template records human_proof_consulted beginning with 'no'); any committed construction record must record human_proof_consulted beginning with 'no' and must not be unknown (a reserve-spent/public-diagnostic development-exposed label with human_proof_consulted=no is recorded as a caveat, not treated as human-proof consultation); and its answer is strictly self-contained (scanner status self_contained, strict_admission_eligible=true, zero unbound identifiers). Post-lock rows with consulted/mixed/unknown provenance or unbound answers are excluded.",
     "rule_id": "post-lock-clean-provenance-self-contained-accepted",
     "separate_from_official_coverage": true,
@@ -162,6 +163,24 @@
       "schema": "tekmerion.construction-record/1",
       "source": "research/axis-a/construction-records/arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json",
       "task": "arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT"
+    },
+    {
+      "emitter_reproduces": true,
+      "evidence_count": 6,
+      "evidence_paths": [
+        "research/decisions/0042-locked-proof-tree-not-consulted-admission-evidence.md",
+        "research/decisions/0043-isolated-official-evaluator-python-exception.md",
+        "research/receipts/t11_138_admission_and_p384_regression.md",
+        "research/receipts/t11_139_admission_lifecycle.md",
+        ".bench/s2n-bignum/arm/p256/bignum_tomont_p256.o",
+        "research/sealed/frozen.json"
+      ],
+      "hand_choices_count": 0,
+      "independently_constructed": false,
+      "method": "emitter",
+      "schema": "tekmerion.construction-record/1",
+      "source": "research/axis-a/construction-records/arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
+      "task": "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT"
     },
     {
       "emitter_reproduces": true,
@@ -474,14 +493,14 @@
     }
   ],
   "coverage": {
-    "accepted": 292,
-    "accepted_fraction": "32.52%",
+    "accepted": 293,
+    "accepted_fraction": "32.63%",
     "by_arch": {
       "arm": {
-        "accepted": 132,
+        "accepted": 133,
         "official_failure": 0,
         "superseded": 0,
-        "unsupported": 331
+        "unsupported": 330
       },
       "x86": {
         "accepted": 160,
@@ -491,23 +510,23 @@
       }
     },
     "construction": {
-      "generated": 248,
+      "generated": 249,
       "transplanted": 44,
       "unrecorded": 0
     },
     "corpus": "s2n-bignum-bench v1.1 functional_correctness",
     "derived_by_arch_accepted": {
-      "arm": 132,
+      "arm": 133,
       "x86": 160
     },
     "official_failure": 0,
     "provenance": {
       "mixed": 72,
       "ported": 78,
-      "structural": 142
+      "structural": 143
     },
     "solver": {
-      "solver-assisted": 80,
+      "solver-assisted": 81,
       "solver-free": 212
     },
     "sources": [
@@ -516,7 +535,7 @@
     ],
     "superseded": 0,
     "total": 898,
-    "unsupported": 606
+    "unsupported": 605
   },
   "disclosed": {
     "decision": "XCII.591 disclosed development allow-list. These are unsupported benchmark rows from XCII.578's emission census, every one in an op family that already has accepted coverage. They contain a held-out marker, so develop mode refuses them as policy; this manifest discloses them for a development-only emission/capture measurement and makes no sealed claim about any row. Provenance and results: research/receipts/xcii591-disclosed-dev.md. The other 13 of the 82 have non-canonical ids (BIGNUM_A* / x86 _WINDOWS) that the spent grammar cannot represent; they are measured object-driven against their canonical object ids and listed in .bench/xcii591/nonrepresentable.json.",
@@ -600,74 +619,74 @@
   },
   "emission": {
     "compiler_revision": {
-      "4b94d4364482f07ce0024e7c4952d9c4700e68ec": 292
+      "e70b6449fc87e6b83dd3089303feaa595f24ba01": 293
     },
     "emission_path": {
-      "standard": 292
+      "standard": 293
     },
     "emitter_by_arch": {
       "arm": {
-        "emitter_sha256": "aae58da31e775231d9618f63d78614f8b2fec756b42918d6aa5fa7f944541d2d",
-        "rows": 132
+        "emitter_sha256": "8f44d98873388e2119bba8eb4032be48994f1fa6ac2e05957fa8d9dd0619acba",
+        "rows": 133
       },
       "x86": {
-        "emitter_sha256": "56e346874d7959243d5c95335fd0701a95e793f6ff2575812312c08f50d524f5",
+        "emitter_sha256": "b9b38d612f1ac0d2e81d9568a8ed4ad70b289ae175e1f665970eb320e43ab486",
         "rows": 160
       }
     },
     "emitter_bytes_sha256": {
-      "56e346874d7959243d5c95335fd0701a95e793f6ff2575812312c08f50d524f5": 160,
-      "aae58da31e775231d9618f63d78614f8b2fec756b42918d6aa5fa7f944541d2d": 132
+      "8f44d98873388e2119bba8eb4032be48994f1fa6ac2e05957fa8d9dd0619acba": 133,
+      "b9b38d612f1ac0d2e81d9568a8ed4ad70b289ae175e1f665970eb320e43ab486": 160
     },
     "emitter_sha256": {
-      "56e346874d7959243d5c95335fd0701a95e793f6ff2575812312c08f50d524f5": 160,
-      "aae58da31e775231d9618f63d78614f8b2fec756b42918d6aa5fa7f944541d2d": 132
+      "8f44d98873388e2119bba8eb4032be48994f1fa6ac2e05957fa8d9dd0619acba": 133,
+      "b9b38d612f1ac0d2e81d9568a8ed4ad70b289ae175e1f665970eb320e43ab486": 160
     },
     "emitter_source_sha256": {
-      "01dedbca6cc1e79ff5c3ed1843e0206dee44e6ab8da1d062ca7e2d6bf670d31f": 292
+      "d95ee1ba4c4395cf4e990570e54a83a41416b146c316fcc9b4fb20451960dc5a": 293
     },
     "matches": {
       "no": 148,
-      "yes": 144
+      "yes": 145
     },
-    "rows": 292,
+    "rows": 293,
     "source": "research/axis-a/current-emission.csv"
   },
   "evidence": {
     "counts": {
       "artifact_bound": {
-        "yes": 292
+        "yes": 293
       },
       "currently_admissible": {
-        "yes": 292
+        "yes": 293
       },
       "currently_reproducible": {
         "no": 148,
-        "yes": 144
+        "yes": 145
       },
       "dependency_closed": {
-        "yes": 292
+        "yes": 293
       },
       "engine_freeze_match": {
         "no": 243,
         "unknown": 33,
-        "yes": 16
+        "yes": 17
       },
       "historically_accepted": {
-        "yes": 292
+        "yes": 293
       },
       "independently_constructed": {
-        "no": 64,
+        "no": 65,
         "unknown": 228
       },
       "revoked": {
-        "no": 292
+        "no": 293
       },
       "statement_bound": {
-        "yes": 292
+        "yes": 293
       },
       "valid_proof": {
-        "yes": 292
+        "yes": 293
       }
     },
     "record_completeness": {
@@ -677,7 +696,7 @@
         "recoverable-from-stored-bytes": 0
       },
       "components": 17,
-      "fully_complete_rows": 259,
+      "fully_complete_rows": 260,
       "gap_counts_by_component": {
         "artifact": 0,
         "certificate": 15,
@@ -714,12 +733,12 @@
         "2": 18
       },
       "metric": "evidence-record completeness",
-      "rows": 292,
+      "rows": 293,
       "rows_with_permanent_and_superseded": 15,
       "schema": "tekmerion.evidence-record-completeness/1",
       "source": "research/axis-a/evidence-record-completeness.json"
     },
-    "rows": 292,
+    "rows": 293,
     "sources": [
       "research/axis-a/evidence-dimensions.csv",
       "research/axis-a/evidence-record-completeness.json"
@@ -866,19 +885,19 @@
   "strict_self_containment": {
     "coverage_mutated": false,
     "distinct_unbound_identifiers": 12,
-    "official_accepted_rows": 292,
-    "official_coverage_headline": "292/898",
+    "official_accepted_rows": 293,
+    "official_coverage_headline": "293/898",
     "pending_repair_unbound": 33,
-    "self_contained_accepted": 259,
+    "self_contained_accepted": 260,
     "separate_from_official_coverage": true,
     "sources": [
       "research/axis-a/self-containment-admission-status.json",
       "research/axis-a/answer-self-containment.json",
       "research/axis-a/coverage.csv"
     ],
-    "strict_admission_eligible_rows": 259,
+    "strict_admission_eligible_rows": 260,
     "strict_admission_ineligible_rows": 33,
-    "strict_headline": "259 self-contained accepted + 33 pending repair",
+    "strict_headline": "260 self-contained accepted + 33 pending repair",
     "unbound_identifier_occurrences": 37,
     "unbound_names": {
       "ADK_36_TAC": {

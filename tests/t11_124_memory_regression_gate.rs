@@ -95,10 +95,10 @@ fn committed_report_has_exact_coverage_and_no_fabricated_peaks() {
     );
     let coverage = report.get("coverage").unwrap();
     assert_eq!(coverage.get_u64("coverage_total_rows"), Some(898));
-    assert_eq!(coverage.get_u64("accepted_rows_reported"), Some(292));
-    assert_eq!(coverage.get_u64("self_contained_rows_reported"), Some(259));
+    assert_eq!(coverage.get_u64("accepted_rows_reported"), Some(293));
+    assert_eq!(coverage.get_u64("self_contained_rows_reported"), Some(260));
     assert_eq!(coverage.get_u64("unbound_rows_reported"), Some(33));
-    assert_eq!(coverage.get_u64("self_contained_total"), Some(259));
+    assert_eq!(coverage.get_u64("self_contained_total"), Some(260));
     assert_eq!(coverage.get_u64("measured_distinct_tasks"), Some(2));
     assert_eq!(
         coverage.get_u64("self_contained_with_measurement_count"),
@@ -106,14 +106,14 @@ fn committed_report_has_exact_coverage_and_no_fabricated_peaks() {
     );
     assert_eq!(
         coverage.get_u64("self_contained_unavailable_count"),
-        Some(259)
+        Some(260)
     );
     assert_eq!(coverage.get_u64("self_contained_coverage_ppm"), Some(0));
     assert_eq!(
         coverage
             .get_array("unavailable_rows")
             .map(|items| items.len()),
-        Some(259)
+        Some(260)
     );
     for item in coverage.get_array("unavailable_rows").unwrap() {
         assert!(item.get_str("task").unwrap().contains('.'));

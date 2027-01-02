@@ -195,6 +195,7 @@
       "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
       "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
       "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+      "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
       "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
       "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -248,6 +249,7 @@
       "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
       "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
       "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+      "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
       "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
       "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -668,7 +670,7 @@
   ],
   "row_origin_resolution_counts": {
     "classified-from-construction-receipt": 171,
-    "matched-template": 113,
+    "matched-template": 114,
     "unresolved": 8
   },
   "schema": "tekmerion.template-provenance.v1",
@@ -3992,7 +3994,7 @@
   "unknown_or_mixed": {
     "note": "Rows with a scanned-template match carry the template origin class; rows without a scanned-template match are classified from their committed construction receipt, source route and read-only git history. Genuine unknowns stay unknown-needs-review with an explicit reason. No row is implied independent.",
     "row_exposure_summary_counts": {
-      "consulted-proof-derived": 111,
+      "consulted-proof-derived": 112,
       "mixed": 6,
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
@@ -4001,7 +4003,7 @@
     },
     "row_origin_resolution_counts": {
       "classified-from-construction-receipt": 171,
-      "matched-template": 113,
+      "matched-template": 114,
       "unresolved": 8
     },
     "row_unmatched_lock_relation_counts": {

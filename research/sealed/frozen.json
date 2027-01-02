@@ -552,16 +552,16 @@
   "schema": "sealed-engine-freeze/v2",
   "target_identity": {
     "artifact_bindings": {
-      "bytes": 63867,
+      "bytes": 64089,
       "path": "research/axis-a/artifact-bindings.csv",
       "present": true,
-      "sha256": "be5db7212df1cd9bd93f67d1b36b098160a66f7283bef841f9d4f899cac27754"
+      "sha256": "b1af9093055117e2cf7f8a7f25ff7fbc3a0176ed2a803ea430242030f462eeed"
     },
     "expected_statements": {
-      "bytes": 178265,
+      "bytes": 178882,
       "path": "research/axis-a/expected-statements.csv",
       "present": true,
-      "sha256": "d6731c4021542c84b09fc71022496d326fd33c4f52f824cc09be94063a03586d"
+      "sha256": "1b1e9f8cd3beeb9ca7a8ad395978590eba6d4f7ce16eabb362d18cc907ea49bc"
     },
     "problems_corpus": {
       "bytes": 43805343,

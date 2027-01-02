@@ -128,14 +128,14 @@ fn exact_counts_and_shared_name_groups() {
     assert_eq!(j_int_of(summary, "pending_repair_rows"), 33);
     assert_eq!(j_int_of(summary, "distinct_unbound_identifiers"), 12);
     assert_eq!(j_int_of(summary, "unbound_identifier_occurrences"), 37);
-    assert_eq!(j_int_of(summary, "official_accepted_rows"), 292);
+    assert_eq!(j_int_of(summary, "official_accepted_rows"), 293);
     assert_eq!(j_int_of(summary, "strict_admission_eligible_rows"), 0);
     assert_eq!(j_int_of(summary, "strict_admission_ineligible_rows"), 33);
     let repair_counts = j_get(summary, "repair_status_counts");
     assert_eq!(j_int_of(repair_counts, "pending_repair"), 33);
     assert_eq!(
         j_str_of(j_get(&report, "official_coverage"), "headline"),
-        "292/898"
+        "293/898"
     );
     assert!(!j_bool_of(&report, "coverage_mutated"));
     assert!(!j_bool_of(&report, "raw_answer_mutated"));

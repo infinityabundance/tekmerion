@@ -212,16 +212,17 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     );
     let generation_report = text(&generation);
     assert!(
-        generation_report.contains("construction_records 20 invalid 0"),
+        generation_report.contains("construction_records 21 invalid 0"),
         "the committed construction records must validate; output:\n{generation_report}"
     );
     assert!(
-        generation_report.contains("independently_constructed: yes=0 no=64 unknown=228"),
-        "the twenty construction records (madd, cmadd, the two p384 demont \
+        generation_report.contains("independently_constructed: yes=0 no=65 unknown=228"),
+        "the twenty-one construction records (madd, cmadd, the two p384 demont \
          records, the three deamont reserve2 records, the T11.139.14 admitted \
          rows, the T11.139.35 admitted rows, the T11.140.1 admitted row, the \
          T11.142.5 admitted x86 tomont_p384 row, the T11.145 admitted rows, the \
-         T11.146 admitted row and the T11.149 admitted row) \
+         T11.146 admitted row, the T11.149 admitted row and the T11.151.9 \
+         admitted row) \
          must select no; output:\n{generation_report}"
     );
     // T11.131.8 suite fix / T11.139.14 / T11.137.7: before the authorised
@@ -241,9 +242,11 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
     // The T11.150.3 addition of TEKMERION_BLC_STATS to src/tools/config.rs
     // moved the live emitter source identity from 7931297b to 01dedbca; the
     // documented census refresh then re-emitted all 292 rows at that source
-    // identity, so the honest live census is yes=144 no=148 unknown=0.
+    // identity, and the T11.151.9 admission brought the census to 293 rows at
+    // the same source identity, so the honest live census is yes=145 no=148
+    // unknown=0.
     assert!(
-        generation_report.contains("currently_reproducible: yes=144 no=148 unknown=0"),
+        generation_report.contains("currently_reproducible: yes=145 no=148 unknown=0"),
         "the reproducibility census must match the live source identity; output:\n{generation_report}"
     );
     assert_eq!(
@@ -252,14 +255,14 @@ fn regenerated_dimensions_reproduce_the_hand_guided_row() {
         "the 256th row's known-emitter negative must stay no, not unknown"
     );
     assert!(
-        generation_report.contains("currently_admissible: yes=272 no=20 unknown=0"),
-        "in historical mode without --bound-observations the twenty construction \
+        generation_report.contains("currently_admissible: yes=272 no=21 unknown=0"),
+        "in historical mode without --bound-observations the twenty-one construction \
          records are unbound; output:\n{generation_report}"
     );
     assert!(
         generation_report.contains(
-            "observation_denominator 259 admitted, 33 refused, of 292 \
-             (benchmark 259/292, extra 0/0)"
+            "observation_denominator 260 admitted, 33 refused, of 293 \
+             (benchmark 260/293, extra 0/0)"
         ),
         "the observation denominator must be reported exactly, split into the \
          benchmark population and the extra (non-benchmark) observations; \

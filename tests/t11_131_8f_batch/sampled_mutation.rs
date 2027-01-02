@@ -58,7 +58,7 @@ fn sample_is_deterministic_and_covers_the_255_population() {
     assert_eq!(sample.get("sample_size").and_then(J::as_i64), Some(48));
     assert_eq!(
         j_i64(&sample, &["population", "eligible_self_contained_accepted"]),
-        259
+        260
     );
     assert_eq!(
         j_i64(&sample, &["population", "excluded_pending_repair_unbound"]),
@@ -108,7 +108,7 @@ fn sample_is_deterministic_and_covers_the_255_population() {
         .iter()
         .map(|item| item.get("sample").and_then(J::as_i64).unwrap_or(0))
         .sum();
-    assert_eq!(pop_sum, 259);
+    assert_eq!(pop_sum, 260);
     assert_eq!(sample_sum, 48);
     for item in strata {
         let n = item.get("sample").and_then(J::as_i64).unwrap_or(0);

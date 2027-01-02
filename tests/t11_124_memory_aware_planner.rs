@@ -241,13 +241,13 @@ fn committed_report_computes_density_and_planner_demos_from_actual_data() {
 
     let coverage = density.get("adjudicated_coverage").unwrap();
     assert_eq!(coverage.get_u64("total_rows"), Some(898));
-    assert_eq!(coverage.get_u64("accepted_rows"), Some(292));
-    assert_eq!(coverage.get_u64("self_contained_rows"), Some(259));
+    assert_eq!(coverage.get_u64("accepted_rows"), Some(293));
+    assert_eq!(coverage.get_u64("self_contained_rows"), Some(260));
     assert_eq!(coverage.get_u64("unbound_rows"), Some(33));
     assert_eq!(coverage.get_u64("distinct_unbound_identifiers"), Some(12));
     assert_eq!(
         coverage.get_u64("strict_coverage_ppm"),
-        Some(259u64 * 1_000_000 / 898)
+        Some(260u64 * 1_000_000 / 898)
     );
 
     let planner = report.get("planner").unwrap();

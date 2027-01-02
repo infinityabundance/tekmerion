@@ -21,7 +21,7 @@
     },
     {
       "path": "research/axis-a/route-census.json",
-      "reason": "Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 292/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8)."
+      "reason": "Historical route-census snapshot (accepted=254/898 at an earlier commit) not mixed with the current 293/898 coverage rate; revision mixing is forbidden (AGENTS.md section 8)."
     },
     {
       "path": "research/sealed/reserve3/preregistration.json",
@@ -268,15 +268,15 @@
     },
     {
       "id": "answer_self_containment",
-      "k": 259,
+      "k": 260,
       "kind": "census",
       "label": "Accepted answers self-contained against public query + allowlist",
-      "n": 292,
+      "n": 293,
       "notes": "Full census of accepted rows; unbound identifiers are fail-closed, not repaired here.",
-      "scope": "Static scanner over all 292 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 259 self-contained, 33 unbound. Not a proof, replay or admission rate.",
+      "scope": "Static scanner over all 293 accepted rows in research/axis-a/coverage.csv; answer.fed / statement.txt bytes against committed allowlist; 260 self-contained, 33 unbound. Not a proof, replay or admission rate.",
       "source": [
         {
-          "field": "summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=292, summary.unbound_rows=33)",
+          "field": "summary.self_contained_rows / summary.scanned_rows (summary.accepted_rows=293, summary.unbound_rows=33)",
           "path": "research/axis-a/answer-self-containment.json"
         },
         {
@@ -289,20 +289,20 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.88698630137,
-        "high": 0.918387608402,
-        "low": 0.845535071336,
+        "estimate": 0.887372013652,
+        "high": 0.918670186232,
+        "low": 0.846047791175,
         "z": 1.95996398454
       }
     },
     {
       "id": "evidence_record_completeness",
-      "k": 259,
+      "k": 260,
       "kind": "census",
       "label": "Evidence records complete (17 recorded components, internal consistency)",
-      "n": 292,
+      "n": 293,
       "notes": "Census of recorded evidence metadata, not a re-executed proof rate.",
-      "scope": "Audit of recorded component presence and internal consistency over 292 accepted rows and 17 components; 259 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.",
+      "scope": "Audit of recorded component presence and internal consistency over 293 accepted rows and 17 components; 260 fully complete rows, 33 gap rows (246 named gaps). Establishes recorded digests/internal consistency only, not replay or logical closure.",
       "source": [
         {
           "field": "summary.fully_complete_rows / summary.rows (summary.gap_rows=33)",
@@ -318,9 +318,9 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.88698630137,
-        "high": 0.918387608402,
-        "low": 0.845535071336,
+        "estimate": 0.887372013652,
+        "high": 0.918670186232,
+        "low": 0.846047791175,
         "z": 1.95996398454
       }
     },
@@ -370,12 +370,12 @@
     },
     {
       "id": "coverage_official_accepted",
-      "k": 292,
+      "k": 293,
       "kind": "census",
       "label": "Official-accepted coverage rows",
       "n": 898,
       "notes": "Cross-checked against coverage.csv at generation time; no coverage change is claimed by this task.",
-      "scope": "Committed benchmark task ledger research/axis-a/coverage.csv: 292 official_accepted rows out of 898 tasks (606 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.",
+      "scope": "Committed benchmark task ledger research/axis-a/coverage.csv: 293 official_accepted rows out of 898 tasks (605 unsupported, 0 official_failure, 0 superseded). Census of the full ledger, not a sampled estimate.",
       "source": [
         {
           "field": "official_accepted / total",
@@ -388,20 +388,20 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.325167037862,
-        "high": 0.356493562468,
-        "low": 0.295329940511,
+        "estimate": 0.326280623608,
+        "high": 0.357629308986,
+        "low": 0.296411878688,
         "z": 1.95996398454
       }
     },
     {
       "id": "coverage_arm_accepted",
-      "k": 132,
+      "k": 133,
       "kind": "census",
       "label": "Official-accepted coverage rows (arm)",
       "n": 463,
       "notes": "Census breakdown of coverage_official_accepted.",
-      "scope": "Committed coverage ledger breakdown for arm: 132 official_accepted of 463 arm rows.",
+      "scope": "Committed coverage ledger breakdown for arm: 133 official_accepted of 463 arm rows.",
       "source": [
         {
           "field": "by_arch.arm (accepted / accepted+official_failure+superseded+unsupported)",
@@ -410,9 +410,9 @@
       ],
       "wilson_95": {
         "defined": true,
-        "estimate": 0.285097192225,
-        "high": 0.327856482721,
-        "low": 0.245874606839,
+        "estimate": 0.287257019438,
+        "high": 0.330090378725,
+        "low": 0.247924820487,
         "z": 1.95996398454
       }
     },

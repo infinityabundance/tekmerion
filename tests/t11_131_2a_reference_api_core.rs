@@ -750,7 +750,7 @@ fn coverage_lattice_matches_committed_outputs() {
             "--out-md",
             out_md.to_str().unwrap(),
             "--expect-unsupported",
-            "606",
+            "605",
             "--print-summary",
         ],
     );
@@ -763,7 +763,7 @@ fn coverage_lattice_matches_committed_outputs() {
         fs::read(&out_md).unwrap(),
         fs::read(root.join("research/axis-a/coverage-lattice.md")).unwrap()
     );
-    assert!(result.stdout.starts_with("LATTICE_ROWS 606\nPER_OP\n"));
+    assert!(result.stdout.starts_with("LATTICE_ROWS 605\nPER_OP\n"));
     assert!(result.stdout.contains("DIFFICULTY_HIST"));
     assert!(result.stdout.contains("BLOCKERS"));
 
@@ -782,7 +782,7 @@ fn coverage_lattice_matches_committed_outputs() {
     assert_eq!(result.code, 2);
     assert!(result
         .stderr
-        .contains("expected 1 unsupported rows, found 606"));
+        .contains("expected 1 unsupported rows, found 605"));
     let _ = fs::remove_dir_all(&out_dir);
 }
 
@@ -814,7 +814,7 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
             "{ext}"
         );
     }
-    assert!(result.stdout.contains("evidence_record_complete 259/292"));
+    assert!(result.stdout.contains("evidence_record_complete 260/293"));
     assert!(result.stdout.contains("class policy-superseded 15"));
     assert!(result
         .stdout
@@ -825,7 +825,7 @@ fn dependency_closure_audit_matches_committed_outputs_and_blocks_substitution() 
     assert_eq!(self_test.code, 0);
     assert!(self_test
         .stdout
-        .contains("self_test ok rows=292 evidence_record_complete=259/292"));
+        .contains("self_test ok rows=293 evidence_record_complete=260/293"));
 
     // --substitution-control is native. On this host the committed observation's
     // semantics model is unreadable so the baseline is refused (rc 2); where it

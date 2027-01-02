@@ -195,6 +195,7 @@
       "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
       "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
       "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+      "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
       "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
       "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -248,6 +249,7 @@
       "arm.bignum_sub_p384.BIGNUM_SUB_P384_CORRECT",
       "arm.bignum_sub_p521.BIGNUM_SUB_P521_CORRECT",
       "arm.bignum_sub_sm2.BIGNUM_SUB_SM2_CORRECT",
+      "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
       "arm.bignum_triple_p256.BIGNUM_TRIPLE_P256_CORRECT",
       "arm.bignum_triple_p256k1.BIGNUM_TRIPLE_P256K1_CORRECT",
       "arm.bignum_triple_p384.BIGNUM_TRIPLE_P384_CORRECT",
@@ -344,39 +346,39 @@
     ]
   },
   "counts": {
-    "accepted_rows": 292,
+    "accepted_rows": 293,
     "rows_by_construction_lock_relation": {
-      "post-lock": 16,
+      "post-lock": 17,
       "pre-lock": 276
     },
     "rows_by_origin_resolution": {
       "classified-from-construction-receipt": 171,
-      "matched-template": 113,
+      "matched-template": 114,
       "unresolved": 8
     },
     "rows_by_row_construction_exposure_class": {
-      "development-exposed": 123,
+      "development-exposed": 124,
       "unknown": 169
     },
     "rows_by_self_contained_status": {
-      "self_contained": 259,
+      "self_contained": 260,
       "unbound": 33
     },
     "rows_by_template_origin_exposure_class": {
-      "consulted-proof-derived": 116,
+      "consulted-proof-derived": 117,
       "post-lock-no-human-proof-recorded": 3,
       "pre-lock-local-source": 2,
       "pre-lock-unknown": 169
     },
     "rows_by_template_origin_exposure_summary": {
-      "consulted-proof-derived": 111,
+      "consulted-proof-derived": 112,
       "mixed": 6,
       "post-lock-no-human-proof-recorded": 1,
       "pre-lock-local-source": 1,
       "pre-lock-unknown": 165,
       "unknown-needs-review": 8
     },
-    "rows_with_template_match": 113,
+    "rows_with_template_match": 114,
     "rows_without_template_match": 179,
     "rows_without_template_match_by_origin_exposure": {
       "consulted-proof-derived": 24,
@@ -7556,6 +7558,62 @@
       "template_origin_legacy_exposure_class": "development-exposed",
       "template_tags": [],
       "theorem": "BIGNUM_TOLEBYTES_P521_CORRECT",
+      "unbound_identifiers": []
+    },
+    {
+      "answer_path": "research/axis-a/observations/arm__bignum_tomont_p256__BIGNUM_TOMONT_P256_CORRECT/answer.fed",
+      "answer_sha256": "035ca07d6cd6ba5288124611216d26e978b26730fa2363300ce23437d1008976",
+      "arch": "arm",
+      "base": "bignum_tomont_p256",
+      "construction_kind": "generated",
+      "construction_lock_relation": "post-lock",
+      "construction_receipt": "research/receipts/t11_139_admission_lifecycle.md",
+      "construction_receipt_commit": "1ccf6b2f356fa6aaca20c4f359fc92d52405dca7",
+      "construction_receipt_date": "2026-12-26",
+      "construction_receipt_subject": "T11.139.14: native lifecycle evidence, isolated official-judge receipts, 283/898 ledger, derived refresh",
+      "construction_receipt_timestamp": "2026-12-26T23:57:36Z",
+      "construction_record": "research/axis-a/construction-records/arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json",
+      "family": "p256",
+      "independently_constructed_claim": false,
+      "op": "tomont",
+      "origin_classification": null,
+      "origin_resolution": "matched-template",
+      "row_construction_exposure_class": "development-exposed",
+      "self_contained_status": "self_contained",
+      "strict_admission_eligible": true,
+      "task": "arm.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT",
+      "template_ids": [
+        "emit.rs::TEKMERION_ARM_SIMULATION",
+        "emit.rs::TEKMERION_ARM_TACTIC"
+      ],
+      "template_origin_exposure_classes": [
+        "consulted-proof-derived"
+      ],
+      "template_origin_exposure_summary": "consulted-proof-derived",
+      "template_origin_legacy_exposure_class": "development-exposed",
+      "template_tags": [
+        {
+          "exposure_class": "consulted-proof-derived",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::TEKMERION_ARM_SIMULATION",
+          "introducing_commit": "7546ac20cfeb798f8f9d1fde17b80180ce8b0b87",
+          "legacy_exposure_class": "development-exposed",
+          "matched_by": "answer marker TEKMERION_ARM_ACCSTEPS_TAC",
+          "name": "TEKMERION_ARM_SIMULATION",
+          "proof_local_helpers": []
+        },
+        {
+          "exposure_class": "consulted-proof-derived",
+          "file": "src/tools/emit.rs",
+          "id": "emit.rs::TEKMERION_ARM_TACTIC",
+          "introducing_commit": "7546ac20cfeb798f8f9d1fde17b80180ce8b0b87",
+          "legacy_exposure_class": "development-exposed",
+          "matched_by": "answer marker TEKMERION_ARM_XACCSTEP_TAC",
+          "name": "TEKMERION_ARM_TACTIC",
+          "proof_local_helpers": []
+        }
+      ],
+      "theorem": "BIGNUM_TOMONT_P256_CORRECT",
       "unbound_identifiers": []
     },
     {
@@ -18251,7 +18309,7 @@
   ],
   "schema": "tekmerion.template-provenance-rows.v1",
   "scope": {
-    "accepted_rows": 292,
+    "accepted_rows": 293,
     "lock": {
       "commit": "84b59dba7e3a9e0da6092d7e91d288789f340dd4",
       "date": "2026-12-16",

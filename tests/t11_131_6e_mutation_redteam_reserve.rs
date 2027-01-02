@@ -276,7 +276,7 @@ fn sampled_mutation_sample_fixture_and_bad_check() {
     assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
     assert_eq!(
         stdout(&out),
-        "sampled_mutation: sample check OK rows=48 population=259 strata=37\n"
+        "sampled_mutation: sample check OK rows=48 population=260 strata=37\n"
     );
 
     // `sample` reproduces the committed bytes.
