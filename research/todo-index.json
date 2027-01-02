@@ -1,14 +1,14 @@
 {
   "counts": {
-    "active": 98,
-    "archive": 1695,
+    "active": 101,
+    "archive": 1696,
     "blocked": 100,
-    "done": 1695,
+    "done": 1696,
     "in_progress": 222,
-    "open": 2053,
+    "open": 2056,
     "open_backlog": 1955,
-    "todo": 1731,
-    "total": 3748
+    "todo": 1734,
+    "total": 3752
   },
   "duplicate_ids": [
     "A1",
@@ -15485,7 +15485,7 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) ARM TOMONT shared completion, partial-assignment relationships, autonomous discovery, assurance and readiness.** Wire shared `ws_rref_complete`/`ws_sample_batch` completion..."
+      "title": "(P0) ARM TOMONT shared completion, partial-assignment relationships, autonomous discovery, assurance and readiness.** Shared completion and partial-assignment relationships done..."
     },
     {
       "acceptance_present": true,
@@ -15498,7 +15498,62 @@
       "source": "TODO.md",
       "status": "todo",
       "status_char": " ",
-      "title": "(P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Add links: simplify `word_or x (word 0)` to `x` before unknown collection; replace the `..."
+      "title": "(P0) ARM TOMONT missing equations, bound-aware completion, constraint-aware discovery.** Missing links, per-q stepwise construction, real-input filter and ARM `tomont_p256` clos..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.152",
+      "id": "T11.152.1",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_152_1_bound_aware_completion.md",
+        "research/receipts/t11_152_1_measurements/"
+      ],
+      "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
+      "source": "research/todo-archive/T11.152.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Bound-aware integral completion in shared `ws_rref_complete`.** **Done (2027-01-02; receipt `t11_152_1_bound_aware_completion.md`):** the shared `WS_SAMPLER_STANDALONE` blo..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "TODO.md",
+      "id": "T11.152.3",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Witness classification and conjecture refinement.** Concrete classification requires independently validated semantic/specification premises (empty premise/semantic lists a..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "TODO.md",
+      "id": "T11.152.4",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Assurance.** Registered-semantics identity propagation; sixteen sanctioned self-containment repair transactions; seventeen arithmetic-helper rows via general emitter mechan..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "TODO.md",
+      "id": "T11.152.5",
+      "kind": "active",
+      "original_id_present": true,
+      "receipts": [],
+      "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
+      "source": "TODO.md",
+      "status": "todo",
+      "status_char": " ",
+      "title": "(P0) Retained research and readiness.** Compositional scalar Karatsuba, autonomous discovery, mechanised Lean refinement, reflective certificate soundness; preserve fourteen-tar..."
     },
     {
       "acceptance_present": false,

@@ -5246,6 +5246,597 @@ let ws_choose_free_value ~seed ~j ~kind ~lo ~hi ~st ~rational =
     end
   end else base;;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.152.1: bound-aware integral completion for the shared RREF solver.    *)
+(*                                                                           *)
+(* After exact rational Gauss-Jordan reduction the unresolved variables are  *)
+(* affine in the free coordinates z: x = x0 + N z.  The atom bounds become   *)
+(* coupled linear constraints on z, solved here in explicitly separated     *)
+(* stages:                                                                   *)
+(*   1. rational feasibility: exact rational polyhedron restricted to a     *)
+(*      bounded-size LP in the bridge's existing exact Phase-I simplex      *)
+(*      through the shared hook ws_feasible_hook (no second simplex);       *)
+(*   2. integer-abstraction feasibility (rational=false): gcd/divisibility  *)
+(*      (Hermite-style) lattice reduction of the pivot-integrality          *)
+(*      congruences, then a bounded deterministic integer search using      *)
+(*      structured candidates near the rational point and bounded branch-   *)
+(*      and-bound over the exact LP oracle;                                  *)
+(*   3. concrete semantic feasibility is NOT decided here; the shared       *)
+(*      classifier ws_classify_assignment remains the sole judge.           *)
+(* All stages are exact rational/integer arithmetic, deterministic, capped  *)
+(* and generic.  Hook contract: (tag, point option), where tag 0 means      *)
+(* proven infeasible, tag 1 means exact feasible nonnegative point, and     *)
+(* tag 2 means unavailable/capped/failed (never reported as infeasible).    *)
+(* ------------------------------------------------------------------------- *)
+
+let ws_rref_lp_max_free = 24;;
+let ws_rref_lp_max_unresolved = 96;;
+let ws_rref_lp_max_rows = 192;;
+let ws_rref_lp_max_cols = 384;;
+let ws_rref_int_candidate_cap = 64;;
+let ws_rref_bnb_node_cap = 64;;
+
+(* Deterministic bounded fallback when no bridge simplex hook is installed: *)
+(* only the trivially verifiable zero point is accepted; otherwise the      *)
+(* result is undecided (tag 2), never a false infeasibility.                *)
+let ws_feasible_fallback matrix rhs ncols =
+  let m = Array.length matrix in
+  if Array.length rhs <> m then (2, None)
+  else begin
+    let all_zero = ref true in
+    for i = 0 to m - 1 do
+      if not (Num.eq_num rhs.(i) ws_zero) then all_zero := false
+    done;
+    if !all_zero && ncols >= 0 then
+      (1, Some (Array.make ncols ws_zero))
+    else (2, None)
+  end;;
+let ws_feasible_hook = ref ws_feasible_fallback;;
+
+let ws_int_abs a =
+  if Num.lt_num a ws_zero then Num.minus_num a else a;;
+let ws_int_floor_div a b =
+  Num.floor_num (Num.div_num a b);;
+let ws_int_mod a b =
+  let q = ws_int_floor_div a b in
+  Num.sub_num a (Num.mult_num q b);;
+let ws_int_gcd a b =
+  let rec go x y =
+    if Num.eq_num y ws_zero then ws_int_abs x
+    else go y (ws_int_mod x y) in
+  go (ws_int_abs a) (ws_int_abs b);;
+let ws_int_lcm a b =
+  let a = ws_int_abs a and b = ws_int_abs b in
+  if Num.eq_num a ws_zero || Num.eq_num b ws_zero then ws_zero
+  else Num.mult_num (Num.div_num a (ws_int_gcd a b)) b;;
+let ws_int_egcd a b =
+  let aa = ws_int_abs a and bb = ws_int_abs b in
+  let rec go old_r r old_s s old_t t =
+    if Num.eq_num r ws_zero then (old_r, old_s, old_t)
+    else begin
+      let q = ws_int_floor_div old_r r in
+      go r (Num.sub_num old_r (Num.mult_num q r))
+         s (Num.sub_num old_s (Num.mult_num q s))
+         t (Num.sub_num old_t (Num.mult_num q t))
+    end in
+  let (g, s, t) = go aa bb ws_one ws_zero ws_zero ws_one in
+  let s = if Num.lt_num a ws_zero then Num.minus_num s else s in
+  let t = if Num.lt_num b ws_zero then Num.minus_num t else t in
+  (g, s, t);;
+
+(* Column-wise unimodular reduction of a row vector against the integer     *)
+(* lattice basis T: after the call the row a*T is (g,0,...,0) with g >= 0.  *)
+(* This is the gcd/divisibility (Hermite-style) transform used to turn      *)
+(* pivot-integrality congruences into coordinate congruences.              *)
+let ws_row_reduce_columns a T =
+  let k = Array.length a in
+  let cur = Array.copy a in
+  for i = 1 to k - 1 do
+    let y = cur.(i) in
+    if not (Num.eq_num y ws_zero) then begin
+      let x = cur.(0) in
+      let (g, p, q) = ws_int_egcd x y in
+      if not (Num.eq_num g ws_zero) then begin
+        let a12 = Num.minus_num (Num.div_num y g) in
+        let a22 = Num.div_num x g in
+        for r = 0 to k - 1 do
+          let u0 = T.(r).(0) and ui = T.(r).(i) in
+          T.(r).(0) <-
+            Num.add_num (Num.mult_num p u0) (Num.mult_num q ui);
+          T.(r).(i) <-
+            Num.add_num (Num.mult_num a12 u0) (Num.mult_num a22 ui)
+        done;
+        cur.(0) <- g;
+        cur.(i) <- ws_zero
+      end
+    end
+  done;
+  if not (Num.eq_num cur.(0) ws_zero) && Num.lt_num cur.(0) ws_zero then begin
+    for r = 0 to k - 1 do T.(r).(0) <- Num.minus_num T.(r).(0) done;
+    cur.(0) <- Num.minus_num cur.(0)
+  end;
+  cur.(0);;
+
+(* Exact rational solve of T q = b for a k x k matrix T. *)
+let ws_solve_linear T b =
+  let k = Array.length T in
+  let a = Array.init k (fun i ->
+      let row = Array.make (k + 1) ws_zero in
+      for j = 0 to k - 1 do row.(j) <- T.(i).(j) done;
+      row.(k) <- b.(i);
+      row) in
+  let ok = ref true in
+  for col = 0 to k - 1 do
+    if !ok then begin
+      let pivr = ref (-1) in
+      let r = ref col in
+      while !r < k && !pivr < 0 do
+        if not (Num.eq_num a.(!r).(col) ws_zero) then pivr := !r
+        else incr r
+      done;
+      if !pivr < 0 then ok := false
+      else begin
+        let pr = !pivr in
+        if pr <> col then begin
+          let tmp = a.(col) in a.(col) <- a.(pr); a.(pr) <- tmp
+        end;
+        let pv = a.(col).(col) in
+        let inv = Num.div_num ws_one pv in
+        for j = col to k do
+          a.(col).(j) <- Num.mult_num a.(col).(j) inv
+        done;
+        for r2 = 0 to k - 1 do
+          if r2 <> col && not (Num.eq_num a.(r2).(col) ws_zero) then begin
+            let f = a.(r2).(col) in
+            for j = col to k do
+              a.(r2).(j) <-
+                Num.sub_num a.(r2).(j) (Num.mult_num f a.(col).(j))
+            done
+          end
+        done
+      end
+    end
+  done;
+  if not !ok then None
+  else Some (Array.init k (fun i -> a.(i).(k)));;
+
+(* Integer/bounds validation identical to the shared completion's existing  *)
+(* acceptance test (integrality when rational=false, plus all atom bounds). *)
+let ws_rref_validate eff_bounds vals ~rational ~natoms =
+  let ok = ref true and ok_int = ref true and ok_bounds = ref true in
+  for i = 0 to natoms - 1 do
+    match vals.(i) with
+    | None -> ok := false; ok_int := false; ok_bounds := false
+    | Some v ->
+        if not rational && not (Num.is_integer_num v) then begin
+          ok := false; ok_int := false
+        end;
+        let (lo, hi) = eff_bounds.(i) in
+        if (match lo with Some l -> Num.lt_num v l | None -> false) ||
+           (match hi with Some h -> Num.gt_num v h | None -> false)
+        then begin ok := false; ok_bounds := false end
+  done;
+  (!ok, !ok_int, !ok_bounds);;
+
+(* Convert linear bound constraints on affine variables v into the exact    *)
+(* LP form A w = b, w >= 0 of the existing bridge simplex: each variable    *)
+(* v_j = w_j^+ - w_j^- (free split) and each inequality has its own slack.  *)
+(* A constraint tuple is (row coefficients on v, bound on row*v, is_lower). *)
+let ws_lp_build nvars constraints =
+  let nrows = List.length constraints in
+  let ncols = 2 * nvars + nrows in
+  let matrix = Array.make nrows [||] in
+  let rhs = Array.make nrows ws_zero in
+  let idx = ref 0 in
+  List.iter (fun (coeff, bound, is_lower) ->
+      let row = Array.make ncols ws_zero in
+      for j = 0 to nvars - 1 do
+        let a = coeff.(j) in
+        if not (Num.eq_num a ws_zero) then begin
+          row.(2 * j) <- a;
+          row.(2 * j + 1) <- Num.minus_num a
+        end
+      done;
+      let slack = 2 * nvars + !idx in
+      row.(slack) <-
+        if is_lower then Num.minus_num ws_one else ws_one;
+      rhs.(!idx) <- bound;
+      matrix.(!idx) <- row;
+      incr idx) constraints;
+  (matrix, rhs, ncols);;
+
+let ws_lp_solve nvars constraints =
+  let (matrix, rhs, ncols) = ws_lp_build nvars constraints in
+  let (tag, wopt) =
+    try !ws_feasible_hook matrix rhs ncols
+    with _ -> (2, None) in
+  if tag = 1 then begin
+    match wopt with
+    | Some w when Array.length w = ncols ->
+        let okv = ref true in
+        for j = 0 to ncols - 1 do
+          if Num.lt_num w.(j) ws_zero then okv := false
+        done;
+        if not !okv then (2, None)
+        else begin
+          let v = Array.make nvars ws_zero in
+          for j = 0 to nvars - 1 do
+            v.(j) <- Num.sub_num w.(2 * j) w.(2 * j + 1)
+          done;
+          (1, Some v)
+        end
+    | _ -> (2, None)
+  end else if tag = 0 then (0, None)
+  else (2, None);;
+
+let ws_affine_constraints nvars ncons eff_bounds us_arr base coeff =
+  let acc = ref [] in
+  for p = ncons - 1 downto 0 do
+    let i = us_arr.(p) in
+    let (lo, hi) = eff_bounds.(i) in
+    let bp = base.(p) and cp = coeff.(p) in
+    (match hi with
+     | Some h -> acc := (cp, Num.sub_num h bp, false) :: !acc
+     | None -> ());
+    (match lo with
+     | Some l -> acc := (cp, Num.sub_num l bp, true) :: !acc
+     | None -> ())
+  done;
+  !acc;;
+
+let ws_affine_eval base coeff v =
+  let ncons = Array.length base in
+  let nvars = Array.length v in
+  let x = Array.make ncons ws_zero in
+  for p = 0 to ncons - 1 do
+    let s = ref base.(p) in
+    let row = coeff.(p) in
+    for j = 0 to nvars - 1 do
+      let a = row.(j) in
+      if not (Num.eq_num a ws_zero) && not (Num.eq_num v.(j) ws_zero) then
+        s := Num.add_num !s (Num.mult_num a v.(j))
+    done;
+    x.(p) <- !s
+  done;
+  x;;
+
+let ws_round_half_up v =
+  let f = Num.floor_num v in
+  let frac = Num.sub_num v f in
+  let half = Num.div_num ws_one ws_two in
+  if Num.lt_num frac half then f else Num.add_num f ws_one;;
+let ws_vec_equal a b =
+  let k = Array.length a in
+  let ok = ref (k = Array.length b) in
+  if !ok then
+    for j = 0 to k - 1 do
+      if not (Num.eq_num a.(j) b.(j)) then ok := false
+    done;
+  !ok;;
+
+(* Deterministic structured integer candidates near a rational point. *)
+let ws_rref_int_candidates qrat =
+  let k = Array.length qrat in
+  let fl = Array.map Num.floor_num qrat in
+  let ce = Array.map (fun v ->
+      let f = Num.floor_num v in
+      if Num.is_integer_num v then f else Num.add_num f ws_one) qrat in
+  let rd = Array.map ws_round_half_up qrat in
+  let out = ref [] and count = ref 0 in
+  let push q =
+    if !count < ws_rref_int_candidate_cap then begin
+      let dup = List.exists (fun u -> ws_vec_equal u q) !out in
+      if not dup then begin out := q :: !out; incr count end
+    end in
+  push (Array.copy rd);
+  push (Array.copy fl);
+  push (Array.copy ce);
+  push (Array.make k ws_zero);
+  for j = 0 to k - 1 do
+    let base = Array.copy rd in
+    let q = Array.copy base in q.(j) <- Num.sub_num fl.(j) ws_one; push q;
+    let q = Array.copy base in q.(j) <- fl.(j); push q;
+    let q = Array.copy base in q.(j) <- ce.(j); push q;
+    let q = Array.copy base in q.(j) <- Num.add_num ce.(j) ws_one; push q;
+    let q = Array.copy base in q.(j) <- Num.add_num rd.(j) ws_one; push q;
+    let q = Array.copy base in q.(j) <- Num.sub_num rd.(j) ws_one; push q
+  done;
+  if k <= 8 && (1 lsl k) <= ws_rref_int_candidate_cap then begin
+    let total = 1 lsl k in
+    for mask = 0 to total - 1 do
+      let q = Array.init k (fun j ->
+          if (mask lsr j) land 1 = 1 then ce.(j) else fl.(j)) in
+      push q
+    done
+  end;
+  List.rev !out;;
+
+let ws_rref_bound_repair eff_bounds vals us_arr coeff rhs pivots piv
+    ~rational ~natoms =
+  let m = Array.length us_arr in
+  let free_count = ref 0 in
+  for j = 0 to m - 1 do
+    if not piv.(j) then incr free_count
+  done;
+  let k = !free_count in
+  if k > ws_rref_lp_max_free || m > ws_rref_lp_max_unresolved then
+    (None, "reject_lp_cap")
+  else begin
+    let free_arr = Array.make k 0 in
+    let fpos = Array.make m (-1) in
+    let next = ref 0 in
+    for j = 0 to m - 1 do
+      if not piv.(j) then begin
+        free_arr.(!next) <- j;
+        fpos.(j) <- !next;
+        incr next
+      end
+    done;
+    let prow = Array.make m (-1) in
+    List.iter (fun (col, row) -> prow.(col) <- row) pivots;
+    let x0 = Array.make m ws_zero in
+    let narr = Array.init m (fun _ -> Array.make k ws_zero) in
+    for j = 0 to m - 1 do
+      if piv.(j) then begin
+        let r = prow.(j) in
+        x0.(j) <- rhs.(r);
+        let row = coeff.(r) in
+        let nj = narr.(j) in
+        for t = 0 to k - 1 do
+          let c = row.(free_arr.(t)) in
+          nj.(t) <- if Num.eq_num c ws_zero then ws_zero else Num.minus_num c
+        done
+      end else begin
+        let t = fpos.(j) in
+        if t >= 0 then narr.(j).(t) <- ws_one
+      end
+    done;
+    let fixed_bad_int = ref false and fixed_bad_bounds = ref false in
+    for i = 0 to natoms - 1 do
+      match vals.(i) with
+      | None -> ()
+      | Some v ->
+          if not rational && not (Num.is_integer_num v) then
+            fixed_bad_int := true;
+          let (lo, hi) = eff_bounds.(i) in
+          if (match lo with Some l -> Num.lt_num v l | None -> false) ||
+             (match hi with Some h -> Num.gt_num v h | None -> false)
+          then fixed_bad_bounds := true
+    done;
+    if !fixed_bad_int then (None, "reject_nonint")
+    else if !fixed_bad_bounds then (None, "reject_bounds")
+    else begin
+      let accept x =
+        let vals' = Array.copy vals in
+        for p = 0 to m - 1 do vals'.(us_arr.(p)) <- Some x.(p) done;
+        let (ok, ok_int, ok_bounds) =
+          ws_rref_validate eff_bounds vals' ~rational ~natoms in
+        if ok then (Some vals', "ok")
+        else if not ok_int then (None, "reject_nonint")
+        else if not ok_bounds then (None, "reject_bounds")
+        else (None, "reject") in
+      let constraints = ws_affine_constraints k m eff_bounds us_arr x0 narr in
+      let nrows = List.length constraints in
+      if nrows > ws_rref_lp_max_rows || 2 * k + nrows > ws_rref_lp_max_cols then
+        (None, "reject_lp_cap")
+      else begin
+        let (tag, zopt) = ws_lp_solve k constraints in
+        if tag = 0 then (None, "reject_bounds")
+        else if tag <> 1 then (None, "reject_lp_solver")
+        else match zopt with
+        | None -> (None, "reject_lp_solver")
+        | Some zrat ->
+            let xrat = ws_affine_eval x0 narr zrat in
+            if rational || k = 0 then accept xrat
+            else begin
+              let z_base = Array.make k ws_zero in
+              let T = Array.init k (fun i ->
+                  Array.init k (fun j ->
+                      if i = j then ws_one else ws_zero)) in
+              let lat_bad = ref false in
+              List.iter (fun (col, row) ->
+                  if not !lat_bad then begin
+                    let x0c = rhs.(row) in
+                    let rowc = coeff.(row) in
+                    let nrow = Array.make k ws_zero in
+                    let den = ref ws_one in
+                    let add_den q =
+                      let (_, d) = numdom q in
+                      den := ws_int_lcm !den d in
+                    add_den x0c;
+                    for t = 0 to k - 1 do
+                      let c = rowc.(free_arr.(t)) in
+                      let nc =
+                        if Num.eq_num c ws_zero then ws_zero
+                        else Num.minus_num c in
+                      nrow.(t) <- nc;
+                      add_den nc
+                    done;
+                    let d = !den in
+                    if not (Num.eq_num d ws_one) then begin
+                      let aa = Array.init k (fun t ->
+                          Num.mult_num nrow.(t) d) in
+                      let bb = Num.mult_num x0c d in
+                      let aq = Array.make k ws_zero in
+                      for j = 0 to k - 1 do
+                        let s = ref ws_zero in
+                        for i = 0 to k - 1 do
+                          let ai = aa.(i) in
+                          if not (Num.eq_num ai ws_zero) then
+                            s := Num.add_num !s
+                              (Num.mult_num ai T.(i).(j))
+                        done;
+                        aq.(j) <- !s
+                      done;
+                      let cq = ref bb in
+                      for i = 0 to k - 1 do
+                        let ai = aa.(i) in
+                        if not (Num.eq_num ai ws_zero) &&
+                           not (Num.eq_num z_base.(i) ws_zero) then
+                          cq := Num.add_num !cq
+                            (Num.mult_num ai z_base.(i))
+                      done;
+                      let cq = !cq in
+                      let g0 = ref ws_zero in
+                      for j = 0 to k - 1 do
+                        g0 := ws_int_gcd !g0 aq.(j)
+                      done;
+                      if Num.eq_num !g0 ws_zero then begin
+                        if not (Num.eq_num (ws_int_mod cq d) ws_zero) then
+                          lat_bad := true
+                      end else begin
+                        let g = ws_row_reduce_columns aq T in
+                        let gg = ws_int_gcd g d in
+                        if not (Num.eq_num (ws_int_mod cq gg) ws_zero) then
+                          lat_bad := true
+                        else begin
+                          let gp = Num.div_num g gg in
+                          let dp = Num.div_num d gg in
+                          let cp = ws_int_floor_div cq gg in
+                          let (rr, step) =
+                            if Num.eq_num dp ws_one then (ws_zero, ws_one)
+                            else begin
+                              let (_, s, _) = ws_int_egcd gp dp in
+                              let inv = ws_int_mod s dp in
+                              let rr = ws_int_mod
+                                  (Num.mult_num (Num.minus_num cp) inv) dp in
+                              (rr, dp)
+                            end in
+                          if not (Num.eq_num rr ws_zero) then
+                            for i = 0 to k - 1 do
+                              z_base.(i) <- Num.add_num z_base.(i)
+                                (Num.mult_num rr T.(i).(0))
+                            done;
+                          if not (Num.eq_num step ws_one) then
+                            for i = 0 to k - 1 do
+                              T.(i).(0) <- Num.mult_num T.(i).(0) step
+                            done
+                        end
+                      end
+                    end
+                  end) pivots;
+              if !lat_bad then (None, "reject_nonint")
+              else begin
+                let X0 = Array.make m ws_zero in
+                let M = Array.init m (fun _ -> Array.make k ws_zero) in
+                for p = 0 to m - 1 do
+                  let bp = ref x0.(p) in
+                  let mp = M.(p) in
+                  let np = narr.(p) in
+                  for t = 0 to k - 1 do
+                    let npt = np.(t) in
+                    if not (Num.eq_num npt ws_zero) then begin
+                      if not (Num.eq_num z_base.(t) ws_zero) then
+                        bp := Num.add_num !bp
+                          (Num.mult_num npt z_base.(t));
+                      for j = 0 to k - 1 do
+                        let tij = T.(t).(j) in
+                        if not (Num.eq_num tij ws_zero) then
+                          mp.(j) <- Num.add_num mp.(j)
+                            (Num.mult_num npt tij)
+                      done
+                    end
+                  done;
+                  X0.(p) <- !bp
+                done;
+                let qcons =
+                  ws_affine_constraints k m eff_bounds us_arr X0 M in
+                let zb = Array.init k (fun t ->
+                    Num.sub_num zrat.(t) z_base.(t)) in
+                match ws_solve_linear T zb with
+                | None -> (None, "reject")
+                | Some qrat ->
+                    let cand_ok q =
+                      let x = ws_affine_eval X0 M q in
+                      let vals' = Array.copy vals in
+                      for p = 0 to m - 1 do
+                        vals'.(us_arr.(p)) <- Some x.(p)
+                      done;
+                      let (ok, _, _) =
+                        ws_rref_validate eff_bounds vals' ~rational ~natoms in
+                      if ok then Some vals' else None in
+                    let found = ref None in
+                    let rec try_cands = function
+                      | [] -> ()
+                      | q :: rest ->
+                          (match cand_ok q with
+                           | Some v -> found := Some v
+                           | None -> try_cands rest) in
+                    try_cands (ws_rref_int_candidates qrat);
+                    if !found <> None then
+                      (match !found with
+                       | Some v -> (Some v, "ok")
+                       | None -> (None, "reject"))
+                    else begin
+                      let stack = ref [[]] in
+                      let nodes = ref 0 in
+                      let result = ref None in
+                      let fail = ref "" in
+                      let running = ref true in
+                      while !running do
+                        if !result <> None || !fail <> "" then
+                          running := false
+                        else match !stack with
+                        | [] -> running := false
+                        | branch :: rest ->
+                            stack := rest;
+                            incr nodes;
+                            if !nodes > ws_rref_bnb_node_cap then
+                              fail := "reject_int_cap"
+                            else begin
+                              let allcons = qcons @ branch in
+                              let nrows2 = List.length allcons in
+                              if nrows2 > ws_rref_lp_max_rows ||
+                                 2 * k + nrows2 > ws_rref_lp_max_cols then
+                                fail := "reject_int_cap"
+                              else begin
+                                let (tag2, qopt) = ws_lp_solve k allcons in
+                                if tag2 = 0 then ()
+                                else if tag2 <> 1 then
+                                  fail := "reject_lp_solver"
+                                else match qopt with
+                                | None -> fail := "reject_lp_solver"
+                                | Some q ->
+                                    let all_int = ref true in
+                                    for j = 0 to k - 1 do
+                                      if not (Num.is_integer_num q.(j)) then
+                                        all_int := false
+                                    done;
+                                    if !all_int then begin
+                                      match cand_ok q with
+                                      | Some v -> result := Some v
+                                      | None -> fail := "reject"
+                                    end else begin
+                                      let jj = ref 0 in
+                                      while !jj < k &&
+                                            Num.is_integer_num q.(!jj) do
+                                        incr jj
+                                      done;
+                                      let j = !jj in
+                                      let f = Num.floor_num q.(j) in
+                                      let c_row = Array.make k ws_zero in
+                                      c_row.(j) <- ws_one;
+                                      let left =
+                                        (c_row, f, false) :: branch in
+                                      let right =
+                                        (Array.copy c_row,
+                                         Num.add_num f ws_one, true) :: branch in
+                                      stack := right :: left :: !stack
+                                    end
+                              end
+                            end
+                      done;
+                      if !fail <> "" then (None, !fail)
+                      else match !result with
+                      | Some v -> (Some v, "ok")
+                      | None -> (None, "reject_nonint")
+                    end
+              end
+            end
+      end
+    end
+  end;;
+
 let ws_rref_complete ?(zero_free = false) atoms row_contrib eff_bounds vals ~rational ~seed =
   let natoms = Array.length atoms in
   let us = ref [] in
@@ -5406,11 +5997,31 @@ let ws_rref_complete ?(zero_free = false) atoms row_contrib eff_bounds vals ~rat
         done;
         if !ok then (ws_rref_reason := "ok"; Some vals')
         else begin
-          ws_rref_reason :=
-            if not !ok_int then "reject_nonint"
-            else if not !ok_bounds then "reject_bounds"
-            else "reject";
-          None
+          (* T11.152.1: the heuristic free-variable choice was rejected.
+             Attempt bound-aware rational/integral completion while keeping
+             every accepted heuristic result byte-identical; the helper
+             reports the honest rejection reason when no repair exists. *)
+          let nfree = ref 0 in
+          for j = 0 to m - 1 do
+            if not piv.(j) then incr nfree
+          done;
+          if m > ws_rref_lp_max_unresolved ||
+             !nfree > ws_rref_lp_max_free then begin
+            ws_rref_reason := "reject_lp_cap";
+            None
+          end else begin
+            let nr = Array.length mat in
+            let coeff =
+              Array.init nr (fun r ->
+                  Array.init m (fun j -> mat.(r).(j))) in
+            let rhs = Array.init nr (fun r -> mat.(r).(m)) in
+            let (repaired, reason) =
+              ws_rref_bound_repair eff_bounds vals us_arr coeff rhs
+                (List.rev !pivots) piv ~rational ~natoms in
+            (match repaired with
+             | Some vf -> ws_rref_reason := "ok"; Some vf
+             | None -> ws_rref_reason := reason; None)
+          end
         end
       end
     end
@@ -6214,6 +6825,18 @@ let ws_sample_batch
   with Failure _ -> ws_empty_batch;;
 
 (* END WS_SAMPLER_STANDALONE *)
+(* T11.152.1 hook assignment: bind the shared completion's bounded exact   *)
+(* feasibility hook to this bridge's existing exact rational Phase-I      *)
+(* simplex.  Hook contract (documented in the shared block): input matrix  *)
+(* [m x ncols], rhs [m], ncols; return (0, None) for a proven empty        *)
+(* polyhedron, (1, Some z) for an exact feasible z >= 0, and (2, None) for *)
+(* unavailable/capped/solver failure (never reported as infeasible).       *)
+let () = ws_feasible_hook := (fun matrix rhs ncols ->
+  try
+    match fwd_cert_lp_feasible_fast matrix rhs ncols with
+    | Some z -> (1, Some z)
+    | None -> (0, None)
+  with Failure _ -> (2, None));;
 (* Exact integer division with an integer/integer fast path (remainder-checked
    via Big_int); rational inputs use the existing Num path unchanged.  This
    helper lives outside the shared WS_SAMPLER_STANDALONE block so that block
@@ -15252,11 +15875,14 @@ let fwd_wc_rref_complete_pair cache atoms row_contrib eff_bounds vals
           done;
           if !ok then (ws_rref_reason := "ok"; Some vals')
           else begin
-            ws_rref_reason :=
-              if not !ok_int then "reject_nonint"
-              else if not !ok_bounds then "reject_bounds"
-              else "reject";
-            None
+            (* T11.152.1: same bound-aware repair as the shared function,
+               reusing the cached reduced coefficients and replayed RHS. *)
+            let (repaired, reason) =
+              ws_rref_bound_repair eff_bounds vals entry_us entry_coeff rr
+                entry_pivots entry_piv ~rational ~natoms in
+            (match repaired with
+             | Some vf -> ws_rref_reason := "ok"; Some vf
+             | None -> ws_rref_reason := reason; None)
           end in
         let r1 = finish false in
         match r1 with
