@@ -286,3 +286,9 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
   probe (logged per rule, output not used for any decision).
 - All measurement files are under 8 MiB (largest:
   `rust_contract_tests.out`, 86,307 bytes; total directory 276 KiB).
+
+## Repository-state correction (T11.152.1 publication)
+
+<!-- receipt-state-lint: corrected -->
+
+The earlier repository-state sentence described the write-time working-tree state; the orchestrator subsequently committed TODO.md and research/todo-index.json / research/todo-index.md together with the T11.152.1 bridge and test changes, so those files are tracked in git.

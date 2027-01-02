@@ -1,14 +1,14 @@
 {
   "counts": {
     "active": 101,
-    "archive": 1696,
+    "archive": 1697,
     "blocked": 100,
-    "done": 1696,
+    "done": 1697,
     "in_progress": 222,
     "open": 2056,
     "open_backlog": 1955,
     "todo": 1734,
-    "total": 3752
+    "total": 3753
   },
   "duplicate_ids": [
     "A1",
@@ -15515,6 +15515,22 @@
       "status": "done",
       "status_char": "x",
       "title": "(P0) Bound-aware integral completion in shared `ws_rref_complete`.** **Done (2027-01-02; receipt `t11_152_1_bound_aware_completion.md`):** the shared `WS_SAMPLER_STANDALONE` blo..."
+    },
+    {
+      "acceptance_present": false,
+      "group": "T11.152",
+      "id": "T11.152.2",
+      "kind": "archive",
+      "original_id_present": true,
+      "receipts": [
+        "research/receipts/t11_152_2_goal_projected_discovery.md",
+        "research/receipts/t11_152_2_measurements/"
+      ],
+      "section": "T11.152 \u2014 Mentorship 2027-01-02 (bound-aware integral completion, goal-projected discovery, classification, assurance, retained research)",
+      "source": "research/todo-archive/T11.152.md",
+      "status": "done",
+      "status_char": "x",
+      "title": "(P0) Goal-projected mathematical discovery.** **Done (2027-01-02; receipt `t11_152_2_goal_projected_discovery.md`):** shared `WS_SAMPLER_STANDALONE` block (both bridges byte-ide..."
     },
     {
       "acceptance_present": false,

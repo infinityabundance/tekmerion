@@ -4251,6 +4251,575 @@ let ws_affine_relations atoms row_contrib eff_bounds vals
     end
   with Failure _ -> fail_tuple;;
 
+(* ------------------------------------------------------------------------- *)
+(* T11.152.2: goal-projected affine analysis.                                *)
+(*                                                                           *)
+(* The fraction of the proof obligation that a stalled stage actually needs  *)
+(* is the projection of the exact affine solution set x = x0 + N z onto the  *)
+(* caller-supplied relevant unresolved atoms.  From the exact RREF core      *)
+(* we compute r_P = rank(P N), the projected nullity, the projected          *)
+(* invariant subspace U = { g supported on relevant atoms : g in row(A) },  *)
+(* a basis of U with primitive integer forms and exact rational provenance,  *)
+(* small-support binary dependencies on relevant 0/1 atoms, modular          *)
+(* congruences forced by the gcd of irrelevant coefficients, and honest      *)
+(* rank-based independence metrics (relations modulo the existing row        *)
+(* space are never counted as independent constraints).  All caps explicit; *)
+(* exact rational/integer arithmetic; deterministic; no target literal.      *)
+(* ------------------------------------------------------------------------- *)
+
+let ws_proj_max_relevant = 256;;
+let ws_proj_max_free = 256;;
+let ws_proj_max_rows = 512;;
+let ws_proj_max_cols = 512;;
+let ws_proj_max_pairs = 4096;;
+let ws_proj_max_relations = 256;;
+let ws_proj_max_modular = 128;;
+let ws_proj_max_combo = 2048;;
+let ws_proj_witness_cap = 8;;
+let ws_proj_small_support = 4;;
+let ws_proj_small_coeff = 4;;
+
+let ws_proj_dense_rref rows ncols =
+  let nr = Array.length rows in
+  if nr > ws_proj_max_rows || ncols > ws_proj_max_cols then
+    raise (Failure "WS_PROJ_CAP_DENSE");
+  let a = Array.map Array.copy rows in
+  let prow = ref 0 in
+  let pivots = ref [] in
+  for col = 0 to ncols - 1 do
+    if !prow < nr then begin
+      let found = ref (-1) in
+      let r = ref !prow in
+      while !r < nr && !found < 0 do
+        if not (Num.eq_num a.(!r).(col) ws_zero) then found := !r;
+        incr r
+      done;
+      if !found >= 0 then begin
+        let p = !found in
+        if p <> !prow then begin
+          let t = a.(!prow) in a.(!prow) <- a.(p); a.(p) <- t
+        end;
+        let pv = a.(!prow).(col) in
+        let inv = Num.div_num ws_one pv in
+        for c = col to ncols - 1 do
+          a.(!prow).(c) <- Num.mult_num a.(!prow).(c) inv
+        done;
+        for r2 = 0 to nr - 1 do
+          if r2 <> !prow then begin
+            let f = a.(r2).(col) in
+            if not (Num.eq_num f ws_zero) then begin
+              for c = col to ncols - 1 do
+                a.(r2).(c) <-
+                  Num.sub_num a.(r2).(c) (Num.mult_num f a.(!prow).(c))
+              done
+            end
+          end
+        done;
+        pivots := (col, !prow) :: !pivots;
+        incr prow
+      end
+    end
+  done;
+  (!prow, List.rev !pivots, a);;
+
+let ws_proj_dense_rank rows ncols =
+  let nr = Array.length rows in
+  if nr > ws_proj_max_rows || ncols > ws_proj_max_cols then
+    raise (Failure "WS_PROJ_CAP_DENSE");
+  if nr = 0 || ncols = 0 then 0
+  else let (r, _, _) = ws_proj_dense_rref rows ncols in r;;
+
+let ws_proj_dense_nullspace rows ncols =
+  let (rank, pivots, a) = ws_proj_dense_rref rows ncols in
+  let pivset = Array.make ncols false in
+  List.iter (fun (c, _) -> pivset.(c) <- true) pivots;
+  let basis = ref [] in
+  for f = ncols - 1 downto 0 do
+    if not pivset.(f) then begin
+      let v = Array.make ncols ws_zero in
+      v.(f) <- ws_one;
+      List.iter (fun (c, row) -> v.(c) <- Num.minus_num a.(row).(f)) pivots;
+      basis := v :: !basis
+    end
+  done;
+  (rank, !basis);;
+
+let ws_affine_membership pivots crows rrows prows v0 =
+  let rec go v acc rhs = function
+    | [] -> (v, acc, rhs)
+    | (col, row) :: rest ->
+        let c = ws_sparse_coeff v col in
+        if Num.eq_num c ws_zero then go v acc rhs rest
+        else
+          go (ws_sparse_add v (ws_sparse_scale (Num.minus_num c) crows.(row)))
+             (ws_sparse_add acc (ws_sparse_scale c prows.(row)))
+             (Num.add_num rhs (Num.mult_num c rrows.(row)))
+             rest
+  in go v0 [] ws_zero pivots;;
+
+let ws_affine_proj_data row_contrib vals relevant_atom_indices =
+  let natoms = Array.length vals in
+  if Array.length row_contrib > ws_proj_max_rows ||
+     natoms > ws_proj_max_cols then raise (Failure "WS_PROJ_CAP_ROWS");
+  let (_, us_arr, m, mpos, inconsistent, pivots, crows, rrows, prows,
+       rank, nr) = ws_affine_rref_core row_contrib vals in
+  ignore nr;
+  if m > ws_affine_max_unresolved || m > ws_proj_max_cols then
+    raise (Failure "WS_PROJ_CAP_UNRESOLVED");
+  let nullity = m - rank in
+  if nullity > ws_proj_max_free then raise (Failure "WS_PROJ_CAP_FREE");
+  let rset = Array.make m false in
+  List.iter (fun ai ->
+      if ai >= 0 && ai < natoms then begin
+        let p = mpos.(ai) in
+        if p >= 0 && p < m then rset.(p) <- true
+      end) relevant_atom_indices;
+  let r_pos = ref [] in
+  for p = m - 1 downto 0 do if rset.(p) then r_pos := p :: !r_pos done;
+  let r_pos = !r_pos in
+  let nrel = List.length r_pos in
+  if nrel > ws_proj_max_relevant then raise (Failure "WS_PROJ_CAP_RELEVANT");
+  let is_piv = Array.make m false in
+  let prow_of_pos = Array.make m (-1) in
+  List.iter (fun (col, row) ->
+      is_piv.(col) <- true; prow_of_pos.(col) <- row) pivots;
+  let free_cols = ref [] in
+  for p = m - 1 downto 0 do
+    if not is_piv.(p) then free_cols := p :: !free_cols done;
+  let free_cols = !free_cols in
+  let nfree = List.length free_cols in
+  let free_idx = Array.make m (-1) in
+  List.iteri (fun k p -> free_idx.(p) <- k) free_cols;
+  let r_idx = Array.make m (-1) in
+  List.iteri (fun k p -> r_idx.(p) <- k) r_pos;
+  let pn_rows = Array.of_list (List.map (fun p ->
+      let row = Array.make nfree ws_zero in
+      if is_piv.(p) then begin
+        let cr = crows.(prow_of_pos.(p)) in
+        List.iter (fun (q, k) ->
+            if not (Num.eq_num k ws_zero) then begin
+              let fi = free_idx.(q) in
+              if fi >= 0 then row.(fi) <- Num.minus_num k
+            end) cr
+      end else begin
+        let fi = free_idx.(p) in
+        if fi >= 0 then row.(fi) <- ws_one
+      end;
+      row) r_pos) in
+  let proj_rank =
+    if inconsistent || nrel = 0 || nfree = 0 then 0
+    else ws_proj_dense_rank pn_rows nfree in
+  (us_arr, m, mpos, inconsistent, pivots, crows, rrows, prows,
+   rank, nullity, r_pos, rset, r_idx, is_piv, prow_of_pos,
+   free_cols, free_idx, nfree, proj_rank);;
+
+let ws_proj_fail_tuple tag =
+  (false, false, tag,
+   (0, 0, 0, 0), (0, 0, 0),
+   ([], [], 0, 0, 0),
+   ([], 0, 0, [], 0, -1, 0),
+   (0, 0, 0, 0, 0, 0, 0));;
+
+let ws_affine_projection atoms row_contrib eff_bounds vals
+    ~relevant ~max_pairs ~max_relations =
+  ignore atoms;
+  try
+    let natoms = Array.length vals in
+    let m0 = Array.fold_left (fun acc v -> if v = None then acc + 1 else acc)
+        0 vals in
+    if m0 > ws_affine_max_unresolved then
+      raise (Failure "WS_PROJ_CAP_UNRESOLVED");
+    if Array.length row_contrib > ws_proj_max_rows then
+      raise (Failure "WS_PROJ_CAP_ROWS");
+    let (us_arr, m, mpos, inconsistent, pivots, crows, rrows, prows,
+         rank, nullity, r_pos, rset, r_idx, is_piv, prow_of_pos,
+         free_cols, free_idx, nfree, proj_rank) =
+      ws_affine_proj_data row_contrib vals relevant in
+    let nrel = List.length r_pos in
+    let proj_nullity = nfree - proj_rank in
+    let proj_codim = nrel - proj_rank in
+    let max_rel = min max_relations ws_proj_max_relations in
+    let max_pairs_eff = min max_pairs ws_proj_max_pairs in
+    if inconsistent || m = 0 || nrel = 0 then
+      (true, inconsistent, "",
+       (m, rank, nullity, nrel), (proj_rank, proj_nullity, proj_codim),
+       ([], [], 0, 0, 0),
+       ([], 0, 0, [], 0, 0, 0),
+       (0, 0, 0, 0, 0, proj_rank, 0))
+    else begin
+      ignore r_idx;
+      let membership = ws_affine_membership pivots crows rrows prows in
+      let rel_seen = Hashtbl.create 64 in
+      let rel_key coeffs_atoms rhs =
+        let buf = Buffer.create 64 in
+        List.iter (fun (ai, k) ->
+            Buffer.add_string buf (string_of_int ai);
+            Buffer.add_char buf ':';
+            Buffer.add_string buf (Num.string_of_num k);
+            Buffer.add_char buf ',') coeffs_atoms;
+        Buffer.add_char buf '|';
+        Buffer.add_string buf (Num.string_of_num rhs);
+        Buffer.contents buf in
+      let rat_seen = Hashtbl.create 32 in
+      let rat_only = ref 0 in
+      let note_rat key =
+        if not (Hashtbl.mem rat_seen key) then begin
+          Hashtbl.add rat_seen key ();
+          incr rat_only
+        end in
+      let primitive_of v0 raw_prov raw_rhs =
+        match ws_primitive_relation v0 raw_rhs with
+        | None -> None
+        | Some (cint, rhs0, factor, int_ok) ->
+            let coeffs_atoms =
+              List.map (fun (p, k) -> (us_arr.(p), k)) cint in
+            let prov = ws_sparse_scale factor raw_prov in
+            let key = rel_key coeffs_atoms rhs0 in
+            Some (cint, coeffs_atoms, rhs0, prov, int_ok, key) in
+      let proj_rels = ref [] in
+      let combined_rels = ref [] in
+      let b_rows = Array.init nfree (fun fi ->
+          let fp = List.nth free_cols fi in
+          let row = Array.make nrel ws_zero in
+          List.iteri (fun bi p ->
+              let v =
+                if is_piv.(p) then
+                  ws_sparse_coeff crows.(prow_of_pos.(p)) fp
+                else ws_zero in
+              let v =
+                if (not is_piv.(p)) && p = fp then Num.sub_num v ws_one
+                else v in
+              row.(bi) <- v) r_pos;
+          row) in
+      let (rank_b, basis) = ws_proj_dense_nullspace b_rows nrel in
+      if rank_b <> proj_rank then raise (Failure "WS_PROJ_INTERNAL_RANK");
+      List.iter (fun v ->
+          let vsp = ref [] in
+          List.iteri (fun bi p ->
+              let k = v.(bi) in
+              if not (Num.eq_num k ws_zero) then
+                vsp := ws_sparse_addc !vsp p k) r_pos;
+          let vsp = !vsp in
+          if vsp <> [] then begin
+            let (vrem, raw_prov, raw_rhs) = membership vsp in
+            if vrem <> [] then raise (Failure "WS_PROJ_INTERNAL_MEM");
+            if raw_prov <> [] then
+              match primitive_of vsp raw_prov raw_rhs with
+              | None -> ()
+              | Some (cint, coeffs_atoms, rhs0, prov, int_ok, key) ->
+                  ignore cint;
+                  if not int_ok then note_rat key;
+                  if not (Hashtbl.mem rel_seen key) &&
+                     List.length !combined_rels < max_rel then begin
+                    Hashtbl.add rel_seen key ();
+                    let rel = (coeffs_atoms, rhs0, prov, "projected", int_ok) in
+                    proj_rels := rel :: !proj_rels;
+                    combined_rels := rel :: !combined_rels
+                  end
+          end) basis;
+      let bin_pos =
+        List.filter (fun p ->
+            let ai = us_arr.(p) in
+            let (lo, hi) = eff_bounds.(ai) in
+            match lo, hi with
+            | Some l, Some h -> Num.eq_num l ws_zero && Num.eq_num h ws_one
+            | _ -> false) r_pos in
+      let bin_rels = ref [] in
+      let bin_seen = Hashtbl.create 64 in
+      let bin_eq = ref 0 and bin_sum = ref 0 and bin_other = ref 0 in
+      let pair_tried = ref 0 in
+      let classify_pair cint rhs0 int_ok =
+        if not int_ok then "binary_other"
+        else match cint with
+          | [(_, k1); (_, k2)] when Num.eq_num k1 ws_one &&
+                                   Num.eq_num k2 (Num.minus_num ws_one) &&
+                                   Num.eq_num rhs0 ws_zero -> "binary_eq"
+          | [(_, k1); (_, k2)] when Num.eq_num k1 ws_one &&
+                                   Num.eq_num k2 ws_one &&
+                                   Num.eq_num rhs0 ws_one -> "binary_sum"
+          | _ -> "binary_other" in
+      let test_pair p q coefs =
+        if !pair_tried < max_pairs_eff then begin
+          incr pair_tried;
+          let v0 =
+            List.fold_left (fun acc (p, k) -> ws_sparse_addc acc p k)
+              [] coefs in
+          let (vrem, raw_prov, raw_rhs) = membership v0 in
+          if vrem = [] && raw_prov <> [] then
+            match primitive_of v0 raw_prov raw_rhs with
+            | None -> ()
+            | Some (cint, coeffs_atoms, rhs0, prov, int_ok, key) ->
+                if not int_ok then note_rat key;
+                let kind = classify_pair cint rhs0 int_ok in
+                if not (Hashtbl.mem bin_seen key) then begin
+                  Hashtbl.add bin_seen key ();
+                  if List.length !bin_rels < max_rel then
+                    bin_rels :=
+                      (coeffs_atoms, rhs0, prov, kind, int_ok) :: !bin_rels;
+                  (match kind with
+                   | "binary_eq" when int_ok -> incr bin_eq
+                   | "binary_sum" when int_ok -> incr bin_sum
+                   | _ -> incr bin_other)
+                end;
+                if not (Hashtbl.mem rel_seen key) &&
+                   List.length !combined_rels < max_rel then begin
+                  Hashtbl.add rel_seen key ();
+                  combined_rels :=
+                    (coeffs_atoms, rhs0, prov, kind, int_ok) :: !combined_rels
+                end
+        end in
+      let bin_arr = Array.of_list bin_pos in
+      let nb = Array.length bin_arr in
+      for j = 0 to nb - 1 do
+        for k = j + 1 to nb - 1 do
+          test_pair bin_arr.(j) bin_arr.(k)
+            [(bin_arr.(j), ws_one); (bin_arr.(k), Num.minus_num ws_one)];
+          test_pair bin_arr.(j) bin_arr.(k)
+            [(bin_arr.(j), ws_one); (bin_arr.(k), ws_one)]
+        done
+      done;
+      let r_bin_atoms = Hashtbl.create 32 in
+      List.iter (fun p -> Hashtbl.replace r_bin_atoms us_arr.(p) ()) bin_pos;
+      List.iter (fun (coeffs_atoms, rhs0, prov, _, int_ok) ->
+          let supp = List.length coeffs_atoms in
+          let all_bin = List.for_all (fun (ai, _) ->
+              Hashtbl.mem r_bin_atoms ai) coeffs_atoms in
+          let small = supp >= 1 && supp <= ws_proj_small_support &&
+            List.for_all (fun (_, k) ->
+                Num.le_num (Num.abs_num k)
+                  (Num.num_of_int ws_proj_small_coeff)) coeffs_atoms in
+          if all_bin && small then begin
+            let key = rel_key coeffs_atoms rhs0 in
+            if not (Hashtbl.mem bin_seen key) then begin
+              Hashtbl.add bin_seen key ();
+              if List.length !bin_rels < max_rel then
+                bin_rels :=
+                  (coeffs_atoms, rhs0, prov, "binary_small", int_ok)
+                  :: !bin_rels;
+              incr bin_other
+            end
+          end) (List.rev !proj_rels);
+      let mod_rels = ref [] in
+      let mod_seen = Hashtbl.create 32 in
+      let mod_count = ref 0 in
+      let mod_infeasible = ref 0 in
+      let consider_modular cint rhs0 int_ok =
+        if int_ok then begin
+          let inf = ref false in
+          let add_congruence coeffs_rel rhs' d' =
+            let key = rel_key coeffs_rel rhs' ^ "|mod:" ^
+              Num.string_of_num d' in
+            if not (Hashtbl.mem mod_seen key) &&
+               List.length !mod_rels < ws_proj_max_modular then begin
+              Hashtbl.add mod_seen key ();
+              mod_rels := (coeffs_rel, rhs', d') :: !mod_rels;
+              incr mod_count
+            end in
+          let derive subset rest =
+            let d = List.fold_left (fun acc (_, k) ->
+                ws_int_gcd acc (Num.abs_num k)) ws_zero subset in
+            if Num.gt_num d ws_one && rest <> [] then begin
+              let g = List.fold_left (fun acc (_, k) ->
+                  ws_int_gcd acc (Num.abs_num k)) d rest in
+              if not (Num.eq_num (ws_int_mod rhs0 g) ws_zero) then
+                inf := true
+              else begin
+                let d' = Num.div_num d g in
+                if Num.gt_num d' ws_one then begin
+                  let coeffs_rel = List.map (fun (p, k) ->
+                      (us_arr.(p), Num.div_num k g)) rest in
+                  let rhs' = ws_int_mod (Num.div_num rhs0 g) d' in
+                  add_congruence coeffs_rel rhs' d'
+                end
+              end
+            end in
+          let rel_part = List.filter (fun (p, _) -> rset.(p)) cint in
+          let irr_part = List.filter (fun (p, _) -> not rset.(p)) cint in
+          if rel_part <> [] && irr_part <> [] then
+            derive irr_part rel_part;
+          if List.length cint >= 2 &&
+             List.length cint <= ws_proj_small_support then
+            List.iter (fun (p, k) ->
+                let d = Num.abs_num k in
+                if Num.gt_num d ws_one then begin
+                  let rest = List.filter (fun (q, _) -> q <> p) cint in
+                  if rest <> [] &&
+                     List.for_all (fun (q, _) -> rset.(q)) rest then
+                    derive [(p, k)] rest
+                end) cint;
+          if !inf then incr mod_infeasible
+        end in
+      let combos = ref 0 in
+      let consider_raw raw_coeffs raw_rhs =
+        if !combos < ws_proj_max_combo then begin
+          incr combos;
+          match ws_primitive_relation raw_coeffs raw_rhs with
+          | None -> ()
+          | Some (cint, rhs0, factor, int_ok) ->
+              ignore factor;
+              let coeffs_atoms =
+                List.map (fun (p, k) -> (us_arr.(p), k)) cint in
+              let key = rel_key coeffs_atoms rhs0 in
+              if not int_ok then note_rat key;
+              consider_modular cint rhs0 int_ok
+        end in
+      let piv_list = pivots in
+      List.iter (fun (_, row) ->
+          consider_raw crows.(row) rrows.(row)) piv_list;
+      let n_piv = List.length piv_list in
+      let piv_arr = Array.of_list piv_list in
+      let two = Num.num_of_int 2 in
+      for i = 0 to n_piv - 1 do
+        for j = i + 1 to n_piv - 1 do
+          if !combos < ws_proj_max_combo then begin
+            let (_, ri) = piv_arr.(i) and (_, rj) = piv_arr.(j) in
+            let ci = crows.(ri) and cj = crows.(rj) in
+            let tries =
+              [(ws_one, ws_one); (ws_one, Num.minus_num ws_one);
+               (two, ws_one); (two, Num.minus_num ws_one);
+               (ws_one, two); (ws_one, Num.minus_num two)] in
+            List.iter (fun (a, b) ->
+                if !combos < ws_proj_max_combo then
+                  consider_raw
+                    (ws_sparse_add (ws_sparse_scale a ci)
+                       (ws_sparse_scale b cj))
+                    (Num.add_num (Num.mult_num a rrows.(ri))
+                       (Num.mult_num b rrows.(rj)))) tries
+          end
+        done
+      done;
+      let z_samples = ref [] in
+      let take n l =
+        let rec go k xs = match xs with
+          | [] -> []
+          | x :: rest -> if k <= 0 then [] else x :: go (k - 1) rest
+        in go n l in
+      let nval k = Num.num_of_int k in
+      let add_z assoc =
+        let z = Array.make nfree ws_zero in
+        List.iter (fun (fi, v) ->
+            if fi >= 0 && fi < nfree then z.(fi) <- v) assoc;
+        let dup = List.exists (fun z0 ->
+            let same = ref true in
+            for i = 0 to nfree - 1 do
+              if not (Num.eq_num z.(i) z0.(i)) then same := false
+            done; !same) !z_samples in
+        if not dup then z_samples := !z_samples @ [z] in
+      add_z [];
+      let lim = min nfree 4 in
+      for fi = 0 to lim - 1 do
+        add_z [(fi, ws_one)];
+        add_z [(fi, nval 2)]
+      done;
+      if nfree >= 2 then add_z [(0, ws_one); (1, ws_one)];
+      let z_samples = take ws_proj_witness_cap !z_samples in
+      let x_of_z z =
+        let x = Array.make m ws_zero in
+        List.iteri (fun fi p ->
+            if not is_piv.(p) then x.(p) <- z.(fi)) free_cols;
+        List.iter (fun (col, row) ->
+            let s = ref rrows.(row) in
+            List.iter (fun (q, k) ->
+                let fi = free_idx.(q) in
+                if fi >= 0 then
+                  s := Num.sub_num !s (Num.mult_num k z.(fi))) crows.(row);
+            x.(col) <- !s) pivots;
+        x in
+      let witness_points = List.filter_map (fun z ->
+          let x = x_of_z z in
+          let all_int = ref true in
+          for i = 0 to m - 1 do
+            if not (Num.is_integer_num x.(i)) then all_int := false done;
+          if !all_int then Some x else None) z_samples in
+      let mod_rels_final =
+        List.map (fun (coeffs_rel, rhs', d') ->
+            let residues = List.filter_map (fun x ->
+                let acc = List.fold_left (fun acc (ai, k) ->
+                    let p = mpos.(ai) in
+                    if p >= 0 && p < m then
+                      Num.add_num acc (Num.mult_num k x.(p)) else acc)
+                    ws_zero coeffs_rel in
+                Some (ws_int_mod acc d')) witness_points in
+            let spread =
+              if residues = [] then -1
+              else begin
+                let mn = List.fold_left (fun a r ->
+                    if Num.lt_num r a then r else a) (List.hd residues) residues in
+                let mx = List.fold_left (fun a r ->
+                    if Num.gt_num r a then r else a) (List.hd residues) residues in
+                Num.int_of_num (Num.sub_num mx mn)
+              end in
+            (coeffs_rel, rhs', d', List.length residues, spread))
+          (List.rev !mod_rels) in
+      let mod_witness_n = List.length witness_points in
+      let mod_spread =
+        List.fold_left (fun acc (_, _, _, _, sp) ->
+            if sp < 0 || acc < 0 then -1 else max acc sp) 0 mod_rels_final in
+      let moduli =
+        List.fold_left (fun acc (_, _, d', _, _) ->
+            if List.exists (Num.eq_num d') acc then acc else d' :: acc)
+          [] mod_rels_final in
+      let moduli = List.sort (fun a b -> Num.compare_num a b) moduli in
+      let combined = List.rev !combined_rels in
+      let vec_of_atom_coeffs coeffs_atoms =
+        let v = Array.make m ws_zero in
+        List.iter (fun (ai, k) ->
+            if ai >= 0 && ai < natoms then begin
+              let p = mpos.(ai) in
+              if p >= 0 && p < m then
+                v.(p) <- Num.add_num v.(p) k
+            end) coeffs_atoms;
+        v in
+      let extra_vecs = List.map (fun (coeffs_atoms, _, _, _, _) ->
+          vec_of_atom_coeffs coeffs_atoms) combined in
+      let rel_vectors_r = Array.of_list (List.map (fun v ->
+          let w = Array.make nrel ws_zero in
+          List.iteri (fun bi p -> w.(bi) <- v.(p)) r_pos;
+          w) extra_vecs) in
+      let proj_rel_rank =
+        if nrel = 0 then 0 else ws_proj_dense_rank rel_vectors_r nrel in
+      let rel_coeff_rank =
+        if m = 0 then 0
+        else ws_proj_dense_rank (Array.of_list extra_vecs) m in
+      let residuals = List.map (fun v ->
+          let sp = ref [] in
+          for p = m - 1 downto 0 do
+            if not (Num.eq_num v.(p) ws_zero) then
+              sp := (p, v.(p)) :: !sp
+          done;
+          let (vrem, _, _) = membership !sp in
+          let w = Array.make nfree ws_zero in
+          List.iter (fun (p, k) ->
+              let fi = free_idx.(p) in
+              if fi >= 0 then w.(fi) <- Num.add_num w.(fi) k) vrem;
+          w) extra_vecs in
+      let rel_rank_mod_rows =
+        if nfree = 0 || residuals = [] then 0
+        else ws_proj_dense_rank (Array.of_list residuals) nfree in
+      let ext_row_contrib =
+        Array.of_list (Array.to_list row_contrib @
+          List.map (fun (coeffs_atoms, rhs0, _, _, _) ->
+              let terms = List.filter_map (fun (ai, k) ->
+                  if Num.eq_num k ws_zero then None else Some (ai, k))
+                  coeffs_atoms in
+              (Num.minus_num rhs0, terms)) combined) in
+      let (_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, pra) =
+        ws_affine_proj_data ext_row_contrib vals relevant in
+      let proj_freedom_reduced = proj_rank - pra in
+      let raw_rel_count = List.length combined in
+      let restricting_relations = proj_rel_rank in
+      (true, false, "",
+       (m, rank, nullity, nrel),
+       (proj_rank, proj_nullity, proj_codim),
+       (List.rev !proj_rels, List.rev !bin_rels,
+        !bin_eq, !bin_sum, !bin_other),
+       (mod_rels_final, !mod_count, !mod_infeasible, moduli,
+        mod_witness_n, mod_spread, !rat_only),
+       (raw_rel_count, rel_coeff_rank, rel_rank_mod_rows, proj_rel_rank,
+        restricting_relations, pra, proj_freedom_reduced))
+    end
+  with Failure s -> ws_proj_fail_tuple s;;
+
 (* Partial exact completion: assign only pivot variables whose reduced row
    has no free-column coefficient (i.e. the variable is uniquely determined
    on the rational solution space).  Genuinely free variables stay

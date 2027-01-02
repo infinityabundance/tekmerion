@@ -12,7 +12,6 @@ looks finished. This file contains only active open work (T11.118–T11.138).
 
 
 Preserve 293/898 (strict 260+33), clean 4820/0/9 suite, freeze `15625fbf…` and fourteen-target boundaries; no protected access.
-  > Doctrine: objective=canonical_mathematical_knowledge; tbc_impact=unchanged
 
 - [ ] **T11.152.3 (P0) Witness classification and conjecture refinement.** Concrete classification requires independently validated semantic/specification premises (empty premise/semantic lists are abstraction only); preserve kernel authority; wire validated exact countermodels into production conjecture refinement with causal controls; tests/receipt.
   > Doctrine: objective=formal_evidence_lifecycle; tbc_impact=unchanged
