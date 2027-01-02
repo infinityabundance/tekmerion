@@ -440,9 +440,43 @@ let fwd_eq_scale th k =
 let fwd_eq_add th1 th2 =
   MK_COMB(AP_TERM bridge_int_add_tm th1, th2);;
 
+(* Balanced (pairwise) combination preserving left-to-right leaf order.
+   A balanced term tree keeps the HOL polynomial normalizer's addition
+   merge O(n log n) instead of the O(n^2) cost of a left-deep chain. *)
+let fwd_balanced_combine f xs =
+  match xs with
+  | [] -> None
+  | _ ->
+      let a = Array.of_list xs in
+      let rec go lo hi =
+        if lo = hi then a.(lo)
+        else begin
+          let mid = (lo + hi) / 2 in
+          f (go lo mid) (go (mid + 1) hi)
+        end in
+      Some (go 0 (Array.length a - 1));;
+
+(* Same result as HOL Light's `setify` (ascending structural `compare` order
+   with duplicates removed), using the native merge sort instead of the
+   library quicksort-plus-uniq pair. *)
+let fwd_setify xs = List.sort_uniq compare xs;;
+
 let fwd_has_prefix p s =
   let n = String.length p in
   String.length s >= n && String.sub s 0 n = p;;
+
+(* Hash-bucketed order-preserving alpha-equivalence deduplication of terms.
+   Same first-occurrence order and aconv equality as a linear List.exists
+   scan, without the quadratic aconv cost. *)
+let fwd_uniq_terms_add tbl acc a =
+  let h = Hashtbl.hash_param 12 160 a in
+  let bucket =
+    match Hashtbl.find_opt tbl h with Some l -> l | None -> [] in
+  if List.exists (fun b -> aconv a b) bucket then acc
+  else begin
+    Hashtbl.replace tbl h (a :: bucket);
+    a :: acc
+  end;;
 
 (* ------------------------------------------------------------------------- *)
 (* Failed-proof transient heap reclaim (T11.124.2).                          *)
@@ -514,6 +548,25 @@ let fwd_intring_cache_size = ref 0;;
 let fwd_intring_cache_reset () =
   Hashtbl.clear fwd_intring_cache;
   fwd_intring_cache_size := 0;;
+let fwd_prove_int_poly_eq tm =
+  let st = fwd_stat_enabled in
+  let tp = if st then Sys.time () else 0.0 in
+  try
+    if not (is_eq tm) || type_of (lhand tm) <> `:int` then
+      failwith "FWD_INT_POLY_NOT_EQ";
+    let l = lhand tm and r = rand tm in
+    let cl = INT_POLY_CONV l and cr = INT_POLY_CONV r in
+    if hyp cl <> [] || hyp cr <> [] then failwith "FWD_INT_POLY_HYP";
+    let lc = rand (concl cl) and rc = rand (concl cr) in
+    let th =
+      if lc = rc then TRANS cl (SYM cr)
+      else if aconv lc rc then TRANS cl (SYM cr)
+      else failwith "FWD_INT_POLY_DIFF" in
+    if hyp th = [] && aconv (concl th) tm then th
+    else failwith "FWD_INT_POLY_BAD"
+  with _ ->
+    fwd_stat_add "intring_poly_fallback" 1;
+    prove(tm, CONV_TAC INT_RING);;
 let fwd_prove_int_ring tm =
   let h = Hashtbl.hash_param 12 128 tm in
   let hit =
@@ -527,7 +580,7 @@ let fwd_prove_int_ring tm =
   | Some (_, th) -> fwd_stat_add "intring_cache_hit" 1; th
   | None ->
       fwd_stat_add "intring_cache_miss" 1;
-      let th = prove(tm, CONV_TAC INT_RING) in
+      let th = fwd_prove_int_poly_eq tm in
       if hyp th = [] && aconv (concl th) tm then begin
         if !fwd_intring_cache_size >= fwd_intring_cache_max then
           fwd_intring_cache_reset ();
@@ -925,6 +978,9 @@ let fwd_cert_lp_feasible_fast matrix rhs ncols =
    ratio test, tie-breaking, iteration cap) are identical to
    `fwd_cert_lp_feasible_fast', so the solution agrees exactly while the
    inner loop avoids rational gcd normalisation per field operation.
+   Row supports are stored in per-row int arrays (double-buffered) and the
+   row update performs a provenance-aware three-way merge that skips
+   multiplication by zero entries; arithmetic values are unchanged.
    All divisions are remainder-checked; any inconsistency, growth-cap or
    iteration-cap raises and the wrapper deterministically falls back to
    the rational implementation `fwd_cert_lp_feasible_fast'. *)
@@ -937,6 +993,7 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
     let zbi = Big_int.zero_big_int in
     let obi = Big_int.unit_big_int in
     let max_limbs = 8192 in
+    let lazy_words = 24 in
     let st = fwd_stat_enabled in
     let sc name dt = if st then fwd_stat_call name dt 0 in
     let sa name v = if st then fwd_stat_add name v in
@@ -958,13 +1015,15 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
       end in
     let t0 = if st then Sys.time () else 0.0 in
     let tab = Array.init m (fun _ -> Array.make (total + 1) zbi) in
-    let supp = Array.make m [] in
+    let supp_a = Array.init m (fun _ -> Array.make (total + 2) 0) in
+    let supp_b = Array.init m (fun _ -> Array.make (total + 2) 0) in
+    let supp_len = Array.make m 0 in
     let den = Array.make m obi in
     let basis = Array.init m (fun i -> ncols + i) in
     let colsum = Array.make ncols zbi in
     for i = 0 to m - 1 do
       let neg = Num.sign_num rhs.(i) < 0 in
-      let acc = ref [] in
+      let sap = supp_a.(i) and k = ref 0 in
       for j = 0 to ncols - 1 do
         let v = matrix.(i).(j) in
         if Num.sign_num v <> 0 then begin
@@ -972,27 +1031,28 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
           let b' = if neg then Big_int.minus_big_int b else b in
           tab.(i).(j) <- b';
           colsum.(j) <- Big_int.add_big_int colsum.(j) b';
-          acc := j :: !acc
+          sap.(!k) <- j; incr k
         end
       done;
       tab.(i).(ncols + i) <- obi;
-      acc := (ncols + i) :: !acc;
+      sap.(!k) <- ncols + i; incr k;
       let rv = rhs.(i) in
       if Num.sign_num rv <> 0 then begin
         let rb = to_big rv in
         tab.(i).(total) <- (if neg then Big_int.minus_big_int rb else rb);
-        acc := total :: !acc
+        sap.(!k) <- total; incr k
       end;
-      supp.(i) <- List.rev !acc
+      supp_len.(i) <- !k
     done;
     let obj = Array.make total zbi in
-    let obj_acc = ref [] in
-    for j = ncols - 1 downto 0 do
+    let obj_a = ref (Array.make (total + 2) 0) in
+    let obj_b = ref (Array.make (total + 2) 0) in
+    let obj_len = ref 0 in
+    for j = 0 to ncols - 1 do
       let v = Big_int.minus_big_int colsum.(j) in
       obj.(j) <- v;
-      if not (isz v) then obj_acc := j :: !obj_acc
+      if not (isz v) then begin (!obj_a).(!obj_len) <- j; incr obj_len end
     done;
-    let obj_supp = ref !obj_acc in
     let den_obj = ref obi in
     if st then sc "lp_setup" (Sys.time () -. t0);
     let iterations = ref 0 in
@@ -1005,33 +1065,23 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
         incr i
       done;
       !ok in
-    let merge_supp a b =
-      let rec go acc a b = match a, b with
-        | [], l -> List.rev_append acc l
-        | l, [] -> List.rev_append acc l
-        | x :: xs, y :: ys ->
-            if x < y then go (x :: acc) xs b
-            else if y < x then go (y :: acc) a ys
-            else go (x :: acc) xs ys in
-      go [] a b in
     let reduce_time = ref 0.0 and gcd_calls = ref 0 in
-    let reduce_row rowi s denv =
+    let reduce_row rowi sap sl denv =
       let tr = if st then Sys.time () else 0.0 in
       let g = ref denv in
-      let rec fold = function
-        | [] -> ()
-        | q :: rest ->
-            if not (isone !g) then begin
-              if st then incr gcd_calls;
-              g := gcd_bi !g (Big_int.abs_big_int rowi.(q));
-              if not (isone !g) then fold rest
-            end in
-      fold s;
+      let k = ref 0 in
+      while !k < sl && not (isone !g) do
+        if st then incr gcd_calls;
+        g := gcd_bi !g rowi.(sap.(!k));
+        incr k
+      done;
       let res =
-        if isone !g then (s, denv)
+        if isone !g then (sl, denv)
         else begin
-          List.iter (fun q -> rowi.(q) <- exdiv rowi.(q) !g) s;
-          (s, exdiv denv !g)
+          for k = 0 to sl - 1 do
+            rowi.(sap.(k)) <- exdiv rowi.(sap.(k)) !g
+          done;
+          (sl, exdiv denv !g)
         end in
       if st then reduce_time := !reduce_time +. (Sys.time () -. tr);
       res in
@@ -1088,18 +1138,40 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
             failwith "FWD_CERT: simplex ratio-test failure";
           let l = !leave in
           let tp = if st then Sys.time () else 0.0 in
-          let pnum = tab.(l).(e) in
-          if Big_int.sign_big_int pnum <= 0 then
+          let pnum0 = tab.(l).(e) in
+          if Big_int.sign_big_int pnum0 <= 0 then
             raise (Failure "FWD_CERT_LP_FREE_PIVSIGN");
-          if Big_int.num_digits_big_int pnum > max_limbs then
+          if Big_int.num_digits_big_int pnum0 > max_limbs then
             raise (Failure "FWD_CERT_LP_FREE_GROWTH");
           let rowl = tab.(l) in
-          let nz_all = supp.(l) in
-          let nz_obj = List.filter (fun q -> q < total) nz_all in
+          let sa_l = supp_a.(l) in
+          let sl = supp_len.(l) in
+          (* Normalize the pivot row by its content: any common divisor of
+             all pivot-row entries is guaranteed to divide the pivot entry
+             and every updated numerator, so removing it is exact and
+             reduces both entry and denominator growth. *)
+          let pnum =
+            let c = ref zbi in
+            let k = ref 0 in
+            while !k < sl && not (isone !c) do
+              c := gcd_bi !c rowl.(sa_l.(!k));
+              incr k
+            done;
+            if isone !c then pnum0
+            else begin
+              let cv = !c in
+              for k = 0 to sl - 1 do
+                rowl.(sa_l.(k)) <- exdiv rowl.(sa_l.(k)) cv
+              done;
+              let p' = exdiv pnum0 cv in
+              if Big_int.num_digits_big_int p' > max_limbs then
+                raise (Failure "FWD_CERT_LP_FREE_GROWTH");
+              p'
+            end in
           let a_oe = obj.(e) in
           if st then begin
             sc "lp_pivot_norm" (Sys.time () -. tp);
-            sa "lp_pivot_nz" (List.length nz_all)
+            sa "lp_pivot_nz" sl
           end;
           let tu = if st then Sys.time () else 0.0 in
           let upd_rows = ref 0 and upd_cells = ref 0 in
@@ -1109,39 +1181,145 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
               if not (isz a_ie) then begin
                 if st then incr upd_rows;
                 let rowi = tab.(i) in
-                let uni = merge_supp supp.(i) nz_all in
-                if st then upd_cells := !upd_cells + List.length uni;
-                let newacc = ref [] in
-                List.iter (fun q ->
+                let sa_i = supp_a.(i) and li = supp_len.(i) in
+                let dst = supp_b.(i) in
+                let ii = ref 0 and jj = ref 0 and nl = ref 0
+                and uc = ref 0 in
+                let over = ref false in
+                while !ii < li && !jj < sl do
+                  let x = sa_i.(!ii) and y = sa_l.(!jj) in
+                  if x < y then begin
+                    let v = Big_int.mult_big_int rowi.(x) pnum in
+                    rowi.(x) <- v;
+                    if not (isz v) then begin
+                      dst.(!nl) <- x; incr nl;
+                      if not !over then
+                        if Big_int.num_digits_big_int v > lazy_words then
+                          over := true
+                    end;
+                    if st then incr uc;
+                    incr ii
+                  end else if y < x then begin
+                    let v = Big_int.minus_big_int
+                        (Big_int.mult_big_int a_ie rowl.(y)) in
+                    rowi.(y) <- v;
+                    if not (isz v) then begin
+                      dst.(!nl) <- y; incr nl;
+                      if not !over then
+                        if Big_int.num_digits_big_int v > lazy_words then
+                          over := true
+                    end;
+                    if st then incr uc;
+                    incr jj
+                  end else begin
                     let v = Big_int.sub_big_int
-                        (Big_int.mult_big_int rowi.(q) pnum)
-                        (Big_int.mult_big_int a_ie rowl.(q)) in
-                    rowi.(q) <- v;
-                    if not (isz v) then newacc := q :: !newacc) uni;
-                let s = List.rev !newacc in
+                        (Big_int.mult_big_int rowi.(x) pnum)
+                        (Big_int.mult_big_int a_ie rowl.(x)) in
+                    rowi.(x) <- v;
+                    if not (isz v) then begin
+                      dst.(!nl) <- x; incr nl;
+                      if not !over then
+                        if Big_int.num_digits_big_int v > lazy_words then
+                          over := true
+                    end;
+                    if st then incr uc;
+                    incr ii; incr jj
+                  end
+                done;
+                while !ii < li do
+                  let x = sa_i.(!ii) in
+                  let v = Big_int.mult_big_int rowi.(x) pnum in
+                  rowi.(x) <- v;
+                  if not (isz v) then begin
+                    dst.(!nl) <- x; incr nl;
+                    if not !over then
+                      if Big_int.num_digits_big_int v > lazy_words then
+                        over := true
+                  end;
+                  if st then incr uc;
+                  incr ii
+                done;
+                while !jj < sl do
+                  let y = sa_l.(!jj) in
+                  let v = Big_int.minus_big_int
+                      (Big_int.mult_big_int a_ie rowl.(y)) in
+                  rowi.(y) <- v;
+                  if not (isz v) then begin
+                    dst.(!nl) <- y; incr nl;
+                    if not !over then
+                      if Big_int.num_digits_big_int v > lazy_words then
+                        over := true
+                  end;
+                  if st then incr uc;
+                  incr jj
+                done;
                 let raw_den = Big_int.mult_big_int den.(i) pnum in
-                let (s', d') = reduce_row rowi s raw_den in
-                if Big_int.num_digits_big_int d' > max_limbs then
-                  raise (Failure "FWD_CERT_LP_FREE_GROWTH");
-                supp.(i) <- s'; den.(i) <- d'
+                let lazy_ok =
+                  not !over &&
+                  Big_int.num_digits_big_int raw_den <= lazy_words in
+                let (sl', d') =
+                  if lazy_ok then (!nl, raw_den)
+                  else begin
+                    let (s', d') = reduce_row rowi dst !nl raw_den in
+                    if Big_int.num_digits_big_int d' > max_limbs then
+                      raise (Failure "FWD_CERT_LP_FREE_GROWTH");
+                    (s', d')
+                  end in
+                supp_a.(i) <- dst; supp_b.(i) <- sa_i;
+                supp_len.(i) <- sl'; den.(i) <- d';
+                if st then upd_cells := !upd_cells + !uc
               end
             end
           done;
+          let sl_obj =
+            if sl > 0 && sa_l.(sl - 1) = total then sl - 1 else sl in
           if not (isz a_oe) then begin
-            let uni = merge_supp !obj_supp nz_obj in
-            let newacc = ref [] in
-            List.iter (fun q ->
+            let sa_o = !obj_a in
+            let dst = !obj_b in
+            let ii = ref 0 and jj = ref 0 and nl = ref 0 in
+            while !ii < !obj_len && !jj < sl_obj do
+              let x = sa_o.(!ii) and y = sa_l.(!jj) in
+              if x < y then begin
+                let v = Big_int.mult_big_int obj.(x) pnum in
+                obj.(x) <- v;
+                if not (isz v) then begin dst.(!nl) <- x; incr nl end;
+                incr ii
+              end else if y < x then begin
+                let v = Big_int.minus_big_int
+                    (Big_int.mult_big_int a_oe rowl.(y)) in
+                obj.(y) <- v;
+                if not (isz v) then begin dst.(!nl) <- y; incr nl end;
+                incr jj
+              end else begin
                 let v = Big_int.sub_big_int
-                    (Big_int.mult_big_int obj.(q) pnum)
-                    (Big_int.mult_big_int a_oe rowl.(q)) in
-                obj.(q) <- v;
-                if not (isz v) then newacc := q :: !newacc) uni;
-            let s = List.rev !newacc in
+                    (Big_int.mult_big_int obj.(x) pnum)
+                    (Big_int.mult_big_int a_oe rowl.(x)) in
+                obj.(x) <- v;
+                if not (isz v) then begin dst.(!nl) <- x; incr nl end;
+                incr ii; incr jj
+              end
+            done;
+            while !ii < !obj_len do
+              let x = sa_o.(!ii) in
+              let v = Big_int.mult_big_int obj.(x) pnum in
+              obj.(x) <- v;
+              if not (isz v) then begin dst.(!nl) <- x; incr nl end;
+              incr ii
+            done;
+            while !jj < sl_obj do
+              let y = sa_l.(!jj) in
+              let v = Big_int.minus_big_int
+                  (Big_int.mult_big_int a_oe rowl.(y)) in
+              obj.(y) <- v;
+              if not (isz v) then begin dst.(!nl) <- y; incr nl end;
+              incr jj
+            done;
             let raw_den = Big_int.mult_big_int !den_obj pnum in
-            let (s', d') = reduce_row obj s raw_den in
+            let (s', d') = reduce_row obj dst !nl raw_den in
             if Big_int.num_digits_big_int d' > max_limbs then
               raise (Failure "FWD_CERT_LP_FREE_GROWTH");
-            obj_supp := s'; den_obj := d'
+            obj_a := dst; obj_b := sa_o;
+            obj_len := s'; den_obj := d'
           end;
           if st then begin
             sc "lp_row_update" (Sys.time () -. tu);
@@ -1270,8 +1448,109 @@ let fwd_cert_bound_set bounds a lo hi =
 (* rows are linear equations `sum k_i x_i + c = 0'; bounds are exact integer
    intervals.  Propagate each row by exact ceil/floor division of the known
    interval of the remaining terms, bounded by an explicit round cap. *)
+(* Exact floor/ceil of a rational quotient with an integer/integer fast path.
+   Euclidean division is remainder-checked; rational inputs use the exact
+   Num floor/div operations unchanged. *)
+let fwd_floor_div_num a b =
+  let (an, ad) = numdom a and (bn, bd) = numdom b in
+  if Num.eq_num ad fwd_one && Num.eq_num bd fwd_one &&
+     not (Num.eq_num b fwd_zero) then begin
+    let ai = Num.big_int_of_num an and bi = Num.big_int_of_num bn in
+    let (q, r) = Big_int.quomod_big_int ai bi in
+    if Big_int.eq_big_int r Big_int.zero_big_int ||
+       Big_int.sign_big_int bi > 0 then Num.num_of_big_int q
+    else Num.num_of_big_int (Big_int.pred_big_int q)
+  end else Num.floor_num (Num.div_num a b);;
+let fwd_ceil_div_num a b =
+  let (an, ad) = numdom a and (bn, bd) = numdom b in
+  if Num.eq_num ad fwd_one && Num.eq_num bd fwd_one &&
+     not (Num.eq_num b fwd_zero) then begin
+    let ai = Num.big_int_of_num an and bi = Num.big_int_of_num bn in
+    let (q, r) = Big_int.quomod_big_int ai bi in
+    if Big_int.eq_big_int r Big_int.zero_big_int ||
+       Big_int.sign_big_int bi < 0 then Num.num_of_big_int q
+    else Num.num_of_big_int (Big_int.succ_big_int q)
+  end else Num.ceiling_num (Num.div_num a b);;
 let fwd_cert_interval_round_limit = 100;;
+(* Bounded cache of row indexing for the interval narrowing worklist.  Rows
+   are immutable sparse forms; a cached entry stores the distinct row atoms
+   (in first-occurrence order), the per-row nonzero terms with slot indices
+   and sign/unit codes, and the slot adjacency list.  Repeated narrowing
+   calls on the same row list then avoid rebuilding the term hash table and
+   adjacency lists.  Bounded to 16 entries; any miss rebuilds and drops the
+   oldest entry.  Atom numbering and propagation order are unchanged. *)
+let fwd_narrow_cache_max = 16;;
+let fwd_narrow_cache_entries :
+    (((((term * Num.num) list * Num.num) list) * term array *
+      (int * Num.num * int) list array * Num.num array * int list array)
+     list) ref = ref [];;
+let fwd_narrow_prepare rows =
+  let atom_tbl : (int, (int * term) list) Hashtbl.t = Hashtbl.create 64 in
+  let satoms = ref [] and nsatoms = ref 0 in
+  let hash_atom a = Hashtbl.hash_param 8 48 a in
+  let slot_of a =
+    match Hashtbl.find_opt atom_tbl (hash_atom a) with
+    | None -> None
+    | Some entries ->
+        let rec find = function
+          | [] -> None
+          | (i, b) :: rest -> if aconv a b then Some i else find rest in
+        find entries in
+  let intern_slot a =
+    match slot_of a with
+    | Some i -> i
+    | None ->
+        let i = !nsatoms in
+        incr nsatoms;
+        let h = hash_atom a in
+        let entries =
+          match Hashtbl.find_opt atom_tbl h with
+          | Some e -> e | None -> [] in
+        Hashtbl.replace atom_tbl h ((i, a) :: entries);
+        satoms := a :: !satoms;
+        i in
+  let nrows = List.length rows in
+  let row_data = Array.make nrows [] and row_const = Array.make nrows fwd_zero in
+  List.iteri (fun ri (xs, c) ->
+      let acc = ref [] in
+      List.iter (fun (a, k) ->
+          let si = intern_slot a in
+          if not (Num.eq_num k fwd_zero) then begin
+            let code =
+              if Num.eq_num k fwd_one then 1
+              else if Num.eq_num k (Num.minus_num fwd_one) then -1
+              else if Num.lt_num fwd_zero k then 2 else -2 in
+            acc := (si, k, code) :: !acc
+          end) xs;
+      row_data.(ri) <- List.rev !acc;
+      row_const.(ri) <- c) rows;
+  let nslots = !nsatoms in
+  let slot_adj = Array.make nslots [] in
+  Array.iteri (fun ri terms ->
+      List.iter (fun (si, _, _) ->
+          if not (List.mem ri slot_adj.(si)) then
+            slot_adj.(si) <- ri :: slot_adj.(si)) terms) row_data;
+  (Array.of_list (List.rev !satoms), row_data, row_const, slot_adj);;
 let fwd_cert_interval_narrow_core rows bounds target =
+  let st = fwd_stat_enabled in
+  let t0 = if st then Sys.time () else 0.0 in
+  let (row_atoms, row_data, row_const, slot_adj) =
+    let rec find = function
+      | [] -> None
+      | (rkey, aarr, rdata, rconst, sadj) :: rest ->
+          if rkey == rows then Some (aarr, rdata, rconst, sadj)
+          else find rest in
+    match find !fwd_narrow_cache_entries with
+    | Some e -> e
+    | None ->
+        let (aarr, rdata, rconst, sadj) = fwd_narrow_prepare rows in
+        let entries = !fwd_narrow_cache_entries in
+        let entries =
+          if List.length entries >= fwd_narrow_cache_max then
+            List.rev (List.tl (List.rev entries))
+          else entries in
+        fwd_narrow_cache_entries := entries @ [(rows, aarr, rdata, rconst, sadj)];
+        (aarr, rdata, rconst, sadj) in
   let atom_tbl : (int, (int * term) list) Hashtbl.t = Hashtbl.create 256 in
   let atoms = ref [] and natoms = ref 0 in
   let hash_atom a = Hashtbl.hash_param 8 48 a in
@@ -1297,20 +1576,22 @@ let fwd_cert_interval_narrow_core rows bounds target =
         atoms := (a, i) :: !atoms;
         i in
   let initial = List.map (fun (a, (lo, hi)) -> (intern a, lo, hi)) bounds in
-  let row_idx =
-    List.map (fun (xs, c) ->
-        ((List.map (fun (a, k) -> (intern a, k)) xs), c)) rows in
+  let nslots = Array.length row_atoms in
+  let slot_map = Array.make nslots 0 in
+  for s = 0 to nslots - 1 do slot_map.(s) <- intern row_atoms.(s) done;
   ignore (intern target);
   let n = !natoms in
   let lo_arr = Array.make n None and hi_arr = Array.make n None in
   List.iter (fun (i, lo, hi) -> lo_arr.(i) <- lo; hi_arr.(i) <- hi) initial;
-  let row_arr = Array.of_list row_idx in
-  let nrows = Array.length row_arr in
+  let nrows = Array.length row_data in
+  let row_arr = Array.init nrows (fun ri ->
+      let terms = List.map (fun (si, k, code) ->
+          (slot_map.(si), k, code)) row_data.(ri) in
+      (terms, row_const.(ri))) in
   let adj = Array.make n [] in
-  Array.iteri (fun ri (xs, _) ->
-      List.iter (fun (i, k) ->
-          if not (Num.eq_num k fwd_zero) && not (List.mem ri adj.(i)) then
-            adj.(i) <- ri :: adj.(i)) xs) row_arr;
+  for s = 0 to nslots - 1 do
+    adj.(slot_map.(s)) <- slot_adj.(s)
+  done;
   let infeasible = ref false in
   let queue = Queue.create () in
   let in_q = Array.make (max 1 nrows) false in
@@ -1330,60 +1611,67 @@ let fwd_cert_interval_narrow_core rows bounds target =
     match hi_arr.(i) with
     | Some u when Num.le_num u v -> false
     | _ -> hi_arr.(i) <- Some v; true in
+  let t1 = if st then Sys.time () else 0.0 in
   while not (Queue.is_empty queue) && not !infeasible && !budget > 0 do
     let ri = Queue.pop queue in
     in_q.(ri) <- false;
     decr budget;
     let (xs, c) = row_arr.(ri) in
-    let terms = List.filter (fun (_, ka) ->
-        not (Num.eq_num ka fwd_zero)) xs in
-    if terms <> [] then begin
+    if xs <> [] then begin
       let lsum0 = ref c and usum0 = ref c in
       let missl = ref 0 and missu = ref 0 in
-      let contribs = List.map (fun (a, ka) ->
+      let contribs = List.map (fun (a, ka, code) ->
           let la = lo_arr.(a) and ha = hi_arr.(a) in
-          let positive = Num.lt_num fwd_zero ka in
+          let positive = code > 0 in
           let lv = if positive then la else ha in
           let uv = if positive then ha else la in
+          let mulk v =
+            if code = 1 then v
+            else if code = -1 then Num.minus_num v
+            else Num.mult_num ka v in
           (match lv with
-           | Some v -> lsum0 := Num.add_num !lsum0 (Num.mult_num ka v)
+           | Some v -> lsum0 := Num.add_num !lsum0 (mulk v)
            | None -> incr missl);
           (match uv with
-           | Some v -> usum0 := Num.add_num !usum0 (Num.mult_num ka v)
+           | Some v -> usum0 := Num.add_num !usum0 (mulk v)
            | None -> incr missu);
-          (a, ka, lv, uv)) terms in
-      List.iter (fun (x, kx, lv_x, uv_x) ->
+          (a, ka, code, lv, uv)) xs in
+      List.iter (fun (x, kx, codex, lv_x, uv_x) ->
           if not !infeasible then begin
             let oku =
               (!missu - (match uv_x with Some _ -> 0 | None -> 1)) = 0 in
             let okl =
               (!missl - (match lv_x with Some _ -> 0 | None -> 1)) = 0 in
-            let usum =
-              (match uv_x with
-               | Some v -> Num.sub_num !usum0 (Num.mult_num kx v)
-               | None -> !usum0) in
-            let lsum =
-              (match lv_x with
-               | Some v -> Num.sub_num !lsum0 (Num.mult_num kx v)
-               | None -> !lsum0) in
+            let mulkx v =
+              if codex = 1 then v
+              else if codex = -1 then Num.minus_num v
+              else Num.mult_num kx v in
             let changed_x = ref false in
             if oku then begin
+              let usum =
+                (match uv_x with
+                 | Some v -> Num.sub_num !usum0 (mulkx v)
+                 | None -> !usum0) in
               let bound = Num.minus_num usum in
-              if Num.lt_num fwd_zero kx then begin
-                let v = Num.ceiling_num (Num.div_num bound kx) in
+              if codex > 0 then begin
+                let v = fwd_ceil_div_num bound kx in
                 if set_lo x v then changed_x := true
               end else begin
-                let v = Num.floor_num (Num.div_num bound kx) in
+                let v = fwd_floor_div_num bound kx in
                 if set_hi x v then changed_x := true
               end
             end;
             if okl then begin
+              let lsum =
+                (match lv_x with
+                 | Some v -> Num.sub_num !lsum0 (mulkx v)
+                 | None -> !lsum0) in
               let bound = Num.minus_num lsum in
-              if Num.lt_num fwd_zero kx then begin
-                let v = Num.floor_num (Num.div_num bound kx) in
+              if codex > 0 then begin
+                let v = fwd_floor_div_num bound kx in
                 if set_hi x v then changed_x := true
               end else begin
-                let v = Num.ceiling_num (Num.div_num bound kx) in
+                let v = fwd_ceil_div_num bound kx in
                 if set_lo x v then changed_x := true
               end
             end;
@@ -1397,11 +1685,17 @@ let fwd_cert_interval_narrow_core rows bounds target =
   done;
   let out =
     List.map (fun (a, i) -> (a, (lo_arr.(i), hi_arr.(i)))) (List.rev !atoms) in
+  if st then begin
+    let t2 = Sys.time () in
+    fwd_stat_call "int_narrow_setup" (t1 -. t0) 0;
+    fwd_stat_call "int_narrow_loop" (t2 -. t1) 0
+  end;
   (out, !infeasible);;
 let fwd_cert_interval_narrow rows bounds target =
-  let t0 = Sys.time () in
+  let st = fwd_stat_enabled in
+  let t0 = if st then Sys.time () else 0.0 in
   let r = fwd_cert_interval_narrow_core rows bounds target in
-  fwd_stat_call "int_narrow" (Sys.time () -. t0) 0;
+  if st then fwd_stat_call "int_narrow" (Sys.time () -. t0) 0;
   r;;
 
 let fwd_cert_decide_atom rows bounds target =
@@ -1586,18 +1880,21 @@ let fwd_cert_nonneg hyps_terms g_tm =
                   ([], Num.minus_num fwd_one) in
   let n_tm =
     mk_binop sub_tm (mk_comb(bridge_int_neg_tm, g_tm)) one_tm in
-  let atoms =
-    setify (List.concat (List.map fwd_lf_atoms
-      (g_form :: List.map (fun (_,_,f) -> f) eqs
-              @ List.map (fun (_,_,_,_,_,f) -> f) ineqs))) in
+  let m_atoms =
+    if st then
+      Array.length (Array.of_list
+        (fwd_setify (List.concat (List.map fwd_lf_atoms
+          (g_form :: List.map (fun (_,_,f) -> f) eqs
+                  @ List.map (fun (_,_,_,_,_,f) -> f) ineqs))))) 
+    else 0 in
   let n_eq = List.length eqs and n_ineq = List.length ineqs in
   let eq_arr = Array.of_list eqs and ineq_arr = Array.of_list ineqs in
-  let atoms_arr = Array.of_list atoms in
-  let m_atoms = Array.length atoms_arr in
-  fwd_stat_call "cert_calls" 0.0 1;
-  fwd_stat_call "cert_eq" 0.0 n_eq;
-  fwd_stat_call "cert_ineq" 0.0 n_ineq;
-  fwd_stat_call "cert_atoms" 0.0 m_atoms;
+  if st then begin
+    fwd_stat_call "cert_calls" 0.0 1;
+    fwd_stat_call "cert_eq" 0.0 n_eq;
+    fwd_stat_call "cert_ineq" 0.0 n_ineq;
+    fwd_stat_call "cert_atoms" 0.0 m_atoms
+  end;
   let base_forms = Array.map (fun (_,_,_,_,_,f) -> f) ineq_arr in
   (* Equality elimination: reduce a maximal independent subset of the      *)
   (* equality forms to reduced row-echelon form, tracking each row as a   *)
@@ -1763,7 +2060,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
     let u_forms = Array.map subst_form ineq_forms_arr in
     let n_form_sub = subst_form n_form in
     sub "subst";
-    let atoms = setify (List.concat (List.map fwd_lf_atoms
+    let atoms = fwd_setify (List.concat (List.map fwd_lf_atoms
         (n_form_sub :: Array.to_list u_forms))) in
     let atoms_arr = Array.of_list atoms in
     let m_atoms = Array.length atoms_arr in
@@ -2181,17 +2478,35 @@ let fwd_cert_nonneg hyps_terms g_tm =
   for j = 0 to n_ineq - 1 do add_den (mu j) done;
   for k = 0 to n_cut - 1 do add_den (mu_cut k) done;
   add_den nu;
-  let D = !den_acc in
-  if not (fwd_cert_int_den_one D) || Num.le_num D fwd_zero then
+  let d0_denom = !den_acc in
+  if not (fwd_cert_int_den_one d0_denom) || Num.le_num d0_denom fwd_zero then
     failwith "FWD_CERT: invalid cleared denominator";
-  let int_w q =
+  let raw_int_w denv0 q =
     if Num.sign_num q = 0 then fwd_zero
     else begin
-      let w = Num.mult_num q D in
+      let w = Num.mult_num q denv0 in
       if not (fwd_cert_int_den_one w) then
         failwith "FWD_CERT: non-integral cleared weight";
       w
     end in
+  (* Divide the cleared integer certificate (all weights and D) by their
+     common gcd; this preserves the exact certificate identity and keeps
+     kernel literal terms bounded/smaller. *)
+  let g_common = ref d0_denom in
+  let note_w q =
+    let w = raw_int_w d0_denom q in
+    if Num.sign_num w <> 0 then
+      g_common := gcd_num !g_common (Num.abs_num w) in
+  for i = 0 to n_eq - 1 do note_w (lam i) done;
+  for j = 0 to n_ineq - 1 do note_w (mu j) done;
+  for k = 0 to n_cut - 1 do note_w (mu_cut k) done;
+  note_w nu;
+  let g_common =
+    if Num.eq_num !g_common fwd_zero then fwd_one else !g_common in
+  let D = Num.div_num d0_denom g_common in
+  if not (fwd_cert_int_den_one D) || Num.le_num D fwd_zero then
+    failwith "FWD_CERT: invalid reduced denominator";
+  let int_w q = raw_int_w D q in
   let t_pieces = if st then Sys.time () else 0.0 in
   (* Equality combination `EL = ER'. *)
   let eq_pieces = List.filter_map (fun i ->
@@ -2199,10 +2514,7 @@ let fwd_cert_nonneg hyps_terms g_tm =
       let w = int_w (lam i) in
       if Num.eq_num w fwd_zero then None
       else Some(fwd_eq_scale (ASSUME tm) w)) (List.init n_eq (fun i -> i)) in
-  let eq_combo_opt =
-    match eq_pieces with
-    | [] -> None
-    | p0 :: ps -> Some(List.fold_left fwd_eq_add p0 ps) in
+  let eq_combo_opt = fwd_balanced_combine fwd_eq_add eq_pieces in
   (* Inequality combination `0 <= I_sum'. *)
   let le_pieces = ref [] in
   for j = 0 to n_ineq - 1 do
@@ -2261,12 +2573,11 @@ let fwd_cert_nonneg hyps_terms g_tm =
     if st then fwd_stat_call "cert_proof_ring" (Sys.time () -. tr) 0;
     h in
   let (h_le_sum, i_sum_tm) =
-    match le_pieces with
-    | [] -> (ISPEC zero_tm INT_LE_REFL, zero_tm)
-    | (h0, p0) :: rest ->
-        List.fold_left (fun (h, p) (h2, p2) ->
-            let h' = MP (ISPECL [p; p2] INT_LE_ADD) (CONJ h h2) in
-            (h', rand (concl h'))) (h0, p0) rest in
+    match fwd_balanced_combine (fun (h, p) (h2, p2) ->
+        let h' = MP (ISPECL [p; p2] INT_LE_ADD) (CONJ h h2) in
+        (h', rand (concl h'))) le_pieces with
+    | Some hp -> hp
+    | None -> (ISPEC zero_tm INT_LE_REFL, zero_tm) in
   let minus_D_tm = bridge_int_lit (Num.minus_num D) in
   let h_isum_eq =
     match eq_combo_opt with
@@ -2837,9 +3148,9 @@ let fwd_try_equality_span goal ths =
                     let (th, _) = eq_arr.(i) in
                     fwd_eq_scale (ASSUME (concl th)) k) iw in
                 let combined =
-                  match pieces with
-                  | [] -> failwith "FWD_CERT: empty span combination"
-                  | p0 :: ps -> List.fold_left fwd_eq_add p0 ps in
+                  match fwd_balanced_combine fwd_eq_add pieces with
+                  | Some p -> p
+                  | None -> failwith "FWD_CERT: empty span combination" in
                 let l = lhand goal and r = rand goal in
                 let L = lhand (concl combined) and R = rand (concl combined) in
                 let sub_tm = `(-):int->int->int` in
@@ -2973,12 +3284,132 @@ let fwd_cert_int_atom_limit = 1024;;
 let fwd_cert_int_fact_limit = 4096;;
 let fwd_cert_int_round_limit = 100;;
 
+(* Bounded cache of row indexing for the integer interval plan: same keying
+   and structure as the narrowing cache.  The row list is immutable, so a
+   hit reuses the distinct row atoms (first-occurrence order), the per-row
+   nonzero terms with sign/unit codes and slot adjacency.  Bounded to 16
+   entries; misses rebuild and drop the oldest entry. *)
+let fwd_plan_cache_max = 16;;
+let fwd_plan_cache_entries :
+    (((((term * Num.num) list * Num.num) list) * term array *
+      (int * Num.num * int) list array * Num.num array * int list array)
+     list) ref = ref [];;
+let fwd_plan_prepare rows =
+  let atom_tbl : (int, (int * term) list) Hashtbl.t = Hashtbl.create 64 in
+  let satoms = ref [] and nsatoms = ref 0 in
+  let hash_atom a = Hashtbl.hash_param 8 48 a in
+  let slot_of a =
+    match Hashtbl.find_opt atom_tbl (hash_atom a) with
+    | None -> None
+    | Some entries ->
+        let rec find = function
+          | [] -> None
+          | (i, b) :: rest -> if aconv a b then Some i else find rest in
+        find entries in
+  let intern_slot a =
+    match slot_of a with
+    | Some i -> i
+    | None ->
+        let i = !nsatoms in
+        incr nsatoms;
+        let h = hash_atom a in
+        let entries =
+          match Hashtbl.find_opt atom_tbl h with
+          | Some e -> e | None -> [] in
+        Hashtbl.replace atom_tbl h ((i, a) :: entries);
+        satoms := a :: !satoms;
+        i in
+  let nrows = List.length rows in
+  let row_data = Array.make nrows [] and row_const = Array.make nrows fwd_zero in
+  List.iteri (fun ri (xs, c) ->
+      let acc = ref [] in
+      List.iter (fun (a, k) ->
+          if not (Num.eq_num k fwd_zero) then begin
+            let si = intern_slot a in
+            let code =
+              if Num.eq_num k fwd_one then 1
+              else if Num.eq_num k (Num.minus_num fwd_one) then -1
+              else if Num.lt_num fwd_zero k then 2 else -2 in
+            acc := (si, k, code) :: !acc
+          end) xs;
+      row_data.(ri) <- List.rev !acc;
+      row_const.(ri) <- c) rows;
+  let nslots = !nsatoms in
+  let slot_adj = Array.make nslots [] in
+  Array.iteri (fun ri terms ->
+      List.iter (fun (si, _, _) ->
+          if not (List.mem ri slot_adj.(si)) then
+            slot_adj.(si) <- ri :: slot_adj.(si)) terms) row_data;
+  (Array.of_list (List.rev !satoms), row_data, row_const, slot_adj);;
+
+(* Bounded cache of `List.map snd rows' keyed by the physical row list. *)
+let fwd_cert_forms_cache_max = 16;;
+let fwd_cert_forms_cache :
+    ((((thm * ((term * Num.num) list * Num.num)) list) *
+      ((term * Num.num) list * Num.num) list) list) ref = ref [];;
+let fwd_cert_forms_of rows =
+  let rec find = function
+    | [] -> None
+    | (rkey, fs) :: rest -> if rkey == rows then Some fs else find rest in
+  match find !fwd_cert_forms_cache with
+  | Some fs -> fs
+  | None ->
+      let fs = List.map snd rows in
+      let entries = !fwd_cert_forms_cache in
+      let entries =
+        if List.length entries >= fwd_cert_forms_cache_max then
+          List.rev (List.tl (List.rev entries))
+        else entries in
+      fwd_cert_forms_cache := entries @ [(rows, fs)];
+      fs;;
+
 let fwd_cert_int_plan rows bounds target pin =
-  let t0 = Sys.time () in
+  let t0 = if fwd_stat_enabled then Sys.time () else 0.0 in
   let nrows = List.length rows in
   if nrows > fwd_cert_int_row_limit ||
      List.length bounds > fwd_cert_int_atom_limit then None
   else begin
+    (* Integer floor/ceiling quotient with an exact integer fast path;
+       rational inputs use Num.floor_num / Num.ceiling_num unchanged. *)
+    let floor_div a b =
+      let (an, ad) = numdom a and (bn, bd) = numdom b in
+      if Num.eq_num ad fwd_one && Num.eq_num bd fwd_one &&
+         not (Num.eq_num b fwd_zero) then begin
+        let ai = Num.big_int_of_num an and bi = Num.big_int_of_num bn in
+        let (q, r) = Big_int.quomod_big_int ai bi in
+        if Big_int.eq_big_int r Big_int.zero_big_int ||
+           Big_int.sign_big_int bi > 0 then Num.num_of_big_int q
+        else Num.num_of_big_int (Big_int.pred_big_int q)
+      end else Num.floor_num (Num.div_num a b) in
+    let ceil_div a b =
+      let (an, ad) = numdom a and (bn, bd) = numdom b in
+      if Num.eq_num ad fwd_one && Num.eq_num bd fwd_one &&
+         not (Num.eq_num b fwd_zero) then begin
+        let ai = Num.big_int_of_num an and bi = Num.big_int_of_num bn in
+        let (q, r) = Big_int.quomod_big_int ai bi in
+        if Big_int.eq_big_int r Big_int.zero_big_int ||
+           Big_int.sign_big_int bi < 0 then Num.num_of_big_int q
+        else Num.num_of_big_int (Big_int.succ_big_int q)
+      end else Num.ceiling_num (Num.div_num a b) in
+    let st = fwd_stat_enabled in
+    let t_setup0 = if st then Sys.time () else 0.0 in
+    let (row_atoms, row_data, row_const, slot_adj) =
+      let rec find = function
+        | [] -> None
+        | (rkey, aarr, rdata, rconst, sadj) :: rest ->
+            if rkey == rows then Some (aarr, rdata, rconst, sadj)
+            else find rest in
+      match find !fwd_plan_cache_entries with
+      | Some e -> e
+      | None ->
+          let (aarr, rdata, rconst, sadj) = fwd_plan_prepare rows in
+          let entries = !fwd_plan_cache_entries in
+          let entries =
+            if List.length entries >= fwd_plan_cache_max then
+              List.rev (List.tl (List.rev entries))
+            else entries in
+          fwd_plan_cache_entries := entries @ [(rows, aarr, rdata, rconst, sadj)];
+          (aarr, rdata, rconst, sadj) in
     let atom_tbl : (int, (int * term) list) Hashtbl.t = Hashtbl.create 256 in
     let atoms_rev = ref [] and natoms = ref 0 in
     let hash_atom a = Hashtbl.hash_param 8 48 a in
@@ -3003,9 +3434,9 @@ let fwd_cert_int_plan rows bounds target pin =
         i
       end in
     List.iter (fun (a,_) -> ignore (intern a)) bounds;
-    List.iter (fun ((xs,_)) ->
-        List.iter (fun (a,k) ->
-            if not (Num.eq_num k fwd_zero) then ignore (intern a)) xs) rows;
+    let nslots = Array.length row_atoms in
+    let slot_map = Array.make nslots 0 in
+    for s = 0 to nslots - 1 do slot_map.(s) <- intern row_atoms.(s) done;
     ignore (intern target);
     let atoms = Array.of_list (List.rev !atoms_rev) in
     let natoms_n = Array.length atoms in
@@ -3055,18 +3486,14 @@ let fwd_cert_int_plan rows bounds target pin =
         | Some l, Some h when Num.lt_num h l -> Some (lo_fact.(ti), hi_fact.(ti))
         | _ -> None in
       let contra = ref contra in
-      let rows_arr = Array.of_list (List.map (fun (xs,c) ->
-          let terms = List.filter_map (fun (a,k) ->
-              if Num.eq_num k fwd_zero then None else
-              let ai = idx_of a in
-              if ai < 0 then raise (Failure "FWD_INT_PLAN_ATOM")
-              else Some (ai,k)) xs in
-          (terms,c)) rows) in
+      let rows_arr = Array.init (Array.length row_data) (fun ri ->
+          let terms = List.map (fun (si, k, code) ->
+              (slot_map.(si), k, code)) row_data.(ri) in
+          (terms, row_const.(ri))) in
       let adj = Array.make natoms_n [] in
-      Array.iteri (fun ri (xs, _) ->
-          List.iter (fun (ai, _) ->
-              if not (List.mem ri adj.(ai)) then adj.(ai) <- ri :: adj.(ai)) xs)
-        rows_arr;
+      for s = 0 to nslots - 1 do
+        adj.(slot_map.(s)) <- slot_adj.(s)
+      done;
       let queue = Queue.create () in
       let in_q = Array.make (max 1 nrows) false in
       for i = 0 to nrows - 1 do
@@ -3077,92 +3504,195 @@ let fwd_cert_int_plan rows bounds target pin =
           Queue.add ri queue; in_q.(ri) <- true
         end in
       let budget = ref (fwd_cert_int_round_limit * max 1 nrows) in
+      if st then fwd_stat_call "int_plan_setup" (Sys.time () -. t_setup0) 0;
+      let t_loop0 = if st then Sys.time () else 0.0 in
       while not (Queue.is_empty queue) && !contra = None && !budget > 0 do
         decr budget;
         let ri = Queue.pop queue in
         in_q.(ri) <- false;
         let (xs,c) = rows_arr.(ri) in
-        List.iter (fun (x,kx) ->
-            if !contra = None && not (Num.eq_num kx fwd_zero) then begin
-              let lsum = ref c and usum = ref c in
-              let okl = ref true and oku = ref true in
-              let depsl = ref [] and depsu = ref [] in
-              let adddep deps id =
-                if id >= 0 && not (List.mem id deps) then id :: deps
-                else deps in
-              List.iter (fun (a,ka) ->
-                  if a <> x && not (Num.eq_num ka fwd_zero) then begin
-                    if Num.lt_num fwd_zero ka then begin
-                      (match lo_val.(a) with
-                       | Some v ->
-                           lsum := Num.add_num !lsum (Num.mult_num ka v);
-                           depsl := adddep !depsl lo_fact.(a)
+        let snap = ref None in
+        let make_snapshot () =
+          let contribs = List.map (fun (a, ka, code) ->
+              let positive = code > 0 in
+              let la = lo_val.(a) and ha = hi_val.(a) in
+              let lv = if positive then la else ha in
+              let uv = if positive then ha else la in
+              let ldep = if positive then lo_fact.(a) else hi_fact.(a) in
+              let udep = if positive then hi_fact.(a) else lo_fact.(a) in
+              (a, ka, code, lv, uv, ldep, udep)) xs in
+          let lsum0 = ref c and usum0 = ref c in
+          let missl = ref 0 and missu = ref 0 in
+          List.iter (fun (_, ka, code, lv, uv, _, _) ->
+              let mulk v =
+                if code = 1 then v
+                else if code = -1 then Num.minus_num v
+                else Num.mult_num ka v in
+              (match lv with
+               | Some v -> lsum0 := Num.add_num !lsum0 (mulk v)
+               | None -> incr missl);
+              (match uv with
+               | Some v -> usum0 := Num.add_num !usum0 (mulk v)
+               | None -> incr missu)) contribs;
+          let ids = List.map (fun (a, _, _, _, _, _, _) -> a) contribs in
+          let uniq = List.length (List.sort_uniq compare ids) = List.length ids in
+          (contribs, !lsum0, !usum0, !missl, !missu, uniq) in
+        let touch x =
+          enqueue ri;
+          List.iter enqueue adj.(x) in
+        let update_lo x v deps =
+          match lo_val.(x) with
+          | Some u when Num.le_num v u -> false
+          | _ ->
+              let id = new_fact x 0 v (Some ri) deps in
+              lo_val.(x) <- Some v; lo_fact.(x) <- id;
+              touch x;
+              (match hi_val.(x) with
+               | Some h when Num.lt_num h v ->
+                   contra := Some (id, hi_fact.(x))
+               | _ -> ());
+              true in
+        let update_hi x v deps =
+          match hi_val.(x) with
+          | Some u when Num.le_num u v -> false
+          | _ ->
+              let id = new_fact x 1 v (Some ri) deps in
+              hi_val.(x) <- Some v; hi_fact.(x) <- id;
+              touch x;
+              (match lo_val.(x) with
+               | Some l when Num.lt_num v l ->
+                   contra := Some (lo_fact.(x), id)
+               | _ -> ());
+              true in
+        let adddep deps id =
+          if id >= 0 && not (List.mem id deps) then id :: deps else deps in
+        List.iter (fun (x, kx, codex) ->
+            if !contra = None && codex <> 0 then begin
+              let use_fast =
+                match !snap with
+                | None ->
+                    let s = make_snapshot () in
+                    snap := Some s;
+                    let (_,_,_,_,_,u) = s in u
+                | Some (_,_,_,_,_,u) -> u in
+              if use_fast then begin
+                let (contribs, lsum0, usum0, missl, missu, _) =
+                  match !snap with Some s -> s | None -> assert false in
+                match List.find_opt (fun (a, _, _, _, _, _, _) -> a = x) contribs with
+                | Some (_, _, _, lv_x, uv_x, _, _) ->
+                    let oku =
+                      (missu - (match uv_x with Some _ -> 0 | None -> 1)) = 0 in
+                    let okl =
+                      (missl - (match lv_x with Some _ -> 0 | None -> 1)) = 0 in
+                    let mulkx v =
+                      if codex = 1 then v
+                      else if codex = -1 then Num.minus_num v
+                      else Num.mult_num kx v in
+                    let depsl =
+                      if okl then
+                        List.fold_left (fun acc (a, _, _, lv, _, ldep, _) ->
+                            if a <> x then
+                              match lv with
+                              | Some _ -> adddep acc ldep
+                              | None -> acc
+                            else acc) [] contribs
+                      else [] in
+                    let depsu =
+                      if oku then
+                        List.fold_left (fun acc (a, _, _, _, uv, _, udep) ->
+                            if a <> x then
+                              match uv with
+                              | Some _ -> adddep acc udep
+                              | None -> acc
+                            else acc) [] contribs
+                      else [] in
+                    let changed = ref false in
+                    if oku then begin
+                      let usum =
+                        (match uv_x with
+                         | Some v -> Num.sub_num usum0 (mulkx v)
+                         | None -> usum0) in
+                      let bound = Num.minus_num usum in
+                      if codex > 0 then begin
+                        if update_lo x (ceil_div bound kx) depsu
+                        then changed := true
+                      end else begin
+                        if update_hi x (floor_div bound kx) depsu
+                        then changed := true
+                      end
+                    end;
+                    if okl && !contra = None then begin
+                      let lsum =
+                        (match lv_x with
+                         | Some v -> Num.sub_num lsum0 (mulkx v)
+                         | None -> lsum0) in
+                      let bound = Num.minus_num lsum in
+                      if codex > 0 then begin
+                        if update_hi x (floor_div bound kx) depsl
+                        then changed := true
+                      end else begin
+                        if update_lo x (ceil_div bound kx) depsl
+                        then changed := true
+                      end
+                    end;
+                    if !changed then snap := None
+                | None -> snap := None
+              end else begin
+                let lsum = ref c and usum = ref c in
+                let okl = ref true and oku = ref true in
+                let depsl = ref [] and depsu = ref [] in
+                List.iter (fun (a, ka, code) ->
+                    if a <> x then begin
+                      let positive = code > 0 in
+                      let lv = if positive then lo_val.(a) else hi_val.(a) in
+                      let uv = if positive then hi_val.(a) else lo_val.(a) in
+                      let ldep = if positive then lo_fact.(a) else hi_fact.(a) in
+                      let udep = if positive then hi_fact.(a) else lo_fact.(a) in
+                      let mulk v =
+                        if code = 1 then v
+                        else if code = -1 then Num.minus_num v
+                        else Num.mult_num ka v in
+                      (match lv with
+                       | Some v -> lsum := Num.add_num !lsum (mulk v);
+                           depsl := adddep !depsl ldep
                        | None -> okl := false);
-                      (match hi_val.(a) with
-                       | Some v ->
-                           usum := Num.add_num !usum (Num.mult_num ka v);
-                           depsu := adddep !depsu hi_fact.(a)
+                      (match uv with
+                       | Some v -> usum := Num.add_num !usum (mulk v);
+                           depsu := adddep !depsu udep
                        | None -> oku := false)
-                    end else begin
-                      (match hi_val.(a) with
-                       | Some v ->
-                           lsum := Num.add_num !lsum (Num.mult_num ka v);
-                           depsl := adddep !depsl hi_fact.(a)
-                       | None -> okl := false);
-                      (match lo_val.(a) with
-                       | Some v ->
-                           usum := Num.add_num !usum (Num.mult_num ka v);
-                           depsu := adddep !depsu lo_fact.(a)
-                       | None -> oku := false)
-                    end
-                  end) xs;
-              let touch x =
-                enqueue ri;
-                List.iter enqueue adj.(x) in
-              let update_lo v deps =
-                match lo_val.(x) with
-                | Some u when Num.le_num v u -> ()
-                | _ ->
-                    let id = new_fact x 0 v (Some ri) deps in
-                    lo_val.(x) <- Some v; lo_fact.(x) <- id;
-                    touch x;
-                    (match hi_val.(x) with
-                     | Some h when Num.lt_num h v ->
-                         contra := Some (id, hi_fact.(x))
-                     | _ -> ()) in
-              let update_hi v deps =
-                match hi_val.(x) with
-                | Some u when Num.le_num u v -> ()
-                | _ ->
-                    let id = new_fact x 1 v (Some ri) deps in
-                    hi_val.(x) <- Some v; hi_fact.(x) <- id;
-                    touch x;
-                    (match lo_val.(x) with
-                     | Some l when Num.lt_num v l ->
-                         contra := Some (lo_fact.(x), id)
-                     | _ -> ()) in
-              if !oku then begin
-                let bound = Num.minus_num !usum in
-                if Num.lt_num fwd_zero kx then
-                  update_lo (Num.ceiling_num (Num.div_num bound kx)) !depsu
-                else
-                  update_hi (Num.floor_num (Num.div_num bound kx)) !depsu
-              end;
-              if !okl && !contra = None then begin
-                let bound = Num.minus_num !lsum in
-                if Num.lt_num fwd_zero kx then
-                  update_hi (Num.floor_num (Num.div_num bound kx)) !depsl
-                else
-                  update_lo (Num.ceiling_num (Num.div_num bound kx)) !depsl
+                    end) xs;
+                let changed = ref false in
+                if !oku then begin
+                  let bound = Num.minus_num !usum in
+                  if codex > 0 then begin
+                    if update_lo x (ceil_div bound kx) !depsu
+                    then changed := true
+                  end else begin
+                    if update_hi x (floor_div bound kx) !depsu
+                    then changed := true
+                  end
+                end;
+                if !okl && !contra = None then begin
+                  let bound = Num.minus_num !lsum in
+                  if codex > 0 then begin
+                    if update_hi x (floor_div bound kx) !depsl
+                    then changed := true
+                  end else begin
+                    if update_lo x (ceil_div bound kx) !depsl
+                    then changed := true
+                  end
+                end;
+                if !changed && use_fast then snap := None
               end
             end) xs
       done;
+      if st then fwd_stat_call "int_plan_loop" (Sys.time () -. t_loop0) 0;
       let r =
         match !contra with
         | Some (loid, hiid) -> Some (atoms, facts, !nfacts, loid, hiid)
         | None -> None
       in
-      fwd_stat_call "int_plan" (Sys.time () -. t0) 0;
+      if st then fwd_stat_call "int_plan" (Sys.time () -. t0) 0;
       r
     with Failure _ -> None
   end;;
@@ -3188,10 +3718,17 @@ let fwd_cert_interval_contradiction rows tbl target pin =
         let lv = match lo with Some(v,_) -> Some v | None -> None in
         let hv = match hi with Some(v,_) -> Some v | None -> None in
         (a,(lv,hv))) tbl in
-    let forms = List.map snd rows in
-    match fwd_cert_int_plan forms bounds_vals target pin with
+    let forms = fwd_cert_forms_of rows in
+    let st = fwd_stat_enabled in
+    let tplan0 = if st then Sys.time () else 0.0 in
+    let plan_res = fwd_cert_int_plan forms bounds_vals target pin in
+    if st then fwd_stat_call "int_contra_plan" (Sys.time () -. tplan0) 0;
+    match plan_res with
     | None -> None
     | Some (atoms, facts, nfacts, loid, hiid) ->
+        let tproof0 = if st then Sys.time () else 0.0 in
+        let rows_arr = Array.of_list rows in
+        let nrows_arr = Array.length rows_arr in
         let cache = Array.make nfacts None in
         let rec prove_fact id =
           if id < 0 || id >= nfacts then
@@ -3214,7 +3751,9 @@ let fwd_cert_interval_contradiction rows tbl target pin =
                       | _ -> raise (Failure "FWD_INT_BASE_BOUND")
                     end
                 | Some ri ->
-                    let row_th = fst (List.nth rows ri) in
+                    if ri < 0 || ri >= nrows_arr then
+                      raise (Failure "FWD_INT_ROW_ID");
+                    let row_th = fst rows_arr.(ri) in
                     let dep_ths = List.map prove_fact f_deps in
                     let goal =
                       if f_side = 0 then
@@ -3229,10 +3768,40 @@ let fwd_cert_interval_contradiction rows tbl target pin =
               th in
         let lo_th = prove_fact loid in
         let hi_th = prove_fact hiid in
-        let imp = fwd_guarded_int_arith "fwd_int_contradiction"
-            [lo_th; hi_th] `F` in
-        let fth = List.fold_left (fun acc h -> MP acc h) imp [lo_th; hi_th] in
-        Some (NOT_INTRO (DISCH pin_eq_tm fth))
+        (* A bounded interval contradiction is a direct literal-ordering
+           argument: `l <= atom <= h` with closed literals `h < l` is
+           false.  Prefer that direct kernel proof (INT_LE_TRANS plus a
+           closed literal comparison) and keep the guarded arithmetic
+           prover as the deterministic fallback. *)
+        let fth =
+          let direct =
+            try
+              let (la, ls, lv, _, _) = facts.(loid) in
+              let (ha, hs, hv, _, _) = facts.(hiid) in
+              if ls = 0 && hs = 1 && la = ha && Num.lt_num hv lv then begin
+                let atom = atoms.(la) in
+                let ltm = bridge_int_lit lv and htm = bridge_int_lit hv in
+                let le_tm = mk_binop `(<=):int->int->bool` ltm htm in
+                let conv = INT_LE_CONV le_tm in
+                if hyp conv = [] && is_eq (concl conv) &&
+                   (rand (concl conv) = `F` ||
+                    aconv (rand (concl conv)) `F`)
+                then begin
+                  let h_le_hi = MP (ISPECL [ltm; atom; htm] INT_LE_TRANS)
+                      (CONJ lo_th hi_th) in
+                  Some (EQ_MP conv h_le_hi)
+                end else None
+              end else None
+            with _ -> None in
+          match direct with
+          | Some th -> th
+          | None ->
+              let imp = fwd_guarded_int_arith "fwd_int_contradiction"
+                  [lo_th; hi_th] `F` in
+              List.fold_left (fun acc h -> MP acc h) imp [lo_th; hi_th] in
+        let out = Some (NOT_INTRO (DISCH pin_eq_tm fth)) in
+        if st then fwd_stat_call "int_contra_prove" (Sys.time () -. tproof0) 0;
+        out
   with Failure _ -> None;;
 
 (* Explanation-producing conflict generalisation for the bounded integer
@@ -4741,6 +5310,26 @@ let ws_sample_batch
   with Failure _ -> ws_empty_batch;;
 
 (* END WS_SAMPLER_STANDALONE *)
+(* Exact integer division with an integer/integer fast path (remainder-checked
+   via Big_int); rational inputs use the existing Num path unchanged.  This
+   helper lives outside the shared WS_SAMPLER_STANDALONE block so that block
+   stays byte-identical to tools/bridge_cmul.ml. *)
+let fwd_exact_div_num num k =
+  let (nn, nd) = numdom num and (kn, kd) = numdom k in
+  if Num.eq_num nd ws_one && Num.eq_num kd ws_one then begin
+    let n = Num.big_int_of_num nn and d = Num.big_int_of_num kn in
+    if Big_int.eq_big_int d Big_int.zero_big_int then None
+    else begin
+      let (q, r) = Big_int.quomod_big_int n d in
+      if Big_int.eq_big_int r Big_int.zero_big_int then
+        Some (Num.num_of_big_int q)
+      else None
+    end
+  end else if Num.eq_num k ws_zero then None
+  else begin
+    let q = Num.div_num num k in
+    if Num.is_integer_num q then Some q else None
+  end;;
 let INT_SUB = prove
  (`!(m:num) (n:num). m <= n ==> &(n - m):int = &n - &m`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
@@ -5889,9 +6478,9 @@ let fwd_elim_combine_theorems rows weights =
       if Num.lt_num k fwd_zero then
         Some (fwd_eq_scale (SYM th) (Num.minus_num k))
       else Some (fwd_eq_scale th k)) weights in
-  match pieces with
-  | [] -> failwith "FWD_ELIM: empty linear combination"
-  | p0 :: ps -> List.fold_left (fun acc p -> fwd_eq_add acc p) p0 ps;;
+  match fwd_balanced_combine fwd_eq_add pieces with
+  | Some p -> p
+  | None -> failwith "FWD_ELIM: empty linear combination";;
 
 (* Content-addressed memo for linear-combination implications.  The cached
    object is a hypothesis-free implication over the used equation
@@ -5919,9 +6508,13 @@ let fwd_combine_mp_chain imp terms ths =
   go imp terms ths;;
 
 let fwd_elim_combine_cached rows weights =
+  let rows_arr = Array.of_list rows in
   let pieces = List.filter_map (fun (i,k) ->
       if Num.eq_num k fwd_zero then None else
-      let (th, form) = List.nth rows i in
+      let (th, form) =
+        if i < 0 || i >= Array.length rows_arr then
+          failwith "FWD_ELIM: row index out of range"
+        else rows_arr.(i) in
       Some (th, form, k)) weights in
   match pieces with
   | [] -> failwith "FWD_ELIM: empty linear combination"
@@ -5929,8 +6522,9 @@ let fwd_elim_combine_cached rows weights =
       let keys = List.map (fun (th,_,_) -> concl th) pieces in
       let wts = List.map (fun (_,_,k) -> k) pieces in
       let uniq =
-        List.fold_left (fun acc tm ->
-            if List.exists (aconv tm) acc then acc else acc @ [tm]) [] keys in
+        let tbl = Hashtbl.create (max 8 (2 * List.length keys)) in
+        List.rev (List.fold_left (fun acc tm ->
+            fwd_uniq_terms_add tbl acc tm) [] keys) in
       let h = Hashtbl.hash_param 12 160 (keys, wts) in
       let hit =
         match Hashtbl.find_opt fwd_combine_cache h with
@@ -6963,9 +7557,10 @@ let fwd_modular_reduce_raw rows residual modulus tbl =
   end;;
 
 let fwd_modular_reduce rows residual modulus tbl =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let (st, res, n) = fwd_modular_reduce_raw rows residual modulus tbl in
-  fwd_stat_call "modular_reduce" (Sys.time () -. t0) 0;
+  if timed then fwd_stat_call "modular_reduce" (Sys.time () -. t0) 0;
   fwd_stat_add ("modular_status_" ^ st) 1;
   (st, res, n);;
 
@@ -6990,9 +7585,43 @@ let fwd_pair_max_groups = 64;;
 let fwd_pair_max_derived = 64;;
 let fwd_infer_max_facts = 64;;
 
-let fwd_pair_tbl_find tbl a =
-  try snd (List.find (fun (b,_) -> aconv a b) tbl)
-  with Not_found -> (None, None);;
+(* Bounded cache of hash-bucketed lookups for bound tables.  Tables are
+   immutable association lists with unique atom keys; the cached index
+   preserves first-occurrence lookup semantics (aconv equality) and is
+   keyed by physical table identity. *)
+let fwd_tbl_find_cache_max = 8;;
+let fwd_tbl_find_cache :
+    ((term * ((Num.num * thm) option * (Num.num * thm) option)) list *
+     (term -> ((Num.num * thm) option * (Num.num * thm) option))) list ref =
+  ref [];;
+let fwd_tbl_build_find tbl =
+  let h = Hashtbl.create (max 16 (2 * List.length tbl)) in
+  List.iter (fun (a, e) ->
+      let k = Hashtbl.hash_param 12 160 a in
+      let prev =
+        match Hashtbl.find_opt h k with Some l -> l | None -> [] in
+      Hashtbl.replace h k ((a, e) :: prev)) (List.rev tbl);
+  fun a ->
+    let k = Hashtbl.hash_param 12 160 a in
+    match Hashtbl.find_opt h k with
+    | None -> (None, None)
+    | Some l ->
+        (try snd (List.find (fun (b, _) -> aconv a b) l)
+         with Not_found -> (None, None));;
+let fwd_tbl_find_cached tbl a =
+  let rec go = function
+    | [] ->
+        let f = fwd_tbl_build_find tbl in
+        let entries = !fwd_tbl_find_cache in
+        let entries =
+          if List.length entries >= fwd_tbl_find_cache_max then
+            List.rev (List.tl (List.rev entries))
+          else entries in
+        fwd_tbl_find_cache := entries @ [(tbl, f)];
+        f a
+    | (t, f) :: rest -> if t == tbl then f a else go rest in
+  go !fwd_tbl_find_cache;;
+let fwd_pair_tbl_find tbl a = fwd_tbl_find_cached tbl a;;
 
 let fwd_pair_tbl_set tbl a entry =
   (a, entry) :: List.filter (fun (b,_) -> not (aconv a b)) tbl;;
@@ -7027,21 +7656,28 @@ let fwd_pair_refute_assignment rows tbl assignment =
   if k = 0 || k > fwd_pair_max_group then None else
   let eq_tms = List.map (fun (a,v) -> mk_eq(a, bridge_int_lit v)) assignment in
   let hs = List.map ASSUME eq_tms in
+  let st = fwd_stat_enabled in
   try
+    let tpin0 = if st then Sys.time () else 0.0 in
     let tbl_aug = ref tbl in
     List.iteri (fun idx (a,v) ->
         if idx < k - 1 then
           let eq_th = List.nth hs idx in
           let entry = fwd_pair_pin_bounds a v eq_th in
           tbl_aug := fwd_pair_tbl_set !tbl_aug a entry) assignment;
+    if st then fwd_stat_call "pair_refute_pin" (Sys.time () -. tpin0) 0;
     let (a_last,v_last) = List.nth assignment (k - 1) in
-    match fwd_cert_interval_contradiction rows !tbl_aug a_last v_last with
-    | None -> None
-    | Some neq_th ->
-        let fth = MP (NOT_ELIM neq_th) (List.nth hs (k - 1)) in
-        let curried =
-          List.fold_left (fun th eq -> DISCH eq th) fth (List.rev eq_tms) in
-        Some curried
+    let tplan0 = if st then Sys.time () else 0.0 in
+    let res =
+      match fwd_cert_interval_contradiction rows !tbl_aug a_last v_last with
+      | None -> None
+      | Some neq_th ->
+          let fth = MP (NOT_ELIM neq_th) (List.nth hs (k - 1)) in
+          let curried =
+            List.fold_left (fun th eq -> DISCH eq th) fth (List.rev eq_tms) in
+          Some curried in
+    if st then fwd_stat_call "pair_refute_plan" (Sys.time () -. tplan0) 0;
+    res
   with Failure _ -> None;;
 
 let fwd_pair_assignments ats =
@@ -7189,10 +7825,11 @@ let fwd_pair_infer_rows_raw ?(max_groups = fwd_pair_max_groups)
 
 let fwd_pair_infer_rows ?(max_groups = fwd_pair_max_groups)
     ?(max_derived = fwd_pair_max_derived) rows tbl residual modulus bad_atoms =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let res = fwd_pair_infer_rows_raw ~max_groups ~max_derived
       rows tbl residual modulus bad_atoms in
-  fwd_stat_call "pair_infer" (Sys.time () -. t0) (List.length res);
+  if timed then fwd_stat_call "pair_infer" (Sys.time () -. t0) (List.length res);
   res;;
 
 (* ------------------------------------------------------------------------- *)
@@ -7664,14 +8301,207 @@ let fwd_pair_tbl_values tbl =
       let hv = match hi with Some(v,_) -> Some v | None -> None in
       (a,(lv,hv))) tbl;;
 
+(* Prepared feasibility-only interval propagation for repeated pin queries on
+   the same immutable row forms and base bounds.  The row atoms, adjacency
+   and base bound arrays are built once per (forms, bounds0) pair and reused;
+   each query copies the base arrays, applies its pins and runs the exact
+   same worklist propagation.  Atom numbering is internal and propagation
+   order depends only on row order and terms, so the infeasible result is
+   identical to `fwd_cert_interval_narrow'; any unexpected pin atom falls
+   back to that function. *)
+let fwd_narrow_inst_max = 8;;
+let fwd_narrow_inst_cache :
+    ((((term * Num.num) list * Num.num) list *
+      (term * (Num.num option * Num.num option)) list *
+      int * ((int * Num.num * int) list * Num.num) array *
+      int list array * Num.num option array * Num.num option array *
+      (term -> int option)) list) ref = ref [];;
+let fwd_narrow_inst_build forms bounds0 =
+  let atom_tbl : (int, (int * term) list) Hashtbl.t = Hashtbl.create 64 in
+  let atoms_rev = ref [] and natoms = ref 0 in
+  let hash_atom a = Hashtbl.hash_param 8 48 a in
+  let idx_of a =
+    match Hashtbl.find_opt atom_tbl (hash_atom a) with
+    | None -> None
+    | Some entries ->
+        let rec find = function
+          | [] -> None
+          | (i, b) :: rest -> if aconv a b then Some i else find rest in
+        find entries in
+  let intern a =
+    match idx_of a with
+    | Some i -> i
+    | None ->
+        let i = !natoms in
+        incr natoms;
+        let h = hash_atom a in
+        let entries =
+          match Hashtbl.find_opt atom_tbl h with
+          | Some e -> e | None -> [] in
+        Hashtbl.replace atom_tbl h ((i, a) :: entries);
+        atoms_rev := a :: !atoms_rev;
+        i in
+  let base_entries = ref [] in
+  List.iter (fun (a, (lo, hi)) ->
+      let i = intern a in
+      base_entries := (i, lo, hi) :: !base_entries) bounds0;
+  let forms_arr = Array.of_list forms in
+  let nrows = Array.length forms_arr in
+  let row_arr = Array.init nrows (fun ri ->
+      let (xs, c) = forms_arr.(ri) in
+      let terms = ref [] in
+      List.iter (fun (a, k) ->
+          if not (Num.eq_num k fwd_zero) then begin
+            let i = intern a in
+            let code =
+              if Num.eq_num k fwd_one then 1
+              else if Num.eq_num k (Num.minus_num fwd_one) then -1
+              else if Num.lt_num fwd_zero k then 2 else -2 in
+            terms := (i, k, code) :: !terms
+          end) xs;
+      (List.rev !terms, c)) in
+  let n = !natoms in
+  let lo_base = Array.make n None and hi_base = Array.make n None in
+  List.iter (fun (i, lo, hi) ->
+      lo_base.(i) <- lo; hi_base.(i) <- hi) (List.rev !base_entries);
+  let adj = Array.make n [] in
+  Array.iteri (fun ri (terms, _) ->
+      List.iter (fun (i, _, _) ->
+          if not (List.mem ri adj.(i)) then adj.(i) <- ri :: adj.(i)) terms)
+    row_arr;
+  (n, row_arr, adj, lo_base, hi_base, idx_of);;
+let fwd_narrow_feasible_pins forms bounds0 assignment =
+  let rec find = function
+    | [] -> None
+    | (rk, bk, n, rr, adj, lo_b, hi_b, fi) :: rest ->
+        if rk == forms && bk == bounds0 then
+          Some (n, rr, adj, lo_b, hi_b, fi)
+        else find rest in
+  let inst =
+    match find !fwd_narrow_inst_cache with
+    | Some e -> e
+    | None ->
+        let e = fwd_narrow_inst_build forms bounds0 in
+        let entries = !fwd_narrow_inst_cache in
+        let entries =
+          if List.length entries >= fwd_narrow_inst_max then
+            List.rev (List.tl (List.rev entries))
+          else entries in
+        let (n, rr, adj, lo_b, hi_b, fi) = e in
+        fwd_narrow_inst_cache := entries @
+          [(forms, bounds0, n, rr, adj, lo_b, hi_b, fi)];
+        e in
+  let (n, row_arr, adj, base_lo, base_hi, find_atom) = inst in
+  ignore n;
+  let fallback = ref false in
+  let lo_arr = Array.copy base_lo and hi_arr = Array.copy base_hi in
+  List.iter (fun (a, v) ->
+      match find_atom a with
+      | Some i -> lo_arr.(i) <- Some v; hi_arr.(i) <- Some v
+      | None -> fallback := true) assignment;
+  if !fallback then begin
+    let target = fst (List.hd assignment) in
+    let bounds = List.fold_left (fun b (a,v) ->
+        fwd_cert_bound_set b a (Some v) (Some v)) bounds0 assignment in
+    snd (fwd_cert_interval_narrow forms bounds target)
+  end else begin
+    let nrows = Array.length row_arr in
+    let infeasible = ref false in
+    let queue = Queue.create () in
+    let in_q = Array.make (max 1 nrows) false in
+    for i = 0 to nrows - 1 do
+      Queue.add i queue; in_q.(i) <- true
+    done;
+    let enqueue ri =
+      if ri >= 0 && ri < nrows && not in_q.(ri) then begin
+        Queue.add ri queue; in_q.(ri) <- true
+      end in
+    let budget = ref (fwd_cert_interval_round_limit * max 1 nrows) in
+    let set_lo i v =
+      match lo_arr.(i) with
+      | Some u when Num.le_num v u -> false
+      | _ -> lo_arr.(i) <- Some v; true in
+    let set_hi i v =
+      match hi_arr.(i) with
+      | Some u when Num.le_num u v -> false
+      | _ -> hi_arr.(i) <- Some v; true in
+    while not (Queue.is_empty queue) && not !infeasible && !budget > 0 do
+      let ri = Queue.pop queue in
+      in_q.(ri) <- false;
+      decr budget;
+      let (xs, c) = row_arr.(ri) in
+      if xs <> [] then begin
+        let lsum0 = ref c and usum0 = ref c in
+        let missl = ref 0 and missu = ref 0 in
+        let contribs = List.map (fun (a, ka, code) ->
+            let la = lo_arr.(a) and ha = hi_arr.(a) in
+            let positive = code > 0 in
+            let lv = if positive then la else ha in
+            let uv = if positive then ha else la in
+            let mulk v =
+              if code = 1 then v
+              else if code = -1 then Num.minus_num v
+              else Num.mult_num ka v in
+            (match lv with
+             | Some v -> lsum0 := Num.add_num !lsum0 (mulk v)
+             | None -> incr missl);
+            (match uv with
+             | Some v -> usum0 := Num.add_num !usum0 (mulk v)
+             | None -> incr missu);
+            (a, ka, code, lv, uv)) xs in
+        List.iter (fun (x, kx, codex, lv_x, uv_x) ->
+            if not !infeasible then begin
+              let oku =
+                (!missu - (match uv_x with Some _ -> 0 | None -> 1)) = 0 in
+              let okl =
+                (!missl - (match lv_x with Some _ -> 0 | None -> 1)) = 0 in
+              let mulkx v =
+                if codex = 1 then v
+                else if codex = -1 then Num.minus_num v
+                else Num.mult_num kx v in
+              let changed_x = ref false in
+              if oku then begin
+                let usum =
+                  (match uv_x with
+                   | Some v -> Num.sub_num !usum0 (mulkx v)
+                   | None -> !usum0) in
+                let bound = Num.minus_num usum in
+                if codex > 0 then begin
+                  let v = fwd_ceil_div_num bound kx in
+                  if set_lo x v then changed_x := true
+                end else begin
+                  let v = fwd_floor_div_num bound kx in
+                  if set_hi x v then changed_x := true
+                end
+              end;
+              if okl then begin
+                let lsum =
+                  (match lv_x with
+                   | Some v -> Num.sub_num !lsum0 (mulkx v)
+                   | None -> !lsum0) in
+                let bound = Num.minus_num lsum in
+                if codex > 0 then begin
+                  let v = fwd_floor_div_num bound kx in
+                  if set_hi x v then changed_x := true
+                end else begin
+                  let v = fwd_ceil_div_num bound kx in
+                  if set_lo x v then changed_x := true
+                end
+              end;
+              if !changed_x then begin
+                match lo_arr.(x), hi_arr.(x) with
+                | Some l, Some h when Num.lt_num h l -> infeasible := true
+                | _ -> List.iter enqueue adj.(x)
+              end
+            end) contribs
+      end
+    done;
+    !infeasible
+  end;;
 let fwd_pair_form_infeasible forms bounds0 assignment =
   match assignment with
   | [] -> false
-  | (target,_) :: _ ->
-      let bounds = List.fold_left (fun b (a,v) ->
-          fwd_cert_bound_set b a (Some v) (Some v)) bounds0 assignment in
-      let (_, infeasible) = fwd_cert_interval_narrow forms bounds target in
-      infeasible;;
+  | _ -> fwd_narrow_feasible_pins forms bounds0 assignment;;
 
 let fwd_cross_pair_infer_rows_raw ?(max_pairs = fwd_cross_pair_max_pairs)
     ?(max_derived = fwd_cross_pair_max_derived)
@@ -7767,10 +8597,11 @@ let fwd_cross_pair_infer_rows_raw ?(max_pairs = fwd_cross_pair_max_pairs)
 let fwd_cross_pair_infer_rows ?(max_pairs = fwd_cross_pair_max_pairs)
     ?(max_derived = fwd_cross_pair_max_derived)
     rows tbl residual modulus bad_atoms =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let res = fwd_cross_pair_infer_rows_raw ~max_pairs ~max_derived
       rows tbl residual modulus bad_atoms in
-  fwd_stat_call "cross_pair_infer" (Sys.time () -. t0) (List.length res);
+  if timed then fwd_stat_call "cross_pair_infer" (Sys.time () -. t0) (List.length res);
   res;;
 
 let fwd_forced_binary_infer_rows_raw ?(max_facts = fwd_forced_binary_max)
@@ -7825,9 +8656,10 @@ let fwd_forced_binary_infer_rows_raw ?(max_facts = fwd_forced_binary_max)
 
 let fwd_forced_binary_infer_rows ?(max_facts = fwd_forced_binary_max)
     rows tbl atoms modulus =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let res = fwd_forced_binary_infer_rows_raw ~max_facts rows tbl atoms modulus in
-  fwd_stat_call "forced_binary_infer" (Sys.time () -. t0) (List.length res);
+  if timed then fwd_stat_call "forced_binary_infer" (Sys.time () -. t0) (List.length res);
   res;;
 
 let fwd_nonbinary_affine_eliminate_raw rows tbl residual modulus =
@@ -7909,10 +8741,11 @@ let fwd_nonbinary_affine_eliminate_raw rows tbl residual modulus =
   end;;
 
 let fwd_nonbinary_affine_eliminate rows tbl residual modulus =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let res = fwd_nonbinary_affine_eliminate_raw rows tbl residual modulus in
   let changed = if fwd_elim_form_eq res residual then 0 else 1 in
-  fwd_stat_call "nonbinary_affine" (Sys.time () -. t0) changed;
+  if timed then fwd_stat_call "nonbinary_affine" (Sys.time () -. t0) changed;
   res;;
 
 (* ------------------------------------------------------------------------- *)
@@ -8342,9 +9175,10 @@ let fwd_mask_infer_rows_raw ?(max_derived = fwd_mask_max_derived)
 
 let fwd_mask_infer_rows ?(max_derived = fwd_mask_max_derived)
     rows tbl bad_atoms =
-  let t0 = Sys.time () in
+  let timed = fwd_stat_enabled in
+  let t0 = if timed then Sys.time () else 0.0 in
   let res = fwd_mask_infer_rows_raw ~max_derived rows tbl bad_atoms in
-  fwd_stat_call "mask_infer" (Sys.time () -. t0) (List.length res);
+  if timed then fwd_stat_call "mask_infer" (Sys.time () -. t0) (List.length res);
   res;;
 
 (* ------------------------------------------------------------------------- *)
@@ -8382,21 +9216,20 @@ let fwd_wc_rel_prepare rows atom_arr tbl =
   let natoms = Array.length atom_arr in
   let vals = Array.make natoms None in
   let fixed_info = Array.make natoms None in
+  let eff_bounds = Array.make natoms (None, None) in
   Array.iteri (fun i a ->
       let (lo,hi) = fwd_pair_tbl_find tbl a in
-      match lo,hi with
-      | Some(lv,lth), Some(hv,hth)
-        when Num.eq_num lv hv && Num.is_integer_num lv ->
-          vals.(i) <- Some lv;
-          fixed_info.(i) <- Some(lv,lth,hth)
-      | _ -> ()) atom_arr;
-  let eff_bounds = Array.init natoms (fun i ->
-      let (lo,hi) = fwd_pair_tbl_find tbl atom_arr.(i) in
+      (match lo,hi with
+       | Some(lv,lth), Some(hv,hth)
+         when Num.eq_num lv hv && Num.is_integer_num lv ->
+           vals.(i) <- Some lv;
+           fixed_info.(i) <- Some(lv,lth,hth)
+       | _ -> ());
       let lv = match lo with
         | Some(v,_) when Num.is_integer_num v -> Some v | _ -> None in
       let hv = match hi with
         | Some(v,_) when Num.is_integer_num v -> Some v | _ -> None in
-      (lv,hv)) in
+      eff_bounds.(i) <- (lv,hv)) atom_arr;
   (find_idx, row_contrib, vals, fixed_info, eff_bounds);;
 
 let fwd_wc_certify_relation rows_arr tbl atom_arr find_idx vals fixed_info rel =
@@ -8503,11 +9336,14 @@ let fwd_wc_affine_relation_rows rows tbl atom_list
     ([], fail_stats, [], ["FWD_WC_REL_CAP"])
   end else
   try
+    let st = fwd_stat_enabled in
+    let tshared0 = if st then Sys.time () else 0.0 in
     let (find_idx, row_contrib, vals, fixed_info, eff_bounds) =
       fwd_wc_rel_prepare rows atom_arr tbl in
     let relevant = List.filter_map (fun a -> find_idx a) relevant_atoms in
     let stats = ws_affine_relations atom_arr row_contrib eff_bounds vals
         ~max_pairs ~max_relations ~relevant in
+    if st then fwd_stat_call "wc_rel_shared" (Sys.time () -. tshared0) 0;
     let (ok, inconsistent0, m0, nrows0, rank0, nullity0, ncomp0, sizes0,
          nrel0, rel_sizes0, nrat0, rels) = stats in
     ignore inconsistent0; ignore m0; ignore nrows0; ignore rank0;
@@ -8515,6 +9351,7 @@ let fwd_wc_affine_relation_rows rows tbl atom_list
     ignore rel_sizes0; ignore nrat0;
     if not ok then ([], stats, [], ["FWD_WC_REL_SHARED_CAP"])
     else begin
+      let tcerts0 = if st then Sys.time () else 0.0 in
       let rows_arr = Array.of_list rows in
       let existing = List.map snd rows in
       let added = ref [] and provs = ref [] and failed = ref [] in
@@ -8533,6 +9370,7 @@ let fwd_wc_affine_relation_rows rows tbl atom_list
                 end
             | None -> failed := !failed @ ["FWD_WC_REL_CERT"]
           end) rels;
+      if st then fwd_stat_call "wc_rel_cert" (Sys.time () -. tcerts0) 0;
       (!added, stats, !provs, !failed)
     end
   with Failure s ->
@@ -8863,9 +9701,7 @@ let fwd_val_hi_le atom w =
 (* bounds table: atom -> (lower option, upper option), each (value, theorem).
    Lower theorem proves `lit v <= atom`; upper theorem proves `atom <= lit v`. *)
 
-let fwd_tbl_find tbl t =
-  try snd (List.find (fun (u,_) -> aconv u t) tbl)
-  with Not_found -> (None,None);;
+let fwd_tbl_find tbl t = fwd_tbl_find_cached tbl t;;
 
 let fwd_tbl_set tbl t e =
   (t,e) :: List.filter (fun (u,_) -> not (aconv u t)) tbl;;
@@ -9124,7 +9960,7 @@ let fwd_ineq_ths asl =
   List.filter_map (fun (_,th) -> fwd_lift_num_ineq_th th) asl;;
 
 let fwd_collect_atoms rows =
-  setify (List.concat (List.map (fun (_,(xs,_)) -> List.map fst xs) rows));;
+  fwd_setify (List.concat (List.map (fun (_,(xs,_)) -> List.map fst xs) rows));;
 
 let fwd_forced_eqs tbl atoms =
   List.filter_map (fun a ->
@@ -9277,9 +10113,9 @@ let fwd_linear_rows_contradiction rows =
                   if Num.lt_num k fwd_zero then
                     Some (fwd_eq_scale (SYM th) (Num.minus_num k))
                   else Some (fwd_eq_scale th k)) weights in
-              let combined = match pieces with
-                | [] -> failwith "FWD_REAL: empty linear combination"
-                | p0 :: ps -> List.fold_left fwd_eq_add p0 ps in
+              let combined = match fwd_balanced_combine fwd_eq_add pieces with
+                | Some p -> p
+                | None -> failwith "FWD_REAL: empty linear combination" in
               let g01 = mk_eq(bridge_int_lit fwd_zero,
                               bridge_int_lit fwd_one) in
               let imp = fwd_prove_imps "fwd_linear_inconsistency"
@@ -9336,9 +10172,9 @@ let fwd_combine_theorems rows weights =
         Some (fwd_eq_scale (SYM th) (Num.minus_num k))
       else
         Some (fwd_eq_scale th k)) weights in
-  match pieces with
-  | [] -> failwith "FWD_REAL: empty linear combination"
-  | p0 :: ps -> List.fold_left (fun acc p -> fwd_eq_add acc p) p0 ps;;
+  match fwd_balanced_combine fwd_eq_add pieces with
+  | Some p -> p
+  | None -> failwith "FWD_REAL: empty linear combination";;
 
 let FWD_FACTOR_SPLIT = prove
  (`!p q r b:num. ((q * p + r) * b) MOD p = (r * b) MOD p`,
@@ -9388,7 +10224,8 @@ let fwd_clear_attempt_refs () =
   fwd_implication_rows := [];;
 
 let fwd_try_force_atom rows tbl target max_rows =
-  let fwd_fa_t0 = Sys.time () in
+  let fwd_fa_timed = fwd_stat_enabled in
+  let fwd_fa_t0 = if fwd_fa_timed then Sys.time () else 0.0 in
   let max_rows = max max_rows 24 in
   let rec grow frontier selected fuel =
     if fuel <= 0 || List.length selected >= max_rows then selected
@@ -9404,13 +10241,13 @@ let fwd_try_force_atom rows tbl target max_rows =
           | 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
         let room = max_rows - List.length selected in
         let nr = take_n room new_rows in
-        let ats = setify (List.concat (List.map fwd_row_atoms nr)) in
+        let ats = fwd_setify (List.concat (List.map fwd_row_atoms nr)) in
         grow ats (selected @ nr) (fuel - 1)
       end
     end in
   let selected = grow [target] [] 6 in
   let eq_ths = List.map fst selected in
-  let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
+  let atoms = fwd_setify (target :: List.concat (List.map fwd_row_atoms selected)) in
   let bnd_ths = List.concat (List.map (fun a ->
       let (lo,hi) = fwd_tbl_find tbl a in
       (match lo with Some(_,th) -> [th] | None -> []) @
@@ -9453,7 +10290,8 @@ let fwd_try_force_atom rows tbl target max_rows =
         ("refused", None, None,
          "FWD_UNCERTIFIABLE_ATOM: integer interval closure is infeasible") in
   let derived = match res with ("forced", _, _, _) -> 1 | _ -> 0 in
-  fwd_stat_call "force_atom" (Sys.time () -. fwd_fa_t0) derived;
+  if fwd_fa_timed then
+    fwd_stat_call "force_atom" (Sys.time () -. fwd_fa_t0) derived;
   res;;
 
 (* Bounded aggregate for residual binary bitval atoms: grow a bounded
@@ -9482,7 +10320,7 @@ let fwd_binary_probe_closure rows target max_rows =
           | 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
         let room = max_rows - List.length selected in
         let nr = take_n room new_rows in
-        let ats = setify (List.concat (List.map fwd_row_atoms nr)) in
+        let ats = fwd_setify (List.concat (List.map fwd_row_atoms nr)) in
         grow ats (selected @ nr) (fuel - 1)
       end
     end in
@@ -9513,7 +10351,7 @@ let fwd_try_prove_binary_force rows tbl target max_rows =
       | None ->
       let selected = fwd_binary_probe_closure rows target max_rows in
       let eq_ths = List.map fst selected in
-      let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
+      let atoms = fwd_setify (target :: List.concat (List.map fwd_row_atoms selected)) in
       let bnd_ths = List.concat (List.map (fun a ->
           let (lo,hi) = fwd_tbl_find tbl a in
           (match lo with Some(_,th) -> [th] | None -> []) @
@@ -9556,13 +10394,13 @@ let fwd_try_force_bound rows tbl target side v max_rows =
         let rec take_n n l = match n,l with 0,_ | _,[] -> [] | n,x::xs -> x :: take_n (n-1) xs in
         let room = max_rows - List.length selected in
         let nr = take_n room new_rows in
-        let ats = setify (List.concat (List.map fwd_row_atoms nr)) in
+        let ats = fwd_setify (List.concat (List.map fwd_row_atoms nr)) in
         grow ats (selected @ nr) (fuel - 1)
       end
     end in
   let selected = grow [target] [] 4 in
   let eq_ths = List.map fst selected in
-  let atoms = setify (target :: List.concat (List.map fwd_row_atoms selected)) in
+  let atoms = fwd_setify (target :: List.concat (List.map fwd_row_atoms selected)) in
   let bnd_ths = List.concat (List.map (fun a ->
       let (lo,hi) = fwd_tbl_find tbl a in
       (match lo with Some(_,th) -> [th] | None -> []) @
@@ -10230,7 +11068,7 @@ let fwd_resolve_neg_words atoms rows shl_bounds neg_reqs =
     while !changed && !rounds < 4 do
       incr rounds;
       changed := false;
-      let ats = setify (fwd_collect_atoms !rows_acc @ !atoms_acc) in
+      let ats = fwd_setify (fwd_collect_atoms !rows_acc @ !atoms_acc) in
       atoms_acc := ats;
       let tb0 = fwd_tighten_bounds ats shl_bounds (fwd_initial_tbl ats) in
       let tb = fwd_propagate_checked !rows_acc tb0 in
@@ -10381,7 +11219,7 @@ let fwd_derive_mask_pairs_raw base_rows rows_plus tbl mask_records =
         fwd_stat_call "dm_step2" (dm_t3 -. dm_t2) 0;
         let sel = List.rev !selected in
         let sel_atoms =
-          setify (List.concat (List.map (fun row -> List.map fst (fst (snd row))) sel)) in
+          fwd_setify (List.concat (List.map (fun row -> List.map fst (fst (snd row))) sel)) in
         let bnd_ths =
           List.concat (List.map (fwd_bound_ths tbl) sel_atoms) in
         let proof_ths = List.map fst sel @ bnd_ths in
@@ -10509,7 +11347,7 @@ let fwd_word_ushr_closure seen0 atoms rows =
   let rounds = ref 0 in
   while !changed && !rounds < 4 do
     incr rounds; changed := false;
-    let cur = setify (fwd_collect_atoms !rows @ !atoms) in
+    let cur = fwd_setify (fwd_collect_atoms !rows @ !atoms) in
     let fresh = List.filter (fun a ->
         not (List.exists (aconv a) !seen)) cur in
     List.iter (fun a -> seen := a :: !seen) fresh;
@@ -10533,51 +11371,51 @@ let fwd_word_ushr_closure seen0 atoms rows =
                 with Failure _ -> ())
            | None -> ())
       | None -> ()) fresh;
-    if !changed then atoms := setify (fwd_collect_atoms !rows @ !atoms)
+    if !changed then atoms := fwd_setify (fwd_collect_atoms !rows @ !atoms)
   done;
-  (!rows, setify (fwd_collect_atoms !rows @ !atoms));;
+  (!rows, fwd_setify (fwd_collect_atoms !rows @ !atoms));;
 
 let fwd_linearise_decoded rows atoms tbl0 =
   ignore tbl0;
   let base_rows = rows in
   let defs = fwd_push_def_rows atoms in
   let rows = rows @ defs in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let (wn_rows, wn_map) = fwd_word_not_linearise atoms in
   let rows = rows @ wn_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let tbl_pre0 = fwd_initial_tbl atoms in
   let (mask_rows, mask_records, binary_records) =
     fwd_derive_mask_facts rows atoms tbl_pre0 wn_map in
   let rows = rows @ mask_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let (wx_rows, refused1) =
     fwd_word_and_xor_linearise atoms mask_records binary_records in
   let rows = rows @ wx_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let atoms_before_wo = atoms in
   let (wo_rows, shl_bounds, refused2, neg_reqs) =
     fwd_word_ops_linearise atoms in
   let rows = rows @ wo_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let (rows, atoms) =
     fwd_word_ushr_closure atoms_before_wo atoms rows in
   let (rows, neg_refused) =
     fwd_resolve_neg_words atoms rows shl_bounds neg_reqs in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let sub_rows = fwd_word_sub_rows atoms in
   let rows = rows @ sub_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   (* T11.127.7: recognise limb selects through the proved select lemma and
      compress maximal carry/borrow chains with telescope rows.  Both passes
      are generic, capped and fail-closed (no rows added on refusal). *)
   let (sel_rows, sel_flags) = fwd_select_resolve_rows rows atoms in
   let rows = rows @ sel_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   let (chain_rows, chain_infos) = fwd_compress_carry_chains rows in
   ignore chain_infos;
   let rows = rows @ chain_rows in
-  let atoms = setify (fwd_collect_atoms rows @ atoms) in
+  let atoms = fwd_setify (fwd_collect_atoms rows @ atoms) in
   fwd_linear_select_flags := sel_flags;
   let tbl_words = fwd_initial_tbl atoms in
   let tbl_tight = fwd_tighten_bounds atoms shl_bounds tbl_words in
@@ -11504,13 +12342,26 @@ let fwd_factor_rewrite_tac : tactic = fun (asl,w) ->
 (* ------------------------------------------------------------------------- *)
 
 let fwd_wc_timed label f =
-  let t0 = Sys.time () in
-  let r = f () in
-  fwd_stat_call label (Sys.time () -. t0) 0;
-  r;;
+  if fwd_stat_enabled then begin
+    let t0 = Sys.time () in
+    let r = f () in
+    fwd_stat_call label (Sys.time () -. t0) 0;
+    r
+  end else f ();;
 (* Wall-clock reads inside the wc region are routed through this helper;   *)
 (* the region body itself records no timing primitive (T11.138 contract).   *)
 let fwd_wc_now () = Sys.time ();;
+let fwd_wc_universe atoms rforms extra =
+  let tbl = Hashtbl.create
+      (max 16 (2 * (List.length atoms + List.length rforms + List.length extra))) in
+  let acc = ref [] in
+  List.iter (fun a -> acc := fwd_uniq_terms_add tbl !acc a) atoms;
+  List.iter (fun (xs, _) ->
+      List.iter (fun (a, k) ->
+          if not (Num.eq_num k fwd_zero) then
+            acc := fwd_uniq_terms_add tbl !acc a) xs) rforms;
+  List.iter (fun a -> acc := fwd_uniq_terms_add tbl !acc a) extra;
+  List.rev !acc;;
 let fwd_wc_debug msg =
   (try if Sys.getenv "TEKMERION_FWC_DEBUG" = "1" then
      (try Printf.eprintf "FWC_DEBUG: %s\n%!" msg with _ -> ())
@@ -11894,10 +12745,13 @@ let fwd_wc_sparse_scale k a =
       let y = Num.mult_num k x in
       if Num.eq_num y fwd_zero then None else Some (i,y)) a;;
 let fwd_wc_form_atoms forms =
-  List.fold_left (fun acc (xs, _) ->
-      List.fold_left (fun acc (a, k) ->
-          if Num.eq_num k fwd_zero || List.exists (aconv a) acc then acc
-          else acc @ [a]) acc xs) [] forms;;
+  let tbl = Hashtbl.create 64 in
+  let acc = ref [] in
+  List.iter (fun (xs, _) ->
+      List.iter (fun (a, k) ->
+          if not (Num.eq_num k fwd_zero) then
+            acc := fwd_uniq_terms_add tbl !acc a) xs) forms;
+  List.rev !acc;;
 let fwd_wc_form_sparse form find_idx natoms =
   let (xs,c) = form in
   let acc = ref [] in
@@ -12317,12 +13171,7 @@ let fwd_wc_cong_infer rows tbl atoms undecided ~budget =
     end else if rows = [] then begin
       fwd_wc_cap "wc_rows_disconnected" 0; []
     end else begin
-      let universe = List.fold_left (fun acc a ->
-          if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
-      let universe = List.fold_left (fun acc (xs, _) ->
-          List.fold_left (fun acc (a, k) ->
-              if Num.eq_num k fwd_zero || List.exists (aconv a) acc then acc
-              else acc @ [a]) acc xs) universe rforms in
+      let universe = fwd_wc_universe atoms rforms [] in
       if List.length universe > fwd_wc_max_atoms then begin
         fwd_wc_cap "fwd_wc_max_atoms" (List.length universe); []
       end else begin
@@ -12607,12 +13456,7 @@ let fwd_wc_word_ushr_const bits = mk_const("word_ushr", [bridge_finty bits, `:N`
 
 let fwd_wc_meaning_rows rows atoms ~budget =
   let rforms = List.map snd rows in
-  let universe = List.fold_left (fun acc a ->
-      if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
-  let universe = List.fold_left (fun acc (xs, _) ->
-      List.fold_left (fun acc (a, k) ->
-          if Num.eq_num k fwd_zero || List.exists (aconv a) acc then acc
-          else acc @ [a]) acc xs) universe rforms in
+  let universe = fwd_wc_universe atoms rforms [] in
   let derived = ref [] in
   let bounds = ref [] in
   let count = ref 0 in
@@ -12708,8 +13552,7 @@ let fwd_wc_mask_neg_rows rows tbl atoms ~budget =
           fwd_stat_add "wc_mask_neg" 1
       | _ -> ()
     else fwd_wc_cap "wc_mask_budget" budget in
-  let universe = List.fold_left (fun acc a ->
-      if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
+  let universe = fwd_wc_universe atoms [] [] in
   List.iter (fun a ->
       match fwd_dest_val_word_atom a with
       | None -> ()
@@ -12767,10 +13610,7 @@ let fwd_wc_is_word_op w =
       nm = "word_join"
   | _ -> false;;
 
-let fwd_wc_exact_div num k =
-  if Num.eq_num k fwd_zero then None else
-  let q = Num.div_num num k in
-  if Num.is_integer_num q then Some q else None;;
+let fwd_wc_exact_div num k = fwd_exact_div_num num k;;
 
 let fwd_wc_lookup_num find_idx vals t =
   match find_idx t with
@@ -13330,14 +14170,7 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
     end else if rows = [] then begin
       fwd_wc_cap "wc_rows_disconnected" 0; ([], [], [])
     end else begin
-      let universe = List.fold_left (fun acc a ->
-          if List.exists (aconv a) acc then acc else acc @ [a]) [] atoms in
-      let universe = List.fold_left (fun acc (xs, _) ->
-          List.fold_left (fun acc (a, k) ->
-              if Num.eq_num k fwd_zero || List.exists (aconv a) acc then acc
-              else acc @ [a]) acc xs) universe rforms in
-      let universe = List.fold_left (fun acc a ->
-          if List.exists (aconv a) acc then acc else acc @ [a]) universe free_atoms in
+      let universe = fwd_wc_universe atoms rforms free_atoms in
       if List.length universe > fwd_wc_max_atoms then begin
         fwd_wc_cap "fwd_wc_max_atoms" (List.length universe); ([], [], [])
       end else begin
@@ -13372,6 +14205,11 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
           fwd_wc_cap "wc_sim_free_atoms" (List.length free_atoms);
           ([], [], [])
         end else begin
+          let init_vals = Array.make natoms None in
+          Array.iteri (fun i (lo, hi) ->
+              match lo, hi with
+              | Some l, Some h when Num.eq_num l h -> init_vals.(i) <- Some l
+              | _ -> ()) bnd;
           let rows_arr = Array.of_list rforms in
           let nrows = Array.length rows_arr in
           let row_contrib = Array.make nrows (fwd_zero, []) in
@@ -13388,6 +14226,13 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
           Array.iteri (fun ri (_, terms) ->
               List.iter (fun (i, _) ->
                   atom_rows.(i) <- ri :: atom_rows.(i)) terms) row_contrib;
+          let init_known = Array.map (fun x -> x <> None) init_vals in
+          List.iter (fun (i, _) -> init_known.(i) <- true) !free_specs;
+          let init_row_unk = Array.make nrows 0 in
+          Array.iteri (fun r (_, terms) ->
+              init_row_unk.(r) <- List.fold_left (fun acc (i, _) ->
+                  if init_known.(i) then acc else acc + 1) 0 terms)
+            row_contrib;
           let atom_wordop = Array.map (fun a ->
               match fwd_dest_val_word_atom a with
               | Some w when fwd_wc_is_word_op w -> Some w
@@ -13398,33 +14243,60 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                   (try Some (fwd_wc_compile_word find_idx w)
                    with _ -> None)
               | None -> None) atom_wordop in
+          (* Fallback lookup for a compiled evaluator failure: resolve the
+             word's own integer-value atom once here instead of rebuilding its
+             term and hashing it on every failed attempt. *)
+          let atom_word_fallback = Array.map (fun wo ->
+              match wo with
+              | Some w ->
+                  (try
+                     let t = fwd_mk_int_val_atom w in
+                     let bits = bridge_word_width (type_of w) in
+                     (match find_idx t with
+                      | Some j -> fun vals ->
+                          (match vals.(j) with
+                           | Some v -> ws_norm_bits bits v
+                           | None -> failwith "FWD_WC_SIM_UNASSIGNED")
+                      | None -> fun _ -> failwith "FWD_WC_SIM_ATOM")
+                   with _ -> fun _ -> failwith "FWD_WC_SIM_ATOM")
+              | None -> fun _ -> failwith "FWD_WC_SIM_ATOM") atom_wordop in
+          let wordops =
+            let acc = ref [] in
+            Array.iteri (fun i wo ->
+                match wo with
+                | Some w ->
+                    acc := (i, w, atom_word_eval.(i),
+                            atom_word_fallback.(i)) :: !acc
+                | None -> ()) atom_wordop;
+            Array.of_list (List.rev !acc) in
+          if fwd_stat_enabled then
+            fwd_stat_add "wc_sim_wordops" (Array.length wordops);
           let sim_rej_bad = ref 0 and sim_rej_partial = ref 0
           and sim_rej_verify = ref 0 in
           let sim_rref_attempts = ref 0 and sim_rref_ok = ref 0 in
           let sim_rref_reasons : (string * int) list ref = ref [] in
           let sim_concrete = ref 0 and sim_integer = ref 0
           and sim_rational = ref 0 in
+          let sim_init_t = ref 0.0 and sim_rows_t = ref 0.0
+          and sim_word_t = ref 0.0 in
           let rref_cache = Hashtbl.create 8 in
           let solve_sample seed =
+            let tinit0 =
+              if fwd_stat_enabled then fwd_wc_now () else 0.0 in
             let st = Random.State.make [| 7919 + seed |] in
-            let vals = Array.make natoms None in
-            Array.iteri (fun i (lo, hi) ->
-                match lo, hi with
-                | Some l, Some h when Num.eq_num l h -> vals.(i) <- Some l
-                | _ -> ()) bnd;
+            let vals = Array.copy init_vals in
             let bad = ref false in
             List.iteri (fun j (i, bits) ->
                 let v = ws_gen_word_value ~seed ~j ~bits ~st in
                 match vals.(i) with
                 | Some v0 when not (Num.eq_num v0 v) -> bad := true
                 | _ -> vals.(i) <- Some v) !free_specs;
+            if fwd_stat_enabled then
+              sim_init_t := !sim_init_t +. (fwd_wc_now () -. tinit0);
             if !bad then None else begin
-              let sp_t0 = fwd_wc_now () in
-              let row_unk = Array.make nrows 0 in
-              Array.iteri (fun r (_, terms) ->
-                  row_unk.(r) <- List.fold_left (fun acc (i, _) ->
-                      if vals.(i) = None then acc + 1 else acc) 0 terms)
-                row_contrib;
+              let sp_t0 =
+                if fwd_stat_enabled then fwd_wc_now () else 0.0 in
+              let row_unk = Array.copy init_row_unk in
               let q = Queue.create () in
               Array.iteri (fun r n ->
                   if n > 0 && n <= 2 then Queue.add r q) row_unk;
@@ -13444,6 +14316,8 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                    incr fuel;
                    if !fuel > 600 then failwith "FWD_WC_SIM_FUEL";
                    progressed := false;
+                   let trows0 =
+                     if fwd_stat_enabled then fwd_wc_now () else 0.0 in
                    while not (Queue.is_empty q) do
                      let r = Queue.pop q in
                      let (c0, terms) = row_contrib.(r) in
@@ -13487,7 +14361,7 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                              let is_b k = Num.eq_num (Num.abs_num k) bmod in
                              let is_1 k = Num.eq_num (Num.abs_num k) fwd_one in
                              let attempt ih kh il kl =
-                               let base = Num.floor_num (Num.div_num (Num.minus_num !known) kh) in
+                               let base = fwd_floor_div_num (Num.minus_num !known) kh in
                                let found = ref [] in
                                for d = -3 to 3 do
                                  let hv = Num.add_num base (Num.num_of_int d) in
@@ -13515,36 +14389,44 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                        | _ -> ()
                      end
                    done;
-                   Array.iteri (fun i _ ->
-                       if vals.(i) = None then
-                         match atom_wordop.(i) with
-                         | Some w ->
-                             (try
-                                let v =
-                                  match atom_word_eval.(i) with
-                                  | Some ev ->
-                                      (try ev vals
-                                       with Failure _ ->
-                                         let t = fwd_mk_int_val_atom w in
-                                         let bits =
-                                           bridge_word_width (type_of w) in
-                                         ws_norm_bits bits
-                                           (fwd_wc_lookup_num find_idx vals t))
-                                  | None ->
-                                      fwd_wc_sim_eval_word find_idx vals w in
-                                if check_bounds i v then assign i v
-                                else failwith "FWD_WC_SIM_OOB"
-                              with Failure s ->
-                                if s = "FWD_WC_SIM_OOB" then raise (Failure s)
-                                else fwd_wc_cap ("wc_sim_eval:" ^ s) 1)
-                         | None -> ()) atom_arr;
+                   if fwd_stat_enabled then
+                     sim_rows_t := !sim_rows_t +. (fwd_wc_now () -. trows0);
+                   let tword0 =
+                     if fwd_stat_enabled then fwd_wc_now () else 0.0 in
+                   Array.iter (fun (i, w, evo, fb) ->
+                       match vals.(i) with
+                       | Some _ -> ()
+                       | None ->
+                         (try
+                            let v =
+                              match evo with
+                              | Some ev ->
+                                  if fwd_stat_enabled then
+                                    fwd_stat_add "wc_sim_word_evals" 1;
+                                  (try ev vals
+                                   with Failure _ ->
+                                     if fwd_stat_enabled then
+                                       fwd_stat_add "wc_sim_word_evfail" 1;
+                                     fb vals)
+                              | None ->
+                                  if fwd_stat_enabled then
+                                    fwd_stat_add "wc_sim_word_slow" 1;
+                                  fwd_wc_sim_eval_word find_idx vals w in
+                            if check_bounds i v then assign i v
+                            else failwith "FWD_WC_SIM_OOB"
+                          with Failure s ->
+                            if s = "FWD_WC_SIM_OOB" then raise (Failure s)
+                            else fwd_wc_cap ("wc_sim_eval:" ^ s) 1)) wordops;
+                   if fwd_stat_enabled then
+                     sim_word_t := !sim_word_t +. (fwd_wc_now () -. tword0);
                    fwd_stat_add "wc_sim_rounds" 1
                  done
                with Failure s ->
                  if s = "FWD_WC_SIM_INVALID" || s = "FWD_WC_SIM_OOB" then
                    bad := true
                  else fwd_wc_cap ("wc_sim:" ^ s) !fuel);
-              fwd_stat_call "wc_sim_prop" (fwd_wc_now () -. sp_t0) 0;
+              if fwd_stat_enabled then
+                fwd_stat_call "wc_sim_prop" (fwd_wc_now () -. sp_t0) 0;
               if !bad then (incr sim_rej_bad; None) else begin
                 let all = ref true in
                 Array.iter (fun x -> if x = None then all := false) vals;
@@ -13553,20 +14435,31 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                    being discarded.  The completed assignment is then
                    independently classified/validated by the shared
                    equations/bounds/semantics classifier. *)
+                (* Cached exact equivalent of the shared completion calls
+                     ws_rref_complete atom_arr row_contrib bnd vals
+                       ~rational:false ~seed
+                   and the zero-free retry
+                     ws_rref_complete ~zero_free:true atom_arr row_contrib
+                       bnd vals ~rational:false ~seed with
+                   identical result and reason; the per-sample-pattern cache
+                   replays only the right-hand sides. *)
                 let vals_final =
                   if !all then Some vals
                   else begin
                     incr sim_rref_attempts;
-                    let first =
-                      ws_rref_complete atom_arr row_contrib bnd vals
-                        ~rational:false ~seed in
+                    let trref =
+                      if fwd_stat_enabled then fwd_wc_now () else 0.0 in
+                    let (first, second) =
+                      fwd_wc_rref_complete_pair rref_cache atom_arr
+                        row_contrib bnd vals ~rational:false ~seed in
+                    if fwd_stat_enabled then
+                      fwd_stat_call "wc_sim_rref"
+                        (fwd_wc_now () -. trref) 0;
                     match first with
                     | Some vf -> incr sim_rref_ok; Some vf
                     | None ->
                         incr sim_rref_attempts;
-                        match ws_rref_complete ~zero_free:true
-                                atom_arr row_contrib bnd vals
-                                ~rational:false ~seed with
+                        match second with
                         | Some vf -> incr sim_rref_ok; Some vf
                         | None ->
                             let r = !ws_rref_reason in
@@ -13602,6 +14495,11 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
           done;
           fwd_stat_add "wc_sim_calls" 1;
           fwd_stat_add "wc_sim_attempts" !s;
+          if fwd_stat_enabled then begin
+            fwd_stat_call "wc_sim_init" !sim_init_t 0;
+            fwd_stat_call "wc_sim_rows" !sim_rows_t 0;
+            fwd_stat_call "wc_sim_word" !sim_word_t 0
+          end;
           let valid = List.rev !valid in
           let nvalid = List.length valid in
           fwd_stat_add "wc_sim_rref_attempts" !sim_rref_attempts;
@@ -13622,24 +14520,27 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
             fwd_wc_cap "fwd_wc_sim_min_valid" nvalid; ([], [], [])
           end else begin
             let samples = Array.of_list valid in
+            let tsum0 =
+              if fwd_stat_enabled then fwd_wc_now () else 0.0 in
             let const_props = ref [] in
             let bound_props = ref [] in
             let sigs = Array.make natoms "" in
             let const_bin = Array.make natoms false in
             for i = 0 to natoms - 1 do
               let (lo_opt, hi_opt) = bnd.(i) in
-              let vals_i = Array.map (fun s -> s.(i)) samples in
-              let smin = ref vals_i.(0) and smax = ref vals_i.(0) in
-              Array.iter (fun v ->
+              let smin = ref samples.(0).(i) and smax = ref samples.(0).(i) in
+              Array.iter (fun s ->
+                  let v = s.(i) in
                   if Num.lt_num v !smin then smin := v;
-                  if Num.gt_num v !smax then smax := v) vals_i;
+                  if Num.gt_num v !smax then smax := v) samples;
               if is_bin.(i) then begin
                 let buf = Buffer.create nvalid in
                 let okbin = ref true in
-                Array.iter (fun v ->
+                Array.iter (fun s ->
+                    let v = s.(i) in
                     if Num.eq_num v fwd_zero then Buffer.add_char buf '0'
                     else if Num.eq_num v fwd_one then Buffer.add_char buf '1'
-                    else okbin := false) vals_i;
+                    else okbin := false) samples;
                 if !okbin then begin
                   sigs.(i) <- Buffer.contents buf;
                   if Num.eq_num !smin !smax then begin
@@ -13689,6 +14590,8 @@ let fwd_wc_sim_samples_of rows tbl atoms free_atoms undecided =
                           end else fwd_wc_cap "fwd_wc_sim_pair_attempts" !attempts) rest;
                       emit rest in
                 emit members) group_list;
+            if fwd_stat_enabled then
+              fwd_stat_call "wc_sim_summary" (fwd_wc_now () -. tsum0) 0;
             (!const_props, !bound_props, !pair_props)
           end
         end
@@ -13780,26 +14683,46 @@ let fwd_wc_infer_stage rows tbl atoms free_atoms undecided residual modulus ~bud
         let k = bridge_lf_coeff a (fst residual) in
         if not (fwd_cert_int_den_one k) then None
         else Some (fwd_mod_norm k modulus) in
-      let cand = List.fold_left (fun acc a ->
-          if List.exists (aconv a) acc then acc else acc @ [a]) [] undecided in
+      let cand =
+        let tbl = Hashtbl.create (max 16 (2 * List.length undecided)) in
+        List.rev (List.fold_left (fun acc a ->
+            fwd_uniq_terms_add tbl acc a) [] undecided) in
+      let use_comp = Num.gt_num modulus fwd_zero in
       let cand = List.filter_map (fun a ->
           if fwd_wc_atom_is_binary !local_tbl a then
-            match residue a with Some r -> Some (a, r) | None -> None
+            match residue a with
+            | Some r ->
+                let comp =
+                  if use_comp then
+                    Some (if Num.eq_num r fwd_zero then fwd_zero
+                          else Num.sub_num modulus r)
+                  else None in
+                Some (a, r, comp)
+            | None -> None
           else None) cand in
       let tried = ref 0 and proven = ref 0 in
+      let prove_t = ref 0.0 in
       let rec over = function
         | [] -> ()
-        | (a, ra) :: rest ->
-            List.iter (fun (b, rb) ->
+        | (a, ra, ca) :: rest ->
+            List.iter (fun (b, rb, _) ->
                 if !remaining > 0 then begin
                   if !tried >= fwd_wc_mod_pair_attempts then
                     fwd_wc_cap "fwd_wc_mod_pair_attempts" !tried
                   else
                     if Num.eq_num ra rb ||
-                       Num.eq_num (fwd_mod_norm (Num.add_num ra rb) modulus)
-                         fwd_zero then begin
+                       (match ca with
+                        | Some c -> Num.eq_num c rb
+                        | None -> Num.eq_num
+                            (fwd_mod_norm (Num.add_num ra rb) modulus)
+                            fwd_zero) then begin
                       incr tried;
-                      (match fwd_wc_prove_pair !work_rows !local_tbl a b with
+                      let tp =
+                        if fwd_stat_enabled then fwd_wc_now () else 0.0 in
+                      let pres = fwd_wc_prove_pair !work_rows !local_tbl a b in
+                      if fwd_stat_enabled then
+                        prove_t := !prove_t +. (fwd_wc_now () -. tp);
+                      (match pres with
                        | Some (th, form) ->
                            if add_sim_row th "wc_mod_pair" then incr proven
                        | None -> ())
@@ -13807,6 +14730,11 @@ let fwd_wc_infer_stage rows tbl atoms free_atoms undecided residual modulus ~bud
                 end else fwd_wc_cap "wc_stage_budget" budget) rest;
             over rest in
       over cand;
+      if fwd_stat_enabled then begin
+        fwd_stat_add "wc_mod_pair_cand" (List.length cand);
+        fwd_stat_add "wc_mod_pair_tried_n" !tried;
+        fwd_stat_call "wc_mod_pair_prove" !prove_t 0
+      end;
       fwd_wc_debug (Printf.sprintf "mod_pairs tried=%d proven=%d"
                       !tried !proven))
     end;
@@ -14560,7 +15488,7 @@ let fwd_close_branch_tac_body : tactic = fun (asl,w) ->
         let ineq_ths = fwd_ineq_ths asl_cur in
         let rows = fwd_initial_rows asl_cur @ bool_rows in
         let atoms0 = fwd_collect_atoms rows in
-        let atoms = setify (atoms0 @ fwd_lf_atoms w_form) in
+        let atoms = fwd_setify (atoms0 @ fwd_lf_atoms w_form) in
         let ia = match fwd_find_atom_by_num atoms operand with
           | Some t -> t
           | None -> failwith ("FWD_REAL: input operand atom not found in decoded rows" ^ fwd_wc_cap_string ()) in

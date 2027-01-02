@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "81fd67e43312a814c985ace8e2799d472c610311dccc9db3c7afcd372d96062c",
+  "construction_source_closure_sha256": "b277a0aba9eaa9907e19d3a3de194e792f05168e48721e319a62900e7adea1bb",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81"
     },
     {
-      "bytes": 682631,
+      "bytes": 722780,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "80ef7a8a8270215f4a3d6901dc681b60ae2ce65330376e1e19a17772bfce3829"
+      "sha256": "855f0a0c94cd0527099a4536b29265ac2d2bca16cfd15302edbda125f9aaf288"
     },
     {
       "bytes": 8362,
@@ -292,6 +292,7 @@
       "fwd_binary_probe_fuel": 6,
       "fwd_binary_probe_rows": 24,
       "fwd_cert_eq_cache_max": 1024,
+      "fwd_cert_forms_cache_max": 16,
       "fwd_cert_int_atom_limit": 1024,
       "fwd_cert_int_fact_limit": 4096,
       "fwd_cert_int_round_limit": 100,
@@ -333,6 +334,8 @@
       "fwd_mask_max_split_atoms": 3,
       "fwd_mod_max_columns": 512,
       "fwd_mod_max_rows": 2048,
+      "fwd_narrow_cache_max": 16,
+      "fwd_narrow_inst_max": 8,
       "fwd_nonbinary_max_atoms": 3,
       "fwd_nonbinary_max_combos": 64,
       "fwd_nonbinary_max_rows_each": 4,
@@ -344,6 +347,7 @@
       "fwd_pi_cache_max": 4096,
       "fwd_pi_fail_max": 4096,
       "fwd_pi_red_cache_max": 4096,
+      "fwd_plan_cache_max": 16,
       "fwd_solve_linear_cache_max": 32,
       "fwd_split_limit": 4,
       "fwd_stepwise_max_c1": 4,
@@ -353,6 +357,7 @@
       "fwd_stepwise_max_pairs": 12,
       "fwd_subset_tier_cap": 48,
       "fwd_subset_tier_cap_large": 192,
+      "fwd_tbl_find_cache_max": 8,
       "fwd_wc_cong_bits": 64,
       "fwd_wc_lookahead_max_atoms": 4,
       "fwd_wc_lookahead_max_tries": 128,
