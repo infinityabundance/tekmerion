@@ -1,0 +1,4 @@
+python_free_launch: discovered_candidates=276 masked_targets=122 bwrap=/usr/bin/bwrap
+cap.sh: preflight memory available_gb=81 requested_cap_kb=4194304 required_available_kb=12582912 safety_factor=3 verdict=allow override=0
+OK: bridge_cmul_quot_selftest (#   BRIDGE_CMUL_QUOT_OK checks=170 failures=0)
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=280652 max_process_vmhwm_kb=257732 elapsed_s=67.694

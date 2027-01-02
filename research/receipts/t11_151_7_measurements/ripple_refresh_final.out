@@ -1,0 +1,218 @@
+# T11.151.7 refreeze tail / rehearsal / ripple / fixture refresh / full-suite validation
+# compact log (steps 2,4,5,6,7,8,9). All outputs below are verbatim from the recorded runs.
+
+=== Step 1: host resource snapshot (start) ===
+$ free -g
+              total        used        free      shared  buff/cache   available
+Mem:             125          44          63           1          20          80
+Swap:            125          44          81
+$ df -h .
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme1n1p1  1.3T  1.2T   86G  94% /mnt/1tb_kingston
+
+=== Step 2: template provenance tail (2G cap each, wrapped in python_free_launch) ===
+$ target/debug/frozen_artifact store --manifest research/sealed/frozen.json
+store: emit digest=1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879 uncompressed=9828960 stored=3146592 path=research/sealed/artifacts/sha256/1f48f29a2cddd9b71e005ae2dc541b8dedd20c2882d6d79d78777f9264288879.xz
+store: emit_x86 digest=bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f uncompressed=9615824 stored=3078540 path=research/sealed/artifacts/sha256/bbc2eae169a4e8502f45fd95b6716f101c8a98fe83a182a0e2abc9e9470de83f.xz
+store=ok stored=2 total_store_bytes=132201908 budget_bytes=20971520
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=183420 max_process_vmhwm_kb=148212 elapsed_s=3.269
+
+$ target/debug/template_provenance --root . --refresh-evidence research/sealed/frozen.json
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p384.BIGNUM_CMUL_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_cmul_p521.BIGNUM_CMUL_P521_CORRECT.construction.json
+template_provenance: refreshed evidence digest in arm.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256.BIGNUM_CMUL_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p256_alt.BIGNUM_CMUL_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p384_alt.BIGNUM_CMUL_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_cmul_p521_alt.BIGNUM_CMUL_P521_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_montsqr_p256_alt.BIGNUM_AMONTSQR_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256.BIGNUM_TOMONT_P256_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p256_alt.BIGNUM_TOMONT_P256_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384.BIGNUM_TOMONT_P384_CORRECT.construction.json
+template_provenance: refreshed evidence digest in x86.bignum_tomont_p384_alt.BIGNUM_TOMONT_P384_ALT_CORRECT.construction.json
+template_provenance: refreshed evidence research/sealed/frozen.json sha256=ec2b833e299ec5ebd73a76dccc2965f3b4a0747ddad6f5bf3db3dd45ed4337f8
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=13
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=0 max_process_vmhwm_kb=0 elapsed_s=0.027
+
+$ target/debug/template_provenance --root . --write
+template_provenance: regenerated research/axis-a/construction-records/hand-choices.csv; records updated=0
+template_provenance: wrote research/axis-a/template-provenance.json (205198 bytes), research/axis-a/template-provenance.md (114064 bytes), research/axis-a/template-provenance-rows.json (899539 bytes), research/axis-a/template-provenance-rows.md (168622 bytes); templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=292 rows_matched=113 rows_classified=171 rows_unresolved=8
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=166628 max_process_vmhwm_kb=145212 elapsed_s=21.819
+
+$ sha256sum research/sealed/frozen.json
+ec2b833e299ec5ebd73a76dccc2965f3b4a0747ddad6f5bf3db3dd45ed4337f8  research/sealed/frozen.json
+# digest unchanged from the orchestrator's refreeze.
+
+=== Step 3: t11_131_7h fixtures: old frozen digest -> new frozen digest ===
+old 48dbfe4bc1677a0cd90dbb98df76c0911b01186d0b411ea73fafd51077effd6f replaced by
+    ec2b833e299ec5ebd73a76dccc2965f3b4a0747ddad6f5bf3db3dd45ed4337f8
+grep -c 48dbfe4b tests/fixtures/t11_131_7h/xcii703.json tests/fixtures/t11_131_7h/cli_refusals.json -> 0 both
+grep -c ec2b833e... -> xcii703.json:1, cli_refusals.json:3
+jq empty: xcii703_OK, cli_refusals_OK
+
+=== Step 4: plan-only entry-point rehearsals (2G, under tools/cap.sh directly; /tmp/t11_151_7_reh/) ===
+$ tools/cap.sh --timeout 300 2G -- target/debug/reserve_entrypoint_reachability rehearse --root . --task arm.bignum_tomont_real_p384.P_TOMONT_REAL_P384_CORRECT --arch arm --op tomont --object research/dev-corpus/tomont-real/bignum_tomont_real_p384.o --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p384.txt --out /tmp/t11_151_7_reh/p384.json
+wrote /tmp/t11_151_7_reh/p384.json
+cap.sh: group=2119043 rc=0 sampled_group_peak_rss_kb=8132 max_process_vmhwm_kb=4532 elapsed_s=0.060
+$ tools/cap.sh --timeout 300 2G -- target/debug/reserve_entrypoint_reachability rehearse --root . --task arm.bignum_tomont_real_p521.P_TOMONT_REAL_P521_CORRECT --arch arm --op tomont --object research/dev-corpus/tomont-real/bignum_tomont_real_p521.o --query research/dev-corpus/tomont-real/query_bignum_tomont_real_p521.txt --out /tmp/t11_151_7_reh/p521.json
+wrote /tmp/t11_151_7_reh/p521.json
+cap.sh: group=2119168 rc=0 sampled_group_peak_rss_kb=8232 max_process_vmhwm_kb=4612 elapsed_s=0.055
+$ jq -s '{schema: .[0].schema, records: (.[0].records + .[1].records)}' /tmp/t11_151_7_reh/p384.json /tmp/t11_151_7_reh/p521.json > research/receipts/t11_118_18-entrypoint-rehearsal.json
+=> schema=tekmerion.reserve-entrypoint-rehearsal/v1 records=2 covering arm tomont p384/p521;
+   both frozen_sha256=ec2b833e299ec5ebd73a76dccc2965f3b4a0747ddad6f5bf3db3dd45ed4337f8
+   diff vs HEAD: only per-run /tmp/sealed-plan-gate-<pid>-0 tmpdir and frozen_sha256 changed.
+
+=== Step 5: ripple chain (first run) ===
+$ tools/python_free_launch.sh -- tools/cap.sh --timeout 3600 4G -- bash research/receipts/t11_142_1_measurements/ripple/ripple_chain.sh
+fixture_refresh --root . --check -> RC=0
+port_inventory --root . --write -> RC=0
+port_acceptance --root . --write -> RC=0
+port_parity --root . --write -> RC=0
+todo_index --root . -> RC=0
+clean_provenance_status --root . --write -> RC=0
+math_dependency_metrics --root . --write -> RC=0
+pending_repair_ledger --root . --write -> RC=0
+self_containment_repair --root . --write -> RC=0
+research_dashboard --root . -> RC=0
+doctrine_progress --root . -> RC=0
+coverage_frontier --root . -> RC=0
+coverage_frontier_metamorphic --root . --write -> RC=0
+rate_confidence_report --write -> RC=0
+answer_self_containment --root . --write -> RC=0
+marginal_cost --root . -> RC=0
+lifecycle_perf_receipt --root . -> RC=0
+coverage_frontier --root . -> RC=0
+coverage_frontier_metamorphic --root . --write -> RC=0
+math_dependency_metrics --root . --write -> RC=0
+performance_ambitions_report --root . -> RC=0
+experiment_xcii708_report -> RC=0
+experiment_xcii713_report -> RC=0
+coverage_frontier --root . -> RC=0
+coverage_frontier_metamorphic --root . --write -> RC=0
+math_dependency_metrics --root . --write -> RC=0
+CHAIN_DONE
+cap.sh: group=27 rc=0 sampled_group_peak_rss_kb=93668 max_process_vmhwm_kb=53412 elapsed_s=16.860
+ripple_chain.log: 26 lines RC=0, ends CHAIN_DONE.
+
+=== Step 6a: live outputs (2G caps, python_free_launch wrapped) ===
+$ target/debug/lifecycle_perf_receipt --root .
+lifecycle_perf_receipt: wrote json=research/axis-a/lifecycle-perf-receipt.json md=research/axis-a/lifecycle-perf-receipt.md runs=3 stages=10
+$ target/debug/performance_ambitions_report --root .
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.json (98738 bytes)
+performance_ambitions_report: wrote research/axis-a/performance-ambitions.md (45402 bytes)
+$ target/debug/memory_ledger build --measurement research/receipts/t11_123_1-measurements/dev_real_p384.json --measurement research/receipts/t11_123_1-measurements/dev_real_p384_memprof.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_full.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_4g.json --measurement research/receipts/t11_123_1-measurements/tomont_p384_trace_23g.json --out-json research/axis-a/mathematical-memory-ledger.json --out-md research/axis-a/mathematical-memory-ledger.md --root .
+memory_ledger: build=ok workloads=5 inputs=5 bytes=7932725 sha256=e37de34332bd3db7eeac196e833ef6e98493611c733b14e37e60c00da344eb2d
+$ target/debug/evidence_dimensions --historical-audit --out /tmp/gen_ed.csv --evidence-keys-out /tmp/gen_keys.csv
+wrote /tmp/gen_ed.csv
+wrote /tmp/gen_keys.csv
+rows 292
+historically_accepted: yes=279 no=13 unknown=0
+valid_proof: yes=292 no=0 unknown=0
+currently_reproducible: yes=144 no=148 unknown=0
+independently_constructed: yes=0 no=64 unknown=228
+currently_admissible: yes=272 no=20 unknown=0
+freeze_authenticity: yes
+
+=== Step 6b: generation fixtures ===
+$ cmp /tmp/gen_keys.csv tests/fixtures/t11_131_2b/generation_keys.csv
+KEYS_IDENTICAL
+/tmp/gen_ed.csv sha256=8df0c5548291a416fec7fbba6f029fd34e5df74d87509e24d42a0875fe6bb500
+copied identically to:
+  tests/fixtures/t11_136_7_refresh_sources/generation_ed.csv sha256=8df0c5548291a416fec7fbba6f029fd34e5df74d87509e24d42a0875fe6bb500
+  tests/fixtures/t11_131_2b/generation_ed.csv            sha256=8df0c5548291a416fec7fbba6f029fd34e5df74d87509e24d42a0875fe6bb500
+
+=== Step 6c: parity snapshots regenerated exactly as tests/t11_131_3_measurement_tools.rs ===
+lifecycle_perf_receipt --root /mnt/1tb_kingston/Tekmerion --out-json/--out-md (fixture), --validate research/axis-a/lifecycle-perf-receipt.json, --check -> all rc=0
+  refreshed: out.json sha256=bab11103470f4a2056639151f0bbbb0c0d6fcb167131ca12eddcd1abe7ad9b23
+             out.md   sha256=d7bf1e7e80315158c7a1a07f66ed0961754062f20623310582020bb090acb5a8
+  unchanged: validate.stdout, validate.stderr, check.stdout, check.stderr
+performance_ambitions_report --root ... --out-json/--out-md (fixture+mirror), --check -> rc=0
+  refreshed: out.json sha256=cca9e2b9ac59288c60d810016e48ef7126345ebd983336a0f5762317ab423de6
+             out.md   sha256=d40f33bd0920ff539f33595a274d7ecaea0f441ef2436fa7399451c473208a85
+  check.stdout/check.stderr unchanged
+memory_ledger (fixture measurements a,b):
+  build: memory_ledger: build=ok workloads=2 inputs=2 bytes=58290 sha256=215b5e2dc7bc44b55ab2ae98f6f61df155ed448443eaf7499f0e194c7ba5637e
+  validate: memory_ledger: validate=ok schema=tekmerion.mathematical-memory-ledger/v1 workloads=2
+  check:    memory_ledger: check=ok sha256=215b5e2dc7bc44b55ab2ae98f6f61df155ed448443eaf7499f0e194c7ba5637e bytes=58290
+  adjudicate: memory_ledger: adjudicate=ok ledger_sha256=215b5e2dc7bc44b55ab2ae98f6f61df155ed448443eaf7499f0e194c7ba5637e workloads=2
+  refreshed fixture+mirror: ledger.expected.json sha256=215b5e2dc7bc44b55ab2ae98f6f61df155ed448443eaf7499f0e194c7ba5637e
+                           ledger.expected.md   sha256=b9132d1ce28a76fc36f0574864ecd84253d2a58a062e876090789f8af2eeec28
+                           build.stdout        sha256=b44fd484253f255a5b192b793d5db11a471afa5100940bdb74ced28b7cb7e72e
+                           check.stdout        sha256=e8a144e0ec3470d59f57fdfbbe2a6f56ec41620394635b79da4f430d1394641c
+                           adjudicate.stdout   sha256=4db4c309ea5b6362fb6588b0007dcc0b6bc7072ca084b8dd289bbe2b607de406
+  fixture validate.stdout/validate.stderr written (mirror already lacked them; no new mirror files added)
+$ target/debug/fixture_refresh --root . --apply  -> all 12 unchanged (sources == targets), rc=0
+$ target/debug/fixture_refresh --root . --check
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json  (rc=0)
+
+=== Step 6d: ripple chain re-run + semantic coverage metrics ===
+CHAIN_DONE, all 26 commands RC=0 (cap.sh group=27 rc=0 elapsed_s=16.743)
+$ target/debug/semantic_coverage_metrics --root . --write
+semantic_coverage_metrics: wrote research/axis-a/semantic-coverage-metrics.json and research/axis-a/semantic-coverage-metrics.md accepted=292 strict_self_contained=259
+$ target/debug/semantic_coverage_metrics --root . --check
+semantic_coverage_metrics: OK accepted=292 strict_self_contained=259  (rc=0)
+
+=== Step 6e: ripple chain stability confirmation ===
+before: git status lines=69, diff-excluding-ripple-log sha256=1e1dbab2797bfe1ca9dbf775be576569a4e37cfb9f608220165fae48b3adc50b
+re-run chain: CHAIN_DONE, all 26 commands RC=0 (cap.sh group=27 rc=0 elapsed_s=16.610)
+after:  diff-excluding-ripple-log sha256=1e1dbab2797bfe1ca9dbf775be576569a4e37cfb9f608220165fae48b3adc50b
+git status identical; no further file changes.
+
+=== Step 7: targeted fixture/doc-sensitive tests (tools/cap_cargo.sh directly, 8G) ===
+$ CARGO_PROFILE_DEV_CODEGEN_UNITS=8 CARGO_PROFILE_TEST_CODEGEN_UNITS=8 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1 tools/cap_cargo.sh --timeout 2400 8G -- cargo test --offline -j1 --no-fail-fast --test t11_131_3_measurement_tools --test t11_136_7_fixture_refresh --test t11_131_2b_evidence_dimensions --test t11_131_8f_python_test_batch --test t11_131_7h_experiments_batch3 --test t11_139_semantic_coverage_metrics --test t11_136_4_ots_snapshots --test t11_131_4_evidence_benchmark_tools --test t11_131_8d_python_test_batch --test t11_138_wc_caps_lookahead_pairs
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.26s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+test result: ok. 195 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.17s
+test result: ok. 236 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.91s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+cap.sh: group=2151655 rc=0 sampled_group_peak_rss_kb=540972 max_process_vmhwm_kb=507236 elapsed_s=71.323
+TARGETED_RC=0
+
+=== Step 8: full suite (once, tools/cap_cargo.sh directly; free -g before: available=78 GiB => 8G cap) ===
+$ CARGO_PROFILE_DEV_CODEGEN_UNITS=8 CARGO_PROFILE_TEST_CODEGEN_UNITS=8 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=1 RUST_TEST_THREADS=1 tools/cap_cargo.sh --timeout 14400 8G -- cargo test --offline -j1 --no-fail-fast > /tmp/full_suite_clean_151_7.log 2>&1
+FULL_SUITE_RC=0
+test result lines: 584
+totals: passed=4820 failed=0 ignored=9
+cap.sh: preflight memory available_gb=78 requested_cap_kb=8388608 required_available_kb=25165824 safety_factor=3 verdict=allow override=0
+cap.sh: group=2177712 rc=0 sampled_group_peak_rss_kb=1402260 max_process_vmhwm_kb=1450584 elapsed_s=1221.493
+ignored tests (9):
+  test a_live_stamped_capture_reaches_a_checked_verdict ... ignored, needs a live capture produced by tools/residual_capture.sh
+  test record_fixtures_from_the_pinned_bench ... ignored, records tests/fixtures/fastmul from .bench; run explicitly with --ignored
+  test the_karatsuba_montgomery_recogniser_flips_on_a_real_object ... ignored
+  test the_montgomery_recogniser_flips_on_a_real_object ... ignored
+  test the_x86_montgomery_recogniser_flips_on_real_objects ... ignored
+  test the_x86_mulx_montgomery_recogniser_flips_on_real_objects ... ignored
+  test regenerate_the_xcii8_9_fixture ... ignored, fixture bootstrap: run only to regenerate research/forensics/xcii8-9.json
+  test regenerate_the_xcii238_madd_fixture ... ignored, fixture bootstrap: run only to regenerate research/forensics/xcii238-madd.json
+  test src/tools/holes.rs - tools::holes::Search (line 1022) ... ignored
+failure sections: none
+$ gzip -c /tmp/full_suite_clean_151_7.log > research/receipts/t11_151_7_measurements/full_suite_clean.log.gz
+size = 115519 bytes (< 8388608 = 8 MiB); gzip -t OK
+sha256 = 3f0fed84e786574498cbecbadb0b77327e2391d08bb56a76aaf7cde9cda3f45e
+
+=== Step 9: final checks (verbatim, with rc) ===
+$ target/debug/freeze_sealed_engine --verify
+freeze_sealed_engine: verify=ok manifest=/mnt/1tb_kingston/Tekmerion/research/sealed/frozen.json   RC=0
+$ sha256sum research/sealed/frozen.json
+ec2b833e299ec5ebd73a76dccc2965f3b4a0747ddad6f5bf3db3dd45ed4337f8  research/sealed/frozen.json   RC=0
+$ target/debug/research_dashboard --root . --check
+research_dashboard: OK (accepted=292/898, unsupported=606; metrics match research/DASHBOARD.md, research/dashboard.json, research/CLAIMS.md)   RC=0
+$ target/debug/fixture_refresh --root . --check
+fixture_refresh: OK entries=12 manifest=./research/fixture-refresh-manifest.json   RC=0
+$ target/debug/template_provenance --root . --check
+template_provenance: OK templates=81 consulted=44 pre_lock_unknown=31 unknown_needs_review=0 rows=292 rows_matched=113 rows_classified=171 rows_unresolved=8 tags=ok schema=ok records=ok census=ok   RC=0
+$ target/debug/semantic_coverage_metrics --root . --check
+semantic_coverage_metrics: OK accepted=292 strict_self_contained=259   RC=0
+$ target/debug/todo_lint --root .
+todo_lint: OK TODO.md=99965 bytes limit=100000 index=research/todo-index.json archive=research/todo-archive open=research/todo-open   RC=0
+$ target/debug/t11_128 doctrine-laws --root . --check
+doctrine_laws: OK laws=6 capabilities=7 checklist_entries=19 todo_items=98 grandfathered=98 new_declared=0 problems=0   RC=0
+$ target/debug/receipt_lint research/receipts
+receipt_lint: 49 receipt(s) carry an appended correction (historical claims acknowledged)
+receipt_lint: 0 offender(s), 49 corrected receipt(s) in /mnt/1tb_kingston/Tekmerion/research/receipts   RC=0

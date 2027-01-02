@@ -1,0 +1,38 @@
+Rejected attempts and LP native bench measurements (T11.151.7)
+
+Native LP bench command pattern:
+  tools/python_free_launch.sh -- tools/cap.sh --timeout 300 4G -- env CAML_LD_LIBRARY_PATH=.bench/hol-light/_opam/lib/stublibs .bench/hol-light/_opam/bin/ocamlopt -O2 -I .bench/hol-light-stamp3 -I .bench/hol-light/_opam/lib/zarith -o /tmp/t7build3/<variant>.exe .bench/hol-light/_opam/lib/zarith/zarith.cmxa .bench/hol-light-stamp3/bignum.cmx /tmp/t7build3/<variant>.ml
+  tools/python_free_launch.sh -- tools/cap.sh --timeout 300 4G -- env CAML_LD_LIBRARY_PATH=.bench/hol-light/_opam/lib/stublibs /tmp/t7build3/<variant>.exe .bench/t11_151_4_lp_dump.txt
+
+308-query real LP dump (.bench/t11_151_4_lp_dump.txt):
+
+baseline (this session, current free_core wording; 3.736 s):
+  queries=308 some=308 none=0 time=3.736 diff=0
+
+lazy_words = 32 variant (v1; kept 24 because tests/t11_151_6_optimization_selftest.sh checks the literal `let lazy_words = 24 in`):
+  queries=308 some=308 none=0 time=3.621 diff=0
+
+no per-cell entry size check (v2; rejected: removes the entry growth heuristic and relies on the fallback):
+  queries=308 some=308 none=0 time=3.585 diff=0
+
+precompute na' and use add instead of subtract-then-negate (v3; kept):
+  queries=308 some=308 none=0 time=3.613 diff=0
+
+skip gcd when pnum=1 or aie=+/-1 (v4; rejected: no gain):
+  queries=308 some=308 none=0 time=3.699 diff=0
+
+v3+v4 (v5; rejected: no better than v3):
+  queries=308 some=308 none=0 time=3.629 diff=0
+
+inline store closure in all five update_row loops (v6; rejected: no gain):
+  queries=308 some=308 none=0 time=3.610 diff=0
+
+Earlier rejected attempts recorded during T11.151.7 (native bench, same 308 queries):
+  - single global denominator / global-minor Bareiss variant: >600 s timeout (rejected)
+  - per-entry incremental gcd reduction: 9.89 s vs 6.2 s baseline (rejected)
+  - Z.divexact vs Big_int.div_big_int: 5.80 s vs 6.33 s in native bench, but `Z` is unbound in the HOL Light toplevel (rejected)
+  - subterm-level linear-form parse memo: lf_parse_cache_hit=1152591 and cert_parse slower than direct parsing (rejected; replaced by top-level hypothesis-conclusion cache only)
+  - ring atom abstraction (INT_POLY_CONV over fresh atom variables): no ring time gain (ring_abs_poly_l=10.169 s in stats5; kept harmless abstraction but no gain)
+  - naive pivot tie-break variants: basis tie 6.80 s, largest-row tie 7.90 s vs smallest-row tie 3.69 s on the factorised solver (smallest row kept)
+
+No target, modulus or routine literal is used in any bench or attempt.
