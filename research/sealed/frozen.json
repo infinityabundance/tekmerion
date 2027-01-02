@@ -5,7 +5,7 @@
     "present": true,
     "sha256": "9a4576153e136756264971d3834a2b33d4da7197d48970681017f03909aadcc0"
   },
-  "construction_source_closure_sha256": "9d08dcb79c692f87d4065107af2487ba1b941a19b5a49c9fcb740b9e9a084214",
+  "construction_source_closure_sha256": "e42d79bd56685cc92912bb44eb8363ea2595407ccb5b5d1d3f196f5eeedf7160",
   "construction_source_count": 19,
   "construction_sources": [
     {
@@ -39,10 +39,10 @@
       "sha256": "b9b3b30184b0438b8e9b68f0cf595b16f5cc30109b4532c2fa2effa37aa2ce81"
     },
     {
-      "bytes": 769664,
+      "bytes": 799086,
       "path": "tools/bridge_fwd_mont.ml",
       "present": true,
-      "sha256": "cf0514b27316ee204b5279eb1665db5de21f50c27ac1c2c3bb7964a13f4d7f2a"
+      "sha256": "8332f36766b48aa4bcacf800fdb09bfa7637f7f823b4139a4290002c90784a6b"
     },
     {
       "bytes": 8362,
@@ -330,6 +330,9 @@
       "fwd_lc_constraint_limit": 2048,
       "fwd_lc_free_limit": 128,
       "fwd_lc_row_limit": 512,
+      "fwd_linp_add_cache_max": 4096,
+      "fwd_linp_lit_cache_max": 4096,
+      "fwd_linp_mul_cache_max": 4096,
       "fwd_mask_max_cases": 27,
       "fwd_mask_max_derived": 32,
       "fwd_mask_max_split_atoms": 3,

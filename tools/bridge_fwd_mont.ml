@@ -545,6 +545,591 @@ let fwd_int_poly_abstract_pair l r =
     | _ -> atom_of t in
   let la = ab l and ra = ab r in
   (la, ra, List.rev !subs);;
+(* ------------------------------------------------------------------------- *)
+(* T11.151.8: proof-producing exact linear normaliser for integer identities.*)
+(* Used by `fwd_prove_int_poly_eq_abs` on the abstracted linear pair; closed  *)
+(* schemas are instantiated by `INST` (no binder capture scan), exact       *)
+(* cancellation lemmas avoid numeral arithmetic, and numeral arithmetic      *)
+(* theorems are cached by exact `Num` key in bounded tables.  Every returned *)
+(* theorem is a kernel theorem with no hypotheses and the requested equation;*)
+(* any mismatch raises, and the caller keeps the `INT_POLY_CONV` fallback.   *)
+(* ------------------------------------------------------------------------- *)
+let fwd_linp_add_tm = `(+):int->int->int`;;
+let fwd_linp_mul_tm = `(*):int->int->int`;;
+let fwd_linp_neg_tm = `(--):int->int`;;
+let fwd_linp_int_of_num_tm = `int_of_num:num->int`;;
+let fwd_linp_zero = Num.num_of_int 0;;
+let fwd_linp_one = Num.num_of_int 1;;
+let fwd_linp_mone = Num.num_of_int (-1);;
+
+(* Lemmas (closed, once per session). *)
+let FWD_LINP_ASSOC = prove(`!x y z:int. (x + y) + z = x + (y + z)`, CONV_TAC INT_RING);;
+let FWD_LINP_SWAP = prove(`!a b c:int. a + (b + c) = b + (a + c)`, CONV_TAC INT_RING);;
+let FWD_LINP_SHIFT = prove(`!x y z:int. (x + y) + z = (x + z) + y`, CONV_TAC INT_RING);;
+let FWD_LINP_SHUFFLE = prove(`!a b c d:int. (a + b) + (c + d) = (a + c) + (b + d)`, CONV_TAC INT_RING);;
+let FWD_LINP_SHUFFLE_R = prove(`!a b c d:int. (a + b) + (c + d) = c + ((a + b) + d)`, CONV_TAC INT_RING);;
+let FWD_LINP_ADD_SYM = prove(`!x y:int. x + y = y + x`, CONV_TAC INT_RING);;
+let FWD_LINP_ADD_LID = prove(`!x:int. &0 + x = x`, CONV_TAC INT_RING);;
+let FWD_LINP_ADD_RID = prove(`!x:int. x + &0 = x`, CONV_TAC INT_RING);;
+let FWD_LINP_ADD_CANCEL_POS = prove(`!a:num. ((&a):int) + (--((&a):int)) = (&0):int`, CONV_TAC INT_RING);;
+let FWD_LINP_ADD_CANCEL_NEG = prove(`!a:num. (--((&a):int)) + ((&a):int) = (&0):int`, CONV_TAC INT_RING);;
+let FWD_LINP_CANCEL_L = prove(`!a:num x:int. ((&a) * x) + ((--(&a)) * x) = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_CANCEL_R = prove(`!a:num x:int. ((--(&a)) * x) + ((&a) * x) = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_CANCEL_ONE = prove(`!x:int. x + ((--(&1)) * x) = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_CANCEL_ONE_R = prove(`!x:int. ((--(&1)) * x) + x = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_LZERO = prove(`!x:int. &0 * x = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_RZERO = prove(`!x:int. x * &0 = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_LID = prove(`!x:int. &1 * x = x`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_RID = prove(`!x:int. x * &1 = x`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_ASSOC_R = prove(`!a b x:int. a * (b * x) = (a * b) * x`, CONV_TAC INT_RING);;
+let FWD_LINP_COMB = prove(`!a b x:int. (a * x) + (b * x) = (a + b) * x`, CONV_TAC INT_RING);;
+let FWD_LINP_NEG_ONE = prove(`!x:int. --x = (--(&1)) * x`, CONV_TAC INT_RING);;
+let FWD_LINP_NEG_MONE = prove(`!x:int. --((--(&1)) * x) = x`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_NEG_POS = prove(`!a:num x:int. --((&a) * x) = ((--(&a)) * x)`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_NEG_NEG = prove(`!a:num x:int. --((--(&a)) * x) = ((&a) * x)`, CONV_TAC INT_RING);;
+let FWD_LINP_NEG_NEG = prove(`!x:int. --(--x) = x`, CONV_TAC INT_RING);;
+let FWD_LINP_NEG_ADD = prove(`!x y:int. --(x + y) = --x + --y`, CONV_TAC INT_RING);;
+let FWD_LINP_NEG_ZERO = prove(`--((&0):int) = &0`, CONV_TAC INT_RING);;
+let FWD_LINP_SUB = prove(`!x y:int. x - y = x + --y`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_NEG1_LEFT = prove(`!x:int. ((--(&1)) * x) = --x`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_NEG1_RIGHT = prove(`!x:int. x * (--(&1)) = --x`, CONV_TAC INT_RING);;
+let FWD_LINP_LDISTRIB = prove(`!a b c:int. a * (b + c) = a * b + a * c`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_LNEG = prove(`!a x:int. (--a) * x = --(a * x)`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_RNEG = prove(`!a x:int. a * (--x) = --(a * x)`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_LNEG2 = prove(`!a x:int. --(a * x) = (--a) * x`, CONV_TAC INT_RING);;
+
+let fwd_linp_aconv a b = aconv a b;;
+
+(* Open free-variable schemas: instantiation via INST avoids binder capture scans. *)
+let fwd_linp_open th =
+  let (vs, _) = strip_forall (concl th) in
+  match vs with
+  | [] -> (th, [])
+  | _ -> (SPECL vs th, vs);;
+let fwd_linp_inst (th, vs) args =
+  if List.length args <> List.length vs then failwith "FWD_LINP_INST_ARITY";
+  INST (List.map2 (fun t v -> (t, v)) args vs) th;;
+let FWD_LINP_ASSOC_O = fwd_linp_open FWD_LINP_ASSOC;;
+let FWD_LINP_SWAP_O = fwd_linp_open FWD_LINP_SWAP;;
+let FWD_LINP_SHIFT_O = fwd_linp_open FWD_LINP_SHIFT;;
+let FWD_LINP_SHUFFLE_O = fwd_linp_open FWD_LINP_SHUFFLE;;
+let FWD_LINP_SHUFFLE_R_O = fwd_linp_open FWD_LINP_SHUFFLE_R;;
+let FWD_LINP_ADD_SYM_O = fwd_linp_open FWD_LINP_ADD_SYM;;
+let FWD_LINP_ADD_LID_O = fwd_linp_open FWD_LINP_ADD_LID;;
+let FWD_LINP_ADD_RID_O = fwd_linp_open FWD_LINP_ADD_RID;;
+let FWD_LINP_ADD_CANCEL_POS_O = fwd_linp_open FWD_LINP_ADD_CANCEL_POS;;
+let FWD_LINP_ADD_CANCEL_NEG_O = fwd_linp_open FWD_LINP_ADD_CANCEL_NEG;;
+let FWD_LINP_CANCEL_L_O = fwd_linp_open FWD_LINP_CANCEL_L;;
+let FWD_LINP_CANCEL_R_O = fwd_linp_open FWD_LINP_CANCEL_R;;
+let FWD_LINP_CANCEL_ONE_O = fwd_linp_open FWD_LINP_CANCEL_ONE;;
+let FWD_LINP_CANCEL_ONE_R_O = fwd_linp_open FWD_LINP_CANCEL_ONE_R;;
+let FWD_LINP_MUL_LZERO_O = fwd_linp_open FWD_LINP_MUL_LZERO;;
+let FWD_LINP_MUL_RZERO_O = fwd_linp_open FWD_LINP_MUL_RZERO;;
+let FWD_LINP_MUL_LID_O = fwd_linp_open FWD_LINP_MUL_LID;;
+let FWD_LINP_MUL_RID_O = fwd_linp_open FWD_LINP_MUL_RID;;
+let FWD_LINP_MUL_ASSOC_R_O = fwd_linp_open FWD_LINP_MUL_ASSOC_R;;
+let FWD_LINP_COMB_O = fwd_linp_open FWD_LINP_COMB;;
+let FWD_LINP_NEG_ONE_O = fwd_linp_open FWD_LINP_NEG_ONE;;
+let FWD_LINP_NEG_MONE_O = fwd_linp_open FWD_LINP_NEG_MONE;;
+let FWD_LINP_MUL_NEG_POS_O = fwd_linp_open FWD_LINP_MUL_NEG_POS;;
+let FWD_LINP_MUL_NEG_NEG_O = fwd_linp_open FWD_LINP_MUL_NEG_NEG;;
+let FWD_LINP_NEG_NEG_O = fwd_linp_open FWD_LINP_NEG_NEG;;
+let FWD_LINP_NEG_ADD_O = fwd_linp_open FWD_LINP_NEG_ADD;;
+let FWD_LINP_NEG_ZERO_O = fwd_linp_open FWD_LINP_NEG_ZERO;;
+let FWD_LINP_SUB_O = fwd_linp_open FWD_LINP_SUB;;
+let FWD_LINP_MUL_NEG1_LEFT_O = fwd_linp_open FWD_LINP_MUL_NEG1_LEFT;;
+let FWD_LINP_MUL_NEG1_RIGHT_O = fwd_linp_open FWD_LINP_MUL_NEG1_RIGHT;;
+let FWD_LINP_LDISTRIB_O = fwd_linp_open FWD_LINP_LDISTRIB;;
+(* Canonical literal cache. *)
+let fwd_linp_lit_cache_max = 4096;;
+let fwd_linp_lit_cache : (string, (Num.num * term) list) Hashtbl.t = Hashtbl.create 256;;
+let fwd_linp_lit_cache_size = ref 0;;
+let fwd_linp_lit k =
+  let key = Num.string_of_num k in
+  match Hashtbl.find_opt fwd_linp_lit_cache key with
+  | Some entries ->
+      (match List.find_opt (fun (k0, _) -> Num.eq_num k0 k) entries with
+       | Some (_, t) -> t
+       | None ->
+           let t = bridge_int_lit k in
+           Hashtbl.replace fwd_linp_lit_cache key ((k, t) :: entries);
+           t)
+  | None ->
+      if !fwd_linp_lit_cache_size >= fwd_linp_lit_cache_max then begin
+        Hashtbl.clear fwd_linp_lit_cache; fwd_linp_lit_cache_size := 0
+      end;
+      let t = bridge_int_lit k in
+      Hashtbl.replace fwd_linp_lit_cache key [(k, t)];
+      incr fwd_linp_lit_cache_size;
+      t;;
+let fwd_linp_lit_numterm a =
+  let c = fwd_linp_lit a in
+  match c with
+  | Comb(Const("int_of_num", _), n) -> n
+  | Comb(Const("int_neg", _), Comb(Const("int_of_num", _), n)) -> n
+  | _ -> failwith "FWD_LINP_LITNUM";;
+let fwd_linp_alphaeq r c =
+  if aconv r c then TRANS (REFL r) (REFL c) else failwith "FWD_LINP_ALPHA";;
+let fwd_linp_canon_lit c th =
+  let r = rand (concl th) in
+  if r == c then th else TRANS th (fwd_linp_alphaeq r c);;
+
+(* Fast numeral parser: NUMERAL BIT0/BIT1 chain -> Num.num. *)
+let fwd_linp_numeral_value n =
+  let bits' =
+    match n with
+    | Comb(Const("NUMERAL", _), r) ->
+        let rec go t acc =
+          match t with
+          | Const("_0", _) -> Some acc
+          | Comb(Const("BIT0", _), u) -> go u (false :: acc)
+          | Comb(Const("BIT1", _), u) -> go u (true :: acc)
+          | _ -> None in
+        go r []
+    | _ -> None in
+  match bits' with
+  | None -> None
+  | Some bits ->
+      if bits <> [] && not (List.hd bits) then None
+      else begin
+        let lsb = List.rev bits in
+        let rec chunkify acc cur pos = function
+          | [] -> if pos = 0 then acc else cur :: acc
+          | b :: rest ->
+              let cur = if b then cur lor (1 lsl pos) else cur in
+              if pos = 59 then chunkify (cur :: acc) 0 0 rest
+              else chunkify acc cur (pos + 1) rest in
+        let chunks = chunkify [] 0 0 lsb in
+        let bi = List.fold_left (fun acc c ->
+            Big_int.add_big_int (Big_int.shift_left_big_int acc 60)
+              (Big_int.big_int_of_int c)) Big_int.zero_big_int chunks in
+        Some (Num.num_of_big_int bi)
+      end;;
+let rec fwd_linp_lit_of_term t =
+  match t with
+  | Comb(Const("int_of_num", _), n) -> fwd_linp_numeral_value n
+  | Comb(Const("int_neg", _), u) ->
+      (match fwd_linp_lit_of_term u with
+       | Some k when not (Num.eq_num k fwd_linp_zero) -> Some (Num.minus_num k)
+       | _ -> None)
+  | _ -> None;;
+
+(* Bounded caches of numeral arithmetic theorems. *)
+let fwd_linp_add_cache_max = 4096;;
+let fwd_linp_add_cache : (string, thm) Hashtbl.t = Hashtbl.create 256;;
+let fwd_linp_add_size = ref 0;;
+let fwd_linp_mul_cache_max = 4096;;
+let fwd_linp_mul_cache : (string, thm) Hashtbl.t = Hashtbl.create 256;;
+let fwd_linp_mul_size = ref 0;;
+let fwd_linp_add_thm a b =
+  let la = fwd_linp_lit a and lb = fwd_linp_lit b in
+  if Num.eq_num a fwd_linp_zero then
+    fwd_linp_canon_lit lb (fwd_linp_inst FWD_LINP_ADD_LID_O [lb])
+  else if Num.eq_num b fwd_linp_zero then
+    fwd_linp_canon_lit la (fwd_linp_inst FWD_LINP_ADD_RID_O [la])
+  else if Num.eq_num b (Num.minus_num a) then
+    fwd_linp_canon_lit (fwd_linp_lit fwd_linp_zero)
+      (if Num.gt_num a fwd_linp_zero then
+         fwd_linp_inst FWD_LINP_ADD_CANCEL_POS_O [(fwd_linp_lit_numterm a)]
+       else
+         fwd_linp_inst FWD_LINP_ADD_CANCEL_NEG_O [(fwd_linp_lit_numterm (Num.minus_num a))])
+  else begin
+    let key = Num.string_of_num a ^ "|" ^ Num.string_of_num b in
+    match Hashtbl.find_opt fwd_linp_add_cache key with
+    | Some th -> th
+    | None ->
+        if !fwd_linp_add_size >= fwd_linp_add_cache_max then begin
+          Hashtbl.clear fwd_linp_add_cache; fwd_linp_add_size := 0
+        end;
+        let th = INT_ADD_CONV (mk_binop fwd_linp_add_tm la lb) in
+        if hyp th <> [] then failwith "FWD_LINP_ADD_HYP";
+        let th = fwd_linp_canon_lit (fwd_linp_lit (Num.add_num a b)) th in
+        Hashtbl.add fwd_linp_add_cache key th;
+        incr fwd_linp_add_size;
+        th
+  end;;
+let fwd_linp_mul_thm a b =
+  let la = fwd_linp_lit a and lb = fwd_linp_lit b in
+  if Num.eq_num a fwd_linp_zero then
+    fwd_linp_canon_lit (fwd_linp_lit fwd_linp_zero) (fwd_linp_inst FWD_LINP_MUL_LZERO_O [lb])
+  else if Num.eq_num b fwd_linp_zero then
+    fwd_linp_canon_lit (fwd_linp_lit fwd_linp_zero) (fwd_linp_inst FWD_LINP_MUL_RZERO_O [la])
+  else if Num.eq_num a fwd_linp_one then fwd_linp_inst FWD_LINP_MUL_LID_O [lb]
+  else if Num.eq_num b fwd_linp_one then fwd_linp_inst FWD_LINP_MUL_RID_O [la]
+  else begin
+    let key = Num.string_of_num a ^ "|" ^ Num.string_of_num b in
+    match Hashtbl.find_opt fwd_linp_mul_cache key with
+    | Some th -> th
+    | None ->
+        if !fwd_linp_mul_size >= fwd_linp_mul_cache_max then begin
+          Hashtbl.clear fwd_linp_mul_cache; fwd_linp_mul_size := 0
+        end;
+        let th = INT_MUL_CONV (mk_binop fwd_linp_mul_tm la lb) in
+        if hyp th <> [] then failwith "FWD_LINP_MUL_HYP";
+        let th = fwd_linp_canon_lit (fwd_linp_lit (Num.mult_num a b)) th in
+        Hashtbl.add fwd_linp_mul_cache key th;
+        incr fwd_linp_mul_size;
+        th
+  end;;
+
+(* Summand: (atom option, coeff, term).  Form: sorted summand list,
+   constant last; canonical term is right-associated. *)
+let fwd_linp_s_atom s = let (a, _, _) = s in a;;
+let fwd_linp_s_coeff s = let (_, k, _) = s in k;;
+let fwd_linp_s_tm s = let (_, _, t) = s in t;;
+let fwd_linp_mk_summand atom k =
+  let t = match atom with
+    | None -> fwd_linp_lit k
+    | Some x -> if Num.eq_num k fwd_linp_one then x
+        else mk_binop fwd_linp_mul_tm (fwd_linp_lit k) x in
+  (atom, k, t);;
+let fwd_linp_key_cmp sa sb =
+  match sa, sb with
+  | None, None -> 0
+  | None, Some _ -> 1
+  | Some _, None -> -1
+  | Some a, Some b -> compare a b;;
+let rec fwd_linp_term_of_ss ss =
+  match ss with
+  | [] -> fwd_linp_lit fwd_linp_zero
+  | [s] -> fwd_linp_s_tm s
+  | s :: rest -> mk_binop fwd_linp_add_tm (fwd_linp_s_tm s) (fwd_linp_term_of_ss rest);;
+
+(* Combine two summands with the same key; returns (option merged, thm). *)
+let fwd_linp_combine_same sa sb =
+  let atom = fwd_linp_s_atom sa in
+  match atom with
+  | None ->
+      let a = fwd_linp_s_coeff sa and b = fwd_linp_s_coeff sb in
+      let c = Num.add_num a b in
+      let h = fwd_linp_add_thm a b in
+      if Num.eq_num c fwd_linp_zero then (None, h)
+      else (Some (fwd_linp_mk_summand None c), h)
+  | Some x ->
+      let ka = fwd_linp_s_coeff sa and kb = fwd_linp_s_coeff sb in
+      let c = Num.add_num ka kb in
+      if Num.eq_num c fwd_linp_zero then begin
+        let h =
+          if Num.gt_num ka fwd_linp_zero then begin
+            if Num.eq_num ka fwd_linp_one then fwd_linp_inst FWD_LINP_CANCEL_ONE_O [x]
+            else
+              let a = Num.big_int_of_num (Num.abs_num ka) in
+              let an = Num.num_of_big_int a in
+              fwd_linp_inst FWD_LINP_CANCEL_L_O [fwd_linp_lit_numterm an; x]
+          end else begin
+            let ab = Num.minus_num ka in
+            if Num.eq_num ab fwd_linp_one then fwd_linp_inst FWD_LINP_CANCEL_ONE_R_O [x]
+            else
+              let a = Num.big_int_of_num (Num.abs_num ka) in
+              let an = Num.num_of_big_int a in
+              fwd_linp_inst FWD_LINP_CANCEL_R_O [fwd_linp_lit_numterm an; x]
+          end in
+        (None, h)
+      end else begin
+        let ca, th_a =
+          if Num.eq_num ka fwd_linp_one then
+            (fwd_linp_lit fwd_linp_one, SYM (fwd_linp_inst FWD_LINP_MUL_LID_O [x]))
+          else (fwd_linp_lit ka, REFL (fwd_linp_s_tm sa)) in
+        let cb, th_b =
+          if Num.eq_num kb fwd_linp_one then
+            (fwd_linp_lit fwd_linp_one, SYM (fwd_linp_inst FWD_LINP_MUL_LID_O [x]))
+          else (fwd_linp_lit kb, REFL (fwd_linp_s_tm sb)) in
+        let h1 = MK_COMB(AP_TERM fwd_linp_add_tm th_a, th_b) in
+        let hcomb = fwd_linp_inst FWD_LINP_COMB_O [ca; cb; x] in
+        let hadd = fwd_linp_add_thm ka kb in
+        let hmul = AP_THM (AP_TERM fwd_linp_mul_tm hadd) x in
+        let h = TRANS h1 (TRANS hcomb hmul) in
+        (* h : sa.tm + sb.tm = (lit c) * x *)
+        if Num.eq_num c fwd_linp_one then begin
+          let hone = fwd_linp_inst FWD_LINP_MUL_LID_O [x] in
+          let h = TRANS h hone in
+          (Some (fwd_linp_mk_summand (Some x) fwd_linp_one), h)
+        end else
+          (Some (fwd_linp_mk_summand (Some x) c), h)
+      end;;
+
+let fwd_linp_neg_summand s =
+  let (atom, k, tm) = s in
+  let nk = Num.minus_num k in
+  let th =
+    match atom with
+    | None ->
+        if Num.gt_num k fwd_linp_zero then
+          REFL (mk_comb(fwd_linp_neg_tm, tm))
+        else begin
+          let a = Num.minus_num k in
+          fwd_linp_inst FWD_LINP_NEG_NEG_O [(fwd_linp_lit a)]
+        end
+    | Some x ->
+        if Num.eq_num k fwd_linp_one then fwd_linp_inst FWD_LINP_NEG_ONE_O [x]
+        else if Num.eq_num k fwd_linp_mone then fwd_linp_inst FWD_LINP_NEG_MONE_O [x]
+        else if Num.gt_num k fwd_linp_zero then
+          fwd_linp_inst FWD_LINP_MUL_NEG_POS_O [fwd_linp_lit_numterm k; x]
+        else begin
+          let a = Num.minus_num k in
+          fwd_linp_inst FWD_LINP_MUL_NEG_NEG_O [fwd_linp_lit_numterm a; x]
+        end in
+  (fwd_linp_mk_summand atom nk, th);;
+
+let rec fwd_linp_neg_proof ss =
+  match ss with
+  | [] ->
+      let z = fwd_linp_lit fwd_linp_zero in
+      if aconv (mk_comb(fwd_linp_neg_tm, z)) (lhand (concl FWD_LINP_NEG_ZERO)) then ([], FWD_LINP_NEG_ZERO)
+      else failwith "FWD_LINP_NEGZERO_SHAPE"
+  | [s] ->
+      let (s', h) = fwd_linp_neg_summand s in
+      ([s'], h)
+  | s :: rest ->
+      let (s', hs) = fwd_linp_neg_summand s in
+      let (rest', hr) = fwd_linp_neg_proof rest in
+      let r_tm = fwd_linp_term_of_ss rest in
+      let h1 = fwd_linp_inst FWD_LINP_NEG_ADD_O [fwd_linp_s_tm s; r_tm] in
+      let h2 = MK_COMB(AP_TERM fwd_linp_add_tm hs, hr) in
+      (s' :: rest', TRANS h1 h2);;
+
+let fwd_linp_scale_single k lit s =
+  let (atom, v, tm) = s in
+  let w = Num.mult_num k v in
+  match atom with
+  | None ->
+      let h = fwd_linp_mul_thm k v in
+      (fwd_linp_mk_summand None w, h)
+  | Some x ->
+      if Num.eq_num v fwd_linp_one then begin
+        let h = REFL (mk_binop fwd_linp_mul_tm lit x) in
+        (fwd_linp_mk_summand (Some x) w, h)
+      end else begin
+        let h_assoc = fwd_linp_inst FWD_LINP_MUL_ASSOC_R_O [lit; fwd_linp_lit v; x] in
+        let hmul = fwd_linp_mul_thm k v in
+        let h1 = AP_THM (AP_TERM fwd_linp_mul_tm hmul) x in
+        let h = TRANS h_assoc h1 in
+        if Num.eq_num w fwd_linp_one then begin
+          let hone = fwd_linp_inst FWD_LINP_MUL_LID_O [x] in
+          let h = TRANS h hone in
+          (fwd_linp_mk_summand (Some x) w, h)
+        end else
+          (fwd_linp_mk_summand (Some x) w, h)
+      end;;
+
+let rec fwd_linp_scale_proof k lit ss =
+  match ss with
+  | [] ->
+      ([],
+       fwd_linp_inst FWD_LINP_MUL_RZERO_O [lit])
+  | [s] ->
+      let (s', h) = fwd_linp_scale_single k lit s in
+      ([s'], h)
+  | s :: rest ->
+      let (s', hs) = fwd_linp_scale_single k lit s in
+      let (rest', hr) = fwd_linp_scale_proof k lit rest in
+      let r_tm = fwd_linp_term_of_ss rest in
+      let s_tm = fwd_linp_s_tm s in
+      let h1 = fwd_linp_inst FWD_LINP_LDISTRIB_O [lit; s_tm; r_tm] in
+      let h2 = MK_COMB(AP_TERM fwd_linp_add_tm hs, hr) in
+      (s' :: rest', TRANS h1 h2);;
+
+let rec fwd_linp_merge_proof ssa ssb =
+  match ssa, ssb with
+  | [], [] ->
+      ([], fwd_linp_inst FWD_LINP_ADD_LID_O [(fwd_linp_lit fwd_linp_zero)])
+  | [], _ ->
+      (ssb, fwd_linp_inst FWD_LINP_ADD_LID_O [(fwd_linp_term_of_ss ssb)])
+  | _, [] ->
+      (ssa, fwd_linp_inst FWD_LINP_ADD_RID_O [(fwd_linp_term_of_ss ssa)])
+  | sa :: ra, sb :: rb ->
+      let cmp = fwd_linp_key_cmp (fwd_linp_s_atom sa) (fwd_linp_s_atom sb) in
+      let ta = fwd_linp_s_tm sa and tb = fwd_linp_s_tm sb in
+      if ra = [] && rb = [] then begin
+        if cmp < 0 then
+          ([sa; sb], REFL (mk_binop fwd_linp_add_tm ta tb))
+        else if cmp > 0 then
+          ([sb; sa], fwd_linp_inst FWD_LINP_ADD_SYM_O [ta; tb])
+        else
+          let (sc, h) = fwd_linp_combine_same sa sb in
+          (match sc with None -> ([], h) | Some s -> ([s], h))
+      end else if ra = [] then begin
+        let rb_tm = fwd_linp_term_of_ss rb in
+        if cmp < 0 then
+          ([sa; sb] @ rb,
+           REFL (mk_binop fwd_linp_add_tm ta (mk_binop fwd_linp_add_tm tb rb_tm)))
+        else if cmp > 0 then begin
+          let hsz = fwd_linp_inst FWD_LINP_SWAP_O [ta; tb; rb_tm] in
+          let (mss, hrec) = fwd_linp_merge_proof [sa] rb in
+          let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, tb)) hrec in
+          let h = TRANS hsz h2 in
+          if mss = [] then
+            (sb :: mss, TRANS h (fwd_linp_inst FWD_LINP_ADD_RID_O [tb]))
+          else (sb :: mss, h)
+        end else begin
+          let (sc, hcomb) = fwd_linp_combine_same sa sb in
+          let hassoc = SYM (fwd_linp_inst FWD_LINP_ASSOC_O [ta; tb; rb_tm]) in
+          let h1 = AP_THM (AP_TERM fwd_linp_add_tm hcomb) rb_tm in
+          let h2 = TRANS hassoc h1 in
+          match sc with
+          | Some s -> (s :: rb, h2)
+          | None ->
+              let hlid = fwd_linp_inst FWD_LINP_ADD_LID_O [rb_tm] in
+              (rb, TRANS h2 hlid)
+        end
+      end else if rb = [] then begin
+        let ra_tm = fwd_linp_term_of_ss ra in
+        if cmp < 0 then begin
+          let h1 = fwd_linp_inst FWD_LINP_ASSOC_O [ta; ra_tm; tb] in
+          let (mss, hrec) = fwd_linp_merge_proof ra [sb] in
+          let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, ta)) hrec in
+          let h = TRANS h1 h2 in
+          if mss = [] then
+            (sa :: mss, TRANS h (fwd_linp_inst FWD_LINP_ADD_RID_O [ta]))
+          else (sa :: mss, h)
+        end else if cmp > 0 then begin
+          let ca_tm = mk_binop fwd_linp_add_tm ta ra_tm in
+          ([sb; sa] @ ra, fwd_linp_inst FWD_LINP_ADD_SYM_O [ca_tm; tb])
+        end else begin
+          let (sc, hcomb) = fwd_linp_combine_same sa sb in
+          let hshift = fwd_linp_inst FWD_LINP_SHIFT_O [ta; ra_tm; tb] in
+          let h1 = AP_THM (AP_TERM fwd_linp_add_tm hcomb) ra_tm in
+          let h2 = TRANS hshift h1 in
+          match sc with
+          | Some s -> (s :: ra, h2)
+          | None ->
+              let hlid = fwd_linp_inst FWD_LINP_ADD_LID_O [ra_tm] in
+              (ra, TRANS h2 hlid)
+        end
+      end else begin
+        let ra_tm = fwd_linp_term_of_ss ra and rb_tm = fwd_linp_term_of_ss rb in
+        let ca_tm = mk_binop fwd_linp_add_tm ta ra_tm in
+        let cb_tm = mk_binop fwd_linp_add_tm tb rb_tm in
+        if cmp < 0 then begin
+          let h1 = fwd_linp_inst FWD_LINP_ASSOC_O [ta; ra_tm; cb_tm] in
+          let (mss, hrec) = fwd_linp_merge_proof ra ssb in
+          let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, ta)) hrec in
+          let h = TRANS h1 h2 in
+          if mss = [] then
+            (sa :: mss, TRANS h (fwd_linp_inst FWD_LINP_ADD_RID_O [ta]))
+          else (sa :: mss, h)
+        end else if cmp > 0 then begin
+          let h1 = fwd_linp_inst FWD_LINP_SHUFFLE_R_O [ta; ra_tm; tb; rb_tm] in
+          let (mss, hrec) = fwd_linp_merge_proof ssa rb in
+          let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, tb)) hrec in
+          let h = TRANS h1 h2 in
+          if mss = [] then
+            (sb :: mss, TRANS h (fwd_linp_inst FWD_LINP_ADD_RID_O [tb]))
+          else (sb :: mss, h)
+        end else begin
+          let (sc, hcomb) = fwd_linp_combine_same sa sb in
+          let hshuf = fwd_linp_inst FWD_LINP_SHUFFLE_O [ta; ra_tm; tb; rb_tm] in
+          let rab_tm = mk_binop fwd_linp_add_tm ra_tm rb_tm in
+          let h1 = AP_THM (AP_TERM fwd_linp_add_tm hcomb) rab_tm in
+          let h0 = TRANS hshuf h1 in
+          let (mss, hrec) = fwd_linp_merge_proof ra rb in
+          match sc with
+          | Some s ->
+              let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, fwd_linp_s_tm s)) hrec in
+              let h = TRANS h0 h2 in
+              if mss = [] then
+                (s :: mss, TRANS h (fwd_linp_inst FWD_LINP_ADD_RID_O [(fwd_linp_s_tm s)]))
+              else (s :: mss, h)
+          | None ->
+              let z = fwd_linp_lit fwd_linp_zero in
+              let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, z)) hrec in
+              let h3 = fwd_linp_inst FWD_LINP_ADD_LID_O [(fwd_linp_term_of_ss mss)] in
+              (mss, TRANS (TRANS h0 h2) h3)
+        end
+      end;;
+
+(* Normalise a linear term. *)
+let FWD_LINP_MUL_SYM = prove(`!x y:int. x * y = y * x`, CONV_TAC INT_RING);;
+let FWD_LINP_MUL_SYM_O = fwd_linp_open FWD_LINP_MUL_SYM;;
+
+(* mul by a syntactic literal on the left: lit * b = term_of_ss ss *)
+let fwd_linp_mul_left k lit b sb hb =
+  let lit = fwd_linp_lit k in
+  if Num.eq_num k fwd_linp_zero then begin
+    ([], fwd_linp_inst FWD_LINP_MUL_LZERO_O [b])
+  end else if Num.eq_num k fwd_linp_one then begin
+    let hid = fwd_linp_inst FWD_LINP_MUL_LID_O [b] in
+    (sb, TRANS hid hb)
+  end else if Num.eq_num k fwd_linp_mone then begin
+    let hm = fwd_linp_inst FWD_LINP_MUL_NEG1_LEFT_O [b] in
+    let h1 = AP_TERM fwd_linp_neg_tm hb in
+    let (sbn, hneg) = fwd_linp_neg_proof sb in
+    (sbn, TRANS (TRANS hm h1) hneg)
+  end else begin
+    let h0 = AP_TERM (mk_comb(fwd_linp_mul_tm, lit)) hb in
+    let (ss, hs) = fwd_linp_scale_proof k lit sb in
+    (ss, TRANS h0 hs)
+  end;;
+
+let fwd_linp_mul_right k lit a sa ha =
+  let lit = fwd_linp_lit k in
+  let hsym = fwd_linp_inst FWD_LINP_MUL_SYM_O [a; lit] in
+  let (ss, hrest) = fwd_linp_mul_left k lit a sa ha in
+  (ss, TRANS hsym hrest);;
+
+let rec fwd_linp_norm t =
+  match t with
+  | Comb(Const("int_of_num", _), n) ->
+      (match fwd_linp_numeral_value n with
+       | Some v ->
+           let c = fwd_linp_lit v in
+           if Num.eq_num v fwd_linp_zero then ([], REFL c)
+           else ([fwd_linp_mk_summand None v], REFL c)
+       | None -> ([(Some t, fwd_linp_one, t)], REFL t))
+  | Comb(Const("int_neg", _), a) ->
+      let (sa, ha) = fwd_linp_norm a in
+      let h1 = AP_TERM fwd_linp_neg_tm ha in
+      let (ss, h2) = fwd_linp_neg_proof sa in
+      (ss, TRANS h1 h2)
+  | Comb(Comb(Const("int_add", _), a), b) ->
+      let (sa, ha) = fwd_linp_norm a in
+      let (sb, hb) = fwd_linp_norm b in
+      let h0 = MK_COMB(AP_TERM fwd_linp_add_tm ha, hb) in
+      let (ss, hm) = fwd_linp_merge_proof sa sb in
+      (ss, TRANS h0 hm)
+  | Comb(Comb(Const("int_sub", _), a), b) ->
+      let (sa, ha) = fwd_linp_norm a in
+      let (sb, hb) = fwd_linp_norm b in
+      let (sbn, hneg_b) = fwd_linp_neg_proof sb in
+      let hneg_b = TRANS (AP_TERM fwd_linp_neg_tm hb) hneg_b in
+      let nbtm = mk_comb(fwd_linp_neg_tm, b) in
+      let hsub = fwd_linp_inst FWD_LINP_SUB_O [a; b] in
+      let h1 = TRANS hsub (AP_THM (AP_TERM fwd_linp_add_tm ha) nbtm) in
+      let h2 = AP_TERM (mk_comb(fwd_linp_add_tm, fwd_linp_term_of_ss sa)) hneg_b in
+      let (ss, hm) = fwd_linp_merge_proof sa sbn in
+      (ss, TRANS (TRANS h1 h2) hm)
+  | Comb(Comb(Const("int_mul", _), a), b) ->
+      let la = fwd_linp_lit_of_term a and lb = fwd_linp_lit_of_term b in
+      (match la, lb with
+       | Some ka, Some kb ->
+           let c = Num.mult_num ka kb in
+           let h = fwd_linp_mul_thm ka kb in
+           if Num.eq_num c fwd_linp_zero then ([], h)
+           else ([fwd_linp_mk_summand None c], h)
+       | Some k, None ->
+           let (sb, hb) = fwd_linp_norm b in
+           fwd_linp_mul_left k a b sb hb
+       | None, Some k ->
+           let (sa, ha) = fwd_linp_norm a in
+           fwd_linp_mul_right k b a sa ha
+       | None, None ->
+           ([(Some t, fwd_linp_one, t)], REFL t))
+  | _ -> ([(Some t, fwd_linp_one, t)], REFL t);;
+
+(* Prove an integer linear identity `l = r` by exact canonical normalisation. *)
+let fwd_linp_prove_eq tm =
+  if not (is_eq tm) || type_of (lhand tm) <> `:int` then
+    failwith "FWD_LINP_NOT_EQ";
+  let (sa, ha) = fwd_linp_norm (lhand tm) in
+  let (sb, hb) = fwd_linp_norm (rand tm) in
+  let same = List.length sa = List.length sb &&
+    List.for_all2 (fun x y ->
+        fwd_linp_key_cmp (fwd_linp_s_atom x) (fwd_linp_s_atom y) = 0 &&
+        Num.eq_num (fwd_linp_s_coeff x) (fwd_linp_s_coeff y)) sa sb in
+  if not same then failwith "FWD_LINP_FORM_DIFF";
+  let th = TRANS ha (SYM hb) in
+  if hyp th <> [] || not (aconv (concl th) tm) then failwith "FWD_LINP_BAD";
+  th;;
 let fwd_prove_int_poly_eq_abs tm =
   let st = fwd_stat_enabled in
   let t0 = if st then Sys.time () else 0.0 in
@@ -555,6 +1140,20 @@ let fwd_prove_int_poly_eq_abs tm =
     fwd_stat_call "ring_abs_abstract" (t1 -. t0) 0;
     fwd_stat_call "ring_abs_distinct" 0.0 (List.length subs)
   end;
+  let linp =
+    try
+      let ta = if st then Sys.time () else 0.0 in
+      let h0 = fwd_linp_prove_eq (mk_eq(la, ra)) in
+      let h1 = if subs = [] then h0 else INST subs h0 in
+      if st then fwd_stat_call "ring_abs_linp" (Sys.time () -. ta) 0;
+      if hyp h1 = [] && aconv (concl h1) tm then Some h1
+      else failwith "FWD_LINP_ABS_BAD"
+    with _ ->
+      if st then fwd_stat_add "ring_abs_linp_fail" 1;
+      None in
+  match linp with
+  | Some th -> th
+  | None ->
   let cl = INT_POLY_CONV la in
   let t2 = if st then Sys.time () else 0.0 in
   if st then fwd_stat_call "ring_abs_poly_l" (t2 -. t1) 0;
@@ -1172,7 +1771,11 @@ let fwd_cert_lp_feasible_free_core matrix rhs ncols =
                 let lhs = Big_int.mult_big_int r !best_c in
                 let rhs_cmp = Big_int.mult_big_int !best_rhs c in
                 let cmp = Big_int.compare_big_int lhs rhs_cmp in
-                if cmp < 0 || (cmp = 0 && i < !leave) then begin
+                if cmp < 0 ||
+                   (cmp = 0 &&
+                    (supp_len.(i) < supp_len.(!leave) ||
+                     (supp_len.(i) = supp_len.(!leave) &&
+                      basis.(i) < basis.(!leave)))) then begin
                   leave := i; best_rhs := r; best_c := c
                 end
               end
@@ -3448,6 +4051,44 @@ let fwd_try_equality_span goal ths =
           end
         end
   with _ -> None;;
+(* Direct kernel proof of a single-equation implication `c ==> goal` whose
+   sides are linear integer forms: prove the closed linear identity linking
+   `a - b` and `l - r` (in either orientation) by exact linear normalisation,
+   derive `a - b = &0` from the antecedent, and rewrite back to the goal
+   equation.  Any shape mismatch or normalisation failure raises and the
+   caller keeps the existing guarded tactic path. *)
+let fwd_imp_eq_linear ths goal =
+  match ths with
+  | [h] ->
+      let c = concl h in
+      if is_eq c && is_eq goal &&
+         type_of (lhand c) = `:int` && type_of (lhand goal) = `:int` then begin
+        let a = lhand c and b = rand c in
+        let l = lhand goal and r = rand goal in
+        let sub_tm = `(-):int->int->int` in
+        let ab = mk_binop sub_tm a b in
+        let h_diff = EQ_MP (SYM (ISPECL [a; b] INT_SUB_0)) (ASSUME c) in
+        let same =
+          try Some (fwd_linp_prove_eq (mk_eq (ab, mk_binop sub_tm l r)))
+          with _ -> None in
+        let h_goal =
+          match same with
+          | Some h_lin ->
+              let h_lr0 = TRANS (SYM h_lin) h_diff in
+              EQ_MP (ISPECL [l; r] INT_SUB_0) h_lr0
+          | None ->
+              let h_lin =
+                fwd_linp_prove_eq (mk_eq (ab, mk_binop sub_tm r l)) in
+              let h_rl0 = TRANS (SYM h_lin) h_diff in
+              SYM (EQ_MP (ISPECL [r; l] INT_SUB_0) h_rl0) in
+        let imp = DISCH c h_goal in
+        let expected = bridge_mk_imps ths goal in
+        if hyp imp = [] && aconv (concl imp) expected then begin
+          fwd_stat_add "prove_imps_linp_hit" 1;
+          imp
+        end else failwith "FWD_IMP_EQ_BAD"
+      end else failwith "FWD_IMP_EQ_SHAPE"
+  | _ -> failwith "FWD_IMP_EQ_ARITY";;
 let fwd_prove_imps label ths goal =
   let key = List.map concl ths in
   fwd_cert_reduced_out := None;
@@ -3502,6 +4143,9 @@ let fwd_prove_imps label ths goal =
       end else begin
         let t0 = Sys.time () in
         let th =
+          match (try Some (fwd_imp_eq_linear ths goal) with _ -> None) with
+          | Some th -> th
+          | None ->
           if n <= fwd_int_arith_guard_limit then
             fwd_guarded_int_arith label ths goal
           else begin
